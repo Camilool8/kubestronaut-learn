@@ -111,10 +111,15 @@ function markupProblems(stepId: string, body: string): string[] {
     const closing = inner.startsWith("/");
     const name = inner.replace(/^\//, "").trim().split(/\s/)[0]!.toLowerCase();
     if (name !== "b" && name !== "code") {
-      out.push(`${where} uses <${name}>`);
+      out.push(`${where} uses <${inner.replace(/^\//, "").trim().split(/\s/)[0]}>`);
       continue;
     }
-    if (inner.replace(/^\//, "").trim() !== name) {
+    const bare = inner.replace(/^\//, "").trim();
+    if (bare !== bare.toLowerCase() && bare.toLowerCase() === name) {
+      out.push(`${where} uses uppercase <${bare}>; use lowercase`);
+      continue;
+    }
+    if (bare !== name) {
       out.push(`${where} puts attributes on <${name}>`);
       continue;
     }
@@ -165,4 +170,45 @@ export function validateLessonText(def: LessonDef<unknown>, text: LessonText): v
   }
 
   if (problems.length) throw new LessonError(`lesson ${def.id} text is invalid`, problems);
+}
+
+const isStr = (v: unknown): v is string => typeof v === "string";
+const isNonEmpty = (v: unknown): v is string => isStr(v) && v.trim() !== "";
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** Checks the shape of parsed en.yaml before it is trusted as LessonText; throws one LessonError listing every problem. */
+export function parseLessonText(lessonId: string, raw: unknown): LessonText {
+  const problems: string[] = [];
+  if (!isObj(raw)) throw new LessonError(`lesson ${lessonId} text is invalid`, ["en.yaml is empty or not a mapping"]);
+  if (!isNonEmpty(raw.title)) problems.push("title must be a non-empty string");
+  if (!isNonEmpty(raw.summary)) problems.push("summary must be a non-empty string");
+  if (!isObj(raw.steps)) problems.push("steps must be a mapping");
+  else {
+    for (const [id, st] of Object.entries(raw.steps)) {
+      if (!isObj(st)) {
+        problems.push(`step "${id}" must be a mapping`);
+        continue;
+      }
+      if (!isNonEmpty(st.label)) problems.push(`step "${id}" label must be a non-empty string`);
+      if (st.kind === undefined || st.kind === null) problems.push(`step "${id}" has no kind`);
+      if (!Array.isArray(st.body) || !st.body.every(isStr)) problems.push(`step "${id}" body must be a list of strings`);
+      if (st.note !== undefined && !(isObj(st.note) && isStr(st.note.title) && isStr(st.note.text))) {
+        problems.push(`step "${id}" note needs a string title and text`);
+      }
+      if (st.cmd !== undefined && !isStr(st.cmd)) problems.push(`step "${id}" cmd must be a string`);
+      if (st.sceneAlt !== undefined && !isStr(st.sceneAlt)) problems.push(`step "${id}" sceneAlt must be a string`);
+    }
+  }
+  if (!isObj(raw.facts)) problems.push("facts must be a mapping");
+  else {
+    for (const [id, f] of Object.entries(raw.facts)) {
+      if (!isObj(f) || !isNonEmpty(f.label)) problems.push(`fact "${id}" label must be a non-empty string`);
+      else if (f.formula !== undefined && !isStr(f.formula)) problems.push(`fact "${id}" formula must be a string`);
+    }
+  }
+  if (raw.codeComments !== undefined && !(isObj(raw.codeComments) && Object.values(raw.codeComments).every(isStr))) {
+    problems.push("codeComments must map line keys to strings");
+  }
+  if (problems.length) throw new LessonError(`lesson ${lessonId} text is invalid`, problems);
+  return raw as unknown as LessonText;
 }

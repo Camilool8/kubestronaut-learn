@@ -129,6 +129,12 @@ describe("validateLessonText", () => {
     expect(textProblems((t) => { t.steps.one!.body = ["y</code>"]; })).toContain('body of step "one" has a stray </code>');
     expect(textProblems((t) => { t.steps.one!.body = ["<b><code>y</b></code>"]; })).toContain('body of step "one" closes </b> while <code> is open');
   });
+  it("flags bare angle brackets, self-closing and uppercase tags", () => {
+    expect(textProblems((t) => { t.steps.one!.body = ["x <script"]; })).toContain('body of step "one" has a bare "<" (write &lt;)');
+    expect(textProblems((t) => { t.steps.one!.body = ["a < b"]; })).toContain('body of step "one" has a bare "<" (write &lt;)');
+    expect(textProblems((t) => { t.steps.one!.body = ["<code/>"]; })).toContain('body of step "one" uses <code/>');
+    expect(textProblems((t) => { t.steps.one!.body = ["<B>y</B>"]; })).toContain('body of step "one" uses uppercase <B>; use lowercase');
+  });
   it("requires a label for every fact id, in step 0 and in every step", () => {
     expect(textProblems((t) => { t.facts = {}; })).toContain('fact "pods" has no label');
     const d = fixtureDef();
@@ -152,6 +158,8 @@ facts:
   const dir = "04-workloads/4-4-replicasets-deployments";
 
   it("derives the lesson id from the directory", () => {
+    expect(lessonKey("./12-x/12-11-some-slug/lesson.ts")).toBe("12.11");
+    expect(lessonKey("./00-x/0-1-some-slug/lesson.ts")).toBe("0.1");
     expect(lessonKey(`./${dir}/lesson.ts`)).toBe("4.4");
     expect(lessonKey("./bad/lesson.ts")).toBeNull();
   });
@@ -170,7 +178,51 @@ facts:
   });
   it("surfaces text problems when loading", async () => {
     const reg = loadFrom(structure(dir), text(dir, yamlText.replace("sceneAlt: Alt }\nfacts", "sceneAlt: '' }\nfacts")));
-    await expect(reg["4.4"]!()).rejects.toThrow(LessonError);
+    await expect(reg["4.4"]!()).rejects.toThrow('step "two" has no sceneAlt');
+  });
+  it("reports shape problems as LessonError, not TypeError", async () => {
+    for (const [yaml, msg] of [
+      ["", "en.yaml is empty or not a mapping"],
+      ["title: ''\nsummary: S\nsteps: {}\nfacts: {}", "title must be a non-empty string"],
+      ["title: T\nsummary: S\nsteps: []\nfacts: {}", "steps must be a mapping"],
+      ["title: T\nsummary: S\nsteps: {}\nfacts: 3", "facts must be a mapping"],
+      ["title: T\nsummary: S\nsteps: { one: { label: '', body: x, sceneAlt: A } }\nfacts: {}", 'step "one" label must be a non-empty string'],
+      ["title: T\nsummary: S\nsteps: { one: { label: L, body: x, sceneAlt: A } }\nfacts: {}", 'step "one" body must be a list of strings'],
+      ["title: T\nsummary: S\nsteps: { one: { label: L, body: [x], sceneAlt: A } }\nfacts: {}", 'step "one" has no kind'],
+      ["title: T\nsummary: S\nsteps: { one: { label: L, kind: Recap, body: [x], note: { title: 1 } } }\nfacts: {}", 'step "one" note needs a string title and text'],
+      ["title: T\nsummary: S\nsteps: { one: { label: L, kind: Recap, body: [x], cmd: 5 } }\nfacts: {}", 'step "one" cmd must be a string'],
+    ] as const) {
+      const reg = loadFrom(structure(dir), text(dir, yaml));
+      const err = await reg["4.4"]!().catch((e) => e);
+      expect(err).toBeInstanceOf(LessonError);
+      expect((err as LessonError).problems).toContain(msg);
+    }
+  });
+  it("requires the exact chapter/lesson folder path", () => {
+    const p = problemsOf(() => loadFrom(structure("flat/4-4-x"), text("flat/4-4-x", yamlText)));
+    expect(p).toContain("./flat/4-4-x/lesson.ts must be ./<chapterId>-<chapterSlug>/<n>-<m>-<lessonSlug>/lesson.ts");
+  });
+  it("requires the folder to equal the path of def.chapter/def.slug", async () => {
+    const other = "04-workloads/4-4-other-slug";
+    const reg = loadFrom(structure(other), text(other, yamlText));
+    const err = await reg["4.4"]!().catch((e) => e);
+    expect((err as LessonError).problems).toContain(
+      `lesson is at ./${other}/lesson.ts but its chapter and slug put it at ./${dir}/lesson.ts`,
+    );
+  });
+  it("rejects two folders with the same id", () => {
+    const a = "04-workloads/4-4-one";
+    const b = "05-x/4-4-two";
+    const p = problemsOf(() => loadFrom({ ...structure(a), ...structure(b) }, { ...text(a, yamlText), ...text(b, yamlText) }));
+    expect(p).toContain(`lesson 4.4 is declared twice: ./${a}/lesson.ts and ./${b}/lesson.ts`);
+  });
+  it("rejects an en.yaml with no lesson.ts", () => {
+    expect(problemsOf(() => loadFrom({}, text(dir, yamlText)))).toContain(`${dir} has en.yaml but no lesson.ts`);
+  });
+  it("rejects a lesson.ts with no default export", async () => {
+    const reg = loadFrom({ [`./${dir}/lesson.ts`]: async () => ({}) }, text(dir, yamlText));
+    const err = await reg["4.4"]!().catch((e) => e);
+    expect((err as LessonError).problems[0]).toContain("has no default export");
   });
   it("exposes the build-time registry keyed by lesson id", () => {
     for (const id of Object.keys(registry)) expect(id).toMatch(/^\d+\.\d+$/);
