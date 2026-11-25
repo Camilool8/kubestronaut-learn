@@ -1,0 +1,145 @@
+---
+import { t } from "../i18n/t";
+import { course } from "../../course.config";
+import ThemeControl from "./ThemeControl.astro";
+
+interface Props {
+  current?: "learn" | "simulator" | "docs" | "github";
+}
+const { current } = Astro.props;
+
+const places = [
+  { id: "learn", href: import.meta.env.BASE_URL },
+  { id: "simulator", href: course.landing },
+  { id: "docs", href: course.docs },
+  { id: "github", href: course.repo },
+] as const;
+---
+
+<header class="project-bar">
+  <nav class="bar-inner" aria-label={t("bar.label")}>
+    <button
+      class="menu-button"
+      type="button"
+      popovertarget="bar-menu"
+      popovertargetaction="toggle"
+      aria-controls="bar-menu"
+    >
+      {t("bar.menu")}
+    </button>
+    <div id="bar-menu" class="bar-menu" popover="auto">
+      <ul class="places">
+        {
+          places.map((p) => (
+            <li>
+              <a href={p.href} data-place={p.id} aria-current={current === p.id ? "page" : undefined}>
+                {t(`bar.places.${p.id}`)}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <ThemeControl />
+    </div>
+  </nav>
+</header>
+
+<style>
+  .project-bar {
+    background: var(--surface);
+    border-block-end: 1px solid var(--border);
+  }
+  .bar-inner {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 1rem;
+    padding: 0.5rem 1rem;
+    max-inline-size: 80rem;
+    margin-inline: auto;
+  }
+  .menu-button {
+    font: inherit;
+    font-size: var(--text-s);
+    padding: 0.4rem 0.8rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    anchor-name: --bar-menu-button;
+  }
+  .bar-menu {
+    position: fixed;
+    inset: auto;
+    inset-block-start: 3.5rem;
+    inset-block-start: anchor(--bar-menu-button bottom);
+    inset-inline-end: 1rem;
+    margin: 0.5rem 0 0;
+    inline-size: min(18rem, calc(100dvw - 2rem));
+    max-block-size: calc(100dvh - 6rem);
+    overflow: auto;
+    padding: 0.75rem;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    box-shadow: var(--shadow-2);
+  }
+  .places {
+    list-style: none;
+    margin: 0 0 0.75rem;
+    padding: 0;
+    display: grid;
+    gap: 0.25rem;
+  }
+  a {
+    display: block;
+    padding: 0.5rem 0.6rem;
+    border-radius: 6px;
+    color: var(--text);
+    text-decoration: none;
+    font-size: var(--text-l);
+  }
+  a:hover {
+    background: var(--surface-hover);
+    text-decoration: underline;
+  }
+  a[aria-current="page"] {
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  @media (min-width: 760px) {
+    .menu-button {
+      display: none;
+    }
+    /* The same list sits inline in the bar; the popover attribute is inert when no button opens it. */
+    .bar-menu {
+      position: static;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      inline-size: auto;
+      max-block-size: none;
+      overflow: visible;
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    .places {
+      margin: 0;
+      display: flex;
+      gap: 0.25rem;
+    }
+    a {
+      font-size: var(--text-m);
+    }
+  }
+</style>

@@ -1,0 +1,82 @@
+---
+import { t } from "../i18n/t";
+
+const prefs = ["system", "light", "dark"] as const;
+---
+
+<div class="theme-control" role="group" aria-label={t("theme.label")}>
+  {
+    prefs.map((pref) => (
+      <button type="button" data-theme-set={pref} aria-pressed="false">
+        {t(`theme.${pref}`)}
+      </button>
+    ))
+  }
+</div>
+
+<script>
+  import { applyPref, readPref, savePref, type ThemePref } from "../theme/theme";
+
+  const store = (): Storage | null => {
+    try {
+      return window.localStorage;
+    } catch {
+      return null;
+    }
+  };
+
+  // Kept in memory so the toggle still works for the session when storage is blocked.
+  let current: ThemePref = readPref(store());
+
+  const show = (pref: ThemePref) => {
+    current = pref;
+    applyPref(document, pref);
+    document.querySelectorAll<HTMLButtonElement>("[data-theme-set]").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.themeSet === pref));
+    });
+  };
+
+  show(current);
+  document.querySelectorAll<HTMLButtonElement>("[data-theme-set]").forEach((b) => {
+    b.addEventListener("click", () => {
+      const pref = b.dataset.themeSet as ThemePref;
+      savePref(store(), pref);
+      show(pref);
+    });
+  });
+  window.addEventListener("storage", () => {
+    const s = store();
+    if (s) show(readPref(s));
+  });
+</script>
+
+<style>
+  .theme-control {
+    display: inline-flex;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  button {
+    font: inherit;
+    font-size: var(--text-s);
+    padding: 0.4rem 0.7rem;
+    border: 0;
+    background: var(--surface);
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+  button + button {
+    border-inline-start: 1px solid var(--border-strong);
+  }
+  button:hover {
+    background: var(--surface-hover);
+  }
+  button[aria-pressed="true"] {
+    background: var(--accent-strong);
+    color: var(--accent-contrast);
+  }
+  button:focus-visible {
+    outline-offset: -2px;
+  }
+</style>

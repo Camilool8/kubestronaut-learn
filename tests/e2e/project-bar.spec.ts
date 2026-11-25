@@ -1,0 +1,87 @@
+import { test, expect } from "@playwright/test";
+import { course } from "../../course.config";
+
+const html = (page: import("@playwright/test").Page) => page.locator("html");
+
+test("places, order, links and current page", async ({ page }) => {
+  await page.goto("./");
+  const places = page.locator("header [data-place]");
+  await expect(places).toHaveCount(4);
+  expect(await places.evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.place))).toEqual([
+    "learn",
+    "simulator",
+    "docs",
+    "github",
+  ]);
+  const hrefs = await places.evaluateAll((els) => els.map((e) => e.getAttribute("href")));
+  expect(hrefs[0]).toBe("/kubestronaut-learn/");
+  expect(hrefs.slice(1)).toEqual([course.landing, course.docs, course.repo]);
+  await expect(page.locator('[data-place="learn"]')).toHaveAttribute("aria-current", "page");
+  await expect(page.locator('[data-place="docs"]')).not.toHaveAttribute("aria-current");
+});
+
+test("theme choice persists, system clears it", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: "Dark" }).click();
+  expect(await page.evaluate(() => localStorage.getItem("ks-theme"))).toBe("dark");
+  await expect(html(page)).toHaveAttribute("data-theme", "dark");
+  await expect(page.getByRole("button", { name: "Dark" })).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(html(page)).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute("content", "dark");
+  await expect(page.getByRole("button", { name: "Dark" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "System" }).click();
+  expect(await page.evaluate(() => localStorage.getItem("ks-theme"))).toBeNull();
+  await expect(html(page)).not.toHaveAttribute("data-theme");
+  await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute("content", "light dark");
+});
+
+test("the script after the color-scheme meta is inline and small", async ({ request }) => {
+  const body = await (await request.get("./")).text();
+  const m = body.match(/<meta name="color-scheme"[^>]*>\s*(<script\b[^>]*>)([\s\S]*?)<\/script>/);
+  expect(m, "script right after the meta").not.toBeNull();
+  const attrs = m![1];
+  expect(attrs).not.toMatch(/\bsrc=|type=["']?module|\bdefer\b|\basync\b/);
+  expect(new TextEncoder().encode(m![2]).length).toBeLessThan(400);
+});
+
+test("blocked storage: no errors, follows system, toggle still works", async ({ page }) => {
+  const errors: Error[] = [];
+  page.on("pageerror", (e) => errors.push(e));
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new Error("blocked");
+      },
+    });
+  });
+  await page.goto("./");
+  await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute("content", "light dark");
+  await page.getByRole("button", { name: "Dark" }).click();
+  await expect(html(page)).toHaveAttribute("data-theme", "dark");
+  expect(errors).toEqual([]);
+});
+
+test("narrow screens use a menu", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("./");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  const button = page.getByRole("button", { name: "Menu" });
+  const menu = page.locator("#bar-menu");
+  await expect(menu).toBeHidden();
+  await button.click();
+  await expect(menu).toBeVisible();
+  await expect(menu.locator("[data-place]")).toHaveCount(4);
+  await expect(menu.getByRole("button", { name: "Dark" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(button).toBeFocused();
+});
+
+test("wide screens show the places inline without the menu button", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("./");
+  await expect(page.getByRole("button", { name: "Menu" })).toBeHidden();
+  await expect(page.locator('[data-place="github"]')).toBeVisible();
+});
