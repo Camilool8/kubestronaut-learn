@@ -1,5 +1,5 @@
 import { waapiAnimator } from "./motion";
-import { sortTimeline, type Phase, type Timeline } from "./timeline";
+import { MAX_STEP_MS, sortTimeline, timelineEnd, type Phase, type Timeline } from "./timeline";
 
 /**
  * A lesson's scene. `render` is a pure state-to-DOM function and the source of truth: the runner calls it
@@ -29,7 +29,11 @@ export interface SceneHandle<S> {
    * more than one step); otherwise renders `to` directly. Resolves when settled or interrupted; never rejects.
    */
   show(to: S, o?: { from?: S; animate?: boolean }): Promise<void>;
-  /** Fires after each phase with the reduced state, then once with `phase = null` and the settled target. */
+  /**
+   * Fires after each phase with the reduced state, then once with `phase = null` and the settled target. A
+   * `phase = null` event also fires when an interrupt snaps the scene to a new start state: treat null as "the
+   * scene now shows exactly this state".
+   */
   onPhase(cb: PhaseListener<S>): () => void;
   destroy(): void;
 }
@@ -61,8 +65,7 @@ function guard<T>(fn: () => T): T | undefined {
   }
 }
 
-interface Run<S> {
-  target: S;
+interface Run {
   timers: Set<ReturnType<typeof setTimeout>>;
   /** Actors with a started phase whose event has not been emitted yet, with how many such phases. */
   active: Map<SVGGElement, number>;
@@ -75,8 +78,11 @@ interface Run<S> {
  *
  * Interrupts: every `show` bumps a generation counter. Callbacks of an older generation do nothing, so an
  * interrupted show never emits after the new call starts. The interrupted run's timers are cleared, its actors'
- * animations finished, its target rendered and its promise resolved. No `show` promise rejects: a script error is
- * reported and the scene jumps to the target.
+ * animations finished and its promise resolved. The new call then paints in the same task, so the old run's state
+ * never shows: a jump paints and settles its target; a played step paints `from` and, because the scene just
+ * snapped, emits `(null, from)` synchronously so the facts and highlight never contradict the scene.
+ * No `show` promise rejects: a script error is reported and the scene jumps to the target. A plan longer than
+ * MAX_STEP_MS is reported the same way and still plays.
  */
 export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts: SceneOptions = {}): SceneHandle<S> {
   const animator = opts.animator ?? waapiAnimator;
@@ -89,13 +95,18 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
 
   const listeners = new Set<PhaseListener<S>>();
   let gen = 0;
-  let run: Run<S> | null = null;
+  let run: Run | null = null;
   let destroyed = false;
 
   const paint = (state: S) => guard(() => script.render(actors, state));
   const release = (el: SVGGElement) => guard(() => animator.finish(el));
+  /** Stops early when a listener starts a new show: the remaining listeners must not get a stale event. */
   const emit = (phase: Phase | null, state: S) => {
-    for (const cb of [...listeners]) guard(() => cb(phase, state));
+    const g = gen;
+    for (const cb of [...listeners]) {
+      if (gen !== g) return;
+      guard(() => cb(phase, state));
+    }
   };
   const settle = (to: S, resolve: () => void) => {
     paint(to);
@@ -103,22 +114,23 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
     resolve();
   };
 
-  /** Ends the run in progress: no more timers or events; its animations jump to their end. */
-  function stop(): Run<S> | null {
+  /** Ends the run in progress (no more timers or events; its animations jump to their end); true if there was one. */
+  function stop(): boolean {
     gen++;
     const r = run;
     run = null;
-    if (!r) return null;
+    if (!r) return false;
     for (const t of r.timers) clearTimeout(t);
     for (const el of r.active.keys()) release(el);
     r.resolve();
-    return r;
+    return true;
   }
 
-  function play(from: S, to: S, resolve: () => void): void {
+  /** `interrupted`: a run was just stopped, so the scene snaps to `from` and listeners must hear it at once. */
+  function play(from: S, to: S, resolve: () => void, interrupted: boolean): void {
     const my = gen;
     const live = () => gen === my;
-    const r: Run<S> = { target: to, timers: new Set(), active: new Map(), resolve };
+    const r: Run = { timers: new Set(), active: new Map(), resolve };
     run = r;
     const fail = (err: unknown) => {
       report(err);
@@ -130,7 +142,13 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
     try {
       const reduced = guard(reducedMotion) ?? false;
       const timeline = sortTimeline(script.plan(from, to));
+      const end = timelineEnd(timeline);
+      if (end > MAX_STEP_MS) report(new RangeError(`scene plan runs ${end}ms, over MAX_STEP_MS (${MAX_STEP_MS}ms)`));
       paint(from);
+      if (interrupted) {
+        emit(null, from);
+        if (!live()) return; // a listener started another show
+      }
       let state = from;
       let chain: Promise<void> = Promise.resolve();
       for (const phase of timeline) {
@@ -187,11 +205,11 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
   return {
     show(to, o = {}) {
       if (destroyed) return Promise.resolve();
-      const prev = stop();
-      if (prev) paint(prev.target);
+      // The interrupted run's actors are released by stop(); the paint below (to, or from) is the new truth.
+      const interrupted = stop();
       return new Promise<void>((resolve) => {
         if (o.animate === false || o.from === undefined) settle(to, resolve);
-        else play(o.from, to, resolve);
+        else play(o.from, to, resolve, interrupted);
       });
     },
     onPhase(cb) {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createScene, type Animator, type SceneScript } from "../../src/engine/scene";
-import type { Phase } from "../../src/engine/timeline";
+import { MAX_STEP_MS, type Phase } from "../../src/engine/timeline";
 
 const NS = "http://www.w3.org/2000/svg";
 
@@ -155,6 +155,89 @@ test("an interrupted show never emits after the new call starts, even when its a
   expect(events.slice(mark)).toEqual([4, 5, "settled 5"]);
 });
 
+test("an interrupt that snaps the scene to `from` emits it synchronously, before show returns", async () => {
+  const { scene, renders, events, fa, drive } = setup();
+  scene.show(3, { from: 0 });
+  fa.resolveAll();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(events).toEqual([1]);
+  const rendersBefore = renders.length;
+  const p2 = scene.show(5, { from: 3 });
+  expect(events).toEqual([1, "settled 3"]);
+  expect(renders.slice(rendersBefore)).toEqual([3]); // one paint, no double paint
+  await drive();
+  await p2;
+  expect(events).toEqual([1, "settled 3", 4, 5, "settled 5"]);
+});
+
+test("a show without a run in progress does not emit a start event", async () => {
+  const { scene, events, drive } = setup();
+  const p = scene.show(2, { from: 0 });
+  expect(events).toEqual([]);
+  await drive();
+  await p;
+  expect(events).toEqual([1, 2, "settled 2"]);
+});
+
+test("a listener that calls show during a phase event stops the stale event reaching later listeners", async () => {
+  const svg = document.createElementNS(NS, "svg") as SVGSVGElement;
+  const { script, renders } = counterScript();
+  const fa = fakeAnimator();
+  const scene = createScene(svg, script, { animator: fa.animator, reducedMotion: () => false });
+  let jumped = false;
+  scene.onPhase((ph, s) => {
+    if (ph && s === 1 && !jumped) {
+      jumped = true;
+      void scene.show(9, { animate: false });
+    }
+  });
+  const seen: (number | string)[] = [];
+  scene.onPhase((ph, s) => seen.push(ph ? s : `settled ${s}`));
+  const p = scene.show(3, { from: 0 });
+  for (let i = 0; i < 10; i++) {
+    fa.resolveAll();
+    await vi.advanceTimersByTimeAsync(100);
+  }
+  await p;
+  expect(seen).toEqual(["settled 9"]);
+  expect(renders.at(-1)).toBe(9);
+});
+
+test("a listener that calls show during a settled event stops the stale event reaching later listeners", async () => {
+  const svg = document.createElementNS(NS, "svg") as SVGSVGElement;
+  const { script, renders } = counterScript();
+  const scene = createScene(svg, script, { animator: fakeAnimator().animator, reducedMotion: () => false });
+  scene.onPhase((ph, s) => {
+    if (!ph && s === 2) void scene.show(8, { animate: false });
+  });
+  const seen: (number | string)[] = [];
+  scene.onPhase((ph, s) => seen.push(ph ? s : `settled ${s}`));
+  await scene.show(2, { animate: false });
+  expect(seen).toEqual(["settled 8"]);
+  expect(renders.at(-1)).toBe(8);
+});
+
+test("a plan longer than MAX_STEP_MS is reported, not thrown, and still plays", async () => {
+  const report = vi.fn();
+  vi.stubGlobal("reportError", report);
+  const { scene, events, drive } = setup();
+  // plan(0, 60): phases at 0..5900ms, each 100ms, so the step ends at 6000ms.
+  const p = scene.show(60, { from: 0 });
+  expect(report).toHaveBeenCalledTimes(1);
+  expect(report.mock.calls[0][0]).toBeInstanceOf(RangeError);
+  expect(String(report.mock.calls[0][0].message)).toContain(String(MAX_STEP_MS));
+  await drive(7000);
+  await expect(p).resolves.toBeUndefined();
+  expect(events).toHaveLength(61);
+  expect(events.at(-1)).toBe("settled 60");
+
+  report.mockClear();
+  const q = scene.show(62, { from: 60 });
+  await drive();
+  await q;
+  expect(report).not.toHaveBeenCalled();
+});
+
 test("Next pressed five times in a second ends on the last requested step", async () => {
   const { scene, renders, events, fa } = setup();
   const ps: Promise<void>[] = [];
@@ -169,6 +252,8 @@ test("Next pressed five times in a second ends on the last requested step", asyn
   await Promise.all(ps);
   expect(events.slice(mark)).toEqual([5, "settled 5"]);
   expect(renders.at(-1)).toBe(5);
+  // No orphan actors: every animation started along the way was finished (fills dropped).
+  for (const s of fa.started) expect(fa.finished).toContain(s.el);
 });
 
 test("show without animation renders the target and emits exactly one settled event", async () => {
@@ -190,7 +275,7 @@ test("a jump while a step plays finishes it, renders the jump target and emits o
   await scene.show(9, { from: 3, animate: false });
   await expect(p1).resolves.toBeUndefined();
   expect(fa.finished).toContain(fa.started[0].el);
-  expect(renders.slice(-2)).toEqual([3, 9]);
+  expect(renders).toEqual([0, 9]);
   await drive();
   expect(events.slice(mark)).toEqual(["settled 9"]);
   expect(renders.at(-1)).toBe(9);
