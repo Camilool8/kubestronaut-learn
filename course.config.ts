@@ -1,0 +1,14 @@
+// Single source for course-wide pins and links to the kubestronaut-sim project.
+export const course = {
+  kubernetes: "1.37",
+  site: "https://camilool8.github.io",
+  base: "/kubestronaut-learn/",
+  landing: "https://camilool8.github.io/kubestronaut-sim/",
+  repo: "https://github.com/Camilool8/kubestronaut-sim",
+  docs: "https://github.com/Camilool8/kubestronaut-sim/blob/main/docs/README.md",
+  install: "https://github.com/Camilool8/kubestronaut-sim/blob/main/docs/install.md",
+  drill: (bank: string, domain: string): string =>
+    `http://localhost:8080/#/exams/${encodeURIComponent(bank)}/mode?domain=${encodeURIComponent(domain)}`,
+  // Both point at #exams until the sim ships #grading and #exam-ckad.
+  landingAnchors: { grading: "#exams", examCkad: "#exams" },
+} as const;
