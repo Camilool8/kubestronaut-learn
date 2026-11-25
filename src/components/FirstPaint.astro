@@ -1,0 +1,115 @@
+---
+/*
+ * Before the lesson module runs (it waits for its lesson chunk and, before drawing the scene, for the web fonts),
+ * the page must not contradict itself. Placed after the code panel, this inline script paints the "chrome" of the
+ * step the URL asks for: dots, Back/Next state, facts, summary, code lines and highlight, scene description. The
+ * values are computed at build time from the lesson (below). It also:
+ * - sizes the wide stage so scene, facts and controls fit the viewport (root.ksFitStage, re-run by the module);
+ * - falls back to the no-JavaScript reading (every step, the last step's scene and facts) when the module has not
+ *   started within FALLBACK_MS, or when it fails (root.ksFallback, called by the module).
+ * The step itself comes from the script after the step list (data-first-step), which mirrors parseStepHash.
+ */
+import { t } from "../i18n/t";
+import { factBound, summaryLine } from "../client/steps";
+import type { LessonDef, LessonText } from "../lessons/define";
+
+interface Props {
+  def: LessonDef<unknown>;
+  text: LessonText;
+  tpl: { limit: string; floor: string; item: string; sep: string };
+}
+const { def, text, tpl } = Astro.props;
+const total = def.steps.length;
+const shorts = Object.fromEntries(Object.entries(text.facts).map(([id, f]) => [id, f.short]));
+const chrome = {
+  code: def.code.lines,
+  steps: def.steps.map((s, i) => {
+    const facts = def.facts(s.state);
+    return {
+      facts: facts.map((f) => [f.id, f.value, factBound(f, tpl)]),
+      summary: summaryLine(facts, shorts, tpl),
+      lines: s.lines,
+      code: def.codeLines?.(s.state) ?? {},
+      alt: text.steps[s.id]!.sceneAlt,
+      next: i + 1 < total ? t("lesson.nextTo", { label: text.steps[def.steps[i + 1]!.id]!.label }) : t("lesson.next"),
+    };
+  }),
+};
+// Serializer output: JSON with "<" escaped, so lesson text can never close the <script> element. Keep it that way.
+const json = JSON.stringify(chrome).replace(/</g, "\\u003c");
+---
+
+<script type="application/json" data-step-chrome set:html={json} />
+<script is:inline>
+  (function () {
+    var FALLBACK_MS = 8000;
+    var me = document.currentScript;
+    var root = me && me.closest("[data-lesson]");
+    var html = document.documentElement;
+    if (!root || !html.classList.contains("ks-js")) return;
+    var data = JSON.parse(root.querySelector("[data-step-chrome]").textContent);
+    var total = data.steps.length;
+    var all = function (sel) { return Array.prototype.slice.call(root.querySelectorAll(sel)); };
+
+    function apply(n) {
+      var s = data.steps[n - 1];
+      all("[data-controls] [data-step-dot]").forEach(function (d) {
+        if (d.getAttribute("data-step-dot") === String(n)) d.setAttribute("aria-current", "step");
+        else d.removeAttribute("aria-current");
+      });
+      all('button[data-go="back"]').forEach(function (b) { b.setAttribute("aria-disabled", String(n === 1)); });
+      all('button[data-go="next"]').forEach(function (b) { b.setAttribute("aria-disabled", String(n === total)); });
+      var next = root.querySelector("[data-next-text]");
+      if (next) next.textContent = s.next;
+      s.facts.forEach(function (f) {
+        var el = root.querySelector('[data-facts] [data-fact-id="' + f[0] + '"]');
+        if (!el) return;
+        el.querySelector("[data-value]").textContent = f[1];
+        var bound = el.querySelector("[data-bound]");
+        if (bound) bound.textContent = f[2];
+      });
+      var summary = root.querySelector("[data-facts-summary]");
+      if (summary) summary.textContent = s.summary;
+      all("[data-code] li[data-line]").forEach(function (li, i) {
+        li.classList.toggle("is-hl", s.lines.indexOf(i + 1) >= 0);
+        var want = s.code[i + 1] != null ? s.code[i + 1] : data.code[i];
+        var text = li.querySelector("[data-text]");
+        if (text.textContent !== want) text.textContent = want;
+      });
+      var alt = root.querySelector("#scene-alt");
+      if (alt) alt.textContent = s.alt;
+      var code = root.querySelector("[data-code]");
+      var first = code && code.querySelector("li.is-hl");
+      if (first && code.scrollHeight > code.clientHeight) {
+        code.scrollTop = Math.max(0, first.offsetTop - (code.clientHeight - first.offsetHeight) / 2);
+      }
+    }
+
+    // Wide layout: the scene gets what the viewport leaves after everything above it and the facts and controls.
+    root.ksFitStage = function () {
+      var stage = root.querySelector("[data-stage]");
+      var box = stage && stage.querySelector(".scene-box");
+      if (!box || !matchMedia("(min-width: 900px)").matches) return;
+      var st = stage.getBoundingClientRect();
+      var other = st.height - box.getBoundingClientRect().height;
+      var room = innerHeight - (st.top + scrollY) - other - 12;
+      root.style.setProperty("--scene-max", Math.max(Math.floor(room), 192) + "px");
+    };
+
+    root.ksFallback = function () {
+      if (root.hasAttribute("data-fallback")) return;
+      root.setAttribute("data-fallback", "");
+      html.classList.remove("ks-js");
+      root.style.removeProperty("--scene-max");
+      all("[data-steps] > li").forEach(function (li) { li.hidden = false; });
+      apply(total);
+    };
+
+    apply(Number(root.getAttribute("data-first-step")) || 1);
+    root.setAttribute("data-chrome", "");
+    root.ksFitStage();
+    setTimeout(function () {
+      if (!root.hasAttribute("data-ready")) root.ksFallback();
+    }, FALLBACK_MS);
+  })();
+</script>

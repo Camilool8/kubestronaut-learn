@@ -42,7 +42,8 @@ const total = def.steps.length;
       })
     }
   </ol>
-  {/* Before the first paint: show only the step the URL asks for. Mirrors parseStepHash in src/client/steps.ts. */}
+  {/* Before the first paint: show only the step the URL asks for. Mirrors parseStepHash in src/client/steps.ts; the
+      rest of that step's chrome is painted by FirstPaint.astro. */}
   <script is:inline>
     (function () {
       var list = document.currentScript && document.currentScript.previousElementSibling;
@@ -52,6 +53,8 @@ const total = def.steps.length;
       var m = /^#step-(.*)$/.exec(location.hash);
       var k = m ? (/^\d+$/.test(m[1]) ? Math.min(Math.max(Number(m[1]), 1), n) : 1) : 1;
       for (var i = 0; i < n; i++) items[i].hidden = i !== k - 1;
+      var root = list.closest("[data-lesson]");
+      if (root) root.setAttribute("data-first-step", String(k)); // read by FirstPaint
     })();
   </script>
   <div class="panel-controls" data-panel-controls>

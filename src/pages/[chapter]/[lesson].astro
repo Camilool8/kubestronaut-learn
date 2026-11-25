@@ -8,6 +8,7 @@ import FactsStrip from "../../components/FactsStrip.astro";
 import StepPanel from "../../components/StepPanel.astro";
 import CodePanel from "../../components/CodePanel.astro";
 import Sources from "../../components/Sources.astro";
+import FirstPaint from "../../components/FirstPaint.astro";
 import { t, template } from "../../i18n/t";
 import { chapters, type ChapterDef } from "../../curriculum/chapters";
 import { lessonPath } from "../../curriculum/urls";
@@ -59,7 +60,8 @@ const tpl = {
   sep: t("lesson.summarySep"),
 };
 const labels = def.steps.map((s) => text.steps[s.id]!.label);
-// JSON inside <script>: escape "<" so lesson text can never close the element.
+// Serializer output for a JSON <script> (the one non-body set:html with lesson data): "<" is escaped so lesson
+// text can never close the element. Keep the escape if this changes.
 const sceneLabels = JSON.stringify(text.sceneLabels).replace(/</g, "\\u003c");
 ---
 
@@ -86,7 +88,8 @@ const sceneLabels = JSON.stringify(text.sceneLabels).replace(/</g, "\\u003c");
       <h1>{text.title}</h1>
       <ul class="lesson-meta" aria-label={t("lesson.maturityLabel")}>
         {def.maturity.map((m) => <li><MaturityBadge {...m} /></li>)}
-        <li class="verified">{t("lesson.verified", { version: def.verifiedAgainst ?? "" })}</li>
+        {def.verifiedAgainst && <li class="verified">{t("lesson.verified", { version: def.verifiedAgainst })}</li>}
+        {!def.verifiedAgainst && def.checkedOn && <li class="verified">{t("lesson.checked", { date: def.checkedOn })}</li>}
       </ul>
       <p class="lesson-summary">{text.summary}</p>
     </header>
@@ -125,6 +128,7 @@ const sceneLabels = JSON.stringify(text.sceneLabels).replace(/</g, "\\u003c");
         <StepPanel def={def} text={text} />
         {/* Task 9: the Rehearse block and "Next lesson" go here, after the Recap step. */}
         <CodePanel file={def.code.file} lines={codeLines} highlight={last.lines} comments={text.codeComments ?? {}} />
+        <FirstPaint def={def} text={text} tpl={tpl} />
       </div>
 
       <div class="lesson-foot">

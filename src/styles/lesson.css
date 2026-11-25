@@ -119,6 +119,14 @@
   inline-size: 100%;
   block-size: 100%;
 }
+/* Until FirstPaint has painted the requested step, hide values that still describe the last step. */
+.ks-js [data-lesson]:not([data-chrome]) :is([data-facts] [data-value], [data-facts] [data-bound], [data-facts-summary]) {
+  visibility: hidden;
+}
+.ks-js [data-lesson]:not([data-chrome]) [data-code] li.is-hl {
+  background: none;
+  box-shadow: none;
+}
 /* The build-time scene is for readers without JavaScript; the script draws the live one. */
 .ks-js svg[data-scene] [data-static] {
   visibility: hidden;
@@ -150,7 +158,15 @@
 
 /* ------------------------------------------------------------------ controls (cartoon) */
 
+/*
+ * The controls size themselves by their own width (a container query), not the viewport: the stage is narrow both
+ * on phones and in the 900-1100px two-column layout. One row (Back, dots, Next) needs about 34rem; the "Next: label"
+ * text needs about 46rem; below 34rem the dots get their own row above Back and Next.
+ */
 .controls {
+  container: controls / inline-size;
+}
+.controls-row {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr) max-content;
   grid-template-areas: "back track next";
@@ -242,49 +258,45 @@
   outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
 }
-.controls .btn-next {
-  inline-size: 17rem;
-  justify-content: space-between;
-}
 .next-text {
+  display: none;
   min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.next-short {
-  display: none;
-}
-
-@media (max-width: 1099.98px) {
+@container controls (min-width: 46rem) {
   .controls .btn-next {
-    inline-size: auto;
+    inline-size: 17rem;
+    justify-content: space-between;
   }
   .next-text {
-    display: none;
-  }
-  .next-short {
     display: inline;
   }
-}
-@media (max-width: 899.98px), (hover: none) {
-  .key-hint {
+  .next-short {
     display: none;
   }
 }
-@media (max-width: 479.98px) {
-  .controls {
+@container controls (max-width: 33.99rem) {
+  .controls-row {
     grid-template-columns: 1fr 1fr;
     grid-template-areas:
       "track track"
       "back next";
   }
+}
+@container controls (max-width: 21.99rem) {
   .dots {
     gap: 4px;
   }
   .dot {
     inline-size: 1.75rem;
     block-size: 1.75rem;
+  }
+}
+@media (max-width: 899.98px), (hover: none) {
+  .key-hint {
+    display: none;
   }
 }
 
@@ -516,8 +528,9 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
   .scene-box {
     grid-row: 1;
     /* As wide as the column, but no taller than what the viewport leaves after the bar, the lesson header, the
-       facts and the controls (--stage-chrome); the SVG letterboxes inside. */
-    max-block-size: clamp(15rem, calc(100svh - var(--stage-chrome)), 36rem);
+       facts and the controls: --scene-max, measured by FirstPaint/lesson.ts; --stage-chrome estimates it without
+       JavaScript. The SVG letterboxes inside. */
+    max-block-size: clamp(12rem, var(--scene-max, calc(100svh - var(--stage-chrome))), 36rem);
     /* Stretch explicitly: with an aspect-ratio the default would be start, and the height cap would narrow it. */
     justify-self: stretch;
     margin: var(--space-2) var(--space-2) 0;

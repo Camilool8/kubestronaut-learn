@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import { chapters } from "../../src/curriculum/chapters";
 import { lessonPath } from "../../src/curriculum/urls";
 import lesson from "../../src/lessons/04-workloads/4-4-replicasets-deployments/lesson";
@@ -24,6 +24,16 @@ async function facts(page: Page): Promise<Record<string, number>> {
   );
 }
 
+/** The line is inside the visible box of its scroll container (the code panel). */
+const inPanel = (line: Locator) =>
+  line.evaluate((li) => {
+    let box: Element | null = li.parentElement;
+    while (box && getComputedStyle(box).overflowY === "visible") box = box.parentElement;
+    const outer = box!.getBoundingClientRect();
+    const r = li.getBoundingClientRect();
+    return r.top >= outer.top && r.bottom <= outer.bottom;
+  });
+
 const expected = (i: number) => Object.fromEntries(lesson.facts(lesson.steps[i]!.state).map((f) => [f.id, f.value]));
 
 /** Pods the scene shows, by state (only Pods drawn at full or terminating opacity). */
@@ -42,6 +52,37 @@ async function scenePods(page: Page) {
       else out.running++;
     }
     return out;
+  });
+}
+
+/**
+ * Clicks Next and records every write to the running count with whether a step was still playing ([data-busy]) and
+ * when, until [data-busy] clears. Consecutive equal values are folded.
+ */
+async function recordRunning(page: Page) {
+  return page.evaluate(async () => {
+    const root = document.querySelector("[data-lesson]")!;
+    const value = root.querySelector("[data-facts] [data-fact-id=running] [data-value]")!;
+    const t0 = performance.now();
+    const log: { v: string; busy: boolean; t: number }[] = [];
+    let cleared = -1;
+    const onValue = new MutationObserver(() => {
+      const v = value.textContent ?? "";
+      if (log.at(-1)?.v !== v) log.push({ v, busy: root.hasAttribute("data-busy"), t: performance.now() - t0 });
+    });
+    onValue.observe(value, { childList: true, characterData: true, subtree: true });
+    const onBusy = new MutationObserver(() => {
+      if (!root.hasAttribute("data-busy") && cleared < 0) cleared = performance.now() - t0;
+    });
+    onBusy.observe(root, { attributes: true, attributeFilter: ["data-busy"] });
+    (root.querySelector('[data-controls] button[data-go="next"]') as HTMLButtonElement).click();
+    await new Promise<void>((done) => {
+      const tick = () => (cleared >= 0 ? done() : setTimeout(tick, 10));
+      tick();
+    });
+    onValue.disconnect();
+    onBusy.disconnect();
+    return { log, cleared };
   });
 }
 
@@ -83,6 +124,14 @@ test.describe("lesson 4.4 at 1440x900", () => {
     });
     expect(during).toBe("4");
     await settled(page);
+    // Another 3 -> 4 run, recorded: the change to 3 is written while the step is still playing (the terminate
+    // phase is the last one, so on this pair it coincides with the settle; see the 4 -> 5 test for mid-timeline).
+    await page.goto(`${URL}#step-3`);
+    await settled(page);
+    const run = await recordRunning(page);
+    const firstThree = run.log.find((e) => e.v === "3");
+    expect(firstThree, JSON.stringify(run)).toBeTruthy();
+    expect(firstThree!.busy, JSON.stringify(run)).toBe(true);
     await expect(page.locator("[data-facts] [data-fact-id=running] [data-value]")).toHaveText("3");
     expect(await facts(page)).toEqual(expected(3));
     const pods = await scenePods(page);
@@ -90,6 +139,21 @@ test.describe("lesson 4.4 at 1440x900", () => {
     expect(pods.terminating).toBe(expected(3).terminating);
     expect(pods.hiddenNonAbsent).toBe(0);
     expect(pods.visibleAbsent).toBe(0);
+  });
+
+  test("facts change mid-timeline, at the phase that changes them (4 -> 5)", async ({ page }) => {
+    // Step 4 -> 5: the terminating Pod leaves, a new Pod enters (running 3 -> 4), turns ready, then an old Pod
+    // terminates (running 4 -> 3). Both ends show 3, so only per-phase painting ever shows the 4.
+    await page.goto(`${URL}#step-4`);
+    await settled(page);
+    expect((await facts(page)).running).toBe(3);
+    const run = await recordRunning(page);
+    const seq = run.log.map((e) => e.v);
+    expect(seq.slice(seq.indexOf("4")), JSON.stringify(run)).toEqual(["4", "3"]);
+    const four = run.log.find((e) => e.v === "4")!;
+    expect(four.busy).toBe(true);
+    expect(four.t, JSON.stringify(run)).toBeLessThan(run.cleared - 200);
+    expect(await facts(page)).toEqual(expected(4));
   });
 
   test("Review Focus 1: five quick Nexts end on step 6 with step 6's facts", async ({ page }) => {
@@ -118,6 +182,10 @@ test.describe("lesson 4.4 at 1440x900", () => {
     expect(await current(page)).toBe(4);
     await expect(page.locator(`li[data-step-id="${lesson.steps[3]!.id}"]`)).toBeVisible();
     expect(await facts(page)).toEqual(expected(3));
+    // The highlighted lines (26-29, near the end of the manifest) are scrolled into the panel on load.
+    const hl = page.locator("[data-code] li.is-hl").first();
+    await expect(hl).toHaveAttribute("data-line", String(lesson.steps[3]!.lines[0]));
+    await expect.poll(() => inPanel(hl)).toBe(true);
   });
 
   test("Review Focus 2: bad hashes clamp, history restores, nothing throws", async ({ page }) => {
@@ -167,17 +235,7 @@ test.describe("lesson 4.4 at 1440x900", () => {
     await expect(hl).toHaveCount(1);
     await expect(hl).toHaveAttribute("data-line", "6");
     await expect(hl).toContainText("replicas: 3");
-    await expect
-      .poll(async () =>
-        hl.evaluate((li) => {
-          let box: Element | null = li.parentElement;
-          while (box && getComputedStyle(box).overflowY === "visible") box = box.parentElement;
-          const outer = box!.getBoundingClientRect();
-          const r = li.getBoundingClientRect();
-          return r.top >= outer.top && r.bottom <= outer.bottom;
-        }),
-      )
-      .toBe(true);
+    await expect.poll(() => inPanel(hl)).toBe(true);
   });
 
   test("the image line follows the scene (code lines on the same clock)", async ({ page }) => {
@@ -225,6 +283,10 @@ test.describe("lesson 4.4 at 1440x900", () => {
       const result = await measure();
       expect(result.small === 0 || result.captionsVisible, JSON.stringify({ size, result })).toBe(true);
       expect(result.stamps.length, "step 6 shows the rev 1 stamp").toBe(1);
+      // Markers in the scene are numbered like the caption list, one per sticker of the live scene.
+      const markers = await page.locator("svg[data-scene] .caption-marker text").allTextContents();
+      const numbers = await page.locator("[data-captions] .caption-num").allTextContents();
+      expect(markers).toEqual(numbers.map((n) => n.trim()));
       for (const px of result.stamps) expect(px, JSON.stringify(size)).toBeGreaterThanOrEqual(12);
     }
   });
@@ -337,6 +399,88 @@ test.describe("narrow screens", () => {
     await own.click();
     await settled(page);
     expect(await current(page)).toBe(6);
+  });
+});
+
+test.describe("controls and stage at in-between sizes", () => {
+  for (const size of [
+    { width: 520, height: 900 },
+    { width: 920, height: 900 },
+    { width: 1100, height: 800 },
+    { width: 390, height: 844 },
+    { width: 320, height: 640 },
+  ]) {
+    test(`${size.width}x${size.height}: every dot can be clicked and none overlaps Back or Next`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.goto(URL);
+      await settled(page);
+      const result = await page.evaluate(() => {
+        const box = (el: Element) => el.getBoundingClientRect();
+        const overlap = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        const controls = document.querySelector("[data-controls]")!;
+        const buttons = [...controls.querySelectorAll('button[data-go]')].map(box);
+        return [...controls.querySelectorAll<HTMLElement>("button[data-step-dot]")].map((dot) => {
+          const r = box(dot);
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest("button");
+          return { dot: dot.dataset.stepDot, hits: hit === dot, overlaps: buttons.some((b) => overlap(r, b)) };
+        });
+      });
+      expect(result.filter((r) => !r.hits || r.overlaps), JSON.stringify(result)).toEqual([]);
+      await page.locator('[data-controls] button[data-step-dot="8"]').click();
+      await settled(page);
+      expect(await current(page)).toBe(8);
+    });
+  }
+
+  for (const size of [
+    { width: 1024, height: 768 },
+    { width: 1280, height: 720 },
+    { width: 1440, height: 900 },
+  ]) {
+    test(`${size.width}x${size.height}: scene, facts and Next fit the first screen on steps 1 and 6`, async ({ page }) => {
+      await page.setViewportSize(size);
+      for (const step of [1, 6]) {
+        await page.goto(`${URL}#step-${step}`);
+        await page.reload();
+        await settled(page);
+        const inView = await page.evaluate(() => {
+          const within = (sel: string) => {
+            const r = document.querySelector(sel)!.getBoundingClientRect();
+            return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth;
+          };
+          return {
+            scene: within("svg[data-scene]"),
+            facts: within("[data-facts]"),
+            next: within('[data-controls] button[data-go="next"]'),
+          };
+        });
+        expect(inView, `step ${step}`).toEqual({ scene: true, facts: true, next: true });
+      }
+    });
+  }
+});
+
+test.describe("before and without the lesson script", () => {
+  test("Review Focus 4 + start-up: with the module blocked, the page agrees with itself, then falls back", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.route("**/_astro/*.js", (route) => route.abort());
+    await page.goto(`${URL}#step-4`);
+    const root = page.locator("[data-lesson]");
+    // First paint: step 4 everywhere, though the scene is not drawn yet.
+    await expect(root).toHaveAttribute("data-chrome", "");
+    await expect(page.locator("ol[data-steps] > li:not([hidden])")).toHaveCount(1);
+    await expect(page.locator(`li[data-step-id="${lesson.steps[3]!.id}"]`)).toBeVisible();
+    expect(await current(page)).toBe(4);
+    expect(await facts(page)).toEqual(expected(3));
+    const hl = await page.locator("[data-code] li.is-hl").evaluateAll((els) => els.map((el) => Number(el.getAttribute("data-line"))));
+    expect(hl).toEqual(lesson.steps[3]!.lines);
+    await expect(page.locator("#scene-alt")).toHaveText((await page.locator(`li[data-step-id="${lesson.steps[3]!.id}"]`).getAttribute("data-scene-alt"))!);
+    // No module: after the timeout the no-JavaScript reading returns (every step, the last step's scene and facts).
+    await expect(root).toHaveAttribute("data-fallback", "", { timeout: 12_000 });
+    await expect(page.locator("ol[data-steps] > li[data-step-id]:visible")).toHaveCount(TOTAL);
+    await expect(page.locator("svg[data-scene] [data-static]")).toBeVisible();
+    await expect(page.locator('[data-controls] button[data-go="next"]')).toBeHidden();
+    expect(await facts(page)).toEqual(expected(TOTAL - 1));
   });
 });
 
