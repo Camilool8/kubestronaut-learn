@@ -310,6 +310,23 @@ test.describe("lesson 4.4 at 1440x900", () => {
     expect(full.facts).toEqual(expected(3));
   });
 
+  test("reduced motion keeps the phases in order: on 4 -> 5 the surge (4) shows before the retire (3)", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(`${URL}#step-4`);
+    await settled(page);
+    expect(await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches)).toBe(true);
+    expect((await facts(page)).running).toBe(3);
+    const run = await recordRunning(page);
+    const seq = run.log.map((e) => e.v);
+    // Same sequence as with full motion: a new Pod surges (running 4) while the step plays, then an old one retires.
+    expect(seq.slice(seq.indexOf("4")), JSON.stringify(run)).toEqual(["4", "3"]);
+    const four = run.log.find((e) => e.v === "4")!;
+    const three = run.log.findLast((e) => e.v === "3")!;
+    expect(four.busy, JSON.stringify(run)).toBe(true);
+    expect(four.t, JSON.stringify(run)).toBeLessThan(three.t);
+    expect(await facts(page)).toEqual(expected(4));
+  });
+
   test("lesson switcher and breadcrumb", async ({ page }) => {
     await page.goto(URL);
     const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });

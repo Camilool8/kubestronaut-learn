@@ -7,9 +7,15 @@ const URL = lessonPath(chapter, chapter.lessons.find((l) => l.id === "4.4")!);
 
 test.use({ viewport: { width: 390, height: 844 } });
 
+/** Spec §11's mid-tier mobile profile: 4x CPU slowdown, ~150ms round trip, ~1.6 Mbps down and 750 Kbps up. */
+const KBPS = 1024 / 8; // bytes per second in one Kbps
+const NETWORK = { offline: false, latency: 150, downloadThroughput: 1.6 * 1024 * KBPS, uploadThroughput: 750 * KBPS };
+
 test("lesson 4.4 stays inside the performance budget on a throttled phone", async ({ page }) => {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  await cdp.send("Network.enable");
+  await cdp.send("Network.emulateNetworkConditions", NETWORK);
 
   // Observers are registered before any page script runs; buffered entries catch what already happened.
   await page.addInitScript(() => {
@@ -39,7 +45,7 @@ test("lesson 4.4 stays inside the performance budget on a throttled phone", asyn
     const w = window as unknown as { __lcp: number; __cls: number };
     return { lcp: w.__lcp, cls: w.__cls };
   });
-  console.log(`perf 4.4 @390x844, CPU 4x: LCP ${lcp.toFixed(0)}ms, CLS ${cls.toFixed(4)}`);
+  console.log(`perf 4.4 @390x844, CPU 4x, 150ms RTT, 1.6Mbps/750Kbps: LCP ${lcp.toFixed(0)}ms, CLS ${cls.toFixed(4)}`);
 
   expect(lcp).toBeGreaterThan(0);
   expect(lcp).toBeLessThan(2500);

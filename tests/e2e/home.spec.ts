@@ -59,8 +59,15 @@ test("chapter 04 lists 9 lessons and a checkpoint linking the landing page", asy
 });
 
 for (const theme of ["light", "dark"] as const) {
-  for (const path of ["./", "04-workloads/"]) {
-    test(`axe: no serious violations on ${path} (${theme})`, async ({ page }) => {
+  // The home page at spec §11's widths; the chapter page at the default desktop viewport.
+  for (const [path, width, height] of [
+    ["./", 320, 640],
+    ["./", 390, 844],
+    ["./", 1440, 900],
+    ["04-workloads/", 1280, 720],
+  ] as const) {
+    test(`axe: no serious violations on ${path} at ${width}px (${theme})`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
       await pin(page, theme);
       await page.goto(path);
       const { violations } = await new AxeBuilder({ page }).analyze();

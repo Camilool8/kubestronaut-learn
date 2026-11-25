@@ -16,10 +16,11 @@ async function settled(page: Page) {
 }
 
 for (const theme of ["light", "dark"] as const) {
-  for (const width of [1440, 390]) {
+  // Spec §11 widths: desktop, phone, and the 320px floor.
+  for (const [width, height] of [[1440, 900], [390, 844], [320, 640]] as const) {
     for (const step of [1, 8]) {
       test(`axe: no serious violations, step ${step}, ${theme}, ${width}px`, async ({ page }) => {
-        await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+        await page.setViewportSize({ width, height });
         await pin(page, theme);
         await page.goto(`${URL}#step-${step}`);
         await settled(page);
