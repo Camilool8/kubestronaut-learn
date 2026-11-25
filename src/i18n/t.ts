@@ -1,7 +1,7 @@
 import { parse } from "yaml";
 import raw from "./en.yaml?raw";
 
-type Tree = { [key: string]: string | Tree };
+export type Tree = { [key: string]: string | Tree };
 
 let cache: Tree | undefined;
 
@@ -10,15 +10,29 @@ function load(): Tree {
   return cache;
 }
 
-/** Look up a UI string by dot path; `{name}` placeholders come from `vars`. Throws on a missing key. */
-export function t(key: string, vars: Record<string, string | number> = {}): string {
-  let node: string | Tree | undefined = load();
-  for (const part of key.split(".")) {
-    node = typeof node === "object" ? node[part] : undefined;
+function find(node: string | Tree | undefined, parts: string[]): string | Tree | undefined {
+  if (parts.length === 0) return node;
+  if (typeof node !== "object") return undefined;
+  // Keys may themselves contain dots (lesson ids like "4.4"): try the shortest key first,
+  // then join more path parts into one key.
+  for (let i = 1; i <= parts.length; i++) {
+    const hit = find(node[parts.slice(0, i).join(".")], parts.slice(i));
+    if (hit !== undefined) return hit;
   }
+  return undefined;
+}
+
+/** Look up a string in a parsed YAML tree by dot path; `{name}` placeholders come from `vars`. Throws on a missing key. */
+export function lookup(doc: Tree, key: string, vars: Record<string, string | number> = {}): string {
+  const node = find(doc, key.split("."));
   if (typeof node !== "string") throw new Error(`i18n: missing string "${key}"`);
   return node.replace(/\{(\w+)\}/g, (_, name: string) => {
     if (!(name in vars)) throw new Error(`i18n: "${key}" needs variable "${name}"`);
     return String(vars[name]);
   });
+}
+
+/** Look up a UI string by dot path. */
+export function t(key: string, vars: Record<string, string | number> = {}): string {
+  return lookup(load(), key, vars);
 }

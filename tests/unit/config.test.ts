@@ -7,3 +7,12 @@ test("course pins", () => {
     "http://localhost:8080/#/exams/ckad-mock-01/mode?domain=Application%20Deployment",
   );
 });
+
+test("landing anchors", () => {
+  expect(course.landingAnchors).toEqual({
+    grading: "#exams",
+    examCkad: "#exams",
+    examCka: "#exams",
+    examKcna: "#exams",
+  });
+});

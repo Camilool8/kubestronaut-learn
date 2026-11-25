@@ -1,0 +1,97 @@
+---
+import { c } from "../curriculum/text";
+import { t } from "../i18n/t";
+import { chapterPath } from "../curriculum/urls";
+import type { ChapterDef } from "../curriculum/chapters";
+import LessonList from "./LessonList.astro";
+
+interface Props {
+  chapters: ChapterDef[];
+}
+const { chapters } = Astro.props;
+---
+
+<nav class="toc" aria-label={t("home.chaptersNav")}>
+  <ul>
+    {
+      chapters.map((ch) => (
+        <li>
+          <a href={`#ch-${ch.id}`}>
+            <span class="num">{ch.id}</span> {c(`chapters.${ch.id}.title`)}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>
+
+{
+  chapters.map((ch) => (
+    <section class="chapter" aria-labelledby={`ch-${ch.id}`}>
+      <h2 id={`ch-${ch.id}`} data-chapter={ch.id}>
+        <span class="num" aria-label={t("home.chapterLabel", { number: Number(ch.id) })}>
+          {ch.id}
+        </span>
+        <a href={`${import.meta.env.BASE_URL}${chapterPath(ch)}`}>{c(`chapters.${ch.id}.title`)}</a>
+      </h2>
+      <p class="chapter-purpose">{c(`chapters.${ch.id}.purpose`)}</p>
+      <LessonList chapter={ch} />
+    </section>
+  ))
+}
+
+<style>
+  .toc ul {
+    list-style: none;
+    margin: 0 0 var(--space-6);
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .toc a {
+    display: inline-block;
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text-body);
+    text-decoration: none;
+    font-size: var(--text-m);
+  }
+  .toc a:hover {
+    background: var(--surface-hover);
+  }
+  .toc .num {
+    font-family: var(--font-mono);
+    color: var(--text-secondary);
+  }
+  .chapter {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    padding: var(--space-4);
+    margin-block-end: var(--space-4);
+    scroll-margin-block-start: var(--space-4);
+  }
+  h2 {
+    display: flex;
+    gap: var(--space-3);
+    align-items: baseline;
+    margin: 0;
+    font-size: var(--text-3xl);
+    color: var(--text);
+  }
+  h2 .num {
+    font-family: var(--font-mono);
+    font-size: var(--text-l);
+    color: var(--text-secondary);
+  }
+  h2 a {
+    color: var(--accent-strong);
+  }
+  .chapter-purpose {
+    margin: var(--space-2) 0 var(--space-4);
+    color: var(--text-secondary);
+  }
+</style>

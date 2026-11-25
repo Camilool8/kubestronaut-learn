@@ -9,6 +9,6 @@ export const course = {
   install: "https://github.com/Camilool8/kubestronaut-sim/blob/main/docs/install.md",
   drill: (bank: string, domain: string): string =>
     `http://localhost:8080/#/exams/${encodeURIComponent(bank)}/mode?domain=${encodeURIComponent(domain)}`,
-  // Both point at #exams until the sim ships #grading and #exam-ckad.
-  landingAnchors: { grading: "#exams", examCkad: "#exams" },
+  // All point at #exams until the sim ships #grading and #exam-ckad.
+  landingAnchors: { grading: "#exams", examCkad: "#exams", examCka: "#exams", examKcna: "#exams" },
 } as const;

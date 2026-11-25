@@ -1,0 +1,56 @@
+import { test, expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { course } from "../../course.config";
+
+async function pin(page: Page, theme: "light" | "dark") {
+  await page.addInitScript((v) => localStorage.setItem("ks-theme", v), theme);
+}
+
+test("home lists 21 chapters, links the ready lesson, leaves the rest as text", async ({ page }) => {
+  await page.goto("./");
+  await expect(page.locator("h2[data-chapter]")).toHaveCount(21);
+  const ready = page.locator('a[href="/kubestronaut-learn/04-workloads/4-4-replicasets-deployments/"]');
+  await expect(ready.first()).toBeVisible();
+  const soon = page.locator('li[data-lesson="4.1"]');
+  await expect(soon.locator("a")).toHaveCount(0);
+  await expect(soon).toContainText("Coming soon");
+  await expect(page.getByRole("heading", { name: "Start here" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Jump to the ready lesson" })).toBeVisible();
+});
+
+test("home has no horizontal scroll at 320x640", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("./");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("chapter 04 lists 9 lessons and a checkpoint linking the landing page", async ({ page }) => {
+  await page.goto("./");
+  await page.locator('a[href="/kubestronaut-learn/04-workloads/"]').first().click();
+  await expect(page).toHaveURL(/\/04-workloads\/$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Workloads");
+  await expect(page.locator("[data-lesson]")).toHaveCount(9);
+  const checkpoint = page.locator("section[data-checkpoint]");
+  await expect(checkpoint).toContainText("CKAD");
+  await expect(checkpoint).toContainText("CKA");
+  await expect(checkpoint.getByRole("link", { name: "Practice CKAD in the simulator" })).toHaveAttribute(
+    "href",
+    `${course.landing}${course.landingAnchors.examCkad}`,
+  );
+  await expect(checkpoint.getByRole("link", { name: "Practice CKA in the simulator" })).toHaveAttribute(
+    "href",
+    `${course.landing}${course.landingAnchors.examCka}`,
+  );
+});
+
+for (const theme of ["light", "dark"] as const) {
+  for (const path of ["./", "04-workloads/"]) {
+    test(`axe: no serious violations on ${path} (${theme})`, async ({ page }) => {
+      await pin(page, theme);
+      await page.goto(path);
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      const bad = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+      expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+    });
+  }
+}
