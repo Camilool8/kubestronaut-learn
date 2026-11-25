@@ -4,7 +4,7 @@ import deploy from "../../public/icons/k8s/deploy.svg?raw";
 import svc from "../../public/icons/k8s/svc.svg?raw";
 
 /**
- * Kubernetes community icons (Apache-2.0 or CC-BY-4.0), vendored unaltered in public/icons/k8s/.
+ * Kubernetes community icons (The Kubernetes Authors, used under Apache-2.0), vendored unaltered in public/icons/k8s/.
  * Only the XML prolog, the outer <svg> wrapper, the editor metadata before the first
  * artwork group and the upstream id attributes (inlined copy only) are removed; the artwork is untouched.
  */

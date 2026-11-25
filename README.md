@@ -34,8 +34,10 @@ To move to a new Kubernetes minor:
 
 ## Licences
 
-- Code: Apache-2.0, see `LICENSE`.
-- Lesson text and diagrams (`src/lessons/`, `src/curriculum/`): CC BY-SA 4.0, see `CONTENT-LICENSE.md`.
+The licence wording is a draft, pending review by the project owner and legal counsel.
+
+- Lesson content: CC BY-SA 4.0, see `CONTENT-LICENSE.md`. That is each lesson folder `src/lessons/<chapter>/<lesson>/` (its `en.yaml` text, and its `lesson.ts` and `scene.ts` as the lesson content and diagram) and `src/curriculum/en.yaml`.
+- Everything else, including the lesson framework in `src/lessons/*.ts` and the curriculum code in `src/curriculum/*.ts`: Apache-2.0, see `LICENSE`.
 - Fonts and Kubernetes community icons: see `THIRD_PARTY_NOTICES.md`.
 
 ## Provenance rule
