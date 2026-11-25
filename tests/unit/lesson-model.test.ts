@@ -132,7 +132,7 @@ describe("validateLessonText", () => {
   it("flags bare angle brackets, self-closing and uppercase tags", () => {
     expect(textProblems((t) => { t.steps.one!.body = ["x <script"]; })).toContain('body of step "one" has a bare "<" (write &lt;)');
     expect(textProblems((t) => { t.steps.one!.body = ["a < b"]; })).toContain('body of step "one" has a bare "<" (write &lt;)');
-    expect(textProblems((t) => { t.steps.one!.body = ["<code/>"]; })).toContain('body of step "one" uses <code/>');
+    expect(textProblems((t) => { t.steps.one!.body = ["<code/>"]; })).toContain('body of step "one" uses self-closing <code/>');
     expect(textProblems((t) => { t.steps.one!.body = ["<B>y</B>"]; })).toContain('body of step "one" uses uppercase <B>; use lowercase');
   });
   it("requires a label for every fact id, in step 0 and in every step", () => {
@@ -184,6 +184,9 @@ facts:
     for (const [yaml, msg] of [
       ["", "en.yaml is empty or not a mapping"],
       ["title: ''\nsummary: S\nsteps: {}\nfacts: {}", "title must be a non-empty string"],
+      ["title: T\nsummary: ''\nsteps: {}\nfacts: {}", "summary must be a non-empty string"],
+      ["title: T\nsummary: S\nsteps: { one: 5 }\nfacts: {}", 'step "one" must be a mapping'],
+      ["title: T\nsummary: S\nsteps: {}\nfacts: { pods: { label: '' } }", 'fact "pods" label must be a non-empty string'],
       ["title: T\nsummary: S\nsteps: []\nfacts: {}", "steps must be a mapping"],
       ["title: T\nsummary: S\nsteps: {}\nfacts: 3", "facts must be a mapping"],
       ["title: T\nsummary: S\nsteps: { one: { label: '', body: x, sceneAlt: A } }\nfacts: {}", 'step "one" label must be a non-empty string'],
@@ -197,6 +200,12 @@ facts:
       expect(err).toBeInstanceOf(LessonError);
       expect((err as LessonError).problems).toContain(msg);
     }
+  });
+  it("turns malformed YAML into a LessonError naming the file", async () => {
+    const reg = loadFrom(structure(dir), text(dir, "title: [unclosed\n"));
+    const err = (await reg["4.4"]!().catch((e) => e)) as LessonError;
+    expect(err).toBeInstanceOf(LessonError);
+    expect(err.problems[0]).toMatch(new RegExp(`^${dir}/en.yaml is not valid YAML: `));
   });
   it("requires the exact chapter/lesson folder path", () => {
     const p = problemsOf(() => loadFrom(structure("flat/4-4-x"), text("flat/4-4-x", yamlText)));

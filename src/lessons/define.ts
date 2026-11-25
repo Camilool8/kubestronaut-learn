@@ -110,6 +110,10 @@ function markupProblems(stepId: string, body: string): string[] {
     const inner = m[1]!;
     const closing = inner.startsWith("/");
     const name = inner.replace(/^\//, "").trim().split(/\s/)[0]!.toLowerCase();
+    if (name === "b/" || name === "code/") {
+      out.push(`${where} uses self-closing <${name}>`);
+      continue;
+    }
     if (name !== "b" && name !== "code") {
       out.push(`${where} uses <${inner.replace(/^\//, "").trim().split(/\s/)[0]}>`);
       continue;

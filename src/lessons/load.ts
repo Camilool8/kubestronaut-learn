@@ -62,8 +62,18 @@ export function loadFrom(structure: StructureEntries, texts: TextEntries): Lesso
       const def = defineLesson(mod.default) as LessonDef<unknown>;
       if (def.id !== key) throw new LessonError(`lesson ${def.id} is invalid`, [`id "${def.id}" does not match its directory (${dir})`]);
       const want = expectedPath(def.chapter, def.slug);
+      if (!want) {
+        // defineLesson already rejects an unknown chapter/slug, so this is a guard, not a normal path.
+        throw new LessonError(`lesson ${def.id} is invalid`, [`chapter "${def.chapter}" with slug "${def.slug}" is not in the curriculum`]);
+      }
       if (want !== path) throw new LessonError(`lesson ${def.id} is invalid`, [`lesson is at ${path} but its chapter and slug put it at ${want}`]);
-      const text = parseLessonText(def.id, parse(await readText()));
+      let parsed: unknown;
+      try {
+        parsed = parse(await readText());
+      } catch (e) {
+        throw new LessonError(`lesson ${def.id} text is invalid`, [`${dir}/en.yaml is not valid YAML: ${e instanceof Error ? e.message : String(e)}`]);
+      }
+      const text = parseLessonText(def.id, parsed);
       validateLessonText(def, text);
       return { def, text };
     };
