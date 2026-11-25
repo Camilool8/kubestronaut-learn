@@ -20,11 +20,11 @@ export interface ChapterDef {
 export const chapters: ChapterDef[] = [
   {
     "id": "00",
-    "slug": "why-any-this-exists",
+    "slug": "why-it-exists",
     "lessons": [
       {
         "id": "0.1",
-        "slug": "one-app-per-server-then-vms",
+        "slug": "servers-then-vms",
         "status": "soon"
       },
       {
@@ -34,7 +34,7 @@ export const chapters: ChapterDef[] = [
       },
       {
         "id": "0.3",
-        "slug": "googles-containers-become-cgroups-namespaces-lxc",
+        "slug": "cgroups-namespaces-lxc",
         "status": "soon"
       },
       {
@@ -59,22 +59,22 @@ export const chapters: ChapterDef[] = [
       },
       {
         "id": "0.8",
-        "slug": "orchestration-wars-docker-after-them",
+        "slug": "orchestration-wars",
         "status": "soon"
       },
       {
         "id": "0.9",
-        "slug": "standards-make-layers-swappable-oci-cri-cni-csi",
+        "slug": "oci-cri-cni-csi",
         "status": "soon"
       },
       {
         "id": "0.10",
-        "slug": "containerd-cri-o-dockershim-story",
+        "slug": "containerd-cri-o-dockershim",
         "status": "soon"
       },
       {
         "id": "0.11",
-        "slug": "ten-years-on-core-shrinks-edges-grow",
+        "slug": "core-shrinks-edges-grow",
         "status": "soon"
       }
     ],
@@ -182,7 +182,7 @@ export const chapters: ChapterDef[] = [
       },
       {
         "id": "2.5",
-        "slug": "scheduler-controller-manager-cloud-controller-manager",
+        "slug": "scheduler-and-controllers",
         "status": "soon"
       },
       {
@@ -214,7 +214,7 @@ export const chapters: ChapterDef[] = [
   },
   {
     "id": "03",
-    "slug": "api-how-kubernetes-evolves",
+    "slug": "api-evolution",
     "lessons": [
       {
         "id": "3.1",
@@ -223,12 +223,12 @@ export const chapters: ChapterDef[] = [
       },
       {
         "id": "3.2",
-        "slug": "names-namespaces-labels-annotations-selectors",
+        "slug": "names-namespaces-labels",
         "status": "soon"
       },
       {
         "id": "3.3",
-        "slug": "imperative-declarative-server-side-apply",
+        "slug": "imperative-declarative-apply",
         "status": "soon"
       },
       {
@@ -248,7 +248,7 @@ export const chapters: ChapterDef[] = [
       },
       {
         "id": "3.7",
-        "slug": "finalizers-owner-references-garbage-collection",
+        "slug": "finalizers-owner-references",
         "status": "soon"
       },
       {
@@ -300,7 +300,7 @@ export const chapters: ChapterDef[] = [
       },
       {
         "id": "4.2",
-        "slug": "multi-container-pods-init-sidecar-ephemeral",
+        "slug": "multi-container-pods-init-sidecar",
         "status": "soon"
       },
       {
@@ -418,7 +418,7 @@ export const chapters: ChapterDef[] = [
   },
   {
     "id": "06",
-    "slug": "networking-i-pod-network-services-dns",
+    "slug": "networking-i",
     "lessons": [
       {
         "id": "6.1",
@@ -432,7 +432,7 @@ export const chapters: ChapterDef[] = [
       },
       {
         "id": "6.3",
-        "slug": "kube-proxy-iptables-nftables-ipvs-ebpf",
+        "slug": "kube-proxy-iptables-nftables-ipvs",
         "status": "soon"
       },
       {
@@ -475,7 +475,7 @@ export const chapters: ChapterDef[] = [
   },
   {
     "id": "07",
-    "slug": "networking-ii-traffic-in-out-between",
+    "slug": "networking-ii",
     "lessons": [
       {
         "id": "7.1",
@@ -489,7 +489,7 @@ export const chapters: ChapterDef[] = [
       },
       {
         "id": "7.3",
-        "slug": "tls-at-edge-with-cert-manager",
+        "slug": "tls-cert-manager",
         "status": "soon"
       },
       {
@@ -499,7 +499,7 @@ export const chapters: ChapterDef[] = [
       },
       {
         "id": "7.5",
-        "slug": "service-mesh-pod-to-pod-encryption",
+        "slug": "service-mesh-encryption",
         "status": "soon"
       },
       {
@@ -708,7 +708,7 @@ export const chapters: ChapterDef[] = [
       },
       {
         "id": "11.2",
-        "slug": "scale-to-zero-event-driven-scaling",
+        "slug": "scale-to-zero-event-driven",
         "status": "soon"
       },
       {
@@ -775,7 +775,7 @@ export const chapters: ChapterDef[] = [
       },
       {
         "id": "12.6",
-        "slug": "hardening-pod-securitycontext-capabilities-seccomp-apparmor-selinux-user-namespaces",
+        "slug": "pod-hardening",
         "status": "soon"
       },
       {
@@ -1072,7 +1072,7 @@ export const chapters: ChapterDef[] = [
       },
       {
         "id": "17.3",
-        "slug": "project-maturity-sandbox-incubating-graduated-archived",
+        "slug": "project-maturity",
         "status": "soon"
       },
       {
@@ -1163,7 +1163,7 @@ export const chapters: ChapterDef[] = [
   },
   {
     "id": "19",
-    "slug": "ai-workloads-on-kubernetes",
+    "slug": "ai-workloads",
     "lessons": [
       {
         "id": "19.1",
@@ -1172,7 +1172,7 @@ export const chapters: ChapterDef[] = [
       },
       {
         "id": "19.2",
-        "slug": "gpus-device-plugin-way",
+        "slug": "gpus-device-plugins",
         "status": "soon"
       },
       {
@@ -1202,7 +1202,7 @@ export const chapters: ChapterDef[] = [
       },
       {
         "id": "19.8",
-        "slug": "ai-conformance-ai-community",
+        "slug": "ai-conformance",
         "status": "soon"
       }
     ],
@@ -1210,11 +1210,11 @@ export const chapters: ChapterDef[] = [
   },
   {
     "id": "20",
-    "slug": "operating-kubernetes-with-ai-agents",
+    "slug": "ai-agents-operations",
     "lessons": [
       {
         "id": "20.1",
-        "slug": "agents-mcp-how-model-reaches-cluster",
+        "slug": "agents-and-mcp",
         "status": "soon"
       },
       {
@@ -1239,12 +1239,12 @@ export const chapters: ChapterDef[] = [
       },
       {
         "id": "20.6",
-        "slug": "cncf-agent-projects-agent-sandbox",
+        "slug": "cncf-agent-projects",
         "status": "soon"
       },
       {
         "id": "20.7",
-        "slug": "lab-design-read-only-diagnosis-agent",
+        "slug": "read-only-diagnosis-agent",
         "status": "soon"
       }
     ],

@@ -2,49 +2,70 @@
 // Usage: node scripts/import-curriculum.ts "<path to the pensum report>"
 // Reads chapter headings (### NN Title) and lesson rows from the report and writes
 // src/curriculum/chapters.ts and src/curriculum/en.yaml.
-import { readFileSync, writeFileSync } from "node:fs";
-import { stringify } from "yaml";
+//
+// Fields the script OWNS (regenerated on every run): chapter ids/slugs/titles, lesson
+// ids/slugs/status/titles/purposes, checkpoints, exam domain names.
+// Fields it does NOT own: chapters.<id>.purpose in en.yaml is hand-written copy. The script
+// reads it from the existing en.yaml and fails if one is missing.
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { parse, stringify } from "yaml";
 
 const reportPath = process.argv[2];
 if (!reportPath) throw new Error("usage: node scripts/import-curriculum.ts <report.md>");
 
 const STOP = new Set(["and", "the", "of", "a"]);
-/** kebab-case slug; the stop-words and/the/of/a are dropped. */
+const MAX_WORDS = 5;
+/** kebab-case slug; the stop-words and/the/of/a are dropped and at most 5 words are kept. */
 export function slugify(title: string): string {
   return title
     .toLowerCase()
     .replace(/[`'’"]/g, "")
     .split(/[^a-z0-9]+/)
     .filter((w) => w && !STOP.has(w))
+    .slice(0, MAX_WORDS)
     .join("-");
 }
+
+// Slugs are permanent URLs. Where the 5-word cut reads badly, set the slug here.
+// Keys: chapter ids ("00") and lesson ids ("0.1").
+const SLUG_OVERRIDES: Record<string, string> = {
+  "00": "why-it-exists",
+  "03": "api-evolution",
+  "06": "networking-i",
+  "07": "networking-ii",
+  "19": "ai-workloads",
+  "20": "ai-agents-operations",
+  "0.1": "servers-then-vms",
+  "0.3": "cgroups-namespaces-lxc",
+  "0.8": "orchestration-wars",
+  "0.9": "oci-cri-cni-csi",
+  "0.10": "containerd-cri-o-dockershim",
+  "0.11": "core-shrinks-edges-grow",
+  "2.5": "scheduler-and-controllers",
+  "3.2": "names-namespaces-labels",
+  "3.3": "imperative-declarative-apply",
+  "3.7": "finalizers-owner-references",
+  "7.3": "tls-cert-manager",
+  "7.5": "service-mesh-encryption",
+  "12.6": "pod-hardening",
+  "17.3": "project-maturity",
+  "19.2": "gpus-device-plugins",
+  "19.8": "ai-conformance",
+  "20.1": "agents-and-mcp",
+  "20.6": "cncf-agent-projects",
+  "20.7": "read-only-diagnosis-agent",
+};
 
 const READY = new Set(["4.4"]);
 const CERT_ORDER = ["CKA", "CKAD", "KCNA"];
 
-// Learner-facing one-line purpose per chapter (the report only has editorial notes).
-const PURPOSES: Record<string, string> = {
-  "00": "Follow the problems that led to containers and Kubernetes, one after another.",
-  "01": "Build a container from kernel parts and learn what an image really is.",
-  "02": "Meet the control plane and node components and the loop that ties them together.",
-  "03": "Learn how the API works, how objects are versioned and how Kubernetes changes over time.",
-  "04": "Run applications with Pods, Deployments, StatefulSets, Jobs and the controllers behind them.",
-  "05": "Give workloads their configuration, secrets and identity.",
-  "06": "See how Pods get IPs, how Services find them and how DNS names resolve.",
-  "07": "Bring traffic into the cluster, send it out and control what talks to what.",
-  "08": "Keep data beyond the life of a Pod with volumes, claims and storage classes.",
-  "09": "Request, limit and share CPU, memory and devices.",
-  "10": "Decide where Pods land with the scheduler, affinity, taints and priorities.",
-  "11": "Scale Pods and nodes up and down with the autoscalers.",
-  "12": "Secure the cluster, the workloads and the supply chain.",
-  "13": "Extend the API with CRDs, controllers, operators and admission.",
-  "14": "Install, upgrade, back up and troubleshoot a running cluster.",
-  "15": "Read metrics, logs, events and traces to know what the cluster is doing.",
-  "16": "Ship changes with Helm, Kustomize, GitOps and platform tooling.",
-  "17": "Place Kubernetes among the CNCF projects it works with.",
-  "18": "Apply common architecture patterns to real applications.",
-  "19": "Run AI and GPU workloads on top of what you already know.",
-  "20": "Use AI agents to operate a cluster, and know where to set limits.",
+// Chapter purposes are hand-written in src/curriculum/en.yaml and read back here.
+const enPath = new URL("../src/curriculum/en.yaml", import.meta.url);
+const existing = existsSync(enPath) ? (parse(readFileSync(enPath, "utf8")) as any) : {};
+const purposeOf = (id: string): string => {
+  const p = existing?.chapters?.[id]?.purpose;
+  if (!p) throw new Error(`chapters.${id}.purpose is missing in src/curriculum/en.yaml; write it by hand`);
+  return p;
 };
 
 // Official domain names, from the report's coverage table.
@@ -93,7 +114,7 @@ for (const line of lines) {
   const h = /^### (\d\d) (.+)$/.exec(line);
   if (h) {
     const title = h[2].replace(/\s*\([^)]*\)\s*$/, "").trim();
-    current = { id: h[1], title, slug: slugify(title), lessons: [], exams: new Map() };
+    current = { id: h[1], title, slug: SLUG_OVERRIDES[h[1]] ?? slugify(title), lessons: [], exams: new Map() };
     chapters.push(current);
     continue;
   }
@@ -107,7 +128,7 @@ for (const line of lines) {
   const id = `${Number(row[1])}.${row[2]}`;
   current.lessons.push({
     id,
-    slug: slugify(title),
+    slug: SLUG_OVERRIDES[id] ?? slugify(title),
     status: READY.has(id) ? "ready" : "soon",
     title,
     purpose: clean(m[2]),
@@ -123,6 +144,11 @@ const lessonCount = chapters.reduce((n, c) => n + c.lessons.length, 0);
 if (chapters.length !== 21 || lessonCount !== 148) {
   throw new Error(`expected 21 chapters / 148 lessons, got ${chapters.length} / ${lessonCount}`);
 }
+for (const c of chapters) {
+  const slugs = c.lessons.map((l) => l.slug);
+  if (new Set(slugs).size !== slugs.length) throw new Error(`duplicate lesson slugs in chapter ${c.id}`);
+}
+if (new Set(chapters.map((c) => c.slug)).size !== chapters.length) throw new Error("duplicate chapter slugs");
 for (const c of chapters) {
   for (const [cert, domains] of c.exams) {
     for (const d of domains) if (!DOMAIN_NAMES[cert]?.[d]) throw new Error(`unknown domain ${cert}-${d}`);
@@ -162,7 +188,7 @@ export const chapters: ChapterDef[] = ${JSON.stringify(
 writeFileSync(new URL("../src/curriculum/chapters.ts", import.meta.url), ts);
 
 const doc = {
-  chapters: Object.fromEntries(chapters.map((c) => [c.id, { title: c.title, purpose: PURPOSES[c.id] }])),
+  chapters: Object.fromEntries(chapters.map((c) => [c.id, { title: c.title, purpose: purposeOf(c.id) }])),
   lessons: Object.fromEntries(chapters.flatMap((c) => c.lessons.map((l) => [l.id, { title: l.title, purpose: l.purpose }]))),
   exams: Object.fromEntries(
     Object.entries(DOMAIN_NAMES).map(([cert, domains]) => [cert, { name: cert, domains }]),
