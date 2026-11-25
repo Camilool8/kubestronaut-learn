@@ -18,6 +18,7 @@
 import { createScene, type SceneHandle } from "../engine/scene";
 import { waapiAnimator } from "../engine/motion";
 import type { FactValue, LessonDef } from "../lessons/define";
+import { copyText } from "./copy";
 import { announcement, factBound, fill, parseStepHash, request, stepHash, summaryLine } from "./steps";
 
 const lessons = import.meta.glob<{ default: LessonDef<unknown> }>("../lessons/*/*/lesson.ts");
@@ -35,9 +36,41 @@ const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matche
 export function startLesson(): void {
   const root = document.querySelector<LessonRoot>("[data-lesson]");
   if (!root) return;
+  wireCopy(root);
   init(root).catch((err) => {
     reportError(err);
     fallBack(root);
+  });
+}
+
+/**
+ * The Rehearse block's copy button. Wired apart from the lesson (it also works in the no-scene fallback); the button
+ * stays hidden until this runs. The visible label and a dedicated live region both report the real outcome.
+ */
+function wireCopy(root: HTMLElement): void {
+  const btn = root.querySelector<HTMLButtonElement>("[data-copy]");
+  const src = root.querySelector<HTMLElement>("[data-commands]");
+  const status = root.querySelector<HTMLElement>("[data-copy-status]");
+  if (!btn || !src || !status) return;
+  const d = btn.dataset;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let last = "";
+  btn.hidden = false;
+  btn.addEventListener("click", async () => {
+    const result = await copyText(src.dataset.copyText ?? "", navigator.clipboard);
+    clearTimeout(timer);
+    btn.textContent = result === "copied" ? d.tCopied! : d.tFailed!;
+    btn.dataset.state = result;
+    let msg = result === "copied" ? d.tAnnounceCopied! : d.tAnnounceFailed!;
+    if (msg === last) msg += "\u00A0"; // a repeat is announced too
+    last = msg;
+    status.textContent = "";
+    requestAnimationFrame(() => (status.textContent = msg));
+    timer = setTimeout(() => {
+      btn.textContent = d.tCopy!;
+      delete btn.dataset.state;
+      status.textContent = "";
+    }, 2500);
   });
 }
 
@@ -58,6 +91,7 @@ async function init(root: LessonRoot): Promise<void> {
   const def = (await load()).default;
   if (root.hasAttribute("data-fallback")) return; // FirstPaint gave up waiting; stay in the no-JavaScript reading
   const total = def.steps.length;
+  const recapStep = Number(root.dataset.recapStep) || total;
   const sceneLabels = JSON.parse(root.querySelector("[data-scene-labels]")?.textContent ?? "{}") as Record<string, string>;
   const tpl = {
     announce: root.dataset.tAnnounce!,
@@ -127,6 +161,7 @@ async function init(root: LessonRoot): Promise<void> {
     dots.forEach((d, i) => (i === n - 1 ? d.setAttribute("aria-current", "step") : d.removeAttribute("aria-current")));
     for (const b of backs) b.setAttribute("aria-disabled", String(n === 1));
     for (const b of nexts) b.setAttribute("aria-disabled", String(n === total));
+    if (n >= recapStep) root.setAttribute("data-recap-reached", ""); // stays after a Back
     if (nextText) nextText.textContent = n < total ? fill(tpl.nextTo, { label: items[n]!.dataset.label! }) : tpl.next;
     sceneAlt.textContent = items[n - 1]!.dataset.sceneAlt ?? "";
     for (const li of codeItems) li.classList.toggle("is-hl", step.lines.includes(Number(li.dataset.line)));
