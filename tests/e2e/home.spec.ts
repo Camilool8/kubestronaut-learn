@@ -24,6 +24,15 @@ test("home lists 21 chapters, links the ready lesson, leaves the rest as text", 
   await expect(page.locator("[data-ready-lesson]")).toHaveCount(readyLessons(chapters).length);
 });
 
+test("chapter headings name the chapter in words, not by a bare number", async ({ page }) => {
+  await page.goto("./");
+  await expect(page.getByRole("heading", { level: 2, name: "Chapter 4 Workloads", exact: true })).toBeVisible();
+  const h = page.locator('h2[data-chapter="04"]');
+  await expect(h.locator(".num")).toHaveAttribute("aria-hidden", "true");
+  await expect(h.locator(".num")).toHaveText("04");
+  await expect(h.locator("[aria-label]")).toHaveCount(0);
+});
+
 test("home has no horizontal scroll at 320x640", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("./");

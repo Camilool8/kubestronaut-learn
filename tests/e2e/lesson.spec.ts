@@ -484,6 +484,52 @@ test.describe("before and without the lesson script", () => {
   });
 });
 
+test.describe("start-up failure after the lesson module has wired the controls", () => {
+  /** fitLabels is the last start-up step that can throw: make it throw (getScreenCTM is only read there). */
+  async function failFitLabels(page: Page) {
+    await page.addInitScript(() => {
+      SVGSVGElement.prototype.getScreenCTM = () => {
+        throw new Error("injected: fitLabels failed");
+      };
+    });
+  }
+
+  test("a throw after the live scene is built falls back to the build-time last-step scene", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await failFitLabels(page);
+    await page.goto(`${URL}#step-2`);
+    const root = page.locator("[data-lesson]");
+    await expect(root).toHaveAttribute("data-fallback", "", { timeout: 12_000 });
+    await expect(root).not.toHaveAttribute("data-ready", "");
+    // The static copy is still there and shown; no half-built live actors are left next to it.
+    await expect(page.locator("svg[data-scene] [data-static]")).toBeVisible();
+    await expect(page.locator("svg[data-scene] > .scene-actors")).toHaveCount(0);
+    await expect(page.locator("svg[data-scene] [data-static] [data-pod]")).toHaveCount(6);
+    await expect(page.locator("ol[data-steps] > li[data-step-id]:visible")).toHaveCount(TOTAL);
+    expect(await facts(page)).toEqual(expected(TOTAL - 1));
+  });
+
+  test("in the fallback reading, keys and hash changes never re-hide steps", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await failFitLabels(page);
+    await page.goto(URL);
+    const root = page.locator("[data-lesson]");
+    await expect(root).toHaveAttribute("data-fallback", "", { timeout: 12_000 });
+    const steps = page.locator("ol[data-steps] > li[data-step-id]:visible");
+    await expect(steps).toHaveCount(TOTAL);
+    // A focusable element inside the lesson, so the key handler would act on the arrows.
+    await page.locator("[data-lesson] a").first().focus();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await expect(steps).toHaveCount(TOTAL);
+    await page.evaluate(() => (location.hash = "#step-3"));
+    await page.waitForTimeout(100);
+    await expect(steps).toHaveCount(TOTAL);
+    await expect(page).toHaveURL(/#step-3$/);
+    expect(await facts(page)).toEqual(expected(TOTAL - 1));
+  });
+});
+
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 

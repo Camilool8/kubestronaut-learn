@@ -209,7 +209,11 @@ async function init(root: LessonRoot): Promise<void> {
       });
   }
 
+  /** The fallback reading (every step shown, the build-time scene) is final: nothing may step it again. */
+  const fellBack = () => root.hasAttribute("data-fallback");
+
   function go(want: number): void {
+    if (fellBack()) return;
     const r = request(cur, want, total);
     if (!r) return;
     const from = cur;
@@ -232,6 +236,7 @@ async function init(root: LessonRoot): Promise<void> {
   document.addEventListener("keydown", (e) => {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    if (fellBack()) return; // the arrows scroll the page as usual
     const active = document.activeElement;
     if (!active || !root.contains(active) || active.closest("[data-code], input, textarea, select, [contenteditable]")) return;
     e.preventDefault();
@@ -239,6 +244,7 @@ async function init(root: LessonRoot): Promise<void> {
   });
 
   addEventListener("hashchange", () => {
+    if (fellBack()) return;
     const n = parseStepHash(location.hash, total);
     if (n === null) return;
     go(n);
@@ -259,15 +265,12 @@ async function init(root: LessonRoot): Promise<void> {
   root.ksFitStage?.();
 
   const handle = createScene(svg, def.scene, { animator: waapiAnimator, labels: sceneLabels });
-  // The build-time copy goes only once the live scene exists (createScene threw otherwise, and the fallback keeps
-  // it). From here on every scene query is scoped to the live actors.
-  svg.querySelector("[data-static]")?.remove();
+  // Every scene query is scoped to the live actors (the build-time copy sits in its own [data-static] group).
   const actors = svg.querySelector<SVGGElement>(":scope > .scene-actors")!;
-  scene = handle;
   const markers = addMarkers(actors);
-  handle.onPhase((_phase, state) => paint(state));
 
   function fitLabels(): void {
+    if (fellBack()) return;
     const scale = svg.getScreenCTM()?.a ?? 1;
     if (!(scale > 0)) return;
     const sizes = all<SVGTextElement>(actors, ".sticker text").map((el) => parseFloat(getComputedStyle(el).fontSize) * scale);
@@ -286,6 +289,11 @@ async function init(root: LessonRoot): Promise<void> {
   new ResizeObserver(fitLabels).observe(svg);
   fitLabels();
 
+  // The build-time copy goes only now that the live scene is complete: if anything above threw, the fallback
+  // drops the live actors and keeps this copy (the last step's scene).
+  svg.querySelector("[data-static]")?.remove();
+  scene = handle;
+  handle.onPhase((_phase, state) => paint(state));
   show(cur, { animate: false });
   root.dataset.ready = "";
 }
