@@ -53,11 +53,19 @@ test.describe("rehearse block", () => {
     expect(await href("Sim already running? Open the drill")).toBe(
       "http://localhost:8080/#/exams/ckad-mock-01/mode?domain=Application%20Deployment",
     );
+    const order = chapters.flatMap((c) => c.lessons.map((l) => ({ c, l })));
+    const nextEntry = order[order.findIndex((e) => e.l.id === "4.4") + 1];
     const next = page.locator("[data-next-lesson]");
-    await expect(next).toContainText("Next lesson");
-    await expect(next).toContainText("Coming soon");
-    expect(await next.evaluate((el) => el.tagName)).not.toBe("A");
-    await expect(next.locator("a")).toHaveCount(0);
+    if (!nextEntry) await expect(next).toHaveCount(0);
+    else if (nextEntry.l.status === "ready") {
+      expect(await next.evaluate((el) => el.tagName)).toBe("A");
+      expect(await next.getAttribute("href")).toContain(lessonPath(nextEntry.c, nextEntry.l));
+    } else {
+      await expect(next).toContainText("Next lesson");
+      await expect(next).toContainText("Coming soon");
+      expect(await next.evaluate((el) => el.tagName)).not.toBe("A");
+      await expect(next.locator("a")).toHaveCount(0);
+    }
   });
 
   test("copy succeeds: label says Copied, live region announces, clipboard has the commands", async ({ page, context }) => {
@@ -91,6 +99,24 @@ test.describe("rehearse block", () => {
     await expect(block(page).locator("[data-copy]")).toBeHidden();
     await ctx.close();
   });
+
+  for (const [w, h] of [[1440, 900], [390, 844]] as const) {
+    test(`${w}x${h}: commands wrap, nothing scrolls sideways (JS on)`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await toEnd(page);
+      const pre = block(page).locator("[data-commands]");
+      expect(await pre.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    });
+    test(`${w}x${h}: commands wrap, nothing scrolls sideways (no JS)`, async ({ browser }) => {
+      const ctx = await browser.newContext({ javaScriptEnabled: false, viewport: { width: w, height: h } });
+      const page = await ctx.newPage();
+      await page.goto(URL);
+      const pre = block(page).locator("[data-commands]");
+      await expect(pre).toBeVisible();
+      expect(await pre.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+      await ctx.close();
+    });
+  }
 
   test("390x844 on the last step: Next and the scene stay on screen", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
