@@ -44,6 +44,10 @@ export interface LessonText {
   summary: string;
   steps: Record<string, StepText>;
   facts: Record<string, { label: string; formula?: string }>;
+  /** Heading of the facts strip, e.g. "Pods and ReplicaSets". */
+  factsTitle?: string;
+  /** Scene text (stickers, stamps), keyed by the scene script's `labelKeys`. */
+  sceneLabels: Record<string, string>;
   codeComments?: Record<string, string>;
 }
 
@@ -162,6 +166,10 @@ export function validateLessonText(def: LessonDef<unknown>, text: LessonText): v
     problems.push(`last step "${last.id}" must be a Recap, not ${lastText.kind}`);
   }
 
+  for (const key of def.scene.labelKeys) {
+    if (!isNonEmpty(text.sceneLabels?.[key])) problems.push(`scene label "${key}" is missing`);
+  }
+
   // Every fact the lesson can show needs a label: step 0 (as the brief says) and every other step.
   const missing = new Set<string>();
   for (const step of def.steps) {
@@ -210,6 +218,13 @@ export function parseLessonText(lessonId: string, raw: unknown): LessonText {
       else if (f.formula !== undefined && !isStr(f.formula)) problems.push(`fact "${id}" formula must be a string`);
     }
   }
+  if (!isObj(raw.sceneLabels)) problems.push("sceneLabels must be a mapping");
+  else {
+    for (const [key, v] of Object.entries(raw.sceneLabels)) {
+      if (!isNonEmpty(v)) problems.push(`scene label "${key}" must be a non-empty string`);
+    }
+  }
+  if (raw.factsTitle !== undefined && !isNonEmpty(raw.factsTitle)) problems.push("factsTitle must be a non-empty string");
   if (raw.codeComments !== undefined && !(isObj(raw.codeComments) && Object.values(raw.codeComments).every(isStr))) {
     problems.push("codeComments must map line keys to strings");
   }

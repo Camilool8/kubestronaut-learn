@@ -18,6 +18,7 @@ function fixtureDef(): LessonDef<number> {
       { id: "two", state: 2, lines: [6] },
     ],
     scene: {
+      labelKeys: ["deploy"],
       build: () => new Map(),
       render: () => {},
       plan: () => [],
@@ -36,6 +37,7 @@ function fixtureText(): LessonText {
       two: { label: "Two", kind: "Recap", body: ["You saw it."], sceneAlt: "Two Pods." },
     },
     facts: { pods: { label: "Pods" } },
+    sceneLabels: { deploy: "Deployment web" },
   };
 }
 
@@ -135,6 +137,9 @@ describe("validateLessonText", () => {
     expect(textProblems((t) => { t.steps.one!.body = ["<code/>"]; })).toContain('body of step "one" uses self-closing <code/>');
     expect(textProblems((t) => { t.steps.one!.body = ["<B>y</B>"]; })).toContain('body of step "one" uses uppercase <B>; use lowercase');
   });
+  it("requires a scene label for every key the scene declares", () => {
+    expect(textProblems((t) => { t.sceneLabels = {}; })).toContain('scene label "deploy" is missing');
+  });
   it("requires a label for every fact id, in step 0 and in every step", () => {
     expect(textProblems((t) => { t.facts = {}; })).toContain('fact "pods" has no label');
     const d = fixtureDef();
@@ -154,6 +159,8 @@ steps:
   two: { label: Two, kind: Recap, body: [done], sceneAlt: Alt }
 facts:
   pods: { label: Pods }
+sceneLabels:
+  deploy: Deployment web
 `;
   const dir = "04-workloads/4-4-replicasets-deployments";
 
@@ -194,6 +201,11 @@ facts:
       ["title: T\nsummary: S\nsteps: { one: { label: L, body: [x], sceneAlt: A } }\nfacts: {}", 'step "one" has no kind'],
       ["title: T\nsummary: S\nsteps: { one: { label: L, kind: Recap, body: [x], note: { title: 1 } } }\nfacts: {}", 'step "one" note needs a string title and text'],
       ["title: T\nsummary: S\nsteps: { one: { label: L, kind: Recap, body: [x], cmd: 5 } }\nfacts: {}", 'step "one" cmd must be a string'],
+      ["title: T\nsummary: S\nsteps: {}\nfacts: {}", "sceneLabels must be a mapping"],
+      ["title: T\nsummary: S\nsteps: {}\nfacts: {}\nsceneLabels: [a]", "sceneLabels must be a mapping"],
+      ["title: T\nsummary: S\nsteps: {}\nfacts: {}\nsceneLabels: { deploy: '' }", 'scene label "deploy" must be a non-empty string'],
+      ["title: T\nsummary: S\nsteps: {}\nfacts: {}\nsceneLabels: { deploy: 3 }", 'scene label "deploy" must be a non-empty string'],
+      ["title: T\nsummary: S\nsteps: {}\nfacts: {}\nsceneLabels: {}\nfactsTitle: 3", "factsTitle must be a non-empty string"],
     ] as const) {
       const reg = loadFrom(structure(dir), text(dir, yaml));
       const err = await reg["4.4"]!().catch((e) => e);

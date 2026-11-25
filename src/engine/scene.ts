@@ -8,7 +8,10 @@ import { MAX_STEP_MS, sortTimeline, timelineEnd, type Phase, type Timeline } fro
  * phase's animation can reveal or fade them.
  */
 export interface SceneScript<S> {
-  build(root: SVGGElement): Map<string, SVGGElement>;
+  /** Keys `build` reads from `labels`; the lesson's en.yaml `sceneLabels` must define every one. */
+  labelKeys: readonly string[];
+  /** Draws the scene into `root`. `labels` is the lesson's `sceneLabels`: scene text is copy, not code. */
+  build(root: SVGGElement, labels: Record<string, string>): Map<string, SVGGElement>;
   render(actors: Map<string, SVGGElement>, state: S): void;
   plan(from: S, to: S): Timeline;
   reduce(state: S, phase: Phase): S;
@@ -42,6 +45,8 @@ export interface SceneOptions {
   animator?: Animator;
   /** Read at every `show`, so a change of the OS setting mid-lesson is honoured. */
   reducedMotion?: () => boolean;
+  /** Passed to `script.build`; the page gives the lesson's `sceneLabels`. */
+  labels?: Record<string, string>;
 }
 
 const NS = "http://www.w3.org/2000/svg";
@@ -90,7 +95,7 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
   const root = svg.ownerDocument.createElementNS(NS, "g") as SVGGElement;
   root.setAttribute("class", "scene-actors");
   svg.appendChild(root);
-  const actors = guard(() => script.build(root)) ?? new Map<string, SVGGElement>();
+  const actors = guard(() => script.build(root, opts.labels ?? {})) ?? new Map<string, SVGGElement>();
   for (const [id, el] of actors) el.setAttribute("data-actor", id);
 
   const listeners = new Set<PhaseListener<S>>();

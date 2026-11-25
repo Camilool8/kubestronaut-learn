@@ -8,6 +8,7 @@ const NS = "http://www.w3.org/2000/svg";
 function counterScript(opts: { ghost?: number; throwOnRender?: number; throwOnPlan?: boolean } = {}) {
   const renders: number[] = [];
   const script: SceneScript<number> = {
+    labelKeys: [],
     build(root) {
       const m = new Map<string, SVGGElement>();
       for (let i = 1; i <= 10; i++) {
@@ -89,6 +90,24 @@ test("build receives a <g> inside the svg and every actor is tagged with its id"
   const root = svg.querySelector(":scope > g.scene-actors");
   expect(root).not.toBeNull();
   expect(root!.children[0].getAttribute("data-actor")).toBe("pod1");
+});
+
+test("build receives the labels passed to createScene, and an empty map by default", () => {
+  const seen: Record<string, string>[] = [];
+  const script: SceneScript<number> = {
+    labelKeys: ["title"],
+    build(_root, labels) {
+      seen.push(labels);
+      return new Map();
+    },
+    render() {},
+    plan: () => [],
+    reduce: (s) => s,
+  };
+  const svg = () => document.body.appendChild(document.createElementNS(NS, "svg")) as SVGSVGElement;
+  createScene(svg(), script, { labels: { title: "Deployment web" } });
+  createScene(svg(), script);
+  expect(seen).toEqual([{ title: "Deployment web" }, {}]);
 });
 
 test("an animated show emits 1, 2, 3 then a settled 3, in order", async () => {
