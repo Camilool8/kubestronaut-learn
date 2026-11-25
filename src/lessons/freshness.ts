@@ -19,7 +19,7 @@ const utcDay = (ms: number) => Math.floor(ms / DAY_MS);
 
 /**
  * Problems that should fail the build: ready lessons verified against an older Kubernetes minor than `target`, or whose
- * calendar check is older than `maxAgeDays`. Lessons that are not ready are ignored.
+ * calendar check is older than `maxAgeDays` or dated in the future. Lessons that are not ready are ignored.
  */
 export function checkFreshness(lessons: FreshnessEntry[], target: string, today: Date): string[] {
   const problems: string[] = [];
@@ -39,7 +39,10 @@ export function checkFreshness(lessons: FreshnessEntry[], target: string, today:
         continue;
       }
       const age = utcDay(today.getTime()) - utcDay(checked);
-      if (age > l.maxAgeDays) problems.push(`lesson ${l.id}: last checked ${l.checkedOn} (${age} days ago), the limit is ${l.maxAgeDays}; re-check it and update checkedOn`);
+      if (age < 0) {
+        const now = new Date(utcDay(today.getTime()) * DAY_MS).toISOString().slice(0, 10);
+        problems.push(`lesson ${l.id}: checkedOn ${l.checkedOn} is in the future (today is ${now}); use the date of the last check`);
+      } else if (age > l.maxAgeDays) problems.push(`lesson ${l.id}: last checked ${l.checkedOn} (${age} days ago), the limit is ${l.maxAgeDays}; re-check it and update checkedOn`);
     } else {
       problems.push(`lesson ${l.id}: neither verifiedAgainst nor checkedOn is set`);
     }

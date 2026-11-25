@@ -29,6 +29,12 @@ describe("checkFreshness", () => {
     expect(checkFreshness([lesson({ checkedOn: "2026-10-01", maxAgeDays: 60 })], "1.37", today)).toEqual([]);
   });
 
+  it("flags a checkedOn in the future, and accepts today", () => {
+    const p = checkFreshness([lesson({ checkedOn: "2026-11-26", maxAgeDays: 90 })], "1.37", today);
+    expect(p).toEqual(["lesson 4.4: checkedOn 2026-11-26 is in the future (today is 2026-11-25); use the date of the last check"]);
+    expect(checkFreshness([lesson({ checkedOn: "2026-11-25", maxAgeDays: 90 })], "1.37", today)).toEqual([]);
+  });
+
   it("ignores lessons that are not ready", () => {
     expect(checkFreshness([lesson({ status: "soon", verifiedAgainst: "1.0" })], "1.37", today)).toEqual([]);
   });
