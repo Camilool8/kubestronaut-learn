@@ -37,6 +37,23 @@ export function t(key: string, vars: Record<string, string | number> = {}): stri
   return lookup(load(), key, vars);
 }
 
+const plural = new Intl.PluralRules("en");
+
+/**
+ * A UI string that depends on a count: `key` names a mapping of plural forms (`one`, `other`, ...) and the form
+ * for `count` is picked by the locale's plural rules, falling back to `other`. `{count}` is available to the text.
+ */
+export function tn(key: string, count: number, vars: Record<string, string | number> = {}): string {
+  const all = { count, ...vars };
+  const form = plural.select(count);
+  try {
+    return t(`${key}.${form}`, all);
+  } catch (e) {
+    if (form === "other") throw e;
+    return t(`${key}.other`, all);
+  }
+}
+
 /** A UI string with its `{name}` placeholders left in, for templates the browser fills (e.g. the live announcement). */
 export function template(key: string, ...names: string[]): string {
   return t(key, Object.fromEntries(names.map((n) => [n, `{${n}}`])));

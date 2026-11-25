@@ -1,0 +1,9 @@
+/**
+ * The lessons that are published, by id. Hand-edited: marking a lesson ready is one line here. Keep the list in
+ * curriculum order.
+ *
+ * A lesson listed here must have its folder in src/lessons/, and a lesson folder must be listed here
+ * (tests/unit/curriculum.test.ts checks both ways). chapters.ts reads this list, so re-importing the
+ * curriculum (scripts/import-curriculum.ts) never resets it.
+ */
+export const READY: readonly string[] = ["4.4"];

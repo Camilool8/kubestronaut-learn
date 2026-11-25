@@ -1,10 +1,15 @@
 import { test, expect, type Page } from "@playwright/test";
 import { chapters } from "../../src/curriculum/chapters";
 import { lessonPath } from "../../src/curriculum/urls";
+import { nextLesson } from "../../src/curriculum/progress";
 import lesson from "../../src/lessons/04-workloads/4-4-replicasets-deployments/lesson";
 
-const chapter = chapters.find((c) => c.id === "04")!;
-const URL = lessonPath(chapter, chapter.lessons.find((l) => l.id === "4.4")!);
+/** The lesson under test: every id, URL and next-lesson expectation below derives from it. */
+const LESSON_ID = lesson.id;
+const chapter = chapters.find((c) => c.id === lesson.chapter);
+const ref = chapter?.lessons.find((l) => l.id === LESSON_ID);
+if (!chapter || !ref) throw new Error(`rehearse.spec: lesson ${LESSON_ID} (chapter ${lesson.chapter}) is not in the curriculum`);
+const URL = lessonPath(chapter, ref);
 const TOTAL = lesson.steps.length;
 const SIM = "https://camilool8.github.io/kubestronaut-sim/";
 const REPO = "https://github.com/Camilool8/kubestronaut-sim";
@@ -53,13 +58,13 @@ test.describe("rehearse block", () => {
     expect(await href("Sim already running? Open the drill")).toBe(
       "http://localhost:8080/#/exams/ckad-mock-01/mode?domain=Application%20Deployment",
     );
-    const order = chapters.flatMap((c) => c.lessons.map((l) => ({ c, l })));
-    const nextEntry = order[order.findIndex((e) => e.l.id === "4.4") + 1];
+    // nextLesson throws when LESSON_ID is not in the curriculum, so a wrong anchor fails here, not silently.
+    const want = nextLesson(chapters, LESSON_ID, "/kubestronaut-learn/");
     const next = page.locator("[data-next-lesson]");
-    if (!nextEntry) await expect(next).toHaveCount(0);
-    else if (nextEntry.l.status === "ready") {
+    if (!want) await expect(next).toHaveCount(0);
+    else if (want.status === "ready") {
       expect(await next.evaluate((el) => el.tagName)).toBe("A");
-      expect(await next.getAttribute("href")).toContain(lessonPath(nextEntry.c, nextEntry.l));
+      expect(await next.getAttribute("href")).toBe(want.href);
     } else {
       await expect(next).toContainText("Next lesson");
       await expect(next).toContainText("Coming soon");

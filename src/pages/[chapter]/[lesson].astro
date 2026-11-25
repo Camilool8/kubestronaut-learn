@@ -14,6 +14,7 @@ import { t, template } from "../../i18n/t";
 import { chapters, type ChapterDef } from "../../curriculum/chapters";
 import { c } from "../../curriculum/text";
 import { lessonPath } from "../../curriculum/urls";
+import { nextLesson } from "../../curriculum/progress";
 import { loadLesson, registry } from "../../lessons/registry";
 import type { LoadedLesson } from "../../lessons/load";
 import { staticScene } from "../../engine/static";
@@ -49,10 +50,8 @@ const total = def.steps.length;
 // The hand-off opens once the Recap step has been reached (a lesson without a Recap step opens it on the last).
 const recapIdx = def.steps.findIndex((s) => text.steps[s.id]!.kind === "Recap");
 const recapStep = recapIdx >= 0 ? recapIdx + 1 : total;
-// Next lesson in curriculum order, across chapters.
-const order = chapters.flatMap((ch) => ch.lessons.map((l) => ({ ch, l })));
-const here = order.findIndex((e) => e.l.id === def.id);
-const nextEntry = order[here + 1];
+// Next lesson in curriculum order, across chapters (tests/unit/progress.test.ts).
+const next = nextLesson(chapters, def.id, import.meta.env.BASE_URL);
 
 // Without JavaScript the page lists every step and the scene, facts and code show the last one.
 const last = def.steps[total - 1]!;
@@ -138,15 +137,15 @@ const sceneLabels = JSON.stringify(text.sceneLabels).replace(/</g, "\\u003c");
         <StepPanel def={def} text={text} />
         {def.exam && <RehearseBlock exam={def.exam} />}
         {
-          nextEntry && (
+          next && (
             <div class="lesson-next" data-after-recap>
-              {nextEntry.l.status === "ready" ? (
-                <a class="btn btn-lesson-next" data-next-lesson href={`${import.meta.env.BASE_URL}${lessonPath(nextEntry.ch, nextEntry.l)}`}>
-                  {t("lesson.nextLesson")}: {c(`lessons.${nextEntry.l.id}.title`)} <span aria-hidden="true">→</span>
+              {next.status === "ready" ? (
+                <a class="btn btn-lesson-next" data-next-lesson href={next.href}>
+                  {t("lesson.nextLesson")}: {c(`lessons.${next.id}.title`)} <span aria-hidden="true">→</span>
                 </a>
               ) : (
                 <p class="lesson-next-off" data-next-lesson data-disabled>
-                  <span>{t("lesson.nextLesson")}</span>: <span>{c(`lessons.${nextEntry.l.id}.title`)}</span> <span class="tag">{t("status.soon")}</span>
+                  <span>{t("lesson.nextLesson")}</span>: <span>{c(`lessons.${next.id}.title`)}</span> <span class="tag">{t("status.soon")}</span>
                 </p>
               )}
             </div>

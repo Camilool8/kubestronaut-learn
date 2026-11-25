@@ -1,6 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { course } from "../../course.config";
+import { chapters } from "../../src/curriculum/chapters";
+import { chapterStatus, readyLessons } from "../../src/curriculum/progress";
 
 async function pin(page: Page, theme: "light" | "dark") {
   await page.addInitScript((v) => localStorage.setItem("ks-theme", v), theme);
@@ -16,6 +18,10 @@ test("home lists 21 chapters, links the ready lesson, leaves the rest as text", 
   await expect(soon).toContainText("Coming soon");
   await expect(page.getByRole("heading", { name: "Start here" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Jump to the ready lesson" })).toBeVisible();
+  // Start here: chapter 00's tag follows its lessons; the ready list names every ready lesson.
+  const first = chapterStatus(chapters[0]!);
+  await expect(page.locator("section[aria-labelledby=start-here] .status")).toHaveText(first === "ready" ? "Ready" : "Coming soon");
+  await expect(page.locator("[data-ready-lesson]")).toHaveCount(readyLessons(chapters).length);
 });
 
 test("home has no horizontal scroll at 320x640", async ({ page }) => {

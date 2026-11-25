@@ -1,16 +1,17 @@
 ---
 import Base from "../layouts/Base.astro";
 import ChapterList from "../components/ChapterList.astro";
-import { t } from "../i18n/t";
+import { t, tn } from "../i18n/t";
 import { c } from "../curriculum/text";
 import { chapters } from "../curriculum/chapters";
 import { chapterPath, lessonPath } from "../curriculum/urls";
+import { chapterStatus, readyLessons } from "../curriculum/progress";
 import { course } from "../../course.config";
 
 const base = import.meta.env.BASE_URL;
 const first = chapters[0]!;
-const readyChapter = chapters.find((ch) => ch.lessons.some((l) => l.status === "ready"))!;
-const readyLesson = readyChapter.lessons.find((l) => l.status === "ready")!;
+const firstStatus = chapterStatus(first);
+const ready = readyLessons(chapters);
 ---
 
 <Base title={t("home.title")} description={t("home.description")}>
@@ -23,19 +24,29 @@ const readyLesson = readyChapter.lessons.find((l) => l.status === "ready")!;
         <h2 id="start-here">{t("home.start")}</h2>
         <p>
           <a href={`${base}${chapterPath(first)}`}>{c(`chapters.${first.id}.title`)}</a>
-          <span class="status">{t("status.soon")}</span>
+          <span class="status" data-status={firstStatus}>{t(`status.${firstStatus}`)}</span>
         </p>
         <p class="muted">{c(`chapters.${first.id}.purpose`)}</p>
       </section>
-      <section aria-labelledby="ready-lesson">
-        <h2 id="ready-lesson">{t("home.ready")}</h2>
-        <p>
-          <a href={`${base}${lessonPath(readyChapter, readyLesson)}`}>
-            {readyLesson.id} {c(`lessons.${readyLesson.id}.title`)}
-          </a>
-        </p>
-        <p class="muted">{c(`lessons.${readyLesson.id}.purpose`)}</p>
-      </section>
+      {
+        ready.length > 0 && (
+          <section aria-labelledby="ready-lessons">
+            <h2 id="ready-lessons">{tn("home.ready", ready.length)}</h2>
+            <ul class="ready-list" role="list">
+              {ready.map(({ chapter, lesson }) => (
+                <li data-ready-lesson={lesson.id}>
+                  <p>
+                    <a href={`${base}${lessonPath(chapter, lesson)}`}>
+                      {lesson.id} {c(`lessons.${lesson.id}.title`)}
+                    </a>
+                  </p>
+                  <p class="muted">{c(`lessons.${lesson.id}.purpose`)}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
     </div>
 
     <h2 class="chapters-heading">{t("home.chapters")}</h2>
@@ -63,6 +74,13 @@ const readyLesson = readyChapter.lessons.find((l) => l.status === "ready")!;
   }
   .entry p {
     margin: 0 0 var(--space-1);
+  }
+  .ready-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-3);
   }
   .muted {
     color: var(--text-secondary);
