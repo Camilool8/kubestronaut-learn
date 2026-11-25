@@ -1,0 +1,177 @@
+title: ReplicaSets and Deployments
+summary: >-
+  Watch a Deployment replace three Pods one at a time without dropping below three available, then roll the
+  change back.
+
+factsTitle: Pods and ReplicaSets
+
+facts:
+  running:
+    label: Pods running (not terminating)
+    formula: limit = replicas + maxSurge = 4
+  available:
+    label: Pods available
+    formula: floor = replicas − maxUnavailable = 3
+  terminating:
+    label: Pods terminating
+    formula: shutting down; not counted as running
+  rsA:
+    label: ReplicaSet web-7d9c4
+    formula: nginx:1.27
+  rsB:
+    label: ReplicaSet web-5f6b8
+    formula: nginx:1.28
+
+sceneLabels:
+  deploy: Deployment web
+  deploySub: "replicas: 3"
+  rsA: ReplicaSet web-7d9c4
+  rsASub: nginx:1.27
+  rsB: ReplicaSet web-5f6b8
+  rsBSub: nginx:1.28
+  stamp: rev {n}
+
+codeComments:
+  "6": the number of Pods you want
+  "7": old ReplicaSets kept for rollback (10 is the default)
+  "11": 25% of 3 is 0.75, rounded up to 1 extra Pod
+  "12": 25% of 3 is 0.75, rounded down to 0 Pods
+  "16": changing anything in here starts a rollout
+  "23": kubectl set image changes this to nginx:1.28 in the cluster
+  "26": a Pod counts as available only after this check passes
+
+steps:
+  one-rs:
+    label: One Deployment, one ReplicaSet
+    kind: Concept
+    body:
+      - >-
+        You do not create these Pods yourself. You declare a <b>Deployment</b> named <code>web</code> that wants
+        <code>replicas: 3</code>. The Deployment creates a <b>ReplicaSet</b>, and the ReplicaSet keeps exactly three
+        Pods running.
+      - >-
+        Each object owns the one below it through <code>ownerReferences</code>. Delete a Pod and the ReplicaSet
+        starts a replacement.
+    note:
+      title: Why not create a ReplicaSet directly?
+      text: >-
+        You can, but a ReplicaSet does not touch its existing Pods when you change its Pod template. Replacing
+        them step by step, with a way back, is what the Deployment adds.
+    cmd: kubectl get deploy,rs,pods
+    sceneAlt: >-
+      Deployment web owns ReplicaSet web-7d9c4, which has three ready nginx:1.27 Pods.
+
+  new-template:
+    label: Change the Pod template
+    kind: Action
+    body:
+      - >-
+        A rollout starts only when <code>spec.template</code> changes. A new image is a template change, so the
+        Deployment creates a second ReplicaSet, <code>web-5f6b8</code>, for nginx:1.28. It starts with zero Pods.
+      - >-
+        Other changes, such as scaling with <code>kubectl scale</code>, do not start a rollout. Each template change
+        is recorded as a new revision. This one is revision 2.
+    note:
+      title: Why the two ReplicaSets do not fight
+      text: >-
+        The Deployment adds a pod-template-hash label to each ReplicaSet, made from a hash of its Pod template.
+        Each ReplicaSet selects only Pods with its own hash, so their Pods stay apart.
+    cmd: kubectl set image deploy/web nginx=nginx:1.28
+    sceneAlt: >-
+      ReplicaSet web-5f6b8 now exists with no Pods. web-7d9c4 still has three ready nginx:1.27 Pods.
+
+  surge:
+    label: Surge one Pod
+    kind: Rule
+    body:
+      - >-
+        Two settings limit the rollout, and both default to 25% of <code>replicas</code>. For 3 replicas,
+        <code>maxSurge</code> is 0.75 rounded up, so <b>1</b>, and <code>maxUnavailable</code> is 0.75 rounded down,
+        so <b>0</b>.
+      - >-
+        So the Deployment may run one Pod above 3, at most 4, and may not take an old Pod away until a new one is
+        available. It starts one new Pod.
+    sceneAlt: >-
+      ReplicaSet web-5f6b8 has one starting Pod. web-7d9c4 still has three ready Pods. Four Pods are running, the
+      limit.
+
+  ready-retire:
+    label: Ready, then retire
+    kind: Rule
+    body:
+      - >-
+        The new Pod passes its <code>readinessProbe</code>, an HTTP GET on port 80, so it counts as available. That
+        makes 4 available Pods, one above the floor of 3, so one old Pod can go.
+      - >-
+        The old Pod is now <b>terminating</b>. It no longer counts toward the limit of 4 or as available, but its
+        container can still be running during its grace period while it shuts down. Since Kubernetes 1.35 the Deployment reports these Pods in
+        <code>.status.terminatingReplicas</code>, a beta field that is on by default.
+    note:
+      title: No readiness probe?
+      text: >-
+        Then a Pod counts as ready as soon as its containers start, and the rollout can move on before the new
+        version can serve requests.
+    cmd: kubectl get pods -l app=web
+    sceneAlt: >-
+      ReplicaSet web-5f6b8 has one ready Pod. web-7d9c4 has two ready Pods and one terminating Pod, shown faded and
+      struck through.
+
+  cycle-2:
+    label: Second cycle
+    kind: Process
+    body:
+      - >-
+        The terminating Pod is gone. The controller repeats the cycle: start one new Pod, wait until it is ready,
+        then retire one old Pod.
+      - >-
+        A terminating Pod does not count toward the limit of 4, so the next new Pod can start while an old one is
+        still shutting down. That is why <code>kubectl get pods</code> can briefly list more than 4 Pods.
+    cmd: kubectl rollout status deploy/web
+    sceneAlt: >-
+      ReplicaSet web-5f6b8 has two ready Pods. web-7d9c4 has one ready Pod and one terminating Pod.
+
+  cycle-3:
+    label: "Third cycle: done"
+    kind: Process
+    body:
+      - >-
+        The third cycle brings <code>web-5f6b8</code> to three ready Pods, and the last old Pod leaves. At no point
+        were fewer than 3 Pods available.
+      - >-
+        The old ReplicaSet is not deleted. It stays at zero replicas as revision 1, so you can roll back.
+        <code>revisionHistoryLimit</code> (default 10) sets how many old ReplicaSets the Deployment keeps.
+    cmd: kubectl rollout history deploy/web
+    sceneAlt: >-
+      ReplicaSet web-5f6b8 has three ready nginx:1.28 Pods. web-7d9c4 has no Pods and is stamped rev 1, with
+      dashed outlines where its Pods were.
+
+  rollback:
+    label: Roll back
+    kind: Action
+    body:
+      - >-
+        <code>kubectl rollout undo</code> puts the previous Pod template back. The old ReplicaSet scales up while
+        the new one scales down, in the same surge-then-retire cycles, so 3 Pods stay available throughout.
+      - >-
+        A rollback is a template change too, so it gets a new revision number: the restored template is now
+        revision 3. <code>web-5f6b8</code> stays at zero replicas as revision 2.
+    cmd: kubectl rollout undo deploy/web
+    sceneAlt: >-
+      ReplicaSet web-7d9c4 has three ready nginx:1.27 Pods again. web-5f6b8 has no Pods and is stamped rev 2.
+
+  recap:
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: a <b>Deployment</b> runs its Pods through a <b>ReplicaSet</b>, one per Pod template. Changing
+        <code>spec.template</code> creates a new ReplicaSet and a new revision.
+      - >-
+        With <code>replicas: 3</code> and the 25% defaults, the rollout keeps at most 4 Pods that are not
+        terminating, and at least 3 available. It starts a new Pod, waits for its <code>readinessProbe</code>, then retires an old Pod, once per
+        replica.
+      - >-
+        Terminating Pods are counted on their own and can briefly push the total above 4. Old ReplicaSets stay at
+        zero replicas, and <code>kubectl rollout undo</code> scales one back up as a new revision.
+    sceneAlt: >-
+      ReplicaSet web-7d9c4 has three ready nginx:1.27 Pods. web-5f6b8 has no Pods and is stamped rev 2.

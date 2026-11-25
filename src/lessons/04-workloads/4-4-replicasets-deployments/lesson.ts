@@ -1,0 +1,99 @@
+import { defineLesson } from "../../define";
+import {
+  AVAILABLE_FLOOR,
+  RUNNING_LIMIT,
+  countAvailable,
+  countRs,
+  countRunning,
+  countTerminating,
+  deployScene,
+  type DeployState,
+  type PodState,
+} from "./scene";
+
+const R: PodState = "ready";
+const S: PodState = "starting";
+const T: PodState = "terminating";
+const _: PodState = "absent";
+
+const base = { image: "1.28", current: "b", bVisible: true, rev: { a: 1, b: 2 } } as const;
+
+const oneRs: DeployState = { image: "1.27", current: "a", a: [R, R, R], b: [_, _, _], bVisible: false, rev: { a: 1, b: 0 } };
+const rollback: DeployState = { image: "1.27", current: "a", a: [R, R, R], b: [_, _, _], bVisible: true, rev: { a: 3, b: 2 } };
+
+export default defineLesson<DeployState>({
+  id: "4.4",
+  chapter: "04",
+  slug: "replicasets-deployments",
+  verifiedAgainst: "1.37",
+  maturity: [{ api: "apps/v1", stage: "GA", since: "1.9" }],
+  exam: { cert: "CKAD", bank: "ckad-mock-01", domain: "Application Deployment", weight: 20 },
+  sources: [
+    { title: "Deployments", url: "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/", publisher: "Kubernetes Documentation" },
+    { title: "ReplicaSet", url: "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/", publisher: "Kubernetes Documentation" },
+    {
+      title: "Deployment API reference (apps/v1)",
+      url: "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/deployment-v1/",
+      publisher: "Kubernetes Documentation",
+    },
+    {
+      title: "Kubernetes v1.35 release: Deployment status count of terminating replicas",
+      url: "https://kubernetes.io/blog/2025/12/17/kubernetes-v1-35-release/",
+      publisher: "Kubernetes Blog",
+    },
+    { title: "CKAD Curriculum v1.37", url: "https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum_v1.37.pdf", publisher: "CNCF" },
+  ],
+  code: {
+    file: "deployment.yaml",
+    language: "yaml",
+    lines: [
+      "apiVersion: apps/v1",
+      "kind: Deployment",
+      "metadata:",
+      "  name: web",
+      "spec:",
+      "  replicas: 3",
+      "  revisionHistoryLimit: 10",
+      "  strategy:",
+      "    type: RollingUpdate",
+      "    rollingUpdate:",
+      "      maxSurge: 25%",
+      "      maxUnavailable: 25%",
+      "  selector:",
+      "    matchLabels:",
+      "      app: web",
+      "  template:",
+      "    metadata:",
+      "      labels:",
+      "        app: web",
+      "    spec:",
+      "      containers:",
+      "      - name: nginx",
+      "        image: nginx:1.27",
+      "        ports:",
+      "        - containerPort: 80",
+      "        readinessProbe:",
+      "          httpGet:",
+      "            path: /",
+      "            port: 80",
+    ],
+  },
+  steps: [
+    { id: "one-rs", state: oneRs, lines: [6] },
+    { id: "new-template", state: { ...base, a: [R, R, R], b: [_, _, _] }, lines: [16, 23] },
+    { id: "surge", state: { ...base, a: [R, R, R], b: [S, _, _] }, lines: [11, 12] },
+    { id: "ready-retire", state: { ...base, a: [T, R, R], b: [R, _, _] }, lines: [26, 27, 28, 29] },
+    { id: "cycle-2", state: { ...base, a: [_, T, R], b: [R, R, _] }, lines: [11, 12] },
+    { id: "cycle-3", state: { ...base, a: [_, _, _], b: [R, R, R] }, lines: [7] },
+    { id: "rollback", state: rollback, lines: [7, 23] },
+    { id: "recap", state: { ...rollback, a: [...rollback.a], b: [...rollback.b], rev: { ...rollback.rev } }, lines: [6, 11, 12, 26] },
+  ],
+  scene: deployScene,
+  facts: (s) => [
+    { id: "running", value: countRunning(s), max: RUNNING_LIMIT },
+    { id: "available", value: countAvailable(s), max: AVAILABLE_FLOOR },
+    { id: "terminating", value: countTerminating(s) },
+    { id: "rsA", value: countRs(s, "a"), max: 3 },
+    ...(s.bVisible ? [{ id: "rsB", value: countRs(s, "b"), max: 3 }] : []),
+  ],
+});

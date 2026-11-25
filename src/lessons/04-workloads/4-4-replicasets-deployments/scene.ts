@@ -1,0 +1,451 @@
+import { iso, type Pt } from "../../../engine/iso";
+import { drawBox, drawDecal, drawLink, drawSticker, fitViewBox } from "../../../engine/shapes";
+import { ACTION_MS, TERMINATING_OPACITY } from "../../../engine/motion";
+import type { SceneScript } from "../../../engine/scene";
+import type { Phase, PhaseAction, Timeline } from "../../../engine/timeline";
+
+/**
+ * Lesson 4.4 scene: Deployment `web`, ReplicaSet `a` (nginx:1.27) and ReplicaSet `b` (nginx:1.28), three Pod
+ * slots each. The rolling-update numbers are the defaults for `replicas: 3`: maxSurge 25% rounds up to 1,
+ * maxUnavailable 25% rounds down to 0.
+ */
+export type PodState = "absent" | "starting" | "ready" | "terminating";
+export type RsId = "a" | "b";
+
+export interface DeployState {
+  /** Image in the Deployment's Pod template. */
+  image: "1.27" | "1.28";
+  /** The ReplicaSet that matches the current Pod template. */
+  current: RsId;
+  a: PodState[];
+  b: PodState[];
+  /** ReplicaSet b exists (created by the first template change). */
+  bVisible: boolean;
+  /** Each ReplicaSet's revision; 0 = not created yet. */
+  rev: { a: number; b: number };
+}
+
+export const REPLICAS = 3;
+export const MAX_SURGE = 1;
+export const MAX_UNAVAILABLE = 0;
+/** Pods that are not terminating never exceed this (replicas + maxSurge). */
+export const RUNNING_LIMIT = REPLICAS + MAX_SURGE;
+/** Available Pods never drop below this (replicas - maxUnavailable). */
+export const AVAILABLE_FLOOR = REPLICAS - MAX_UNAVAILABLE;
+
+const RS: readonly RsId[] = ["a", "b"];
+const IMAGE: Record<RsId, DeployState["image"]> = { a: "1.27", b: "1.28" };
+const other = (rs: RsId): RsId => (rs === "a" ? "b" : "a");
+const live = (p: PodState) => p === "starting" || p === "ready";
+
+export const countRunning = (s: DeployState) => [...s.a, ...s.b].filter(live).length;
+export const countAvailable = (s: DeployState) => [...s.a, ...s.b].filter((p) => p === "ready").length;
+export const countTerminating = (s: DeployState) => [...s.a, ...s.b].filter((p) => p === "terminating").length;
+export const countRs = (s: DeployState, rs: RsId) => s[rs].filter(live).length;
+
+/** Not current, shown, and every slot empty: the rollout history entry that the stamp marks. */
+export function isRetired(s: DeployState, rs: RsId): boolean {
+  return (rs === "a" || s.bVisible) && s.current !== rs && s[rs].every((p) => p === "absent");
+}
+
+/* ---------------------------------------------------------------- layout (grid units) */
+
+interface Slab {
+  x: number;
+  y: number;
+  w: number;
+  d: number;
+  h: number;
+}
+const DEPLOY: Slab = { x: -0.4, y: 0.3, w: 3.2, d: 3.2, h: 0.7 };
+const SLAB: Record<RsId, Slab> = {
+  a: { x: 4.6, y: -0.6, w: 5.6, d: 2.5, h: 0.45 },
+  b: { x: 4.6, y: 3.6, w: 5.6, d: 2.5, h: 0.45 },
+};
+const POD_W = 0.88;
+const POD_D = POD_W * 1.2;
+const POD_H = 0.86;
+const podAt = (rs: RsId, i: number) => {
+  const r = SLAB[rs];
+  return { x: r.x + 2.05 + i * 1.15, y: r.y + 0.6, z: r.h };
+};
+
+/* ---------------------------------------------------------------- reduce */
+
+const setSlot = (s: DeployState, rs: RsId, i: number, p: PodState): DeployState => {
+  const slots = [...s[rs]];
+  slots[i] = p;
+  return { ...s, [rs]: slots };
+};
+
+/** What each action leaves a Pod slot in. */
+const POD_RESULT: Partial<Record<PhaseAction, PodState>> = {
+  enter: "starting",
+  ready: "ready",
+  terminate: "terminating",
+  remove: "absent",
+  show: "ready",
+  hide: "absent",
+};
+
+/**
+ * One phase's effect. Only the phase's own actor changes:
+ * - `pod-<rs>-<i>`: the slot (see POD_RESULT);
+ * - `rs-b` show / hide: whether ReplicaSet b exists;
+ * - `deploy` pulse: a rollout to the other template. The other ReplicaSet becomes current and its template is
+ *   recorded as the next revision, as `kubectl set image` and `kubectl rollout undo` both do;
+ * - `deploy` show: stepping back over a rollout. The template returns to the other ReplicaSet and the one that
+ *   was current gets back the revision before the restored one (this lesson's revisions are consecutive);
+ * - links and stamps: nothing (a stamp shows whenever its ReplicaSet is retired).
+ */
+function reduce(s: DeployState, phase: Phase): DeployState {
+  const pod = /^pod-([ab])-(\d)$/.exec(phase.actor);
+  if (pod) {
+    const next = POD_RESULT[phase.action];
+    return next ? setSlot(s, pod[1] as RsId, Number(pod[2]), next) : s;
+  }
+  if (phase.actor === "rs-b" && (phase.action === "show" || phase.action === "hide")) {
+    return { ...s, bVisible: phase.action === "show" };
+  }
+  if (phase.actor === "deploy" && phase.action === "pulse") {
+    const to = other(s.current);
+    return { ...s, current: to, image: IMAGE[to], rev: { ...s.rev, [to]: Math.max(s.rev.a, s.rev.b) + 1 } };
+  }
+  if (phase.actor === "deploy" && phase.action === "show") {
+    const to = other(s.current);
+    return { ...s, current: to, image: IMAGE[to], rev: { ...s.rev, [s.current]: Math.max(s.rev[to] - 1, 0) } };
+  }
+  return s;
+}
+
+/* ---------------------------------------------------------------- plan */
+
+const sameTemplate = (x: DeployState, y: DeployState) =>
+  x.current === y.current && x.image === y.image && x.rev.a === y.rev.a && x.rev.b === y.rev.b;
+const sameSlots = (x: DeployState, y: DeployState) => RS.every((rs) => x[rs].every((p, i) => p === y[rs][i]));
+
+/** A move the controller makes on its own: a rollout forward, new Pods up, old Pods down. Anything else is a rewind. */
+function isForward(from: DeployState, to: DeployState): boolean {
+  if (from.bVisible && !to.bVisible) return false;
+  const rollout = from.current !== to.current;
+  if (rollout && to.rev[to.current] <= Math.max(from.rev.a, from.rev.b)) return false;
+  if (!rollout && !sameTemplate(from, to)) return false;
+  const now = to.current;
+  const ok = (rs: RsId, a: PodState, b: PodState) => {
+    if (a === b) return true;
+    if (rs === now) return (a === "absent" && b !== "terminating") || (a === "starting" && b === "ready");
+    return (a === "ready" && (b === "terminating" || b === "absent")) || (a === "terminating" && b === "absent");
+  };
+  return RS.every((rs) => from[rs].every((p, i) => ok(rs, p, to[rs][i]!)));
+}
+
+const TEMPLATE_MS = ACTION_MS.pulse;
+/** The stamp starts while the last old Pod lifts away, so it is already fading in when render reveals it. */
+const STAMP_LAG = 100;
+const REWIND_MS = 300;
+
+/**
+ * The controller's rolling update, simulated. Each cycle: remove Pods whose grace period ended, pulse the owner
+ * link and start one new Pod (only while running < replicas + maxSurge), mark it ready (the readiness probe),
+ * then pulse the old link and terminate one old Pod (only while available - 1 >= replicas - maxUnavailable).
+ * Terminating Pods do not count toward the limit, so the next cycle can start while one is still shutting down.
+ * Phases are pushed in time order, so the runner's sort keeps them as simulated.
+ */
+function planForward(from: DeployState, to: DeployState): Timeline {
+  const out: Phase[] = [];
+  let s = from;
+  let t = 0;
+  const push = (at: number, actor: string, action: PhaseAction, duration = ACTION_MS[action]) => {
+    const p = { at, actor, action, duration };
+    out.push(p);
+    s = reduce(s, p);
+  };
+
+  if (from.current !== to.current) {
+    push(0, "deploy", "pulse", TEMPLATE_MS);
+    for (const rs of RS) if (isRetired(from, rs) && !isRetired(to, rs)) push(0, `stamp-${rs}`, "hide");
+    if (!from.bVisible && to.bVisible) {
+      push(150, "rs-b", "show");
+      push(150, "link-b", "show");
+    }
+    t = TEMPLATE_MS;
+  } else if (!from.bVisible && to.bVisible) {
+    push(0, "rs-b", "show");
+    push(0, "link-b", "show");
+    t = ACTION_MS.show;
+  }
+
+  const now = to.current;
+  const old = other(now);
+  let lastRemove = -1;
+  for (let guard = 0; guard < 12 && !sameSlots(s, to); guard++) {
+    let moved = false;
+    // Grace periods that ended: the terminating Pods leave.
+    for (const rs of RS) {
+      s[rs].forEach((p, i) => {
+        if (p === "terminating" && to[rs][i] === "absent") {
+          push(t, `pod-${rs}-${i}`, "remove");
+          lastRemove = t;
+          moved = true;
+        }
+      });
+    }
+    // Surge: one new Pod, then its readiness.
+    const slot = s[now].findIndex((p, i) => p !== to[now][i] && (p === "absent" || p === "starting"));
+    if (slot >= 0) {
+      if (s[now][slot] === "absent" && countRunning(s) < RUNNING_LIMIT) {
+        push(t, `link-${now}`, "pulse");
+        push(t, `pod-${now}-${slot}`, "enter");
+        t += ACTION_MS.enter;
+        moved = true;
+      }
+      if (s[now][slot] === "starting" && to[now][slot] === "ready") {
+        push(t, `pod-${now}-${slot}`, "ready");
+        t += ACTION_MS.ready;
+        moved = true;
+      }
+    }
+    // Retire: one old Pod, only if availability stays at the floor.
+    const retire = s[old].findIndex((p, i) => p === "ready" && to[old][i] !== "ready");
+    if (retire >= 0 && countAvailable(s) - 1 >= AVAILABLE_FLOOR) {
+      push(t, `link-${old}`, "pulse");
+      push(t, `pod-${old}-${retire}`, "terminate");
+      t += ACTION_MS.terminate;
+      moved = true;
+    }
+    if (!moved) break; // not reachable under the limits: the runner settles on `to`
+  }
+
+  for (const rs of RS) {
+    if (!isRetired(from, rs) && isRetired(to, rs)) {
+      push(Math.max(lastRemove + STAMP_LAG, out.at(-1)?.at ?? 0), `stamp-${rs}`, "stamp");
+    }
+  }
+  return out;
+}
+
+/** Stepping back: one short beat in which every changed actor goes straight to its earlier look. */
+function planRewind(from: DeployState, to: DeployState): Timeline {
+  const out: Phase[] = [];
+  const beat = (actor: string, action: PhaseAction) => out.push({ at: 0, actor, action, duration: REWIND_MS });
+  if (!sameTemplate(from, to)) beat("deploy", "show");
+  if (from.bVisible !== to.bVisible) {
+    beat("rs-b", to.bVisible ? "show" : "hide");
+    beat("link-b", to.bVisible ? "show" : "hide");
+  }
+  const action: Record<PodState, PhaseAction> = { absent: "hide", starting: "enter", ready: "show", terminating: "terminate" };
+  for (const rs of RS) {
+    to[rs].forEach((p, i) => {
+      if (from[rs][i] !== p) beat(`pod-${rs}-${i}`, action[p]);
+    });
+  }
+  for (const rs of RS) {
+    if (isRetired(from, rs) && !isRetired(to, rs)) beat(`stamp-${rs}`, "hide");
+    if (!isRetired(from, rs) && isRetired(to, rs)) beat(`stamp-${rs}`, "stamp");
+  }
+  return out;
+}
+
+function plan(from: DeployState, to: DeployState): Timeline {
+  if (sameTemplate(from, to) && sameSlots(from, to) && from.bVisible === to.bVisible) return [];
+  return isForward(from, to) ? planForward(from, to) : planRewind(from, to);
+}
+
+/* ---------------------------------------------------------------- build and render */
+
+const NS = "http://www.w3.org/2000/svg";
+
+function group(parent: Element, cls: string): SVGGElement {
+  const g = parent.ownerDocument.createElementNS(NS, "g") as SVGGElement;
+  g.setAttribute("class", cls);
+  parent.appendChild(g);
+  return g;
+}
+
+function shape<K extends keyof SVGElementTagNameMap>(parent: Element, tag: K, attrs: Record<string, string | number>) {
+  const node = parent.ownerDocument.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  parent.appendChild(node);
+  return node;
+}
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+function drawFloor(parent: SVGGElement): void {
+  const floor = group(parent, "ground");
+  for (let i = -2; i <= 12; i++) {
+    const [x1, y1] = iso(i, -2, 0);
+    const [x2, y2] = iso(i, 7.5, 0);
+    shape(floor, "line", { class: "ground-grid", x1: r2(x1), y1: r2(y1), x2: r2(x2), y2: r2(y2) });
+  }
+  for (let j = -2; j <= 7.5; j++) {
+    const [x1, y1] = iso(-2, j, 0);
+    const [x2, y2] = iso(12, j, 0);
+    shape(floor, "line", { class: "ground-grid", x1: r2(x1), y1: r2(y1), x2: r2(x2), y2: r2(y2) });
+  }
+}
+
+function drawPod(parent: SVGGElement, rs: RsId, i: number): SVGGElement {
+  const g = group(parent, `pod pod--${rs}`);
+  const { x, y, z } = podAt(rs, i);
+  drawBox(g, { x, y, z, w: POD_W, d: POD_D, h: POD_H, kind: rs === "a" ? "pod-old" : "pod-new" });
+  drawDecal(g, "pod", x + 0.1, y + 0.12, z + POD_H, POD_W - 0.2, POD_D - 0.24);
+  const [lx, ly] = iso(x + POD_W * 0.5, y + POD_D, z + POD_H * 0.5);
+  shape(g, "circle", { class: "status-ring", cx: r2(lx), cy: r2(ly), r: 7 });
+  shape(g, "circle", { class: "status-light", cx: r2(lx), cy: r2(ly), r: 4 });
+  // Strike: corner to corner across the front (left) face, a little past both corners.
+  const [sx1, sy1] = iso(x - 0.1, y + POD_D, z + POD_H + 0.14);
+  const [sx2, sy2] = iso(x + POD_W + 0.1, y + POD_D, z - 0.14);
+  shape(g, "line", { class: "strike", x1: r2(sx1), y1: r2(sy1), x2: r2(sx2), y2: r2(sy2) });
+  g.dataset.pod = `${rs}-${i}`;
+  return g;
+}
+
+function drawStamp(parent: SVGGElement, rs: RsId, sample: string): SVGGElement {
+  const g = group(parent, "stamp");
+  const r = SLAB[rs];
+  const [cx, cy] = iso(r.x + 3.2, r.y + r.d / 2, r.h);
+  const width = Math.max(sample.length * 16 * 0.62 + 24, 72);
+  const inner = group(g, "stamp-body");
+  inner.setAttribute("transform", `rotate(-8 ${r2(cx)} ${r2(cy)})`);
+  shape(inner, "rect", { class: "stamp-face", x: r2(cx - width / 2), y: r2(cy - 17), width: r2(width), height: 34, rx: 6 });
+  shape(inner, "rect", { class: "stamp-inner", x: r2(cx - width / 2 + 4), y: r2(cy - 13), width: r2(width - 8), height: 26, rx: 4 });
+  const text = shape(inner, "text", { class: "stamp-text", x: r2(cx), y: r2(cy + 6), "text-anchor": "middle" });
+  text.textContent = sample;
+  return g;
+}
+
+const LABEL_KEYS = ["deploy", "deploySub", "rsA", "rsASub", "rsB", "rsBSub", "stamp"] as const;
+type LabelKey = (typeof LABEL_KEYS)[number];
+
+function build(root: SVGGElement, labels: Record<string, string>): Map<string, SVGGElement> {
+  const L = (k: LabelKey) => labels[k] ?? "";
+  const actors = new Map<string, SVGGElement>();
+  drawFloor(root);
+  const content: SVGGElement[] = [];
+
+  // Owner links first, so the slabs sit on top of their ends.
+  const linkEnds: Record<RsId, [Pt, Pt, Pt]> = {
+    a: [iso(DEPLOY.x + DEPLOY.w, DEPLOY.y + DEPLOY.d / 2, DEPLOY.h), iso(3.7, 0.65, DEPLOY.h), iso(SLAB.a.x, SLAB.a.y + SLAB.a.d / 2, SLAB.a.h)],
+    b: [iso(DEPLOY.x + DEPLOY.w / 2, DEPLOY.y + DEPLOY.d, DEPLOY.h), iso(1.2, 4.85, DEPLOY.h), iso(SLAB.b.x, SLAB.b.y + SLAB.b.d / 2, SLAB.b.h)],
+  };
+  for (const rs of RS) {
+    const g = group(root, `link link--${rs}`);
+    drawLink(g, ...linkEnds[rs]);
+    actors.set(`link-${rs}`, g);
+    content.push(g);
+  }
+
+  const deploy = group(root, "deployment");
+  drawBox(deploy, { ...DEPLOY, z: 0, kind: "deploy" });
+  drawDecal(deploy, "deploy", DEPLOY.x + 0.5, DEPLOY.y + 0.5, DEPLOY.h, 2.2, 2.2);
+  actors.set("deploy", deploy);
+  content.push(deploy);
+
+  for (const rs of RS) {
+    const r = SLAB[rs];
+    const g = group(root, `replicaset replicaset--${rs}`);
+    drawBox(g, { ...r, z: 0, kind: "rs" });
+    drawDecal(g, "rs", r.x + 0.25, r.y + 0.3, r.h, 1.05, 1.05);
+    for (let i = 0; i < 3; i++) {
+      const { x, y, z } = podAt(rs, i);
+      const ghost = drawBox(g, { x, y, z, w: POD_W, d: POD_D, h: POD_H, kind: "ghost" });
+      ghost.classList.add("ghost");
+    }
+    actors.set(`rs-${rs}`, g);
+    content.push(g);
+  }
+
+  for (const rs of RS) {
+    for (let i = 0; i < 3; i++) {
+      const pod = drawPod(root, rs, i);
+      actors.set(`pod-${rs}-${i}`, pod);
+      content.push(pod);
+    }
+  }
+
+  // Stickers ride on their object's actor, so ReplicaSet b's label appears with it.
+  content.push(drawSticker(deploy, iso(DEPLOY.x, DEPLOY.y + DEPLOY.d / 2, DEPLOY.h), [-36, -40], L("deploy"), L("deploySub")));
+  content.push(drawSticker(actors.get("rs-a")!, iso(SLAB.a.x + SLAB.a.w, SLAB.a.y + 0.2, SLAB.a.h), [34, -44], L("rsA"), L("rsASub")));
+  content.push(drawSticker(actors.get("rs-b")!, iso(SLAB.b.x + SLAB.b.w, SLAB.b.y + SLAB.b.d, SLAB.b.h), [30, 30], L("rsB"), L("rsBSub")));
+
+  const widest = L("stamp").replace("{n}", "10");
+  for (const rs of RS) {
+    const stamp = drawStamp(root, rs, widest);
+    stamp.dataset.template = L("stamp");
+    actors.set(`stamp-${rs}`, stamp);
+    content.push(stamp);
+  }
+
+  const svg = root.ownerSVGElement;
+  if (svg) {
+    svg.setAttribute("viewBox", fallbackViewBox());
+    fitViewBox(svg, content, 24);
+  }
+  return actors;
+}
+
+/** Geometry-only bounds (plus room for the stickers), for engines that cannot measure; fitViewBox refines it. */
+function fallbackViewBox(): string {
+  const pts: Pt[] = [];
+  for (const b of [DEPLOY, SLAB.a, SLAB.b]) {
+    for (const [x, y, z] of [
+      [b.x, b.y, 0],
+      [b.x + b.w, b.y, b.h + POD_H],
+      [b.x, b.y + b.d, 0],
+      [b.x + b.w, b.y + b.d, 0],
+    ] as const) {
+      pts.push(iso(x, y, z));
+    }
+  }
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const x0 = Math.min(...xs) - 220;
+  const y0 = Math.min(...ys) - 90;
+  const x1 = Math.max(...xs) + 240;
+  const y1 = Math.max(...ys) + 90;
+  return `${r2(x0)} ${r2(y0)} ${r2(x1 - x0)} ${r2(y1 - y0)}`;
+}
+
+const POD_OPACITY: Record<PodState, string> = { absent: "0", starting: "1", ready: "1", terminating: String(TERMINATING_OPACITY) };
+
+/** Pure: the same state always writes the same attributes. Hides by opacity only. */
+function render(actors: Map<string, SVGGElement>, s: DeployState): void {
+  const show = (id: string, on: boolean) => {
+    const el = actors.get(id);
+    if (el) el.style.opacity = on ? "1" : "0";
+  };
+  show("deploy", true);
+  show("rs-a", true);
+  show("link-a", true);
+  show("rs-b", s.bVisible);
+  show("link-b", s.bVisible);
+
+  for (const rs of RS) {
+    actors.get(`rs-${rs}`)?.classList.toggle("is-retired", isRetired(s, rs));
+    actors.get(`rs-${rs}`)?.classList.toggle("is-current", s.current === rs);
+    const stamp = actors.get(`stamp-${rs}`);
+    if (stamp) {
+      const retired = isRetired(s, rs);
+      stamp.style.opacity = retired ? "1" : "0";
+      const text = stamp.querySelector(".stamp-text");
+      if (text) text.textContent = (stamp.dataset.template ?? "").replace("{n}", String(s.rev[rs]));
+    }
+    s[rs].forEach((p, i) => {
+      const pod = actors.get(`pod-${rs}-${i}`);
+      if (!pod) return;
+      pod.style.opacity = POD_OPACITY[p];
+      pod.dataset.state = p;
+      pod.classList.toggle("is-terminating", p === "terminating");
+      for (const part of pod.querySelectorAll(".status-light, .status-ring")) part.setAttribute("data-status", p);
+    });
+  }
+}
+
+export const deployScene: SceneScript<DeployState> = {
+  labelKeys: LABEL_KEYS,
+  build,
+  render,
+  plan,
+  reduce,
+};
