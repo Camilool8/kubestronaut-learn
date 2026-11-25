@@ -1,0 +1,178 @@
+import { describe, expect, it } from "vitest";
+import { defineLesson, LessonError, validateLessonText, type LessonDef, type LessonText } from "../../src/lessons/define";
+import { loadFrom, lessonKey } from "../../src/lessons/load";
+import { registry } from "../../src/lessons/registry";
+
+function fixtureDef(): LessonDef<number> {
+  return {
+    id: "4.4",
+    chapter: "04",
+    slug: "replicasets-deployments",
+    verifiedAgainst: "1.37",
+    maturity: [{ api: "apps/v1 Deployment", stage: "GA", since: "1.9" }],
+    exam: { cert: "CKAD", bank: "ckad-mock-01", domain: "Application Deployment", weight: 20 },
+    sources: [{ title: "Deployments", url: "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/", publisher: "Kubernetes" }],
+    code: { file: "deployment.yaml", language: "yaml", lines: ["a: 1", "b: 2", "c: 3", "d: 4", "e: 5", "f: 6"] },
+    steps: [
+      { id: "one", state: 1, lines: [1, 2] },
+      { id: "two", state: 2, lines: [6] },
+    ],
+    scene: {
+      build: () => new Map(),
+      render: () => {},
+      plan: () => [],
+      reduce: (s) => s,
+    },
+    facts: (s) => [{ id: "pods", value: s }],
+  };
+}
+
+function fixtureText(): LessonText {
+  return {
+    title: "Deployments",
+    summary: "One Deployment, one ReplicaSet.",
+    steps: {
+      one: { label: "One", kind: "Concept", body: ["A <b>Deployment</b> owns a <code>ReplicaSet</code> &amp; more."], sceneAlt: "One Pod." },
+      two: { label: "Two", kind: "Recap", body: ["You saw it."], sceneAlt: "Two Pods." },
+    },
+    facts: { pods: { label: "Pods" } },
+  };
+}
+
+function problemsOf(fn: () => void): string[] {
+  try {
+    fn();
+  } catch (e) {
+    expect(e).toBeInstanceOf(LessonError);
+    return (e as LessonError).problems;
+  }
+  throw new Error("expected a LessonError");
+}
+
+const defProblems = (mut: (d: LessonDef<number>) => void) => {
+  const d = fixtureDef();
+  mut(d);
+  return problemsOf(() => defineLesson(d));
+};
+const textProblems = (mut: (t: LessonText) => void, def: LessonDef<number> = fixtureDef()) => {
+  const t = fixtureText();
+  mut(t);
+  return problemsOf(() => validateLessonText(def as LessonDef<unknown>, t));
+};
+
+describe("defineLesson", () => {
+  it("accepts the fixture and returns it", () => {
+    const d = fixtureDef();
+    expect(defineLesson(d)).toBe(d);
+  });
+  it("needs exactly one of verifiedAgainst / checkedOn", () => {
+    expect(defProblems((d) => { delete d.verifiedAgainst; })).toContain("set exactly one of verifiedAgainst and checkedOn");
+    expect(defProblems((d) => { d.checkedOn = "2026-11-25"; d.maxAgeDays = 90; })).toContain("set exactly one of verifiedAgainst and checkedOn");
+  });
+  it("requires maxAgeDays with checkedOn", () => {
+    const p = defProblems((d) => { delete d.verifiedAgainst; d.checkedOn = "2026-11-25"; });
+    expect(p).toContain("checkedOn requires maxAgeDays");
+  });
+  it("accepts a calendar-clocked lesson", () => {
+    const d = fixtureDef();
+    delete d.verifiedAgainst;
+    d.checkedOn = "2026-11-25";
+    d.maxAgeDays = 90;
+    expect(() => defineLesson(d)).not.toThrow();
+  });
+  it("requires sources, all https", () => {
+    expect(defProblems((d) => { d.sources = []; })).toContain("sources is empty");
+    expect(defProblems((d) => { d.sources[0]!.url = "http://x.dev/a"; })).toContain('source "Deployments" url must start with https://');
+  });
+  it("rejects duplicate step ids", () => {
+    expect(defProblems((d) => { d.steps[1]!.id = "one"; })).toContain('step id "one" is used more than once');
+  });
+  it("rejects lines outside the code", () => {
+    expect(defProblems((d) => { d.steps[1]!.lines = [9]; })).toContain("line 9 is outside deployment.yaml (6 lines)");
+    expect(defProblems((d) => { d.steps[1]!.lines = [0]; })).toContain("line 0 is outside deployment.yaml (6 lines)");
+  });
+  it("requires the chapter and slug to exist, and the id to match", () => {
+    expect(defProblems((d) => { d.chapter = "99"; })).toContain('chapter "99" with slug "replicasets-deployments" is not in the curriculum');
+    expect(defProblems((d) => { d.slug = "nope"; })).toContain('chapter "04" with slug "nope" is not in the curriculum');
+    expect(defProblems((d) => { d.id = "4.5"; })).toContain('id "4.5" does not match the curriculum id "4.4" for chapter "04" slug "replicasets-deployments"');
+  });
+  it("requires at least one step", () => {
+    expect(defProblems((d) => { d.steps = []; })).toContain("steps is empty");
+  });
+  it("collects every problem in one error", () => {
+    const p = defProblems((d) => { d.sources = []; d.steps[0]!.lines = [99]; delete d.verifiedAgainst; });
+    expect(p.length).toBe(3);
+  });
+});
+
+describe("validateLessonText", () => {
+  it("accepts the fixture", () => {
+    expect(() => validateLessonText(fixtureDef() as LessonDef<unknown>, fixtureText())).not.toThrow();
+  });
+  it("requires text for every step id", () => {
+    expect(textProblems((t) => { delete t.steps.two; })).toContain('step "two" has no text');
+  });
+  it("flags text for unknown steps", () => {
+    expect(textProblems((t) => { t.steps.three = t.steps.one!; })).toContain('text has step "three" but the lesson does not');
+  });
+  it("requires a non-empty sceneAlt", () => {
+    expect(textProblems((t) => { t.steps.two!.sceneAlt = "  "; })).toContain('step "two" has no sceneAlt');
+  });
+  it("restricts kind and requires a Recap last", () => {
+    expect(textProblems((t) => { (t.steps.one!.kind as string) = "Idea"; })).toContain('step "one" has unknown kind "Idea"');
+    expect(textProblems((t) => { t.steps.two!.kind = "Action"; })).toContain('last step "two" must be a Recap, not Action');
+  });
+  it("allows only <b> and <code> in body", () => {
+    expect(textProblems((t) => { t.steps.one!.body = ["x <i>y</i>"]; })).toContain('body of step "one" uses <i>');
+    expect(textProblems((t) => { t.steps.one!.body = ['<b class="x">y</b>']; })).toContain('body of step "one" puts attributes on <b>');
+    expect(textProblems((t) => { t.steps.one!.body = ["<b>y"]; })).toContain('body of step "one" has an unclosed <b>');
+    expect(textProblems((t) => { t.steps.one!.body = ["y</code>"]; })).toContain('body of step "one" has a stray </code>');
+    expect(textProblems((t) => { t.steps.one!.body = ["<b><code>y</b></code>"]; })).toContain('body of step "one" closes </b> while <code> is open');
+  });
+  it("requires a label for every fact id, in step 0 and in every step", () => {
+    expect(textProblems((t) => { t.facts = {}; })).toContain('fact "pods" has no label');
+    const d = fixtureDef();
+    d.facts = (s) => (s === 2 ? [{ id: "pods", value: s }, { id: "late", value: 1 }] : [{ id: "pods", value: s }]);
+    expect(textProblems(() => {}, d)).toContain('fact "late" has no label');
+  });
+});
+
+describe("loadFrom", () => {
+  const structure = (dir: string, def = fixtureDef()) => ({ [`./${dir}/lesson.ts`]: async () => ({ default: def }) });
+  const text = (dir: string, yaml: string) => ({ [`./${dir}/en.yaml`]: async () => yaml });
+  const yamlText = `
+title: Deployments
+summary: S
+steps:
+  one: { label: One, kind: Concept, body: ["A <b>x</b>"], sceneAlt: Alt }
+  two: { label: Two, kind: Recap, body: [done], sceneAlt: Alt }
+facts:
+  pods: { label: Pods }
+`;
+  const dir = "04-workloads/4-4-replicasets-deployments";
+
+  it("derives the lesson id from the directory", () => {
+    expect(lessonKey(`./${dir}/lesson.ts`)).toBe("4.4");
+    expect(lessonKey("./bad/lesson.ts")).toBeNull();
+  });
+  it("loads and validates a lesson", async () => {
+    const reg = loadFrom(structure(dir), text(dir, yamlText));
+    const { def, text: t } = await reg["4.4"]!();
+    expect(def.id).toBe("4.4");
+    expect(t.title).toBe("Deployments");
+  });
+  it("throws when a lesson has no en.yaml", () => {
+    expect(problemsOf(() => loadFrom(structure(dir), {}))).toContain(`${dir} has lesson.ts but no en.yaml`);
+  });
+  it("rejects a def whose id does not match its directory", async () => {
+    const reg = loadFrom(structure("04-workloads/4-5-x", fixtureDef()), text("04-workloads/4-5-x", yamlText));
+    await expect(reg["4.5"]!()).rejects.toThrow(/does not match its directory/);
+  });
+  it("surfaces text problems when loading", async () => {
+    const reg = loadFrom(structure(dir), text(dir, yamlText.replace("sceneAlt: Alt }\nfacts", "sceneAlt: '' }\nfacts")));
+    await expect(reg["4.4"]!()).rejects.toThrow(LessonError);
+  });
+  it("exposes the build-time registry keyed by lesson id", () => {
+    for (const id of Object.keys(registry)) expect(id).toMatch(/^\d+\.\d+$/);
+  });
+});
