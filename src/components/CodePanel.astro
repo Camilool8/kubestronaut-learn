@@ -1,0 +1,99 @@
+---
+import { t } from "../i18n/t";
+
+interface Props {
+  file: string;
+  /** The manifest as a reader without JavaScript sees it (codeLines applied for that step). */
+  lines: string[];
+  highlight: number[];
+  comments: Record<string, string>;
+}
+const { file, lines, highlight, comments } = Astro.props;
+---
+
+<section class="code-panel" aria-labelledby="code-title">
+  <div class="code-head">
+    <h2 id="code-title">{t("lesson.code")}</h2>
+    <span class="file">{file}</span>
+  </div>
+  <ol class="code" data-code tabindex="0" aria-label={t("lesson.codeRegion", { file })}>
+    {
+      lines.map((line, i) => (
+        <li data-line={i + 1} class={highlight.includes(i + 1) ? "is-hl" : undefined}>
+          <span class="ln" aria-hidden="true">{i + 1}</span>
+          <span class="line"><span class="text" data-text>{line}</span>{comments[String(i + 1)] && <span class="comment"> # {comments[String(i + 1)]}</span>}</span>
+        </li>
+      ))
+    }
+  </ol>
+</section>
+
+<style>
+  .code-panel {
+    min-inline-size: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    background: var(--surface);
+    overflow: clip;
+  }
+  .code-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+  }
+  h2 {
+    margin: 0;
+    font-size: var(--text-l);
+    color: var(--text);
+  }
+  .file {
+    font: var(--text-s) var(--font-mono);
+    color: var(--text-secondary);
+  }
+  .code {
+    position: relative;
+    max-block-size: 22rem;
+    overflow: auto;
+    overscroll-behavior: contain;
+    margin: 0;
+    padding: var(--space-2) 0;
+    list-style: none;
+    background: var(--machine-surface);
+    color: var(--machine-text);
+    font: var(--text-s) / 1.7 var(--font-mono);
+  }
+  .code:focus-visible {
+    outline-offset: -3px;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+    column-gap: var(--space-3);
+    padding-inline-end: var(--space-3);
+    box-shadow: inset 3px 0 0 transparent;
+  }
+  li.is-hl {
+    background: rgba(111, 156, 248, 0.2);
+    box-shadow: inset 3px 0 0 var(--machine-blue);
+  }
+  .ln {
+    text-align: end;
+    color: var(--machine-muted);
+    user-select: none;
+  }
+  .text {
+    white-space: pre;
+  }
+  /* Comments wrap inside the code column instead of being clipped. */
+  .comment {
+    color: var(--machine-muted);
+    white-space: normal;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    li {
+      transition: background-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
+    }
+  }
+</style>

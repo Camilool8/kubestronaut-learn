@@ -48,7 +48,8 @@ export interface LessonText {
   title: string;
   summary: string;
   steps: Record<string, StepText>;
-  facts: Record<string, { label: string; formula?: string }>;
+  /** `short` is the fact's name in the one-line summary on narrow screens ("running"); facts without one are left out. */
+  facts: Record<string, { label: string; formula?: string; short?: string }>;
   /** Heading of the facts strip, e.g. "Pods and ReplicaSets". */
   factsTitle?: string;
   /** Scene text (stickers, stamps), keyed by the scene script's `labelKeys`. */
@@ -237,7 +238,10 @@ export function parseLessonText(lessonId: string, raw: unknown): LessonText {
   else {
     for (const [id, f] of Object.entries(raw.facts)) {
       if (!isObj(f) || !isNonEmpty(f.label)) problems.push(`fact "${id}" label must be a non-empty string`);
-      else if (f.formula !== undefined && !isStr(f.formula)) problems.push(`fact "${id}" formula must be a string`);
+      else {
+        if (f.formula !== undefined && !isStr(f.formula)) problems.push(`fact "${id}" formula must be a string`);
+        if (f.short !== undefined && !isNonEmpty(f.short)) problems.push(`fact "${id}" short must be a non-empty string`);
+      }
     }
   }
   if (!isObj(raw.sceneLabels)) problems.push("sceneLabels must be a mapping");

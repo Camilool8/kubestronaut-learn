@@ -1,0 +1,143 @@
+---
+import Base from "../../layouts/Base.astro";
+import LessonNav from "../../components/LessonNav.astro";
+import MaturityBadge from "../../components/MaturityBadge.astro";
+import LessonStage from "../../components/LessonStage.astro";
+import StepControls from "../../components/StepControls.astro";
+import FactsStrip from "../../components/FactsStrip.astro";
+import StepPanel from "../../components/StepPanel.astro";
+import CodePanel from "../../components/CodePanel.astro";
+import Sources from "../../components/Sources.astro";
+import { t, template } from "../../i18n/t";
+import { chapters, type ChapterDef } from "../../curriculum/chapters";
+import { lessonPath } from "../../curriculum/urls";
+import { loadLesson, registry } from "../../lessons/registry";
+import type { LoadedLesson } from "../../lessons/load";
+import { staticScene } from "../../engine/static";
+import { summaryLine } from "../../client/steps";
+import "../../styles/scene.css";
+import "../../styles/lesson.css";
+
+export async function getStaticPaths() {
+  const paths = [];
+  for (const chapter of chapters) {
+    for (const ref of chapter.lessons) {
+      if (ref.status !== "ready") continue;
+      // Loading validates the lesson (structure and text). A ready lesson with no folder, or one that fails
+      // validation, throws here and fails the build.
+      const lesson = await loadLesson(ref.id);
+      const [chapterSlug, lessonSlug] = lessonPath(chapter, ref).split("/");
+      paths.push({ params: { chapter: chapterSlug!, lesson: lessonSlug! }, props: { chapter, lesson } });
+    }
+  }
+  // Every lesson folder is validated, even one whose curriculum status is still "soon".
+  for (const id of Object.keys(registry)) await loadLesson(id);
+  return paths;
+}
+
+interface Props {
+  chapter: ChapterDef;
+  lesson: LoadedLesson;
+}
+const { chapter, lesson } = Astro.props;
+const { def, text } = lesson;
+const ref = chapter.lessons.find((l) => l.id === def.id)!;
+const total = def.steps.length;
+
+// Without JavaScript the page lists every step and the scene, facts and code show the last one.
+const last = def.steps[total - 1]!;
+const scene = staticScene(def.scene, last.state, text.sceneLabels);
+const lastFacts = def.facts(last.state);
+const overrides = def.codeLines?.(last.state) ?? {};
+const codeLines = def.code.lines.map((line, i) => overrides[i + 1] ?? line);
+
+const shorts = Object.fromEntries(Object.entries(text.facts).map(([id, f]) => [id, f.short]));
+const tpl = {
+  limit: template("lesson.limit", "n"),
+  floor: template("lesson.floor", "n"),
+  item: template("lesson.summaryItem", "value", "label"),
+  sep: t("lesson.summarySep"),
+};
+const labels = def.steps.map((s) => text.steps[s.id]!.label);
+// JSON inside <script>: escape "<" so lesson text can never close the element.
+const sceneLabels = JSON.stringify(text.sceneLabels).replace(/</g, "\\u003c");
+---
+
+<Base title={t("lesson.titleSuffix", { title: text.title, site: t("site.name") })} description={text.summary}>
+  <Fragment slot="head">
+    <script is:inline>document.documentElement.classList.add("ks-js");</script>
+    <link rel="expect" href="#lesson-stage" blocking="render" />
+  </Fragment>
+  <article
+    class="lesson"
+    data-lesson={def.id}
+    data-lesson-path={lessonPath(chapter, ref)}
+    data-t-announce={template("lesson.announce", "n", "total", "label", "alt")}
+    data-t-limit={tpl.limit}
+    data-t-floor={tpl.floor}
+    data-t-item={tpl.item}
+    data-t-sep={tpl.sep}
+    data-t-next={t("lesson.next")}
+    data-t-next-to={template("lesson.nextTo", "label")}
+  >
+    <LessonNav chapter={chapter} lessonId={def.id} />
+
+    <header class="lesson-head">
+      <h1>{text.title}</h1>
+      <ul class="lesson-meta" aria-label={t("lesson.maturityLabel")}>
+        {def.maturity.map((m) => <li><MaturityBadge {...m} /></li>)}
+        <li class="verified">{t("lesson.verified", { version: def.verifiedAgainst ?? "" })}</li>
+      </ul>
+      <p class="lesson-summary">{text.summary}</p>
+    </header>
+
+    <div class="lesson-body">
+      <div class="lesson-main">
+        <LessonStage
+          viewBox={scene.viewBox}
+          markup={scene.markup}
+          sceneAlt={text.steps[last.id]!.sceneAlt}
+          summary={summaryLine(lastFacts, shorts, tpl)}
+        >
+          <StepControls labels={labels} />
+        </LessonStage>
+        <FactsStrip facts={lastFacts} text={text} />
+        <div class="captions" data-captions>
+          <h2 class="visually-hidden">{t("lesson.captions")}</h2>
+          <ul>
+            {
+              scene.stickers.map((s, i) => (
+                <li data-caption-actor={s.actor}>
+                  <span class="caption-num" aria-hidden="true">
+                    {i + 1}
+                  </span>
+                  <span>
+                    <b>{s.title}</b> <span class="caption-sub">{s.sub}</span>
+                  </span>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </div>
+
+      <div class="lesson-side">
+        <StepPanel def={def} text={text} />
+        {/* Task 9: the Rehearse block and "Next lesson" go here, after the Recap step. */}
+        <CodePanel file={def.code.file} lines={codeLines} highlight={last.lines} comments={text.codeComments ?? {}} />
+      </div>
+
+      <div class="lesson-foot">
+        <Sources sources={def.sources} />
+      </div>
+    </div>
+
+    <p id="lesson-live" class="visually-hidden" aria-live="polite"></p>
+    <script type="application/json" data-scene-labels set:html={sceneLabels} />
+  </article>
+</Base>
+
+<script>
+  import { startLesson } from "../../client/lesson";
+  startLesson();
+</script>

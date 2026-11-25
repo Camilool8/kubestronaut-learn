@@ -1,0 +1,97 @@
+---
+import { t, template } from "../i18n/t";
+import { factBound } from "../client/steps";
+import type { FactValue, LessonText } from "../lessons/define";
+
+interface Props {
+  facts: FactValue[];
+  text: LessonText;
+}
+const { facts, text } = Astro.props;
+const bounds = { limit: template("lesson.limit", "n"), floor: template("lesson.floor", "n") };
+---
+
+<section class="facts" data-facts aria-labelledby="facts-title">
+  <h2 id="facts-title">{text.factsTitle ?? t("lesson.factsTitle")}</h2>
+  <ul class="fact-list">
+    {
+      facts.map((f) => {
+        const ft = text.facts[f.id]!;
+        return (
+          <li class="fact" data-fact-id={f.id} data-short={ft.short}>
+            <span class="fact-label">{ft.label}</span>
+            <span class="fact-value">
+              <span class="value" data-value>
+                {f.value}
+              </span>
+              <span class="bound" data-bound>
+                {factBound(f, bounds)}
+              </span>
+            </span>
+            {ft.formula && <span class="fact-formula">{ft.formula}</span>}
+          </li>
+        );
+      })
+    }
+  </ul>
+</section>
+
+<style>
+  .facts {
+    min-inline-size: 0;
+  }
+  h2 {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-s);
+    font-weight: 600;
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+  .fact-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .fact {
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+    gap: 2px;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-m);
+    background: var(--surface);
+    min-inline-size: 0;
+  }
+  .fact-label {
+    font-size: var(--text-s);
+    color: var(--text);
+    font-weight: 500;
+    line-height: 1.3;
+  }
+  .fact-value {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    font-family: var(--font-mono);
+  }
+  .value {
+    font-size: var(--text-3xl);
+    font-weight: 600;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    min-inline-size: 1.5ch;
+  }
+  .bound {
+    font-size: var(--text-s);
+    color: var(--text-secondary);
+  }
+  .fact-formula {
+    font: var(--text-xs) / 1.35 var(--font-mono);
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+  }
+</style>

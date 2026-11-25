@@ -36,3 +36,8 @@ export function lookup(doc: Tree, key: string, vars: Record<string, string | num
 export function t(key: string, vars: Record<string, string | number> = {}): string {
   return lookup(load(), key, vars);
 }
+
+/** A UI string with its `{name}` placeholders left in, for templates the browser fills (e.g. the live announcement). */
+export function template(key: string, ...names: string[]): string {
+  return t(key, Object.fromEntries(names.map((n) => [n, `{${n}}`])));
+}

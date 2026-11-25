@@ -224,6 +224,8 @@ sceneLabels:
       ["title: T\nsummary: S\nsteps: {}\nfacts: {}\nsceneLabels: { deploy: '' }", 'scene label "deploy" must be a non-empty string'],
       ["title: T\nsummary: S\nsteps: {}\nfacts: {}\nsceneLabels: { deploy: 3 }", 'scene label "deploy" must be a non-empty string'],
       ["title: T\nsummary: S\nsteps: {}\nfacts: {}\nsceneLabels: {}\nfactsTitle: 3", "factsTitle must be a non-empty string"],
+      ["title: T\nsummary: S\nsteps: {}\nfacts: { pods: { label: Pods, short: '' } }\nsceneLabels: {}", 'fact "pods" short must be a non-empty string'],
+      ["title: T\nsummary: S\nsteps: {}\nfacts: { pods: { label: Pods, short: 3 } }\nsceneLabels: {}", 'fact "pods" short must be a non-empty string'],
     ] as const) {
       const reg = loadFrom(structure(dir), text(dir, yaml));
       const err = await reg["4.4"]!().catch((e) => e);
