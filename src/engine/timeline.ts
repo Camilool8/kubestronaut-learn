@@ -1,0 +1,35 @@
+/** What a phase does to its actor. The motion for each lives in motion.ts. */
+export type PhaseAction =
+  | "enter"
+  | "ready"
+  | "terminate"
+  | "remove"
+  | "pulse"
+  | "show"
+  | "hide"
+  | "dim"
+  | "undim"
+  | "stamp";
+
+/** One beat of a step: `actor` starts `action` at `at` ms after the step starts and runs for `duration` ms. */
+export interface Phase {
+  at: number;
+  actor: string;
+  action: PhaseAction;
+  duration: number;
+}
+
+export type Timeline = Phase[];
+
+/** No step's plan may run longer than this (nothing on the page moves for more than 5s). */
+export const MAX_STEP_MS = 5000;
+
+/** Copy sorted by `at`; phases with equal `at` keep their order (Array.prototype.sort is stable). */
+export function sortTimeline(t: Timeline): Timeline {
+  return [...t].sort((a, b) => a.at - b.at);
+}
+
+/** When the last phase ends; 0 for an empty timeline. */
+export function timelineEnd(t: Timeline): number {
+  return t.reduce((end, p) => Math.max(end, p.at + p.duration), 0);
+}
