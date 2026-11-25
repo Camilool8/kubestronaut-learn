@@ -101,6 +101,18 @@ describe("defineLesson", () => {
   it("requires at least one step", () => {
     expect(defProblems((d) => { d.steps = []; })).toContain("steps is empty");
   });
+  it("rejects a fact that sets both max and floor", () => {
+    expect(defProblems((d) => { d.facts = (s) => [{ id: "pods", value: s, max: 4, floor: 3 }]; })).toContain(
+      'fact "pods" sets both max and floor',
+    );
+    expect(() => defineLesson({ ...fixtureDef(), facts: (s) => [{ id: "pods", value: s, floor: 1 }] })).not.toThrow();
+  });
+  it("requires codeLines to replace lines inside the code, for every step", () => {
+    expect(defProblems((d) => { d.codeLines = (s): Record<number, string> => (s === 2 ? { 9: "x" } : { 1: "a: 0" }); })).toContain(
+      'codeLines line 9 is outside deployment.yaml (6 lines) in step "two"',
+    );
+    expect(() => defineLesson({ ...fixtureDef(), codeLines: (s) => ({ 6: `f: ${s}` }) })).not.toThrow();
+  });
   it("collects every problem in one error", () => {
     const p = defProblems((d) => { d.sources = []; d.steps[0]!.lines = [99]; delete d.verifiedAgainst; });
     expect(p.length).toBe(3);
@@ -139,6 +151,12 @@ describe("validateLessonText", () => {
   });
   it("requires a scene label for every key the scene declares", () => {
     expect(textProblems((t) => { t.sceneLabels = {}; })).toContain('scene label "deploy" is missing');
+  });
+  it("requires the placeholders a scene label is filled with", () => {
+    const d = fixtureDef();
+    d.scene = { ...d.scene, labelParams: { deploy: ["n"] } };
+    expect(textProblems(() => {}, d)).toContain('scene label "deploy" must contain {n}');
+    expect(() => validateLessonText(d as LessonDef<unknown>, { ...fixtureText(), sceneLabels: { deploy: "rev {n}" } })).not.toThrow();
   });
   it("requires a label for every fact id, in step 0 and in every step", () => {
     expect(textProblems((t) => { t.facts = {}; })).toContain('fact "pods" has no label');

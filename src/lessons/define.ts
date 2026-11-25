@@ -4,7 +4,10 @@ import type { SceneScript } from "../engine/scene";
 export interface FactValue {
   id: string;
   value: number;
+  /** A ceiling the value never passes (e.g. replicas + maxSurge). Not with `floor`. */
   max?: number;
+  /** A minimum the value never drops below (e.g. replicas - maxUnavailable). Not with `max`. */
+  floor?: number;
 }
 
 export interface LessonDef<S> {
@@ -22,6 +25,8 @@ export interface LessonDef<S> {
   exam: { cert: string; bank: string; domain: string; weight: number } | null;
   sources: { title: string; url: string; publisher: string }[];
   code: { file: string; language: "yaml"; lines: string[] };
+  /** Lines whose text depends on the state (line number -> replacement), e.g. an image a step edits. */
+  codeLines?(state: S): Record<number, string>;
   steps: { id: string; state: S; lines: number[] }[];
   scene: SceneScript<S>;
   facts(state: S): FactValue[];
@@ -99,6 +104,18 @@ export function defineLesson<S>(def: LessonDef<S>): LessonDef<S> {
         problems.push(`line ${line} is outside ${def.code.file} (${total} lines)`);
       }
     }
+    for (const key of Object.keys(def.codeLines?.(step.state) ?? {})) {
+      const line = Number(key);
+      if (!Number.isInteger(line) || line < 1 || line > total) {
+        problems.push(`codeLines line ${key} is outside ${def.code.file} (${total} lines) in step "${step.id}"`);
+      }
+    }
+    for (const f of def.facts(step.state)) {
+      if (f.max !== undefined && f.floor !== undefined && !reported.has(`fact:${f.id}`)) {
+        problems.push(`fact "${f.id}" sets both max and floor`);
+        reported.add(`fact:${f.id}`);
+      }
+    }
   }
 
   if (problems.length) throw new LessonError(`lesson ${def.id || "(no id)"} is invalid`, problems);
@@ -168,6 +185,11 @@ export function validateLessonText(def: LessonDef<unknown>, text: LessonText): v
 
   for (const key of def.scene.labelKeys) {
     if (!isNonEmpty(text.sceneLabels?.[key])) problems.push(`scene label "${key}" is missing`);
+  }
+  for (const [key, params] of Object.entries(def.scene.labelParams ?? {})) {
+    const label = text.sceneLabels?.[key];
+    if (!isNonEmpty(label)) continue;
+    for (const p of params) if (!label.includes(`{${p}}`)) problems.push(`scene label "${key}" must contain {${p}}`);
   }
 
   // Every fact the lesson can show needs a label: step 0 (as the brief says) and every other step.

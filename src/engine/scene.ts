@@ -10,6 +10,8 @@ import { MAX_STEP_MS, sortTimeline, timelineEnd, type Phase, type Timeline } fro
 export interface SceneScript<S> {
   /** Keys `build` reads from `labels`; the lesson's en.yaml `sceneLabels` must define every one. */
   labelKeys: readonly string[];
+  /** Placeholders `build` / `render` fill in a label, e.g. `{ stamp: ["n"] }` for "rev {n}". */
+  labelParams?: Readonly<Record<string, readonly string[]>>;
   /** Draws the scene into `root`. `labels` is the lesson's `sceneLabels`: scene text is copy, not code. */
   build(root: SVGGElement, labels: Record<string, string>): Map<string, SVGGElement>;
   render(actors: Map<string, SVGGElement>, state: S): void;
@@ -95,7 +97,12 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
   const root = svg.ownerDocument.createElementNS(NS, "g") as SVGGElement;
   root.setAttribute("class", "scene-actors");
   svg.appendChild(root);
-  const actors = guard(() => script.build(root, opts.labels ?? {})) ?? new Map<string, SVGGElement>();
+  const labels = opts.labels ?? {};
+  for (const key of script.labelKeys) {
+    const label = labels[key];
+    if (typeof label !== "string" || label.trim() === "") report(new Error(`scene label "${key}" is missing`));
+  }
+  const actors = guard(() => script.build(root, labels)) ?? new Map<string, SVGGElement>();
   for (const [id, el] of actors) el.setAttribute("data-actor", id);
 
   const listeners = new Set<PhaseListener<S>>();

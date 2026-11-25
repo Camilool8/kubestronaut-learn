@@ -94,6 +94,7 @@ test("build receives a <g> inside the svg and every actor is tagged with its id"
 
 test("build receives the labels passed to createScene, and an empty map by default", () => {
   const seen: Record<string, string>[] = [];
+  vi.stubGlobal("reportError", () => {}); // the default {} has no "title"; reporting is covered below
   const script: SceneScript<number> = {
     labelKeys: ["title"],
     build(_root, labels) {
@@ -108,6 +109,23 @@ test("build receives the labels passed to createScene, and an empty map by defau
   createScene(svg(), script, { labels: { title: "Deployment web" } });
   createScene(svg(), script);
   expect(seen).toEqual([{ title: "Deployment web" }, {}]);
+});
+
+test("a declared label key with no label is reported, and the scene still builds", () => {
+  const reported: unknown[] = [];
+  vi.stubGlobal("reportError", (e: unknown) => reported.push(e));
+  const script: SceneScript<number> = {
+    labelKeys: ["title", "sub"],
+    build: () => new Map(),
+    render() {},
+    plan: () => [],
+    reduce: (s) => s,
+  };
+  const svg = document.body.appendChild(document.createElementNS(NS, "svg")) as SVGSVGElement;
+  createScene(svg, script, { labels: { title: "Deployment web", sub: " " } });
+  expect(reported).toHaveLength(1);
+  expect(String(reported[0])).toContain('scene label "sub" is missing');
+  expect(svg.querySelector("g.scene-actors")).not.toBeNull();
 });
 
 test("an animated show emits 1, 2, 3 then a settled 3, in order", async () => {
