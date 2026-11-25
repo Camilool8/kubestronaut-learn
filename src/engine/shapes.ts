@@ -16,11 +16,17 @@ function el<K extends keyof SVGElementTagNameMap>(
 const pts = (a: Pt[]) => a.map((p) => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(" ");
 const num = (n: number) => String(Math.round(n * 100) / 100);
 
-/** Hatch pattern for the right faces. Inline once per page next to iconSymbols(). */
+/**
+ * Hatch pattern for the right faces. Inline once per page inside the SAME `<svg class="scene">` that
+ * contains the boxes, next to iconSymbols(), e.g. `<svg class="scene"><defs>{iconSymbols()}{sceneDefs()}</defs>...`.
+ * Pattern content inherits from the pattern's own ancestors, not from the polygon that references it, so the markup
+ * is wrapped in `<g class="scene">` and the line sets `stroke: var(--hatch)` itself: it resolves the scene tokens
+ * wherever the defs are placed (even in a separate hidden `<svg>`).
+ */
 export function sceneDefs(): string {
   return (
-    '<pattern id="ks-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">' +
-    '<line x1="0" y1="0" x2="0" y2="7" class="hatch-line" stroke-width="2.4"/></pattern>'
+    '<g class="scene"><pattern id="ks-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">' +
+    '<line x1="0" y1="0" x2="0" y2="7" class="hatch-line" style="stroke:var(--hatch)" stroke-width="2.4"/></pattern></g>'
   );
 }
 
@@ -57,7 +63,7 @@ export function drawDecal(
 }
 
 const FONT = 13;
-const SUB_FONT = 11.5;
+const SUB_FONT = 12;
 const PAD = 11;
 // Average advance of IBM Plex Sans bold / Plex Mono as a fraction of the font size.
 const TITLE_FACTOR = 0.58;

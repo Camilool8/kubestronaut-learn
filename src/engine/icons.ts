@@ -5,8 +5,8 @@ import svc from "../../public/icons/k8s/svc.svg?raw";
 
 /**
  * Kubernetes community icons (Apache-2.0 or CC-BY-4.0), vendored unaltered in public/icons/k8s/.
- * Only the XML prolog, the outer <svg> wrapper and the editor metadata before the first
- * artwork group are removed; the artwork is untouched.
+ * Only the XML prolog, the outer <svg> wrapper, the editor metadata before the first
+ * artwork group and the upstream id attributes (inlined copy only) are removed; the artwork is untouched.
  */
 const ICONS = { pod, rs, deploy, svc } as const;
 
@@ -15,7 +15,10 @@ function toSymbol(name: string, svg: string): string {
   const start = svg.search(/<g\b/);
   const end = svg.lastIndexOf("</svg>");
   if (!viewBox || start < 0 || end < 0) throw new Error(`Unexpected icon markup for ${name}`);
-  return `<symbol id="k8s-${name}" viewBox="${viewBox}">${svg.slice(start, end).trim()}</symbol>`;
+  // Upstream element ids (layer1, path3055, ...) would repeat across the four symbols on one page. Nothing
+  // references them (no url(#...) or href), so they are dropped from the inlined copy only.
+  const art = svg.slice(start, end).trim().replace(/\sid="[^"]*"/g, "");
+  return `<symbol id="k8s-${name}" viewBox="${viewBox}">${art}</symbol>`;
 }
 
 /** The four <symbol> elements, to be inlined once per page inside a hidden <svg><defs>. */

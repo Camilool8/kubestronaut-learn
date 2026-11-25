@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { drawBox, drawDecal, drawLink, drawSticker, fitViewBox } from "../../src/engine/shapes";
+import { drawBox, drawDecal, drawLink, drawSticker, fitViewBox, sceneDefs } from "../../src/engine/shapes";
 import { iconSymbols } from "../../src/engine/icons";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -71,4 +71,27 @@ test("iconSymbols inlines the four unaltered resource icons as symbols", () => {
   expect(s).not.toContain("<svg");
   expect(s).not.toContain("<?xml");
   expect(s).toContain("#326ce5");
+});
+
+test("sticker sub font is at least 12px in CSS and in the measured width", async () => {
+  const mod = "node:fs"; // variable specifier: no @types/node in this repo
+  const fs = (await import(/* @vite-ignore */ mod)) as { readFileSync(p: string, enc: string): string };
+  const css = fs.readFileSync("src/styles/scene.css", "utf8");
+  const m = /\.sticker-sub\s*\{[^}]*font:\s*\d+\s+([\d.]+)px/.exec(css);
+  expect(Number(m?.[1])).toBeGreaterThanOrEqual(12);
+  const g = drawSticker(group(), [0, 0], [10, 10], "t", "x".repeat(10));
+  const w = Number(g.querySelector("rect")!.getAttribute("width"));
+  expect(w).toBeGreaterThanOrEqual(10 * 12 * 0.6 + 22 - 0.01);
+});
+
+test("sceneDefs carries its own hatch stroke and scene token scope", () => {
+  const s = sceneDefs();
+  expect(s).toContain('id="ks-hatch"');
+  expect(s).toContain("stroke:var(--hatch)");
+  expect(s.startsWith('<g class="scene">')).toBe(true);
+});
+
+test("iconSymbols output has no duplicate ids", () => {
+  const ids = [...iconSymbols().matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+  expect(ids.sort()).toEqual(["k8s-deploy", "k8s-pod", "k8s-rs", "k8s-svc"]);
 });
