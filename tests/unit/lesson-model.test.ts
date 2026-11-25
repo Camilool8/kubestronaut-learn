@@ -113,6 +113,14 @@ describe("defineLesson", () => {
     );
     expect(() => defineLesson({ ...fixtureDef(), codeLines: (s) => ({ 6: `f: ${s}` }) })).not.toThrow();
   });
+  it("rejects facts whose ids differ between steps", () => {
+    expect(defProblems((d) => { d.facts = (s) => (s === 2 ? [{ id: "pods", value: s }, { id: "late", value: 1 }] : [{ id: "pods", value: s }]); })).toContain(
+      'facts of step "two" have ids [pods, late], step "one" has [pods]; every step must return the same fact ids in the same order',
+    );
+    expect(defProblems((d) => { d.facts = (s) => (s === 2 ? [{ id: "b", value: 0 }, { id: "a", value: s }] : [{ id: "a", value: s }, { id: "b", value: 0 }]); })).toContain(
+      'facts of step "two" have ids [b, a], step "one" has [a, b]; every step must return the same fact ids in the same order',
+    );
+  });
   it("collects every problem in one error", () => {
     const p = defProblems((d) => { d.sources = []; d.steps[0]!.lines = [99]; delete d.verifiedAgainst; });
     expect(p.length).toBe(3);
@@ -157,6 +165,17 @@ describe("validateLessonText", () => {
     d.scene = { ...d.scene, labelParams: { deploy: ["n"] } };
     expect(textProblems(() => {}, d)).toContain('scene label "deploy" must contain {n}');
     expect(() => validateLessonText(d as LessonDef<unknown>, { ...fixtureText(), sceneLabels: { deploy: "rev {n}" } })).not.toThrow();
+  });
+  it("requires every code comment to name a line of the code", () => {
+    expect(textProblems((t) => { t.codeComments = { "6": "ok", "7": "past the end" }; })).toContain(
+      'code comment "7" is not a line of deployment.yaml (6 lines)',
+    );
+    expect(textProblems((t) => { t.codeComments = { "0": "x", "two": "y", "1.5": "z" }; })).toEqual([
+      'code comment "0" is not a line of deployment.yaml (6 lines)',
+      'code comment "two" is not a line of deployment.yaml (6 lines)',
+      'code comment "1.5" is not a line of deployment.yaml (6 lines)',
+    ]);
+    expect(() => validateLessonText(fixtureDef() as LessonDef<unknown>, { ...fixtureText(), codeComments: { "1": "a", "6": "f" } })).not.toThrow();
   });
   it("requires a label for every fact id, in step 0 and in every step", () => {
     expect(textProblems((t) => { t.facts = {}; })).toContain('fact "pods" has no label');

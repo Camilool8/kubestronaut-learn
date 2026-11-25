@@ -94,6 +94,9 @@ export function defineLesson<S>(def: LessonDef<S>): LessonDef<S> {
   const seen = new Set<string>();
   const reported = new Set<string>();
   const total = def.code.lines.length;
+  // The facts strip is built once from the first step: every step must name the same facts, in the same order.
+  const firstStep = def.steps[0];
+  const firstIds = firstStep ? def.facts(firstStep.state).map((f) => f.id) : [];
   for (const step of def.steps) {
     if (seen.has(step.id) && !reported.has(step.id)) {
       problems.push(`step id "${step.id}" is used more than once`);
@@ -111,7 +114,14 @@ export function defineLesson<S>(def: LessonDef<S>): LessonDef<S> {
         problems.push(`codeLines line ${key} is outside ${def.code.file} (${total} lines) in step "${step.id}"`);
       }
     }
-    for (const f of def.facts(step.state)) {
+    const facts = def.facts(step.state);
+    const ids = facts.map((f) => f.id);
+    if (firstStep && ids.join("\0") !== firstIds.join("\0")) {
+      problems.push(
+        `facts of step "${step.id}" have ids [${ids.join(", ")}], step "${firstStep.id}" has [${firstIds.join(", ")}]; every step must return the same fact ids in the same order`,
+      );
+    }
+    for (const f of facts) {
       if (f.max !== undefined && f.floor !== undefined && !reported.has(`fact:${f.id}`)) {
         problems.push(`fact "${f.id}" sets both max and floor`);
         reported.add(`fact:${f.id}`);
@@ -182,6 +192,14 @@ export function validateLessonText(def: LessonDef<unknown>, text: LessonText): v
   const lastText = last && text.steps[last.id];
   if (last && lastText && lastText.kind !== "Recap") {
     problems.push(`last step "${last.id}" must be a Recap, not ${lastText.kind}`);
+  }
+
+  const lineCount = def.code.lines.length;
+  for (const key of Object.keys(text.codeComments ?? {})) {
+    const line = Number(key);
+    if (!/^\d+$/.test(key) || line < 1 || line > lineCount) {
+      problems.push(`code comment "${key}" is not a line of ${def.code.file} (${lineCount} lines)`);
+    }
   }
 
   for (const key of def.scene.labelKeys) {

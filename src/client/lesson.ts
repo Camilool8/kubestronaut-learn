@@ -2,7 +2,8 @@
  * Lesson page wiring. The decisions live in steps.ts (pure, unit-tested); this file only reads and writes the DOM.
  * Contract (tests and later lessons rely on it): [data-lesson] root; ol[data-steps] > li[data-step-id];
  * svg[data-scene]; #scene-alt; [data-facts] [data-fact-id] [data-value]; [data-controls] button[data-go] and
- * button[data-step-dot] (aria-current="step"); #lesson-live; [data-code] li[data-line].is-hl; [data-captions].
+ * button[data-step-dot] (aria-current="step"); #lesson-live; [data-code] li[data-line].is-hl; [data-captions] (an
+ * actor's caption is listed while the actor lacks data-hidden, which the scene's render sets through setOpacity).
  * [data-ready] is set once the scene runs and [data-busy] while a step is still playing.
  *
  * Two clocks, on purpose:
@@ -146,7 +147,7 @@ async function init(root: LessonRoot): Promise<void> {
     if (!scene) return;
     for (const li of captionItems) {
       const actor = svg.querySelector<SVGGElement>(`:scope > .scene-actors [data-actor="${li.dataset.captionActor}"]`);
-      li.hidden = actor?.style.opacity === "0";
+      li.hidden = actor?.hasAttribute("data-hidden") ?? false; // the scene contract: render marks hidden actors
     }
   }
 

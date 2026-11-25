@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { loadLesson } from "../../src/lessons/registry";
 import { deployScene, type DeployState, type PodState } from "../../src/lessons/04-workloads/4-4-replicasets-deployments/scene";
-import { MAX_STEP_MS, sortTimeline, timelineEnd, type Phase } from "../../src/engine/timeline";
+import type { Phase } from "../../src/engine/timeline";
 import { TERMINATING_OPACITY } from "../../src/engine/motion";
 import type { LessonDef, LessonText } from "../../src/lessons/define";
 
@@ -80,23 +80,19 @@ test("the states tell the story: revisions, retirement and the rollback", () => 
   expect(by.recap).toEqual(by.rollback);
 });
 
-test("every adjacent step obeys the controller's limit and lands on its target", () => {
-  for (const { from, to } of pairs()) {
-    const { states, end } = fold(from.state, to.state);
-    for (const s of states) expect(notTerminating(s), `${to.id}: running`).toBeLessThanOrEqual(4);
-    for (const s of states) expect(ready(s), `${to.id}: available`).toBeGreaterThanOrEqual(3);
-    expect(end).toEqual(to.state);
-    expect(timelineEnd(deployScene.plan(from.state, to.state))).toBeLessThanOrEqual(MAX_STEP_MS);
-  }
-});
+// Landing on the target, the time limit, sorted plans, fact bounds and ids, render idempotence and the actor
+// contract are checked for every lesson in tests/unit/lesson-contract.test.ts. This file keeps 4.4's story.
 
-test("stepping back lands on the earlier step within the time limit and keeps the same limits", () => {
+test("every adjacent step obeys the controller's limits (running <= 4, available >= 3), forward and back", () => {
   for (const { from, to } of pairs()) {
-    const { states, end } = fold(to.state, from.state);
-    for (const s of states) expect(notTerminating(s), `${to.id} -> ${from.id}: running`).toBeLessThanOrEqual(4);
-    for (const s of states) expect(ready(s), `${to.id} -> ${from.id}: available`).toBeGreaterThanOrEqual(3);
-    expect(end, `${to.id} -> ${from.id}`).toEqual(from.state);
-    expect(timelineEnd(deployScene.plan(to.state, from.state))).toBeLessThanOrEqual(MAX_STEP_MS);
+    for (const s of fold(from.state, to.state).states) {
+      expect(notTerminating(s), `${to.id}: running`).toBeLessThanOrEqual(4);
+      expect(ready(s), `${to.id}: available`).toBeGreaterThanOrEqual(3);
+    }
+    for (const s of fold(to.state, from.state).states) {
+      expect(notTerminating(s), `${to.id} -> ${from.id}: running`).toBeLessThanOrEqual(4);
+      expect(ready(s), `${to.id} -> ${from.id}: available`).toBeGreaterThanOrEqual(3);
+    }
   }
 });
 
@@ -116,14 +112,6 @@ test("stepping back never re-drops a Pod that is already on screen, and shows be
     if (lastShow >= 0 && firstHide < Infinity) {
       const firstShow = plan.findIndex((p) => p.actor.startsWith("pod-") && p.action === "show");
       expect(firstShow, `${to.id} -> ${from.id}`).toBeLessThan(firstHide);
-    }
-  }
-});
-
-test("plans come out sorted, so the runner reduces in the order the tests fold", () => {
-  for (const { from, to } of pairs()) {
-    for (const plan of [deployScene.plan(from.state, to.state), deployScene.plan(to.state, from.state)]) {
-      expect(sortTimeline(plan)).toEqual(plan);
     }
   }
 });
@@ -212,26 +200,6 @@ test("facts match the scene at every folded state", () => {
   }
 });
 
-const allFolded = () =>
-  pairs().flatMap(({ from, to }) => [
-    from.state,
-    to.state,
-    ...fold(from.state, to.state).states,
-    ...fold(to.state, from.state).states,
-  ]);
-
-test("facts stay within their max and floor, forward and backward, with the same ids every time", () => {
-  const ids = def.facts(def.steps[0]!.state).map((f) => f.id);
-  for (const s of allFolded()) {
-    const facts = def.facts(s);
-    expect(facts.map((f) => f.id)).toEqual(ids);
-    for (const f of facts) {
-      if (f.max !== undefined) expect(f.value, f.id).toBeLessThanOrEqual(f.max);
-      if (f.floor !== undefined) expect(f.value, f.id).toBeGreaterThanOrEqual(f.floor);
-    }
-  }
-});
-
 test("the code panel shows the image of the current ReplicaSet", () => {
   for (const step of def.steps) {
     const lines = def.codeLines!(step.state);
@@ -257,15 +225,9 @@ describe("rendered scene", () => {
     [...actors.entries()].filter(([id]) => id.startsWith("pod-")).map(([, el]) => el);
   const opacity = (el: Element) => (el as SVGGElement).style.opacity;
 
-  test("declares the actors the plans use, none with a transform attribute", () => {
+  test("every Pod has a status light and ring", () => {
     const { actors } = mount();
-    const ids = new Set(actors.keys());
-    for (const { from, to } of pairs()) {
-      for (const p of [...deployScene.plan(from.state, to.state), ...deployScene.plan(to.state, from.state)]) {
-        expect(ids.has(p.actor), p.actor).toBe(true);
-      }
-    }
-    for (const el of actors.values()) expect(el.hasAttribute("transform")).toBe(false);
+    expect(pods(actors)).toHaveLength(6);
     for (const el of pods(actors)) {
       expect(el.querySelector(".status-light")).not.toBeNull();
       expect(el.querySelector(".status-ring")).not.toBeNull();
@@ -294,21 +256,13 @@ describe("rendered scene", () => {
         expect(shown.every((el) => ["starting", "ready"].includes(el.dataset.state!))).toBe(true);
         expect(fading.every((el) => el.dataset.state === "terminating" && el.classList.contains("is-terminating"))).toBe(true);
         expect(pods(actors).filter((el) => opacity(el) === "0").every((el) => el.dataset.state === "absent")).toBe(true);
+        // The page lists a caption only for actors without data-hidden: exactly the absent Pods are hidden.
+        for (const el of pods(actors)) expect(el.hasAttribute("data-hidden")).toBe(el.dataset.state === "absent");
         for (const el of pods(actors)) {
           const st = el.dataset.state as PodState;
           if (st !== "absent") expect(el.querySelector(".status-light")!.getAttribute("data-status")).toBe(st);
         }
       }
-    }
-  });
-
-  test("render is idempotent", () => {
-    const { root, actors } = mount();
-    for (const step of def.steps) {
-      deployScene.render(actors, step.state);
-      const once = root.innerHTML;
-      deployScene.render(actors, step.state);
-      expect(root.innerHTML).toBe(once);
     }
   });
 

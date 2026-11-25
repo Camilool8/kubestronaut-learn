@@ -4,8 +4,10 @@ import { MAX_STEP_MS, sortTimeline, timelineEnd, type Phase, type Timeline } fro
 /**
  * A lesson's scene. `render` is a pure state-to-DOM function and the source of truth: the runner calls it
  * with the start state, after every phase (with the reduced state) and with the settled target. It must be
- * idempotent and hide actors with opacity (a class or style), not `display: none` or by removing nodes, so a
- * phase's animation can reveal or fade them.
+ * idempotent and set every actor's opacity with `setOpacity` (never `display: none` or removing nodes), so a
+ * phase's animation can reveal or fade it and a hidden actor carries `data-hidden`, which the page reads (an
+ * actor's caption is listed only while the actor is shown). tests/unit/lesson-contract.test.ts holds every
+ * lesson to this.
  */
 export interface SceneScript<S> {
   /** Keys `build` reads from `labels`; the lesson's en.yaml `sceneLabels` must define every one. */
@@ -17,6 +19,15 @@ export interface SceneScript<S> {
   render(actors: Map<string, SVGGElement>, state: S): void;
   plan(from: S, to: S): Timeline;
   reduce(state: S, phase: Phase): S;
+}
+
+/**
+ * Shows an actor at `opacity` (0 hides it). The one way `render` sets visibility: a hidden actor also gets
+ * `data-hidden`, so the page never has to read inline styles to know what the scene shows.
+ */
+export function setOpacity(el: SVGElement, opacity: number): void {
+  el.style.opacity = String(opacity);
+  el.toggleAttribute("data-hidden", opacity === 0);
 }
 
 export interface Animator {

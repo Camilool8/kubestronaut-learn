@@ -1,7 +1,7 @@
 import { iso, type Pt } from "../../../engine/iso";
 import { drawBox, drawDecal, drawLink, drawSticker, fitViewBox } from "../../../engine/shapes";
 import { ACTION_MS, TERMINATING_OPACITY } from "../../../engine/motion";
-import type { SceneScript } from "../../../engine/scene";
+import { setOpacity, type SceneScript } from "../../../engine/scene";
 import type { Phase, PhaseAction, Timeline } from "../../../engine/timeline";
 
 /**
@@ -467,13 +467,13 @@ function fallbackViewBox(): string {
   return `${r2(x0)} ${r2(y0)} ${r2(x1 - x0)} ${r2(y1 - y0)}`;
 }
 
-const POD_OPACITY: Record<PodState, string> = { absent: "0", starting: "1", ready: "1", terminating: String(TERMINATING_OPACITY) };
+const POD_OPACITY: Record<PodState, number> = { absent: 0, starting: 1, ready: 1, terminating: TERMINATING_OPACITY };
 
-/** Pure: the same state always writes the same attributes. Hides by opacity only. */
+/** Pure: the same state always writes the same attributes. Hides by opacity only (setOpacity marks data-hidden). */
 function render(actors: Map<string, SVGGElement>, s: DeployState): void {
   const show = (id: string, on: boolean) => {
     const el = actors.get(id);
-    if (el) el.style.opacity = on ? "1" : "0";
+    if (el) setOpacity(el, on ? 1 : 0);
   };
   show("deploy", true);
   show("rs-a", true);
@@ -487,14 +487,14 @@ function render(actors: Map<string, SVGGElement>, s: DeployState): void {
     const stamp = actors.get(`stamp-${rs}`);
     if (stamp) {
       const retired = isRetired(s, rs);
-      stamp.style.opacity = retired ? "1" : "0";
+      setOpacity(stamp, retired ? 1 : 0);
       const text = stamp.querySelector(".stamp-text");
       if (text) text.textContent = (stamp.dataset.template ?? "").replace("{n}", String(s.rev[rs]));
     }
     s[rs].forEach((p, i) => {
       const pod = actors.get(`pod-${rs}-${i}`);
       if (!pod) return;
-      pod.style.opacity = POD_OPACITY[p];
+      setOpacity(pod, POD_OPACITY[p]);
       pod.dataset.state = p;
       pod.classList.toggle("is-terminating", p === "terminating");
       for (const part of pod.querySelectorAll(".status-light, .status-ring")) part.setAttribute("data-status", p);
