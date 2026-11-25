@@ -14,8 +14,8 @@ const NS = "http://www.w3.org/2000/svg";
 
 /**
  * Build time only (the lesson page's frontmatter): draws a scene at one state with the real scene runner, so the
- * page works without JavaScript. The shape primitives create nodes through the global `document`, which Node does
- * not have; it is set to a jsdom document for this synchronous call and restored after.
+ * page works without JavaScript. Every node is created in the svg's own (jsdom) document through
+ * `parent.ownerDocument`, so no global `document` is needed or touched.
  */
 export function staticScene<S>(script: SceneScript<S>, state: S, labels: Record<string, string>): StaticScene {
   const dom = new JSDOM("<!doctype html><body></body>");
@@ -23,18 +23,9 @@ export function staticScene<S>(script: SceneScript<S>, state: S, labels: Record<
   const svg = doc.createElementNS(NS, "svg") as SVGSVGElement;
   doc.body.appendChild(svg);
 
-  const g = globalThis as { document?: unknown };
-  const had = "document" in g;
-  const prev = g.document;
-  g.document = doc;
-  try {
-    const scene = createScene(svg, script, { labels, reducedMotion: () => true });
-    void scene.show(state, { animate: false }); // settles synchronously
-    scene.destroy();
-  } finally {
-    if (had) g.document = prev;
-    else delete g.document;
-  }
+  const scene = createScene(svg, script, { labels, reducedMotion: () => true });
+  void scene.show(state, { animate: false }); // settles synchronously
+  scene.destroy();
 
   const root = svg.querySelector(".scene-actors");
   if (!root) throw new Error("staticScene: the runner built no actors group");

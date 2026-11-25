@@ -1,5 +1,5 @@
 import { iso, type Pt } from "../../../engine/iso";
-import { drawBox, drawDecal, drawLink, drawSticker, fitViewBox } from "../../../engine/shapes";
+import { drawBox, drawDecal, drawLink, drawSticker, fitViewBox, svgEl } from "../../../engine/shapes";
 import { ACTION_MS, TERMINATING_OPACITY } from "../../../engine/motion";
 import { setOpacity, type SceneScript } from "../../../engine/scene";
 import type { Phase, PhaseAction, Timeline } from "../../../engine/timeline";
@@ -313,21 +313,8 @@ function plan(from: DeployState, to: DeployState): Timeline {
 
 /* ---------------------------------------------------------------- build and render */
 
-const NS = "http://www.w3.org/2000/svg";
-
-function group(parent: Element, cls: string): SVGGElement {
-  const g = parent.ownerDocument.createElementNS(NS, "g") as SVGGElement;
-  g.setAttribute("class", cls);
-  parent.appendChild(g);
-  return g;
-}
-
-function shape<K extends keyof SVGElementTagNameMap>(parent: Element, tag: K, attrs: Record<string, string | number>) {
-  const node = parent.ownerDocument.createElementNS(NS, tag);
-  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
-  parent.appendChild(node);
-  return node;
-}
+const group = (parent: Element, cls: string): SVGGElement => svgEl(parent, "g", { class: cls });
+const shape = svgEl;
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 

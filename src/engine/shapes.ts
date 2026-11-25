@@ -2,16 +2,23 @@ import { boxFaces, decalMatrix, type BoxSpec, type Pt } from "./iso";
 
 const NS = "http://www.w3.org/2000/svg";
 
-function el<K extends keyof SVGElementTagNameMap>(
+/**
+ * The one SVG element helper: creates `tag` in `parent`'s own document (so it works in a browser, under jsdom and at
+ * build time without a global `document`), sets `attrs` and appends it to `parent`.
+ */
+export function svgEl<K extends keyof SVGElementTagNameMap>(
+  parent: Element,
   tag: K,
-  attrs: Record<string, string | number>,
-  parent?: Element,
+  attrs: Record<string, string | number> = {},
 ): SVGElementTagNameMap[K] {
-  const node = document.createElementNS(NS, tag);
+  const node = parent.ownerDocument.createElementNS(NS, tag) as SVGElementTagNameMap[K];
   for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
-  parent?.appendChild(node);
+  parent.appendChild(node);
   return node;
 }
+
+const el = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>, parent: Element) =>
+  svgEl(parent, tag, attrs);
 
 const pts = (a: Pt[]) => a.map((p) => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(" ");
 const num = (n: number) => String(Math.round(n * 100) / 100);

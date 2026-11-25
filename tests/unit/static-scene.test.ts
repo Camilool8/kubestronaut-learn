@@ -35,3 +35,22 @@ test("restores a document that was already there", async () => {
     delete (globalThis as { document?: unknown }).document;
   }
 });
+
+test("the shape primitives create nodes in the parent's own document (no global document needed)", async () => {
+  const { JSDOM } = await import("jsdom");
+  const { drawBox, drawDecal, drawLink, drawSticker, svgEl } = await import("../../src/engine/shapes");
+  const doc = new JSDOM("<!doctype html><body></body>").window.document;
+  expect((globalThis as { document?: unknown }).document).toBeUndefined();
+  const g = doc.createElementNS("http://www.w3.org/2000/svg", "g") as SVGGElement;
+  const box = drawBox(g, { x: 0, y: 0, z: 0, w: 1, d: 1, h: 1, kind: "pod-new" });
+  const decal = drawDecal(g, "pod", 0, 0, 1, 1, 1);
+  const sticker = drawSticker(g, [0, 0], [40, -30], "web", "nginx");
+  const link = drawLink(g, [0, 0], [1, 1], [2, 2]);
+  const circle = svgEl(g, "circle", { r: 3 });
+  for (const node of [box, decal, sticker, link, circle]) {
+    expect(node.ownerDocument).toBe(doc);
+    expect(node.namespaceURI).toBe("http://www.w3.org/2000/svg");
+    expect(node.parentNode).toBe(g);
+  }
+  expect(circle.getAttribute("r")).toBe("3");
+});

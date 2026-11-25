@@ -18,6 +18,7 @@
  */
 import { createScene, type SceneHandle } from "../engine/scene";
 import { waapiAnimator } from "../engine/motion";
+import { svgEl } from "../engine/shapes";
 import type { FactValue, LessonDef } from "../lessons/define";
 import { copyText } from "./copy";
 import { announcement, factBound, fill, parseStepHash, request, stepHash, summaryLine } from "./steps";
@@ -26,7 +27,6 @@ const lessons = import.meta.glob<{ default: LessonDef<unknown> }>("../lessons/*/
 
 const MIN_LABEL_PX = 12;
 const FONT_WAIT_MS = 1500;
-const NS = "http://www.w3.org/2000/svg";
 
 /** Helpers FirstPaint.astro defines on the root. */
 type LessonRoot = HTMLElement & { ksFallback?: () => void; ksFitStage?: () => void };
@@ -294,20 +294,13 @@ async function init(root: LessonRoot): Promise<void> {
 function addMarkers(actors: SVGGElement): { circle: SVGCircleElement; text: SVGTextElement }[] {
   return all<SVGGElement>(actors, ".sticker").map((sticker, i) => {
     const dot = sticker.querySelector(".sticker-dot");
-    const g = document.createElementNS(NS, "g");
-    g.setAttribute("class", "caption-marker");
-    g.setAttribute("aria-hidden", "true");
-    const circle = document.createElementNS(NS, "circle");
-    circle.setAttribute("cx", dot?.getAttribute("cx") ?? "0");
-    circle.setAttribute("cy", dot?.getAttribute("cy") ?? "0");
-    const text = document.createElementNS(NS, "text");
-    text.setAttribute("x", dot?.getAttribute("cx") ?? "0");
-    text.setAttribute("y", dot?.getAttribute("cy") ?? "0");
-    text.setAttribute("text-anchor", "middle");
-    text.setAttribute("dominant-baseline", "central");
-    text.textContent = String(i + 1);
-    g.append(circle, text);
+    const x = dot?.getAttribute("cx") ?? "0";
+    const y = dot?.getAttribute("cy") ?? "0";
+    const g = svgEl(sticker.parentNode as Element, "g", { class: "caption-marker", "aria-hidden": "true" });
     sticker.after(g);
+    const circle = svgEl(g, "circle", { cx: x, cy: y });
+    const text = svgEl(g, "text", { x, y, "text-anchor": "middle", "dominant-baseline": "central" });
+    text.textContent = String(i + 1);
     return { circle, text };
   });
 }
