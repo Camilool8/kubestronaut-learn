@@ -14,6 +14,24 @@ pnpm check    # astro check, unit tests, then browser tests on the built site
 
 Other scripts: `pnpm build`, `pnpm preview`, `pnpm test` (Vitest), `pnpm e2e` (Playwright; it builds the site first). The first browser run needs `pnpm exec playwright install chromium`.
 
+## Keeping lessons current
+
+Every lesson declares when it was last checked, in its `lesson.ts`. Set exactly one of:
+
+- `verifiedAgainst: "1.37"` for lessons that follow Kubernetes. It is the minor version you checked the lesson against.
+- `checkedOn: "2026-11-25"` with `maxAgeDays: 90` for lessons tied to something with a calendar, such as an exam curriculum. It is the date of the last check and how old it may get.
+
+`pnpm check` fails (in `tests/unit/freshness-gate.test.ts`) when a lesson marked `ready` has a `verifiedAgainst` older than `course.kubernetes` in `course.config.ts`, or a `checkedOn` older than its `maxAgeDays`. Lessons marked `soon` are skipped. Minors compare as numbers, so 1.9 is older than 1.37.
+
+To move to a new Kubernetes minor:
+
+1. Change `kubernetes` in `course.config.ts`, and the version in `tests/unit/config.test.ts`.
+2. Run `pnpm test`. Each stale lesson is listed by id.
+3. Re-read each listed lesson against the release notes and the docs it cites, fix what changed, then set its `verifiedAgainst` to the new minor.
+4. Run `pnpm check` again.
+
+`pnpm check` also holds a performance budget (`tests/e2e/perf.spec.ts`): on lesson 4.4 at 390x844 with the CPU throttled 4x, largest contentful paint stays under 2500ms and layout shift under 0.1.
+
 ## Licences
 
 - Code: Apache-2.0, see `LICENSE`.
