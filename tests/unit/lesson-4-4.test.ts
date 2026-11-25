@@ -90,11 +90,33 @@ test("every adjacent step obeys the controller's limit and lands on its target",
   }
 });
 
-test("stepping back lands on the earlier step within the time limit", () => {
+test("stepping back lands on the earlier step within the time limit and keeps the same limits", () => {
   for (const { from, to } of pairs()) {
-    const { end } = fold(to.state, from.state);
+    const { states, end } = fold(to.state, from.state);
+    for (const s of states) expect(notTerminating(s), `${to.id} -> ${from.id}: running`).toBeLessThanOrEqual(4);
+    for (const s of states) expect(ready(s), `${to.id} -> ${from.id}: available`).toBeGreaterThanOrEqual(3);
     expect(end, `${to.id} -> ${from.id}`).toEqual(from.state);
     expect(timelineEnd(deployScene.plan(to.state, from.state))).toBeLessThanOrEqual(MAX_STEP_MS);
+  }
+});
+
+test("stepping back never re-drops a Pod that is already on screen, and shows before it hides", () => {
+  for (const { from, to } of pairs()) {
+    let s = to.state;
+    const plan = deployScene.plan(to.state, from.state);
+    let firstHide = Infinity;
+    let lastShow = -1;
+    plan.forEach((p, k) => {
+      const m = /^pod-([ab])-(\d)$/.exec(p.actor);
+      if (m && p.action === "enter") expect(s[m[1] as "a" | "b"][Number(m[2])], `${to.id} -> ${from.id}: ${p.actor}`).toBe("absent");
+      if (m && p.action === "show") lastShow = k;
+      if (m && p.action === "hide") firstHide = Math.min(firstHide, k);
+      s = deployScene.reduce(s, p);
+    });
+    if (lastShow >= 0 && firstHide < Infinity) {
+      const firstShow = plan.findIndex((p) => p.actor.startsWith("pod-") && p.action === "show");
+      expect(firstShow, `${to.id} -> ${from.id}`).toBeLessThan(firstHide);
+    }
   }
 });
 
@@ -179,15 +201,45 @@ test("facts match the scene at every folded state", () => {
       expect(f.running!.value).toBe(notTerminating(s));
       expect(f.running!.max).toBe(4);
       expect(f.available!.value).toBe(ready(s));
-      expect(f.available!.max).toBe(3);
+      expect(f.available!.floor).toBe(3);
+      expect(f.available!.max).toBeUndefined();
       expect(f.terminating!.value).toBe(terminating(s));
       expect(f.terminating!.max).toBeUndefined();
       expect(f.rsA!.value).toBe(s.a.filter((p) => p === "starting" || p === "ready").length);
       expect(f.rsA!.max).toBe(3);
-      if (s.bVisible) expect(f.rsB).toMatchObject({ value: s.b.filter((p) => p === "starting" || p === "ready").length, max: 3 });
-      else expect(f.rsB).toBeUndefined();
+      expect(f.rsB).toMatchObject({ value: s.b.filter((p) => p === "starting" || p === "ready").length, max: 3 });
     }
   }
+});
+
+const allFolded = () =>
+  pairs().flatMap(({ from, to }) => [
+    from.state,
+    to.state,
+    ...fold(from.state, to.state).states,
+    ...fold(to.state, from.state).states,
+  ]);
+
+test("facts stay within their max and floor, forward and backward, with the same ids every time", () => {
+  const ids = def.facts(def.steps[0]!.state).map((f) => f.id);
+  for (const s of allFolded()) {
+    const facts = def.facts(s);
+    expect(facts.map((f) => f.id)).toEqual(ids);
+    for (const f of facts) {
+      if (f.max !== undefined) expect(f.value, f.id).toBeLessThanOrEqual(f.max);
+      if (f.floor !== undefined) expect(f.value, f.id).toBeGreaterThanOrEqual(f.floor);
+    }
+  }
+});
+
+test("the code panel shows the image of the current ReplicaSet", () => {
+  for (const step of def.steps) {
+    const lines = def.codeLines!(step.state);
+    expect(Object.keys(lines)).toEqual(["23"]);
+    expect(lines[23]).toBe(`        image: nginx:${step.state.current === "a" ? "1.27" : "1.28"}`);
+    expect(lines[23]).toBe(`        image: nginx:${step.state.image}`);
+  }
+  expect(def.code.lines[22]).toMatch(/^ {8}image: nginx:/);
 });
 
 describe("rendered scene", () => {

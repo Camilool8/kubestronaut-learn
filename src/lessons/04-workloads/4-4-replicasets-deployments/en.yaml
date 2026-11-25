@@ -37,7 +37,7 @@ codeComments:
   "11": 25% of 3 is 0.75, rounded up to 1 extra Pod
   "12": 25% of 3 is 0.75, rounded down to 0 Pods
   "16": changing anything in here starts a rollout
-  "23": kubectl set image changes this to nginx:1.28 in the cluster
+  "23": the image in the Pod template; kubectl set image and kubectl rollout undo edit it
   "26": a Pod counts as available only after this check passes
 
 steps:
@@ -66,8 +66,10 @@ steps:
     kind: Action
     body:
       - >-
-        A rollout starts only when <code>spec.template</code> changes. A new image is a template change, so the
-        Deployment creates a second ReplicaSet, <code>web-5f6b8</code>, for nginx:1.28. It starts with zero Pods.
+        The command edits the image in the Pod template to <code>nginx:1.28</code>, as the manifest now shows. A
+        rollout starts only when <code>spec.template</code> changes, and this is a template change, so the
+        Deployment creates a second ReplicaSet, <code>web-5f6b8</code>, for the new template. It starts with zero
+        Pods.
       - >-
         Other changes, such as scaling with <code>kubectl scale</code>, do not start a rollout. Each template change
         is recorded as a new revision. This one is revision 2.
@@ -109,8 +111,9 @@ steps:
     note:
       title: No readiness probe?
       text: >-
-        Then a Pod counts as ready as soon as its containers start, and the rollout can move on before the new
-        version can serve requests.
+        If a container has no readiness probe, the kubelet treats the readiness result as Success. The Pod then
+        counts as ready as soon as its containers are running, and the rollout can move on before the new version
+        can serve requests.
     cmd: kubectl get pods -l app=web
     sceneAlt: >-
       ReplicaSet web-5f6b8 has one ready Pod. web-7d9c4 has two ready Pods and one terminating Pod, shown faded and
@@ -150,7 +153,8 @@ steps:
     kind: Action
     body:
       - >-
-        <code>kubectl rollout undo</code> puts the previous Pod template back. The old ReplicaSet scales up while
+        <code>kubectl rollout undo</code> puts the previous Pod template back, so the manifest shows
+        <code>nginx:1.27</code> again. The old ReplicaSet scales up while
         the new one scales down, in the same surge-then-retire cycles, so 3 Pods stay available throughout.
       - >-
         A rollback is a template change too, so it gets a new revision number: the restored template is now
@@ -165,7 +169,7 @@ steps:
     body:
       - >-
         You saw: a <b>Deployment</b> runs its Pods through a <b>ReplicaSet</b>, one per Pod template. Changing
-        <code>spec.template</code> creates a new ReplicaSet and a new revision.
+        <code>spec.template</code> creates (or reuses) a ReplicaSet for that template and records a new revision.
       - >-
         With <code>replicas: 3</code> and the 25% defaults, the rollout keeps at most 4 Pods that are not
         terminating, and at least 3 available. It starts a new Pod, waits for its <code>readinessProbe</code>, then retires an old Pod, once per

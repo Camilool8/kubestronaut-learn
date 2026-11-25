@@ -86,11 +86,12 @@ const POD_RESULT: Partial<Record<PhaseAction, PodState>> = {
   remove: "absent",
   show: "ready",
   hide: "absent",
+  undim: "starting",
 };
 
 /**
  * One phase's effect. Only the phase's own actor changes:
- * - `pod-<rs>-<i>`: the slot (see POD_RESULT);
+ * - `pod-<rs>-<i>`: the slot (see POD_RESULT; `undim` is a rewind's quiet step back from ready to starting);
  * - `rs-b` show / hide: whether ReplicaSet b exists;
  * - `deploy` pulse: a rollout to the other template. The other ReplicaSet becomes current and its template is
  *   recorded as the next revision, as `kubectl set image` and `kubectl rollout undo` both do;
@@ -143,6 +144,7 @@ const TEMPLATE_MS = ACTION_MS.pulse;
 /** The stamp starts while the last old Pod lifts away, so it is already fading in when render reveals it. */
 const STAMP_LAG = 100;
 const REWIND_MS = 300;
+const REWIND_GAP = 120;
 
 /**
  * The controller's rolling update, simulated. Each cycle: remove Pods whose grace period ended, pulse the owner
@@ -224,25 +226,83 @@ function planForward(from: DeployState, to: DeployState): Timeline {
   return out;
 }
 
-/** Stepping back: one short beat in which every changed actor goes straight to its earlier look. */
+/** What a rewind does to a Pod slot, by where it is and where it goes back to. Never re-drops a visible Pod. */
+function rewindAction(cur: PodState, tgt: PodState): PhaseAction {
+  if (tgt === "absent") return "hide";
+  if (tgt === "terminating") return "terminate";
+  if (tgt === "ready") return cur === "starting" ? "ready" : "show";
+  return cur === "absent" ? "enter" : "undim"; // back to starting: the Pod stays, its light turns amber
+}
+
+/**
+ * Stepping back to the previous step. Not the controller in reverse, but the same limits: short staggered beats
+ * that bring a Pod back first (only while running < replicas + maxSurge), then take one away (only while
+ * available stays at the floor), then the slots that are not running either way (absent <-> terminating).
+ * ReplicaSet b's visibility and the template come first; a stamp fades with the beat that changes its
+ * ReplicaSet's retirement, so render and the stamp's motion agree.
+ */
 function planRewind(from: DeployState, to: DeployState): Timeline {
   const out: Phase[] = [];
-  const beat = (actor: string, action: PhaseAction) => out.push({ at: 0, actor, action, duration: REWIND_MS });
-  if (!sameTemplate(from, to)) beat("deploy", "show");
-  if (from.bVisible !== to.bVisible) {
-    beat("rs-b", to.bVisible ? "show" : "hide");
-    beat("link-b", to.bVisible ? "show" : "hide");
+  let s = from;
+  let t = 0;
+  const push = (actor: string, action: PhaseAction) => {
+    const before = s;
+    const p = { at: t, actor, action, duration: REWIND_MS };
+    out.push(p);
+    s = reduce(s, p);
+    for (const rs of RS) {
+      const was = isRetired(before, rs);
+      const now = isRetired(s, rs);
+      if (was && !now) out.push({ at: t, actor: `stamp-${rs}`, action: "hide", duration: REWIND_MS });
+      if (!was && now) out.push({ at: t, actor: `stamp-${rs}`, action: "stamp", duration: REWIND_MS });
+    }
+  };
+  const slots = () => RS.flatMap((rs) => [0, 1, 2].map((i) => ({ rs, i, cur: s[rs][i]!, tgt: to[rs][i]! })));
+  const pod = (x: { rs: RsId; i: number; cur: PodState; tgt: PodState }) => push(`pod-${x.rs}-${x.i}`, rewindAction(x.cur, x.tgt));
+
+  if (from.bVisible && !to.bVisible) {
+    push("rs-b", "hide");
+    push("link-b", "hide");
   }
-  const action: Record<PodState, PhaseAction> = { absent: "hide", starting: "enter", ready: "show", terminating: "terminate" };
-  for (const rs of RS) {
-    to[rs].forEach((p, i) => {
-      if (from[rs][i] !== p) beat(`pod-${rs}-${i}`, action[p]);
-    });
+  if (!from.bVisible && to.bVisible) {
+    push("rs-b", "show");
+    push("link-b", "show");
   }
-  for (const rs of RS) {
-    if (isRetired(from, rs) && !isRetired(to, rs)) beat(`stamp-${rs}`, "hide");
-    if (!isRetired(from, rs) && isRetired(to, rs)) beat(`stamp-${rs}`, "stamp");
+  if (!sameTemplate(s, to)) push("deploy", "show");
+  if (out.length) t += REWIND_GAP;
+
+  for (let guard = 0; guard < 12 && !sameSlots(s, to); guard++) {
+    let moved = false;
+    const back = slots().find(
+      (x) => x.cur !== x.tgt && live(x.tgt) && (live(x.cur) ? x.cur === "starting" && x.tgt === "ready" : countRunning(s) < RUNNING_LIMIT),
+    );
+    if (back) {
+      pod(back);
+      t += REWIND_GAP;
+      moved = true;
+    }
+    const away = slots().find(
+      (x) =>
+        x.cur !== x.tgt &&
+        live(x.cur) &&
+        (!live(x.tgt) || (x.cur === "ready" && x.tgt === "starting")) &&
+        (x.cur !== "ready" || countAvailable(s) - 1 >= AVAILABLE_FLOOR),
+    );
+    if (away) {
+      pod(away);
+      t += REWIND_GAP;
+      moved = true;
+    }
+    const idle = slots().filter((x) => x.cur !== x.tgt && !live(x.cur) && !live(x.tgt));
+    for (const x of idle) pod(x);
+    if (idle.length) {
+      t += REWIND_GAP;
+      moved = true;
+    }
+    if (!moved) break;
   }
+  // Not reachable within the limits (no step pair of this lesson): finish as a plain cross-fade.
+  for (const x of slots().filter((y) => y.cur !== y.tgt)) pod(x);
   return out;
 }
 
@@ -444,6 +504,7 @@ function render(actors: Map<string, SVGGElement>, s: DeployState): void {
 
 export const deployScene: SceneScript<DeployState> = {
   labelKeys: LABEL_KEYS,
+  labelParams: { stamp: ["n"] },
   build,
   render,
   plan,

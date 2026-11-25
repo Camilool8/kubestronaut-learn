@@ -31,6 +31,12 @@ export default defineLesson<DeployState>({
   sources: [
     { title: "Deployments", url: "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/", publisher: "Kubernetes Documentation" },
     { title: "ReplicaSet", url: "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/", publisher: "Kubernetes Documentation" },
+    { title: "Pod Lifecycle", url: "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/", publisher: "Kubernetes Documentation" },
+    {
+      title: "Liveness, Readiness, and Startup Probes",
+      url: "https://kubernetes.io/docs/concepts/workloads/pods/probes/",
+      publisher: "Kubernetes Documentation",
+    },
     {
       title: "Deployment API reference (apps/v1)",
       url: "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/deployment-v1/",
@@ -78,6 +84,8 @@ export default defineLesson<DeployState>({
       "            port: 80",
     ],
   },
+  // The image line follows the Pod template: `kubectl set image` and `kubectl rollout undo` edit it.
+  codeLines: (s) => ({ 23: `        image: nginx:${s.image}` }),
   steps: [
     { id: "one-rs", state: oneRs, lines: [6] },
     { id: "new-template", state: { ...base, a: [R, R, R], b: [_, _, _] }, lines: [16, 23] },
@@ -91,9 +99,10 @@ export default defineLesson<DeployState>({
   scene: deployScene,
   facts: (s) => [
     { id: "running", value: countRunning(s), max: RUNNING_LIMIT },
-    { id: "available", value: countAvailable(s), max: AVAILABLE_FLOOR },
+    { id: "available", value: countAvailable(s), floor: AVAILABLE_FLOOR },
     { id: "terminating", value: countTerminating(s) },
     { id: "rsA", value: countRs(s, "a"), max: 3 },
-    ...(s.bVisible ? [{ id: "rsB", value: countRs(s, "b"), max: 3 }] : []),
+    // Always listed (0 before ReplicaSet b exists), so the facts strip keeps the same rows on every step.
+    { id: "rsB", value: countRs(s, "b"), max: 3 },
   ],
 });
