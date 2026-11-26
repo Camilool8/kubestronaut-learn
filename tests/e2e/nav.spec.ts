@@ -404,3 +404,17 @@ test("Review Focus 5: module blocked — the menu button is a link home and the 
   await expect(sidebar.locator(`a[href^="${BASE}05-"]`).first()).toBeVisible();
   await expect(sidebar.locator('[data-nav-tree] a[aria-current="page"]')).toBeVisible();
 });
+
+for (const width of [390, 1000, 1440]) {
+  test(`${width}px: no empty complementary landmark on lesson, chapter and practice pages; the course nav keeps its name`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of [URL, "04-workloads/", "practice/"]) {
+      await page.goto(path);
+      // The shell's sidebar wrapper is no landmark (a step's own note may still be an aside, with text in it).
+      await expect(page.locator("[data-sidebar]"), path).not.toHaveRole("complementary");
+      const asides = await page.getByRole("complementary").allInnerTexts();
+      expect(asides.filter((text) => !text.trim()), path).toEqual([]);
+      await expect(page.getByRole("navigation", { name: "Course", includeHidden: true }), path).toHaveCount(1);
+    }
+  });
+}
