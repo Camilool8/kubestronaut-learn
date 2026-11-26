@@ -2,9 +2,11 @@ import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { chapters } from "../../src/curriculum/chapters";
 import { lessonPath } from "../../src/curriculum/urls";
+import lesson from "../../src/lessons/04-workloads/4-4-replicasets-deployments/lesson";
 
 const chapter = chapters.find((c) => c.id === "04")!;
 const URL = lessonPath(chapter, chapter.lessons.find((l) => l.id === "4.4")!);
+const TOTAL = lesson.steps.length;
 
 async function pin(page: Page, theme: "light" | "dark") {
   await page.addInitScript((v) => localStorage.setItem("ks-theme", v), theme);
@@ -18,7 +20,7 @@ async function settled(page: Page) {
 for (const theme of ["light", "dark"] as const) {
   // Spec §11 widths: desktop, phone, and the 320px floor.
   for (const [width, height] of [[1440, 900], [390, 844], [320, 640]] as const) {
-    for (const step of [1, 8]) {
+    for (const step of [1, TOTAL]) {
       test(`axe: no serious violations, step ${step}, ${theme}, ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height });
         await pin(page, theme);
@@ -52,5 +54,5 @@ test("Tab reaches Back, every dot and Next, each with a visible focus outline", 
     expect(info.outline, `${info.id} shows a focus outline`).toBe(true);
     seen.push(info.id);
   }
-  expect(seen).toEqual(["back", ...Array.from({ length: 8 }, (_, i) => `dot-${i + 1}`), "next"]);
+  expect(seen).toEqual(["back", ...Array.from({ length: TOTAL }, (_, i) => `dot-${i + 1}`), "next"]);
 });

@@ -6,6 +6,12 @@ import lesson from "../../src/lessons/04-workloads/4-4-replicasets-deployments/l
 const chapter = chapters.find((c) => c.id === "04")!;
 const URL = lessonPath(chapter, chapter.lessons.find((l) => l.id === "4.4")!);
 const TOTAL = lesson.steps.length;
+/** A step's 1-based number, by id: the tests name the steps they need, so adding a step does not shift them. */
+const N = (id: string) => lesson.steps.findIndex((s) => s.id === id) + 1;
+const SURGE = N("surge");
+const RETIRE = N("ready-retire");
+const CYCLE2 = N("cycle-2");
+const CYCLE3 = N("cycle-3");
 
 /** The scene has settled: no show() in flight. */
 async function settled(page: Page) {
@@ -112,10 +118,10 @@ test.describe("lesson 4.4 at 1440x900", () => {
     expect(errors).toEqual([]);
   });
 
-  test("facts follow the scene clock from step 3 to 4", async ({ page }) => {
-    await page.goto(`${URL}#step-3`);
+  test("facts follow the scene clock from surge to ready-retire", async ({ page }) => {
+    await page.goto(`${URL}#step-${SURGE}`);
     await settled(page);
-    expect(await facts(page)).toEqual(expected(2));
+    expect(await facts(page)).toEqual(expected(SURGE - 1));
     // Click and read in the same task: the strip must not jump ahead of the scene.
     const during = await page.evaluate(() => {
       const value = () => document.querySelector("[data-facts] [data-fact-id=running] [data-value]")!.textContent;
@@ -124,27 +130,27 @@ test.describe("lesson 4.4 at 1440x900", () => {
     });
     expect(during).toBe("4");
     await settled(page);
-    // Another 3 -> 4 run, recorded: the change to 3 is written while the step is still playing (the terminate
-    // phase is the last one, so on this pair it coincides with the settle; see the 4 -> 5 test for mid-timeline).
-    await page.goto(`${URL}#step-3`);
+    // Another surge -> ready-retire run, recorded: the change to 3 is written while the step is still playing (the terminate
+    // phase is the last one, so on this pair it coincides with the settle; see the ready-retire -> cycle-2 test for mid-timeline).
+    await page.goto(`${URL}#step-${SURGE}`);
     await settled(page);
     const run = await recordRunning(page);
     const firstThree = run.log.find((e) => e.v === "3");
     expect(firstThree, JSON.stringify(run)).toBeTruthy();
     expect(firstThree!.busy, JSON.stringify(run)).toBe(true);
     await expect(page.locator("[data-facts] [data-fact-id=running] [data-value]")).toHaveText("3");
-    expect(await facts(page)).toEqual(expected(3));
+    expect(await facts(page)).toEqual(expected(RETIRE - 1));
     const pods = await scenePods(page);
-    expect(pods.running).toBe(expected(3).running);
-    expect(pods.terminating).toBe(expected(3).terminating);
+    expect(pods.running).toBe(expected(RETIRE - 1).running);
+    expect(pods.terminating).toBe(expected(RETIRE - 1).terminating);
     expect(pods.hiddenNonAbsent).toBe(0);
     expect(pods.visibleAbsent).toBe(0);
   });
 
-  test("facts change mid-timeline, at the phase that changes them (4 -> 5)", async ({ page }) => {
-    // Step 4 -> 5: the terminating Pod leaves, a new Pod enters (running 3 -> 4), turns ready, then an old Pod
+  test("facts change mid-timeline, at the phase that changes them (ready-retire -> cycle-2)", async ({ page }) => {
+    // ready-retire -> cycle-2: the terminating Pod leaves, a new Pod enters (running 3 -> 4), turns ready, then an old Pod
     // terminates (running 4 -> 3). Both ends show 3, so only per-phase painting ever shows the 4.
-    await page.goto(`${URL}#step-4`);
+    await page.goto(`${URL}#step-${RETIRE}`);
     await settled(page);
     expect((await facts(page)).running).toBe(3);
     const run = await recordRunning(page);
@@ -153,7 +159,7 @@ test.describe("lesson 4.4 at 1440x900", () => {
     const four = run.log.find((e) => e.v === "4")!;
     expect(four.busy).toBe(true);
     expect(four.t, JSON.stringify(run)).toBeLessThan(run.cleared - 200);
-    expect(await facts(page)).toEqual(expected(4));
+    expect(await facts(page)).toEqual(expected(CYCLE2 - 1));
   });
 
   test("Review Focus 1: five quick Nexts end on step 6 with step 6's facts", async ({ page }) => {
@@ -176,15 +182,15 @@ test.describe("lesson 4.4 at 1440x900", () => {
     expect(pods.hiddenNonAbsent + pods.visibleAbsent).toBe(0);
   });
 
-  test("#step-4 opens step 4", async ({ page }) => {
-    await page.goto(`${URL}#step-4`);
+  test("#step-N opens step N (ready-retire)", async ({ page }) => {
+    await page.goto(`${URL}#step-${RETIRE}`);
     await settled(page);
-    expect(await current(page)).toBe(4);
-    await expect(page.locator(`li[data-step-id="${lesson.steps[3]!.id}"]`)).toBeVisible();
-    expect(await facts(page)).toEqual(expected(3));
+    expect(await current(page)).toBe(RETIRE);
+    await expect(page.locator(`li[data-step-id="${lesson.steps[RETIRE - 1]!.id}"]`)).toBeVisible();
+    expect(await facts(page)).toEqual(expected(RETIRE - 1));
     // The highlighted lines (26-29, near the end of the manifest) are scrolled into the panel on load.
     const hl = page.locator("[data-code] li.is-hl").first();
-    await expect(hl).toHaveAttribute("data-line", String(lesson.steps[3]!.lines[0]));
+    await expect(hl).toHaveAttribute("data-line", String(lesson.steps[RETIRE - 1]!.lines[0]));
     await expect.poll(() => inPanel(hl)).toBe(true);
   });
 
@@ -219,8 +225,8 @@ test.describe("lesson 4.4 at 1440x900", () => {
     await expect(page.locator("#lesson-live")).toHaveAttribute("aria-live", "polite");
     await page.locator('[data-controls] button[data-go="next"]').click();
     const live = page.locator("#lesson-live");
-    await expect(live).toContainText("Step 2 of 8");
-    const alt = (await page.locator('ol[data-steps] > li[data-step-id="new-template"]').getAttribute("data-scene-alt"))!;
+    await expect(live).toContainText(`Step 2 of ${TOTAL}`);
+    const alt = (await page.locator(`ol[data-steps] > li[data-step-id="${lesson.steps[1]!.id}"]`).getAttribute("data-scene-alt"))!;
     expect(alt.length).toBeGreaterThan(10);
     await expect(live).toContainText(alt);
     await expect(page.locator("#scene-alt")).toHaveText(alt);
@@ -239,7 +245,8 @@ test.describe("lesson 4.4 at 1440x900", () => {
   });
 
   test("the image line follows the scene (code lines on the same clock)", async ({ page }) => {
-    await page.goto(URL);
+    // From the Service step (still nginx:1.27) to the template change.
+    await page.goto(`${URL}#step-${N("service")}`);
     await settled(page);
     const line = page.locator('[data-code] li[data-line="23"]');
     await expect(line).toContainText("nginx:1.27");
@@ -255,7 +262,7 @@ test.describe("lesson 4.4 at 1440x900", () => {
       { width: 320, height: 640 },
     ]) {
       await page.setViewportSize(size);
-      await page.goto(`${URL}#step-6`);
+      await page.goto(`${URL}#step-${CYCLE3}`);
       await settled(page);
       const measure = () => page.evaluate(() => {
         const svg = document.querySelector("svg[data-scene]") as SVGSVGElement;
@@ -282,7 +289,7 @@ test.describe("lesson 4.4 at 1440x900", () => {
       }).toBe(true);
       const result = await measure();
       expect(result.small === 0 || result.captionsVisible, JSON.stringify({ size, result })).toBe(true);
-      expect(result.stamps.length, "step 6 shows the rev 1 stamp").toBe(1);
+      expect(result.stamps.length, "cycle-3 shows the rev 1 stamp").toBe(1);
       // Markers in the scene are numbered like the caption list, one per sticker of the live scene.
       const markers = await page.locator("svg[data-scene] .caption-marker text").allTextContents();
       const numbers = await page.locator("[data-captions] .caption-num").allTextContents();
@@ -291,9 +298,9 @@ test.describe("lesson 4.4 at 1440x900", () => {
     }
   });
 
-  test("reduced motion settles 3 -> 4 to the same facts and scene classes", async ({ page }) => {
+  test("reduced motion settles surge -> ready-retire to the same facts and scene classes", async ({ page }) => {
     const snapshot = async () => {
-      await page.goto(`${URL}#step-3`);
+      await page.goto(`${URL}#step-${SURGE}`);
       await settled(page);
       await page.locator('[data-controls] button[data-go="next"]').click();
       await settled(page);
@@ -307,12 +314,12 @@ test.describe("lesson 4.4 at 1440x900", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     const reduced = await snapshot();
     expect(reduced).toEqual(full);
-    expect(full.facts).toEqual(expected(3));
+    expect(full.facts).toEqual(expected(RETIRE - 1));
   });
 
-  test("reduced motion keeps the phases in order: on 4 -> 5 the surge (4) shows before the retire (3)", async ({ page }) => {
+  test("reduced motion keeps the phases in order: on ready-retire -> cycle-2 the surge (4) shows before the retire (3)", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto(`${URL}#step-4`);
+    await page.goto(`${URL}#step-${RETIRE}`);
     await settled(page);
     expect(await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches)).toBe(true);
     expect((await facts(page)).running).toBe(3);
@@ -324,7 +331,7 @@ test.describe("lesson 4.4 at 1440x900", () => {
     const three = run.log.findLast((e) => e.v === "3")!;
     expect(four.busy, JSON.stringify(run)).toBe(true);
     expect(four.t, JSON.stringify(run)).toBeLessThan(three.t);
-    expect(await facts(page)).toEqual(expected(4));
+    expect(await facts(page)).toEqual(expected(CYCLE2 - 1));
   });
 
   test("lesson switcher and breadcrumb", async ({ page }) => {
@@ -398,24 +405,24 @@ test.describe("narrow screens", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   });
 
-  test("Review Focus 5: resize 1440 -> 390 -> 740x360 keeps step 5", async ({ page }) => {
+  test("Review Focus 5: resize 1440 -> 390 -> 740x360 keeps the step (cycle-2)", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`${URL}#step-5`);
+    await page.goto(`${URL}#step-${CYCLE2}`);
     await settled(page);
-    expect(await current(page)).toBe(5);
+    expect(await current(page)).toBe(CYCLE2);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(200);
-    expect(await current(page)).toBe(5);
+    expect(await current(page)).toBe(CYCLE2);
     await expect(page.locator('li[data-step-id="cycle-2"]')).toBeVisible();
     await page.setViewportSize({ width: 740, height: 360 });
     await page.waitForTimeout(200);
-    expect(await current(page)).toBe(5);
+    expect(await current(page)).toBe(CYCLE2);
     expect(await page.locator("[data-stage]").evaluate((el) => getComputedStyle(el).position)).not.toBe("sticky");
     const own = page.locator('[data-panel-controls] button[data-go="next"]');
     await expect(own).toBeVisible();
     await own.click();
     await settled(page);
-    expect(await current(page)).toBe(6);
+    expect(await current(page)).toBe(CYCLE2 + 1);
   });
 });
 
@@ -454,9 +461,9 @@ test.describe("controls and stage at in-between sizes", () => {
     { width: 1280, height: 720 },
     { width: 1440, height: 900 },
   ]) {
-    test(`${size.width}x${size.height}: scene, facts and Next fit the first screen on steps 1 and 6`, async ({ page }) => {
+    test(`${size.width}x${size.height}: scene, facts and Next fit the first screen on step 1 and cycle-3`, async ({ page }) => {
       await page.setViewportSize(size);
-      for (const step of [1, 6]) {
+      for (const step of [1, CYCLE3]) {
         await page.goto(`${URL}#step-${step}`);
         await page.reload();
         await settled(page);

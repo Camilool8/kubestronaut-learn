@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { loadLesson } from "../../src/lessons/registry";
-import { deployScene, type DeployState, type PodState } from "../../src/lessons/04-workloads/4-4-replicasets-deployments/scene";
+import {
+  deployScene,
+  inService,
+  serviceIps,
+  type DeployState,
+  type PodState,
+} from "../../src/lessons/04-workloads/4-4-replicasets-deployments/scene";
 import type { Phase } from "../../src/engine/timeline";
 import { TERMINATING_OPACITY } from "../../src/engine/motion";
 import type { LessonDef, LessonText } from "../../src/lessons/define";
@@ -34,9 +40,10 @@ test("lesson text is complete", async () => {
   await expect(loadLesson("4.4")).resolves.toBeTruthy();
 });
 
-test("the eight steps in order, ending with a Recap", () => {
+test("the nine steps in order, ending with a Recap", () => {
   expect(def.steps.map((s) => s.id)).toEqual([
     "one-rs",
+    "service",
     "new-template",
     "surge",
     "ready-retire",
@@ -65,7 +72,10 @@ test("step one-rs highlights replicas: 3 and ready-retire highlights the readine
 
 test("the states tell the story: revisions, retirement and the rollback", () => {
   const by = Object.fromEntries(def.steps.map((s) => [s.id, s.state]));
-  expect(by["one-rs"]).toMatchObject({ current: "a", image: "1.27", bVisible: false, rev: { a: 1, b: 0 } });
+  expect(by["one-rs"]).toMatchObject({ current: "a", image: "1.27", bVisible: false, rev: { a: 1, b: 0 }, svc: false });
+  // The Service step adds only the Service.
+  expect(by.service).toEqual({ ...by["one-rs"], svc: true });
+  for (const step of def.steps.slice(1)) expect(step.state.svc, step.id).toBe(true);
   expect(by["new-template"]).toMatchObject({ current: "b", image: "1.28", bVisible: true, rev: { a: 1, b: 2 } });
   expect(by["ready-retire"]!.a).toContain("terminating");
   expect(by["cycle-3"]).toMatchObject({ a: ["absent", "absent", "absent"], b: ["ready", "ready", "ready"], rev: { a: 1, b: 2 } });
@@ -76,6 +86,7 @@ test("the states tell the story: revisions, retirement and the rollback", () => 
     b: ["absent", "absent", "absent"],
     bVisible: true,
     rev: { a: 3, b: 2 },
+    svc: true,
   });
   expect(by.recap).toEqual(by.rollback);
 });
@@ -166,6 +177,7 @@ test("reduce changes only the phase's own actor", () => {
           }
         }
         if (p.actor !== "rs-b") expect(next.bVisible).toBe(s.bVisible);
+        if (p.actor !== "svc") expect(next.svc).toBe(s.svc);
         if (p.actor !== "deploy") expect(template(next)).toEqual(template(s));
         s = next;
       }
@@ -268,10 +280,11 @@ describe("rendered scene", () => {
 
   test("ReplicaSet b is hidden until the template changes", () => {
     const { actors } = mount();
-    deployScene.render(actors, def.steps[0]!.state);
+    const by = Object.fromEntries(def.steps.map((s) => [s.id, s.state]));
+    deployScene.render(actors, by.service!);
     expect(opacity(actors.get("rs-b")!)).toBe("0");
     expect(opacity(actors.get("link-b")!)).toBe("0");
-    deployScene.render(actors, def.steps[1]!.state);
+    deployScene.render(actors, by["new-template"]!);
     expect(opacity(actors.get("rs-b")!)).toBe("1");
     expect(opacity(actors.get("link-b")!)).toBe("1");
   });
@@ -308,4 +321,78 @@ describe("rendered scene", () => {
       expect(plan.at(-1)).toMatchObject({ actor: `stamp-${rs}`, action: "stamp" });
     }
   });
+  test("the Service outlines exactly the ready Pods and lists their addresses, at every folded state", () => {
+    const { actors } = mount();
+    const svcSubs = () => [...actors.get("svc")!.querySelectorAll(".sticker-sub")].map((t) => t.textContent!.trim()).filter(Boolean);
+    for (const { from, to } of pairs()) {
+      for (const s of [from.state, ...fold(from.state, to.state).states, ...fold(to.state, from.state).states]) {
+        deployScene.render(actors, s);
+        expect(opacity(actors.get("svc")!)).toBe(s.svc ? "1" : "0");
+        for (const rs of ["a", "b"] as const) {
+          s[rs].forEach((p, i) => {
+            const el = actors.get(`pod-${rs}-${i}`)!;
+            expect(el.hasAttribute("data-in-service"), `${to.id}: pod-${rs}-${i} ${p}`).toBe(s.svc && p === "ready");
+            expect(el.querySelector(".svc-mark")).not.toBeNull();
+          });
+        }
+        expect(svcSubs().join("  ").split(/\s+/).filter(Boolean)).toEqual(serviceIps(s));
+      }
+    }
+  });
+
+  test("the Service has a sticker of its own", () => {
+    const { root } = mount();
+    const words = [...root.querySelectorAll(".sticker-title")].map((t) => t.textContent);
+    expect(words).toContain(text.sceneLabels.svc);
+  });
+});
+
+test("the Service always has at least three ready Pods to send traffic to once it exists", () => {
+  for (const { from, to } of pairs()) {
+    for (const s of [...fold(from.state, to.state).states, ...fold(to.state, from.state).states]) {
+      if (s.svc) expect(serviceIps(s).length, to.id).toBeGreaterThanOrEqual(3);
+    }
+  }
+});
+
+test("only ready Pods are in service: never a starting or terminating one", () => {
+  for (const step of def.steps) {
+    for (const rs of ["a", "b"] as const) {
+      step.state[rs].forEach((p, i) => {
+        if (p !== "ready") expect(inService(step.state, rs, i), `${step.id} ${rs}-${i}`).toBe(false);
+      });
+    }
+  }
+});
+
+test("new Pods get new addresses: the original, rolled-out and rolled-back Pods share none", () => {
+  const by = Object.fromEntries(def.steps.map((s) => [s.id, s.state]));
+  const first = serviceIps(by.service!);
+  const out = serviceIps(by["cycle-3"]!);
+  const back = serviceIps(by.rollback!);
+  expect(first).toHaveLength(3);
+  expect(out).toHaveLength(3);
+  expect(back).toHaveLength(3);
+  expect(new Set([...first, ...out, ...back]).size).toBe(9);
+});
+
+test("the text names the same addresses the scene shows", () => {
+  for (const id of ["service", "cycle-3", "rollback"]) {
+    const step = def.steps.find((s) => s.id === id)!;
+    for (const ip of serviceIps(step.state)) expect(text.steps[id]!.sceneAlt, `${id}: ${ip}`).toContain(ip);
+  }
+  const retire = def.steps.find((s) => s.id === "ready-retire")!;
+  for (const ip of serviceIps(retire.state)) expect(text.steps["ready-retire"]!.sceneAlt).toContain(ip);
+});
+
+test("the Service selects the label the Pod template sets, and step service highlights both", () => {
+  const line = (n: number) => def.code.lines[n - 1]!.trim();
+  expect(line(19)).toBe("app: web");
+  expect(line(37)).toBe("app: web");
+  expect(line(32)).toBe("kind: Service");
+  expect(def.steps.find((s) => s.id === "service")!.lines).toEqual([19, 36, 37]);
+  // Arriving at the Service step only shows the Service.
+  const [a, b] = def.steps;
+  expect(deployScene.plan(a!.state, b!.state).map((p) => `${p.actor}:${p.action}`)).toEqual(["svc:show"]);
+  expect(deployScene.plan(b!.state, a!.state).map((p) => `${p.actor}:${p.action}`)).toEqual(["svc:hide"]);
 });

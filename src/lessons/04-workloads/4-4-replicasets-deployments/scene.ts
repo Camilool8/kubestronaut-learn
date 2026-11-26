@@ -1,5 +1,5 @@
 import { iso, type Pt } from "../../../engine/iso";
-import { drawBox, drawDecal, drawLink, drawSticker, fitViewBox, svgEl } from "../../../engine/shapes";
+import { drawBox, drawDecal, drawLink, drawOutline, drawSticker, fitViewBox, svgEl } from "../../../engine/shapes";
 import { ACTION_MS, TERMINATING_OPACITY } from "../../../engine/motion";
 import { setOpacity, type SceneScript } from "../../../engine/scene";
 import type { Phase, PhaseAction, Timeline } from "../../../engine/timeline";
@@ -7,7 +7,8 @@ import type { Phase, PhaseAction, Timeline } from "../../../engine/timeline";
 /**
  * Lesson 4.4 scene: Deployment `web`, ReplicaSet `a` (nginx:1.27) and ReplicaSet `b` (nginx:1.28), three Pod
  * slots each. The rolling-update numbers are the defaults for `replicas: 3`: maxSurge 25% rounds up to 1,
- * maxUnavailable 25% rounds down to 0.
+ * maxUnavailable 25% rounds down to 0. A Service `web` selects the Pods by their `app: web` label and sends traffic
+ * only to the ready ones.
  */
 export type PodState = "absent" | "starting" | "ready" | "terminating";
 export type RsId = "a" | "b";
@@ -23,6 +24,8 @@ export interface DeployState {
   bVisible: boolean;
   /** Each ReplicaSet's revision; 0 = not created yet. */
   rev: { a: number; b: number };
+  /** Service web exists. */
+  svc: boolean;
 }
 
 export const REPLICAS = 3;
@@ -43,6 +46,20 @@ export const countAvailable = (s: DeployState) => [...s.a, ...s.b].filter((p) =>
 export const countTerminating = (s: DeployState) => [...s.a, ...s.b].filter((p) => p === "terminating").length;
 export const countRs = (s: DeployState, rs: RsId) => s[rs].filter(live).length;
 
+/**
+ * A Pod's example address. Every Pod is new, so it gets a new address: the slots of a ReplicaSet are refilled by new
+ * Pods at each revision (the rollback's Pods are new too), and revisions never repeat. Made-up, tidy numbers: real
+ * Pod IPs come from the network plugin and follow no pattern.
+ */
+export const podIp = (rev: number, i: number) => `10.1.0.${rev * 10 + i + 1}`;
+
+/** The Pods the Service sends traffic to: ready Pods (not starting, not terminating), while the Service exists. */
+export const inService = (s: DeployState, rs: RsId, i: number) => s.svc && s[rs][i] === "ready";
+
+/** The addresses the Service sends traffic to, in slot order. */
+export const serviceIps = (s: DeployState): string[] =>
+  RS.flatMap((rs) => [0, 1, 2].filter((i) => inService(s, rs, i)).map((i) => podIp(s.rev[rs], i)));
+
 /** Not current, shown, and every slot empty: the rollout history entry that the stamp marks. */
 export function isRetired(s: DeployState, rs: RsId): boolean {
   return (rs === "a" || s.bVisible) && s.current !== rs && s[rs].every((p) => p === "absent");
@@ -62,6 +79,9 @@ const SLAB: Record<RsId, Slab> = {
   a: { x: 4.6, y: -0.6, w: 5.6, d: 2.5, h: 0.45 },
   b: { x: 4.6, y: 3.6, w: 5.6, d: 2.5, h: 0.45 },
 };
+/** Service web: in front of the Deployment, clear of ReplicaSet b's owner link (which bends at y 4.85). */
+const SVC: Slab = { x: 0.6, y: 5.6, w: 2.4, d: 1.7, h: 0.5 };
+const MARK_PAD = 0.16;
 const POD_W = 0.88;
 const POD_D = POD_W * 1.2;
 const POD_H = 0.86;
@@ -93,6 +113,7 @@ const POD_RESULT: Partial<Record<PhaseAction, PodState>> = {
  * One phase's effect. Only the phase's own actor changes:
  * - `pod-<rs>-<i>`: the slot (see POD_RESULT; `undim` is a rewind's quiet step back from ready to starting);
  * - `rs-b` show / hide: whether ReplicaSet b exists;
+ * - `svc` show / hide: whether Service web exists;
  * - `deploy` pulse: a rollout to the other template. The other ReplicaSet becomes current and its template is
  *   recorded as the next revision, as `kubectl set image` and `kubectl rollout undo` both do;
  * - `deploy` show: stepping back over a rollout. The template returns to the other ReplicaSet and the one that
@@ -107,6 +128,9 @@ function reduce(s: DeployState, phase: Phase): DeployState {
   }
   if (phase.actor === "rs-b" && (phase.action === "show" || phase.action === "hide")) {
     return { ...s, bVisible: phase.action === "show" };
+  }
+  if (phase.actor === "svc" && (phase.action === "show" || phase.action === "hide")) {
+    return { ...s, svc: phase.action === "show" };
   }
   if (phase.actor === "deploy" && phase.action === "pulse") {
     const to = other(s.current);
@@ -128,6 +152,7 @@ const sameSlots = (x: DeployState, y: DeployState) => RS.every((rs) => x[rs].eve
 /** A move the controller makes on its own: a rollout forward, new Pods up, old Pods down. Anything else is a rewind. */
 function isForward(from: DeployState, to: DeployState): boolean {
   if (from.bVisible && !to.bVisible) return false;
+  if (from.svc && !to.svc) return false;
   const rollout = from.current !== to.current;
   if (rollout && to.rev[to.current] <= Math.max(from.rev.a, from.rev.b)) return false;
   if (!rollout && !sameTemplate(from, to)) return false;
@@ -175,6 +200,10 @@ function planForward(from: DeployState, to: DeployState): Timeline {
     push(0, "rs-b", "show");
     push(0, "link-b", "show");
     t = ACTION_MS.show;
+  }
+  if (!from.svc && to.svc) {
+    push(t, "svc", "show");
+    t += ACTION_MS.show;
   }
 
   const now = to.current;
@@ -268,6 +297,7 @@ function planRewind(from: DeployState, to: DeployState): Timeline {
     push("rs-b", "show");
     push("link-b", "show");
   }
+  if (from.svc !== to.svc) push("svc", to.svc ? "show" : "hide");
   if (!sameTemplate(s, to)) push("deploy", "show");
   if (out.length) t += REWIND_GAP;
 
@@ -307,7 +337,7 @@ function planRewind(from: DeployState, to: DeployState): Timeline {
 }
 
 function plan(from: DeployState, to: DeployState): Timeline {
-  if (sameTemplate(from, to) && sameSlots(from, to) && from.bVisible === to.bVisible) return [];
+  if (sameTemplate(from, to) && sameSlots(from, to) && from.bVisible === to.bVisible && from.svc === to.svc) return [];
   return isForward(from, to) ? planForward(from, to) : planRewind(from, to);
 }
 
@@ -335,6 +365,8 @@ function drawFloor(parent: SVGGElement): void {
 function drawPod(parent: SVGGElement, rs: RsId, i: number): SVGGElement {
   const g = group(parent, `pod pod--${rs}`);
   const { x, y, z } = podAt(rs, i);
+  // Under the Pod: the Service's traffic marker, shown while the Pod is in service (render sets data-in-service).
+  drawOutline(g, { x, y, z, w: POD_W, d: POD_D }, MARK_PAD, "svc-mark");
   drawBox(g, { x, y, z, w: POD_W, d: POD_D, h: POD_H, kind: rs === "a" ? "pod-old" : "pod-new" });
   drawDecal(g, "pod", x + 0.1, y + 0.12, z + POD_H, POD_W - 0.2, POD_D - 0.24);
   const [lx, ly] = iso(x + POD_W * 0.5, y + POD_D, z + POD_H * 0.5);
@@ -362,7 +394,13 @@ function drawStamp(parent: SVGGElement, rs: RsId, sample: string): SVGGElement {
   return g;
 }
 
-const LABEL_KEYS = ["deploy", "deploySub", "rsA", "rsASub", "rsB", "rsBSub", "stamp"] as const;
+const LABEL_KEYS = ["deploy", "deploySub", "rsA", "rsASub", "rsB", "rsBSub", "stamp", "svc"] as const;
+/**
+ * The Service sticker lists the addresses it sends traffic to, one per line, so it stays narrow enough to sit under
+ * the Service without widening the scene. At most 4 Pods are ever ready, so 4 lines; unused lines stay empty.
+ */
+const IP_LINES = 4;
+const ipLines = (ips: string[]): string[] => Array.from({ length: IP_LINES }, (_, k) => ips[k] ?? "");
 type LabelKey = (typeof LABEL_KEYS)[number];
 
 function build(root: SVGGElement, labels: Record<string, string>): Map<string, SVGGElement> {
@@ -411,10 +449,22 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
     }
   }
 
+  const svc = group(root, "service");
+  drawOutline(svc, { ...SVC, z: 0 }, MARK_PAD, "svc-mark");
+  drawBox(svc, { ...SVC, z: 0, kind: "svc" });
+  drawDecal(svc, "svc", SVC.x + 0.55, SVC.y + 0.25, SVC.h, 1.2, 1.2);
+  actors.set("svc", svc);
+  content.push(svc);
+
   // Stickers ride on their object's actor, so ReplicaSet b's label appears with it.
   content.push(drawSticker(deploy, iso(DEPLOY.x, DEPLOY.y + DEPLOY.d / 2, DEPLOY.h), [-36, -40], L("deploy"), L("deploySub")));
   content.push(drawSticker(actors.get("rs-a")!, iso(SLAB.a.x + SLAB.a.w, SLAB.a.y + 0.2, SLAB.a.h), [34, -44], L("rsA"), L("rsASub")));
   content.push(drawSticker(actors.get("rs-b")!, iso(SLAB.b.x + SLAB.b.w, SLAB.b.y + SLAB.b.d, SLAB.b.h), [30, 30], L("rsB"), L("rsBSub")));
+  // Sized for the widest list this lesson reaches: four addresses (revisions stop at 3).
+  const widestIps = ipLines(["10.1.0.33", "10.1.0.33", "10.1.0.33", "10.1.0.33"]);
+  const svcSticker = drawSticker(svc, iso(SVC.x + SVC.w / 2, SVC.y + SVC.d, SVC.h / 2), [0, 96], L("svc"), widestIps);
+  svcSticker.classList.add("sticker--svc");
+  content.push(svcSticker);
 
   const widest = L("stamp").replace("{n}", "10");
   for (const rs of RS) {
@@ -435,7 +485,7 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
 /** Geometry-only bounds (plus room for the stickers), for engines that cannot measure; fitViewBox refines it. */
 function fallbackViewBox(): string {
   const pts: Pt[] = [];
-  for (const b of [DEPLOY, SLAB.a, SLAB.b]) {
+  for (const b of [DEPLOY, SLAB.a, SLAB.b, SVC]) {
     for (const [x, y, z] of [
       [b.x, b.y, 0],
       [b.x + b.w, b.y, b.h + POD_H],
@@ -467,6 +517,12 @@ function render(actors: Map<string, SVGGElement>, s: DeployState): void {
   show("link-a", true);
   show("rs-b", s.bVisible);
   show("link-b", s.bVisible);
+  show("svc", s.svc);
+  const subs = actors.get("svc")?.querySelectorAll(".sticker--svc .sticker-sub") ?? [];
+  ipLines(serviceIps(s)).forEach((line, k) => {
+    const t = subs[k];
+    if (t) t.textContent = line;
+  });
 
   for (const rs of RS) {
     actors.get(`rs-${rs}`)?.classList.toggle("is-retired", isRetired(s, rs));
@@ -484,6 +540,7 @@ function render(actors: Map<string, SVGGElement>, s: DeployState): void {
       setOpacity(pod, POD_OPACITY[p]);
       pod.dataset.state = p;
       pod.classList.toggle("is-terminating", p === "terminating");
+      pod.toggleAttribute("data-in-service", inService(s, rs, i));
       for (const part of pod.querySelectorAll(".status-light, .status-ring")) part.setAttribute("data-status", p);
     });
   }

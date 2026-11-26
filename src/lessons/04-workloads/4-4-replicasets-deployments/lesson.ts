@@ -16,10 +16,11 @@ const S: PodState = "starting";
 const T: PodState = "terminating";
 const _: PodState = "absent";
 
-const base = { image: "1.28", current: "b", bVisible: true, rev: { a: 1, b: 2 } } as const;
+const base = { image: "1.28", current: "b", bVisible: true, rev: { a: 1, b: 2 }, svc: true } as const;
 
-const oneRs: DeployState = { image: "1.27", current: "a", a: [R, R, R], b: [_, _, _], bVisible: false, rev: { a: 1, b: 0 } };
-const rollback: DeployState = { image: "1.27", current: "a", a: [R, R, R], b: [_, _, _], bVisible: true, rev: { a: 3, b: 2 } };
+const oneRs: DeployState = { image: "1.27", current: "a", a: [R, R, R], b: [_, _, _], bVisible: false, rev: { a: 1, b: 0 }, svc: false };
+const service: DeployState = { ...oneRs, a: [...oneRs.a], b: [...oneRs.b], rev: { ...oneRs.rev }, svc: true };
+const rollback: DeployState = { image: "1.27", current: "a", a: [R, R, R], b: [_, _, _], bVisible: true, rev: { a: 3, b: 2 }, svc: true };
 
 export default defineLesson<DeployState>({
   id: "4.4",
@@ -31,6 +32,8 @@ export default defineLesson<DeployState>({
   sources: [
     { title: "Deployments", url: "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/", publisher: "Kubernetes Documentation" },
     { title: "ReplicaSet", url: "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/", publisher: "Kubernetes Documentation" },
+    { title: "Service", url: "https://kubernetes.io/docs/concepts/services-networking/service/", publisher: "Kubernetes Documentation" },
+    { title: "EndpointSlices", url: "https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/", publisher: "Kubernetes Documentation" },
     { title: "Pod Lifecycle", url: "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/", publisher: "Kubernetes Documentation" },
     {
       title: "Liveness, Readiness, and Startup Probes",
@@ -50,7 +53,7 @@ export default defineLesson<DeployState>({
     { title: "CKAD Curriculum v1.37", url: "https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum_v1.37.pdf", publisher: "CNCF" },
   ],
   code: {
-    file: "deployment.yaml",
+    file: "web.yaml",
     language: "yaml",
     lines: [
       "apiVersion: apps/v1",
@@ -82,12 +85,24 @@ export default defineLesson<DeployState>({
       "          httpGet:",
       "            path: /",
       "            port: 80",
+      "---",
+      "apiVersion: v1",
+      "kind: Service",
+      "metadata:",
+      "  name: web",
+      "spec:",
+      "  selector:",
+      "    app: web",
+      "  ports:",
+      "  - port: 80",
+      "    targetPort: 80",
     ],
   },
   // The image line follows the Pod template: `kubectl set image` and `kubectl rollout undo` edit it.
   codeLines: (s) => ({ 23: `        image: nginx:${s.image}` }),
   steps: [
     { id: "one-rs", state: oneRs, lines: [6] },
+    { id: "service", state: service, lines: [19, 36, 37] },
     { id: "new-template", state: { ...base, a: [R, R, R], b: [_, _, _] }, lines: [16, 23] },
     { id: "surge", state: { ...base, a: [R, R, R], b: [S, _, _] }, lines: [11, 12] },
     { id: "ready-retire", state: { ...base, a: [T, R, R], b: [R, _, _] }, lines: [26, 27, 28, 29] },
