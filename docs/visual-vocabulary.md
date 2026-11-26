@@ -35,7 +35,9 @@ Every block is drawn by `drawBox` and follows the same rules, so the scene reads
   Check icons in screen space too: a point projects to x - y, so an icon near a slab's back can overlap the next
   object even when both fit their own faces.
 - **Muted, not filtered.** A terminating Pod's faces switch to precomputed colours at half their HSL saturation
-  (`--face-pod-{old,new}-{top,left,right}-muted`, light and dark), not a `filter: saturate()`.
+  (`--face-pod-{old,new}-{top,left,right}-muted`, light and dark), not a `filter: saturate()`. The two dark tops are
+  also a little darker (same hue and saturation, lower lightness) so ink keeps at least 3:1 on every face;
+  `tests/unit/scene-contrast.test.ts` checks every face token in both themes.
 - **Antialiased always.** `.scene` sets `shape-rendering` and `text-rendering` to `geometricPrecision`. Every stroke
   but block ink keeps its width when the scene scales (`vector-effect: non-scaling-stroke`).
 
