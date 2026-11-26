@@ -22,7 +22,7 @@ test("renders a lesson's scene at a state without a browser, and leaves no globa
     { actor: "rs-a", title: "ReplicaSet web-7d9c4", sub: "nginx:1.27" },
     { actor: "rs-b", title: "ReplicaSet web-5f6b8", sub: "nginx:1.28" },
     // The Service lists the addresses it sends traffic to: the rolled-back Pods are new, with new addresses.
-    { actor: "svc", title: "Service web", sub: "10.1.0.31  10.1.0.32  10.1.0.33" },
+    { actor: "svc", title: "Service web", sub: "10.1.0.31, 10.1.0.32, 10.1.0.33" },
   ]);
 });
 

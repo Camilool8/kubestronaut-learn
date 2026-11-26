@@ -7,7 +7,7 @@ pages to cite. They come from comparing the official
 when the lesson is written; the links below are starting points, not citations.
 
 Lesson 4.4 already does what these notes ask for its topic: the rolling update animates, the Service sends
-traffic only to ready Pods, and every new Pod gets a new address.
+traffic only to ready Pods, and every new Pod gets its own address.
 
 ## 1.5 Runtimes on the node
 
@@ -74,8 +74,13 @@ traffic only to ready Pods, and every new Pod gets a new address.
 - **Teaching move**: the Service from 4.4, in depth. Its dashed orange outline spans Pods on several nodes (a
   Service belongs to no single node). Show the EndpointSlice as its own object listing each Pod with its
   `ready`, `serving` and `terminating` conditions, and traffic following `ready`.
-- **Worth showing**: when every endpoint is terminating, proxies may still use ones that are serving and
-  terminating, so traffic is not lost during a rollout.
+- **Worth showing, once its scope is checked**: the EndpointSlices page says proxies may route to endpoints that
+  are both serving and terminating when all available endpoints are terminating, so traffic is not lost during a
+  rollout. The kube-proxy documentation describes this fallback for the `Local` traffic policy; confirm which
+  policies it applies to before writing the step.
+- **Accuracy**: a terminating Pod stops getting new traffic once the proxies see its endpoint change, not at the
+  same instant; existing connections can continue (see "Termination of Pods" in
+  [Pod Lifecycle](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)).
 - **Start from**: [Service](https://kubernetes.io/docs/concepts/services-networking/service/),
   [EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/),
   [Performing a Rolling Update (Basics module 6)](https://kubernetes.io/docs/tutorials/kubernetes-basics/update/update-intro/).

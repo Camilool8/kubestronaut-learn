@@ -95,7 +95,7 @@ async function recordRunning(page: Page) {
 test.describe("lesson 4.4 at 1440x900", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test("8 dots; Next steps through every step; the last is the Recap", async ({ page }) => {
+  test("one dot per step; Next steps through every step; the last is the Recap", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     const response = await page.goto(URL);
@@ -162,23 +162,23 @@ test.describe("lesson 4.4 at 1440x900", () => {
     expect(await facts(page)).toEqual(expected(CYCLE2 - 1));
   });
 
-  test("Review Focus 1: five quick Nexts end on step 6 with step 6's facts", async ({ page }) => {
+  test("Review Focus 1: quick Nexts from step 1 end on cycle-3 with its facts", async ({ page }) => {
     await page.goto(URL);
     await settled(page);
-    await page.evaluate(async () => {
+    await page.evaluate(async (clicks) => {
       const next = document.querySelector('[data-controls] button[data-go="next"]') as HTMLButtonElement;
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < clicks; i++) {
         next.click();
         await new Promise((r) => setTimeout(r, 90));
       }
-    });
+    }, CYCLE3 - 1);
     await page.waitForTimeout(6000);
     await settled(page);
-    expect(await current(page)).toBe(6);
-    expect(await facts(page)).toEqual(expected(5));
+    expect(await current(page)).toBe(CYCLE3);
+    expect(await facts(page)).toEqual(expected(CYCLE3 - 1));
     const pods = await scenePods(page);
-    expect(pods.running).toBe(expected(5).running);
-    expect(pods.terminating).toBe(expected(5).terminating);
+    expect(pods.running).toBe(expected(CYCLE3 - 1).running);
+    expect(pods.terminating).toBe(expected(CYCLE3 - 1).terminating);
     expect(pods.hiddenNonAbsent + pods.visibleAbsent).toBe(0);
   });
 
@@ -188,7 +188,7 @@ test.describe("lesson 4.4 at 1440x900", () => {
     expect(await current(page)).toBe(RETIRE);
     await expect(page.locator(`li[data-step-id="${lesson.steps[RETIRE - 1]!.id}"]`)).toBeVisible();
     expect(await facts(page)).toEqual(expected(RETIRE - 1));
-    // The highlighted lines (26-29, near the end of the manifest) are scrolled into the panel on load.
+    // The highlighted lines (26-29, the readiness probe, below the panel's first screen) are scrolled into view on load.
     const hl = page.locator("[data-code] li.is-hl").first();
     await expect(hl).toHaveAttribute("data-line", String(lesson.steps[RETIRE - 1]!.lines[0]));
     await expect.poll(() => inPanel(hl)).toBe(true);
@@ -207,15 +207,15 @@ test.describe("lesson 4.4 at 1440x900", () => {
       expect(await current(page), hash).toBe(want);
       await expect(page).toHaveURL(new RegExp(`#step-${want}$`));
     }
-    await page.goto(`${URL}#step-4`);
+    await page.goto(`${URL}#step-${RETIRE}`);
     await settled(page);
     await page.evaluate(() => (location.hash = "#step-2"));
     await settled(page);
     expect(await current(page)).toBe(2);
     await page.goBack();
     await settled(page);
-    expect(await current(page)).toBe(4);
-    expect(await facts(page)).toEqual(expected(3));
+    expect(await current(page)).toBe(RETIRE);
+    expect(await facts(page)).toEqual(expected(RETIRE - 1));
     expect(errors).toEqual([]);
   });
 
@@ -253,6 +253,21 @@ test.describe("lesson 4.4 at 1440x900", () => {
     await page.locator('[data-controls] button[data-go="next"]').click();
     await settled(page);
     await expect(line).toContainText("nginx:1.28");
+  });
+
+  test("the caption list follows the Service's addresses as the scene changes", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${URL}#step-${SURGE}`);
+    await settled(page);
+    const sub = page.locator('[data-captions] li[data-caption-actor="svc"] .caption-sub');
+    await expect(sub).toHaveText("10.1.0.11, 10.1.0.12, 10.1.0.13");
+    await page.locator('[data-controls] button[data-go="next"]').click();
+    await settled(page);
+    await expect(sub).toHaveText("10.1.0.12, 10.1.0.13, 10.1.0.21");
+    // Back to the first step: no Service yet, so its caption is hidden.
+    await page.goto(`${URL}#step-1`);
+    await settled(page);
+    await expect(page.locator('[data-captions] li[data-caption-actor="svc"]')).toBeHidden();
   });
 
   test("every visible sticker renders at 12px or more, or the captions show", async ({ page }) => {
@@ -450,9 +465,9 @@ test.describe("controls and stage at in-between sizes", () => {
         });
       });
       expect(result.filter((r) => !r.hits || r.overlaps), JSON.stringify(result)).toEqual([]);
-      await page.locator('[data-controls] button[data-step-dot="8"]').click();
+      await page.locator(`[data-controls] button[data-step-dot="${TOTAL}"]`).click();
       await settled(page);
-      expect(await current(page)).toBe(8);
+      expect(await current(page)).toBe(TOTAL);
     });
   }
 
@@ -488,17 +503,17 @@ test.describe("before and without the lesson script", () => {
   test("Review Focus 4 + start-up: with the module blocked, the page agrees with itself, then falls back", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.route("**/_astro/*.js", (route) => route.abort());
-    await page.goto(`${URL}#step-4`);
+    await page.goto(`${URL}#step-${RETIRE}`);
     const root = page.locator("[data-lesson]");
-    // First paint: step 4 everywhere, though the scene is not drawn yet.
+    // First paint: ready-retire everywhere, though the scene is not drawn yet.
     await expect(root).toHaveAttribute("data-chrome", "");
     await expect(page.locator("ol[data-steps] > li:not([hidden])")).toHaveCount(1);
-    await expect(page.locator(`li[data-step-id="${lesson.steps[3]!.id}"]`)).toBeVisible();
-    expect(await current(page)).toBe(4);
-    expect(await facts(page)).toEqual(expected(3));
+    await expect(page.locator(`li[data-step-id="${lesson.steps[RETIRE - 1]!.id}"]`)).toBeVisible();
+    expect(await current(page)).toBe(RETIRE);
+    expect(await facts(page)).toEqual(expected(RETIRE - 1));
     const hl = await page.locator("[data-code] li.is-hl").evaluateAll((els) => els.map((el) => Number(el.getAttribute("data-line"))));
-    expect(hl).toEqual(lesson.steps[3]!.lines);
-    await expect(page.locator("#scene-alt")).toHaveText((await page.locator(`li[data-step-id="${lesson.steps[3]!.id}"]`).getAttribute("data-scene-alt"))!);
+    expect(hl).toEqual(lesson.steps[RETIRE - 1]!.lines);
+    await expect(page.locator("#scene-alt")).toHaveText((await page.locator(`li[data-step-id="${lesson.steps[RETIRE - 1]!.id}"]`).getAttribute("data-scene-alt"))!);
     // No module: after the timeout the no-JavaScript reading returns (every step, the last step's scene and facts).
     await expect(root).toHaveAttribute("data-fallback", "", { timeout: 12_000 });
     await expect(page.locator("ol[data-steps] > li[data-step-id]:visible")).toHaveCount(TOTAL);

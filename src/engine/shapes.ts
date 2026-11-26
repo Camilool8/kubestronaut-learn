@@ -155,12 +155,12 @@ export function drawOutline(
   return el("polygon", { class: cls, points: pts(corners) }, parent);
 }
 
-/** A sticker's sub lines as one caption line (a sticker may stack several; empty lines are skipped). */
+/** A sticker's sub lines as one caption line, comma-separated (a sticker may stack several; empty ones are skipped). */
 export function stickerSub(sticker: Element): string {
   return [...sticker.querySelectorAll(".sticker-sub")]
     .map((t) => (t.textContent ?? "").trim())
     .filter(Boolean)
-    .join("  ");
+    .join(", ");
 }
 
 /** Owner link: a polyline that passes through `via`. Dashes and flow are styled in scene.css. */

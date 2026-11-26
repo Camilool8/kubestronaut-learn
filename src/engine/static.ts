@@ -14,7 +14,6 @@ export interface StaticScene {
 
 const NS = "http://www.w3.org/2000/svg";
 
-
 /**
  * Build time only (the lesson page's frontmatter): draws a scene at one state with the real scene runner, so the
  * page works without JavaScript. Every node is created in the svg's own (jsdom) document through

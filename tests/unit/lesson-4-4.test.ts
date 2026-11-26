@@ -3,6 +3,7 @@ import { loadLesson } from "../../src/lessons/registry";
 import {
   deployScene,
   inService,
+  podIp,
   serviceIps,
   type DeployState,
   type PodState,
@@ -365,6 +366,38 @@ test("only ready Pods are in service: never a starting or terminating one", () =
   }
 });
 
+test("a Pod keeps its address while it stays on screen, forward and back", () => {
+  for (const { from, to } of pairs()) {
+    for (const [a, b] of [
+      [from.state, to.state],
+      [to.state, from.state],
+    ] as const) {
+      const states = [a, ...fold(a, b).states];
+      for (let k = 1; k < states.length; k++) {
+        const [prev, next] = [states[k - 1]!, states[k]!];
+        for (const rs of ["a", "b"] as const) {
+          for (let i = 0; i < 3; i++) {
+            if (prev[rs][i] === "absent" || next[rs][i] === "absent") continue;
+            expect(podIp(next.rev[rs], i), `${from.id} <-> ${to.id}: pod-${rs}-${i}`).toBe(podIp(prev.rev[rs], i));
+          }
+        }
+      }
+    }
+  }
+});
+
+test("the text names no address the scene does not show", () => {
+  for (const step of def.steps) {
+    const t = text.steps[step.id]!;
+    const words = [t.sceneAlt, ...t.body, t.note?.text ?? ""].join(" ");
+    for (const ip of words.match(/10\.1\.0\.\d+/g) ?? []) {
+      const shown = def.steps.some((s) => serviceIps(s.state).includes(ip));
+      expect(shown, `${step.id}: ${ip}`).toBe(true);
+    }
+    for (const ip of t.sceneAlt.match(/10\.1\.0\.\d+/g) ?? []) expect(serviceIps(step.state), `${step.id} sceneAlt: ${ip}`).toContain(ip);
+  }
+});
+
 test("new Pods get new addresses: the original, rolled-out and rolled-back Pods share none", () => {
   const by = Object.fromEntries(def.steps.map((s) => [s.id, s.state]));
   const first = serviceIps(by.service!);
@@ -377,12 +410,10 @@ test("new Pods get new addresses: the original, rolled-out and rolled-back Pods 
 });
 
 test("the text names the same addresses the scene shows", () => {
-  for (const id of ["service", "cycle-3", "rollback"]) {
+  for (const id of ["service", "new-template", "surge", "ready-retire", "cycle-2", "cycle-3", "rollback", "recap"]) {
     const step = def.steps.find((s) => s.id === id)!;
     for (const ip of serviceIps(step.state)) expect(text.steps[id]!.sceneAlt, `${id}: ${ip}`).toContain(ip);
   }
-  const retire = def.steps.find((s) => s.id === "ready-retire")!;
-  for (const ip of serviceIps(retire.state)) expect(text.steps["ready-retire"]!.sceneAlt).toContain(ip);
 });
 
 test("the Service selects the label the Pod template sets, and step service highlights both", () => {

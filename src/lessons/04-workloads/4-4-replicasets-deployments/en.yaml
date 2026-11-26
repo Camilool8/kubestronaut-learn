@@ -82,9 +82,9 @@ steps:
     note:
       title: Only ready Pods get traffic
       text: >-
-        The Service's EndpointSlices list each matching Pod and whether it is ready. Service proxies normally send
-        traffic only to ready Pods, so a Pod that is still starting or already terminating gets none. The
-        addresses in this diagram are made up.
+        The Service's EndpointSlices list each matching Pod that has an address, and whether it is ready. Service
+        proxies normally send traffic only to ready Pods, so a Pod that is still starting or already terminating
+        gets none. The addresses in this diagram are made up.
     cmd: kubectl get endpointslices -l kubernetes.io/service-name=web
     sceneAlt: >-
       Service web now stands in front of the Pods. All three nginx:1.27 Pods are ready and outlined in orange: it
@@ -109,7 +109,8 @@ steps:
         Each ReplicaSet selects only Pods with its own hash, so their Pods stay apart.
     cmd: kubectl set image deploy/web nginx=nginx:1.28
     sceneAlt: >-
-      ReplicaSet web-5f6b8 now exists with no Pods. web-7d9c4 still has three ready nginx:1.27 Pods.
+      ReplicaSet web-5f6b8 now exists with no Pods. web-7d9c4 still has three ready nginx:1.27 Pods, and the
+      Service sends traffic to them: 10.1.0.11, 10.1.0.12 and 10.1.0.13.
 
   surge:
     label: Surge one Pod
@@ -124,7 +125,8 @@ steps:
         available. It starts one new Pod. The new Pod is not ready yet, so the Service sends it no traffic.
     sceneAlt: >-
       ReplicaSet web-5f6b8 has one starting Pod, with no orange outline. web-7d9c4 still has three ready Pods, and
-      the Service sends traffic only to them. Four Pods are running, the limit.
+      the Service sends traffic only to them: 10.1.0.11, 10.1.0.12 and 10.1.0.13. Four Pods are running, the
+      limit.
 
   ready-retire:
     label: Ready, then retire
@@ -132,10 +134,11 @@ steps:
     body:
       - >-
         The new Pod passes its <code>readinessProbe</code>, an HTTP GET on port 80, so it counts as available and
-        the Service starts sending it traffic at its own address, <code>10.1.0.21</code>. That makes 4 available
+        the Service starts sending it traffic at its own address, <code>10.1.0.21</code> here. That makes 4 available
         Pods, one above the floor of 3, so one old Pod can go.
       - >-
-        The old Pod is now <b>terminating</b>, and the Service stops sending it traffic. It no longer counts toward the limit of 4 or as available, but its
+        The old Pod is now <b>terminating</b>, so the Service stops sending it new traffic once the proxies see
+        the change. It no longer counts toward the limit of 4 or as available, but its
         container can still be running during its grace period while it shuts down. Since Kubernetes 1.35 the Deployment reports these Pods in
         <code>.status.terminatingReplicas</code>, a beta field that is on by default.
     note:
@@ -162,7 +165,7 @@ steps:
     cmd: kubectl rollout status deploy/web
     sceneAlt: >-
       ReplicaSet web-5f6b8 has two ready Pods. web-7d9c4 has one ready Pod and one terminating Pod. The Service
-      sends traffic to the three ready Pods.
+      sends traffic to the three ready Pods: 10.1.0.13, 10.1.0.21 and 10.1.0.22.
 
   cycle-3:
     label: "Third cycle: done"
@@ -191,7 +194,8 @@ steps:
       - >-
         A rollback is a template change too, so it gets a new revision number: the restored template is now
         revision 3. <code>web-5f6b8</code> stays at zero replicas as revision 2. The Pods that come back are new
-        Pods with new addresses, from <code>10.1.0.31</code>: a rollback restores the template, not the old Pods.
+        Pods, each with its own address, usually a different one (made up here, from <code>10.1.0.31</code>): a
+        rollback restores the template, not the old Pods.
     cmd: kubectl rollout undo deploy/web
     sceneAlt: >-
       ReplicaSet web-7d9c4 has three ready nginx:1.27 Pods again, new Pods at 10.1.0.31, 10.1.0.32 and 10.1.0.33,
@@ -213,7 +217,7 @@ steps:
         zero replicas, and <code>kubectl rollout undo</code> scales one back up as a new revision.
       - >-
         A <b>Service</b> selects Pods by label and sends traffic only to the ready ones. Every Pod behind it was
-        replaced, twice, and each new Pod had a new address, but clients kept the Service's one address.
+        replaced, twice, and each new Pod had its own address, but clients kept the Service's one address.
     sceneAlt: >-
-      ReplicaSet web-7d9c4 has three ready nginx:1.27 Pods, and the Service sends traffic to them. web-5f6b8 has no
-      Pods and is stamped rev 2.
+      ReplicaSet web-7d9c4 has three ready nginx:1.27 Pods, and the Service sends traffic to them: 10.1.0.31,
+      10.1.0.32 and 10.1.0.33. web-5f6b8 has no Pods and is stamped rev 2.

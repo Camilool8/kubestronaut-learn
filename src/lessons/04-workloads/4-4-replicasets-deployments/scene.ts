@@ -47,9 +47,11 @@ export const countTerminating = (s: DeployState) => [...s.a, ...s.b].filter((p) 
 export const countRs = (s: DeployState, rs: RsId) => s[rs].filter(live).length;
 
 /**
- * A Pod's example address. Every Pod is new, so it gets a new address: the slots of a ReplicaSet are refilled by new
- * Pods at each revision (the rollback's Pods are new too), and revisions never repeat. Made-up, tidy numbers: real
- * Pod IPs come from the network plugin and follow no pattern.
+ * A Pod's example address. Every Pod gets its own address, so a new Pod shows a different one: the slots of a
+ * ReplicaSet are refilled by new Pods at each revision (the rollback's Pods are new too), and revisions never
+ * repeat. Made-up, tidy numbers: real Pod IPs come from the network plugin, follow no pattern, and a freed address
+ * can be reused later. A Pod keeps its address while it exists, so plans must not change a revision while that
+ * ReplicaSet's Pods are on screen (see planRewind).
  */
 export const podIp = (rev: number, i: number) => `10.1.0.${rev * 10 + i + 1}`;
 
@@ -267,8 +269,9 @@ function rewindAction(cur: PodState, tgt: PodState): PhaseAction {
  * Stepping back to the previous step. Not the controller in reverse, but the same limits: short staggered beats
  * that bring a Pod back first (only while running < replicas + maxSurge), then take one away (only while
  * available stays at the floor), then the slots that are not running either way (absent <-> terminating).
- * ReplicaSet b's visibility and the template come first; a stamp fades with the beat that changes its
- * ReplicaSet's retirement, so render and the stamp's motion agree.
+ * ReplicaSet b's visibility and the Service come first and the template last (so no Pod on screen changes its
+ * address); a stamp fades with the beat that changes its ReplicaSet's retirement, so render and the stamp's motion
+ * agree.
  */
 function planRewind(from: DeployState, to: DeployState): Timeline {
   const out: Phase[] = [];
@@ -298,7 +301,6 @@ function planRewind(from: DeployState, to: DeployState): Timeline {
     push("link-b", "show");
   }
   if (from.svc !== to.svc) push("svc", to.svc ? "show" : "hide");
-  if (!sameTemplate(s, to)) push("deploy", "show");
   if (out.length) t += REWIND_GAP;
 
   for (let guard = 0; guard < 12 && !sameSlots(s, to); guard++) {
@@ -333,6 +335,9 @@ function planRewind(from: DeployState, to: DeployState): Timeline {
   }
   // Not reachable within the limits (no step pair of this lesson): finish as a plain cross-fade.
   for (const x of slots().filter((y) => y.cur !== y.tgt)) pod(x);
+  // The template goes back last, once the Pods have moved: a Pod's address comes from its ReplicaSet's revision
+  // (podIp), so restoring the revision earlier would relabel Pods that are still on screen.
+  if (!sameTemplate(s, to)) push("deploy", "show");
   return out;
 }
 
