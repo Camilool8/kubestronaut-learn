@@ -33,6 +33,13 @@ Measured on 4.4 at 1440x900 (2026-11-26): a Pod's drop-and-squash runs 450ms on 
 4. The longest step (Roll back) must stay under the new cap and never leave `[data-busy]` set after it ends. Test in Task 1.
 5. Phone 390x844 on arrival at scrollY 0: the step card's last line is not under the fixed bottom bar. Test in Task 2.
 
+**Decision (2026-11-26), Review Focus 5: the phone card may sit under the bar on arrival.** At 390x844 on step 1 at scrollY 0, the
+step card's lower part sits under the fixed bottom bar until the stage pins: the card ends at 932px against the bar's
+top at 793px, and at 532px once the stage is pinned. The card's own scroll chains to the page, so a swipe on it scrolls
+the page and the card clears the bar. Two alternatives were tried and rejected: shrinking the card's cap (it costs
+about 176px of pinned card on every step) and growing the card with the page's scroll (the content below it stands
+still while the card grows). Not fixed; recorded as accepted.
+
 ---
 
 ### Task 1: Calm motion and camera-first choreography
