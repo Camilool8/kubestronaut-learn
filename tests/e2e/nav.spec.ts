@@ -196,6 +196,32 @@ test.describe("390: the bar and the drawer", () => {
     await expect(foot.getByRole("button", { name: "Dark" })).toHaveAttribute("aria-pressed", "true");
   });
 
+  test("a theme switch from the open drawer keeps the stage out of the cross-fade (no lesson-stage layer)", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+    await openLesson(page);
+    await menu(page).click();
+    await expect(menu(page)).toHaveAttribute("aria-expanded", "true");
+    const pseudos = await page.evaluate(
+      () =>
+        new Promise<string[]>((resolve) => {
+          const orig = document.startViewTransition.bind(document);
+          document.startViewTransition = ((cb: () => void) => {
+            const t = orig(cb);
+            t.ready
+              .then(() =>
+                resolve(document.getAnimations().map((a) => String((a.effect as KeyframeEffect)?.pseudoElement))),
+              )
+              .catch(() => resolve(["no transition"]));
+            return t;
+          }) as typeof document.startViewTransition;
+          document.querySelector<HTMLButtonElement>('#course-drawer [data-theme-set="dark"]')!.click();
+          setTimeout(() => resolve(["timeout"]), 1500);
+        }),
+    );
+    expect(pseudos.some((p) => p.includes("view-transition-group(root)"))).toBe(true);
+    expect(pseudos.filter((p) => p.includes("lesson-stage"))).toEqual([]);
+  });
+
   test("choosing a lesson closes the drawer", async ({ page }) => {
     await openLesson(page);
     await menu(page).click();
