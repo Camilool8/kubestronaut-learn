@@ -180,3 +180,17 @@ test("the install commands live on the setup page only", async ({ request }) => 
   expect(setup).toContain("git clone");
   expect(setup).toContain("./sim up");
 });
+
+for (const [w, h] of [[1280, 900], [390, 844]] as const) {
+  test(`/practice/ at ${w}px: the copy row, the commands and the requirements share the text measure`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto(SETUP);
+    await expect(page.locator("[data-copy]")).toBeVisible();
+    const right = (sel: string) => page.locator(sel).first().evaluate((el) => Math.round(el.getBoundingClientRect().right));
+    const text = await right("[data-practice] section > p");
+    // The copy button ends where its commands block ends, and neither runs past the paragraphs around them.
+    expect(await right("[data-copy]")).toBe(await right("pre[data-commands]"));
+    expect(await right("pre[data-commands]")).toBe(text);
+    expect(await right(".reqs")).toBeLessThanOrEqual(text);
+  });
+}
