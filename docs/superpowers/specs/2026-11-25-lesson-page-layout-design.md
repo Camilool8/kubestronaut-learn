@@ -113,10 +113,14 @@ Single column, in this order (CSS `order`, no DOM duplication where avoidable):
 - The camera moves the view only: the SVG `viewBox`, animated with requestAnimationFrame. Actor groups stay free of
   `transform` attributes (scene contract). Strokes stay non-scaling.
 - `fitViewBox` stays the whole-scene bound used for "fit" and for the no-JavaScript drawing.
-- **Labels:** on narrow stages, stickers scale up by the ratio of a 660px reference width to the stage width, capped
-  at 1.8x, so sticker text stays readable while geometry shrinks. `fitLabels` re-runs after every camera move; only if
+- **Labels:** on narrow stages, stickers scale up by the ratio of a 780px reference width to the stage width, capped
+  at 2.1x, so sticker text stays readable while geometry shrinks. *(Changed during the build from Algo Lab's 660px and
+  1.8x: with our four wide stickers those values left numbered markers on 8 of 9 steps at 390px; 780 and 2.1 give real
+  labels on every 4.4 step from 360px up, while 320px keeps markers rather than overlapping labels.)* The camera picks
+  the widest frame that keeps sticker text readable (at least 12px), and whether a stage shows stickers or markers is
+  decided once per stage size, not per step, so the mode never switches mid-lesson. `fitLabels` re-runs after every camera move; only if
   sticker text is still under 12px do the numbered markers and caption list return (the current fallback is kept).
-- A radial vignette fades the stage edges into the stage background so a clipped floor grid never ends hard.
+- The floor grid fades out towards the stage edges (a mask on the floor layer only, so sticker text is never faded), so a clipped grid never ends hard. *(Built as a linear mask on the floor; the earlier radial overlay washed out corner stickers.)*
 
 ### Step card and step transitions
 
