@@ -243,21 +243,16 @@ test("390x844 and 320x640: once the stage pins, the step card's cap is the pinne
   }
 });
 
-test("768x1024 tablet: stage, step card and bar are all in view without page scroll", async ({
-  page,
-}) => {
+test("768x1024 tablet: once the stage pins, stage, step card and bar are in view and the card takes the pinned cap", async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1024 });
-  await openLesson(page, 1);
-  await page.evaluate(() => scrollTo(0, 0));
-  for (const sel of [
-    "[data-stage]",
-    CARD,
-    '[data-region="bar"]',
-    '[data-go="next"]',
-    '[data-go="back"]',
-  ])
-    expect(await inViewport(page, sel), sel).toBe(true);
-  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await openLesson(page, await longestStep(page));
+  // Scroll exactly until the stage pins (8px from the top): the card then sits right under the stage and the bar.
+  await page.evaluate(() => scrollTo(0, document.querySelector("[data-stage]")!.getBoundingClientRect().top + scrollY - 8));
+  expect((await box(page, "[data-stage]")).top).toBeCloseTo(8, 0);
+  for (const sel of ["[data-stage]", CARD, '[data-region="bar"]', '.lesson-bar [data-go="next"]', '.lesson-bar [data-go="back"]'])
+    await expect.poll(() => inViewport(page, sel), { message: sel, timeout: 3000 }).toBe(true); // polled: a step slides in for ~430ms
+  const cap = await page.locator(CARD).first().evaluate((el) => parseFloat(getComputedStyle(el).maxBlockSize));
+  expect(cap).toBeCloseTo(await cardMax(page), 0);
 });
 
 for (const height of [859, 861]) {
