@@ -1148,19 +1148,25 @@ test.describe("code panel, facts, sources and practise", () => {
       await expect(entry).toBeFocused();
       await expect(entry).toHaveAttribute("data-highlight", "");
       await expect(entry.locator(".publisher")).toBeVisible();
-      // The highlight: an accent bar at 3:1 or more against the card, and a tint.
-      // (Polled: the bar and the tint fade in over 300ms.)
+      // The highlight: a full accent ring (not a side bar) at 3:1 or more against the card, and a tint.
+      // (Polled: the tint fades in over 300ms.)
       const look = () => entry.evaluate((el) => {
         const rgb = (c: string) => (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
         const lum = (c: number[]) =>
           c.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i]!, 0);
         const s = getComputedStyle(el);
-        const bar = rgb(s.borderLeftColor);
+        const ring = rgb(s.outlineColor);
         const card = rgb(getComputedStyle(el.closest(".sources")!).backgroundColor);
-        const [hi, lo] = [lum(bar), lum(card)].sort((a, b) => b - a);
-        return { width: parseFloat(s.borderLeftWidth), contrast: (hi! + 0.05) / (lo! + 0.05), tint: s.backgroundColor };
+        const [hi, lo] = [lum(ring), lum(card)].sort((a, b) => b - a);
+        return {
+          ring: s.outlineStyle === "solid" ? parseFloat(s.outlineWidth) : 0,
+          bar: parseFloat(s.borderLeftWidth),
+          contrast: (hi! + 0.05) / (lo! + 0.05),
+          tint: s.backgroundColor,
+        };
       });
-      await expect.poll(async () => (await look()).width).toBeGreaterThanOrEqual(3);
+      await expect.poll(async () => (await look()).ring).toBeGreaterThanOrEqual(2);
+      expect((await look()).bar).toBe(0);
       await expect.poll(async () => (await look()).contrast).toBeGreaterThanOrEqual(3);
       await expect.poll(async () => (await look()).tint).toMatch(/^rgb\(/);
       // In view inside its scroll container, clear of the pinned stage and the phone bar.
