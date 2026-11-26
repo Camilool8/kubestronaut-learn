@@ -425,6 +425,61 @@ test.describe("automatic camera", () => {
     expect(near(await viewBox(page), start, CAMERA.minChange), log).toBe(true);
   });
 
+  test("Next, a tracker jump back, then Next during the jump's camera move: the scene ends on the page's step", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${URL}#step-${NEW_TEMPLATE}`);
+    await page.reload();
+    await settled(page);
+    // Next (new-template -> surge starts playing), 200ms later the tracker's step 2, and Next on the first frame of
+    // that jump's camera move (while the surge is still playing).
+    const nextDuringJump = await page.evaluate(
+      (dot) =>
+        new Promise<boolean>((resolve) => {
+          const svg = document.querySelector("svg[data-scene]")!;
+          const next = document.querySelector('[data-controls] button[data-go="next"]') as HTMLButtonElement;
+          next.click();
+          setTimeout(() => {
+            const mo = new MutationObserver(() => {
+              mo.disconnect();
+              next.click();
+              resolve(true);
+            });
+            mo.observe(svg, { attributes: true, attributeFilter: ["viewBox"] });
+            (document.querySelector(`[data-tracker] button[data-step-dot="${dot}"]`) as HTMLButtonElement).click();
+            setTimeout(() => resolve(false), 3000);
+          }, 200);
+        }),
+      SERVICE,
+    );
+    expect(nextDuringJump, "the jump moved the camera").toBe(true);
+    await settled(page);
+    // [data-busy] alone is not enough here: the bug left the surge playing after the page called it settled.
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            document.getAnimations().filter((a) => {
+              if (a instanceof CSSTransition || a instanceof CSSAnimation) return false;
+              const el = (a.effect as KeyframeEffect | null)?.target as Element | null;
+              return a.playState === "running" && !!el?.closest("svg[data-scene] > .scene-actors [data-actor]");
+            }).length,
+        ),
+      )
+      .toBe(0);
+    expect(await current(page)).toBe(NEW_TEMPLATE);
+    const facts = await page.locator("[data-facts] [data-fact-id]").evaluateAll((els) =>
+      Object.fromEntries(els.map((el) => [el.getAttribute("data-fact-id"), Number(el.querySelector("[data-value]")!.textContent)])),
+    );
+    expect(facts).toEqual(Object.fromEntries(lesson.facts(lesson.steps[NEW_TEMPLATE - 1]!.state).map((f) => [f.id, f.value])));
+    // The scene itself: ReplicaSet b shown, none of its Pods yet.
+    const actor = (id: string) => page.locator(`svg[data-scene] > .scene-actors [data-actor="${id}"]`);
+    await expect(actor("rs-b")).not.toHaveAttribute("data-hidden", "");
+    for (const i of [0, 1, 2]) await expect(actor(`pod-b-${i}`)).toHaveAttribute("data-hidden", "");
+    expect(errors).toEqual([]);
+  });
+
   test("Review Focus 2: a tracker jump renders without motion and frames the target in one move", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${URL}#step-${CYCLE2}`);

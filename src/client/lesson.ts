@@ -467,10 +467,12 @@ async function init(root: LessonRoot): Promise<void> {
   let frameFor: (content: Content | null) => Rect | null = () => null;
   /** The states whose actors the camera keeps in frame: the target, plus the one it leaves while a step plays. */
   let framing: unknown[] = [];
-  /** The state the scene shows: the last one the runner painted or settled on (its onPhase events). */
+  /** The last state the runner painted or settled on (its onPhase events): what the scene shows while it is at rest. */
   let shown: unknown = null;
-  /** A request is still moving or settling the camera: its scene has not started, so the scene still shows `shown`. */
+  /** A request is still moving or settling the camera: its scene has not started yet. */
   let waiting = false;
+  /** The scene play in flight (a token object), or null when the scene is at rest on `shown`. */
+  let playing: object | null = null;
 
   const contentFor = (states: unknown[]): Content | null =>
     states.map((s) => contentOf(s)).reduce<Content | null>((a, b) => (a && b ? joinContent(a, b) : (a ?? b)), null);
@@ -487,8 +489,10 @@ async function init(root: LessonRoot): Promise<void> {
    * Camera first: a played step frames what stays and what comes (wide), holds still for CAMERA_SETTLE_MS, plays,
    * then frames the target alone, which moves only if something left. A jump frames the target in one move, then
    * renders it. Under reduced motion the camera cuts and nothing waits.
-   * A request that arrives while the previous one has not reached the scene yet plays from what the scene shows, not
-   * from the previous request's step (which never played); if that is already the target, only the camera moves.
+   * A request that arrives while the previous one has not reached the scene yet (so that step never played) plays
+   * from what the scene shows, when the scene is at rest on a step next to the target; if it rests on the target,
+   * only the camera moves. Otherwise (a play still running, or the scene several steps away, as after quick Nexts)
+   * the scene snaps to the previous request's step and plays from there, so every plan is one adjacent step pair.
    */
   function show(n: number, opts: { from?: number; animate: boolean }): void {
     const to = def.steps[n - 1]!.state;
@@ -500,7 +504,9 @@ async function init(root: LessonRoot): Promise<void> {
     const mine = ++token;
     root.dataset.busy = "";
     const stepFrom = opts.animate && opts.from ? def.steps[opts.from - 1]!.state : undefined;
-    const from = stepFrom !== undefined && waiting ? shown : stepFrom;
+    const at = def.steps.findIndex((st) => st.state === shown);
+    const rests = waiting && playing === null && at >= 0 && Math.abs(at - (n - 1)) <= 1;
+    const from = stepFrom !== undefined && rests ? shown : stepFrom;
     waiting = true;
     // A move still heading for an earlier request's frame stops where it is; this request decides from there.
     camera?.cancel();
@@ -514,8 +520,9 @@ async function init(root: LessonRoot): Promise<void> {
         return;
       }
       if (from === to) {
-        // The scene already shows the target: nothing to play, only the frame to fix.
+        // The scene rests on the target already: nothing to play (the render below is a no-op), only the frame to fix.
         waiting = false;
+        await sc.show(to, { animate: false });
         framing = [to];
         await moveCamera(frameFor(contentOf(to)));
         return;
@@ -528,7 +535,10 @@ async function init(root: LessonRoot): Promise<void> {
         if (mine !== token) return;
       }
       waiting = false;
+      const play = {};
+      playing = play;
       await sc.show(to, { from, animate: true });
+      if (playing === play) playing = null; // ended or interrupted by a jump; a newer play has replaced it otherwise
       if (mine !== token) return;
       // Settled: frame what the step shows (a step that only added things is framed already).
       framing = [to];

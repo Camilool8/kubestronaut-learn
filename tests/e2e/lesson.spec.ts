@@ -173,6 +173,9 @@ test.describe("lesson 4.4 at 1440x900", () => {
   });
 
   test("Review Focus 1: quick Nexts from step 1 end on cycle-3 with its facts", async ({ page }) => {
+    // Any page error fails the test (a plan over MAX_STEP_MS is reported as one).
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(URL);
     await settled(page);
     await page.evaluate(async (clicks) => {
@@ -189,6 +192,7 @@ test.describe("lesson 4.4 at 1440x900", () => {
     expect(pods.running).toBe(expected(CYCLE3 - 1).running);
     expect(pods.terminating).toBe(expected(CYCLE3 - 1).terminating);
     expect(pods.hiddenNonAbsent + pods.visibleAbsent).toBe(0);
+    expect(errors).toEqual([]);
   });
 
   test("#step-N opens step N (ready-retire)", async ({ page }) => {
