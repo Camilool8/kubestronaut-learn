@@ -962,14 +962,14 @@ test.describe("code panel, facts, sources and practise", () => {
     await expect(step).toHaveAttribute("data-at-end", "");
     expect(await fade("before")).not.toBe("none");
     expect(await fade("after")).toBe("none");
-    // A step that fits (one-rs is short) is no tab stop.
-    await page.goto(`${URL}#step-1`);
+    // A step that fits (surge fits the card at 1440x900; one-rs does not) is no tab stop.
+    const surge = lesson.steps.findIndex((st) => st.id === "surge") + 1;
+    await page.goto(`${URL}#step-${surge}`);
     await settled(page);
-    const first = page.locator('li[data-step-id="one-rs"]');
-    if (await first.evaluate((li) => li.scrollHeight <= li.clientHeight + 1)) {
-      await expect(first).toHaveAttribute("tabindex", "-1");
-      await expect(first).not.toHaveAttribute("aria-labelledby", /./);
-    }
+    const fits = page.locator('li[data-step-id="surge"]');
+    expect(await fits.evaluate((li) => li.scrollHeight <= li.clientHeight + 1)).toBe(true);
+    await expect(fits).toHaveAttribute("tabindex", "-1");
+    await expect(fits).not.toHaveAttribute("aria-labelledby", /./);
   });
 
   test("390x844: on every step the live lines are scrolled into the code panel's view", async ({ page }) => {
