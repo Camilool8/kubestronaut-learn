@@ -48,3 +48,17 @@ isometric scenes and credits the source of the ideas in `docs/visual-vocabulary.
 - Does borrowing these conventions need any attribution beyond that voluntary credit?
 - If a lesson ever adapts kubernetes.io text or images, CC BY 4.0 material may be included in CC BY-SA 4.0
   content with attribution and a note of the changes. What exact attribution line should lessons use?
+
+## 6. Algo Lab code practices (decided 2026-11-26)
+
+Algo Lab (byte-sized-algorithms.vercel.app) publishes no licence. Until 2026-11-26 the course used it only through a
+clean-room behaviour study. On 2026-11-26 the owner relayed the legal associate's answer: the course may study Algo
+Lab's reverse-engineered code and adopt its code practices (engine structure, motion, layout and type techniques).
+
+What stays out of the course regardless:
+- Algo Lab's lesson text, diagrams and scene artwork.
+- Its brand: name, logo, coral palette, and Inter as a brand choice (the course keeps IBM Plex).
+
+For the associate to confirm in writing, since the decision was relayed by message: that "adopt code practices"
+also covers short verbatim passages of their code, and whether the course should credit Algo Lab as an inspiration
+(where, and in what words).
