@@ -48,11 +48,7 @@ test("chapter 04 lists 9 lessons and a checkpoint linking the landing page", asy
   const checkpoint = page.locator("section[data-checkpoint]");
   await expect(checkpoint).toContainText("CKAD");
   await expect(checkpoint).toContainText("CKA");
-  await expect(checkpoint.getByRole("link", { name: "Practice CKAD in the simulator" })).toHaveAttribute(
-    "href",
-    `${course.landing}${course.landingAnchors.examCkad}`,
-  );
-  await expect(checkpoint.getByRole("link", { name: "Practice CKA in the simulator" })).toHaveAttribute(
+  await expect(checkpoint.getByRole("link", { name: "About the mock exams" })).toHaveAttribute(
     "href",
     `${course.landing}${course.landingAnchors.examCka}`,
   );

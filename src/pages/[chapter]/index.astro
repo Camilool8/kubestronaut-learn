@@ -1,11 +1,11 @@
 ---
 import Base from "../../layouts/Base.astro";
 import LessonList from "../../components/LessonList.astro";
+import Checkpoint from "../../components/Checkpoint.astro";
 import { t } from "../../i18n/t";
 import { c } from "../../curriculum/text";
 import { chapters, type ChapterDef } from "../../curriculum/chapters";
 import { chapterPath } from "../../curriculum/urls";
-import { course } from "../../../course.config";
 
 export function getStaticPaths() {
   return chapters.map((chapter) => ({
@@ -18,11 +18,6 @@ interface Props {
   chapter: ChapterDef;
 }
 const { chapter } = Astro.props;
-const anchors = {
-  CKA: course.landingAnchors.examCka,
-  CKAD: course.landingAnchors.examCkad,
-  KCNA: course.landingAnchors.examKcna,
-} as const;
 const title = c(`chapters.${chapter.id}.title`);
 ---
 
@@ -38,27 +33,7 @@ const title = c(`chapters.${chapter.id}.title`);
       <LessonList chapter={chapter} />
     </section>
 
-    <section data-checkpoint aria-labelledby="checkpoint">
-      <h2 id="checkpoint">{t("chapter.checkpoint")}</h2>
-      {
-        chapter.checkpoint.length === 0 ? (
-          <p>{t("chapter.checkpointNone")}</p>
-        ) : (
-          <>
-            <p>{t("chapter.checkpointLead")}</p>
-            <ul class="exams">
-              {chapter.checkpoint.map((e) => (
-                <li>
-                  <strong>{e.cert}</strong>
-                  <span class="domains">{e.domains.map((d) => c(`exams.${e.cert}.domains.${d}`)).join(", ")}</span>
-                  <a href={`${course.landing}${anchors[e.cert]}`}>{t("chapter.practice", { cert: e.cert })}</a>
-                </li>
-              ))}
-            </ul>
-          </>
-        )
-      }
-    </section>
+    <Checkpoint chapter={chapter} />
   </div>
 </Base>
 
@@ -80,25 +55,5 @@ const title = c(`chapters.${chapter.id}.title`);
     margin: 0 0 var(--space-3);
     font-size: var(--text-3xl);
     color: var(--text);
-  }
-  [data-checkpoint] {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-xl);
-    padding: var(--space-4);
-  }
-  .exams {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: var(--space-3);
-  }
-  .exams li {
-    display: grid;
-    gap: var(--space-1);
-  }
-  .domains {
-    color: var(--text-secondary);
   }
 </style>
