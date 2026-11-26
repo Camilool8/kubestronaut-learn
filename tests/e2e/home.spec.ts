@@ -50,7 +50,7 @@ test("chapter 04 lists 9 lessons and a checkpoint linking the landing page", asy
   await expect(checkpoint).toContainText("CKA");
   await expect(checkpoint.getByRole("link", { name: "About the mock exams" })).toHaveAttribute(
     "href",
-    "/kubestronaut-learn/practice/#exam-cka",
+    `${course.landing}${course.landingAnchors.examCka}`,
   );
 });
 

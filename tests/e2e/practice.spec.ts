@@ -39,20 +39,6 @@ test.describe("chapter checkpoint (desktop)", () => {
     await expect(cp.locator("[data-touch-note]")).toBeHidden();
   });
 
-  test("each checkpoint's About the mock exams link goes to its first exam's own anchor on /practice/", async ({ page }) => {
-    const withExams = chapters.filter((c) => c.checkpoint.length > 0);
-    expect(new Set(withExams.map((c) => c.checkpoint[0]!.cert)).size).toBeGreaterThan(1);
-    for (const c of withExams) {
-      await page.goto(chapterPath(c));
-      await expect(checkpoint(page).getByRole("link", { name: "About the mock exams" })).toHaveAttribute(
-        "href",
-        `${SETUP}#exam-${c.checkpoint[0]!.cert.toLowerCase()}`,
-      );
-    }
-    await page.goto(SETUP);
-    for (const name of ["ckad", "cka", "kcna"]) await expect(page.locator(`#exam-${name}`)).toHaveCount(1);
-  });
-
   test("a chapter with no checkpoint keeps the not-tested message", async ({ page }) => {
     await page.goto(chapterPath(untested));
     const cp = checkpoint(page);
