@@ -12,7 +12,6 @@ import {
   stepDirection,
   stepHash,
   summaryItems,
-  summaryLine,
 } from "../../src/client/steps";
 
 describe("parseStepHash", () => {
@@ -99,7 +98,7 @@ describe("facts text", () => {
   });
 
   test("the one-line summary lists only facts with a short label, in order", () => {
-    const line = summaryLine(
+    const line = summaryItems(
       [
         { id: "running", value: 4, max: 4 },
         { id: "available", value: 3, floor: 3 },
@@ -108,7 +107,7 @@ describe("facts text", () => {
       ],
       { running: "running", available: "available", terminating: "terminating" },
       { ...t, item: "{value} {label}", sep: " · " },
-    );
+    ).join(" · ");
     expect(line).toBe("4 running · limit 4 · 3 available · 0 terminating");
   });
 

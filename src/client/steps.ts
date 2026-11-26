@@ -53,15 +53,6 @@ export function factBound(f: FactValue, t: { limit: string; floor: string }): st
   return "";
 }
 
-/** The narrow-screen one-liner, e.g. "4 running · limit 4 · 3 available · 0 terminating". Only facts with a short label. */
-export function summaryLine(
-  facts: FactValue[],
-  shorts: Record<string, string | undefined>,
-  t: { limit: string; floor: string; item: string; sep: string },
-): string {
-  return summaryItems(facts, shorts, t).join(t.sep);
-}
-
 /** Where Next leads from the last step: the next lesson when it is ready, otherwise back to this chapter. */
 export type LessonEnd = { kind: "lesson"; title: string } | { kind: "chapter"; n: number };
 
@@ -120,8 +111,8 @@ export function codeScrollTop(first: number, last: number, view: number, headroo
 }
 
 /**
- * Splits the facts summary into its items, each a count with its bound ("4 running · limit 4"), so a line breaks
- * between items and never inside one. summaryLine is these items joined by the separator.
+ * The facts summary ("4 running · limit 4 · 3 available · 0 terminating") as its items, each a count with its bound
+ * ("4 running · limit 4"), so a line breaks between items and never inside one. Only facts with a short label.
  */
 export function summaryItems(
   facts: FactValue[],
