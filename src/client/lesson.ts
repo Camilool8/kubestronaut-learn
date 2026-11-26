@@ -22,6 +22,7 @@ import { waapiAnimator } from "../engine/motion";
 import { stickerSub, svgEl } from "../engine/shapes";
 import type { FactValue, LessonDef } from "../lessons/define";
 import { announcement, factBound, fill, parseStepHash, request, stepHash, summaryLine } from "./steps";
+import { completeLesson } from "./progress";
 
 const lessons = import.meta.glob<{ default: LessonDef<unknown> }>("../lessons/*/*/lesson.ts");
 
@@ -207,6 +208,8 @@ async function init(root: LessonRoot): Promise<void> {
       alt: items[cur - 1]!.dataset.sceneAlt ?? "",
     });
     show(cur, { from, animate: r.animate });
+    // Reaching the last step finishes the lesson: progress.ts marks it done and says so once.
+    if (cur === total) completeLesson(def.id);
   }
 
   for (const b of backs) b.addEventListener("click", () => go(cur - 1));

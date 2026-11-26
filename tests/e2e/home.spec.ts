@@ -58,6 +58,31 @@ test("chapter 04 lists 9 lessons and a checkpoint linking the landing page", asy
   );
 });
 
+test("home: no course sidebar at 1440; below 1260 the course drawer lists every chapter", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("./");
+  await expect(page.locator(".shell-sidebar")).toHaveCount(0);
+  await expect(page.locator("nav[data-course-nav]")).toBeHidden();
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.getByRole("button", { name: "Course menu" }).click();
+  const drawer = page.locator("#course-drawer");
+  await expect(drawer).toBeVisible();
+  await expect(drawer.locator("[data-nav-chapter]")).toHaveCount(21);
+  // Nothing on the home page is current, so focus goes to the first chapter.
+  await expect(drawer.locator("[data-ch-toggle]").first()).toBeFocused();
+});
+
+test("home lessons carry a done mark only once done", async ({ page }) => {
+  await page.goto("./");
+  const row = page.locator('main li[data-progress-id="4.4"]').first();
+  await expect(row).not.toHaveAttribute("data-done");
+  await expect(row.locator("[data-done-mark]")).toBeHidden();
+  await page.evaluate(() => localStorage.setItem("ks-progress", JSON.stringify(["4.4"])));
+  await page.reload();
+  await expect(row).toHaveAttribute("data-done");
+  await expect(row.locator("[data-done-mark]")).toBeVisible();
+});
+
 for (const theme of ["light", "dark"] as const) {
   // The home page at spec §11's widths; the chapter page at the default desktop viewport.
   for (const [path, width, height] of [

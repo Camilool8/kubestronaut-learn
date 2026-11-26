@@ -62,27 +62,29 @@ test("blocked storage: no errors, follows system, toggle still works", async ({ 
   expect(errors).toEqual([]);
 });
 
-test("narrow screens use a menu", async ({ page }) => {
+test("narrow screens: the bar holds the brand and the course menu; places and theme move into the drawer", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("./");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-  const button = page.getByRole("button", { name: "Menu" });
-  const menu = page.locator("#bar-menu");
-  await expect(menu).toBeHidden();
+  await expect(page.locator("#bar-menu")).toHaveCount(0);
+  await expect(page.locator("header [data-place]:visible")).toHaveCount(0);
+  const button = page.getByRole("button", { name: "Course menu" });
+  const drawer = page.locator("#course-drawer");
+  await expect(drawer).toBeHidden();
   await button.click();
-  await expect(menu).toBeVisible();
-  await expect(menu.locator("[data-place]")).toHaveCount(4);
-  await expect(menu.getByRole("button", { name: "Dark" })).toBeVisible();
+  await expect(drawer).toBeVisible();
+  await expect(drawer.locator("[data-nav-foot] a")).toHaveCount(4);
+  await expect(drawer.getByRole("button", { name: "Dark" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.keyboard.press("Escape");
-  await expect(menu).toBeHidden();
+  await expect(drawer).toBeHidden();
   await expect(button).toBeFocused();
 });
 
 test("wide screens show the places inline without the menu button", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("./");
-  await expect(page.getByRole("button", { name: "Menu" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Course menu" })).toBeHidden();
   await expect(page.locator('[data-place="github"]')).toBeVisible();
 });
 
