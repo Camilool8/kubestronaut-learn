@@ -120,7 +120,8 @@ const FULL: Record<PhaseAction, { keyframes: Keyframe[]; easing: string }> = {
 
 /**
  * `show` on an actor that is already in view (a terminating Pod coming back, the Deployment's template restored on a
- * rewind): the rise would first drop it 6px, so it only brings the opacity up from where it is.
+ * rewind): the rise would first drop it 6px, so it only brings the opacity up from where it is. The fade starts at the
+ * actor's current opacity (an implicit "from"), so its curve is the effect easing, cubic in-out.
  */
 const SHOW_IN_VIEW: Keyframe[] = [
   { offset: OPAQUE_BY, opacity: 1 },
@@ -158,7 +159,7 @@ export const waapiAnimator: Animator = {
     const duration = reduced ? REDUCED_MS : Math.min(Math.max(phase.duration, 0), MAX_STEP_MS);
     const anim = node.animate(keyframes, {
       duration,
-      easing: reduced ? "linear" : FULL[phase.action].easing,
+      easing: reduced ? "linear" : inView ? IN_OUT : FULL[phase.action].easing,
       fill: "forwards",
     });
     let set = running.get(el);

@@ -157,10 +157,11 @@ test("show fades in by 40% and rises 6px into place", () => {
   expect(moves.at(-1)).toMatchObject({ offset: 1, transform: "translateY(0)" });
 });
 
-test("show on an actor already in view only brings its opacity up: it does not jump down to rise", () => {
-  const { keyframes } = played("show", false);
+test("show on an actor already in view only brings its opacity up, cubic in-out: it does not jump down to rise", () => {
+  const { keyframes, options } = played("show", false);
   for (const k of keyframes) expect(k.transform).toBeUndefined();
   expect(fullAt(keyframes)).toBeLessThanOrEqual(0.4);
+  expect(options.easing).toBe("cubic-bezier(.65,0,.35,1)");
 });
 
 test.each([
