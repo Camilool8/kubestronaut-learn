@@ -85,3 +85,75 @@ test("wide screens show the places inline without the menu button", async ({ pag
   await expect(page.getByRole("button", { name: "Menu" })).toBeHidden();
   await expect(page.locator('[data-place="github"]')).toBeVisible();
 });
+
+const themeColor = (page: import("@playwright/test").Page) =>
+  page.locator('meta[name="theme-color"]').getAttribute("content");
+const LIGHT = "#f6f8fc";
+const DARK = "#101728";
+
+test("theme-color follows the resolved theme", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("./");
+  expect(await themeColor(page)).toBe(LIGHT);
+  await page.getByRole("button", { name: "Dark" }).click();
+  await expect.poll(() => themeColor(page)).toBe(DARK);
+  await page.reload();
+  expect(await themeColor(page)).toBe(DARK);
+  await page.getByRole("button", { name: "Light" }).click();
+  await expect.poll(() => themeColor(page)).toBe(LIGHT);
+  await page.getByRole("button", { name: "System" }).click();
+  await expect.poll(() => themeColor(page)).toBe(LIGHT);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect.poll(() => themeColor(page)).toBe(DARK);
+  await page.reload();
+  expect(await themeColor(page)).toBe(DARK);
+});
+
+test("changing the theme runs a ~250ms view transition, none under reduced motion", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+  await page.goto("./");
+  const probe = () =>
+    page.evaluate(
+      () =>
+        new Promise<{ ran: boolean; ms: number }>((resolve) => {
+          const orig = document.startViewTransition.bind(document);
+          let ran = false;
+          document.startViewTransition = ((cb: () => void) => {
+            ran = true;
+            const t = orig(cb);
+            t.ready
+              .then(() => {
+                const a = document
+                  .getAnimations()
+                  .find((x) => String((x.effect as KeyframeEffect)?.pseudoElement).startsWith("::view-transition"));
+                resolve({ ran, ms: Number(a?.effect?.getTiming().duration ?? 0) });
+              })
+              .catch(() => resolve({ ran, ms: 0 }));
+            return t;
+          }) as typeof document.startViewTransition;
+          document.querySelector<HTMLButtonElement>('[data-theme-set="dark"]')!.click();
+          setTimeout(() => resolve({ ran, ms: -1 }), 1500);
+        }),
+    );
+  const r = await probe();
+  expect(r.ran).toBe(true);
+  expect(r.ms).toBeGreaterThanOrEqual(240);
+  expect(r.ms).toBeLessThanOrEqual(260);
+});
+
+test("no view transition under reduced motion", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.goto("./");
+  const ran = await page.evaluate(() => {
+    let ran = false;
+    const orig = document.startViewTransition.bind(document);
+    document.startViewTransition = ((cb: () => void) => {
+      ran = true;
+      return orig(cb);
+    }) as typeof document.startViewTransition;
+    document.querySelector<HTMLButtonElement>('[data-theme-set="dark"]')!.click();
+    return ran;
+  });
+  expect(ran).toBe(false);
+  await expect(html(page)).toHaveAttribute("data-theme", "dark");
+});
