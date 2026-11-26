@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { defineLesson, LessonError, validateLessonText, type LessonDef, type LessonText } from "../../src/lessons/define";
-import { loadFrom, lessonKey } from "../../src/lessons/load";
+import { chapters } from "../../src/curriculum/chapters";
+import { defineLesson, LessonError, parseLessonText, validateLessonText, type LessonDef, type LessonText } from "../../src/lessons/define";
+import { checkPractice, loadFrom, lessonKey } from "../../src/lessons/load";
 import { registry } from "../../src/lessons/registry";
 
 function fixtureDef(): LessonDef<number> {
@@ -9,13 +10,13 @@ function fixtureDef(): LessonDef<number> {
     chapter: "04",
     slug: "replicasets-deployments",
     verifiedAgainst: "1.37",
-    maturity: [{ api: "apps/v1 Deployment", stage: "GA", since: "1.9" }],
-    exam: { cert: "CKAD", bank: "ckad-mock-01", domain: "Application Deployment", weight: 20 },
-    sources: [{ title: "Deployments", url: "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/", publisher: "Kubernetes" }],
+    maturity: [{ api: "apps/v1 Deployment", stage: "GA", since: "1.9", source: "s1" }],
+    exam: { cert: "CKAD", bank: "ckad-mock-01", domain: "Application Deployment", weight: 20, source: "s1" },
+    sources: [{ id: "s1", title: "Deployments", url: "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/", publisher: "Kubernetes" }],
     code: { file: "deployment.yaml", language: "yaml", lines: ["a: 1", "b: 2", "c: 3", "d: 4", "e: 5", "f: 6"] },
     steps: [
-      { id: "one", state: 1, lines: [1, 2] },
-      { id: "two", state: 2, lines: [6] },
+      { id: "one", state: 1, lines: [1, 2], sources: ["s1"] },
+      { id: "two", state: 2, lines: [6], sources: ["s1"] },
     ],
     scene: {
       labelKeys: ["deploy"],
@@ -33,10 +34,10 @@ function fixtureText(): LessonText {
     title: "Deployments",
     summary: "One Deployment, one ReplicaSet.",
     steps: {
-      one: { label: "One", kind: "Concept", body: ["A <b>Deployment</b> owns a <code>ReplicaSet</code> &amp; more."], sceneAlt: "One Pod." },
-      two: { label: "Two", kind: "Recap", body: ["You saw it."], sceneAlt: "Two Pods." },
+      one: { label: "One", short: "One", kind: "Concept", body: ["A <b>Deployment</b> owns a <code>ReplicaSet</code> &amp; more."], sceneAlt: "One Pod." },
+      two: { label: "Two", short: "Two", kind: "Recap", body: ["You saw it."], sceneAlt: "Two Pods." },
     },
-    facts: { pods: { label: "Pods" } },
+    facts: { pods: { label: "Pods", short: "pods" } },
     sceneLabels: { deploy: "Deployment web" },
   };
 }
@@ -61,6 +62,110 @@ const textProblems = (mut: (t: LessonText) => void, def: LessonDef<number> = fix
   mut(t);
   return problemsOf(() => validateLessonText(def as LessonDef<unknown>, t));
 };
+
+/** The fixture with its first step renamed "a" and changed by `over`. */
+const withStep = (over: Partial<LessonDef<number>["steps"][number]>): LessonDef<number> => {
+  const d = fixtureDef();
+  d.steps[0] = { ...d.steps[0]!, id: "a", ...over };
+  return d;
+};
+const withExtraSource = (over: { id: string }): LessonDef<number> => {
+  const d = fixtureDef();
+  d.sources.push({ title: "Spare", url: "https://kubernetes.io/docs/", publisher: "Kubernetes", ...over });
+  return d;
+};
+/** A source cited only by the exam, and another cited only by the maturity entry. */
+const examCitesOnly = (id: string): LessonDef<number> => {
+  const d = fixtureDef();
+  d.sources.push({ id, title: "Curriculum", url: "https://github.com/cncf/curriculum", publisher: "CNCF" });
+  d.sources.push({ id: "api", title: "API", url: "https://kubernetes.io/docs/reference/", publisher: "Kubernetes" });
+  d.exam = { ...d.exam!, source: id };
+  d.maturity = [{ ...d.maturity[0]!, source: "api" }];
+  return d;
+};
+/** Raw en.yaml content (before parseLessonText) with step "a" and fact "f". */
+const rawText = () => ({
+  title: "T",
+  summary: "S",
+  steps: { a: { label: "A step", short: "A", kind: "Recap", body: ["x"], sceneAlt: "Alt" } as Record<string, unknown> },
+  facts: { f: { label: "F", short: "f" } as Record<string, unknown> },
+  sceneLabels: {},
+});
+const textWith = (step: Record<string, unknown>) => {
+  const t = rawText();
+  t.steps.a = { ...t.steps.a, ...step };
+  if (step.short === undefined) delete t.steps.a.short;
+  return t;
+};
+const factWithout = (key: string) => {
+  const t = rawText();
+  delete t.facts.f[key];
+  return t;
+};
+const ch04 = chapters.find((c) => c.id === "04")!;
+const examDef = (exam: Pick<NonNullable<LessonDef<number>["exam"]>, "cert" | "bank" | "domain">): LessonDef<number> => {
+  const d = fixtureDef();
+  d.exam = { ...d.exam!, ...exam };
+  return d;
+};
+
+describe("citations", () => {
+  test("a step citing an unknown source is rejected", () => {
+    expect(() => defineLesson(withStep({ sources: ["nope"] }))).toThrow(/step "a" cites unknown source "nope"/);
+  });
+  test("a source nothing cites is rejected", () => {
+    expect(() => defineLesson(withExtraSource({ id: "spare" }))).toThrow(/source "spare" is cited by nothing/);
+  });
+  test("exam and maturity may be the only citation of a source", () => {
+    expect(() => defineLesson(examCitesOnly("curriculum"))).not.toThrow();
+  });
+  test("duplicate or empty step sources are rejected", () => {
+    expect(() => defineLesson(withStep({ sources: [] }))).toThrow(/step "a" cites no source/);
+    expect(() => defineLesson(withStep({ sources: ["s1", "s1"] }))).toThrow(/step "a" cites "s1" twice/);
+  });
+  test("exam and maturity must cite a known source", () => {
+    expect(defProblems((d) => { d.exam!.source = "x"; })).toContain('exam cites unknown source "x"');
+    expect(defProblems((d) => { d.maturity[0]!.source = "x"; })).toContain('maturity of apps/v1 Deployment cites unknown source "x"');
+  });
+  test("source ids are unique lowercase slugs", () => {
+    expect(defProblems((d) => { d.sources.push({ ...d.sources[0]! }); })).toContain('source id "s1" is used more than once');
+    expect(defProblems((d) => { d.sources[0]!.id = "Bad id"; d.steps.forEach((s) => (s.sources = ["Bad id"])); d.exam!.source = "Bad id"; d.maturity[0]!.source = "Bad id"; })).toContain(
+      'source "Deployments" id "Bad id" must be a lowercase slug',
+    );
+  });
+});
+
+describe("short labels", () => {
+  test("step short is required and at most 24 characters", () => {
+    expect(() => parseLessonText("x", textWith({ short: undefined }))).toThrow(/step "a" short must be a non-empty string/);
+    expect(() => parseLessonText("x", textWith({ short: "x".repeat(25) }))).toThrow(/step "a" short must be at most 24 characters/);
+    expect(() => parseLessonText("x", textWith({ short: "x".repeat(24) }))).not.toThrow();
+  });
+  test("fact short is required", () => {
+    expect(() => parseLessonText("x", factWithout("short"))).toThrow(/fact "f" short must be a non-empty string/);
+  });
+});
+
+describe("checkPractice", () => {
+  test("checkPractice: bank must match the config, domain must be in the chapter checkpoint", () => {
+    expect(checkPractice(examDef({ cert: "CKAD", bank: "cka-mock-01", domain: "Application Deployment" }), ch04)).toContain(
+      'exam.bank "cka-mock-01" is not the CKAD bank "ckad-mock-01"',
+    );
+    expect(checkPractice(examDef({ cert: "CKAD", bank: "ckad-mock-01", domain: "Storage" }), ch04)).toContain(
+      'exam domain "Storage" is not in chapter 04\'s CKAD checkpoint',
+    );
+    expect(checkPractice(examDef({ cert: "CKAD", bank: "ckad-mock-01", domain: "Application Deployment" }), ch04)).toEqual([]);
+  });
+  test("a chapter with no checkpoint for the cert cannot have that exam", () => {
+    const ch17 = chapters.find((c) => c.id === "17")!;
+    expect(checkPractice(examDef({ cert: "CKAD", bank: "ckad-mock-01", domain: "Application Deployment" }), ch17)).toEqual([
+      "chapter 17 has no CKAD checkpoint",
+    ]);
+  });
+  test("a lesson with no exam is consistent anywhere", () => {
+    expect(checkPractice({ ...fixtureDef(), exam: null }, chapters.find((c) => c.id === "19")!)).toEqual([]);
+  });
+});
 
 describe("defineLesson", () => {
   it("accepts the fixture and returns it", () => {
@@ -122,7 +227,7 @@ describe("defineLesson", () => {
     );
   });
   it("collects every problem in one error", () => {
-    const p = defProblems((d) => { d.sources = []; d.steps[0]!.lines = [99]; delete d.verifiedAgainst; });
+    const p = defProblems((d) => { d.sources[0]!.url = "http://x.dev/a"; d.steps[0]!.lines = [99]; delete d.verifiedAgainst; });
     expect(p.length).toBe(3);
   });
 });
@@ -192,10 +297,10 @@ describe("loadFrom", () => {
 title: Deployments
 summary: S
 steps:
-  one: { label: One, kind: Concept, body: ["A <b>x</b>"], sceneAlt: Alt }
-  two: { label: Two, kind: Recap, body: [done], sceneAlt: Alt }
+  one: { label: One, short: One, kind: Concept, body: ["A <b>x</b>"], sceneAlt: Alt }
+  two: { label: Two, short: Two, kind: Recap, body: [done], sceneAlt: Alt }
 facts:
-  pods: { label: Pods }
+  pods: { label: Pods, short: pods }
 sceneLabels:
   deploy: Deployment web
 `;
@@ -251,6 +356,13 @@ sceneLabels:
       expect(err).toBeInstanceOf(LessonError);
       expect((err as LessonError).problems).toContain(msg);
     }
+  });
+  it("rejects a lesson whose exam disagrees with the practice map", async () => {
+    const def = fixtureDef();
+    def.exam = { ...def.exam!, bank: "cka-mock-01" };
+    const err = await loadFrom(structure(dir, def), text(dir, yamlText))["4.4"]!().catch((e) => e);
+    expect(err).toBeInstanceOf(LessonError);
+    expect((err as LessonError).problems).toContain('exam.bank "cka-mock-01" is not the CKAD bank "ckad-mock-01"');
   });
   it("turns malformed YAML into a LessonError naming the file", async () => {
     const reg = loadFrom(structure(dir), text(dir, "title: [unclosed\n"));

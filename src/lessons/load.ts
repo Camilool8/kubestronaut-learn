@@ -1,5 +1,7 @@
 import { parse } from "yaml";
-import { chapters } from "../curriculum/chapters";
+import { course } from "../../course.config";
+import { chapters, type ChapterDef } from "../curriculum/chapters";
+import { c as curriculumText } from "../curriculum/text";
 import { lessonPath } from "../curriculum/urls";
 import { LessonError, defineLesson, parseLessonText, validateLessonText, type LessonDef, type LessonText } from "./define";
 
@@ -24,6 +26,25 @@ function expectedPath(chapter: string, slug: string): string | null {
   const c = chapters.find((x) => x.id === chapter);
   const l = c?.lessons.find((x) => x.slug === slug);
   return c && l ? `./${lessonPath(c, l)}lesson.ts` : null;
+}
+
+/**
+ * Problems with a lesson's exam against the practice links: its bank must be the cert's bank in course.config.ts,
+ * and its domain one of the domains the chapter's checkpoint lists for the cert. Empty when consistent.
+ */
+export function checkPractice(def: LessonDef<unknown>, chapter: ChapterDef): string[] {
+  const exam = def.exam;
+  if (!exam) return [];
+  const problems: string[] = [];
+  const bank = course.banks[exam.cert];
+  if (exam.bank !== bank) problems.push(`exam.bank "${exam.bank}" is not the ${exam.cert} bank "${bank}"`);
+  const entry = chapter.checkpoint.find((e) => e.cert === exam.cert);
+  if (!entry) problems.push(`chapter ${chapter.id} has no ${exam.cert} checkpoint`);
+  else {
+    const names = entry.domains.map((code) => curriculumText(`exams.${exam.cert}.domains.${code}`));
+    if (!names.includes(exam.domain)) problems.push(`exam domain "${exam.domain}" is not in chapter ${chapter.id}'s ${exam.cert} checkpoint`);
+  }
+  return problems;
 }
 
 /** Pairs each lesson.ts with its sibling en.yaml. Throws at once when folders are incomplete; validation runs on load. */
@@ -67,6 +88,8 @@ export function loadFrom(structure: StructureEntries, texts: TextEntries): Lesso
         throw new LessonError(`lesson ${def.id} is invalid`, [`chapter "${def.chapter}" with slug "${def.slug}" is not in the curriculum`]);
       }
       if (want !== path) throw new LessonError(`lesson ${def.id} is invalid`, [`lesson is at ${path} but its chapter and slug put it at ${want}`]);
+      const practice = checkPractice(def, chapters.find((x) => x.id === def.chapter)!);
+      if (practice.length) throw new LessonError(`lesson ${def.id} is invalid`, practice);
       let parsed: unknown;
       try {
         parsed = parse(await readText());

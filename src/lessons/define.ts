@@ -21,13 +21,17 @@ export interface LessonDef<S> {
   /** ISO date of the last check, for calendar-clocked lessons; needs `maxAgeDays`. */
   checkedOn?: string;
   maxAgeDays?: number;
-  maturity: { api: string; stage: "Alpha" | "Beta" | "GA" | "Deprecated"; since: string }[];
-  exam: { cert: string; bank: string; domain: string; weight: number } | null;
-  sources: { title: string; url: string; publisher: string }[];
+  /** `source` is the id of the source that backs the entry. */
+  maturity: { api: string; stage: "Alpha" | "Beta" | "GA" | "Deprecated"; since: string; source: string }[];
+  /** `bank` must be the cert's bank in course.config.ts; `domain` must be in the chapter's checkpoint for the cert. */
+  exam: { cert: "CKA" | "CKAD" | "KCNA"; bank: string; domain: string; weight: number; source: string } | null;
+  /** `id` is a short slug, unique in the lesson; every source is cited by a step, the exam or a maturity entry. */
+  sources: { id: string; title: string; url: string; publisher: string }[];
   code: { file: string; language: "yaml"; lines: string[] };
   /** Lines whose text depends on the state (line number -> replacement), e.g. an image a step edits. */
   codeLines?(state: S): Record<number, string>;
-  steps: { id: string; state: S; lines: number[] }[];
+  /** `sources`: the ids of the sources that back the step's text, at least one, no duplicates. */
+  steps: { id: string; state: S; lines: number[]; sources: string[] }[];
   scene: SceneScript<S>;
   facts(state: S): FactValue[];
 }
@@ -37,6 +41,8 @@ export type StepKind = (typeof STEP_KINDS)[number];
 
 export interface StepText {
   label: string;
+  /** The step's name in the tracker and the "Next" label, at most SHORT_MAX characters. */
+  short: string;
   kind: StepKind;
   body: string[];
   note?: { title: string; text: string };
@@ -48,8 +54,8 @@ export interface LessonText {
   title: string;
   summary: string;
   steps: Record<string, StepText>;
-  /** `short` is the fact's name in the one-line summary on narrow screens ("running"); facts without one are left out. */
-  facts: Record<string, { label: string; formula?: string; short?: string }>;
+  /** `short` is the fact's name in the one-line summary on narrow screens ("running"). */
+  facts: Record<string, { label: string; formula?: string; short: string }>;
   /** Heading of the facts strip, e.g. "Pods and ReplicaSets". */
   factsTitle?: string;
   /** Scene text (stickers, stamps), keyed by the scene script's `labelKeys`. */
@@ -67,6 +73,9 @@ export class LessonError extends Error {
 }
 
 const STAGES = ["Alpha", "Beta", "GA", "Deprecated"];
+const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+/** Longest step `short` label, so the tracker and "Next: <short>" stay on one line. */
+export const SHORT_MAX = 24;
 
 export function defineLesson<S>(def: LessonDef<S>): LessonDef<S> {
   const problems: string[] = [];
@@ -86,9 +95,32 @@ export function defineLesson<S>(def: LessonDef<S>): LessonDef<S> {
   }
 
   if (def.sources.length === 0) problems.push("sources is empty");
+  const sourceIds = new Set<string>();
   for (const s of def.sources) {
     if (!s.url.startsWith("https://")) problems.push(`source "${s.title}" url must start with https://`);
+    if (!SLUG.test(s.id ?? "")) problems.push(`source "${s.title}" id "${s.id ?? ""}" must be a lowercase slug`);
+    if (sourceIds.has(s.id)) problems.push(`source id "${s.id}" is used more than once`);
+    sourceIds.add(s.id);
   }
+  // A source counts as cited when a step, the exam or a maturity entry names it.
+  const cited = new Set<string>();
+  const cite = (id: string, by: string) => {
+    if (!sourceIds.has(id)) problems.push(`${by} cites unknown source "${id}"`);
+    cited.add(id);
+  };
+  if (def.exam) cite(def.exam.source, "exam");
+  for (const m of def.maturity) cite(m.source, `maturity of ${m.api}`);
+  for (const step of def.steps) {
+    const ids = step.sources ?? [];
+    if (ids.length === 0) problems.push(`step "${step.id}" cites no source`);
+    const once = new Set<string>();
+    for (const id of ids) {
+      if (once.has(id)) problems.push(`step "${step.id}" cites "${id}" twice`);
+      else cite(id, `step "${step.id}"`);
+      once.add(id);
+    }
+  }
+  for (const id of sourceIds) if (!cited.has(id)) problems.push(`source "${id}" is cited by nothing`);
 
   if (def.steps.length === 0) problems.push("steps is empty");
   const seen = new Set<string>();
@@ -243,6 +275,8 @@ export function parseLessonText(lessonId: string, raw: unknown): LessonText {
         continue;
       }
       if (!isNonEmpty(st.label)) problems.push(`step "${id}" label must be a non-empty string`);
+      if (!isNonEmpty(st.short)) problems.push(`step "${id}" short must be a non-empty string`);
+      else if (st.short.length > SHORT_MAX) problems.push(`step "${id}" short must be at most ${SHORT_MAX} characters`);
       if (st.kind === undefined || st.kind === null) problems.push(`step "${id}" has no kind`);
       if (!Array.isArray(st.body) || !st.body.every(isStr)) problems.push(`step "${id}" body must be a list of strings`);
       if (st.note !== undefined && !(isObj(st.note) && isStr(st.note.title) && isStr(st.note.text))) {
@@ -258,7 +292,7 @@ export function parseLessonText(lessonId: string, raw: unknown): LessonText {
       if (!isObj(f) || !isNonEmpty(f.label)) problems.push(`fact "${id}" label must be a non-empty string`);
       else {
         if (f.formula !== undefined && !isStr(f.formula)) problems.push(`fact "${id}" formula must be a string`);
-        if (f.short !== undefined && !isNonEmpty(f.short)) problems.push(`fact "${id}" short must be a non-empty string`);
+        if (!isNonEmpty(f.short)) problems.push(`fact "${id}" short must be a non-empty string`);
       }
     }
   }
