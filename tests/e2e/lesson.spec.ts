@@ -654,8 +654,10 @@ test.describe("step card, tracker and Next", () => {
     await expect(page).toHaveURL(/\/kubestronaut-learn\/04-workloads\/$/);
   });
 
-  test("390x844: the tracker keeps the current item in view, pages when it overflows, and every item is 44px or taller", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+  test("390x844: the tracker keeps the current item in view, pages when it overflows, and every item is 44px or taller", async ({ browser, baseURL }) => {
+    // 44px is the touch size; a narrow window with a fine pointer gets 40, so this runs as a touch phone.
+    const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const page = await context.newPage();
     await page.goto(URL);
     await settled(page);
     const tracker = page.locator("[data-tracker]");
@@ -687,6 +689,7 @@ test.describe("step card, tracker and Next", () => {
       const s = await state();
       return s.paging.every((v) => v === s.overflows);
     }).toBe(true);
+    await context.close();
   });
 
   test("390x844: stepping never scrolls the page", async ({ page }) => {
@@ -803,15 +806,17 @@ test.describe("step card, tracker and Next", () => {
     await expect(page.locator('li[data-step-id="new-template"]')).toHaveAttribute("tabindex", "0");
   });
 
-  test("step source links are 44px tall on touch layouts and at least 24px elsewhere", async ({ page }) => {
-    for (const [width, height, min] of [[390, 844, 44], [1440, 900, 24]] as const) {
-      await page.setViewportSize({ width, height });
+  test("step source links are 44px tall on touch layouts and at least 24px elsewhere", async ({ browser, baseURL }) => {
+    for (const [width, height, min, touch] of [[390, 844, 44, true], [1440, 900, 24, false]] as const) {
+      const context = await browser.newContext({ baseURL, viewport: { width, height }, ...(touch ? { isMobile: true, hasTouch: true } : {}) });
+      const page = await context.newPage();
       await page.goto(URL);
       await settled(page);
       const heights = await page
         .locator("ol[data-steps] > li[data-step-id]:not([hidden]) .step-sources a")
         .evaluateAll((as) => as.map((a) => a.getBoundingClientRect().height));
       expect(Math.min(...heights), `${width}px`).toBeGreaterThanOrEqual(min);
+      await context.close();
     }
   });
 

@@ -296,8 +296,11 @@ The project bar's Simulator entry still points at the landing page.
 - Performance budget (`tests/e2e/perf.spec.ts`) and axe at 320, 390 and 1440px in both themes still pass; add 1280x800
   and 1024x768 layout checks for the one-screen grid and its fallback.
 - Scene contract unchanged: render pure, no actor transforms, only transform and opacity animate on actors.
-- Touch targets at least 44px (drawer rows 40px minimum, matching platform lists); visible focus everywhere; the
-  drawer traps and restores focus.
+- Controls are 40px on a fine pointer and 44px on touch (`--control-h`); the phone bar's buttons and the drawer close
+  are 44px on every pointer (`--control-h-touch`). Chapter rows are 40px (44 on touch). Lesson rows in the sidebar are
+  36px (44 on touch): the one exception, because they are list rows rather than primary controls, 36px still clears the
+  24px WCAG 2.5.8 minimum, and it shows about 20% more of the course in view. Every link fragment, prose included, is
+  at least 24px tall (`--target-min`). Visible focus everywhere; the drawer traps and restores focus.
 - Every motion has a reduced-motion form: cut, or a 150ms cross-fade.
 - Strings in `src/i18n` (English, i18n-ready); voice plain and direct.
 

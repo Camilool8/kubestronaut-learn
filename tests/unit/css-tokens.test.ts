@@ -93,6 +93,126 @@ const ALLOW: { file: string; prop: string; value: string; why: string }[] = [
     value: "clamp(400px, 31vw, 440px)",
     why: "rail column width, layout geometry; Task 4 replaces it with layout tokens",
   },
+  {
+    file: "src/components/CodePanel.astro",
+    prop: "max-block-size",
+    value: "22rem",
+    why: "code box scroll cap, component geometry",
+  },
+  {
+    file: "src/components/CourseNav.astro",
+    prop: "block-size",
+    value: "6px",
+    why: "progress meter thickness, component geometry",
+  },
+  {
+    file: "src/components/CourseNav.astro",
+    prop: "inline-size",
+    value: "calc(min(330px, 88vw) + env(safe-area-inset-left))",
+    why: "drawer width, layout geometry, Task 4",
+  },
+  {
+    file: "src/components/MaturityBadge.astro",
+    prop: "min-block-size",
+    value: "1.75rem",
+    why: "badge pill height, component geometry",
+  },
+  {
+    file: "src/components/MaturityBadge.astro",
+    prop: "inline-size",
+    value: "0.5rem",
+    why: "badge status dot, component geometry",
+  },
+  {
+    file: "src/components/MaturityBadge.astro",
+    prop: "block-size",
+    value: "0.5rem",
+    why: "badge status dot, component geometry",
+  },
+  {
+    file: "src/components/ProjectBar.astro",
+    prop: "inline-size",
+    value: "1.75rem",
+    why: "brand glyph size, component geometry",
+  },
+  {
+    file: "src/components/ProjectBar.astro",
+    prop: "block-size",
+    value: "1.75rem",
+    why: "brand glyph size, component geometry",
+  },
+  {
+    file: "src/pages/practice.astro",
+    prop: "min-inline-size",
+    value: "7.5rem",
+    why: "copy button minimum width, component geometry",
+  },
+  {
+    file: "src/styles/global.css",
+    prop: "max-inline-size",
+    value: "56rem",
+    why: "page measure, layout geometry",
+  },
+  {
+    file: "src/styles/lesson.css",
+    prop: "min-block-size",
+    value: "1.75rem",
+    why: "verified pill height, component geometry",
+  },
+  {
+    file: "src/styles/lesson.css",
+    prop: "inline-size",
+    value: "0.5rem",
+    why: "disclosure chevron box, component geometry",
+  },
+  {
+    file: "src/styles/lesson.css",
+    prop: "block-size",
+    value: "0.5rem",
+    why: "disclosure chevron box, component geometry",
+  },
+  {
+    file: "src/styles/lesson.css",
+    prop: "block-size",
+    value: "clamp(230px, 44dvh, 400px)",
+    why: "phone stage height, layout geometry, Task 4",
+  },
+  {
+    file: "src/styles/lesson.css",
+    prop: "block-size",
+    value: "10px",
+    why: "stage edge fade, component geometry",
+  },
+  {
+    file: "src/styles/lesson.css",
+    prop: "block-size",
+    value: "2.5rem",
+    why: "scroll fade height, component geometry",
+  },
+  {
+    file: "src/styles/lesson.css",
+    prop: "inline-size",
+    value: "28px",
+    why: "tracker page glyph disc, component geometry",
+  },
+  {
+    file: "src/styles/lesson.css",
+    prop: "block-size",
+    value: "28px",
+    why: "tracker page glyph disc, component geometry",
+  },
+  {
+    file: "src/styles/lesson.css",
+    prop: "inline-size",
+    value: "1.5rem",
+    why: "caption number disc, component geometry",
+  },
+  {
+    file: "src/styles/lesson.css",
+    prop: "block-size",
+    value: "1.5rem",
+    why: "caption number disc, component geometry",
+  },
 ];
 
 const SPACING = /^(padding|margin|gap|row-gap|column-gap|inset|top|right|bottom|left|scroll-margin|scroll-padding)(-|$)/;
@@ -145,6 +265,44 @@ describe("css source guard", () => {
     const bad = all.filter((d) => d.value.includes("var(--text-") && !/^(color|border|background|fill|stroke|outline)/.test(d.prop) && !d.prop.startsWith("--"));
     const track = all.filter((d) => d.value.includes("var(--tracking-"));
     expect([...bad, ...track].map(where)).toEqual([]);
+  });
+
+  test("sizing properties use tokens", () => {
+    const SIZING = /^(block-size|inline-size|min-block-size|min-inline-size|max-block-size|max-inline-size|width|height)$/;
+    const bad = all.filter(
+      (d) =>
+        SIZING.test(d.prop) &&
+        (d.value.match(LENGTH) ?? []).some((t) => !/^1px$/.test(t)) &&
+        !ALLOW.some((a) => a.file === d.file && a.prop === d.prop && a.value === d.value),
+    );
+    expect(bad.map(where)).toEqual([]);
+  });
+
+  test("no --tap-min", () => {
+    expect(all.filter((d) => d.value.includes("var(--tap-min)")).map(where)).toEqual([]);
+  });
+
+  test("learn.css defines the control tokens", () => {
+    const learn = cssSources().find((s) => s.file === "src/styles/learn.css");
+    const decls = declarations(learn?.css ?? "");
+    const first: Record<string, string> = {};
+    const last: Record<string, string> = {};
+    for (const d of decls) {
+      first[d.prop] ??= d.value;
+      last[d.prop] = d.value;
+    }
+    expect(first).toMatchObject({
+      "--control-h": "40px",
+      "--control-h-touch": "44px",
+      "--row-h": "40px",
+      "--row-h-nested": "36px",
+      "--target-min": "24px",
+      "--chip-h": "24px",
+      "--icon-s": "16px",
+      "--icon-m": "20px",
+    });
+    expect(learn?.css).toMatch(/@media \(pointer: coarse\)/);
+    expect([last["--control-h"], last["--row-h"], last["--row-h-nested"]]).toEqual(["44px", "44px", "44px"]);
   });
 
   test("every ALLOW entry is still needed", () => {

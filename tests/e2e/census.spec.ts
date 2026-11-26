@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { chapters } from "../../src/curriculum/chapters";
 import { chapterPath, lessonPath } from "../../src/curriculum/urls";
-import { roleSet, textNodes } from "./helpers/census";
+import { roleSet, targets, textNodes } from "./helpers/census";
 
 /*
  * Text census (spec "Type roles"): on every kind of page, at a fine-pointer desktop and a touch phone, every visible
@@ -66,12 +66,81 @@ for (const vp of VIEWPORTS) {
           expect(bad.map((t) => `${t.selector} ${t.size}/${t.weight} "${t.text}"`)).toEqual([]);
         });
 
+        test("every link fragment is at least 24px tall", async ({ page }) => {
+          const short = (await targets(page, "a")).filter((t) => t.fragments.some((f) => f < 24) || t.h < 24);
+          expect(short.map((t) => `${t.selector} ${t.h}px [${t.fragments.join(",")}]`)).toEqual([]);
+        });
+
         test("no text sets line-height: normal", async ({ page }) => {
           const normal = (await textNodes(page)).filter((t) => t.lineHeight === "normal");
           expect(normal.map((t) => `${t.selector} "${t.text}"`)).toEqual([]);
         });
       });
     }
+
+    test("controls are 40px on a fine pointer and 44px on touch", async ({ page }) => {
+      const want = vp.phone ? 44 : 40;
+      const CONTROLS = [
+        ".btn", ".places a", ".theme-control button", ".menu-button", ".sources-toggle", ".lesson-about > summary",
+        ".code-head", ".foot-places a",
+      ].join(", ");
+      for (const p of PAGES) {
+        await open(page, p.url, p.lesson);
+        const bad = (await targets(page, CONTROLS)).filter((t) => Math.abs(t.h - want) > 0.5);
+        expect(bad.map((t) => `${p.name}: ${t.selector} ${t.h}px`)).toEqual([]);
+      }
+      await open(page, `${LESSON}#step-2`, true);
+      // The tracker item is a column of dot and label: control height is its floor, not its size.
+      for (const t of await targets(page, ".tracker-item")) expect(t.h, t.selector).toBeGreaterThanOrEqual(want - 0.5);
+      const found = await targets(page, CONTROLS);
+      expect(found.length).toBeGreaterThan(5);
+      // Thumb-sized on every pointer: the phone bar's buttons, and the drawer's close button once it is open. (A fine-pointer
+      // phone is covered by the lesson.spec touch-layout tests.)
+      if (vp.phone) {
+        const bar = await targets(page, ".lesson-bar .btn");
+        expect(bar.length).toBeGreaterThan(0);
+        for (const t of bar) expect(Math.abs(t.h - 44), t.selector).toBeLessThanOrEqual(0.5);
+        await page.locator("[data-menu]").click();
+        const close = await targets(page, ".nav-close");
+        expect(close.length).toBe(1);
+        expect(Math.abs(close[0].h - 44)).toBeLessThanOrEqual(0.5);
+      }
+    });
+
+    test("sidebar rows: chapter 40, lesson 36 on a fine pointer; 44 on touch", async ({ page }) => {
+      await open(page, `${LESSON}#step-2`, true);
+      if (vp.phone) await page.locator("[data-menu]").click();
+      // A row is its floor height; a title that wraps to a second line makes its row taller, so exactness is
+      // asserted for single-line rows and the floor for all.
+      const rows = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>(".course-nav .ch-row, .course-nav .lesson-row")]
+          .filter((el) => el.getBoundingClientRect().height > 0)
+          .map((el) => {
+            const title = el.querySelector<HTMLElement>(".ch-title, .lesson-title");
+            const lines = title ? title.getBoundingClientRect().height / parseFloat(getComputedStyle(title).lineHeight) : 1;
+            return { kind: el.classList.contains("ch-row") ? "chapter" : "lesson", h: el.getBoundingClientRect().height, one: lines < 1.5, text: (el.textContent ?? "").trim().slice(0, 24) };
+          }),
+      );
+      const want = { chapter: vp.phone ? 44 : 40, lesson: vp.phone ? 44 : 36 };
+      expect(rows.filter((r) => r.kind === "chapter").length).toBeGreaterThan(3);
+      expect(rows.filter((r) => r.kind === "lesson").length).toBeGreaterThan(3);
+      for (const r of rows) {
+        expect(r.h, `${r.kind} "${r.text}"`).toBeGreaterThanOrEqual(want[r.kind as "chapter" | "lesson"] - 0.5);
+        if (r.one) expect(r.h, `${r.kind} "${r.text}"`).toBeLessThanOrEqual(want[r.kind as "chapter" | "lesson"] + 0.5);
+      }
+    });
+
+    test("the toast is at least 40px tall", async ({ page }) => {
+      await open(page, `${LESSON}#step-2`, true);
+      await page.evaluate(() => {
+        const el = document.querySelector<HTMLElement>("[data-toast]")!;
+        el.textContent = "Lesson done";
+        el.setAttribute("data-shown", "");
+      });
+      await page.waitForTimeout(400);
+      const [t] = await targets(page, "[data-toast]");
+      expect(t.h).toBeGreaterThanOrEqual(40);
+    });
 
     test("step text reads at 15/1.55 on desktop and 16 on phones", async ({ page }) => {
       await open(page, `${LESSON}#step-2`, true);
@@ -114,3 +183,19 @@ for (const vp of VIEWPORTS) {
     });
   });
 }
+
+test.describe("narrow window, fine pointer", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("phone bar buttons and the drawer close stay 44px; other controls are 40px", async ({ page }) => {
+    await open(page, `${LESSON}#step-2`, true);
+    const bar = await targets(page, ".lesson-bar .btn");
+    expect(bar.length).toBeGreaterThan(0);
+    for (const t of bar) expect(Math.abs(t.h - 44), t.selector).toBeLessThanOrEqual(0.5);
+    for (const t of await targets(page, ".menu-button, .code-head")) expect(Math.abs(t.h - 40), t.selector).toBeLessThanOrEqual(0.5);
+    await page.locator("[data-menu]").click();
+    const close = await targets(page, ".nav-close");
+    expect(close.length).toBe(1);
+    expect(Math.abs(close[0].h - 44)).toBeLessThanOrEqual(0.5);
+  });
+});
