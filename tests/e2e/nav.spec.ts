@@ -1,0 +1,365 @@
+import { test, expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { course } from "../../course.config";
+import { chapters } from "../../src/curriculum/chapters";
+import { lessonPath } from "../../src/curriculum/urls";
+import lesson from "../../src/lessons/04-workloads/4-4-replicasets-deployments/lesson";
+
+/*
+ * The site shell (spec "2. Navigation shell"): the bar with the brand and the menu button, the course sidebar at
+ * 1260px and up, the drawer below it, and lesson progress kept in browser storage.
+ */
+const BASE = "/kubestronaut-learn/";
+const ch04 = chapters.find((c) => c.id === "04")!;
+const URL = lessonPath(ch04, ch04.lessons.find((l) => l.id === "4.4")!);
+const TOTAL = lesson.steps.length;
+const ALL_LESSONS = chapters.reduce((n, c) => n + c.lessons.length, 0);
+
+const nav = (page: Page) => page.locator("nav[data-course-nav]");
+const menu = (page: Page) => page.locator("button[data-menu]");
+const main = (page: Page) => page.locator("main#main");
+
+async function openLesson(page: Page, step = 1) {
+  await page.goto(`${URL}#step-${step}`);
+  await expect(page.locator("[data-lesson][data-ready]")).toBeAttached();
+}
+
+/** Step through the lesson's own hash route (the controls' markup belongs to the lesson tests). */
+async function stepTo(page: Page, n: number) {
+  await page.evaluate((h) => (location.hash = h), `#step-${n}`);
+  await expect(page).toHaveURL(new RegExp(`#step-${n}$`));
+}
+
+function blockStorage(page: Page) {
+  return page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new Error("blocked");
+      },
+    });
+  });
+}
+
+test.describe("1440: the course sidebar", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test("shows 21 chapters, chapter 4 open with 4.4 current; soon lessons are not links", async ({ page }) => {
+    await openLesson(page);
+    const sidebar = nav(page);
+    await expect(sidebar).toBeVisible();
+    await expect(sidebar).not.toHaveAttribute("inert");
+    await expect(sidebar.locator("[data-nav-chapter]")).toHaveCount(21);
+    // One chapter open: the one holding the page.
+    await expect(sidebar.locator('[data-ch-toggle][aria-expanded="true"]')).toHaveCount(1);
+    await expect(sidebar.locator('[data-nav-chapter="04"] [data-ch-toggle]')).toHaveAttribute("aria-expanded", "true");
+    const current = sidebar.locator('[data-nav-tree] a[aria-current="page"]');
+    await expect(current).toHaveCount(1);
+    await expect(current).toHaveAttribute("href", `${BASE}${URL}`);
+    await expect(current).toContainText("4.4");
+    await expect(current).toBeVisible();
+    const soon = sidebar.locator('[data-progress-id="4.1"]');
+    await expect(soon).toBeVisible();
+    await expect(soon.locator("a")).toHaveCount(0);
+    await expect(sidebar.locator('[data-nav-chapter="04"]')).toContainText("0/9");
+    await expect(sidebar.locator("[data-progress-text]")).toHaveText(`0 of ${ALL_LESSONS} lessons done`);
+    await expect(sidebar).toContainText(`${ALL_LESSONS} lessons`);
+    // The sidebar is a grid track at the start edge; the lesson sits after it; no menu button.
+    const box = (await sidebar.boundingBox())!;
+    expect(box.x).toBeLessThanOrEqual(1);
+    expect(box.width).toBeGreaterThanOrEqual(262);
+    expect(box.width).toBeLessThanOrEqual(276);
+    const head = (await page.locator('[data-region="head"]').boundingBox())!;
+    expect(head.x).toBeGreaterThanOrEqual(box.x + box.width);
+    await expect(menu(page)).toBeHidden();
+    // Rows are at least 40px tall.
+    const heights = await sidebar
+      .locator("[data-ch-toggle]:visible, [data-nav-lessons] a:visible, [data-progress-id] > span:visible")
+      .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
+    expect(Math.min(...heights)).toBeGreaterThanOrEqual(40);
+  });
+
+  test("one chapter open at a time", async ({ page }) => {
+    await openLesson(page);
+    const sidebar = nav(page);
+    const t05 = sidebar.locator('[data-nav-chapter="05"] [data-ch-toggle]');
+    await t05.click();
+    await expect(t05).toHaveAttribute("aria-expanded", "true");
+    await expect(sidebar.locator('[data-nav-chapter="04"] [data-ch-toggle]')).toHaveAttribute("aria-expanded", "false");
+    await expect(sidebar.locator('[data-progress-id="5.1"]')).toBeVisible();
+    await expect(sidebar.locator('[data-progress-id="4.4"]')).toBeHidden();
+    await t05.click();
+    await expect(sidebar.locator('[data-ch-toggle][aria-expanded="true"]')).toHaveCount(0);
+  });
+
+  test("the home page has no sidebar and no menu button", async ({ page }) => {
+    await page.goto("./");
+    await expect(page.locator(".shell-sidebar")).toHaveCount(0);
+    await expect(nav(page)).toBeHidden();
+    await expect(menu(page)).toBeHidden();
+  });
+
+  test("the chapter page shows the sidebar with its chapter open", async ({ page }) => {
+    await page.goto(`${ch04.id}-${ch04.slug}/`);
+    await expect(nav(page)).toBeVisible();
+    await expect(nav(page).locator('[data-nav-chapter="04"] [data-ch-toggle]')).toHaveAttribute("aria-expanded", "true");
+    await expect(nav(page).locator('[data-nav-tree] a[aria-current="page"]')).toHaveAttribute("href", `${BASE}04-workloads/`);
+  });
+});
+
+test.describe("390: the bar and the drawer", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("the bar shows the brand glyph, the word mark and the menu button; the word mark hides at 379px", async ({ page }) => {
+    await openLesson(page);
+    const bar = page.locator("header.project-bar");
+    await expect(bar.locator("[data-brand] svg")).toBeVisible();
+    await expect(bar.locator("[data-word-mark]")).toHaveText("Kubestronaut Learn");
+    await expect(bar.locator("[data-word-mark]")).toBeVisible();
+    await expect(bar.getByRole("link", { name: "Kubestronaut Learn" })).toHaveAttribute("href", BASE);
+    await expect(menu(page)).toBeVisible();
+    await expect(menu(page)).toHaveAccessibleName("Course menu");
+    await expect(menu(page)).toHaveAttribute("aria-controls", "course-drawer");
+    await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
+    // Below 900px the site links and the theme live in the drawer's foot, not the bar.
+    await expect(bar.locator("[data-place]:visible")).toHaveCount(0);
+    await page.setViewportSize({ width: 379, height: 844 });
+    await expect(bar.locator("[data-word-mark]")).toBeHidden();
+    await expect(bar.locator("[data-brand] svg")).toBeVisible();
+    await expect(bar.getByRole("link", { name: "Kubestronaut Learn" })).toBeVisible();
+  });
+
+  test("the closed drawer is inert and hidden", async ({ page }) => {
+    await openLesson(page);
+    const drawer = page.locator("#course-drawer");
+    await expect(drawer).toHaveAttribute("inert");
+    expect(await drawer.evaluate((el) => getComputedStyle(el).visibility)).toBe("hidden");
+  });
+
+  test("opening moves focus to 4.4, makes main inert and locks scroll; Escape closes and returns focus", async ({ page }) => {
+    await openLesson(page);
+    const drawer = page.locator("#course-drawer");
+    await menu(page).click();
+    await expect(menu(page)).toHaveAttribute("aria-expanded", "true");
+    await expect(drawer).not.toHaveAttribute("inert");
+    await expect(drawer).toBeVisible();
+    const current = drawer.locator('[data-nav-tree] a[aria-current="page"]');
+    await expect(current).toBeFocused();
+    await expect(current).toContainText("4.4");
+    await expect(current).toBeInViewport();
+    await expect(main(page)).toHaveAttribute("inert");
+    await expect(page.locator("header.project-bar")).toHaveAttribute("inert");
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY)).toBe("hidden");
+    // The drawer holds focus: Tab and Shift+Tab never leave it.
+    for (const key of ["Tab", "Tab", "Tab", "Shift+Tab", "Shift+Tab", "Shift+Tab", "Shift+Tab"]) {
+      await page.keyboard.press(key);
+      expect(await page.evaluate(() => !!document.activeElement?.closest("#course-drawer")), key).toBe(true);
+    }
+    await page.keyboard.press("Escape");
+    await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
+    await expect(menu(page)).toBeFocused();
+    await expect(main(page)).not.toHaveAttribute("inert");
+    await expect(page.locator("header.project-bar")).not.toHaveAttribute("inert");
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY)).not.toBe("hidden");
+    await expect(drawer).toHaveAttribute("inert");
+    await expect.poll(() => drawer.evaluate((el) => getComputedStyle(el).visibility)).toBe("hidden");
+  });
+
+  test("keyboard: Enter opens, the close button and the scrim close", async ({ page }) => {
+    await openLesson(page);
+    await menu(page).focus();
+    await page.keyboard.press("Enter");
+    await expect(menu(page)).toHaveAttribute("aria-expanded", "true");
+    await page.locator("#course-drawer [data-nav-close]").click();
+    await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
+    await expect(menu(page)).toBeFocused();
+    await menu(page).click();
+    await expect(menu(page)).toHaveAttribute("aria-expanded", "true");
+    await page.mouse.click(385, 400); // the scrim, right of the drawer
+    await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("the drawer foot holds Learn, Simulator, Docs, GitHub and the theme control", async ({ page }) => {
+    await page.goto("./");
+    await menu(page).click();
+    const foot = page.locator("#course-drawer [data-nav-foot]");
+    await expect(foot).toBeVisible();
+    const links = foot.getByRole("link");
+    await expect(links).toHaveText(["Learn", "Simulator", "Docs", "GitHub"]);
+    expect(await links.evaluateAll((els) => els.map((e) => e.getAttribute("href")))).toEqual([
+      BASE,
+      course.landing,
+      course.docs,
+      course.repo,
+    ]);
+    await foot.getByRole("button", { name: "Dark" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(foot.getByRole("button", { name: "Dark" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("choosing a lesson closes the drawer", async ({ page }) => {
+    await openLesson(page);
+    await menu(page).click();
+    await page.locator('#course-drawer [data-nav-tree] a[aria-current="page"]').click();
+    await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
+  });
+
+  for (const theme of ["light", "dark"] as const) {
+    test(`axe: the open drawer has no serious violations (${theme})`, async ({ page }) => {
+      await page.addInitScript((v) => localStorage.setItem("ks-theme", v), theme);
+      await openLesson(page);
+      await menu(page).click();
+      await expect(page.locator('#course-drawer [data-nav-tree] a[aria-current="page"]')).toBeFocused();
+      await page.waitForTimeout(400); // let the slide finish
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      const bad = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+      expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+    });
+  }
+});
+
+test("900-1259px: the site links and theme sit in the bar; the drawer holds only the course", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await openLesson(page);
+  const bar = page.locator("header.project-bar");
+  await expect(bar.locator("[data-place]:visible")).toHaveCount(4);
+  await expect(bar.getByRole("button", { name: "Dark" })).toBeVisible();
+  await expect(menu(page)).toBeVisible();
+  await menu(page).click();
+  await expect(page.locator("#course-drawer [data-nav-foot]")).toBeHidden();
+});
+
+test("Review Focus 3: the drawer open at 1000px closes on resize to 1300px and the sidebar shows", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await openLesson(page);
+  await menu(page).click();
+  await expect(menu(page)).toHaveAttribute("aria-expanded", "true");
+  await expect(main(page)).toHaveAttribute("inert");
+  await page.setViewportSize({ width: 1300, height: 800 });
+  await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
+  await expect(menu(page)).toBeHidden();
+  await expect(main(page)).not.toHaveAttribute("inert");
+  await expect(page.locator("header.project-bar")).not.toHaveAttribute("inert");
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY)).not.toBe("hidden");
+  const sidebar = nav(page);
+  await expect(sidebar).toBeVisible();
+  await expect(sidebar).not.toHaveAttribute("inert");
+  expect(await sidebar.evaluate((el) => getComputedStyle(el).position)).not.toBe("fixed");
+  expect((await sidebar.boundingBox())!.x).toBeLessThanOrEqual(1);
+  await expect(page.locator("[data-nav-scrim]")).toBeHidden();
+  // And back below 1260px: closed, inert.
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await expect(page.locator("#course-drawer")).toHaveAttribute("inert");
+});
+
+test("reaching 4.4's last step shows the toast once and marks 4.4 done in the sidebar, home and chapter 04", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openLesson(page, 1);
+  const toast = page.locator("[data-toast]");
+  await expect(toast).toBeHidden();
+  // Count every time the toast gets text.
+  await page.evaluate(() => {
+    const el = document.querySelector("[data-toast]")!;
+    (window as unknown as { toasts: number }).toasts = 0;
+    new MutationObserver(() => {
+      if (el.textContent?.trim()) (window as unknown as { toasts: number }).toasts++;
+    }).observe(el, { childList: true, characterData: true, subtree: true });
+  });
+  await stepTo(page, TOTAL);
+  await expect(toast).toBeVisible();
+  await expect(toast).toHaveText("Lesson done");
+  await expect(toast).toHaveAttribute("role", "status");
+  const row = nav(page).locator('[data-progress-id="4.4"]');
+  await expect(row).toHaveAttribute("data-done");
+  await expect(row.locator("[data-done-mark]")).toBeVisible();
+  await expect(nav(page).locator('[data-nav-chapter="04"]')).toContainText("1/9");
+  await expect(nav(page).locator("[data-progress-text]")).toHaveText(`1 of ${ALL_LESSONS} lessons done`);
+  expect(JSON.parse((await page.evaluate(() => localStorage.getItem("ks-progress")))!)).toEqual(["4.4"]);
+  await stepTo(page, TOTAL - 1);
+  await stepTo(page, TOTAL);
+  await expect(toast).toBeHidden({ timeout: 6000 });
+  expect(await page.evaluate(() => (window as unknown as { toasts: number }).toasts)).toBe(1);
+
+  // Already done: no toast on a later visit.
+  await openLesson(page, TOTAL - 1);
+  await stepTo(page, TOTAL);
+  await page.waitForTimeout(400);
+  await expect(toast).toBeHidden();
+  await expect(nav(page).locator('[data-progress-id="4.4"]')).toHaveAttribute("data-done");
+
+  await page.goto("./");
+  const home = page.locator('main li[data-progress-id="4.4"]');
+  await expect(home.first()).toHaveAttribute("data-done");
+  await expect(home.first().locator("[data-done-mark]")).toBeVisible();
+  await expect(page.locator('main [data-progress-id="4.1"]')).not.toHaveAttribute("data-done");
+
+  await page.goto("04-workloads/");
+  const chapterRow = page.locator('main li[data-progress-id="4.4"]');
+  await expect(chapterRow).toHaveAttribute("data-done");
+  await expect(chapterRow.locator("[data-done-mark]")).toBeVisible();
+});
+
+test("opening a lesson on its last step finishes it: marked done, the toast once", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openLesson(page, TOTAL);
+  const toast = page.locator("[data-toast]");
+  await expect(toast).toHaveText("Lesson done");
+  await expect(toast).toBeVisible();
+  await expect(nav(page).locator('[data-progress-id="4.4"]')).toHaveAttribute("data-done");
+  expect(JSON.parse((await page.evaluate(() => localStorage.getItem("ks-progress")))!)).toEqual(["4.4"]);
+  await expect(toast).toBeHidden({ timeout: 6000 });
+  await page.reload();
+  await expect(page.locator("[data-lesson][data-ready]")).toBeAttached();
+  await page.waitForTimeout(400);
+  await expect(toast).toBeHidden();
+  await expect(nav(page).locator('[data-progress-id="4.4"]')).toHaveAttribute("data-done");
+});
+
+test("Review Focus 1: blocked storage — drawer, theme, stepping and the toast work, nothing marked, no errors", async ({ page }) => {
+  const errors: Error[] = [];
+  page.on("pageerror", (e) => errors.push(e));
+  await blockStorage(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openLesson(page, 1);
+  await menu(page).click();
+  await expect(menu(page)).toHaveAttribute("aria-expanded", "true");
+  await page.locator("#course-drawer [data-nav-foot]").getByRole("button", { name: "Dark" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.keyboard.press("Escape");
+  await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
+  await stepTo(page, TOTAL);
+  await expect(page.locator("[data-steps] > li:not([hidden])")).toHaveAttribute("data-step-id", lesson.steps[TOTAL - 1]!.id);
+  // "Lesson done" is true whether or not it could be stored: the toast shows, once; nothing is marked.
+  const toast = page.locator("[data-toast]");
+  await expect(toast).toHaveText("Lesson done");
+  await expect(toast).toBeVisible();
+  await stepTo(page, TOTAL - 1);
+  await expect(toast).toBeHidden({ timeout: 6000 });
+  await stepTo(page, TOTAL);
+  await page.waitForTimeout(400);
+  await expect(toast).toBeHidden();
+  await expect(page.locator("[data-done]")).toHaveCount(0);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(nav(page).locator("[data-progress-text]")).toHaveText(`0 of ${ALL_LESSONS} lessons done`);
+  await page.goto("./");
+  await expect(page.locator("[data-done]")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("Review Focus 5: module blocked — the menu button is a link home and the sidebar is a plain list", async ({ page }) => {
+  await page.route("**/_astro/*.js", (r) => r.abort());
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(URL);
+  const link = page.locator("header a[data-menu-link]");
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute("href", BASE);
+  await expect(link).toHaveAccessibleName("Course menu");
+  await expect(menu(page)).toBeHidden();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const sidebar = nav(page);
+  await expect(sidebar).toBeVisible();
+  await expect(sidebar.locator("button:visible")).toHaveCount(0);
+  await expect(sidebar.locator("[data-nav-chapter]")).toHaveCount(21);
+  await expect(sidebar.locator(`a[href="${BASE}04-workloads/"]`).first()).toBeVisible();
+  await expect(sidebar.locator(`a[href^="${BASE}05-"]`).first()).toBeVisible();
+  await expect(sidebar.locator('[data-nav-tree] a[aria-current="page"]')).toBeVisible();
+});

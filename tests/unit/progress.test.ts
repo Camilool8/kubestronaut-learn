@@ -1,6 +1,7 @@
 import type { ChapterDef } from "../../src/curriculum/chapters";
 import { chapterStatus, nextLesson, readyLessons } from "../../src/curriculum/progress";
 import { tn } from "../../src/i18n/t";
+import { markDone, PROGRESS_KEY, readDone } from "../../src/client/progress";
 
 const ch = (id: string, slug: string, lessons: [string, string, "ready" | "soon"][]): ChapterDef => ({
   id,
@@ -56,5 +57,66 @@ describe("tn (plural UI strings)", () => {
     expect(tn("home.ready", 1)).toBe("Jump to the ready lesson");
     expect(tn("home.ready", 2)).toBe("Jump to the ready lessons");
     expect(tn("home.ready", 0)).toBe("Jump to the ready lessons");
+  });
+});
+
+describe("lesson progress in browser storage (ks-progress)", () => {
+  /** A Storage stand-in backed by a Map. */
+  const memory = (): Storage => {
+    const m = new Map<string, string>();
+    return {
+      get length() {
+        return m.size;
+      },
+      clear: () => m.clear(),
+      getItem: (k) => m.get(k) ?? null,
+      key: (i) => [...m.keys()][i] ?? null,
+      removeItem: (k) => void m.delete(k),
+      setItem: (k, v) => void m.set(k, String(v)),
+    };
+  };
+  const throwing = (): Storage =>
+    ({
+      ...memory(),
+      getItem: () => {
+        throw new Error("blocked");
+      },
+      setItem: () => {
+        throw new Error("blocked");
+      },
+    }) as Storage;
+
+  it("reads no storage as empty", () => {
+    expect(readDone(null)).toEqual(new Set());
+  });
+
+  it("marks a lesson done and reads it back under ks-progress", () => {
+    const store = memory();
+    expect(markDone(store, "4.4")).toEqual(new Set(["4.4"]));
+    expect(readDone(store)).toEqual(new Set(["4.4"]));
+    expect(JSON.parse(store.getItem(PROGRESS_KEY)!)).toEqual(["4.4"]);
+    markDone(store, "4.5");
+    markDone(store, "4.4");
+    expect(JSON.parse(store.getItem(PROGRESS_KEY)!)).toEqual(["4.4", "4.5"]);
+  });
+
+  it("reads a store that throws as empty and still returns the in-memory set from markDone", () => {
+    const store = throwing();
+    expect(readDone(store)).toEqual(new Set());
+    let out: Set<string> | undefined;
+    expect(() => (out = markDone(store, "4.4"))).not.toThrow();
+    expect(out).toEqual(new Set(["4.4"]));
+    expect(markDone(null, "4.4")).toEqual(new Set(["4.4"]));
+  });
+
+  it("reads anything unparsable as empty, and keeps only the string ids of an array", () => {
+    for (const raw of ["{not json", '{"4.4":true}', '"4.4"', "42", "null"]) {
+      const store = memory();
+      store.setItem(PROGRESS_KEY, raw);
+      expect(readDone(store), raw).toEqual(new Set());
+    }
+    const store = memory();
+    store.setItem(PROGRESS_KEY, '[1, "4.4", null]');
+    expect(readDone(store)).toEqual(new Set(["4.4"]));
   });
 });

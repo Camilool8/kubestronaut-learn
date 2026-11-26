@@ -161,11 +161,15 @@ test("module blocked: the new layout still reads as the no-JavaScript lesson", a
   await expect(last).toBeInViewport();
 });
 
-test("the empty sidebar slot reserves no track", async ({ page }) => {
+test("1440: the lesson sits beside the course sidebar; the home page reserves no sidebar track", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openLesson(page, 1);
+  const side = await box(page, ".shell-sidebar");
+  expect(side.left).toBe(0);
+  expect((await box(page, '[data-region="head"]')).left).toBeGreaterThanOrEqual(side.right);
+  await page.goto("./");
   await expect(page.locator(".shell-sidebar")).toHaveCount(0);
-  expect((await box(page, '[data-region="head"]')).left).toBeLessThan(40);
+  expect((await box(page, ".shell-main")).left).toBe(0);
 });
 
 for (const [name, path] of [
@@ -175,8 +179,10 @@ for (const [name, path] of [
   test(`1440px: the ${name}'s .page column is the full 56rem (896px), centred`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(path);
+    // Centred in the main column (the chapter page has the course sidebar to its left).
     const col = await box(page, ".page");
+    const mainCol = await box(page, ".shell-main");
     expect(col.width).toBe(896);
-    expect(col.left).toBe((1440 - 896) / 2);
+    expect(col.left).toBeCloseTo(mainCol.left + (mainCol.width - 896) / 2, 1);
   });
 }
