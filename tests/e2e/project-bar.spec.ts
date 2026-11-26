@@ -178,10 +178,17 @@ test("another tab's storage writes: only a theme change re-themes this page", as
   const calls = () => a.evaluate(() => (window as unknown as { vt: number }).vt);
   // Lesson progress (and any other key) is not a theme change.
   await b.evaluate(() => localStorage.setItem("ks-progress", '{"4.4":1}'));
-  // Re-writing the theme this page already shows is not a change either.
-  await b.evaluate(() => localStorage.removeItem("ks-theme"));
+  // clear() (storage event with key null) while the theme is System changes nothing: no view transition, still following the OS.
+  await b.evaluate(() => localStorage.clear());
   await a.waitForTimeout(300);
   expect(await calls()).toBe(0);
+  await expect(html(a)).not.toHaveAttribute("data-theme");
+  const bg = () => a.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const lightBg = await bg();
+  await a.emulateMedia({ colorScheme: "dark", reducedMotion: "no-preference" });
+  await expect.poll(bg).not.toBe(lightBg);
+  await a.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+  await expect.poll(bg).toBe(lightBg);
   await b.evaluate(() => localStorage.setItem("ks-theme", "dark"));
   await expect(html(a)).toHaveAttribute("data-theme", "dark");
   expect(await calls()).toBe(1);

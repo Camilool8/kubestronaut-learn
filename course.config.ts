@@ -7,7 +7,7 @@ export const course = {
   repo: "https://github.com/Camilool8/kubestronaut-sim",
   docs: "https://github.com/Camilool8/kubestronaut-sim/blob/main/docs/README.md",
   install: "https://github.com/Camilool8/kubestronaut-sim/blob/main/docs/install.md",
-  /** The simulator's exam bank per cert: the chapter checkpoint's drill links (`Checkpoint.astro`) and the lesson `exam.bank` check (`checkPractice`) read it. */
+  /** The simulator's exam bank per cert: `Checkpoint.astro` builds its drill links from it, and `defineLesson` (known certs) and `checkPractice` (the lesson `exam.bank`) check against it. */
   banks: { CKA: "cka-mock-01", CKAD: "ckad-mock-01", KCNA: "kcna-mock" },
   drill: (bank: string, domain: string): string =>
     `http://localhost:8080/#/exams/${encodeURIComponent(bank)}/mode?domain=${encodeURIComponent(domain)}`,

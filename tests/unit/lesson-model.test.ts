@@ -109,6 +109,15 @@ const examDef = (exam: Pick<NonNullable<LessonDef<number>["exam"]>, "cert" | "ba
   return d;
 };
 
+describe("exam cert", () => {
+  test("an unknown cert is rejected naming the cert and the known banks", () => {
+    const problems = defProblems((d) => {
+      (d.exam as { cert: string }).cert = "CKS";
+    });
+    expect(problems).toContain('exam cert "CKS" has no bank; known banks: CKA, CKAD, KCNA');
+  });
+});
+
 describe("citations", () => {
   test("a step citing an unknown source is rejected", () => {
     expect(() => defineLesson(withStep({ sources: ["nope"] }))).toThrow(/step "a" cites unknown source "nope"/);

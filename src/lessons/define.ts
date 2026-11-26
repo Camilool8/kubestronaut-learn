@@ -1,3 +1,4 @@
+import { course } from "../../course.config";
 import { chapters } from "../curriculum/chapters";
 import type { SceneScript } from "../engine/scene";
 
@@ -82,6 +83,10 @@ export function defineLesson<S>(def: LessonDef<S>): LessonDef<S> {
 
   if (!!def.verifiedAgainst === !!def.checkedOn) problems.push("set exactly one of verifiedAgainst and checkedOn");
   if (def.checkedOn && !(def.maxAgeDays && def.maxAgeDays > 0)) problems.push("checkedOn requires maxAgeDays");
+
+  if (def.exam && !Object.hasOwn(course.banks, def.exam.cert)) {
+    problems.push(`exam cert "${def.exam.cert}" has no bank; known banks: ${Object.keys(course.banks).join(", ")}`);
+  }
 
   const chapter = chapters.find((c) => c.id === def.chapter);
   const ref = chapter?.lessons.find((l) => l.slug === def.slug);
