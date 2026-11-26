@@ -1,6 +1,17 @@
 // @vitest-environment jsdom
-import { beforeEach, expect, test } from "vitest";
-import { applyPref, readPref, savePref, THEME_KEY } from "../../src/theme/theme";
+// @ts-expect-error node types are not installed; vitest runs in node
+import { readFileSync } from "node:fs";
+import baseAstro from "../../src/layouts/Base.astro?raw";
+import { beforeEach, expect, test, vi } from "vitest";
+import {
+  applyPref,
+  readPref,
+  savePref,
+  setThemeColor,
+  switchTheme,
+  THEME_COLOR,
+  THEME_KEY,
+} from "../../src/theme/theme";
 
 beforeEach(() => {
   document.head.innerHTML = '<meta name="color-scheme" content="light dark">';
@@ -56,4 +67,49 @@ test("savePref", () => {
   };
   expect(() => savePref(bad, "light")).not.toThrow();
   expect(() => savePref(bad, "system")).not.toThrow();
+});
+
+test("setThemeColor writes the meta content", () => {
+  document.head.innerHTML = '<meta name="theme-color" content="#000000">';
+  const content = () => document.querySelector('meta[name="theme-color"]')!.getAttribute("content");
+  setThemeColor(document, "dark");
+  expect(content()).toBe(THEME_COLOR.dark);
+  setThemeColor(document, "light");
+  expect(content()).toBe(THEME_COLOR.light);
+  document.head.innerHTML = "";
+  expect(() => setThemeColor(document, "dark")).not.toThrow();
+});
+
+test("switchTheme applies directly without the API or under reduced motion", () => {
+  const apply = vi.fn();
+  switchTheme(document, apply, false);
+  expect(apply).toHaveBeenCalledTimes(1);
+  const start = vi.fn();
+  const doc = { startViewTransition: start } as unknown as Document;
+  switchTheme(doc, apply, true);
+  expect(apply).toHaveBeenCalledTimes(2);
+  expect(start).not.toHaveBeenCalled();
+});
+
+test("switchTheme goes through startViewTransition otherwise", () => {
+  const apply = vi.fn();
+  const start = vi.fn((cb: () => void) => {
+    cb();
+    return { finished: Promise.resolve() };
+  });
+  const doc = { startViewTransition: start, documentElement: document.documentElement } as unknown as Document;
+  switchTheme(doc, apply, false);
+  expect(start).toHaveBeenCalledTimes(1);
+  expect(apply).toHaveBeenCalledTimes(1);
+});
+
+test("THEME_COLOR equals the --bg token in tokens.css and the pre-paint script", () => {
+  const css: string = readFileSync("src/styles/tokens.css", "utf8");
+  const bg = (block: RegExp) => css.match(block)![1].match(/--bg:\s*(#[0-9a-fA-F]{6})/)![1].toLowerCase();
+  expect(bg(/^:root\s*\{([\s\S]*?)^\}/m)).toBe(THEME_COLOR.light);
+  expect(bg(/^:root\[data-theme="dark"\]\s*\{([\s\S]*?)^\}/m)).toBe(THEME_COLOR.dark);
+  expect(bg(/prefers-color-scheme: dark\)\s*\{[^{]*\{([\s\S]*?)^\s*\}/m)).toBe(THEME_COLOR.dark);
+  const base = baseAstro;
+  expect(base).toContain(THEME_COLOR.light);
+  expect(base).toContain(THEME_COLOR.dark);
 });

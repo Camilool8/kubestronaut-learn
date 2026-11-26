@@ -15,7 +15,7 @@ const prefs = ["system", "light", "dark"] as const;
 </div>
 
 <script>
-  import { applyPref, readPref, savePref, type ThemePref } from "../theme/theme";
+  import { applyPref, readPref, savePref, setThemeColor, switchTheme, type ThemePref } from "../theme/theme";
 
   const store = (): Storage | null => {
     try {
@@ -28,9 +28,14 @@ const prefs = ["system", "light", "dark"] as const;
   // Kept in memory so the toggle still works for the session when storage is blocked.
   let current: ThemePref = readPref(store());
 
+  const dark = window.matchMedia("(prefers-color-scheme: dark)");
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const resolved = (pref: ThemePref) => (pref === "system" ? (dark.matches ? "dark" : "light") : pref);
+
   const show = (pref: ThemePref) => {
     current = pref;
     applyPref(document, pref);
+    setThemeColor(document, resolved(pref));
     document.querySelectorAll<HTMLButtonElement>("[data-theme-set]").forEach((b) => {
       b.setAttribute("aria-pressed", String(b.dataset.themeSet === pref));
     });
@@ -41,12 +46,16 @@ const prefs = ["system", "light", "dark"] as const;
     b.addEventListener("click", () => {
       const pref = b.dataset.themeSet as ThemePref;
       savePref(store(), pref);
-      show(pref);
+      switchTheme(document, () => show(pref), reduced.matches);
     });
+  });
+  // System follows the OS: the page recolours through CSS, the browser chrome through this.
+  dark.addEventListener("change", () => {
+    if (current === "system") setThemeColor(document, resolved("system"));
   });
   window.addEventListener("storage", () => {
     const s = store();
-    if (s) show(readPref(s));
+    if (s) switchTheme(document, () => show(readPref(s)), reduced.matches);
   });
 </script>
 
