@@ -55,7 +55,7 @@ test("the nine steps in order, ending with a Recap", () => {
   ]);
   expect(text.steps.recap!.kind).toBe("Recap");
   expect(def.verifiedAgainst).toBe("1.37");
-  expect(def.maturity).toEqual([{ api: "apps/v1", stage: "GA", since: "1.9", source: "deployment-api" }]);
+  expect(def.maturity).toEqual([{ api: "apps/v1", stage: "GA", since: "1.9", source: "release-1-9" }]);
   expect(def.exam).toEqual({
     cert: "CKAD",
     bank: "ckad-mock-01",
@@ -92,6 +92,7 @@ test("each step cites the sources its text rests on", () => {
     "probes",
     "deployment-api",
     "release-1-35",
+    "release-1-9",
     "ckad-curriculum",
   ]);
   const by = Object.fromEntries(def.steps.map((s) => [s.id, s.sources]));

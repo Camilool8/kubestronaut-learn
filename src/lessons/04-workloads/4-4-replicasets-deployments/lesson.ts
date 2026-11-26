@@ -27,7 +27,7 @@ export default defineLesson<DeployState>({
   chapter: "04",
   slug: "replicasets-deployments",
   verifiedAgainst: "1.37",
-  maturity: [{ api: "apps/v1", stage: "GA", since: "1.9", source: "deployment-api" }],
+  maturity: [{ api: "apps/v1", stage: "GA", since: "1.9", source: "release-1-9" }],
   exam: { cert: "CKAD", bank: "ckad-mock-01", domain: "Application Deployment", weight: 20, source: "ckad-curriculum" },
   sources: [
     { id: "deployments", title: "Deployments", url: "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/", publisher: "Kubernetes Documentation" },
@@ -51,6 +51,12 @@ export default defineLesson<DeployState>({
       id: "release-1-35",
       title: "Kubernetes v1.35 release: Deployment status count of terminating replicas",
       url: "https://kubernetes.io/blog/2025/12/17/kubernetes-v1-35-release/",
+      publisher: "Kubernetes Blog",
+    },
+    {
+      id: "release-1-9",
+      title: "Kubernetes 1.9: Apps Workloads GA and Expanded Ecosystem",
+      url: "https://kubernetes.io/blog/2017/12/kubernetes-19-workloads-expanded-ecosystem/",
       publisher: "Kubernetes Blog",
     },
     { id: "ckad-curriculum", title: "CKAD Curriculum v1.37", url: "https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum_v1.37.pdf", publisher: "CNCF" },
