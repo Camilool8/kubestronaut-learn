@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { createScene, type Animator, type SceneScript } from "../../src/engine/scene";
+import { REDUCED_MS, REDUCED_STEP_MS } from "../../src/engine/motion";
 import { MAX_STEP_MS, type Phase } from "../../src/engine/timeline";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -373,6 +374,78 @@ test("reducedMotion option is passed to the animator", async () => {
   await drive();
   await p;
   expect(fa.started.map((s) => s.reduced)).toEqual([true, true]);
+});
+
+/**
+ * A three-phase plan stretched to 6000ms (Roll back runs about 7.6s of `at` and duration), played by an animator that
+ * runs each phase for REDUCED_MS under reduced motion and for its own duration otherwise; records when each phase
+ * starts and each event fires.
+ */
+function longPlan(reduced: boolean) {
+  const svg = document.createElementNS(NS, "svg") as SVGSVGElement;
+  document.body.appendChild(svg);
+  const ats = [0, 2400, 6000];
+  const script: SceneScript<number> = {
+    labelKeys: [],
+    build(root) {
+      const m = new Map<string, SVGGElement>();
+      for (const i of [1, 2, 3]) m.set(`pod${i}`, root.appendChild(document.createElementNS(NS, "g")) as SVGGElement);
+      return m;
+    },
+    render() {},
+    plan: () => ats.map((at, i) => ({ at, actor: `pod${i + 1}`, action: "enter", duration: 900 })),
+    reduce: (s) => s + 1,
+  };
+  const t0 = Date.now();
+  const starts: number[] = [];
+  const animator: Animator = {
+    play(_el, phase, r) {
+      starts.push(Date.now() - t0);
+      const anim = {} as { finished: Promise<unknown> };
+      anim.finished = new Promise((res) => setTimeout(() => res(anim), r ? REDUCED_MS : phase.duration));
+      return anim as unknown as Animation;
+    },
+    finish() {},
+  };
+  const scene = createScene(svg, script, { animator, reducedMotion: () => reduced });
+  const events: { at: number; e: number | string }[] = [];
+  scene.onPhase((ph, s) => events.push({ at: Date.now() - t0, e: ph ? s : `settled ${s}` }));
+  return { scene, starts, events };
+}
+
+test("reduced motion compresses a long step to REDUCED_STEP_MS, keeping its phases' order and spacing", async () => {
+  expect(REDUCED_STEP_MS).toBe(1200);
+  const { scene, starts, events } = longPlan(true);
+  let done = false;
+  void scene.show(3, { from: 0 }).then(() => (done = true));
+  await vi.advanceTimersByTimeAsync(REDUCED_STEP_MS);
+  expect(done).toBe(true);
+  expect(events.map((x) => x.e)).toEqual([1, 2, 3, "settled 3"]);
+  expect(events.at(-1)!.at).toBeLessThanOrEqual(REDUCED_STEP_MS);
+  // Every `at` scaled by the same factor, (1200 - 150) / 6000: the last phase starts so that it ends at 1200ms.
+  const k = (REDUCED_STEP_MS - REDUCED_MS) / 6000;
+  expect(starts).toEqual([0, 2400 * k, 6000 * k].map(Math.round));
+  expect(events.at(-1)!.at).toBeGreaterThanOrEqual(REDUCED_STEP_MS - 1);
+});
+
+test("reduced motion leaves a step that already fits in REDUCED_STEP_MS on its own clock", async () => {
+  const { scene, fa, drive } = setup(undefined, true);
+  const t0 = Date.now();
+  const starts: number[] = [];
+  const play = fa.animator.play;
+  fa.animator.play = (el, phase, r) => (starts.push(Date.now() - t0), play(el, phase, r));
+  const p = scene.show(3, { from: 0 });
+  await drive();
+  await p;
+  expect(starts).toEqual([0, 100, 200]);
+});
+
+test("without reduced motion a long step keeps its own clock", async () => {
+  const { scene, starts, events } = longPlan(false);
+  void scene.show(3, { from: 0 });
+  await vi.advanceTimersByTimeAsync(7000);
+  expect(starts).toEqual([0, 2400, 6000]);
+  expect(events.at(-1)).toEqual({ at: 6900, e: "settled 3" });
 });
 
 test("default reduced motion reads prefers-reduced-motion at every show and survives a missing matchMedia", async () => {
