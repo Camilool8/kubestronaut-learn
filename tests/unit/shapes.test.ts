@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { boundsOf, slideSticker, drawBox, drawDecal, drawLink, drawOutline, drawShadow, drawSticker, drawTopIcon, fitViewBox, sceneDefs } from "../../src/engine/shapes";
+import { boundsOf, slideSticker, drawBox, drawDecal, drawLink, drawOutline, drawShadow, drawSticker, drawTopIcon, fitViewBox, sceneDefs, SHADOW_LAYERS } from "../../src/engine/shapes";
 import { iso } from "../../src/engine/iso";
 import { iconSymbols } from "../../src/engine/icons";
 
@@ -20,11 +20,19 @@ test("drawBox paints rounded fills, then shade, sheen, inner edges and one outli
   expect(g.parentNode).toBe(parent);
 });
 
-test("drawShadow is a blurred rounded footprint", () => {
+test("drawShadow feathers a rounded footprint with stacked layers, no filter", () => {
   const sh = drawShadow(group(), { x: 0, y: 0, z: 0, w: 2, d: 1 });
   expect(sh.getAttribute("class")).toBe("ground-shadow");
-  expect(sh.getAttribute("filter")).toBe("url(#ks-soft)");
-  expect(sh.getAttribute("d")!.match(/Q/g)).toHaveLength(4);
+  const layers = [...sh.querySelectorAll("path")];
+  expect(layers).toHaveLength(SHADOW_LAYERS.length);
+  expect(layers.map((l) => Number(l.getAttribute("fill-opacity")))).toEqual(SHADOW_LAYERS.map((l) => l.opacity));
+  for (const l of layers) expect(l.getAttribute("d")!.match(/Q/g)).toHaveLength(4);
+  // Widest first, so the darker cores paint over the halo.
+  const width = (d: string) => { const xs = [...d.matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)].map((m) => Number(m[1])); return Math.max(...xs) - Math.min(...xs); };
+  const widths = layers.map((l) => width(l.getAttribute("d")!));
+  expect(widths[0]).toBeGreaterThan(widths[1]!);
+  expect(widths[1]).toBeGreaterThan(widths[2]!);
+  expect(sh.querySelector("[filter]")).toBeNull();
 });
 
 test("drawTopIcon centres a square icon on the top face", () => {
@@ -233,11 +241,11 @@ test("sticker sub font is at least 12px in CSS and in the measured width", async
   expect(w).toBeGreaterThanOrEqual(10 * 12 * 0.6 + 22 - 0.01);
 });
 
-test("sceneDefs carries the shade and sheen gradients and the soft blur", () => {
+test("sceneDefs carries the shade and sheen gradients and no filters", () => {
   const s = sceneDefs();
   expect(s).toContain('id="ks-shade"');
   expect(s).toContain('id="ks-sheen"');
-  expect(s).toContain('id="ks-soft"');
+  expect(s).not.toContain("<filter");
   expect(s).not.toContain("ks-hatch");
 });
 

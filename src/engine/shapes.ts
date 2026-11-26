@@ -30,7 +30,8 @@ export const BOX_RADIUS = 6;
  * next to iconSymbols(), e.g. `<svg class="scene"><defs>{iconSymbols()}{sceneDefs()}</defs>...`:
  * - `ks-shade`: a soft vertical darkening over a box's side faces (light from above);
  * - `ks-sheen`: a faint light across a box's top face, strongest at its back corner;
- * - `ks-soft`: a small blur for contact shadows.
+ (Contact shadows are feathered by stacking, not blurred: an SVG blur is redrawn on every camera frame, and WebKit
+ * cannot keep up with that on a phone.)
  * Gradients use black and white at low opacity, so they work over every face colour in both themes.
  */
 export function sceneDefs(): string {
@@ -38,8 +39,7 @@ export function sceneDefs(): string {
     '<linearGradient id="ks-shade" x1="0" y1="0" x2="0" y2="1">' +
     '<stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient>' +
     '<linearGradient id="ks-sheen" x1="0" y1="0" x2="1" y2="1">' +
-    '<stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
-    '<filter id="ks-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.5"/></filter>'
+    '<stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>'
   );
 }
 
@@ -62,18 +62,29 @@ export function drawBox(parent: SVGGElement, b: BoxSpec): SVGGElement {
 }
 
 /**
- * A soft contact shadow under a box: its footprint on the plane z, a little larger and nudged towards the viewer,
- * rounded and blurred. Draw it before the box it belongs to.
+ * A soft contact shadow under a box: its footprint on the plane z, nudged towards the viewer, drawn as three rounded
+ * rings that grow and thin out, so the edge feathers without a blur filter. Draw it before the box it belongs to.
+ * Each layer's fill-opacity multiplies --scene-shadow (scene.css), so the core is about as dark as the old blurred
+ * shadow and the outer ring is a faint halo.
  */
-export function drawShadow(parent: SVGGElement, r: { x: number; y: number; z: number; w: number; d: number }): SVGPathElement {
-  const grow = 0.06;
+export const SHADOW_LAYERS = [
+  { grow: 0.15, opacity: 0.25 },
+  { grow: 0.105, opacity: 0.35 },
+  { grow: 0.06, opacity: 0.75 },
+] as const;
+
+export function drawShadow(parent: SVGGElement, r: { x: number; y: number; z: number; w: number; d: number }): SVGGElement {
   const shift = 0.1;
-  const x0 = r.x - grow + shift;
-  const y0 = r.y - grow + shift;
-  const x1 = r.x + r.w + grow + shift;
-  const y1 = r.y + r.d + grow + shift;
-  const ring: Pt[] = [iso(x0, y0, r.z), iso(x1, y0, r.z), iso(x1, y1, r.z), iso(x0, y1, r.z)];
-  return el("path", { class: "ground-shadow", d: roundedPolygon(ring, BOX_RADIUS * 1.5), filter: "url(#ks-soft)" }, parent);
+  const g = el("g", { class: "ground-shadow" }, parent) as SVGGElement;
+  for (const { grow, opacity } of SHADOW_LAYERS) {
+    const x0 = r.x - grow + shift;
+    const y0 = r.y - grow + shift;
+    const x1 = r.x + r.w + grow + shift;
+    const y1 = r.y + r.d + grow + shift;
+    const ring: Pt[] = [iso(x0, y0, r.z), iso(x1, y0, r.z), iso(x1, y1, r.z), iso(x0, y1, r.z)];
+    el("path", { d: roundedPolygon(ring, BOX_RADIUS * 1.5), "fill-opacity": opacity }, g);
+  }
+  return g;
 }
 
 export type IconId = "pod" | "rs" | "deploy" | "svc";

@@ -847,43 +847,40 @@ async function init(root: LessonRoot): Promise<void> {
 }
 
 /**
- * The stage's edge fade (spec: a clipped floor grid never ends hard): the floor grid (g.ground) fades out over the
- * outer few percent of the frame, through an SVG mask whose rectangle follows the viewBox. Only the floor is masked,
- * so a sticker near the edge keeps its full contrast. Returns the update to run on every camera change.
+ * The stage's edge fade (spec: a clipped floor grid never ends hard): the floor grid's lines are stroked with a radial
+ * gradient that follows the frame, solid across the middle and clear at the frame's edges, so the floor sits in an
+ * oval pool of light. Only the floor uses it, so a sticker near the edge keeps its full contrast. The colour comes
+ * from --scene-grid on the stops (scene.css).
+ * Not a mask: WebKit redraws a mask into an offscreen buffer on every camera frame, which halved the camera's frame
+ * rate on a phone. A gradient is painted with the lines. Returns the update to run on every camera change.
  */
 function edgeFade(svg: SVGSVGElement, actors: SVGGElement): (r: Rect) => void {
   const ground = actors.querySelector<SVGGElement>(":scope > .ground");
   if (!ground) return () => {};
-  // Tagged so the start-up fallback can drop it with the live actors (the build-time copy has no floor mask).
+  // Tagged so the start-up fallback can drop it with the live actors (the build-time copy has no floor fade).
   const defs = svgEl(svg, "defs", { "aria-hidden": "true", "data-edge-fade": "" });
-  const ramp = (id: string, x2: number, y2: number, edge: number) => {
-    const g = svgEl(defs, "linearGradient", { id, x1: 0, y1: 0, x2, y2 });
-    for (const [offset, color] of [
-      [0, "#000"],
-      [edge, "#fff"],
-      [1 - edge, "#fff"],
-      [1, "#000"],
-    ] as const) {
-      svgEl(g, "stop", { offset, "stop-color": color });
-    }
-  };
-  ramp("ks-fade-x", 1, 0, 0.08);
-  ramp("ks-fade-y", 0, 1, 0.1);
-  // Horizontal ramp, itself masked by the vertical one: the two multiply, so the corners fade from both sides.
-  const maskY = svgEl(defs, "mask", { id: "ks-fade-ym", maskUnits: "userSpaceOnUse" });
-  const rectY = svgEl(maskY, "rect", { fill: "url(#ks-fade-y)" });
-  const mask = svgEl(defs, "mask", { id: "ks-fade", maskUnits: "userSpaceOnUse" });
-  const rectX = svgEl(mask, "rect", { fill: "url(#ks-fade-x)", mask: "url(#ks-fade-ym)" });
-  ground.setAttribute("mask", "url(#ks-fade)");
+  const grad = svgEl(defs, "radialGradient", { id: "ks-fade", gradientUnits: "userSpaceOnUse" });
+  for (const [offset, opacity] of [
+    [0, 1],
+    [EDGE_FADE_FROM, 1],
+    [1, 0],
+  ] as const) {
+    svgEl(grad, "stop", { offset, "stop-opacity": opacity });
+  }
+  ground.setAttribute("data-fade", "");
   return (r) => {
-    for (const el of [maskY, rectY, mask, rectX]) {
-      el.setAttribute("x", num(r.x));
-      el.setAttribute("y", num(r.y));
-      el.setAttribute("width", num(r.w));
-      el.setAttribute("height", num(r.h));
-    }
+    const cx = r.x + r.w / 2;
+    const cy = r.y + r.h / 2;
+    // A circle of the frame's half-width, squashed to its half-height: radius 1 lands on each edge's midpoint.
+    grad.setAttribute("cx", num(cx));
+    grad.setAttribute("cy", num(cy));
+    grad.setAttribute("r", num(r.w / 2));
+    grad.setAttribute("gradientTransform", `translate(0 ${num(cy)}) scale(1 ${num(r.h / r.w)}) translate(0 ${num(-cy)})`);
   };
 }
+
+/** Where the floor fade starts, as a fraction of the way from the frame's centre to its edge. */
+const EDGE_FADE_FROM = 0.8;
 
 /**
  * What a state shows, measured on the camera's copy: `all` includes the stickers at their label scale, `objects`

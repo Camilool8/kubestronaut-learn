@@ -17,7 +17,8 @@ Every block is drawn by `drawBox` and follows the same rules, so the scene reads
   strokes double up and adjacent faces never show a seam.
 - **Soft light from above.** A gradient darkens the side faces towards the ground (`ks-shade`) and a faint sheen
   crosses the top face (`ks-sheen`). No hatching: stripes alias at small sizes.
-- **Grounded.** Each block casts a soft, slightly blurred contact shadow on the surface it stands on (`drawShadow`).
+- **Grounded.** Each block casts a soft contact shadow on the surface it stands on (`drawShadow`): three stacked
+  rounded footprints that grow and thin out, so the edge feathers.
 - **Everything inside its face.** Icons are centred squares on the top face with margin past the rounded corners
   (`drawTopIcon`); status lights, rings and the strike lie on the Pod's front face (`faceMatrix`), inside its edges.
   Check icons in screen space too: a point projects to x - y, so an icon near a slab's back can overlap the next
@@ -59,9 +60,13 @@ from it that every scene inherits:
   caption list replace the stickers only when some step's sticker text would fall under that even at the widest
   readable frame. The choice is made once per stage size, for every step at once, so it never switches mid-lesson; a
   resize decides again. At 780px and 2.1x every lesson 4.4 step shows real stickers from 360px up; 320px uses markers.
-- **The floor fades at the edges.** The floor grid (`g.ground`) fades out over the outer few percent of the frame
-  through an SVG mask that follows the viewBox (`edgeFade`). Only the floor is masked, so a sticker or a marker near
-  the edge keeps its full contrast. Draw the floor as the scene's `ground` group so it gets the fade.
+- **The floor fades at the edges.** The floor grid (`g.ground`) is stroked with an oval radial gradient that follows
+  the frame (`edgeFade`): solid across the middle, clear at the edges. Only the floor fades, so a sticker or a marker
+  near the edge keeps its full contrast. Draw the floor as the scene's `ground` group so it gets the fade.
+- **Nothing in the scene is redrawn offscreen.** No SVG filters (blur, drop shadow) and no masks. The camera changes
+  the viewBox every frame, which repaints the whole scene, and WebKit renders each filter or mask into an offscreen
+  buffer on every repaint: one blur per shadow plus the old floor mask held an iPhone's camera at about 20 frames a
+  second. Soften with gradients or stacked translucent shapes instead.
 
 ## Motion
 
