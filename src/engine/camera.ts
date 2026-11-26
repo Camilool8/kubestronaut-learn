@@ -70,6 +70,32 @@ export function moveFor(from: Rect, to: Rect): { skip: boolean; ms: number } {
   return { skip, ms: to.w < from.w ? CAMERA.zoomInMs : CAMERA.zoomOutMs };
 }
 
+/** Camera hysteresis: how far (scene units, and as a share of the current frame) an object edge may move unnoticed. */
+const KEEP_EDGE_MIN = 4;
+const KEEP_EDGE_SHARE = 0.015;
+/** ...and how far the new frame may narrow before it is worth a move. */
+const KEEP_MIN_WIDTH = 0.9;
+
+/**
+ * Whether the camera keeps `cur` rather than tighten to `next` after a step plays: true when the objects it frames
+ * (`objectsCur` before the step, `objectsNext` after) moved no edge by more than max(4 units, 1.5% of the frame's width
+ * or height) and `next` is at least 90% of the current width. A step that only nudged the objects then ends without a
+ * small, pointless zoom; one where an actor left still tightens.
+ */
+export function keepFrame(cur: Rect, next: Rect, objectsCur: Rect, objectsNext: Rect): boolean {
+  const tx = Math.max(KEEP_EDGE_MIN, KEEP_EDGE_SHARE * cur.w);
+  const ty = Math.max(KEEP_EDGE_MIN, KEEP_EDGE_SHARE * cur.h);
+  const a = objectsCur;
+  const b = objectsNext;
+  return (
+    Math.abs(b.x - a.x) <= tx &&
+    Math.abs(b.x + b.w - (a.x + a.w)) <= tx &&
+    Math.abs(b.y - a.y) <= ty &&
+    Math.abs(b.y + b.h - (a.y + a.h)) <= ty &&
+    next.w >= KEEP_MIN_WIDTH * cur.w
+  );
+}
+
 /** Labels grow on narrow stages so they stay readable once the scene is scaled down. */
 export function labelScale(stageWidthPx: number): number {
   return clamp(CAMERA.labelRef / stageWidthPx, 1, CAMERA.maxLabelScale);

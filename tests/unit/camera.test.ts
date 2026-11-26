@@ -4,6 +4,7 @@ import {
   createCamera,
   easeInOutCubic,
   fitFrame,
+  keepFrame,
   labelScale,
   moveFor,
   union,
@@ -92,4 +93,30 @@ test("createCamera skips tiny moves and set() applies at once", async () => {
   expect(cam.current()).toEqual({ x: 5, y: 0, w: 1000, h: 500 });
   cam.set({ x: 1, y: 2, w: 3.456, h: 4 });
   expect(svg.getAttribute("viewBox")).toBe("1 2 3.46 4");
+});
+
+describe("keepFrame", () => {
+  const cur = { x: 0, y: 0, w: 1000, h: 500 };
+  const objects = { x: 200, y: 100, w: 500, h: 250 };
+  test("identical rects keep the frame", () => {
+    expect(keepFrame(cur, cur, objects, objects)).toBe(true);
+  });
+  test("objects grown 1% on one edge, the new frame 95% of the current width: kept", () => {
+    const grown = { ...objects, w: objects.w * 1.01 };
+    const next = { x: 25, y: 12.5, w: 950, h: 475 };
+    expect(keepFrame(cur, next, objects, grown)).toBe(true);
+  });
+  test("objects shrunk 20% (an actor left): tightens", () => {
+    const shrunk = { ...objects, w: objects.w * 0.8 };
+    expect(keepFrame(cur, cur, objects, shrunk)).toBe(false);
+  });
+  test("the new frame 85% of the current width: tightens", () => {
+    const next = { x: 75, y: 37.5, w: 850, h: 425 };
+    expect(keepFrame(cur, next, objects, objects)).toBe(false);
+  });
+  test("a 3-unit change on a 100-unit-wide frame is under the 4-unit floor: kept", () => {
+    const small = { x: 0, y: 0, w: 100, h: 50 };
+    const obj = { x: 20, y: 10, w: 60, h: 30 };
+    expect(keepFrame(small, small, obj, { ...obj, x: obj.x + 3, w: obj.w - 3 })).toBe(true);
+  });
 });
