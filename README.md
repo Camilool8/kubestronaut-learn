@@ -35,14 +35,17 @@ For example lesson 4.4 lives in `src/lessons/04-workloads/4-4-replicasets-deploy
 
 **`lesson.ts`** calls `defineLesson` with:
 
-- `id`, `chapter`, `slug`, exactly one freshness clock (see "Keeping lessons current"), `maturity`, `exam` (or `null`) and `sources` (every one `https://`; every claim in the text cites one).
+- `id`, `chapter`, `slug` and exactly one freshness clock (see "Keeping lessons current").
+- `sources`: each with an `id` (a short lowercase slug, unique in the lesson), `title`, `url` (`https://`) and `publisher`. Every claim in the text cites one, and every source must be cited by a step, the exam or a maturity entry.
+- `maturity`: one entry per API the lesson teaches (`api`, `stage`, `since`), each with a `source` id that backs it.
+- `exam` (or `null`): `cert` (`CKA`, `CKAD` or `KCNA`), `bank`, `domain`, `weight` and a `source` id (usually the exam curriculum). Two practice checks run on load: `bank` must equal the cert's bank in `course.banks` (`course.config.ts`), and `domain` must be one of the domain names the chapter's checkpoint lists for that cert in `src/curriculum/chapters.ts` (codes, named in `src/curriculum/en.yaml` under `exams`). A lesson in a chapter with no checkpoint for its cert cannot have that `exam`.
 - `code`: the example file shown in the code panel. `codeLines(state)` may replace lines whose text depends on the state (4.4 swaps the image line), on the same clock as the facts.
-- `steps`: an `id`, the scene `state` the step settles on, and the code `lines` it highlights. The last step's text must be a Recap.
+- `steps`: an `id`, the scene `state` the step settles on, the code `lines` it highlights, and `sources`: the ids of the sources that back what the step's text claims (at least one, no duplicates). Read each paragraph against the source before you cite it. The last step's text must be a Recap.
 - `facts(state)`: the numbers in the facts strip. Each fact may set `max` (a ceiling the value never passes, such as replicas + maxSurge) or `floor` (a minimum it never drops below, such as replicas - maxUnavailable), never both. Every step must return the same fact ids in the same order.
 
 **`scene.ts`** exports a `SceneScript`: `build(root, labels)` draws the actors once and returns them by id; `render(actors, state)` is pure and idempotent; `plan(from, to)` returns the timed phases of a move (forward and back); `reduce(state, phase)` applies one phase. Visibility contract: `render` sets every actor's opacity with `setOpacity` from `src/engine/scene.ts` (never `display: none`, never removing nodes), which marks a hidden actor `data-hidden`; the page reads that attribute to list only the captions of actors on screen. Actor groups carry no `transform` attribute (motion owns it), and only `transform` and `opacity` animate. Build nodes with `svgEl` and the primitives in `src/engine/shapes.ts`.
 
-**`en.yaml`** holds the text: `title`, `summary`, `steps.<id>` (`label`, `kind`, `body` with only `<b>` and `<code>`, optional `note` and `cmd`, `sceneAlt`), `facts.<id>` (`label`, optional `formula` and `short`), `factsTitle`, `sceneLabels` (one per key in the scene's `labelKeys`, with the placeholders its `labelParams` name) and `codeComments` (keyed by a line number of `code`).
+**`en.yaml`** holds the text: `title`, `summary`, `steps.<id>` (`label`, `short`, `kind`, `body` with only `<b>` and `<code>`, optional `note` and `cmd`, `sceneAlt`), `facts.<id>` (`label`, `short`, optional `formula`), `factsTitle`, `sceneLabels` (one per key in the scene's `labelKeys`, with the placeholders its `labelParams` name) and `codeComments` (keyed by a line number of `code`). A step's `short` names it in the step tracker and the "Next" label, at most 24 characters ("Surge"); a fact's `short` names it in the one-line facts summary on narrow screens ("running").
 
 **Before drawing a scene**, read `docs/visual-vocabulary.md` (the shapes, colours and markers every scene shares) and, if the lesson has one, its entry in `docs/lesson-notes.md` (the teaching move planned for it).
 
@@ -51,7 +54,8 @@ For example lesson 4.4 lives in `src/lessons/04-workloads/4-4-replicasets-deploy
 **What the gates check** (`pnpm check`):
 
 - `tests/unit/lesson-contract.test.ts`, for every lesson folder: each adjacent step pair, forward and backward, folds onto its target, fits in 5000ms and comes out sorted; plans name only built actors; facts keep their ids and stay within `max` and `floor`; `render` is idempotent, sets no `transform` on actor groups and marks exactly the hidden actors `data-hidden`.
-- `defineLesson` and `validateLessonText` (run on every load and at build time): structure, text completeness, markup, scene labels, fact labels, code line numbers.
+- `defineLesson` and `validateLessonText` (run on every load and at build time): structure, text completeness, markup, scene labels, fact labels, short labels, code line numbers, and citations (every id a step, the exam or a maturity entry names is a lesson source, and every source is cited).
+- `checkPractice` (`src/lessons/load.ts`, run on every load): the exam's bank and domain agree with `course.banks` and the chapter's checkpoint.
 - `tests/unit/freshness-gate.test.ts`: every ready lesson is current (below).
 - The browser tests in `tests/e2e/`: stepping, interrupts, bad hashes, no-JavaScript and fallback reading, layout at phone and desktop widths, axe in both themes, and the performance budget. Most are written against lesson 4.4; give a new lesson its own story test next to `tests/unit/lesson-4-4.test.ts`.
 

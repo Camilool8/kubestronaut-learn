@@ -55,9 +55,49 @@ test("the nine steps in order, ending with a Recap", () => {
   ]);
   expect(text.steps.recap!.kind).toBe("Recap");
   expect(def.verifiedAgainst).toBe("1.37");
-  expect(def.maturity).toEqual([{ api: "apps/v1", stage: "GA", since: "1.9" }]);
-  expect(def.exam).toEqual({ cert: "CKAD", bank: "ckad-mock-01", domain: "Application Deployment", weight: 20 });
+  expect(def.maturity).toEqual([{ api: "apps/v1", stage: "GA", since: "1.9", source: "deployment-api" }]);
+  expect(def.exam).toEqual({
+    cert: "CKAD",
+    bank: "ckad-mock-01",
+    domain: "Application Deployment",
+    weight: 20,
+    source: "ckad-curriculum",
+  });
   expect(text.factsTitle).toBe("Pods and ReplicaSets");
+});
+
+test("short labels for the tracker and the facts summary", () => {
+  expect(def.steps.map((s) => text.steps[s.id]!.short)).toEqual([
+    "Before",
+    "Service",
+    "New template",
+    "Surge",
+    "Ready, retire",
+    "Cycle 2",
+    "Cycle 3",
+    "Roll back",
+    "Recap",
+  ]);
+  expect(text.facts.rsA!.short).toBe("web-7d9c4");
+  expect(text.facts.rsB!.short).toBe("web-5f6b8");
+});
+
+test("each step cites the sources its text rests on", () => {
+  expect(def.sources.map((s) => s.id)).toEqual([
+    "deployments",
+    "replicaset",
+    "service",
+    "endpointslices",
+    "pod-lifecycle",
+    "probes",
+    "deployment-api",
+    "release-1-35",
+    "ckad-curriculum",
+  ]);
+  const by = Object.fromEntries(def.steps.map((s) => [s.id, s.sources]));
+  expect(by["service"]).toEqual(["service", "endpointslices"]);
+  // The readiness probe, the terminating Pod and the 1.35 status field each have their own source.
+  expect(by["ready-retire"]).toEqual(expect.arrayContaining(["probes", "pod-lifecycle", "release-1-35"]));
 });
 
 test("step one-rs highlights replicas: 3 and ready-retire highlights the readiness probe", () => {

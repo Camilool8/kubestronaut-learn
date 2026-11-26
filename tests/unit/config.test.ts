@@ -16,3 +16,7 @@ test("landing anchors", () => {
     examKcna: "#exams",
   });
 });
+
+test("exam banks per cert", () => {
+  expect(course.banks).toEqual({ CKA: "cka-mock-01", CKAD: "ckad-mock-01", KCNA: "kcna-mock" });
+});
