@@ -3,6 +3,7 @@ import Base from "../../layouts/Base.astro";
 import LessonBadges from "../../components/LessonBadges.astro";
 import LessonStage from "../../components/LessonStage.astro";
 import StepControls from "../../components/StepControls.astro";
+import StepTracker from "../../components/StepTracker.astro";
 import FactsStrip from "../../components/FactsStrip.astro";
 import StepPanel from "../../components/StepPanel.astro";
 import CodePanel from "../../components/CodePanel.astro";
@@ -15,7 +16,8 @@ import { chapterPath, lessonPath } from "../../curriculum/urls";
 import { loadLesson, registry } from "../../lessons/registry";
 import type { LoadedLesson } from "../../lessons/load";
 import { staticScene } from "../../engine/static";
-import { summaryLine } from "../../client/steps";
+import { nextLabel, summaryLine, type LessonEnd } from "../../client/steps";
+import { nextLesson } from "../../curriculum/progress";
 import "../../styles/scene.css";
 import "../../styles/lesson.css";
 
@@ -63,7 +65,19 @@ const tpl = {
   sep: t("lesson.summarySep"),
 };
 const summary = summaryLine(lastFacts, shorts, tpl);
-const labels = def.steps.map((s) => text.steps[s.id]!.label);
+// Next names its target (spec "Next and the end of a lesson"): the next step's short label, and on the last step the
+// next lesson when it is ready, otherwise this chapter.
+const stepShorts = def.steps.map((s) => text.steps[s.id]!.short);
+const after = nextLesson(chapters, def.id, base);
+const end: LessonEnd =
+  after?.status === "ready" ? { kind: "lesson", title: c(`lessons.${after.id}.title`) } : { kind: "chapter", n: Number(chapter.id) };
+const endHref = after?.status === "ready" ? after.href : `${base}${chapterPath(chapter)}`;
+const nextTpl = {
+  step: template("lesson.nextStep", "label"),
+  lesson: template("lesson.nextLessonTo", "title"),
+  chapter: template("lesson.backToChapter", "n"),
+};
+const nextLabels = def.steps.map((_, i) => nextLabel(i + 1, total, stepShorts, end, nextTpl));
 // Serializer output for a JSON <script> (the one non-body set:html with lesson data): "<" is escaped so lesson
 // text can never close the element. Keep the escape if this changes.
 const sceneLabels = JSON.stringify(text.sceneLabels).replace(/</g, "\\u003c");
@@ -88,8 +102,8 @@ const sceneLabels = JSON.stringify(text.sceneLabels).replace(/</g, "\\u003c");
     data-t-floor={tpl.floor}
     data-t-item={tpl.item}
     data-t-sep={tpl.sep}
-    data-t-next={t("lesson.next")}
-    data-t-next-to={template("lesson.nextTo", "label")}
+    data-next-labels={JSON.stringify(nextLabels)}
+    data-end-href={endHref}
   >
     <header class="lesson-head" data-region="head">
       <h1>{text.title}</h1>
@@ -127,19 +141,20 @@ const sceneLabels = JSON.stringify(text.sceneLabels).replace(/</g, "\\u003c");
       </div>
     </div>
 
-    {/* Task 4 fills this with the labelled step tracker; until then the dots stay in the controls. */}
-    <div class="lesson-tracker" data-region="tracker"></div>
+    <div class="lesson-tracker" data-region="tracker">
+      <StepTracker shorts={stepShorts} />
+    </div>
 
     <div class="lesson-bar" data-region="bar">
       <p class="facts-summary" data-facts-summary aria-hidden="true">{summary}</p>
-      <StepControls labels={labels} />
+      <StepControls next={nextLabels[0]!} />
     </div>
 
     <div class="lesson-rail" data-region="rail">
-      <StepPanel def={def} text={text} />
+      <StepPanel def={def} text={text} next={nextLabels[0]!} />
       <CodePanel file={def.code.file} lines={codeLines} highlight={last.lines} comments={text.codeComments ?? {}} />
       <FactsStrip facts={lastFacts} text={text} />
-      <FirstPaint def={def} text={text} tpl={tpl} />
+      <FirstPaint def={def} text={text} tpl={tpl} next={nextLabels} />
       <Sources sources={def.sources} />
       <details class="lesson-about" data-about>
         <summary>{t("lesson.about")}</summary>

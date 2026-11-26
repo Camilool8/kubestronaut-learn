@@ -68,3 +68,24 @@ export function summaryLine(
   }
   return parts.join(t.sep);
 }
+
+/** Where Next leads from the last step: the next lesson when it is ready, otherwise back to this chapter. */
+export type LessonEnd = { kind: "lesson"; title: string } | { kind: "chapter"; n: number };
+
+/**
+ * Next's label on step `n` of `total`: the next step's short label, or on the last step the next lesson ("Next lesson:
+ * <title>") or the chapter ("Back to Chapter <n>"). `shorts` holds every step's short label in order.
+ */
+export function nextLabel(
+  n: number,
+  total: number,
+  shorts: string[],
+  end: LessonEnd,
+  tpl: { step: string; lesson: string; chapter: string },
+): string {
+  if (n < total) return fill(tpl.step, { label: shorts[n]! });
+  return end.kind === "lesson" ? fill(tpl.lesson, { title: end.title }) : fill(tpl.chapter, { n: end.n });
+}
+
+/** Which way a step change moves: "forward" to a later step, "back" to an earlier one. */
+export const stepDirection = (from: number, to: number): "forward" | "back" => (to > from ? "forward" : "back");
