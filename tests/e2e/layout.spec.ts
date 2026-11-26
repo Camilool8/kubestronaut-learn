@@ -208,7 +208,9 @@ async function longestStep(page: Page) {
   let best = 1;
   let tallest = 0;
   for (let n = 1; n <= TOTAL; n++) {
+    // A fresh load per step: a hash change alone would play each step (seconds each since the calmer motion).
     await page.goto(`${URL}#step-${n}`);
+    await page.reload();
     await expect(page.locator("[data-lesson][data-busy]")).toHaveCount(0, {
       timeout: 8000,
     });
