@@ -544,7 +544,7 @@ test.describe("step card, tracker and Next", () => {
     expect(new Set(heights).size, JSON.stringify(heights)).toBe(1);
   });
 
-  test("Review Focus 4: a step three times the longest sets the card height; the rail scrolls, the page does not", async ({ page }) => {
+  test("Review Focus 4: a step three times the longest keeps the card at its cap and scrolls inside it; the page does not scroll", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(URL);
     await settled(page);
@@ -567,13 +567,13 @@ test.describe("step card, tracker and Next", () => {
       return bottom - top + parseFloat(s.paddingTop) + parseFloat(s.paddingBottom) + parseFloat(s.borderTopWidth) + parseFloat(s.borderBottomWidth);
     });
     expect(tall).toBeGreaterThan(2 * before);
+    // From 900px the card is capped (55% of the rail): the long step does not grow it, it scrolls inside it.
     for (let n = 1; n <= TOTAL; n++) {
       if (n > 1) await page.locator('[data-controls] button[data-go="next"]').click();
       const h = await card.evaluate((el) => el.getBoundingClientRect().height);
-      expect(Math.abs(h - tall), `step ${n}: ${h} vs ${tall}`).toBeLessThanOrEqual(2);
+      expect(Math.abs(h - before), `step ${n}: ${h} vs ${before}`).toBeLessThanOrEqual(1);
     }
-    const rail = await page.locator('[data-region="rail"]').evaluate((el) => ({ scroll: el.scrollHeight, client: el.clientHeight }));
-    expect(rail.scroll).toBeGreaterThan(rail.client);
+    expect(await page.locator('li[data-step-id="cycle-2"]').evaluate((li) => li.scrollHeight > li.clientHeight)).toBe(true);
     expect(await page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight)).toBeLessThanOrEqual(1);
   });
 
@@ -907,44 +907,64 @@ test.describe("code panel, facts, sources and practise", () => {
       return ls.at(-1)!.bottom - ls[0]!.top <= code.clientHeight;
     });
 
-  test("1440x900: on every step the step's heading and its live lines are in view together, without scrolling the rail", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(URL);
-    await settled(page);
-    for (let n = 1; n <= TOTAL; n++) {
-      if (n > 1) await next(page);
-      await settled(page);
-      await expect.poll(() => inPanel(page.locator("ol[data-steps] > li:not([hidden]) h2")), `step ${n}: heading`).toBe(true);
-      const hl = live(page);
-      const count = (await runFits(page)) ? await hl.count() : 1;
-      for (let i = 0; i < count; i++) await expect.poll(() => inPanel(hl.nth(i)), `step ${n}: live line ${i + 1}`).toBe(true);
-    }
-    expect(await page.locator('[data-region="rail"]').evaluate((el) => el.scrollTop)).toBe(0);
-    // The code box ends at the window's edge: capped to the room below the step card.
-    const bottom = await page.locator("[data-code]").evaluate((el) => el.getBoundingClientRect().bottom);
-    expect(bottom).toBeLessThanOrEqual(900);
-  });
-
   /**
-   * At 1280x800 the step card alone (the longest step) runs past the first screen, so the page scrolls (layout.spec):
-   * the heading is in view on arrival, and the live lines show once the page brings the code panel up.
+   * From 900px the step card is capped at 55% of the rail (the window under the project bar), at least 16rem; a step
+   * longer than that scrolls inside the card. The code panel takes the room left below it.
    */
-  test("1280x800: the step's heading is in view; scrolled to the code panel, its live lines are", async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto(URL);
-    await settled(page);
-    for (let n = 1; n <= TOTAL; n++) {
-      if (n > 1) await next(page);
+  const cardCap = (page: Page) =>
+    page.evaluate(() => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const bar = document.querySelector('[data-region="rail"]')!.getBoundingClientRect().top + scrollY;
+      return Math.max(16 * rem, 0.55 * (innerHeight - bar));
+    });
+
+  for (const [width, height] of [[1440, 900], [1280, 800]] as const) {
+    test(`${width}x${height}: on every step the heading, a capped card and the first live line show together`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto(URL);
       await settled(page);
-      await page.evaluate(() => scrollTo(0, 0));
-      await expect.poll(() => inPanel(page.locator("ol[data-steps] > li:not([hidden]) h2")), `step ${n}: heading`).toBe(true);
-      await page.evaluate(() => {
-        const box = document.querySelector("[data-code]")!.getBoundingClientRect();
-        scrollBy(0, box.bottom - innerHeight + 8);
-      });
-      const hl = live(page);
-      const count = (await runFits(page)) ? await hl.count() : 1;
-      for (let i = 0; i < count; i++) await expect.poll(() => inPanel(hl.nth(i)), `step ${n}: live line ${i + 1}`).toBe(true);
+      const cap = await cardCap(page);
+      for (let n = 1; n <= TOTAL; n++) {
+        if (n > 1) await next(page);
+        await settled(page);
+        await page.evaluate(() => scrollTo(0, 0));
+        await expect.poll(() => inPanel(page.locator("ol[data-steps] > li:not([hidden]) h2")), `step ${n}: heading`).toBe(true);
+        // 4.4's tallest step is taller than the cap, so the card is the cap on every step.
+        const card = await page.locator("[data-steps]").evaluate((el) => el.getBoundingClientRect().height);
+        expect(Math.abs(card - cap), `step ${n}: card ${card} vs cap ${cap}`).toBeLessThanOrEqual(1);
+        // The first live line, fully inside the code box and the window; every live line when the run fits.
+        const hl = live(page);
+        const count = (await runFits(page)) ? await hl.count() : 1;
+        for (let i = 0; i < count; i++) await expect.poll(() => inPanel(hl.nth(i)), `step ${n}: live line ${i + 1}`).toBe(true);
+      }
+      expect(await page.locator('[data-region="rail"]').evaluate((el) => el.scrollTop)).toBe(0);
+      if (width === 1440) expect(await page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight)).toBeLessThanOrEqual(1);
+    });
+  }
+
+  test("1440x900: a step longer than the card scrolls inside it, with edge fades and a tab stop", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${URL}#step-${RETIRE}`);
+    await settled(page);
+    const step = page.locator('li[data-step-id="ready-retire"]');
+    expect(await step.evaluate((li) => li.scrollHeight > li.clientHeight)).toBe(true);
+    await expect(step).toHaveAttribute("tabindex", "0");
+    await expect(step).toHaveAccessibleName(/Ready, then retire/);
+    await expect(step).toHaveAttribute("data-at-start", "");
+    const fade = (where: "before" | "after") => step.evaluate((el, w) => getComputedStyle(el, `::${w}`).display, where);
+    expect(await fade("after")).not.toBe("none");
+    expect(await fade("before")).toBe("none");
+    await step.evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
+    await expect(step).toHaveAttribute("data-at-end", "");
+    expect(await fade("before")).not.toBe("none");
+    expect(await fade("after")).toBe("none");
+    // A step that fits (one-rs is short) is no tab stop.
+    await page.goto(`${URL}#step-1`);
+    await settled(page);
+    const first = page.locator('li[data-step-id="one-rs"]');
+    if (await first.evaluate((li) => li.scrollHeight <= li.clientHeight + 1)) {
+      await expect(first).toHaveAttribute("tabindex", "-1");
+      await expect(first).not.toHaveAttribute("aria-labelledby", /./);
     }
   });
 

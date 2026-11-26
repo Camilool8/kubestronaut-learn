@@ -335,8 +335,16 @@
 /*
  * Under a pinned stage the step card fits the window that is left (stage, the controls and the gaps taken off), and a
  * step longer than that scrolls inside the card: stepping never scrolls the page, so the card is in view by layout.
- * Each step keeps its own scroll box and starts at its top (lesson.ts).
+ * From 900px the card is capped at 55% of the rail (the window under the project bar), at least 16rem, so the code
+ * panel's live lines fit below it (lesson.ts gives the code box the rest). The card's height is the cap, or its
+ * tallest step if that is shorter: every step sits in the same cell, so stepping never shifts the rail. Each step
+ * keeps its own scroll box and starts at its top (lesson.ts).
  */
+@media (min-width: 900px) {
+  .ks-js .lesson-grid {
+    --card-max: max(16rem, (100dvh - var(--bar-block-size) - 1px) * 0.55);
+  }
+}
 @media (max-width: 639.98px) and (min-height: 520.02px) {
   .ks-js .lesson-grid {
     --card-max: calc(100dvh - clamp(230px, 44dvh, 400px) - var(--phone-bar) - var(--space-4));
@@ -370,7 +378,7 @@
     scroll-margin-block-start: calc(8px + var(--tablet-stage) + var(--tablet-bar) + var(--space-4));
   }
 }
-@media (max-width: 899.98px) and (min-height: 520.02px) {
+@media (max-width: 899.98px) and (min-height: 520.02px), (min-width: 900px) {
   .ks-js .steps > li {
     max-block-size: var(--card-max);
     overflow-y: auto;
@@ -402,6 +410,15 @@
   .ks-js .steps > li[data-at-start]::before,
   .ks-js .steps > li[data-at-end]::after {
     display: none;
+  }
+}
+/* The rail's step card is padded var(--space-3) at the top and bottom: the fades sit flush with its edges. */
+@media (min-width: 900px) {
+  .ks-js .steps > li[data-scrolls]::before {
+    inset-block-start: calc(-1 * var(--space-3));
+  }
+  .ks-js .steps > li[data-scrolls]::after {
+    inset-block-end: calc(-1 * var(--space-3));
   }
 }
 
