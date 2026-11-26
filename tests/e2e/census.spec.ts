@@ -61,7 +61,7 @@ for (const vp of VIEWPORTS) {
           );
           const bad = nodes.filter((t) => {
             if (roles.has(`${t.size}/${t.weight}`)) return false;
-            return t.weight === 400 && inlineBases.some((b) => Math.abs(b * 0.9 - t.size) < 0.01);
+            return !(t.weight === 400 && inlineBases.some((b) => Math.abs(b * 0.9 - t.size) < 0.01));
           });
           expect(bad.map((t) => `${t.selector} ${t.size}/${t.weight} "${t.text}"`)).toEqual([]);
         });
