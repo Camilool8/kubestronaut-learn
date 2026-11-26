@@ -16,6 +16,7 @@ const NEW_TEMPLATE = N("new-template");
 const SURGE = N("surge");
 const RETIRE = N("ready-retire");
 const CYCLE2 = N("cycle-2");
+const TOTAL = lesson.steps.length;
 
 type Rect = { x: number; y: number; w: number; h: number };
 
@@ -148,7 +149,39 @@ test.describe("automatic camera", () => {
     }
   });
 
-  test("a step whose frame changes by under 1.5% writes no viewBox change (surge -> ready-retire)", async ({ page }) => {
+  test("a step whose frame changes by under 1.5% writes no viewBox change (1280x800 service -> new-template: 0.8%)", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    // The two steps' own frames (fresh loads) differ, but by less than CAMERA.minChange.
+    const frameAt = async (n: number) => {
+      await page.goto(`${URL}#step-${n}`);
+      await page.reload();
+      await settled(page);
+      return viewBox(page);
+    };
+    const to = await frameAt(NEW_TEMPLATE);
+    const from = await frameAt(SERVICE);
+    const shift = Math.max(
+      Math.abs(to.x - from.x) / from.w,
+      Math.abs(to.y - from.y) / from.h,
+      Math.abs(to.x + to.w - from.x - from.w) / from.w,
+      Math.abs(to.y + to.h - from.y - from.h) / from.h,
+    );
+    expect(shift, JSON.stringify({ from, to })).toBeGreaterThan(0.001);
+    expect(shift, JSON.stringify({ from, to })).toBeLessThan(CAMERA.minChange);
+    await page.evaluate(() => {
+      const w = window as unknown as { __writes: string[] };
+      w.__writes = [];
+      new MutationObserver((rs) => {
+        for (const r of rs) w.__writes.push((r.target as Element).getAttribute("viewBox")!);
+      }).observe(document.querySelector("svg[data-scene]")!, { attributes: true, attributeFilter: ["viewBox"] });
+    });
+    await page.locator('[data-controls] button[data-go="next"]').click();
+    await settled(page);
+    expect(await current(page)).toBe(NEW_TEMPLATE);
+    expect(await page.evaluate(() => (window as unknown as { __writes: string[] }).__writes)).toEqual([]);
+  });
+
+  test("a step whose frame does not change writes no viewBox change (surge -> ready-retire)", async ({ page }) => {
     for (const size of [
       { width: 390, height: 844 },
       { width: 1440, height: 900 },
@@ -204,40 +237,64 @@ test.describe("automatic camera", () => {
     expect(back.length, JSON.stringify(back)).toBe(1);
   });
 
-  test("390x844: the caption list shows only with the markers and never moves the code the reader is at", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+  /**
+   * Steps through every step (Next from step 1) with the code panel scrolled into view, and checks at each one: the
+   * label mode, the caption list, and that neither the code panel nor the page moved.
+   */
+  async function everyStep(page: Page, size: { width: number; height: number }, markers: boolean) {
+    await page.setViewportSize(size);
     await page.goto(`${URL}#step-1`);
+    await page.reload();
     await settled(page);
     const code = page.locator("[data-code]");
     await code.evaluate((el) => el.scrollIntoView({ block: "end" }));
-    const top = () => code.evaluate((el) => Math.round(el.getBoundingClientRect().top));
-    const start = await top();
-    const y = await page.evaluate(() => scrollY);
+    const where = () => page.evaluate(() => ({ y: scrollY, code: Math.round(document.querySelector("[data-code]")!.getBoundingClientRect().top) }));
+    const start = await where();
+    const svg = page.locator("svg[data-scene]");
     const captions = page.locator("[data-captions]");
-    await expect(captions).toBeHidden(); // step 1: stickers readable
-    await page.locator('[data-controls] button[data-go="next"]').click();
-    await settled(page);
-    await expect(page.locator("svg[data-scene]")).toHaveAttribute("data-small-labels", "");
-    await expect(captions).toBeVisible();
-    expect(await top()).toBe(start);
-    await page.locator('[data-controls] button[data-go="back"]').click();
-    await settled(page);
-    await expect(captions).toBeHidden();
-    expect(await top()).toBe(start);
-    expect(await page.evaluate(() => scrollY)).toBe(y);
+    for (let n = 1; n <= TOTAL; n++) {
+      if (n > 1) {
+        await page.locator('[data-controls] button[data-go="next"]').click();
+        await settled(page);
+      }
+      const at = `${size.width}x${size.height} step ${n}`;
+      if (markers) {
+        await expect(svg, at).toHaveAttribute("data-small-labels", "");
+        await expect(captions, at).toBeVisible();
+      } else {
+        await expect(svg, at).not.toHaveAttribute("data-small-labels", "");
+        await expect(captions, at).toBeHidden();
+        // Real stickers: every shown sticker's text renders at 12px or more.
+        const smallest = await svg.evaluate((el) =>
+          Math.min(
+            ...[...el.querySelectorAll<SVGTextElement>(":scope > .scene-actors [data-actor]:not([data-hidden]) .sticker text")].map((t) => {
+              const m = t.getScreenCTM()!;
+              return parseFloat(getComputedStyle(t).fontSize) * Math.hypot(m.a, m.b);
+            }),
+          ),
+        );
+        expect(smallest, at).toBeGreaterThanOrEqual(12);
+      }
+      expect(await where(), at).toEqual(start);
+    }
+  }
+
+  test("390x844 and 768x1024: real stickers on every step, no caption list and no room kept for it", async ({ page }) => {
+    for (const size of [
+      { width: 390, height: 844 },
+      { width: 768, height: 1024 },
+    ]) {
+      await everyStep(page, size, false);
+      // Nothing between the tracker and the code panel but the column's own gap.
+      const gap = await page.evaluate(
+        () => document.querySelector(".code-panel")!.getBoundingClientRect().top - document.querySelector('[data-region="tracker"]')!.getBoundingClientRect().bottom,
+      );
+      expect(gap, JSON.stringify(size)).toBeLessThanOrEqual(24);
+    }
   });
 
-  test("1280x800: the stage keeps its size while the stickers give way to markers and back", async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto(`${URL}#step-1`);
-    await settled(page);
-    const size = () => page.locator("svg[data-scene]").evaluate((svg) => `${svg.clientWidth}x${svg.clientHeight}`);
-    const start = await size();
-    for (const dir of ["next", "next", "back", "back"]) {
-      await page.locator(`[data-controls] button[data-go="${dir}"]`).click();
-      await settled(page);
-      expect(await size(), dir).toBe(start);
-    }
+  test("320x640: markers and the caption list on every step", async ({ page }) => {
+    await everyStep(page, { width: 320, height: 640 }, true);
   });
 
   test("Review Focus 2: five quick Nexts end on step 6 with step 6's frame, text and facts", async ({ page }) => {

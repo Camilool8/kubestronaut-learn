@@ -125,6 +125,12 @@ function measure(t: SVGTextElement, size: number, factor: number): number {
 }
 
 const LINE = 15;
+/** The sticker face's corner radius. */
+const STICKER_RADIUS = 9;
+/** The sticker's hard shadow sits this far right of and below its face. */
+const SHADOW = 3;
+/** The floor's edges on screen rise or fall 1 unit for every tan 30° across (the isometric projection, iso.ts). */
+const ISO_SLOPE = Math.tan(Math.PI / 6);
 
 /**
  * A sticker label: leader line from the anchor, rounded box with a hard offset shadow, title and optional sub
@@ -147,8 +153,8 @@ export function drawSticker(
   const ty = ay + offset[1];
   const height = subs.length ? 44 + (subs.length - 1) * LINE : 30;
   el("line", { x1: ax, y1: ay, x2: tx, y2: ty }, g);
-  const shadow = el("rect", { class: "sticker-shadow", rx: 9, height }, g);
-  const face = el("rect", { class: "sticker-face", rx: 9, height }, g);
+  const shadow = el("rect", { class: "sticker-shadow", rx: STICKER_RADIUS, height }, g);
+  const face = el("rect", { class: "sticker-face", rx: STICKER_RADIUS, height }, g);
   const t = el("text", { class: "sticker-title" }, g);
   t.textContent = title;
   const lines = subs.map((line) => {
@@ -164,8 +170,8 @@ export function drawSticker(
   face.setAttribute("x", num(x0));
   face.setAttribute("y", num(y0));
   face.setAttribute("width", num(width));
-  shadow.setAttribute("x", num(x0 + 3));
-  shadow.setAttribute("y", num(y0 + 3));
+  shadow.setAttribute("x", num(x0 + SHADOW));
+  shadow.setAttribute("y", num(y0 + SHADOW));
   shadow.setAttribute("width", num(width));
   t.setAttribute("x", num(x0 + PAD));
   t.setAttribute("y", num(y0 + (lines.length ? 18 : 20)));
@@ -174,6 +180,71 @@ export function drawSticker(
     s.setAttribute("y", num(y0 + 35 + k * LINE));
   });
   return g;
+}
+
+/**
+ * Keeps a sticker's box (face, shadow and text; never its anchor dot) inside `frame`, `inset` units from each edge,
+ * for a sticker that scene.css scales by `scale` about its anchor. Idempotent: it always starts from the box as
+ * drawSticker placed it.
+ * - Whatever overflows sideways slides in, and moves along the floor's slope while it does, away from the anchor (up
+ *   for a box above it, down for one below), so it travels along the scene's edge rather than into the objects beside
+ *   it; then it slides vertically as far as needed. (Flipping the box to the anchor's other side was tried: on the
+ *   isometric floor that side is where the anchor's own object lies, so the box landed on it.)
+ * - A moved box's leader runs from the anchor to the nearest point of the box's edge, kept clear of its rounded
+ *   corners: straight up or down when the anchor lies under or over the box, so it does not cut across the object
+ *   beside it. An unmoved box keeps its drawn leader.
+ * Only the sticker's own parts change (a `transform` on the face, shadow and text; the leader's end): actor groups
+ * keep no transform (the scene contract).
+ */
+export function slideSticker(sticker: SVGGElement, frame: { x: number; y: number; w: number; h: number }, scale: number, inset: number): void {
+  const face = sticker.querySelector<SVGRectElement>(".sticker-face");
+  const dot = sticker.querySelector<SVGCircleElement>(".sticker-dot");
+  const line = sticker.querySelector<SVGLineElement>("line");
+  if (!face || !dot || !line || !(scale > 0)) return;
+  const n = (e: Element, a: string) => Number(e.getAttribute(a));
+  const ax = n(dot, "cx");
+  const ay = n(dot, "cy");
+  const fx = n(face, "x");
+  const fy = n(face, "y");
+  const fw = n(face, "width");
+  const fh = n(face, "height");
+  if (![ax, ay, fx, fy, fw, fh].every(Number.isFinite)) return;
+  /** A local coordinate (the sticker's own, before its scale) in scene units. */
+  const ux = (v: number) => ax + (v - ax) * scale;
+  const uy = (v: number) => ay + (v - ay) * scale;
+  const shift = (lo: number, hi: number, min: number, max: number) =>
+    hi - lo > max - min ? min - lo : lo < min ? min - lo : hi > max ? max - hi : 0;
+  const sx = shift(ux(fx), ux(fx + fw + SHADOW), frame.x + inset, frame.x + frame.w - inset);
+  const away = fy + fh / 2 < ay ? -1 : 1;
+  const along = away * Math.abs(sx) * ISO_SLOPE;
+  const sy = along + shift(uy(fy) + along, uy(fy + fh + SHADOW) + along, frame.y + inset, frame.y + frame.h - inset);
+  const dx = sx / scale;
+  const dy = sy / scale;
+  const moved = Math.abs(dx) > 0.01 || Math.abs(dy) > 0.01;
+
+  const transform = moved ? `translate(${num(dx)} ${num(dy)})` : null;
+  for (const part of sticker.children) {
+    if (part === line || part === dot) continue;
+    if (transform) part.setAttribute("transform", transform);
+    else part.removeAttribute("transform");
+  }
+  line.dataset.x2 ??= line.getAttribute("x2") ?? "0";
+  line.dataset.y2 ??= line.getAttribute("y2") ?? "0";
+  if (!moved) {
+    line.setAttribute("x2", line.dataset.x2);
+    line.setAttribute("y2", line.dataset.y2);
+    return;
+  }
+  const clampTo = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
+  const [bx, by] = [fx + dx, fy + dy];
+  const r = STICKER_RADIUS;
+  // The nearest point of the box's edge: its top or bottom edge, straight above or below the anchor, when the box
+  // spans the anchor's x; otherwise its near side, level with the anchor.
+  const spans = ax >= bx && ax <= bx + fw;
+  const x2 = spans ? clampTo(ax, bx + r, bx + fw - r) : ax < bx ? bx : bx + fw;
+  const y2 = spans ? (ay < by + fh / 2 ? by : by + fh) : clampTo(ay, by + r, by + fh - r);
+  line.setAttribute("x2", num(x2));
+  line.setAttribute("y2", num(y2));
 }
 
 /**

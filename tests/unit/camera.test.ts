@@ -50,10 +50,12 @@ test("union and easing", () => {
   expect(easeInOutCubic(1)).toBe(1);
   expect(easeInOutCubic(0.5)).toBeCloseTo(0.5, 5);
 });
-test("labelScale grows labels on narrow stages, capped at 1.8", () => {
+test("labelScale grows labels on narrow stages (780px reference), capped at 2.1", () => {
   expect(labelScale(1320)).toBe(1);
-  expect(labelScale(440)).toBeCloseTo(1.5, 5);
-  expect(labelScale(200)).toBe(1.8);
+  expect(labelScale(780)).toBe(1);
+  expect(labelScale(520)).toBeCloseTo(1.5, 5);
+  expect(labelScale(390)).toBeCloseTo(2, 5);
+  expect(labelScale(200)).toBe(2.1);
 });
 test("createCamera applies instantly under reduced motion", async () => {
   const svg = makeSvg("0 0 100 100");

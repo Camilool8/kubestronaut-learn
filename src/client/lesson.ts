@@ -22,7 +22,8 @@
  * Before a step plays it widens if a newcomer would land outside the frame, after it settles it tightens; a resize
  * refits at once. The camera reads a measuring copy of the actors (g.scene-measure, built once with the scene script,
  * never shown) rendered at the target state, so it knows the frame before the step plays. Stickers scale by
- * --label-scale on narrow stages. [data-busy] covers the camera's moves too.
+ * --label-scale on narrow stages and slide inside the frame (slideSticker). Stickers or markers (with the caption
+ * list) is decided once per stage size, never per step. [data-busy] covers the camera's moves too.
  *
  * Start-up order: FirstPaint.astro has already painted the requested step's chrome; this module wires the controls
  * as soon as the lesson module loads (stepping works before the scene exists), then waits briefly for the web fonts
@@ -31,7 +32,7 @@
 import { createScene, type SceneHandle } from "../engine/scene";
 import { sortTimeline } from "../engine/timeline";
 import { waapiAnimator } from "../engine/motion";
-import { boundsOf, stickerSub, svgEl } from "../engine/shapes";
+import { boundsOf, slideSticker, stickerSub, svgEl } from "../engine/shapes";
 import { CAMERA, createCamera, fitFrame, labelScale, moveFor, union, type Rect } from "../engine/camera";
 import type { FactValue, LessonDef } from "../lessons/define";
 import {
@@ -51,6 +52,8 @@ const lessons = import.meta.glob<{ default: LessonDef<unknown> }>("../lessons/*/
 
 const MIN_LABEL_PX = 12;
 const FONT_WAIT_MS = 1500;
+/** After a resize, the caption list's full measurement waits this long for the resizing to settle. */
+const CAPTION_SETTLE_MS = 200;
 /** Stickers keep this far (screen px) from the stage's edges: they slide in rather than being cut off. */
 const LABEL_INSET_PX = 6;
 /**
@@ -222,31 +225,44 @@ async function init(root: LessonRoot): Promise<void> {
   }
 
   /**
-   * Keeps the caption list one height while it shows, so its text changing from state to state never resizes the
-   * stage beside it (which would refit the camera mid-step) nor moves the page: at a new width it measures the list at
-   * every state the lesson's steps pass through (the measuring copy, settled and mid-step) and holds the tallest as
-   * its minimum; a taller list seen later only raises it.
+   * Keeps the caption list one height while it shows (markers mode), so its text changing from state to state never
+   * resizes the stage beside it (from 900px; that would refit the camera mid-step) nor moves the page: it holds the
+   * tallest height the list takes at any state the lesson's steps pass through (the measuring copy, settled and
+   * mid-step) as its minimum. That measurement renders the copy some thirty times, so it runs once at start-up and,
+   * after a width change, once the resizing has settled; meanwhile the list only ever grows to what it shows.
    */
   let heldWidth = -1;
   let heldHeight = 0;
+  let holdTimer = 0;
   let captionStates: () => unknown[] = () => [];
   let renderCopy: ((state: unknown) => SVGGElement | null) | null = null;
+  function measureCaptions(): void {
+    if (!captions || captions.hidden || !renderCopy) return;
+    captions.style.removeProperty("min-block-size");
+    const shown = svg.querySelector<SVGGElement>(":scope > .scene-actors")!;
+    heldHeight = 0;
+    for (const state of captionStates()) {
+      const group = renderCopy(state);
+      if (!group) continue;
+      writeCaptions(group);
+      heldHeight = Math.max(heldHeight, captions.offsetHeight);
+    }
+    writeCaptions(shown);
+    heldHeight = Math.max(heldHeight, captions.offsetHeight);
+    captions.style.minBlockSize = `${heldHeight}px`;
+  }
   function holdCaptions(): void {
     if (!captions || captions.hidden || !renderCopy) return;
     const width = captions.clientWidth;
     if (!width) return;
     if (width !== heldWidth) {
+      const first = heldWidth < 0;
       heldWidth = width;
       heldHeight = 0;
       captions.style.removeProperty("min-block-size");
-      const shown = svg.querySelector<SVGGElement>(":scope > .scene-actors")!;
-      for (const state of captionStates()) {
-        const group = renderCopy(state);
-        if (!group) continue;
-        writeCaptions(group);
-        heldHeight = Math.max(heldHeight, captions.offsetHeight);
-      }
-      writeCaptions(shown);
+      clearTimeout(holdTimer);
+      if (first) return measureCaptions();
+      holdTimer = window.setTimeout(measureCaptions, CAPTION_SETTLE_MS);
     }
     heldHeight = Math.max(heldHeight, captions.offsetHeight);
     captions.style.minBlockSize = `${heldHeight}px`;
@@ -448,21 +464,13 @@ async function init(root: LessonRoot): Promise<void> {
   let frameFor: (content: Content | null) => Rect | null = () => null;
   /** The states whose actors the camera keeps in frame: the target, plus the one it leaves while a step plays. */
   let framing: unknown[] = [];
-  /** Moves in flight: labels switch to markers (or back) only once the camera is at rest, never mid-move. */
-  let moving = 0;
 
   const contentFor = (states: unknown[]): Content | null =>
     states.map((s) => contentOf(s)).reduce<Content | null>((a, b) => (a && b ? joinContent(a, b) : (a ?? b)), null);
 
   async function moveCamera(to: Rect | null): Promise<void> {
     if (!camera || !to || moveFor(camera.current(), to).skip) return; // under 1.5%: leave the view alone
-    moving++;
-    try {
-      await camera.moveTo(to);
-    } finally {
-      moving--;
-    }
-    fitLabels();
+    await camera.moveTo(to);
   }
 
   /** Before the scene exists the facts and code follow the request directly; after, the runner's events do. */
@@ -589,7 +597,7 @@ async function init(root: LessonRoot): Promise<void> {
   const copy = def.scene.build(measure, sceneLabels);
   for (const [id, el] of copy) el.setAttribute("data-actor", id);
   // The build's fit (fitViewBox, measured before the stickers grow) is the whole-scene bound: "full" for the camera,
-  // which never shows more and zooms in at most 2x on it. Stickers grown past it slide in (keepInView).
+  // which never shows more and zooms in at most 2x on it. Stickers grown past it slide in (slideSticker).
   const full = parseViewBox(svg.getAttribute("viewBox"));
   scaleLabels();
   renderCopy = (state) => {
@@ -634,15 +642,22 @@ async function init(root: LessonRoot): Promise<void> {
     ...all<SVGTextElement>(actors, ".sticker text").map((t) => parseFloat(getComputedStyle(t).fontSize)).filter((n) => n > 0),
     MIN_LABEL_PX,
   );
-  frameFor = (content) => {
+  const valid = (r: Rect) => ([r.x, r.y, r.w, r.h].every(Number.isFinite) && r.w > 0 && r.h > 0 ? r : null);
+  /** The frame for `content` with stickers: the widest that keeps their text readable (frameContent). */
+  const stickerFrame = (content: Content | null): Rect | null => {
     const box = stageBox();
-    const f = full;
-    if (!box || !f) return null;
+    if (!box || !full) return null;
     const aspect = box.w / box.h;
     // 1% short of the limit, so rounding in the screen transform never leaves text a hair under 12px.
     const readW = ((box.w * labels * stickerFont) / MIN_LABEL_PX) * 0.99;
-    const r = content ? frameContent(content, f, aspect, readW) : fitFrame(f, f, aspect);
-    return [r.x, r.y, r.w, r.h].every(Number.isFinite) && r.w > 0 && r.h > 0 ? r : null;
+    return valid(content ? frameContent(content, full, aspect, readW) : fitFrame(full, full, aspect));
+  };
+  /** The frame for `content` in the stage's label mode: with markers, the objects alone (the stickers are hidden). */
+  frameFor = (content) => {
+    const box = stageBox();
+    if (!box || !full) return null;
+    if (!content || !markersHere()) return stickerFrame(content);
+    return valid(fitFrame(content.objects, full, box.w / box.h));
   };
 
   /** Whether sticker text at `frame` would be under 12px on the stage as it is now. */
@@ -650,40 +665,37 @@ async function init(root: LessonRoot): Promise<void> {
     const box = stageBox();
     return !!box && !!frame && (box.w / frame.w) * stickerFont * labels < MIN_LABEL_PX - 0.01;
   };
-  /** Whether any step, framed on the stage as it is now, needs the caption list (cached per stage size). */
-  let needsKey = "";
-  let needs = false;
-  function someStepNeedsCaptions(): boolean {
+  /**
+   * The stage's label mode, decided once per stage size and never per step (so it never switches mid-lesson): markers
+   * and the caption list on every step if any step's sticker text would be under 12px, stickers on every step
+   * otherwise. A resize decides again.
+   */
+  let modeKey = "";
+  let useMarkers = false;
+  function markersHere(): boolean {
     const box = stageBox();
     const key = box ? `${box.w}x${box.h}x${labels}` : "";
-    if (key !== needsKey) {
-      needsKey = key;
-      needs = def.steps.some((st) => smallAt(frameFor(contentOf(st.state))));
+    if (key !== modeKey) {
+      modeKey = key;
+      useMarkers = !!box && def.steps.some((st) => smallAt(stickerFrame(contentOf(st.state))));
     }
-    return needs;
+    return useMarkers;
   }
 
   function fitLabels(): void {
     if (fellBack()) return;
     const scale = svg.getScreenCTM()?.a ?? 1;
     if (!(scale > 0)) return;
-    if (camera) keepInView(actors, camera.current(), labels, LABEL_INSET_PX / scale);
-    // Mid-move only the markers follow the zoom; stickers and markers swap once the camera is at rest.
-    if (!moving) {
-      const sizes = all<SVGTextElement>(actors, ".sticker text").map((el) => parseFloat(getComputedStyle(el).fontSize) * scale * labels);
-      const small = sizes.some((px) => px < MIN_LABEL_PX);
-      svg.toggleAttribute("data-small-labels", small);
-      if (captions) {
-        // Where any step needs the list, its room is kept on every step, empty ([data-idle]) on the steps whose
-        // stickers are readable, so it never appears or goes mid-lesson: from 900px it sits under the stage, inside
-        // its row, and would shrink the stage (cutting the camera); below, it would push the code panel the reader
-        // may be at (scroll anchoring cannot help: it anchors on the pinned stage, which never moves).
-        const idle = !small && someStepNeedsCaptions();
-        captions.hidden = !small && !idle;
-        captions.toggleAttribute("data-idle", idle);
-        captions.dataset.fit = ""; // lesson.css keeps the list out of the layout until this first decision
-      }
-      holdCaptions();
+    const small = markersHere();
+    svg.toggleAttribute("data-small-labels", small);
+    if (captions) {
+      captions.hidden = !small;
+      captions.dataset.fit = ""; // lesson.css keeps the list out of the layout until this first decision
+    }
+    holdCaptions();
+    if (camera && !small) {
+      const frame = camera.current();
+      for (const st of all<SVGGElement>(actors, ".sticker")) slideSticker(st, frame, labels, LABEL_INSET_PX / scale);
     }
     for (const m of markers) {
       m.circle.setAttribute("r", String(11 / scale));
@@ -713,19 +725,23 @@ async function init(root: LessonRoot): Promise<void> {
     else fitLabels();
   }
 
-  // The build-time copy goes only now that the live scene is complete: if anything above threw, the fallback
-  // drops the live actors and keeps this copy (the last step's scene).
-  scene = handle;
+  // From here to `ready` runs in one task: no step request can come in between, so the start-up framing and the
+  // scene the page steps from are the same step. (`handle.show` without `from` settles synchronously.)
+  const startState = def.steps[cur - 1]!.state;
   handle.onPhase((_phase, state) => paint(state));
-  framing = [def.steps[cur - 1]!.state];
-  await handle.show(framing[0], { animate: false });
+  void handle.show(startState, { animate: false });
+  framing = [startState];
   // Twice: the first pass decides between stickers and the caption list, which can change the stage's size (from
   // 900px the list sits under the stage); the second frames the stage as it then is, before anything is painted.
   for (let pass = 0; pass < 2; pass++) {
-    const start = frameFor(contentOf(framing[0]));
+    const start = frameFor(contentOf(startState));
     if (start) camera.set(start);
     else fitLabels();
   }
+  // The build-time copy goes only now that the live scene is complete: if anything above threw, the fallback
+  // drops the live actors and keeps this copy (the last step's scene).
+  scene = handle;
+  paint(startState); // the captions follow the live scene only once it is the page's (paint skips them before)
   svg.querySelector("[data-static]")?.remove();
   new ResizeObserver(refitCamera).observe(svg);
   root.dataset.ready = "";
@@ -771,7 +787,7 @@ function edgeFade(svg: SVGSVGElement, actors: SVGGElement): (r: Rect) => void {
 
 /**
  * What a state shows, measured on the camera's copy: `all` includes the stickers at their label scale, `objects`
- * leaves them out (a sticker that does not fit the frame slides into it, keepInView).
+ * leaves them out (a sticker that does not fit the frame slides into it, slideSticker).
  */
 type Content = { all: Rect; objects: Rect };
 
@@ -780,7 +796,7 @@ const joinContent = (a: Content, b: Content): Content => ({ all: union(a.all, b.
 /**
  * The camera's frame for `content`: everything, stickers included, when that frame still leaves sticker text 12px or
  * more (no wider than `readW` units). Otherwise as wide as readable labels allow around the objects, leaning towards
- * the stickers, and the stickers slide in from the edges (keepInView). If the objects alone need more than that, the
+ * the stickers, and the stickers slide in from the edges (slideSticker). If the objects alone need more than that, the
  * objects' frame: labels are then too small and the markers take over (fitLabels).
  */
 function frameContent(content: Content, full: Rect, aspect: number, readW: number): Rect {
@@ -804,60 +820,7 @@ function frameContent(content: Content, full: Rect, aspect: number, readW: numbe
   return { x, y, w, h };
 }
 
-/**
- * Slides each sticker's box (not its anchor dot) into the frame, `inset` units from the edge, and bends its
- * leader line to follow. Stickers scale by `scale` about their anchor (scene.css), so a slide of d units is d / scale
- * in the sticker's own units. Only sticker parts are touched: actor groups keep no transform (scene contract).
- */
-function keepInView(actors: SVGGElement, frame: Rect, scale: number, inset: number): void {
-  for (const st of all<SVGGElement>(actors, ".sticker")) {
-    const face = st.querySelector<SVGRectElement>(".sticker-face");
-    const dot = st.querySelector<SVGCircleElement>(".sticker-dot");
-    const line = st.querySelector<SVGLineElement>("line");
-    if (!face || !dot || !line) continue;
-    const n = (el: Element, a: string) => Number(el.getAttribute(a));
-    const ax = n(dot, "cx");
-    const ay = n(dot, "cy");
-    const fx = n(face, "x");
-    const fy = n(face, "y");
-    const fw = n(face, "width");
-    const fh = n(face, "height");
-    // The box in scene units, shadow (3 units right and down) included.
-    const x0 = ax + (fx - ax) * scale;
-    const y0 = ay + (fy - ay) * scale;
-    const x1 = ax + (fx + fw + 3 - ax) * scale;
-    const y1 = ay + (fy + fh + 3 - ay) * scale;
-    const shift = (lo: number, hi: number, min: number, max: number) =>
-      hi - lo > max - min ? min - lo : lo < min ? min - lo : hi > max ? max - hi : 0;
-    const sx = shift(x0, x1, frame.x + inset, frame.x + frame.w - inset);
-    // A box that slides sideways also moves along the floor's slope, away from its object (up for a sticker above
-    // its anchor, down for one below), so it travels along the scene's edge instead of into the objects beside it.
-    const away = (y0 + y1) / 2 < ay ? -1 : 1;
-    const along = away * Math.abs(sx) * ISO_SLOPE;
-    const sy = along + shift(y0 + along, y1 + along, frame.y + inset, frame.y + frame.h - inset);
-    const dx = sx / scale;
-    const dy = sy / scale;
-    const moved = Math.abs(dx) > 0.01 || Math.abs(dy) > 0.01;
-    const was = st.dataset.slide;
-    const now = moved ? `${num(dx)}px ${num(dy)}px` : undefined;
-    if (was === now) continue;
-    if (now) st.dataset.slide = now;
-    else delete st.dataset.slide;
-    for (const part of st.children) {
-      if (part === line || part === dot) continue;
-      (part as SVGElement).style.translate = now ?? "";
-    }
-    // The leader keeps its anchor end and ends at the box's corner (drawSticker drew it to x2, y2).
-    line.dataset.x2 ??= line.getAttribute("x2") ?? "0";
-    line.dataset.y2 ??= line.getAttribute("y2") ?? "0";
-    line.setAttribute("x2", num(Number(line.dataset.x2) + (moved ? dx : 0)));
-    line.setAttribute("y2", num(Number(line.dataset.y2) + (moved ? dy : 0)));
-  }
-}
-
 const num = (n: number) => String(Math.round(n * 100) / 100);
-/** The floor's edges on screen rise or fall 1 unit for every tan 30° across (the isometric projection, iso.ts). */
-const ISO_SLOPE = Math.tan(Math.PI / 6);
 
 /** The union of the boxes of the actors a scene shows now ([data-actor] without data-hidden), or null. */
 export function visibleBounds(actors: SVGGElement): Rect | null {
