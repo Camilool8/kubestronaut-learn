@@ -1343,11 +1343,13 @@ test.describe("before and without the lesson script", () => {
 });
 
 test.describe("start-up failure after the lesson module has wired the controls", () => {
-  /** fitLabels is the last start-up step that can throw: make it throw (getScreenCTM is only read there). */
+  /** labelsFor is the last start-up step that can throw: make it throw (--stamp-boost is written only there). */
   async function failFitLabels(page: Page) {
     await page.addInitScript(() => {
-      SVGSVGElement.prototype.getScreenCTM = () => {
-        throw new Error("injected: fitLabels failed");
+      const set = CSSStyleDeclaration.prototype.setProperty;
+      CSSStyleDeclaration.prototype.setProperty = function (this: CSSStyleDeclaration, name: string, ...rest: [string, string?]) {
+        if (name === "--stamp-boost") throw new Error("injected: labelsFor failed");
+        set.call(this, name, ...rest);
       };
     });
   }

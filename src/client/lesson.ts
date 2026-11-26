@@ -26,15 +26,20 @@
  * slide inside the frame (slideSticker). Stickers or markers (with the caption list) is decided once per stage size,
  * never per step. [data-busy] covers the camera's moves too.
  *
+ * Frame cost (spec "Engine", per-frame fixes): a camera frame writes the viewBox, the floor fade and, with markers,
+ * their sizes, from the stage size the svg's ResizeObserver cached; it reads no layout. The label mode, the sticker
+ * slides and the stamp boost are decided once per move, for the frame it heads to (labelsFor). A phase event updates
+ * the scene clock's state at once and leaves its DOM work to one animation frame (flush): reads first, then writes,
+ * with no forced reflow.
+ *
  * Start-up order: FirstPaint.astro has already painted the requested step's chrome; this module wires the controls
  * as soon as the lesson module loads (stepping works before the scene exists), then waits briefly for the web fonts
  * (sticker widths are measured when the scene is built) and only then swaps the build-time scene for the live one.
  */
 import { createScene, type SceneHandle } from "../engine/scene";
 import { sortTimeline } from "../engine/timeline";
-import { waapiAnimator } from "../engine/motion";
 import { boundsOf, slideSticker, stickerSub, svgEl } from "../engine/shapes";
-import { CAMERA, CAMERA_SETTLE_MS, createCamera, fitFrame, labelScale, moveFor, union, type Rect } from "../engine/camera";
+import { CAMERA, CAMERA_SETTLE_MS, createCamera, fitFrame, keepFrame, labelScale, moveFor, union, type Rect } from "../engine/camera";
 import type { FactValue, LessonDef } from "../lessons/define";
 import {
   announcement,
@@ -216,7 +221,6 @@ async function init(root: LessonRoot): Promise<void> {
 
     if (!scene) return;
     writeCaptions(svg.querySelector<SVGGElement>(":scope > .scene-actors")!);
-    holdCaptions();
   }
 
   /** The caption list as the actors in `group` (the live scene, or the camera's measuring copy) describe it. */
@@ -238,6 +242,8 @@ async function init(root: LessonRoot): Promise<void> {
    * tallest height the list takes at any state the lesson's steps pass through (the measuring copy, settled and
    * mid-step) as its minimum. That measurement renders the copy some thirty times, so it runs once at start-up and,
    * after a width change, once the resizing has settled; meanwhile the list only ever grows to what it shows.
+   * It runs from the phase flush (with the size read before the flush writes), at start-up and on a resize; never from
+   * a camera frame.
    */
   let heldWidth = -1;
   let heldHeight = 0;
@@ -259,31 +265,51 @@ async function init(root: LessonRoot): Promise<void> {
     heldHeight = Math.max(heldHeight, captions.offsetHeight);
     captions.style.minBlockSize = `${heldHeight}px`;
   }
-  function holdCaptions(): void {
-    if (!captions || captions.hidden || !renderCopy) return;
+  /** The caption list's laid-out size, or null while it is not shown. */
+  function captionSize(): { width: number; height: number } | null {
+    if (!captions || captions.hidden || !renderCopy) return null;
     const width = captions.clientWidth;
-    if (!width) return;
-    if (width !== heldWidth) {
+    return width ? { width, height: captions.offsetHeight } : null;
+  }
+  function holdCaptions(size = captionSize()): void {
+    if (!captions || !size) return;
+    let height = size.height;
+    if (size.width !== heldWidth) {
+      // A new width (a resize): start over. Rare, so the one fresh read below is allowed.
       const first = heldWidth < 0;
-      heldWidth = width;
+      heldWidth = size.width;
       heldHeight = 0;
       captions.style.removeProperty("min-block-size");
       clearTimeout(holdTimer);
       if (first) return measureCaptions();
       holdTimer = window.setTimeout(measureCaptions, CAPTION_SETTLE_MS);
+      height = captions.offsetHeight;
     }
-    heldHeight = Math.max(heldHeight, captions.offsetHeight);
+    heldHeight = Math.max(heldHeight, height);
     captions.style.minBlockSize = `${heldHeight}px`;
   }
 
   const popTimers = new Map<HTMLElement, number>();
 
-  /** Marks a fact whose value just changed for one pop of its number (lesson.css); a new change restarts it. */
+  /**
+   * Marks a fact whose value just changed for one pop of its number (lesson.css); a new change restarts it: the running
+   * animation goes back to its start (no forced reflow). A mark whose animation has already ended is cleared now and
+   * set again on the next frame, so the style sees a fresh one.
+   */
   function pop(el: HTMLElement): void {
     clearTimeout(popTimers.get(el));
-    el.removeAttribute("data-changed");
-    void el.offsetWidth; // a fresh animation, not the one already running
-    el.setAttribute("data-changed", "");
+    if (!el.hasAttribute("data-changed")) el.setAttribute("data-changed", "");
+    else {
+      const running = el.getAnimations({ subtree: true }).filter((a) => a instanceof CSSAnimation);
+      for (const a of running) {
+        a.currentTime = 0;
+        a.play();
+      }
+      if (!running.length) {
+        el.removeAttribute("data-changed");
+        requestAnimationFrame(() => el.setAttribute("data-changed", ""));
+      }
+    }
     popTimers.set(el, window.setTimeout(() => el.removeAttribute("data-changed"), POP_MS));
   }
 
@@ -488,9 +514,24 @@ async function init(root: LessonRoot): Promise<void> {
   const contentFor = (states: unknown[]): Content | null =>
     states.map((s) => contentOf(s)).reduce<Content | null>((a, b) => (a && b ? joinContent(a, b) : (a ?? b)), null);
 
+  /** Decides the labels for a frame the camera is about to show (set up with the live scene). */
+  let labelsFor: (frame: Rect) => void = () => {};
+  /** The frame the labels were last decided for. */
+  let labelFrame: Rect | null = null;
+  /** Runs `fn` once the pending phase flush (if any) has drawn: [data-busy] lasts until the step's last state shows. */
+  let whenFlushed: (fn: () => void) => void = (fn) => fn();
+
   /** Moves the camera to `to`; false when there was nothing to do (no camera or frame yet, or a change under 1.5%). */
   async function moveCamera(to: Rect | null): Promise<boolean> {
-    if (!camera || !to || moveFor(camera.current(), to).skip) return false; // under 1.5%: leave the view alone
+    if (!camera || !to) return false;
+    if (moveFor(camera.current(), to).skip) {
+      // Under 1.5%: leave the view alone, with the labels decided for it (a cancelled move may have left them on
+      // another frame).
+      const here = camera.current();
+      if (!labelFrame || !same(labelFrame, here)) labelsFor(here);
+      return false;
+    }
+    labelsFor(to);
     await camera.moveTo(to);
     return true;
   }
@@ -560,15 +601,22 @@ async function init(root: LessonRoot): Promise<void> {
         if (playing === play) playing = null; // ended, failed or interrupted by a jump; a newer play replaced it otherwise
       }
       if (mine !== token) return;
-      // Settled: frame what the step shows (a step that only added things is framed already).
+      // Settled: frame what the step shows (a step that only added things is framed already). Hysteresis: when the
+      // objects barely moved and the new frame is not much narrower, the camera stays (keepFrame).
       framing = [to];
-      await moveCamera(frameFor(contentOf(to)));
+      const after = contentOf(to);
+      const target = frameFor(after);
+      const before = contentOf(from);
+      if (camera && target && after && before && keepFrame(camera.current(), target, before.objects, after.objects)) return;
+      await moveCamera(target);
     };
     run()
       .catch(reportError)
-      .finally(() => {
-        if (mine === token) delete root.dataset.busy;
-      });
+      .finally(() =>
+        whenFlushed(() => {
+          if (mine === token) delete root.dataset.busy;
+        }),
+      );
   }
 
   /** The fallback reading (every step shown, the build-time scene) is final: nothing may step it again. */
@@ -659,13 +707,20 @@ async function init(root: LessonRoot): Promise<void> {
   stepScroll(); // the web fonts can change how long the step is
   refit();
 
-  /** The scene's own box, unless it has no usable size yet (before layout, display: none). */
-  const stageBox = (): { w: number; h: number } | null => {
+  /**
+   * The scene's own box, unless it has no usable size yet (before layout, display: none). Measured at start-up and by
+   * the svg's ResizeObserver (refitCamera), never during a camera move.
+   */
+  let stage: { w: number; h: number } | null = null;
+  function measureStage(): void {
     const w = svg.clientWidth;
     const h = svg.clientHeight;
-    return Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0 ? { w, h } : null;
-  };
-  /** Stickers grow on narrow stages (camera.ts labelScale); the value is kept for fitLabels. */
+    stage = Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0 ? { w, h } : null;
+  }
+  const stageBox = () => stage;
+  /** Screen px per scene unit when the camera shows `r` (the svg's default xMidYMid meet). */
+  const scaleAt = (r: Rect): number => (stage ? Math.min(stage.w / r.w, stage.h / r.h) : 0);
+  /** Stickers grow on narrow stages (camera.ts labelScale); kept for the slides and the label mode. */
   let labels = 1;
   function scaleLabels(): void {
     const box = stageBox();
@@ -673,7 +728,7 @@ async function init(root: LessonRoot): Promise<void> {
     labels = Math.round(labelScale(box.w) * 100) / 100;
     svg.style.setProperty("--label-scale", String(labels));
   }
-  const handle = createScene(svg, def.scene, { animator: waapiAnimator, labels: sceneLabels });
+  const handle = createScene(svg, def.scene, { labels: sceneLabels });
   // Every scene query is scoped to the live actors (the build-time copy sits in its own [data-static] group, the
   // camera's measuring copy in g.scene-measure).
   const actors = svg.querySelector<SVGGElement>(":scope > .scene-actors")!;
@@ -687,6 +742,7 @@ async function init(root: LessonRoot): Promise<void> {
   // The build's fit (fitViewBox, measured before the stickers grow) is the whole-scene bound: "full" for the camera,
   // which never shows more and zooms in at most 2x on it. Stickers grown past it slide in (slideSticker).
   const full = parseViewBox(svg.getAttribute("viewBox"));
+  measureStage();
   scaleLabels();
   renderCopy = (state) => {
     try {
@@ -770,75 +826,152 @@ async function init(root: LessonRoot): Promise<void> {
     return useMarkers;
   }
 
-  /** Keeps every sticker's box inside the camera's frame (slideSticker); `scale` is screen px per scene unit. */
-  function slideStickers(scale = svg.getScreenCTM()?.a ?? 1): void {
-    if (!camera || !(scale > 0)) return;
-    const frame = camera.current();
-    for (const st of all<SVGGElement>(actors, ".sticker")) slideSticker(st, frame, labels, LABEL_INSET_PX / scale);
+  const stickers = all<SVGGElement>(actors, ".sticker");
+  /** Each sticker's sub text when it last slid: a phase slides again only the stickers whose text (and size) changed. */
+  const slidSubs = new Map<SVGGElement, string>();
+  function slideOne(st: SVGGElement, frame: Rect, scale: number): void {
+    slideSticker(st, frame, labels, LABEL_INSET_PX / scale);
+    slidSubs.set(st, stickerSub(st));
+  }
+  /** Keeps every sticker's box inside `frame` (slideSticker); `scale` is screen px per scene unit at that frame. */
+  function slideStickers(frame: Rect, scale: number): void {
+    if (!(scale > 0)) return;
+    for (const st of stickers) slideOne(st, frame, scale);
   }
 
-  function fitLabels(): void {
+  /** The stamp's font size in scene units (scene.css; its boost scales the stamp, not the font), or 0 with no stamp. */
+  const stampEl = actors.querySelector(".stamp-text");
+  const stampFont = stampEl ? parseFloat(getComputedStyle(stampEl).fontSize) : 0;
+  let stampBoost = NaN;
+  /** The stage's label mode, as labelsFor last decided it. */
+  let small = false;
+
+  /** Marker sizes for the frame on screen: a constant size on screen, whatever the zoom. Writes only. */
+  function markersAt(r: Rect): void {
+    const scale = scaleAt(r);
+    if (!small || !(scale > 0)) return;
+    for (const m of markers) {
+      m.circle.setAttribute("r", String(11 / scale));
+      m.text.setAttribute("font-size", String(MIN_LABEL_PX / scale));
+    }
+  }
+
+  /**
+   * Once per camera move or set, for the frame it heads to: the label mode (markersHere, on the cached stage size), the
+   * stickers slid inside that frame, and the stamp's boost (written only when it changes).
+   */
+  labelsFor = (frame) => {
     if (fellBack()) return;
-    const scale = svg.getScreenCTM()?.a ?? 1;
+    const scale = scaleAt(frame);
     if (!(scale > 0)) return;
-    const small = markersHere();
+    labelFrame = frame;
+    small = markersHere();
     svg.toggleAttribute("data-small-labels", small);
     if (captions) {
       captions.hidden = !small;
       captions.dataset.fit = ""; // lesson.css keeps the list out of the layout until this first decision
     }
-    holdCaptions();
-    if (!small) slideStickers(scale);
-    for (const m of markers) {
-      m.circle.setAttribute("r", String(11 / scale));
-      m.text.setAttribute("font-size", String(MIN_LABEL_PX / scale));
-    }
-    const stamp = actors.querySelector(".stamp-text");
-    const stampPx = stamp ? parseFloat(getComputedStyle(stamp).fontSize) * scale : MIN_LABEL_PX;
+    if (!small) slideStickers(frame, scale);
+    if (camera) markersAt(camera.current());
     // Rounded up so floating point never leaves the text a hair under 12px.
-    svg.style.setProperty("--stamp-boost", String(Math.max(1, Math.ceil((MIN_LABEL_PX / stampPx) * 100) / 100)));
-  }
+    const boost = stampFont > 0 ? Math.max(1, Math.ceil((MIN_LABEL_PX / (stampFont * scale)) * 100) / 100) : 1;
+    if (boost !== stampBoost) {
+      stampBoost = boost;
+      svg.style.setProperty("--stamp-boost", String(boost));
+    }
+  };
 
   const fade = edgeFade(svg, actors);
   if (full) fade(full); // until the camera's first frame
   camera = createCamera(svg, {
     reducedMotion: reduceMotion,
+    // A camera frame: no layout reads.
     onChange: (r) => {
       fade(r);
-      fitLabels();
+      markersAt(r);
     },
   });
+  const cam = camera;
+  /**
+   * Puts the camera on `f` at once (or keeps its frame when there is none or it is the same), labels decided for it;
+   * then the caption list's hold. Start-up and resizes only.
+   */
+  function setCamera(f: Rect | null): void {
+    const here = cam.current();
+    const frame = f && !same(f, here) ? f : here;
+    labelsFor(frame);
+    if (frame === here) markersAt(frame);
+    else cam.set(frame);
+    holdCaptions();
+  }
   /** A resize refits at once (no animation), to whatever the camera is framing now. */
   function refitCamera(): void {
-    if (fellBack() || !camera) return;
+    if (fellBack()) return;
+    measureStage();
     scaleLabels();
-    const f = frameFor(contentFor(framing));
-    if (f && !same(f, camera.current())) camera.set(f);
-    else fitLabels();
+    setCamera(frameFor(contentFor(framing)));
   }
+
+  /**
+   * A phase event's DOM work, in one animation frame: the caption list's size is read first (the layout the last frame
+   * left), then the facts, code lines and captions are painted, facts pop and stickers whose text changed slide. Events
+   * that arrive before the frame fold into the latest state.
+   */
+  let pending: { state: unknown } | null = null;
+  let flushFrame = 0;
+  let afterFlush: (() => void)[] = [];
+  function flush(): void {
+    flushFrame = 0;
+    const p = pending;
+    pending = null;
+    // A throw here is reported, as the runner's own guard did when this work ran inside its event, and never keeps
+    // [data-busy] set.
+    if (p && !fellBack()) {
+      try {
+        const size = captionSize();
+        paint(p.state);
+        holdCaptions(size);
+        const scale = labelFrame ? scaleAt(labelFrame) : 0;
+        if (!small && labelFrame && scale > 0) {
+          for (const st of stickers) if (stickerSub(st) !== slidSubs.get(st)) slideOne(st, labelFrame, scale);
+        }
+      } catch (err) {
+        reportError(err);
+      }
+    }
+    const queued = afterFlush;
+    afterFlush = [];
+    // After the paint's own mutation records are delivered, as when the paint ran inside the runner's event: a
+    // MutationObserver sees the step's last state written while [data-busy] still holds.
+    if (queued.length) queueMicrotask(() => queued.forEach((fn) => fn()));
+  }
+  whenFlushed = (fn) => {
+    if (flushFrame) afterFlush.push(fn);
+    else fn();
+  };
 
   // From here to `ready` runs in one task: no step request can come in between, so the start-up framing and the
   // scene the page steps from are the same step. (`handle.show` without `from` settles synchronously.)
   const startState = def.steps[cur - 1]!.state;
   handle.onPhase((_phase, state) => {
-    shown = state;
-    paint(state);
-    // A state can resize a sticker (4.4's Service lists one line per address): keep it inside the frame.
-    if (scene && !svg.hasAttribute("data-small-labels")) slideStickers();
+    shown = state; // the state clock moves now; the DOM follows in the next frame
+    pending = { state };
+    // A state can resize a sticker (4.4's Service lists one line per address): the flush keeps it inside the frame.
+    flushFrame ||= requestAnimationFrame(flush);
   });
   void handle.show(startState, { animate: false });
   framing = [startState];
   // Twice: the first pass decides between stickers and the caption list, which can change the stage's size (from
   // 900px the list sits under the stage); the second frames the stage as it then is, before anything is painted.
   for (let pass = 0; pass < 2; pass++) {
-    const start = frameFor(contentOf(startState));
-    if (start) camera.set(start);
-    else fitLabels();
+    measureStage();
+    setCamera(frameFor(contentOf(startState)));
   }
   // The build-time copy goes only now that the live scene is complete: if anything above threw, the fallback
   // drops the live actors and keeps this copy (the last step's scene).
   scene = handle;
   paint(startState); // the captions follow the live scene only once it is the page's (paint skips them before)
+  holdCaptions();
   svg.querySelector("[data-static]")?.remove();
   new ResizeObserver(refitCamera).observe(svg);
   root.dataset.ready = "";
@@ -894,7 +1027,7 @@ const joinContent = (a: Content, b: Content): Content => ({ all: union(a.all, b.
  * The camera's frame for `content`: everything, stickers included, when that frame still leaves sticker text 12px or
  * more (no wider than `readW` units). Otherwise as wide as readable labels allow around the objects, leaning towards
  * the stickers, and the stickers slide in from the edges (slideSticker). If the objects alone need more than that, the
- * objects' frame: labels are then too small and the markers take over (fitLabels).
+ * objects' frame: labels are then too small and the markers take over (labelsFor).
  * That middle frame is kept inside the whole scene's fit only along an axis where everything (with its margins) does
  * not fit it. Along an axis where it does, the frame stays centred on everything: on a tall stage (a phone) the frame
  * is taller than what it shows, and keeping it inside the fit would push it to one end and leave the spare room as
