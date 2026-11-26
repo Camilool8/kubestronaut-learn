@@ -59,14 +59,7 @@ export function summaryLine(
   shorts: Record<string, string | undefined>,
   t: { limit: string; floor: string; item: string; sep: string },
 ): string {
-  const parts: string[] = [];
-  for (const f of facts) {
-    const label = shorts[f.id];
-    if (!label) continue;
-    parts.push(fill(t.item, { value: f.value, label }));
-    if (f.max !== undefined) parts.push(fill(t.limit, { n: f.max }));
-  }
-  return parts.join(t.sep);
+  return summaryItems(facts, shorts, t).join(t.sep);
 }
 
 /** Where Next leads from the last step: the next lesson when it is ready, otherwise back to this chapter. */
@@ -89,3 +82,59 @@ export function nextLabel(
 
 /** Which way a step change moves: "forward" to a later step, "back" to an earlier one. */
 export const stepDirection = (from: number, to: number): "forward" | "back" => (to > from ? "forward" : "back");
+
+/**
+ * Room above the first live code line when the code panel scrolls to it, in px (spec "Code panel"). codeScrollTop
+ * uses it for lesson.ts, and FirstPaint.astro passes it to its inline script, so the first paint and the module agree.
+ */
+export const CODE_HEADROOM = 30;
+
+/**
+ * The facts whose value differs from the one on screen (`shown`, fact id -> text). A fact with nothing shown yet is
+ * not a change, so the first paint never pops a number.
+ */
+export function changedFacts(shown: Record<string, string | undefined>, facts: FactValue[]): string[] {
+  return facts.filter((f) => !!shown[f.id] && shown[f.id] !== String(f.value)).map((f) => f.id);
+}
+
+/**
+ * Where a code line's wrapped text and its note hang, in characters: its leading spaces, plus the dash of a YAML
+ * list item ("- name: nginx" hangs under "name").
+ */
+export function codeIndent(line: string): number {
+  const m = /^( *)(- )?/.exec(line)!;
+  return m[1]!.length + (m[2] ? 2 : 0);
+}
+
+/**
+ * Where the code panel scrolls to (its scrollTop) so the live lines show: the first one CODE_HEADROOM below the top
+ * when the whole run fits that way; when it fits only with less room above, the run's end at the bottom; when it does
+ * not fit at all, the first line with its headroom. `first` and `last` are the run's top and bottom edges in the
+ * panel's scroll coordinates, `view` the panel's height. FirstPaint.astro's inline script repeats this; keep the two
+ * in step.
+ */
+export function codeScrollTop(first: number, last: number, view: number, headroom = CODE_HEADROOM): number {
+  const top = first - headroom;
+  if (last - top <= view || last - first > view) return Math.max(0, top);
+  return Math.max(0, last - view);
+}
+
+/**
+ * Splits the facts summary into its items, each a count with its bound ("4 running · limit 4"), so a line breaks
+ * between items and never inside one. summaryLine is these items joined by the separator.
+ */
+export function summaryItems(
+  facts: FactValue[],
+  shorts: Record<string, string | undefined>,
+  t: { limit: string; floor: string; item: string; sep: string },
+): string[] {
+  const items: string[] = [];
+  for (const f of facts) {
+    const label = shorts[f.id];
+    if (!label) continue;
+    const parts = [fill(t.item, { value: f.value, label })];
+    if (f.max !== undefined) parts.push(fill(t.limit, { n: f.max }));
+    items.push(parts.join(t.sep));
+  }
+  return items;
+}

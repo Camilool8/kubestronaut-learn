@@ -1,5 +1,6 @@
 ---
 import { t } from "../i18n/t";
+import { codeIndent } from "../client/steps";
 
 interface Props {
   file: string;
@@ -11,6 +12,12 @@ interface Props {
 const { file, lines, highlight, comments } = Astro.props;
 ---
 
+{/*
+  Spec "Code panel": a dark block in both themes. The step's lines (li.is-hl, set by lesson.ts and FirstPaint.astro)
+  carry an accent border and tint and the others' code dims; a line's comment is its own note under the line, shown only
+  while the line is live. A line too long for the panel wraps under its own number, hanging from its indent
+  (--indent, in characters; codeIndent in steps.ts), and its note hangs the same way.
+*/}
 <section class="code-panel" aria-labelledby="code-title">
   <div class="code-head">
     <h2 id="code-title">{t("lesson.code")}</h2>
@@ -18,12 +25,20 @@ const { file, lines, highlight, comments } = Astro.props;
   </div>
   <ol class="code" data-code tabindex="0" aria-label={t("lesson.codeRegion", { file })}>
     {
-      lines.map((line, i) => (
-        <li data-line={i + 1} class={highlight.includes(i + 1) ? "is-hl" : undefined}>
-          <span class="ln" aria-hidden="true">{i + 1}</span>
-          <span class="line"><span class="text" data-text>{line}</span>{comments[String(i + 1)] && <span class="comment"> # {comments[String(i + 1)]}</span>}</span>
-        </li>
-      ))
+      lines.map((line, i) => {
+        const note = comments[String(i + 1)];
+        return (
+          <li data-line={i + 1} class={highlight.includes(i + 1) ? "is-hl" : undefined} style={`--indent: ${codeIndent(line)}ch`}>
+            <span class="ln" aria-hidden="true">
+              {i + 1}
+            </span>
+            <span class="line">
+              <span class="text" data-text>{line}</span>
+              {note && <span class="line-note"># {note}</span>}
+            </span>
+          </li>
+        );
+      })
     }
   </ol>
 </section>
@@ -31,9 +46,9 @@ const { file, lines, highlight, comments } = Astro.props;
 <style>
   .code-panel {
     min-inline-size: 0;
-    border: 1px solid var(--border);
+    border: 1px solid var(--machine-border);
     border-radius: var(--radius-xl);
-    background: var(--surface);
+    background: var(--machine-surface);
     overflow: clip;
   }
   .code-head {
@@ -42,53 +57,106 @@ const { file, lines, highlight, comments } = Astro.props;
     justify-content: space-between;
     gap: var(--space-3);
     padding: var(--space-3) var(--space-4);
+    background: var(--machine-chrome);
+    border-block-end: 1px solid var(--machine-border);
   }
   h2 {
     margin: 0;
     font-size: var(--text-l);
-    color: var(--text);
+    color: var(--machine-text);
   }
   .file {
     font: var(--text-s) var(--font-mono);
-    color: var(--text-secondary);
+    color: var(--machine-muted);
   }
   .code {
     position: relative;
     max-block-size: 22rem;
-    overflow: auto;
+    overflow-x: hidden;
+    overflow-y: auto;
     overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--machine-border) transparent;
     margin: 0;
     padding: var(--space-2) 0;
     list-style: none;
-    background: var(--machine-surface);
     color: var(--machine-text);
     font: var(--text-s) / 1.7 var(--font-mono);
   }
+  /* From 900px lesson.ts caps the box at the room left below the step card; the header is tighter there. */
+  @media (min-width: 900px) {
+    .code-head {
+      padding-block: var(--space-2);
+    }
+  }
   .code:focus-visible {
+    outline: 3px solid var(--focus-ring);
     outline-offset: -3px;
   }
   li {
     display: grid;
-    grid-template-columns: 2.75rem minmax(0, 1fr);
+    grid-template-columns: 2.5rem minmax(0, 1fr);
     column-gap: var(--space-3);
     padding-inline-end: var(--space-3);
-    box-shadow: inset 3px 0 0 transparent;
+    border-inline-start: 3px solid transparent;
+    transition:
+      background-color 300ms ease,
+      border-color 300ms ease;
   }
   li.is-hl {
-    background: rgba(111, 156, 248, 0.2);
-    box-shadow: inset 3px 0 0 var(--machine-blue);
+    background: rgba(111, 156, 248, 0.16);
+    border-inline-start-color: var(--machine-blue);
   }
   .ln {
     text-align: end;
     color: var(--machine-muted);
     user-select: none;
+    transition: color 300ms ease;
   }
+  li.is-hl .ln {
+    color: var(--machine-text);
+  }
+  .line {
+    display: block;
+    min-inline-size: 0;
+    transition: opacity 300ms ease;
+  }
+  /*
+   * Once a step's lines are known (a step always has some), the other lines' code dims. The spec asks for 42%, but
+   * text at 42% opacity cannot reach the 4.5:1 contrast WCAG AA asks of body text on any background (white on black
+   * at 42% is 3.9:1), so it dims to 60%, the least that keeps --machine-text at 4.5:1 on --machine-surface. The line
+   * numbers keep their colour (they are already muted); the live line's number brightens instead.
+   */
+  .code:has(li.is-hl) li:not(.is-hl) .line {
+    opacity: 0.6;
+  }
+  /* Wraps rather than scrolling sideways; a wrapped line hangs 2 characters past its own indent. */
   .text {
-    white-space: pre;
+    display: block;
+    padding-inline-start: calc(var(--indent) + 2ch);
+    text-indent: calc(-1 * (var(--indent) + 2ch));
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
-  /* Comments wrap inside the code column instead of being clipped. */
-  .comment {
+  /* The comment: a muted note under its line, from the line's indent, wrapping after its "# ". */
+  .line-note {
+    display: none;
+    padding-inline-start: calc(var(--indent) + 2ch);
+    text-indent: -2ch;
     color: var(--machine-muted);
-    white-space: normal;
+    font-style: italic;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  li.is-hl .line-note {
+    display: block;
+    padding-block-end: var(--space-1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    li,
+    .ln,
+    .line {
+      transition-duration: 150ms;
+    }
   }
 </style>
