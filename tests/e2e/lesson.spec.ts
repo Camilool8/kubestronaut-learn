@@ -1235,7 +1235,15 @@ test.describe("start-up failure after the lesson module has wired the controls",
 
   test("a throw after the live scene is built falls back to the build-time last-step scene", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await failFitLabels(page);
+    // Throw only once fitLabels has run to its end (its last write is --stamp-boost), so the live scene has left
+    // its label scale, label mode, stamp boost and edge-fade defs behind for the fallback to clear.
+    await page.addInitScript(() => {
+      const set = CSSStyleDeclaration.prototype.setProperty;
+      CSSStyleDeclaration.prototype.setProperty = function (this: CSSStyleDeclaration, name: string, ...rest: [string, string?]) {
+        set.call(this, name, ...rest);
+        if (name === "--stamp-boost") throw new Error("injected: after fitLabels");
+      };
+    });
     await page.goto(`${URL}#step-2`);
     const root = page.locator("[data-lesson]");
     await expect(root).toHaveAttribute("data-fallback", "", { timeout: 12_000 });
@@ -1244,6 +1252,11 @@ test.describe("start-up failure after the lesson module has wired the controls",
     await expect(page.locator("svg[data-scene] [data-static]")).toBeVisible();
     await expect(page.locator("svg[data-scene] > .scene-actors")).toHaveCount(0);
     await expect(page.locator("svg[data-scene] [data-static] [data-pod]")).toHaveCount(6);
+    // Nothing the live scene set on the svg is left: label scale, label mode, stamp boost, the edge-fade defs.
+    const svg = page.locator("svg[data-scene]");
+    expect(await svg.getAttribute("style")).toBeFalsy();
+    await expect(svg).not.toHaveAttribute("data-small-labels");
+    await expect(svg.locator("#ks-fade")).toHaveCount(0);
     await expect(page.locator("ol[data-steps] > li[data-step-id]:visible")).toHaveCount(TOTAL);
     expect(await facts(page)).toEqual(expected(TOTAL - 1));
   });

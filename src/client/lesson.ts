@@ -127,9 +127,11 @@ function wireSourceLinks(root: HTMLElement): void {
 function fallBack(root: LessonRoot, viewBox: string | null): void {
   const svg = root.querySelector<SVGSVGElement>("svg[data-scene]");
   if (svg?.querySelector("[data-static]")) {
-    for (const g of all(svg, ":scope > :is(.scene-actors, .scene-measure)")) g.remove();
+    for (const g of all(svg, ":scope > :is(.scene-actors, .scene-measure, defs[data-edge-fade])")) g.remove();
     if (viewBox) svg.setAttribute("viewBox", viewBox);
     svg.style.removeProperty("--label-scale");
+    svg.style.removeProperty("--stamp-boost");
+    if (!svg.style.length) svg.removeAttribute("style");
     svg.removeAttribute("data-small-labels");
   }
   if (root.ksFallback) root.ksFallback();
@@ -631,11 +633,11 @@ async function init(root: LessonRoot): Promise<void> {
   };
   contentOf = (state) => {
     if (!renderCopy?.(state)) return null;
-    const all = visibleBounds(measure);
+    const whole = visibleBounds(measure);
     measure.setAttribute("data-objects", ""); // lesson.css: the copy's stickers drop out of the measure
     const objects = visibleBounds(measure);
     measure.removeAttribute("data-objects");
-    return all && objects ? { all, objects } : null;
+    return whole && objects ? { all: whole, objects } : null;
   };
   /** The smallest sticker text, in scene units (before the label scale). */
   const stickerFont = Math.min(
@@ -755,7 +757,8 @@ async function init(root: LessonRoot): Promise<void> {
 function edgeFade(svg: SVGSVGElement, actors: SVGGElement): (r: Rect) => void {
   const ground = actors.querySelector<SVGGElement>(":scope > .ground");
   if (!ground) return () => {};
-  const defs = svgEl(svg, "defs", { "aria-hidden": "true" });
+  // Tagged so the start-up fallback can drop it with the live actors (the build-time copy has no floor mask).
+  const defs = svgEl(svg, "defs", { "aria-hidden": "true", "data-edge-fade": "" });
   const ramp = (id: string, x2: number, y2: number, edge: number) => {
     const g = svgEl(defs, "linearGradient", { id, x1: 0, y1: 0, x2, y2 });
     for (const [offset, color] of [
