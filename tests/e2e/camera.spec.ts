@@ -480,6 +480,66 @@ test.describe("automatic camera", () => {
     expect(errors).toEqual([]);
   });
 
+  // cycle-3 shares surge's frame (no camera move); step 1 does not, so the jump moves the camera for about 860ms first.
+  for (const [target, framed] of [[CYCLE3, "in the same frame"], [1, "with a camera move"]] as const) {
+    test(`a tracker jump during a step's play stops the play at once, then ends on the jump's step (step ${target}, ${framed})`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(`${URL}#step-${NEW_TEMPLATE}`);
+      await page.reload();
+      await settled(page);
+      const start = await viewBox(page);
+      // Next (new-template -> surge); once an actor animates, the tracker's target; then count the actor animations
+      // still running on the frame after the click's frame.
+      const counts = await page.evaluate((dot) => {
+        const moving = () =>
+          document.getAnimations().filter((a) => {
+            if (a instanceof CSSTransition || a instanceof CSSAnimation) return false;
+            const el = (a.effect as KeyframeEffect | null)?.target as Element | null;
+            return a.playState === "running" && !!el?.closest("svg[data-scene] > .scene-actors [data-actor]");
+          }).length;
+        const frame = () => new Promise((r) => requestAnimationFrame(r));
+        return new Promise<{ before: number; after: number } | null>((resolve) => {
+          (document.querySelector('[data-controls] button[data-go="next"]') as HTMLButtonElement).click();
+          const t0 = performance.now();
+          const wait = async () => {
+            const before = moving();
+            if (before === 0) {
+              if (performance.now() - t0 > 4000) resolve(null);
+              else requestAnimationFrame(wait);
+              return;
+            }
+            (document.querySelector(`[data-tracker] button[data-step-dot="${dot}"]`) as HTMLButtonElement).click();
+            await frame(); // the click's frame
+            await frame(); // plus one
+            resolve({ before, after: moving() });
+          };
+          requestAnimationFrame(wait);
+        });
+      }, target);
+      expect(counts, "the surge started playing").not.toBeNull();
+      expect(counts!.before).toBeGreaterThan(0);
+      expect(counts!.after, "no actor animation runs after the jump").toBe(0);
+      await settled(page);
+      expect(await current(page)).toBe(target);
+      if (target === CYCLE3) expect(near(await viewBox(page), start, 0.001)).toBe(true);
+      else expect(near(await viewBox(page), start, CAMERA.minChange)).toBe(false);
+      const facts = await page.locator("[data-facts] [data-fact-id]").evaluateAll((els) =>
+        Object.fromEntries(els.map((el) => [el.getAttribute("data-fact-id"), Number(el.querySelector("[data-value]")!.textContent)])),
+      );
+      expect(facts).toEqual(Object.fromEntries(lesson.facts(lesson.steps[target - 1]!.state).map((f) => [f.id, f.value])));
+      // The scene itself: cycle-3 shows every Pod of b and none of a; step 1 the reverse.
+      const actor = (id: string) => page.locator(`svg[data-scene] > .scene-actors [data-actor="${id}"]`);
+      const [gone, there] = target === CYCLE3 ? ["a", "b"] : ["b", "a"];
+      for (const i of [0, 1, 2]) {
+        await expect(actor(`pod-${gone}-${i}`)).toHaveAttribute("data-hidden", "");
+        await expect(actor(`pod-${there}-${i}`)).not.toHaveAttribute("data-hidden", "");
+      }
+      expect(errors).toEqual([]);
+    });
+  }
+
   test("Review Focus 2: a tracker jump renders without motion and frames the target in one move", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${URL}#step-${CYCLE2}`);

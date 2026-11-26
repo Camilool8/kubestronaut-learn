@@ -37,8 +37,12 @@ export const ACTION_MS: Record<PhaseAction, number> = {
 /** Sequential beats in a plan start this long after the previous beat ends, so each reads on its own. */
 export const BEAT_GAP_MS = 120;
 
-/** Reduced motion: every action becomes an opacity change of this length, at the same `at`. */
+/**
+ * Reduced motion: every action becomes an opacity change of this length. Phases keep their order and relative spacing,
+ * but the runner (scene.ts) scales their `at` so that a whole step ends within REDUCED_STEP_MS.
+ */
 export const REDUCED_MS = 150;
+export const REDUCED_STEP_MS = 1200;
 
 /** Falling: slow at the top, fastest on landing. */
 const GRAVITY = "cubic-bezier(.55,0,1,.45)";

@@ -1,4 +1,4 @@
-import { waapiAnimator } from "./motion";
+import { REDUCED_MS, REDUCED_STEP_MS, waapiAnimator } from "./motion";
 import { MAX_STEP_MS, sortTimeline, timelineEnd, type Phase, type Timeline } from "./timeline";
 
 /**
@@ -101,6 +101,10 @@ interface Run {
  * snapped, emits `(null, from)` synchronously so the facts and highlight never contradict the scene.
  * No `show` promise rejects: a script error is reported and the scene jumps to the target. A plan longer than
  * MAX_STEP_MS is reported the same way and still plays.
+ *
+ * Reduced motion: every phase is a REDUCED_MS opacity change (the animator's part), and the runner scales every `at`
+ * by one factor, min(1, (REDUCED_STEP_MS - REDUCED_MS) / last at), so the step keeps its order and spacing and ends
+ * within REDUCED_STEP_MS. Phase events still carry the plan's own phases.
  */
 export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts: SceneOptions = {}): SceneHandle<S> {
   const animator = opts.animator ?? waapiAnimator;
@@ -167,6 +171,8 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
       const timeline = sortTimeline(script.plan(from, to));
       const end = timelineEnd(timeline);
       if (end > MAX_STEP_MS) report(new RangeError(`scene plan runs ${end}ms, over MAX_STEP_MS (${MAX_STEP_MS}ms)`));
+      const lastAt = Math.max(0, ...timeline.map((p) => p.at));
+      const pace = reduced && lastAt > 0 ? Math.min(1, (REDUCED_STEP_MS - REDUCED_MS) / lastAt) : 1;
       paint(from);
       if (interrupted) {
         emit(null, from);
@@ -186,11 +192,12 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
           if (anim) anim.finished.then(done, done);
           else done();
         };
-        if (phase.at > 0) {
+        const at = phase.at * pace;
+        if (at > 0) {
           const t = setTimeout(() => {
             r.timers.delete(t);
             start();
-          }, phase.at);
+          }, at);
           r.timers.add(t);
         } else {
           start();

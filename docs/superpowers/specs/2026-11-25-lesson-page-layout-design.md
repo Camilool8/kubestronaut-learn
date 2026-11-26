@@ -101,6 +101,13 @@ Single column, in this order (CSS `order`, no DOM duplication where avoidable):
 - The phone header does not stay fixed; the stage takes the top once it scrolls away.
 - No gestures. Stepping is by the controls, the tracker and arrow keys, and stepping never scrolls the page.
 
+**Decision (2026-11-26): the phone card may sit under the bar on arrival.** At 390x844 on step 1 at scrollY 0, the
+step card's lower part sits under the fixed bottom bar until the stage pins: the card ends at 932px against the bar's
+top at 793px, and at 532px once the stage is pinned. The card's own scroll chains to the page, so a swipe on it scrolls
+the page and the card clears the bar. Two alternatives were tried and rejected: shrinking the card's cap (it costs
+about 176px of pinned card on every step) and growing the card with the page's scroll (the content below it stands
+still while the card grows). Not fixed; recorded as accepted.
+
 ### Automatic camera (all widths)
 
 - After each settled step the camera fits the view to the actors visible in that step (not `data-hidden`), with fixed
