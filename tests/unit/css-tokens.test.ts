@@ -134,6 +134,19 @@ describe("css source guard", () => {
     expect(all.filter((d) => d.value.includes("var(--space-")).map(where)).toEqual([]);
   });
 
+  test("font properties come from roles", () => {
+    const FONT = /^(font-size|font|line-height|letter-spacing)$/;
+    const ROLE = /^(var\(--(fs|fw|lh|ls|font)-[a-z-]+\)|inherit|0)$/;
+    const bad = all.filter((d) => FONT.test(d.prop) && !ROLE.test(d.value));
+    expect(bad.map(where)).toEqual([]);
+  });
+
+  test("no raw scale tokens in type", () => {
+    const bad = all.filter((d) => d.value.includes("var(--text-") && !/^(color|border|background|fill|stroke|outline)/.test(d.prop) && !d.prop.startsWith("--"));
+    const track = all.filter((d) => d.value.includes("var(--tracking-"));
+    expect([...bad, ...track].map(where)).toEqual([]);
+  });
+
   test("every ALLOW entry is still needed", () => {
     const stale = ALLOW.filter(
       (a) => !all.some((d) => d.file === a.file && d.prop === a.prop && d.value === a.value),
@@ -157,5 +170,48 @@ describe("css source guard", () => {
     };
     for (const n of [2, 4, 6, 8, 12, 16, 20, 24, 32, 40, 48, 64]) want[`--sp-${n}`] = `${n}px`;
     expect(got).toMatchObject(want);
+  });
+
+  test("learn.css defines the type roles of the spec, desktop then phone", () => {
+    const learn = cssSources().find((s) => s.file === "src/styles/learn.css");
+    const decls = declarations(learn?.css ?? "");
+    // First declaration of a property is the desktop value, the last one (inside the single media block) the phone value.
+    const desktop: Record<string, string> = {};
+    const phone: Record<string, string> = {};
+    for (const d of decls) {
+      desktop[d.prop] ??= d.value;
+      phone[d.prop] = d.value;
+    }
+    expect(learn?.css.match(/@media \(max-width: 639\.98px\)/g)).toHaveLength(1);
+    // [role, size px, weight, line-height, tracking, phone size px]
+    const table: [string, number, number, number, string, number][] = [
+      ["page-title", 30, 700, 1.15, "-0.02em", 24],
+      ["section-title", 22, 700, 1.25, "-0.012em", 20],
+      ["step-title", 20, 700, 1.2, "-0.012em", 20],
+      ["card-title", 17, 700, 1.3, "-0.005em", 17],
+      ["lead", 17, 400, 1.5, "0", 17],
+      ["body", 15, 400, 1.55, "0", 16],
+      ["body-strong", 15, 600, 1.55, "0", 16],
+      ["small-body", 14, 400, 1.5, "0", 15],
+      ["label", 14, 600, 1.25, "0", 15],
+      ["row", 14, 400, 1.25, "0", 15],
+      ["caption", 13, 400, 1.4, "0", 13],
+      ["caption-strong", 13, 600, 1.4, "0", 13],
+      ["eyebrow", 12, 600, 1.3, "0.07em", 12],
+      ["code", 13, 400, 1.6, "0", 13],
+      ["code-meta", 12, 400, 1.4, "0", 12],
+      ["counter", 13, 600, 1, "0", 13],
+      ["stat", 20, 600, 1.1, "0", 20],
+      ["brand", 18, 700, 1.2, "-0.02em", 18],
+    ];
+    const rem = (px: number): string => `${px / 16}rem`;
+    for (const [role, px, fw, lh, ls, phonePx] of table) {
+      expect([role, desktop[`--fs-${role}`], desktop[`--fw-${role}`], desktop[`--lh-${role}`], desktop[`--ls-${role}`]]).toEqual([
+        role, rem(px), String(fw), String(lh), ls,
+      ]);
+      expect(desktop[`--font-${role}`]).toMatch(new RegExp(`^var\\(--fw-${role}\\) var\\(--fs-${role}\\) / var\\(--lh-${role}\\) var\\(--font-(sans|mono)\\)$`));
+      expect([role, phone[`--fs-${role}`] ?? desktop[`--fs-${role}`]]).toEqual([role, rem(phonePx)]);
+    }
+    expect(desktop["--fs-code-inline"]).toBe("0.9em");
   });
 });
