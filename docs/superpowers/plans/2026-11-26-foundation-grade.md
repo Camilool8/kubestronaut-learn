@@ -206,6 +206,51 @@ What changes in `lesson.ts`:
 - [ ] **Step 4: Run `pnpm check`.** Expected: PASS, including `perf.spec.ts` (LCP under 2500ms, CLS under 0.1).
 - [ ] **Step 5: Commit** `perf(shell): preload first-paint fonts, prefetch the next lesson`.
 
+### Task 13: Brand mark and favicon from kubestronaut-sim
+
+Owner decision (2026-11-26): the course's logo becomes the same as kubestronaut-sim's: the sim's mark plus the sim's
+word-mark pattern. The isometric brand block (`src/engine/glyph.ts`) goes away.
+
+**Files:**
+- Create: `public/favicon.svg` (byte-for-byte copy of `~/Labs/kubestronaut-sim/site/favicon.svg`: 32x32 rounded tile `#101728` rx 9, orbit ring `#6f9cf8` r 8.3 stroke 1.6, planets `#8fd6a8` r 3.2 at 25.1,6.9 and `#e8c46a` r 2.1 at 6.9,25.1)
+- Modify: `src/components/ProjectBar.astro` (markup and `<style>`), `src/layouts/Base.astro` (the icon link only), `src/styles/global.css` (remove the `.brand-glyph` rules and the `--brand-*` tokens they used, if nothing else uses them), `tests/e2e/nav.spec.ts` (the brand test only), `src/i18n` strings only if a new one is needed
+- Delete: `src/engine/glyph.ts`, `tests/unit/glyph.test.ts`
+
+**Interfaces:**
+- Bar markup: `<a class="brand" data-brand href={base} aria-label={t("site.name")}>` holding the mark as inline SVG (same four shapes as the favicon, `viewBox="0 0 32 32"`, `aria-hidden="true"`, rendered 24x24 like the sim's `<img width="24" height="24">`) and `<span class="word-mark" data-word-mark>kubestronaut<span class="word-mark-tail">-learn</span></span>`.
+- Word mark: IBM Plex Sans 600, 15px (the sim's `.brand-word`), tail in `--accent` (the sim's `.brand-word-tail`); gap between mark and word as the sim's `.brand` rule (read `~/Labs/kubestronaut-sim/site/styles.css` `.brand`, `.brand-word`, `.brand-word-tail` and match their values with the nearest tokens from Tasks 1-3).
+- `Base.astro`: `<link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`}>`.
+- The accessible name of the link stays `t("site.name")` ("Kubestronaut Learn"); page titles are unchanged.
+
+- [ ] **Step 1: Failing e2e** in `nav.spec.ts`, replacing the glyph assertions: `"the bar shows the kubestronaut-sim mark and the kubestronaut-learn word mark"`: `[data-brand] svg` is visible, 24x24, contains exactly one `rect`, two `circle` with fill and one stroked `circle`; `[data-word-mark]` text is `kubestronaut-learn`, the `-learn` span's computed colour equals `--accent`; the word mark still hides below 380px and the link keeps its name. `"the favicon is the sim's mark"`: `link[rel=icon]` resolves and the fetched SVG equals `public/favicon.svg`.
+- [ ] **Step 2: Run** `pnpm playwright test tests/e2e/nav.spec.ts`. Expected: FAIL.
+- [ ] **Step 3: Implement**; delete `glyph.ts` and its test; `grep -rn "glyph" src tests` returns nothing.
+- [ ] **Step 4: Run `pnpm check`.** Expected: PASS. Screenshot the bar at 1440 and 390 in light and dark into the task report.
+- [ ] **Step 5: Commit** `feat(brand): use the kubestronaut-sim mark and word mark`.
+
+### Task 14: Borders, outlines, radii, shadows and strokes from tokens
+
+Owner decision (2026-11-26): the source guard also covers border and outline thickness (and, with them, radii, ink
+shadows and scene stroke widths), so no raw value of these kinds exists outside the token files.
+
+**Files:**
+- Modify: `src/styles/learn.css` (new tokens), `src/styles/global.css`, `src/styles/lesson.css`, `src/styles/scene.css`, every component and page `<style>` block that sets these properties, `tests/unit/css-tokens.test.ts`, `docs/visual-vocabulary.md` (Form: the stroke tokens)
+
+**Interfaces:**
+- Produces in `learn.css` (values chosen from today's usage, collapsed to the fewest distinct values; record the before/after mapping in the task report):
+  - `--border-w: 1px`, `--border-w-strong: 2px` (or whatever the census of today's values shows as the second value), used by every `border*` width;
+  - `--focus-w: 2px`, `--focus-offset: 2px` (match the current focus ring), used by every `outline-width`/`outline` and `outline-offset`;
+  - radius roles replacing the 8 distinct radii: `--r-chip`, `--r-ctl`, `--r-card`, `--r-pill` (values from Task 1's audit `1-tokens-type.md`, radii section);
+  - ink-shadow tokens for the cartoon offset shadows (`--ink-shadow-s`, `--ink-shadow-m`, whatever the distinct offsets are);
+  - scene stroke tokens for the widths Task 6 set (box ink, label ink, links/leaders, grid, status ring), defined in `learn.css` or `scene.css`'s token block, used by every `stroke-width` in `scene.css` and global/component styles.
+- Note: `src/styles/tokens.css` stays vendored; its existing `--radius-*` can be aliased by the new roles if the values match.
+
+- [ ] **Step 1: Failing guard rules** in `css-tokens.test.ts`: `"border and outline widths use tokens"` (properties `border`, `border-*-width`, `border-width`, `border-block*`, `border-inline*`, `outline`, `outline-width`, `outline-offset`, `column-rule*`: no px/rem/em literal except `0`; `1px` is not exempt), `"radii use tokens"` (`border-radius` and longhands, SVG `rx`/`ry` in CSS), `"shadows use tokens"` (`box-shadow`, `text-shadow`: no length literal), `"stroke widths use tokens"` (`stroke-width` in any stylesheet). Every exception goes in `ALLOW` with a reason.
+- [ ] **Step 2: Run** `pnpm vitest run tests/unit/css-tokens.test.ts`. Expected: FAIL, listing each raw value.
+- [ ] **Step 3: Implement** the tokens and replace every raw value. No visual change intended except collapsing near-duplicate radii; screenshot home, chapter, lesson and practice at 1440 and 390 in both themes before and after into the task report and call out any visible difference.
+- [ ] **Step 4: Run `pnpm check`.** Expected: PASS.
+- [ ] **Step 5: Commit** `refactor(styles): borders, outlines, radii, shadows and strokes from tokens`.
+
 ---
 
 # Phase 2: architecture
@@ -348,11 +393,13 @@ Each task runs in its own worktree off `feat/course-foundation` with its own `KS
 | 1b | Task 2 (with 5, 6, 7 still running) | Task 1 | `learn.css`, `lesson.css`, `global.css`, component styles, `css-tokens.test.ts` |
 | 1c | Task 3 | Task 2 | same as 1b, plus `census.spec.ts`, `lesson.spec.ts` |
 | 1d | Task 4 | Tasks 3 and 5 | `lesson.css`, `global.css`, `lesson.spec.ts`, layout spec (with 3); `lesson.ts` (with 5) |
+| 1e | Task 13 (brand) | Tasks 4 and 7 | `ProjectBar.astro`, `global.css` (with 4); `Base.astro` (with 7) |
+| 1f | Task 14 (borders, outlines, radii, shadows, strokes) | Tasks 6 and 13 | every stylesheet and `css-tokens.test.ts`; `scene.css` (with 6) |
 | 2a | Task 8 (engine), Task 11 (lesson split) | all of Phase 1 | Task 8 never touches `src/client/` (Task 5 removed the animator name from `lesson.ts`) |
 | 2b | Task 9 (bounds), Task 12 (storage, resume) | 9: Tasks 8 and 11; 12: Task 11 | 9 owns `src/client/lesson/stage/*`, 12 owns `controller.ts`; `scene.ts`, `shapes.ts`, `lesson-contract.test.ts` (8 → 9) |
 | 2c | Task 10 (builders, 4.4 port) | Tasks 9 and 12 | 4.4 `scene.ts`, `shapes.ts` (9 → 10); `README.md` (12 → 10) |
 
-Sequential chains: 1 → 2 → 3 → 4; 5 → 4; 8 → 9 → 10; 11 → 9; 11 → 12 → 10. Task 6 and Task 7 are independent of everything else in Phase 1.
+Sequential chains: 1 → 2 → 3 → 4 → 13 → 14; 5 → 4; 6 → 14; 7 → 13; 8 → 9 → 10; 11 → 9; 11 → 12 → 10. Task 6 and Task 7 are independent of everything else in Phase 1.
 
 ## Self-review notes
 
