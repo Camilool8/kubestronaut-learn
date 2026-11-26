@@ -3,50 +3,112 @@
  * shadow) only on the stage frame and the primary controls (spec §8). --stage-ink is lighter in dark mode, like the
  * scene's own ink, so the frame and the control outlines stay visible.
  *
- * Layout:
- * - Narrow (< 900px): one column. With JavaScript and at least 480px of height the stage (scene, one-line facts
- *   summary, controls) is sticky at the top, at most 60vh; the facts rows, captions, step panel and code scroll
- *   beneath. Shorter than 480px: the stage scrolls away and the step panel shows its own Back/Next.
- * - Wide (>= 900px): stage on the left with the facts rows inside its frame (a subgrid row between the scene and
- *   the controls, so the controls never move between steps); step panel and code on the right.
+ * Regions ([lesson].astro): head, stage, tracker and bar make the centre column; the rail holds the step card, the
+ * code, the facts card, sources and "About this lesson". Layouts (spec "1. Lesson page"):
+ * - 900px and up, at least 860px tall: one screen. The grid fills what the bar leaves (the shell in global.css
+ *   stretches it), the stage takes the remaining height of the centre column and the rail scrolls on its own.
+ * - 900px and up, shorter: the same grid, but the rail spills past it and the page scrolls (nothing is clipped).
+ *   If the centre column cannot fit either, its rows grow the grid and the page scrolls.
+ * - Below 900px: one column ordered head, stage, step card, tracker, code, facts, sources, about (CSS order over
+ *   the rail's children; the rail and the stage region are display: contents). With JavaScript the stage is pinned:
+ *   edge to edge below 640px, a card 8px from the top on tablets. Not pinned on short landscape screens.
+ * - Below 640px Back and Next are a bar fixed to the bottom of the viewport.
  */
 :root {
   --stage-ink: #101728;
-  /* Height of everything above and below the scene at >= 900px, so scene, facts and controls fit one screen. */
-  --stage-chrome: 26rem;
+  --stage-shade: rgba(16, 23, 40, 0.28);
+  --stage-edge: #edf1f8;
 }
 :root[data-theme="dark"] {
   --stage-ink: #c8d1de;
+  --stage-shade: rgba(0, 0, 0, 0.6);
+  --stage-edge: #131a2b;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]):not([data-theme="dark"]) {
     --stage-ink: #c8d1de;
+    --stage-shade: rgba(0, 0, 0, 0.6);
+    --stage-edge: #131a2b;
   }
 }
 
-.lesson {
-  max-inline-size: 96rem;
-  margin-inline: auto;
-  padding: var(--space-2) var(--space-4) var(--space-8);
+/* ------------------------------------------------------------------ grid, one column first */
+
+.lesson-grid {
+  /* The phone bar's room: Back and Next plus the device's bottom inset. */
+  --phone-bar: calc(84px + env(safe-area-inset-bottom));
+  /* Tablet stage height, shared by the pinned stage and the bar pinned under it. */
+  --tablet-stage: clamp(260px, 48dvh, 540px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-inline-size: 0;
+  padding: var(--space-3) var(--space-4) var(--space-8);
+}
+.lesson-stage-region,
+.lesson-rail {
+  display: contents;
+}
+.lesson-head {
+  order: 1;
+}
+.stage,
+.lesson-bar {
+  order: 2;
+}
+.step-panel {
+  order: 3;
+}
+.lesson-tracker {
+  order: 4;
+}
+.captions {
+  order: 5;
+}
+.code-panel {
+  order: 6;
+}
+.facts {
+  order: 7;
+}
+.sources {
+  order: 8;
+}
+.lesson-about {
+  order: 9;
+}
+.lesson-tracker:empty {
+  display: none;
 }
 
-.lesson-nav {
-  margin-block-end: var(--space-2);
-}
+/* ------------------------------------------------------------------ head */
 
 .lesson-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-4);
-  margin-block-end: var(--space-3);
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  min-inline-size: 0;
 }
 .lesson-head h1 {
+  flex-basis: 100%;
   margin: 0;
-  font-size: var(--text-5xl);
+  font-size: 1.75rem;
   line-height: 1.15;
   letter-spacing: var(--tracking-tight);
   color: var(--text);
+  text-wrap: balance;
+}
+.lesson-where {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  margin: 0;
+  font-size: var(--text-m);
+  color: var(--text-secondary);
+}
+.lesson-where a {
+  color: var(--accent-strong);
 }
 .lesson-meta {
   display: flex;
@@ -66,51 +128,67 @@
   font: 500 var(--text-s) / 1.2 var(--font-mono);
   color: var(--text-secondary);
 }
+/* Badges: in the head row from 900px, in "About this lesson" below. */
+.lesson-head .lesson-meta {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ about this lesson */
+
+.lesson-about {
+  min-inline-size: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+}
+.lesson-about > summary {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--tap-min);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-xl);
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+.lesson-about > summary:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.lesson-about[open] > summary {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+.lesson-about > :not(summary) {
+  margin: 0 var(--space-4) var(--space-4);
+}
 .lesson-summary {
-  flex-basis: 100%;
-  margin: 0;
-  max-inline-size: 72ch;
   font-size: var(--text-l);
-  color: var(--text-secondary);
-}
-
-/* ------------------------------------------------------------------ body, narrow first */
-
-.lesson-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-.lesson-main {
-  display: contents;
-}
-.lesson-side {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-inline-size: 0;
-}
-.lesson-foot {
-  min-inline-size: 0;
+  line-height: 1.6;
+  color: var(--text-body);
 }
 
 /* ------------------------------------------------------------------ stage */
 
+/*
+ * The stage background is a radial vignette: the surface in the middle, darkening a little towards the frame, so the
+ * scene sits in a pool of light. (An overlay fading the scene's own edges waits for the camera, Task 6: at the
+ * whole-scene fit, stickers sit in the corners and an overlay would wash them out.)
+ */
 .stage {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   min-inline-size: 0;
   padding: var(--space-2);
-  background: var(--surface);
+  background: radial-gradient(farthest-corner at 50% 45%, var(--surface) 45%, var(--stage-edge));
   border: 2px solid var(--stage-ink);
   border-radius: 14px;
   box-shadow: 4px 4px 0 var(--stage-ink);
 }
 .scene-box {
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   min-block-size: 0;
-  aspect-ratio: 16 / 9;
   border-radius: 9px;
   overflow: hidden;
 }
@@ -140,27 +218,105 @@
   text-align: center;
   text-wrap: balance;
 }
+/* One summary line per layout: inside the pinned stage below 900px, beside the controls from 900px. */
+.lesson-bar .facts-summary {
+  display: none;
+}
 
-@media (max-width: 899.98px) and (min-height: 480px) {
+/* Below 900px the stage has a fixed height and the scene letterboxes inside it. */
+@media (max-width: 899.98px) {
+  .stage {
+    block-size: clamp(230px, 44dvh, 400px);
+  }
+}
+/* Phones: edge to edge, a soft shadow under the bottom edge instead of the card frame. */
+@media (max-width: 639.98px) {
+  .stage {
+    margin-inline: calc(-1 * var(--space-4));
+    padding: var(--space-1) var(--space-2) var(--space-2);
+    border: 0;
+    border-radius: 0;
+    box-shadow: 0 12px 16px -14px var(--stage-shade);
+  }
+  .scene-box {
+    border-radius: 0;
+  }
+}
+/* Tablets: a card, taller; the bar joins the bottom of the frame. */
+@media (min-width: 640px) and (max-width: 899.98px) {
+  .stage {
+    block-size: var(--tablet-stage);
+  }
+  .ks-js .stage {
+    border-block-end: 0;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    box-shadow: 4px 0 0 var(--stage-ink);
+  }
+  .ks-js .lesson-bar {
+    margin-block-start: calc(-1 * var(--space-4));
+    padding: var(--space-2) var(--space-3);
+    background: var(--surface);
+    border: 2px solid var(--stage-ink);
+    border-block-start: 0;
+    border-radius: 0 0 14px 14px;
+    box-shadow: 4px 4px 0 var(--stage-ink);
+  }
+}
+/* Pinned (with JavaScript, so the no-script reading scrolls normally), except on short landscape screens. */
+@media (max-width: 639.98px) and (min-height: 520.02px) {
   .ks-js .stage {
     position: sticky;
     inset-block-start: 0;
     z-index: var(--z-panel);
-    max-block-size: 60vh;
   }
 }
-@media (max-width: 899.98px) and (max-height: 479px) {
-  .scene-box {
-    aspect-ratio: auto;
-    block-size: 70vh;
+@media (min-width: 640px) and (max-width: 899.98px) and (min-height: 520.02px) {
+  .ks-js :is(.stage, .lesson-bar) {
+    position: sticky;
+    z-index: var(--z-panel);
   }
+  .ks-js .stage {
+    inset-block-start: 8px;
+  }
+  .ks-js .lesson-bar {
+    inset-block-start: calc(8px + var(--tablet-stage));
+  }
+}
+@media (max-width: 899.98px) and (max-height: 520px) {
+  .stage {
+    block-size: 78dvh;
+  }
+}
+
+/* ------------------------------------------------------------------ phone bar */
+
+@media (max-width: 639.98px) {
+  .ks-js .lesson-grid {
+    padding-block-end: var(--phone-bar);
+  }
+  .lesson-bar {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: var(--z-panel);
+    padding: 3px max(var(--space-3), env(safe-area-inset-right)) calc(3px + env(safe-area-inset-bottom))
+      max(var(--space-3), env(safe-area-inset-left));
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border-block-start: 1px solid var(--border);
+  }
+}
+html:not(.ks-js) .lesson-bar {
+  display: none;
 }
 
 /* ------------------------------------------------------------------ controls (cartoon) */
 
 /*
- * The controls size themselves by their own width (a container query), not the viewport: the stage is narrow both
- * on phones and in the 900-1100px two-column layout. One row (Back, dots, Next) needs about 34rem; the "Next: label"
+ * The controls size themselves by their own width (a container query), not the viewport: they are narrow both on
+ * phones and in the bar of the 900-1259px layout, beside the facts summary. One row (Back, dots, Next) needs about 34rem; the "Next: label"
  * text needs about 46rem; below 34rem the dots get their own row above Back and Next.
  */
 .controls {
@@ -303,7 +459,8 @@
 .panel-controls {
   display: none;
 }
-@media (max-height: 479px) {
+/* A short screen scrolls the controls away: the step card shows its own Back/Next (not under the phone bar). */
+@media (min-width: 640px) and (max-height: 479px) {
   .ks-js .panel-controls {
     display: flex;
     justify-content: space-between;
@@ -500,187 +657,148 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
   color: var(--machine-green);
 }
 
-/* ------------------------------------------------------------------ wide */
+
+/* ------------------------------------------------------------------ 900px and up: centre column and rail */
 
 @media (min-width: 900px) {
-  .lesson-summary {
-    max-inline-size: none;
-  }
-  .lesson-body {
+  .lesson-grid {
+    --rail: clamp(340px, 37vw, 430px);
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
-    align-items: start;
-    gap: var(--space-5);
+    grid-template-columns: minmax(0, 1fr) var(--rail);
+    /* The stage row takes what the others leave; it never drops below 18rem, so a short window scrolls instead. */
+    grid-template-rows: auto minmax(18rem, 1fr) auto auto;
+    grid-template-areas:
+      "head rail"
+      "stage rail"
+      "tracker rail"
+      "bar rail";
+    gap: 0 var(--space-5);
+    padding: 0 0 0 var(--space-5);
   }
-  .lesson-main {
-    display: grid;
-    grid-template-rows: auto auto auto auto;
-    min-inline-size: 0;
+  .lesson-head {
+    grid-area: head;
+    padding-block: var(--space-3);
   }
-  .stage {
-    grid-row: 1 / span 3;
-    grid-column: 1;
-    display: grid;
-    grid-template-rows: subgrid;
-    gap: 0;
-    padding: 0;
+  .lesson-head h1 {
+    flex-basis: auto;
+    font-size: var(--text-4xl);
   }
-  .scene-box {
-    grid-row: 1;
-    /* As wide as the column, but no taller than what the viewport leaves after the bar, the lesson header, the
-       facts and the controls: --scene-max, measured by FirstPaint/lesson.ts; --stage-chrome estimates it without
-       JavaScript. The SVG letterboxes inside. */
-    max-block-size: clamp(12rem, var(--scene-max, calc(100svh - var(--stage-chrome))), 36rem);
-    /* Stretch explicitly: with an aspect-ratio the default would be start, and the height cap would narrow it. */
-    justify-self: stretch;
-    margin: var(--space-2) var(--space-2) 0;
+  .lesson-head .lesson-meta {
+    display: flex;
   }
-  .facts-summary {
+  .lesson-about .lesson-meta {
     display: none;
   }
-  .stage > .controls {
-    grid-row: 3;
-    padding: var(--space-2) var(--space-3);
+  /* Sized by the row, never by the scene's own aspect ratio (contain: size), so the stage takes what is left. */
+  .lesson-stage-region {
+    grid-area: stage;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    contain: size;
+    min-block-size: 0;
   }
-  /* The facts rows sit inside the stage frame, between the scene and the controls. */
-  .lesson-main > .facts {
-    grid-row: 2;
-    grid-column: 1;
-    position: relative;
-    z-index: 1;
-    margin: var(--space-2) var(--space-3) 0;
+  .stage {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    padding: var(--space-2);
   }
-  .captions {
-    grid-row: 4;
-    margin-block-start: var(--space-3);
+  .stage .facts-summary {
+    display: none;
   }
-  .lesson-side {
-    grid-column: 2;
+  .lesson-tracker {
+    grid-area: tracker;
   }
-  .lesson-foot {
-    grid-column: 1 / -1;
+  .lesson-bar {
+    grid-area: bar;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    padding-block: var(--space-3);
+  }
+  .lesson-bar .facts-summary {
+    display: block;
+    flex: 1 1 14rem;
+    text-align: start;
+  }
+  .lesson-bar .controls {
+    flex: 999 1 26rem;
+    min-inline-size: 0;
+  }
+  /*
+   * The rail never sizes the grid (contain: size): it stretches to the rows the centre column needs. On a tall
+   * screen it scrolls on its own; on a short one its content spills past the grid and the page scrolls.
+   */
+  .lesson-rail {
+    grid-area: rail;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    contain: size;
+    min-block-size: 0;
+    padding: var(--space-3) var(--space-5) 0 0;
+    scrollbar-width: thin;
+    scrollbar-gutter: stable;
+  }
+  /* The end of the rail's content, kept clear of the window's bottom edge (padding would not count when spilling). */
+  .lesson-rail::after {
+    content: "";
+    flex: none;
+    order: 99;
+    block-size: var(--space-5);
+  }
+}
+@media (min-width: 900px) and (min-height: 860px) {
+  .lesson-rail {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+@media (min-width: 1260px) {
+  .lesson-grid {
+    --rail: clamp(400px, 31vw, 440px);
   }
 }
 
-/* ------------------------------------------------------------------ rehearse block and next lesson */
+/* ------------------------------------------------------------------ controls in the phone bar */
 
-/* With JavaScript the hand-off opens once the Recap step has been reached; without it, it is part of the page. */
-.ks-js [data-lesson]:not([data-recap-reached]) [data-after-recap] {
-  display: none;
-}
-.rehearse {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-inline-size: 0;
-  padding: var(--space-4);
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-l);
-  box-shadow: var(--shadow-1);
-  color: var(--text-body);
-}
-.rehearse :is(h2, p, ul) {
-  margin: 0;
-}
-.rehearse h2 {
-  font-size: var(--text-2xl);
-  color: var(--text);
-}
-.rehearse-tested {
-  align-self: flex-start;
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-pill);
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-  font-weight: 600;
-  font-size: var(--text-m);
-}
-.rehearse-code-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-block-end: var(--space-2) !important;
-  font-size: var(--text-s);
-  color: var(--text-secondary);
-}
-.rehearse-code pre {
-  margin: 0;
-  padding: var(--space-3);
-  overflow-x: auto;
-  background: var(--surface-raised);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-m);
-  color: var(--text);
-  font: 400 var(--text-m) / 1.6 var(--font-mono);
-}
-.rehearse-line {
-  display: block;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  padding-inline-start: 2ch;
-  text-indent: -2ch;
-}
-.rehearse-line::before {
-  content: "$ " / "";
-  color: var(--text-secondary);
-  user-select: none;
-}
-.rehearse-copy {
-  min-block-size: 2rem;
-  min-inline-size: 7.5rem;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-s);
-  background: var(--surface);
-  color: var(--text);
-  font: 600 var(--text-s) / 1.2 var(--font-sans);
-  cursor: pointer;
-}
-.rehearse-copy:hover {
-  background: var(--surface-hover);
-}
-.rehearse-copy[data-state="copied"] {
-  border-color: var(--accent-strong);
-  color: var(--accent-strong);
-}
-.rehearse-copy:focus-visible,
-.rehearse-code pre:focus-visible,
-.rehearse a:focus-visible,
-.lesson-next a:focus-visible {
-  outline: 3px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-.rehearse-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-  padding: 0;
-  list-style: none;
-}
-.rehearse a {
-  color: var(--accent-strong);
-  font-weight: 600;
-}
-.rehearse .rehearse-running {
-  font-size: var(--text-s);
-}
-.rehearse .rehearse-running a {
-  color: var(--text-secondary);
-  font-weight: 400;
-}
-.lesson-next {
-  display: flex;
-}
-.btn-lesson-next {
-  text-decoration: none;
-}
-.lesson-next-off {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-m);
-  color: var(--text-secondary);
-  font-size: var(--text-l);
+/* Back is compact (its label stays for assistive technology), Next is wide and names its target. */
+@media (max-width: 639.98px) {
+  .lesson-bar .controls-row {
+    grid-template-columns: max-content minmax(0, 1fr);
+    grid-template-areas:
+      "track track"
+      "back next";
+    row-gap: 3px;
+  }
+  .lesson-bar .dot {
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+  }
+  .lesson-bar .btn {
+    box-shadow: 2px 2px 0 var(--stage-ink);
+  }
+  .lesson-bar .btn-back {
+    inline-size: var(--tap-min);
+    padding: 0;
+  }
+  .lesson-bar .back-text {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .lesson-bar .btn-next {
+    justify-content: space-between;
+    min-inline-size: 0;
+  }
+  .lesson-bar .next-text {
+    display: inline;
+  }
+  .lesson-bar .next-short {
+    display: none;
+  }
 }

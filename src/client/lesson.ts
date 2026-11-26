@@ -4,7 +4,8 @@
  * svg[data-scene]; #scene-alt; [data-facts] [data-fact-id] [data-value]; [data-controls] button[data-go] and
  * button[data-step-dot] (aria-current="step"); #lesson-live; [data-code] li[data-line].is-hl; [data-captions] (an
  * actor's caption is listed while the actor lacks data-hidden, which the scene's render sets through setOpacity).
- * [data-ready] is set once the scene runs and [data-busy] while a step is still playing.
+ * [data-facts-summary] (one or more one-line summaries); [data-stage]; [data-ready] is set once the scene runs and
+ * [data-busy] while a step is still playing. Layout regions: [data-region="head|stage|tracker|bar|rail"].
  *
  * Two clocks, on purpose:
  * - The requested step owns the step text, dots, Back/Next, hash, scene description and the code highlight: the
@@ -20,16 +21,17 @@ import { createScene, type SceneHandle } from "../engine/scene";
 import { waapiAnimator } from "../engine/motion";
 import { stickerSub, svgEl } from "../engine/shapes";
 import type { FactValue, LessonDef } from "../lessons/define";
-import { copyText } from "./copy";
 import { announcement, factBound, fill, parseStepHash, request, stepHash, summaryLine } from "./steps";
 
 const lessons = import.meta.glob<{ default: LessonDef<unknown> }>("../lessons/*/*/lesson.ts");
 
 const MIN_LABEL_PX = 12;
 const FONT_WAIT_MS = 1500;
+/** Room above the first live code line (FirstPaint.astro uses the same 30px). */
+const CODE_HEADROOM = 30;
 
 /** Helpers FirstPaint.astro defines on the root. */
-type LessonRoot = HTMLElement & { ksFallback?: () => void; ksFitStage?: () => void };
+type LessonRoot = HTMLElement & { ksFallback?: () => void };
 
 const all = <T extends Element>(root: ParentNode, sel: string) => [...root.querySelectorAll<T>(sel)];
 const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -37,41 +39,9 @@ const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matche
 export function startLesson(): void {
   const root = document.querySelector<LessonRoot>("[data-lesson]");
   if (!root) return;
-  wireCopy(root);
   init(root).catch((err) => {
     reportError(err);
     fallBack(root);
-  });
-}
-
-/**
- * The Rehearse block's copy button. Wired apart from the lesson (it also works in the no-scene fallback); the button
- * stays hidden until this runs. The visible label and a dedicated live region both report the real outcome.
- */
-function wireCopy(root: HTMLElement): void {
-  const btn = root.querySelector<HTMLButtonElement>("[data-copy]");
-  const src = root.querySelector<HTMLElement>("[data-commands]");
-  const status = root.querySelector<HTMLElement>("[data-copy-status]");
-  if (!btn || !src || !status) return;
-  const d = btn.dataset;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let last = "";
-  btn.hidden = false;
-  btn.addEventListener("click", async () => {
-    const result = await copyText(src.dataset.copyText ?? "", navigator.clipboard);
-    clearTimeout(timer);
-    btn.textContent = result === "copied" ? d.tCopied! : d.tFailed!;
-    btn.dataset.state = result;
-    let msg = result === "copied" ? d.tAnnounceCopied! : d.tAnnounceFailed!;
-    if (msg === last) msg += "\u00A0"; // a repeat is announced too
-    last = msg;
-    status.textContent = "";
-    requestAnimationFrame(() => (status.textContent = msg));
-    timer = setTimeout(() => {
-      btn.textContent = d.tCopy!;
-      delete btn.dataset.state;
-      status.textContent = "";
-    }, 2500);
   });
 }
 
@@ -92,7 +62,6 @@ async function init(root: LessonRoot): Promise<void> {
   const def = (await load()).default;
   if (root.hasAttribute("data-fallback")) return; // FirstPaint gave up waiting; stay in the no-JavaScript reading
   const total = def.steps.length;
-  const recapStep = Number(root.dataset.recapStep) || total;
   const sceneLabels = JSON.parse(root.querySelector("[data-scene-labels]")?.textContent ?? "{}") as Record<string, string>;
   const tpl = {
     announce: root.dataset.tAnnounce!,
@@ -115,11 +84,12 @@ async function init(root: LessonRoot): Promise<void> {
   const code = root.querySelector<HTMLElement>("[data-code]")!;
   const codeItems = all<HTMLLIElement>(code, "li[data-line]");
   const factItems = all<HTMLElement>(root, "[data-facts] [data-fact-id]");
-  const summary = root.querySelector<HTMLElement>("[data-facts-summary]");
+  const summaries = all<HTMLElement>(root, "[data-facts-summary]");
   const captions = root.querySelector<HTMLElement>("[data-captions]");
   const captionItems = all<HTMLLIElement>(root, "[data-captions] li[data-caption-actor]");
   const stage = root.querySelector<HTMLElement>("[data-stage]")!;
   const panel = root.querySelector<HTMLElement>(".step-panel");
+  const bar = root.querySelector<HTMLElement>('[data-region="bar"]');
   const shorts = Object.fromEntries(factItems.map((el) => [el.dataset.factId!, el.dataset.short]));
 
   let scene: SceneHandle<unknown> | null = null;
@@ -135,7 +105,8 @@ async function init(root: LessonRoot): Promise<void> {
       const bound = el.querySelector("[data-bound]");
       if (bound) bound.textContent = factBound(f, tpl);
     }
-    if (summary) summary.textContent = summaryLine(facts, shorts, tpl);
+    const line = summaryLine(facts, shorts, tpl);
+    for (const el of summaries) el.textContent = line;
 
     const overrides = def.codeLines?.(state) ?? {};
     codeItems.forEach((li, i) => {
@@ -167,29 +138,33 @@ async function init(root: LessonRoot): Promise<void> {
     dots.forEach((d, i) => (i === n - 1 ? d.setAttribute("aria-current", "step") : d.removeAttribute("aria-current")));
     for (const b of backs) b.setAttribute("aria-disabled", String(n === 1));
     for (const b of nexts) b.setAttribute("aria-disabled", String(n === total));
-    if (n >= recapStep) root.setAttribute("data-recap-reached", ""); // stays after a Back
     if (nextText) nextText.textContent = n < total ? fill(tpl.nextTo, { label: items[n]!.dataset.label! }) : tpl.next;
     sceneAlt.textContent = items[n - 1]!.dataset.sceneAlt ?? "";
     for (const li of codeItems) li.classList.toggle("is-hl", step.lines.includes(Number(li.dataset.line)));
-    centreCode(first);
+    revealCode(first);
     if (location.hash !== stepHash(n)) history.replaceState(history.state, "", stepHash(n));
   }
 
   /**
-   * Scrolls the code panel (never the page) so the first highlighted line sits in its middle. The first call is
-   * instant: a smooth scroll started during load is cancelled by the browser's own scroll restoration.
+   * Scrolls the code panel (never the page) so the first highlighted line sits CODE_HEADROOM below its top: in the
+   * one-screen layout the panel's lower part can lie below the window, so the live lines go near its top. The first
+   * call is instant: a smooth scroll started during load is cancelled by the browser's own scroll restoration.
    */
-  function centreCode(instant: boolean): void {
+  function revealCode(instant: boolean): void {
     const first = code.querySelector<HTMLElement>("li.is-hl");
     if (!first || code.scrollHeight <= code.clientHeight) return;
-    const top = first.offsetTop - (code.clientHeight - first.offsetHeight) / 2;
+    const top = first.offsetTop - CODE_HEADROOM;
     code.scrollTo({ top: Math.max(0, top), behavior: instant || reduceMotion() ? "auto" : "smooth" });
   }
 
-  /** On a narrow screen, bring the new step's start back into view when it is hidden under the sticky stage. */
+  /**
+   * On a narrow screen, bring the new step's start back into view when it is hidden under the pinned stage (on
+   * tablets the bar is pinned under the stage too).
+   */
   function revealPanel(): void {
     if (!panel || getComputedStyle(stage).position !== "sticky") return;
-    const below = stage.getBoundingClientRect().bottom;
+    const pinnedBar = bar && getComputedStyle(bar).position === "sticky" ? bar.getBoundingClientRect().bottom : 0;
+    const below = Math.max(stage.getBoundingClientRect().bottom, pinnedBar);
     const box = panel.getBoundingClientRect();
     if (box.top < below && box.bottom > below) {
       scrollBy({ top: box.top - below - 8, behavior: reduceMotion() ? "auto" : "smooth" });
@@ -257,8 +232,6 @@ async function init(root: LessonRoot): Promise<void> {
     if (location.hash !== stepHash(cur)) history.replaceState(history.state, "", stepHash(cur));
   });
 
-  addEventListener("resize", () => root.ksFitStage?.());
-
   cur = parseStepHash(location.hash, total) ?? 1;
   chrome(cur, true);
   paint(def.steps[cur - 1]!.state);
@@ -267,7 +240,6 @@ async function init(root: LessonRoot): Promise<void> {
 
   await Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, FONT_WAIT_MS))]);
   if (root.hasAttribute("data-fallback")) return;
-  root.ksFitStage?.();
 
   const handle = createScene(svg, def.scene, { animator: waapiAnimator, labels: sceneLabels });
   // Every scene query is scoped to the live actors (the build-time copy sits in its own [data-static] group).

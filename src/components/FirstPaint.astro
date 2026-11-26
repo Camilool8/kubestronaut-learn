@@ -1,12 +1,12 @@
 ---
 /*
  * Before the lesson module runs (it waits for its lesson chunk and, before drawing the scene, for the web fonts),
- * the page must not contradict itself. Placed after the code panel, this inline script paints the "chrome" of the
- * step the URL asks for: dots, Back/Next state, facts, summary, code lines and highlight, scene description. The
- * values are computed at build time from the lesson (below). It also:
- * - sizes the wide stage so scene, facts and controls fit the viewport (root.ksFitStage, re-run by the module);
- * - falls back to the no-JavaScript reading (every step, the last step's scene and facts) when the module has not
- *   started within FALLBACK_MS, or when it fails (root.ksFallback, called by the module).
+ * the page must not contradict itself. Placed after the code panel and the facts card (everything it paints is parsed
+ * by then), this inline script paints the "chrome" of the step the URL asks for: dots, Back/Next state, facts, the
+ * summary lines, code lines and highlight, scene description. The values are computed at build time from the lesson
+ * (below). The layout itself is pure CSS (lesson.css). It also falls back to the no-JavaScript reading (every step,
+ * the last step's scene and facts) when the module has not started within FALLBACK_MS, or when it fails
+ * (root.ksFallback, called by the module).
  * The step itself comes from the script after the step list (data-first-step), which mirrors parseStepHash.
  */
 import { t } from "../i18n/t";
@@ -68,8 +68,7 @@ const json = JSON.stringify(chrome).replace(/</g, "\\u003c");
         var bound = el.querySelector("[data-bound]");
         if (bound) bound.textContent = f[2];
       });
-      var summary = root.querySelector("[data-facts-summary]");
-      if (summary) summary.textContent = s.summary;
+      all("[data-facts-summary]").forEach(function (el) { el.textContent = s.summary; });
       all("[data-code] li[data-line]").forEach(function (li, i) {
         li.classList.toggle("is-hl", s.lines.indexOf(i + 1) >= 0);
         var want = s.code[i + 1] != null ? s.code[i + 1] : data.code[i];
@@ -81,33 +80,20 @@ const json = JSON.stringify(chrome).replace(/</g, "\\u003c");
       var code = root.querySelector("[data-code]");
       var first = code && code.querySelector("li.is-hl");
       if (first && code.scrollHeight > code.clientHeight) {
-        code.scrollTop = Math.max(0, first.offsetTop - (code.clientHeight - first.offsetHeight) / 2);
+        code.scrollTop = Math.max(0, first.offsetTop - 30); // CODE_HEADROOM in lesson.ts
       }
     }
-
-    // Wide layout: the scene gets what the viewport leaves after everything above it and the facts and controls.
-    root.ksFitStage = function () {
-      var stage = root.querySelector("[data-stage]");
-      var box = stage && stage.querySelector(".scene-box");
-      if (!box || !matchMedia("(min-width: 900px)").matches) return;
-      var st = stage.getBoundingClientRect();
-      var other = st.height - box.getBoundingClientRect().height;
-      var room = innerHeight - (st.top + scrollY) - other - 12;
-      root.style.setProperty("--scene-max", Math.max(Math.floor(room), 192) + "px");
-    };
 
     root.ksFallback = function () {
       if (root.hasAttribute("data-fallback")) return;
       root.setAttribute("data-fallback", "");
       html.classList.remove("ks-js");
-      root.style.removeProperty("--scene-max");
       all("[data-steps] > li").forEach(function (li) { li.hidden = false; });
       apply(total);
     };
 
     apply(Number(root.getAttribute("data-first-step")) || 1);
     root.setAttribute("data-chrome", "");
-    root.ksFitStage();
     setTimeout(function () {
       if (!root.hasAttribute("data-ready")) root.ksFallback();
     }, FALLBACK_MS);
