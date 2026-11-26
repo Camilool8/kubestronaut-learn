@@ -340,11 +340,23 @@
  * tallest step if that is shorter: every step sits in the same cell, so stepping never shifts the rail. Each step
  * keeps its own scroll box and starts at its top (lesson.ts).
  */
-@media (min-width: 900px) {
+@media (min-width: 900px) and (min-height: 520.02px) {
   .ks-js .lesson-grid {
     --card-max: max(16rem, (100dvh - var(--bar-block-size) - 1px) * 0.55);
   }
 }
+/* Under 520px tall the 16rem floor would be most of the window: the card takes its 55% and the code panel the rest. */
+@media (min-width: 900px) and (max-height: 520px) {
+  .ks-js .lesson-grid {
+    --card-max: calc((100dvh - var(--bar-block-size) - 1px) * 0.55);
+  }
+}
+/*
+ * Phones and tablets (the next rule): the pinned cap. At scrollY 0 the stage is not pinned yet, so the card's lower part sits under the fixed bar
+ * until the stage pins; the card's own scroll chains to the page, so the hidden lines come up on the first scroll.
+ * Shrinking the cap by the head's height, and growing it with the scroll, were both tried and judged worse (Nov 2026):
+ * the first costs half the pinned card, the second makes the content below stand still while the page scrolls.
+ */
 @media (max-width: 639.98px) and (min-height: 520.02px) {
   .ks-js .lesson-grid {
     --card-max: calc(100dvh - clamp(230px, 44dvh, 400px) - var(--phone-bar) - var(--space-4));
@@ -1072,6 +1084,11 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
     gap: var(--space-3);
     contain: size;
     min-block-size: 0;
+    /* A tall caption cannot grow the region over the tracker below it: whatever does not fit is clipped. */
+    max-block-size: 100%;
+    overflow: clip;
+    /* The stage's ink shadow is offset 4px right and down: the clip edge leaves room for it. */
+    overflow-clip-margin: 4px;
   }
   .stage {
     flex: 1 1 auto;
