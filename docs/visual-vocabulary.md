@@ -63,6 +63,39 @@ from it that every scene inherits:
   through an SVG mask that follows the viewBox (`edgeFade`). Only the floor is masked, so a sticker or a marker near
   the edge keeps its full contrast. Draw the floor as the scene's `ground` group so it gets the fade.
 
+## Motion
+
+Steps play at a calm, readable pace in a fixed order. The values live in `src/engine/motion.ts` (`ACTION_MS`, the
+keyframes and curves) and `src/engine/camera.ts` (`CAMERA`, `CAMERA_SETTLE_MS`); lesson plans place beats with
+`ACTION_MS` and `BEAT_GAP_MS`.
+
+| Action | ms | Motion |
+|---|---|---|
+| `enter` | 940 | Drops 40px over the first 480ms on a gravity curve, `cubic-bezier(.55,0,1,.45)`, fully visible by 192ms (40% of the drop); then a damped squash over 460ms: `scale(1.08, .88)` on landing, `scale(.97, 1.04)`, `scale(1.01, .99)`, rest, each on `cubic-bezier(.2,.8,.2,1)`. |
+| `stamp` | 400 | From `scale(.3)` and transparent to rest on `cubic-bezier(.34,1.56,.64,1)` (an overshoot); fully visible by 40%. |
+| `show` | 560 | Fades in and rises 6px on `cubic-bezier(.65,0,.35,1)`; fully visible by 40%. An actor already in view only fades up, without the rise. |
+| `hide` | 420 | Fades out, `cubic-bezier(.65,0,.35,1)`. |
+| `dim`, `undim` | 420 | Opacity to 0.4 or back to 1, `cubic-bezier(.65,0,.35,1)`. |
+| `pulse` | 560 | `scale(1.06)` at 45%, back to rest, cubic in-out. |
+| `ready` | 520 | The status light pops to `scale(1.45)` at 40%, back to rest, ease-out. |
+| `terminate` | 560 | Fades to 0.55 (`TERMINATING_OPACITY`), cubic in-out. |
+| `remove` | 560 | Lifts 18px and fades out, cubic in-out. |
+
+Order within a step:
+
+1. **The camera settles first.** Before a step plays, the camera frames what stays and what comes, then holds still
+   for 120ms (`CAMERA_SETTLE_MS`). Only then does anything in the scene move. When the frame already holds both, the
+   step starts at once.
+2. **Beats follow each other.** A plan starts each sequential beat 120ms (`BEAT_GAP_MS`) after the previous one ends.
+   Beats may overlap only where the story does: in lesson 4.4 the next new Pod starts halfway through the old Pod's
+   terminate, because a terminating Pod no longer counts toward the limit.
+3. **The camera tightens last.** Once the scene settles, the camera frames the step alone. That moves only when
+   something left; a step that only adds things ends where its newcomers land.
+
+A jump of several steps (a tracker click, an edited hash) frames the target in one camera move and then shows it
+without motion. A step's plan runs at most 8000ms (`MAX_STEP_MS`); the camera's moves come on top. Under reduced
+motion every action is a 150ms opacity change at the same moment, the camera cuts, and nothing waits for it.
+
 ## Brand glyph
 
 The site's mark in the project bar is one isometric block drawn at build time by the same `drawBox` the scenes use

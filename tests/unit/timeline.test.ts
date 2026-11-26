@@ -2,8 +2,8 @@ import { MAX_STEP_MS, sortTimeline, timelineEnd, type Phase } from "../../src/en
 
 const p = (at: number, actor: string, duration = 100): Phase => ({ at, actor, action: "enter", duration });
 
-test("MAX_STEP_MS is 5000", () => {
-  expect(MAX_STEP_MS).toBe(5000);
+test("MAX_STEP_MS is 8000", () => {
+  expect(MAX_STEP_MS).toBe(8000);
 });
 
 test("sortTimeline orders by at and keeps the order of phases with equal at", () => {

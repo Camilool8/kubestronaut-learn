@@ -1,7 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { chapters } from "../../src/curriculum/chapters";
 import { lessonPath } from "../../src/curriculum/urls";
-import { CAMERA } from "../../src/engine/camera";
+import { CAMERA, CAMERA_SETTLE_MS } from "../../src/engine/camera";
+import { MAX_STEP_MS } from "../../src/engine/timeline";
 import lesson from "../../src/lessons/04-workloads/4-4-replicasets-deployments/lesson";
 
 /*
@@ -16,6 +17,8 @@ const NEW_TEMPLATE = N("new-template");
 const SURGE = N("surge");
 const RETIRE = N("ready-retire");
 const CYCLE2 = N("cycle-2");
+const CYCLE3 = N("cycle-3");
+const ROLLBACK = N("rollback");
 const TOTAL = lesson.steps.length;
 
 type Rect = { x: number; y: number; w: number; h: number };
@@ -23,7 +26,7 @@ type Rect = { x: number; y: number; w: number; h: number };
 /** The scene has settled: no step (or camera move) in flight. */
 async function settled(page: Page) {
   await expect(page.locator("[data-lesson][data-ready]")).toBeAttached();
-  await expect(page.locator("[data-lesson][data-busy]")).toHaveCount(0, { timeout: 10_000 });
+  await expect(page.locator("[data-lesson][data-busy]")).toHaveCount(0, { timeout: 15_000 });
 }
 
 async function current(page: Page): Promise<number> {
@@ -71,6 +74,61 @@ const near = (a: Rect, b: Rect, tol: number) =>
   Math.abs(a.y - b.y) <= tol * b.h &&
   Math.abs(a.w - b.w) <= tol * b.w &&
   Math.abs(a.h - b.h) <= tol * b.h;
+
+/** One sample per animation frame where something changed: the viewBox, or how many scene actors are animating. */
+type Sample = { t: number; vb: string; moving: number; frame: number };
+
+/**
+ * Samples, on every animation frame, the scene's viewBox and the running phase animations on its actors
+ * (document.getAnimations(), script animations targeting `.scene-actors [data-actor]` or inside one; CSS transitions,
+ * such as the Service outline's fade, are not phases), until stop() is called.
+ */
+async function record(page: Page): Promise<{ stop: () => Promise<{ samples: Sample[]; t0: number }> }> {
+  await page.evaluate(() => {
+    const svg = document.querySelector("svg[data-scene]")!;
+    const w = window as unknown as { __rec: { samples: Sample[]; t0: number; on: boolean } };
+    w.__rec = { samples: [], t0: performance.now(), on: true };
+    let frame = 0;
+    const moving = () =>
+      document.getAnimations().filter((a) => {
+        if (a instanceof CSSTransition || a instanceof CSSAnimation) return false; // a phase is a script animation
+        const el = (a.effect as KeyframeEffect | null)?.target as Element | null;
+        return a.playState === "running" && !!el?.closest("svg[data-scene] > .scene-actors [data-actor]");
+      }).length;
+    const tick = () => {
+      if (!w.__rec.on) return;
+      frame++;
+      const s = { t: performance.now(), vb: svg.getAttribute("viewBox")!, moving: moving(), frame };
+      const last = w.__rec.samples.at(-1);
+      if (!last || last.vb !== s.vb || last.moving !== s.moving) w.__rec.samples.push(s);
+      requestAnimationFrame(tick);
+    };
+    tick();
+  });
+  return {
+    stop: () =>
+      page.evaluate(() => {
+        const w = window as unknown as { __rec: { samples: Sample[]; t0: number; on: boolean } };
+        w.__rec.on = false;
+        return { samples: w.__rec.samples, t0: w.__rec.t0 };
+      }),
+  };
+}
+
+/** When the viewBox changed, and the first and last frames on which a scene actor was animating. */
+function timeline(samples: Sample[]) {
+  const changes = samples.filter((s, i) => i > 0 && s.vb !== samples[i - 1]!.vb);
+  const moving = samples.filter((s) => s.moving > 0);
+  // The last frame with a running actor animation is followed by the sample where the count drops to 0.
+  const lastMoving = moving.at(-1);
+  const stillAfter = lastMoving ? samples.find((s) => s.t > lastMoving.t && s.moving === 0) : undefined;
+  return { changes, firstMove: moving[0], lastMove: lastMoving, movesEnd: stillAfter };
+}
+
+const rectOf = (v: string): Rect => {
+  const [x, y, w, h] = v.split(/[\s,]+/).map(Number) as [number, number, number, number];
+  return { x, y, w, h };
+};
 
 test.describe("automatic camera", () => {
   test("390x844: step 1 frames the Deployment and ReplicaSet a, tighter than the whole scene, with readable stickers", async ({ page }) => {
@@ -237,6 +295,168 @@ test.describe("automatic camera", () => {
     expect(back.length, JSON.stringify(back)).toBe(1);
   });
 
+  test("the camera settles before a newcomer moves (1440x900, service -> new-template)", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${URL}#step-${SERVICE}`);
+    await page.reload();
+    await settled(page);
+    const rec = await record(page);
+    await page.locator('[data-controls] button[data-go="next"]').click();
+    await settled(page);
+    const { samples } = await rec.stop();
+    expect(await current(page)).toBe(NEW_TEMPLATE);
+    const { changes, firstMove, movesEnd } = timeline(samples);
+    const log = JSON.stringify(samples);
+    expect(changes.length, log).toBeGreaterThan(1); // the camera moved, over several frames
+    expect(firstMove, log).toBeDefined();
+    const lastChange = changes.at(-1)!;
+    // Camera, then a pause, then the actors: the last viewBox change comes before the first actor animation.
+    expect(lastChange.t, log).toBeLessThan(firstMove!.t);
+    expect(firstMove!.t - lastChange.t, log).toBeGreaterThanOrEqual(CAMERA_SETTLE_MS - 20);
+    // Nothing left, so the step ends where the actors land: no viewBox change after them.
+    expect(changes.filter((c) => c.t >= (movesEnd?.t ?? Infinity)), log).toEqual([]);
+  });
+
+  test("a step that only adds things ends without a camera move; one where something leaves tightens after it", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    for (const { from, to, leaves } of [
+      { from: 1, to: SERVICE, leaves: false },
+      { from: SERVICE, to: NEW_TEMPLATE, leaves: false },
+      { from: NEW_TEMPLATE, to: SURGE, leaves: false },
+      { from: NEW_TEMPLATE, to: SERVICE, leaves: true },
+    ]) {
+      await page.goto(`${URL}#step-${from}`);
+      await page.reload();
+      await settled(page);
+      const rec = await record(page);
+      await page.locator(`[data-controls] button[data-go="${to > from ? "next" : "back"}"]`).click();
+      await settled(page);
+      const { samples } = await rec.stop();
+      expect(await current(page)).toBe(to);
+      const { changes, firstMove } = timeline(samples);
+      const at = `${from} -> ${to}: ${JSON.stringify(samples)}`;
+      expect(firstMove, at).toBeDefined();
+      const after = changes.filter((c) => c.t > firstMove!.t);
+      if (leaves) expect(after.length, at).toBeGreaterThan(0);
+      else expect(after, at).toEqual([]);
+    }
+  });
+
+  test("Review Focus 1: Back during the widen carries on from where the camera is and ends on the latest step", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const fresh = async (n: number) => {
+      await page.goto(`${URL}#step-${n}`);
+      await page.reload();
+      await settled(page);
+      return viewBox(page);
+    };
+    const wide = await fresh(SERVICE);
+    const start = await fresh(1);
+    const span = Math.max(Math.abs(wide.x - start.x), Math.abs(wide.y - start.y), Math.abs(wide.w - start.w), Math.abs(wide.h - start.h));
+    expect(span).toBeGreaterThan(start.w * CAMERA.minChange);
+    const rec = await record(page);
+    await page.locator('[data-controls] button[data-go="next"]').click();
+    // Mid-widen: the viewBox has started to change, and no actor has moved yet.
+    await page.waitForFunction(
+      (vb) => document.querySelector("svg[data-scene]")!.getAttribute("viewBox") !== vb,
+      await page.locator("svg[data-scene]").getAttribute("viewBox"),
+    );
+    await page.locator('[data-controls] button[data-go="back"]').click();
+    await settled(page);
+    const { samples } = await rec.stop();
+    expect(await current(page)).toBe(1);
+    const log = JSON.stringify(samples);
+    // Every frame continues from the one before: never a jump back to an earlier frame.
+    const frames = samples.map((s) => rectOf(s.vb));
+    for (let i = 1; i < frames.length; i++) {
+      const a = frames[i - 1]!;
+      const b = frames[i]!;
+      const jump = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y), Math.abs(b.w - a.w), Math.abs(b.h - a.h));
+      expect(jump, `frame ${i}: ${log}`).toBeLessThan(span * 0.3);
+    }
+    expect(near(await viewBox(page), start, CAMERA.minChange), log).toBe(true);
+    await expect(page.locator("ol[data-steps] > li[data-step-id]:not([hidden])")).toHaveAttribute("data-step-id", lesson.steps[0]!.id);
+  });
+
+  test("Review Focus 2: a tracker jump renders without motion and frames the target in one move", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${URL}#step-${CYCLE2}`);
+    await page.reload();
+    await settled(page);
+    const target = await viewBox(page);
+    await page.goto(`${URL}#step-1`);
+    await page.reload();
+    await settled(page);
+    const rec = await record(page);
+    await page.locator(`[data-tracker] button[data-step-dot="${CYCLE2}"]`).click();
+    await settled(page);
+    const { samples } = await rec.stop();
+    expect(await current(page)).toBe(CYCLE2);
+    const log = JSON.stringify(samples);
+    expect(samples.filter((s) => s.moving > 0), log).toEqual([]);
+    const frames = samples.map((s) => rectOf(s.vb));
+    expect(frames.length, log).toBeGreaterThan(1);
+    // One move: every side heads one way only (a widen and then a tighten would turn back).
+    for (const k of ["x", "y", "w", "h"] as const) {
+      const steps = frames.slice(1).map((f, i) => f[k] - frames[i]![k]).filter((d) => Math.abs(d) > 0.01);
+      expect(steps.every((d) => d > 0) || steps.every((d) => d < 0), `${k}: ${log}`).toBe(true);
+    }
+    expect(near(frames.at(-1)!, target, CAMERA.minChange), log).toBe(true);
+  });
+
+  test("Review Focus 3: under reduced motion the camera cuts and the actors start at once, with no settle pause", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${URL}#step-1`);
+    await page.reload();
+    await settled(page);
+    const rec = await record(page);
+    await page.locator('[data-controls] button[data-go="next"]').click();
+    await settled(page);
+    const { samples } = await rec.stop();
+    expect(await current(page)).toBe(SERVICE);
+    const { changes, firstMove } = timeline(samples);
+    const log = JSON.stringify(samples);
+    expect(changes.length, log).toBe(1); // one cut out to take in the Service
+    expect(firstMove, log).toBeDefined();
+    // The cut and the first actor animation land on the same frame or the next one.
+    expect(firstMove!.frame - changes[0]!.frame, log).toBeLessThanOrEqual(1);
+    expect(firstMove!.frame - changes[0]!.frame, log).toBeGreaterThanOrEqual(0);
+  });
+
+  test("Review Focus 4: Roll back, the longest step, ends within the cap and clears [data-busy]", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${URL}#step-${CYCLE3}`);
+    await page.reload();
+    await settled(page);
+    const rec = await record(page);
+    const t0 = await page.evaluate(() => {
+      (document.querySelector('[data-controls] button[data-go="next"]') as HTMLButtonElement).click();
+      return performance.now();
+    });
+    await expect(page.locator("[data-lesson][data-busy]")).toHaveCount(1);
+    const cleared = await page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          const root = document.querySelector("[data-lesson]")!;
+          const check = () => (root.hasAttribute("data-busy") ? requestAnimationFrame(check) : resolve(performance.now()));
+          check();
+        }),
+    );
+    const { samples } = await rec.stop();
+    expect(await current(page)).toBe(ROLLBACK);
+    const { firstMove, movesEnd } = timeline(samples);
+    const log = JSON.stringify(samples);
+    // The scene's own plan stays within the cap.
+    expect(movesEnd!.t - firstMove!.t, log).toBeLessThanOrEqual(MAX_STEP_MS);
+    // Busy covers the camera too, but nothing more: widen, settle, the plan, tighten.
+    expect(cleared - t0, log).toBeLessThanOrEqual(CAMERA.zoomOutMs + CAMERA_SETTLE_MS + MAX_STEP_MS + CAMERA.zoomInMs + 500);
+    // Settled for good: no phase still running, and [data-busy] stays clear.
+    expect(samples.at(-1)!.moving, log).toBe(0);
+    await page.waitForTimeout(500);
+    await expect(page.locator("[data-lesson][data-busy]")).toHaveCount(0);
+  });
+
   /**
    * Steps through every step (Next from step 1) with the code panel scrolled into view, and checks at each one: the
    * label mode, the caption list, and that neither the code panel nor the page moved.
@@ -280,6 +500,7 @@ test.describe("automatic camera", () => {
   }
 
   test("390x844 and 768x1024: real stickers on every step, no caption list and no room kept for it", async ({ page }) => {
+    test.slow(); // every step played at two sizes, Roll back included
     for (const size of [
       { width: 390, height: 844 },
       { width: 768, height: 1024 },
@@ -294,6 +515,7 @@ test.describe("automatic camera", () => {
   });
 
   test("320x640: markers and the caption list on every step", async ({ page }) => {
+    test.slow(); // every step played, Roll back included
     await everyStep(page, { width: 320, height: 640 }, true);
   });
 
