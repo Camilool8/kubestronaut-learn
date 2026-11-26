@@ -220,6 +220,9 @@ Single column, in this order (CSS `order`, no DOM duplication where avoidable):
   choosing a lesson, and crossing the 1260px breakpoint. On open, focus moves to the current lesson, scrolled to the
   centre; on close, focus returns to the menu button. The drawer's foot holds the site links (Learn, Simulator, Docs,
   GitHub) and the theme control, replacing today's phone popover menu. Row targets at least 40px.
+- *(Added during the build, approved in review)* The drawer has a 44px close button ("Close the course menu"):
+  touch screen-reader users cannot press Escape and the scrim is not focusable. Each chapter in the tree starts with a
+  "Chapter overview" row linking to the chapter page, because with JavaScript the chapter rows become toggles.
 - The bar on phones shows the brand (mark plus short word mark, word mark hidden below 380px) and the menu button.
 - The chapter "lessons in this chapter" disclosure on lesson pages is removed (the sidebar and drawer replace it).
 - No JavaScript: the menu button is a link to the course home (which lists every chapter); the desktop sidebar
