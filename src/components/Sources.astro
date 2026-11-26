@@ -7,48 +7,85 @@ interface Props {
 const { sources } = Astro.props;
 ---
 
+{/*
+  The Sources card (spec "Sources and Practise cards"): "Sources (n)", collapsed with JavaScript, open without it (the
+  inline script below closes it before the first paint), so a step's plain "#source-<id>" link always lands on a
+  visible entry. With JavaScript, lesson.ts opens the card on such a click instead, scrolls the entry into view and
+  focuses it ([data-highlight] while it holds the focus), and the URL keeps its #step-N. One muted credit line under
+  the list, shown either way.
+*/}
 <section class="sources" aria-labelledby="sources-title">
-  <h2 id="sources-title">{t("lesson.sources")}</h2>
-  <ol>
-    {
-      sources.map((s) => (
-        <li id={`source-${s.id}`}>
-          <a href={s.url}>{s.title}</a>
-          <span class="publisher">{s.publisher}</span>
-        </li>
-      ))
-    }
-  </ol>
+  <details data-sources open>
+    <summary><span id="sources-title">{t("lesson.sourcesCount", { n: sources.length })}</span></summary>
+    <ol>
+      {
+        sources.map((s) => (
+          <li id={`source-${s.id}`} tabindex="-1">
+            <a href={s.url}>{s.title}</a>
+            <span class="publisher">{s.publisher}</span>
+          </li>
+        ))
+      }
+    </ol>
+  </details>
+  <script is:inline>
+    (function () {
+      var d = document.currentScript && document.currentScript.previousElementSibling;
+      if (d && document.documentElement.classList.contains("ks-js")) d.open = false;
+    })();
+  </script>
   <p class="credit">
     {t("lesson.iconCredit")}{" "}
-    <a href="https://github.com/kubernetes/community/tree/master/icons">{t("lesson.iconSource")}</a>
+    <a href="https://github.com/kubernetes/community/tree/master/icons">{t("lesson.iconSource")}</a>.{" "}
+    {t("lesson.contentLicense")}
   </p>
-  <p class="credit">{t("lesson.contentLicense")}</p>
 </section>
 
 <style>
   .sources {
-    border-block-start: 1px solid var(--border);
-    padding-block-start: var(--space-5);
-  }
-  h2 {
-    margin: 0 0 var(--space-3);
-    font-size: var(--text-xl);
-    color: var(--text);
+    min-inline-size: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    background: var(--surface);
   }
   ol {
-    margin: 0 0 var(--space-4);
-    padding-inline-start: var(--space-5);
     display: grid;
-    gap: var(--space-2);
+    gap: var(--space-1);
+    margin: 0 var(--space-4) var(--space-2) 0;
+    padding-inline-start: calc(var(--space-4) + 2.25rem);
+    font-size: var(--text-m);
+    line-height: 1.4;
+  }
+  li {
+    padding: var(--space-1) var(--space-2);
+    margin-inline-start: calc(-1 * var(--space-2));
+    border-radius: var(--radius-m);
+    scroll-margin-block: var(--space-4);
+    transition: background-color 300ms ease;
   }
   li::marker {
     color: var(--text-secondary);
     font-family: var(--font-mono);
     font-size: var(--text-s);
   }
+  /* The entry a step's source link just opened, while it holds the focus. */
+  li[data-highlight] {
+    background: var(--accent-soft);
+  }
+  li:focus {
+    outline: none;
+  }
+  li:focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 1px;
+  }
   a {
     color: var(--accent-strong);
+  }
+  li > a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 24px;
   }
   .publisher {
     display: block;
@@ -56,9 +93,26 @@ const { sources } = Astro.props;
     color: var(--text-secondary);
   }
   .credit {
-    margin: var(--space-2) 0 0;
-    font-size: var(--text-s);
+    margin: 0;
+    padding: var(--space-2) var(--space-4) var(--space-3);
+    border-block-start: 1px solid var(--border);
+    font-size: var(--text-xs);
+    line-height: 1.5;
     color: var(--text-secondary);
-    max-inline-size: 70ch;
+  }
+  @media (max-width: 899.98px), (pointer: coarse) {
+    li > a,
+    .credit a {
+      min-block-size: var(--tap-min);
+    }
+    .credit a {
+      display: inline-flex;
+      align-items: center;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    li {
+      transition-duration: 150ms;
+    }
   }
 </style>

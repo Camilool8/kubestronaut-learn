@@ -6,8 +6,10 @@
  * hidden on the last step) and a[data-end-link] (shown there instead); [data-tracker]
  * button[data-step-dot] (aria-current="step"); #lesson-live; [data-code] li[data-line].is-hl; [data-captions] (an
  * actor's caption is listed while the actor lacks data-hidden, which the scene's render sets through setOpacity).
- * [data-facts-summary] (one or more one-line summaries); [data-stage]; [data-ready] is set once the scene runs and
- * [data-busy] while a step is still playing. Layout regions: [data-region="head|stage|tracker|bar|rail"].
+ * [data-facts-summary] (one or more one-line summaries); [data-facts] [data-fact-id][data-changed] while a changed
+ * value pops; details[data-sources] li#source-<id> (a step's source link opens it; [data-highlight] while focused);
+ * [data-stage]; [data-ready] is set once the scene runs and [data-busy] while a step is still playing. Layout regions:
+ * [data-region="head|stage|tracker|bar|rail"].
  *
  * Two clocks, on purpose:
  * - The requested step owns the step text, tracker, Back/Next, hash, scene description and the code highlight: the
@@ -23,15 +25,25 @@ import { createScene, type SceneHandle } from "../engine/scene";
 import { waapiAnimator } from "../engine/motion";
 import { stickerSub, svgEl } from "../engine/shapes";
 import type { FactValue, LessonDef } from "../lessons/define";
-import { announcement, factBound, parseStepHash, request, stepDirection, stepHash, summaryLine } from "./steps";
+import {
+  announcement,
+  changedFacts,
+  CODE_HEADROOM,
+  factBound,
+  parseStepHash,
+  request,
+  stepDirection,
+  stepHash,
+  summaryLine,
+} from "./steps";
 import { completeLesson } from "./progress";
 
 const lessons = import.meta.glob<{ default: LessonDef<unknown> }>("../lessons/*/*/lesson.ts");
 
 const MIN_LABEL_PX = 12;
 const FONT_WAIT_MS = 1500;
-/** Room above the first live code line (FirstPaint.astro uses the same 30px). */
-const CODE_HEADROOM = 30;
+/** A fact's pop (lesson.css runs 320ms); the mark is cleared after this even if no animation ran. */
+const POP_MS = 400;
 /** Step change (spec "Step card and step transitions"): the incoming step starts after 110ms and runs 320ms. */
 const SWAP_MS = 110 + 320;
 /** Reduced motion: a cross-fade. */
@@ -48,9 +60,37 @@ const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matche
 export function startLesson(): void {
   const root = document.querySelector<LessonRoot>("[data-lesson]");
   if (!root) return;
+  wireSourceLinks(root);
   init(root).catch((err) => {
     reportError(err);
     fallBack(root);
+  });
+}
+
+/**
+ * A step's "Sources for this step" link opens the Sources card at its entry: the card opens if it is collapsed, the
+ * entry scrolls into view within its scroll container (the rail, or the page below 900px, clear of the pinned stage
+ * and the phone bar by its scroll margins) and takes the focus, marked [data-highlight] while it holds it. The URL is
+ * left alone, so it keeps #step-N and a reload opens the same step. Wired before the lesson loads: it needs nothing
+ * from it. Without JavaScript the links are plain anchors and the card is open.
+ */
+function wireSourceLinks(root: HTMLElement): void {
+  root.addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#source-"]');
+    const entry = a && document.getElementById(a.getAttribute("href")!.slice(1));
+    if (!entry || !root.contains(entry)) return;
+    e.preventDefault();
+    const card = entry.closest("details");
+    if (card) card.open = true;
+    for (const el of all(root, "[data-highlight]")) el.removeAttribute("data-highlight");
+    entry.setAttribute("data-highlight", "");
+    entry.focus({ preventScroll: true });
+    entry.scrollIntoView({ block: "center", behavior: reduceMotion() ? "auto" : "smooth" });
+  });
+  root.addEventListener("focusout", (e) => {
+    const entry = (e.target as Element).closest("[data-highlight]");
+    if (entry && !entry.contains(e.relatedTarget as Node | null)) entry.removeAttribute("data-highlight");
   });
 }
 
@@ -112,6 +152,8 @@ async function init(root: LessonRoot): Promise<void> {
 
   function paint(state: unknown): void {
     const facts: FactValue[] = def.facts(state);
+    const shown = Object.fromEntries(factItems.map((el) => [el.dataset.factId!, el.querySelector("[data-value]")!.textContent!.trim()]));
+    const changed = reduceMotion() ? [] : changedFacts(shown, facts);
     for (const f of facts) {
       const el = factItems.find((x) => x.dataset.factId === f.id);
       if (!el) continue;
@@ -121,6 +163,7 @@ async function init(root: LessonRoot): Promise<void> {
     }
     const line = summaryLine(facts, shorts, tpl);
     for (const el of summaries) el.textContent = line;
+    for (const id of changed) pop(factItems.find((x) => x.dataset.factId === id)!);
 
     const overrides = def.codeLines?.(state) ?? {};
     codeItems.forEach((li, i) => {
@@ -139,6 +182,17 @@ async function init(root: LessonRoot): Promise<void> {
       const want = stickers[k] ? stickerSub(stickers[k]) : null;
       if (sub && want !== null && sub.textContent !== want) sub.textContent = want;
     });
+  }
+
+  const popTimers = new Map<HTMLElement, number>();
+
+  /** Marks a fact whose value just changed for one pop of its number (lesson.css); a new change restarts it. */
+  function pop(el: HTMLElement): void {
+    clearTimeout(popTimers.get(el));
+    el.removeAttribute("data-changed");
+    void el.offsetWidth; // a fresh animation, not the one already running
+    el.setAttribute("data-changed", "");
+    popTimers.set(el, window.setTimeout(() => el.removeAttribute("data-changed"), POP_MS));
   }
 
   /* ------------------------------------------------------------ steps */

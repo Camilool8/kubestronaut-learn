@@ -89,3 +89,26 @@ export function nextLabel(
 
 /** Which way a step change moves: "forward" to a later step, "back" to an earlier one. */
 export const stepDirection = (from: number, to: number): "forward" | "back" => (to > from ? "forward" : "back");
+
+/**
+ * Room above the first live code line when the code panel scrolls to it, in px (spec "Code panel"). lesson.ts uses
+ * it, and FirstPaint.astro passes it to its inline script, so the first paint and the module agree.
+ */
+export const CODE_HEADROOM = 30;
+
+/**
+ * The facts whose value differs from the one on screen (`shown`, fact id -> text). A fact with nothing shown yet is
+ * not a change, so the first paint never pops a number.
+ */
+export function changedFacts(shown: Record<string, string | undefined>, facts: FactValue[]): string[] {
+  return facts.filter((f) => !!shown[f.id] && shown[f.id] !== String(f.value)).map((f) => f.id);
+}
+
+/**
+ * Where a code line's wrapped text and its note hang, in characters: its leading spaces, plus the dash of a YAML
+ * list item ("- name: nginx" hangs under "name").
+ */
+export function codeIndent(line: string): number {
+  const m = /^( *)(- )?/.exec(line)!;
+  return m[1]!.length + (m[2] ? 2 : 0);
+}

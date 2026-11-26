@@ -813,6 +813,256 @@ test.describe("step card, tracker and Next", () => {
   });
 });
 
+test.describe("code panel, facts, sources and practise", () => {
+  /** The lines 4.4's en.yaml comments (codeComments). */
+  const COMMENTED = [6, 7, 11, 12, 16, 23, 26, 36, 37];
+  const next = (page: Page) => page.locator('[data-controls] button[data-go="next"]').click();
+  const live = (page: Page) => page.locator("[data-code] li[data-line].is-hl");
+
+  /**
+   * The brief asks for 42%, but no text at 42% opacity meets WCAG AA's 4.5:1 (white on black at 42% is 3.9:1) and the
+   * axe tests must stay clean, so the other lines' code dims to 60% (CodePanel.astro); the gutter keeps its colour.
+   */
+  const DIM = "0.6";
+
+  test("1440x900: live lines have an accent border and tint, the rest dim; notes show under live lines only", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(URL);
+    await settled(page);
+    await expect(page.locator("[data-code] .line-note")).toHaveCount(COMMENTED.length);
+    for (let n = 1; n <= TOTAL; n++) {
+      if (n > 1) await next(page);
+      const lines = lesson.steps[n - 1]!.lines;
+      const hl = await live(page).evaluateAll((els) => els.map((el) => Number(el.getAttribute("data-line"))));
+      expect(hl, `step ${n}`).toEqual(lines);
+      // After the 300ms transition: dimmed code at DIM, live lines at 1 with a 3px accent border on the left.
+      await expect
+        .poll(
+          () =>
+            page.locator("[data-code] li[data-line]").evaluateAll((els, dim) =>
+              els
+                .map((el) => {
+                  const s = getComputedStyle(el);
+                  const opacity = getComputedStyle(el.querySelector(".line")!).opacity;
+                  const ok = el.classList.contains("is-hl")
+                    ? opacity === "1" && s.borderLeftWidth === "3px" && s.borderLeftColor !== "rgba(0, 0, 0, 0)" && s.backgroundColor !== "rgba(0, 0, 0, 0)"
+                    : opacity === dim && s.borderLeftColor === "rgba(0, 0, 0, 0)" && s.backgroundColor === "rgba(0, 0, 0, 0)";
+                  return ok ? null : `${el.getAttribute("data-line")}: ${opacity} ${s.borderLeftWidth} ${s.borderLeftColor} ${s.backgroundColor}`;
+                })
+                .filter(Boolean),
+              DIM,
+            ),
+          { message: `step ${n}` },
+        )
+        .toEqual([]);
+      const notes = page.locator("[data-code] .line-note").filter({ visible: true });
+      await expect(notes, `step ${n}`).toHaveCount(lines.filter((l) => COMMENTED.includes(l)).length);
+      for (const l of lines.filter((x) => COMMENTED.includes(x))) {
+        // The note is its own element under the line: the code text keeps one line and the note starts below it.
+        const geo = await page.locator(`[data-code] li[data-line="${l}"]`).evaluate((li) => {
+          const text = li.querySelector("[data-text]")!.getBoundingClientRect();
+          const note = li.querySelector(".line-note")!.getBoundingClientRect();
+          return { textH: text.height, textBottom: text.bottom, textLeft: text.left, noteTop: note.top, noteLeft: note.left, lh: parseFloat(getComputedStyle(li).lineHeight) };
+        });
+        expect(geo.textH, `line ${l} wraps`).toBeLessThanOrEqual(geo.lh + 1);
+        expect(geo.noteTop, `line ${l}`).toBeGreaterThanOrEqual(geo.textBottom - 1);
+        expect(geo.noteLeft, `line ${l}`).toBeGreaterThanOrEqual(geo.textLeft);
+      }
+    }
+  });
+
+  test("320x640: a long line wraps under its own number with a hanging indent; the panel never scrolls sideways", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(`${URL}#step-${N("rollback")}`);
+    await settled(page);
+    const code = page.locator("[data-code]");
+    expect(await code.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    // Line 23's note is long: it wraps, and its second line starts further right than its first ("# ").
+    const geo = await page.locator('[data-code] li[data-line="23"]').evaluate((li) => {
+      const num = li.querySelector(".ln")!.getBoundingClientRect();
+      const note = li.querySelector(".line-note")!;
+      const range = document.createRange();
+      range.selectNodeContents(note);
+      const rects = [...range.getClientRects()];
+      const lefts = [...new Set(rects.map((r) => Math.round(r.left)))].sort((a, b) => a - b);
+      return { numRight: num.right, firstLeft: Math.round(rects[0]!.left), lefts, lines: new Set(rects.map((r) => Math.round(r.top))).size };
+    });
+    expect(geo.lines).toBeGreaterThan(1);
+    expect(geo.firstLeft).toBeGreaterThan(geo.numRight);
+    expect(geo.lefts.at(-1)!).toBeGreaterThan(geo.firstLeft);
+  });
+
+  for (const [width, height] of [[1440, 900], [390, 844]] as const) {
+    test(`${width}x${height}: the live lines are scrolled into the code panel's view on every step`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto(URL);
+      await settled(page);
+      for (let n = 1; n <= TOTAL; n++) {
+        if (n > 1) await next(page);
+        await settled(page);
+        const hl = live(page);
+        await expect.poll(() => inPanel(hl.first()), `step ${n}: first live line`).toBe(true);
+        // Every live line, when the run of them fits the panel.
+        const fits = await page.locator("[data-code]").evaluate((code) => {
+          const ls = [...code.querySelectorAll("li.is-hl")].map((li) => li.getBoundingClientRect());
+          return ls.at(-1)!.bottom - ls[0]!.top <= code.clientHeight - 30;
+        });
+        if (fits) for (let i = 0; i < (await hl.count()); i++) await expect.poll(() => inPanel(hl.nth(i)), `step ${n}`).toBe(true);
+      }
+    });
+  }
+
+  test("the facts summary sits in the bar at 1440 and in the stage below 900px; the full facts card sits in the rail, after the code", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(URL);
+    await settled(page);
+    await expect(page.locator('[data-region="bar"] [data-facts-summary]')).toBeVisible();
+    await expect(page.locator("[data-stage] [data-facts-summary]")).toBeHidden();
+    const card = page.locator('[data-region="rail"] [data-facts]');
+    await expect(card).toBeVisible();
+    await expect(card.locator("[data-fact-id]")).toHaveCount(lesson.facts(lesson.steps[0]!.state).length);
+    await expect(card.locator(".fact-formula").first()).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator("[data-stage] [data-facts-summary]")).toBeVisible();
+    await expect(page.locator('[data-region="bar"] [data-facts-summary]')).toBeHidden();
+    const [code, facts] = await Promise.all(
+      ["[data-code]", "[data-facts]"].map((s) => page.locator(s).evaluate((el) => el.getBoundingClientRect().top + scrollY)),
+    );
+    expect(facts).toBeGreaterThan(code!);
+  });
+
+  /** Steps from `from` to the next step and records which facts carried data-changed at any point. */
+  async function popped(page: Page) {
+    return page.evaluate(async () => {
+      const seen = new Set<string>();
+      const facts = [...document.querySelectorAll<HTMLElement>("[data-facts] [data-fact-id]")];
+      const mo = new MutationObserver(() => {
+        for (const f of facts) if (f.hasAttribute("data-changed")) seen.add(f.dataset.factId!);
+      });
+      for (const f of facts) mo.observe(f, { attributes: true, attributeFilter: ["data-changed"] });
+      (document.querySelector('[data-controls] button[data-go="next"]') as HTMLButtonElement).click();
+      const root = document.querySelector("[data-lesson]")!;
+      await new Promise((r) => setTimeout(r, 50));
+      while (root.hasAttribute("data-busy")) await new Promise((r) => setTimeout(r, 20));
+      await new Promise((r) => setTimeout(r, 600));
+      mo.disconnect();
+      return { seen: [...seen].sort(), left: facts.filter((f) => f.hasAttribute("data-changed")).length };
+    });
+  }
+
+  test("a fact whose value changed since the previous step pops once; the others do not", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${URL}#step-${SURGE - 1}`);
+    await settled(page);
+    const before = expected(SURGE - 2);
+    const after = expected(SURGE - 1);
+    const changed = Object.keys(after).filter((id) => after[id] !== before[id]).sort();
+    expect(changed.length).toBeGreaterThan(0);
+    const run = await popped(page);
+    expect(run.seen).toEqual(changed);
+    // One animation: the mark is gone once it has played.
+    expect(run.left).toBe(0);
+    // The pop is a short scale on the number.
+    const anim = await page.evaluate(() => {
+      const el = document.querySelector<HTMLElement>("[data-facts] [data-fact-id]")!;
+      el.setAttribute("data-changed", "");
+      const name = getComputedStyle(el.querySelector("[data-value]")!).animationName;
+      el.removeAttribute("data-changed");
+      return name;
+    });
+    expect(anim).not.toBe("none");
+  });
+
+  test("reduced motion: no fact pops", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(`${URL}#step-${SURGE - 1}`);
+    await settled(page);
+    const run = await popped(page);
+    expect(run.seen).toEqual([]);
+  });
+
+  // The spec's example reads "Sources (9)"; 4.4 cites ten since Task 1, so the count comes from the lesson.
+  test("the Sources card: 'Sources (n)' collapsed, every entry with its publisher when open, one credit line", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(URL);
+    await settled(page);
+    const card = page.locator(".sources");
+    const details = card.locator("details");
+    await expect(details.locator("summary")).toHaveText(`Sources (${lesson.sources.length})`);
+    await expect(details).not.toHaveAttribute("open", "");
+    await expect(card.locator("li[id^='source-']").filter({ visible: true })).toHaveCount(0);
+    await expect(card.locator(".credit")).toHaveCount(1);
+    await expect(card.locator(".credit")).toBeVisible();
+    await expect(card.locator(".credit")).toContainText("CC BY-SA 4.0");
+    await details.locator("summary").click();
+    const entries = card.locator("li[id^='source-']");
+    await expect(entries.filter({ visible: true })).toHaveCount(lesson.sources.length);
+    for (const [i, s] of lesson.sources.entries()) {
+      await expect(entries.nth(i).getByRole("link", { name: s.title, exact: true })).toHaveAttribute("href", s.url);
+      await expect(entries.nth(i).locator(".publisher")).toHaveText(s.publisher);
+    }
+    await expect(card.locator(".credit")).toBeVisible();
+  });
+
+  test("the Practise card names the exam domain and links to the chapter's checkpoint; no install commands", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(URL);
+    await settled(page);
+    const card = page.locator("[data-practise]");
+    await expect(card).toBeVisible();
+    await expect(card).toContainText("Tested in CKAD · Application Deployment (20%).");
+    const link = card.getByRole("link", { name: "Rehearse it at the end of Chapter 4" });
+    await expect(link).toHaveAttribute("href", "/kubestronaut-learn/04-workloads/#checkpoint");
+    expect(await page.content()).not.toContain("git clone");
+    // The rail's order: step card, code, facts, sources, practise, about.
+    const tops = await page.evaluate(() =>
+      ["[data-steps]", "[data-code]", "[data-facts]", ".sources", "[data-practise]", "details[data-about]"].map(
+        (s) => document.querySelector(s)!.getBoundingClientRect().top,
+      ),
+    );
+    expect(tops).toEqual([...tops].sort((a, b) => a - b));
+  });
+
+  for (const [width, height] of [[1440, 900], [390, 844]] as const) {
+    test(`${width}x${height}: a step's source link opens the Sources card at its entry and keeps #step-N`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto(`${URL}#step-3`);
+      await settled(page);
+      const id = lesson.steps[2]!.sources[0]!;
+      await page.locator(`ol[data-steps] > li[data-step-id]:not([hidden]) .step-sources a[href="#source-${id}"]`).click();
+      await expect(page).toHaveURL(/#step-3$/);
+      await expect(page.locator(".sources details")).toHaveAttribute("open", "");
+      const entry = page.locator(`#source-${id}`);
+      await expect(entry).toBeFocused();
+      await expect(entry).toHaveAttribute("data-highlight", "");
+      // In view inside its scroll container, clear of the pinned stage and the phone bar.
+      await expect
+        .poll(() =>
+          entry.evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            let box: Element | null = el.parentElement;
+            while (box && box !== document.body && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+            const outer = box && box !== document.body ? box.getBoundingClientRect() : { top: 0, bottom: innerHeight };
+            const stage = document.querySelector("[data-stage]")!.getBoundingClientRect();
+            const bar = document.querySelector('[data-region="bar"]')!.getBoundingClientRect();
+            const top = Math.max(outer.top, innerWidth < 900 ? stage.bottom : 0);
+            const bottom = Math.min(outer.bottom, innerWidth < 640 ? bar.top : innerHeight);
+            return r.top >= top - 1 && r.bottom <= bottom + 1;
+          }),
+        )
+        .toBe(true);
+      // The highlight goes with the focus.
+      await page.locator("[data-code]").focus();
+      await expect(entry).not.toHaveAttribute("data-highlight", "");
+      // A reload still opens step 3.
+      await page.reload();
+      await settled(page);
+      expect(await current(page)).toBe(3);
+    });
+  }
+});
+
 test.describe("before and without the lesson script", () => {
   test("Review Focus 4 + start-up: with the module blocked, the page agrees with itself, then falls back", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -909,5 +1159,12 @@ test.describe("without JavaScript", () => {
     await expect(end).toBeVisible();
     await expect(end).toHaveAccessibleName("Back to Chapter 4");
     await expect(end).toHaveAttribute("href", "/kubestronaut-learn/04-workloads/");
+    // The Sources card is open (a step's source link is a plain anchor here), and the Practise card links on.
+    await expect(page.locator(".sources details")).toHaveAttribute("open", "");
+    await expect(page.locator(".sources li[id^='source-']").filter({ visible: true })).toHaveCount(lesson.sources.length);
+    await expect(page.locator("[data-practise] a")).toHaveAttribute("href", "/kubestronaut-learn/04-workloads/#checkpoint");
+    // The facts card shows the last step's values; the live (last-step) lines carry their notes.
+    const notes = page.locator("[data-code] .line-note").filter({ visible: true });
+    await expect(notes).toHaveCount(lesson.steps[TOTAL - 1]!.lines.filter((l) => [6, 7, 11, 12, 16, 23, 26, 36, 37].includes(l)).length);
   });
 });

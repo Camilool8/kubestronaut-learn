@@ -4,14 +4,14 @@
  * scene's own ink, so the frame and the control outlines stay visible.
  *
  * Regions ([lesson].astro): head, stage, tracker and bar make the centre column; the rail holds the step card, the
- * code, the facts card, sources and "About this lesson". Layouts (spec "1. Lesson page"):
+ * code, the facts card, sources, practise and "About this lesson". Layouts (spec "1. Lesson page"):
  * - 900px and up, at least 860px tall: one screen. The grid fills what the bar leaves (the shell in global.css
  *   stretches it), the stage takes the remaining height of the centre column and the rail scrolls on its own.
  * - 900px and up, shorter: the same grid, but the rail spills past it and the page scrolls (nothing is clipped).
  *   If the centre column cannot fit either, its rows grow the grid and the page scrolls.
- * - Below 900px: one column ordered head, stage, step card, tracker, code, facts, sources, about (CSS order over
- *   the rail's children; the rail and the stage region are display: contents). With JavaScript the stage is pinned:
- *   edge to edge below 640px, a card 8px from the top on tablets. Not pinned on short landscape screens.
+ * - Below 900px: one column ordered head, stage, step card, tracker, code, facts, sources, practise, about (CSS
+ *   order over the rail's children; the rail and the stage region are display: contents). With JavaScript the stage
+ *   is pinned: edge to edge below 640px, a card 8px from the top on tablets. Not pinned on short landscape screens.
  * - Below 640px Back and Next are a bar fixed to the bottom of the viewport.
  */
 :root {
@@ -73,7 +73,8 @@
 .facts {
   order: 7;
 }
-.sources {
+.sources,
+.practise {
   order: 8;
 }
 .lesson-about {
@@ -132,7 +133,7 @@
   display: none;
 }
 
-/* ------------------------------------------------------------------ about this lesson */
+/* ------------------------------------------------------------------ about this lesson, and the cards' disclosures */
 
 .lesson-about {
   min-inline-size: 0;
@@ -140,23 +141,56 @@
   border-radius: var(--radius-xl);
   background: var(--surface);
 }
-.lesson-about > summary {
+/*
+ * "About this lesson" and "Sources (n)" open the same way: the title as a full-width 44px row (the cards' title
+ * size), a chevron at its end that turns as the card opens.
+ */
+:is(.lesson-about, .sources details) > summary {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
   min-block-size: var(--tap-min);
-  padding: 0 var(--space-4);
+  padding: var(--space-1) var(--space-4);
   border-radius: var(--radius-xl);
-  font-weight: 600;
+  font-size: var(--text-l);
+  font-weight: 700;
   color: var(--text);
   cursor: pointer;
+  list-style: none;
 }
-.lesson-about > summary:focus-visible {
+:is(.lesson-about, .sources details) > summary::-webkit-details-marker {
+  display: none;
+}
+:is(.lesson-about, .sources details) > summary::after {
+  content: "";
+  flex: none;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  margin-inline-end: 2px;
+  border-inline-end: 2px solid var(--text-secondary);
+  border-block-end: 2px solid var(--text-secondary);
+  rotate: -45deg;
+  transition: rotate 200ms ease-out;
+}
+:is(.lesson-about, .sources details)[open] > summary::after {
+  rotate: 45deg;
+}
+:is(.lesson-about, .sources details) > summary:hover {
+  background: var(--surface-hover);
+}
+:is(.lesson-about, .sources details) > summary:focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
-.lesson-about[open] > summary {
+:is(.lesson-about, .sources details)[open] > summary {
   border-end-start-radius: 0;
   border-end-end-radius: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.lesson-about, .sources details) > summary::after {
+    transition: none;
+  }
 }
 .lesson-about > :not(summary) {
   margin: 0 var(--space-4) var(--space-4);
@@ -200,9 +234,16 @@
 .ks-js [data-lesson]:not([data-chrome]) :is([data-facts] [data-value], [data-facts] [data-bound], [data-facts-summary]) {
   visibility: hidden;
 }
-.ks-js [data-lesson]:not([data-chrome]) [data-code] li.is-hl {
-  background: none;
-  box-shadow: none;
+/* The code panel's lines likewise: none live, none dimmed, no notes (they belong to the last step). */
+.ks-js [data-lesson]:not([data-chrome]) [data-code] li[data-line] {
+  background: none !important;
+  border-inline-start-color: transparent !important;
+}
+.ks-js [data-lesson]:not([data-chrome]) [data-code] li[data-line] .line {
+  opacity: 1 !important;
+}
+.ks-js [data-lesson]:not([data-chrome]) [data-code] .line-note {
+  display: none !important;
 }
 /* The build-time scene is for readers without JavaScript; the script draws the live one. */
 .ks-js svg[data-scene] [data-static] {
@@ -309,6 +350,20 @@
     inset-block-end: calc(100% + 2px);
     block-size: 10px;
     background: var(--bg);
+  }
+}
+/*
+ * A source entry a step's link scrolls to (lesson.ts) stops clear of the pinned stage above it and, on phones, of the
+ * bar below it.
+ */
+@media (max-width: 639.98px) and (min-height: 520.02px) {
+  .ks-js .sources li {
+    scroll-margin-block: calc(clamp(230px, 44dvh, 400px) + var(--space-4)) calc(var(--phone-bar) + var(--space-4));
+  }
+}
+@media (min-width: 640px) and (max-width: 899.98px) and (min-height: 520.02px) {
+  .ks-js .sources li {
+    scroll-margin-block-start: calc(8px + var(--tablet-stage) + var(--tablet-bar) + var(--space-4));
   }
 }
 @media (max-width: 899.98px) and (min-height: 520.02px) {

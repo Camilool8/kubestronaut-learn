@@ -9,7 +9,7 @@
  * (root.ksFallback, called by the module).
  * The step itself comes from the script after the step list (data-first-step), which mirrors parseStepHash.
  */
-import { factBound, summaryLine } from "../client/steps";
+import { CODE_HEADROOM, factBound, summaryLine } from "../client/steps";
 import type { LessonDef, LessonText } from "../lessons/define";
 
 interface Props {
@@ -22,6 +22,8 @@ interface Props {
 const { def, text, tpl, next } = Astro.props;
 const shorts = Object.fromEntries(Object.entries(text.facts).map(([id, f]) => [id, f.short]));
 const chrome = {
+  /** Room above the first live code line, shared with lesson.ts. */
+  headroom: CODE_HEADROOM,
   code: def.code.lines,
   steps: def.steps.map((s, i) => {
     const facts = def.facts(s.state);
@@ -81,7 +83,7 @@ const json = JSON.stringify(chrome).replace(/</g, "\\u003c");
       var code = root.querySelector("[data-code]");
       var first = code && code.querySelector("li.is-hl");
       if (first && code.scrollHeight > code.clientHeight) {
-        code.scrollTop = Math.max(0, first.offsetTop - 30); // CODE_HEADROOM in lesson.ts
+        code.scrollTop = Math.max(0, first.offsetTop - data.headroom);
       }
     }
 
@@ -95,6 +97,8 @@ const json = JSON.stringify(chrome).replace(/</g, "\\u003c");
         li.removeAttribute("aria-hidden");
         ["data-leaving", "data-entering", "data-fade"].forEach(function (a) { li.removeAttribute(a); });
       });
+      // The Sources card opens, as without JavaScript, so a step's plain source link lands on a visible entry.
+      all("details[data-sources]").forEach(function (d) { d.open = true; });
       apply(total);
     };
 

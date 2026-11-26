@@ -1,4 +1,17 @@
-import { announcement, factBound, fill, nextLabel, parseStepHash, request, stepDirection, stepHash, summaryLine } from "../../src/client/steps";
+import {
+  announcement,
+  changedFacts,
+  CODE_HEADROOM,
+  codeIndent,
+  factBound,
+  fill,
+  nextLabel,
+  parseStepHash,
+  request,
+  stepDirection,
+  stepHash,
+  summaryLine,
+} from "../../src/client/steps";
 
 describe("parseStepHash", () => {
   test.each([
@@ -110,5 +123,43 @@ describe("Next and step changes", () => {
   test("stepDirection", () => {
     expect(stepDirection(2, 5)).toBe("forward");
     expect(stepDirection(5, 2)).toBe("back");
+  });
+});
+
+describe("facts that changed", () => {
+  test("lists the facts whose shown value differs, in order", () => {
+    const shown = { running: "3", available: "3", terminating: "0" };
+    const next = [
+      { id: "running", value: 4, max: 4 },
+      { id: "available", value: 3, floor: 3 },
+      { id: "terminating", value: 1 },
+    ];
+    expect(changedFacts(shown, next)).toEqual(["running", "terminating"]);
+  });
+
+  test("a fact with nothing shown yet is not a change (the first paint never pops)", () => {
+    expect(changedFacts({}, [{ id: "running", value: 3 }])).toEqual([]);
+    expect(changedFacts({ running: "" }, [{ id: "running", value: 3 }])).toEqual([]);
+  });
+
+  test("the same value is not a change", () => {
+    expect(changedFacts({ running: "3" }, [{ id: "running", value: 3 }])).toEqual([]);
+  });
+});
+
+describe("code panel", () => {
+  test("the live lines keep 30px of headroom (FirstPaint.astro reads the same constant)", () => {
+    expect(CODE_HEADROOM).toBe(30);
+  });
+
+  test("codeIndent: where a wrapped line and its note hang, in characters", () => {
+    expect(codeIndent("apiVersion: apps/v1")).toBe(0);
+    expect(codeIndent("  replicas: 3")).toBe(2);
+    expect(codeIndent("        image: nginx:1.27")).toBe(8);
+    // A YAML list item hangs after its dash.
+    expect(codeIndent("      - name: nginx")).toBe(8);
+    expect(codeIndent("  - port: 80")).toBe(4);
+    expect(codeIndent("---")).toBe(0);
+    expect(codeIndent("")).toBe(0);
   });
 });
