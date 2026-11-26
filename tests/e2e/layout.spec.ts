@@ -333,3 +333,17 @@ test("1440x900: the stage's ink shadow is not clipped by the stage region", asyn
   expect(m.x).toBeGreaterThan(0);
   expect(m.margin, JSON.stringify(m)).toBeGreaterThanOrEqual(Math.max(m.x, m.y));
 });
+
+for (const height of [500, 440])
+  test(`1280x${height}: the step card and the code box with its live lines fit the first screen`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height });
+    await openLesson(page, 1);
+    await page.evaluate(() => scrollTo(0, 0));
+    const code = await box(page, "[data-code]");
+    expect(code.bottom, "the code box ends inside the first screen").toBeLessThanOrEqual(height + 0.5);
+    expect(await inViewport(page, CARD)).toBe(true);
+    // The first live line shows inside the code box.
+    const line = await box(page, "[data-code] li.is-hl");
+    expect(line.top).toBeGreaterThanOrEqual(code.top - 0.5);
+    expect(line.top).toBeLessThan(code.bottom);
+  });

@@ -4,7 +4,7 @@
  * one without [hidden]; the others inert; while a step changes, [data-leaving]/[data-entering] or [data-fade]);
  * svg[data-scene]; #scene-alt; [data-facts] [data-fact-id] [data-value]; [data-controls] button[data-go] (Next
  * hidden on the last step) and a[data-end-link] (shown there instead); [data-tracker]
- * button[data-step-dot] (aria-current="step"); #lesson-live; [data-code] li[data-line].is-hl; [data-captions] (an
+ * button[data-step-dot] (aria-current="step" and tabindex 0 on the current one, tabindex -1 on the others); #lesson-live; [data-code] li[data-line].is-hl; [data-captions] (an
  * actor's caption is listed while the actor lacks data-hidden, which the scene's render sets through setOpacity).
  * [data-facts-summary] (one or more one-line summaries); [data-facts] [data-fact-id][data-changed] while a changed
  * value pops; [data-sources] li#source-<id> (a step's source link expands the card, [data-open] and the
@@ -61,9 +61,14 @@ const LABEL_INSET_PX = 6;
  * From 900px the code panel's scroll box ends where the rail's view (or, when the page scrolls, the first screen)
  * ends, so its live lines show beside the step text. With room for fewer lines than this the box keeps the
  * stylesheet's own height and the rail (or the page) scrolls to it instead. The step card is capped at 55% of the
- * rail from 900px (lesson.css), which leaves about 13 lines at 1440x900.
+ * rail from 900px (lesson.css), which leaves about 13 lines at 1440x900. Short wide windows (SHORT_WIDE) have no
+ * floor: there the box takes whatever the first screen leaves, as lesson.css drops the card's 16rem floor.
  */
 const CODE_MIN_LINES = 5;
+/** lesson.css's short wide window, where neither the step card nor the code box keeps a floor. */
+const SHORT_WIDE = "(min-width: 900px) and (max-height: 520px)";
+/** Even without a floor the code box keeps room for one line (and its padding). */
+const CODE_LAST_LINES = 1;
 /** Kept clear under the code box: the panel's bottom border and a little air above the window's edge. */
 const CODE_TAIL = 13;
 /** A fact's pop (lesson.css runs 320ms); the mark is cleared after this even if no animation ran. */
@@ -298,7 +303,11 @@ async function init(root: LessonRoot): Promise<void> {
       if (on) li.removeAttribute("aria-hidden");
       else li.setAttribute("aria-hidden", "true");
     });
-    dots.forEach((d, i) => (i === n - 1 ? d.setAttribute("aria-current", "step") : d.removeAttribute("aria-current")));
+    dots.forEach((d, i) => {
+      if (i === n - 1) d.setAttribute("aria-current", "step");
+      else d.removeAttribute("aria-current");
+      d.tabIndex = i === n - 1 ? 0 : -1; // the tracker is one tab stop (see the tracker's keys below)
+    });
     for (const b of backs) b.setAttribute("aria-disabled", String(n === 1));
     for (const el of nextTexts) el.textContent = nextLabels[n - 1] ?? "";
     const active = document.activeElement;
@@ -334,7 +343,8 @@ async function init(root: LessonRoot): Promise<void> {
    * From 900px, caps the code panel's scroll box at the room left below the step card, down to the rail's (or, when
    * the page scrolls, the first screen's) bottom edge, so the step text and the live lines show together without
    * scrolling the rail; never above the stylesheet's own cap. With room for fewer than CODE_MIN_LINES (a short
-   * window, where the page scrolls to the code anyway), and below 900px, the stylesheet's cap alone applies.
+   * window, where the page scrolls to the code anyway), and below 900px, the stylesheet's cap alone applies; in a
+   * short wide window (SHORT_WIDE) the box takes the room down to one line, so it still ends on the first screen.
    */
   const rail = root.querySelector<HTMLElement>('[data-region="rail"]')!;
   function fitCode(): void {
@@ -346,7 +356,8 @@ async function init(root: LessonRoot): Promise<void> {
     const bottom = scrolls ? rail.getBoundingClientRect().bottom + scrollY : innerHeight;
     const s = getComputedStyle(code);
     const pad = parseFloat(s.paddingTop) + parseFloat(s.paddingBottom);
-    const floor = CODE_MIN_LINES * parseFloat(getComputedStyle(codeItems[0]).lineHeight) + pad;
+    const lines = matchMedia(SHORT_WIDE).matches ? CODE_LAST_LINES : CODE_MIN_LINES;
+    const floor = lines * parseFloat(getComputedStyle(codeItems[0]).lineHeight) + pad;
     const room = bottom - top - CODE_TAIL;
     if (room < floor) return;
     code.style.maxBlockSize = `${Math.floor(Math.min(parseFloat(s.maxBlockSize), room))}px`;
@@ -537,8 +548,11 @@ async function init(root: LessonRoot): Promise<void> {
       waiting = false;
       const play = {};
       playing = play;
-      await sc.show(to, { from, animate: true });
-      if (playing === play) playing = null; // ended or interrupted by a jump; a newer play has replaced it otherwise
+      try {
+        await sc.show(to, { from, animate: true });
+      } finally {
+        if (playing === play) playing = null; // ended, failed or interrupted by a jump; a newer play replaced it otherwise
+      }
       if (mine !== token) return;
       // Settled: frame what the step shows (a step that only added things is framed already).
       framing = [to];
@@ -573,13 +587,36 @@ async function init(root: LessonRoot): Promise<void> {
       alt: items[cur - 1]!.dataset.sceneAlt ?? "",
     });
     show(cur, { from, animate: r.animate });
-    // Reaching the last step finishes the lesson: progress.ts marks it done and says so once.
-    if (cur === total) completeLesson(def.id);
+    finish();
+  }
+
+  /**
+   * Reaching the last step finishes the lesson: progress.ts marks it done and says so once. Only a ready page counts
+   * (the live scene is up, after the wait for the fonts): one that falls back never marks it, and a page that reached
+   * the last step before it was ready is marked once it is (the end of init).
+   */
+  function finish(): void {
+    if (cur === total && root.hasAttribute("data-ready") && !fellBack()) completeLesson(def.id);
   }
 
   for (const b of backs) b.addEventListener("click", () => go(cur - 1));
   for (const b of nexts) b.addEventListener("click", () => go(cur + 1));
   for (const d of dots) d.addEventListener("click", () => go(Number(d.dataset.stepDot)));
+
+  /*
+   * The tracker is one tab stop, the current step's item (chrome() keeps its tabindex 0, the others -1). Inside it
+   * the arrows move the focus to the previous or next item, Home and End to the first and last; none of them steps.
+   * Enter or Space on an item goes to its step (the button's own click). Focusing an item scrolls it into the row.
+   */
+  tracker.addEventListener("keydown", (e) => {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const at = dots.indexOf(e.target as HTMLButtonElement);
+    if (at < 0) return;
+    const to = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: dots.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault(); // also keeps the document's arrow keys (below) from stepping
+    dots[Math.min(Math.max(to, 0), dots.length - 1)]!.focus();
+  });
 
   document.addEventListener("keydown", (e) => {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -600,13 +637,13 @@ async function init(root: LessonRoot): Promise<void> {
     if (location.hash !== stepHash(cur)) history.replaceState(history.state, "", stepHash(cur));
   });
 
-  cur = parseStepHash(location.hash, total) ?? 1;
+  // A hash that names no step (a step's source link followed as a plain anchor before this module ran) keeps the step
+  // the page opened on (StepPanel.astro's data-first-step); chrome() then writes its #step-N back.
+  cur = parseStepHash(location.hash, total) ?? (Number(root.dataset.firstStep) || 1);
   fitCode();
   chrome(cur, true);
   stepScroll();
   paint(def.steps[cur - 1]!.state);
-  // Opened on the last step (a deep link, a reload, a one-step lesson): that finishes the lesson too.
-  if (cur === total && !fellBack()) completeLesson(def.id);
 
   /* ------------------------------------------------------------ the live scene, once the fonts are in */
 
@@ -726,6 +763,13 @@ async function init(root: LessonRoot): Promise<void> {
     return useMarkers;
   }
 
+  /** Keeps every sticker's box inside the camera's frame (slideSticker); `scale` is screen px per scene unit. */
+  function slideStickers(scale = svg.getScreenCTM()?.a ?? 1): void {
+    if (!camera || !(scale > 0)) return;
+    const frame = camera.current();
+    for (const st of all<SVGGElement>(actors, ".sticker")) slideSticker(st, frame, labels, LABEL_INSET_PX / scale);
+  }
+
   function fitLabels(): void {
     if (fellBack()) return;
     const scale = svg.getScreenCTM()?.a ?? 1;
@@ -737,10 +781,7 @@ async function init(root: LessonRoot): Promise<void> {
       captions.dataset.fit = ""; // lesson.css keeps the list out of the layout until this first decision
     }
     holdCaptions();
-    if (camera && !small) {
-      const frame = camera.current();
-      for (const st of all<SVGGElement>(actors, ".sticker")) slideSticker(st, frame, labels, LABEL_INSET_PX / scale);
-    }
+    if (!small) slideStickers(scale);
     for (const m of markers) {
       m.circle.setAttribute("r", String(11 / scale));
       m.text.setAttribute("font-size", String(MIN_LABEL_PX / scale));
@@ -775,6 +816,8 @@ async function init(root: LessonRoot): Promise<void> {
   handle.onPhase((_phase, state) => {
     shown = state;
     paint(state);
+    // A state can resize a sticker (4.4's Service lists one line per address): keep it inside the frame.
+    if (scene && !svg.hasAttribute("data-small-labels")) slideStickers();
   });
   void handle.show(startState, { animate: false });
   framing = [startState];
@@ -792,6 +835,8 @@ async function init(root: LessonRoot): Promise<void> {
   svg.querySelector("[data-static]")?.remove();
   new ResizeObserver(refitCamera).observe(svg);
   root.dataset.ready = "";
+  // Opened on the last step (a deep link, a reload, a one-step lesson), or stepped there while starting: done.
+  finish();
 }
 
 /**
@@ -846,6 +891,10 @@ const joinContent = (a: Content, b: Content): Content => ({ all: union(a.all, b.
  * more (no wider than `readW` units). Otherwise as wide as readable labels allow around the objects, leaning towards
  * the stickers, and the stickers slide in from the edges (slideSticker). If the objects alone need more than that, the
  * objects' frame: labels are then too small and the markers take over (fitLabels).
+ * That middle frame is kept inside the whole scene's fit only along an axis where everything (with its margins) does
+ * not fit it. Along an axis where it does, the frame stays centred on everything: on a tall stage (a phone) the frame
+ * is taller than what it shows, and keeping it inside the fit would push it to one end and leave the spare room as
+ * an empty floor on the other.
  */
 function frameContent(content: Content, full: Rect, aspect: number, readW: number): Rect {
   const whole = fitFrame(content.all, full, aspect);
@@ -857,14 +906,14 @@ function frameContent(content: Content, full: Rect, aspect: number, readW: numbe
   const h = w / aspect;
   const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
   // Centred on everything with its margins, then moved only as far as it takes to keep the objects' frame inside,
-  // and the whole scene's.
-  const { top, bottom } = CAMERA.margins;
+  // and the whole scene's along an axis where everything does not fit.
+  const { side, top, bottom } = CAMERA.margins;
   const cx = content.all.x + content.all.w / 2;
   const cy = content.all.y - top + (content.all.h + top + bottom) / 2;
   let x = clamp(cx - w / 2, tight.x + tight.w - w, tight.x);
   let y = clamp(cy - h / 2, tight.y + tight.h - h, tight.y);
-  x = clamp(x, fullFit.x, fullFit.x + fullFit.w - w);
-  y = clamp(y, fullFit.y, fullFit.y + fullFit.h - h);
+  if (content.all.w + 2 * side > w) x = clamp(x, fullFit.x, fullFit.x + fullFit.w - w);
+  if (content.all.h + top + bottom > h) y = clamp(y, fullFit.y, fullFit.y + fullFit.h - h);
   return { x, y, w, h };
 }
 

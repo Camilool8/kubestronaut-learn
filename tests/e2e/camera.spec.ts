@@ -670,3 +670,53 @@ test.describe("automatic camera", () => {
     }
   });
 });
+
+test.describe("phone framing", () => {
+  test("390x844 step 1: the actors fill at least 60% of the stage's height, with no empty floor under them", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${URL}#step-1`);
+    await settled(page);
+    const m = await page.evaluate(() => {
+      const svg = document.querySelector("svg[data-scene]")!.getBoundingClientRect();
+      const stage = document.querySelector("[data-stage]")!.getBoundingClientRect();
+      let top = Infinity;
+      let bottom = -Infinity;
+      // What the stage shows of each shown actor, stickers included (clipped to the scene's box).
+      for (const a of document.querySelectorAll("svg[data-scene] > .scene-actors [data-actor]:not([data-hidden])")) {
+        const r = a.getBoundingClientRect();
+        if (!r.height) continue;
+        top = Math.min(top, Math.max(r.top, svg.top));
+        bottom = Math.max(bottom, Math.min(r.bottom, svg.bottom));
+      }
+      return { fill: (bottom - top) / stage.height, floor: (svg.bottom - bottom) / svg.height };
+    });
+    expect(m.fill, JSON.stringify(m)).toBeGreaterThanOrEqual(0.6);
+    expect(m.floor, JSON.stringify(m)).toBeLessThanOrEqual(0.25);
+  });
+
+  test("360x780: the Service sticker never covers the Service's top face and has no blank line under its addresses", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    for (let n = SERVICE; n <= TOTAL; n++) {
+      await page.goto(`${URL}#step-${n}`);
+      await settled(page);
+      await expect(page.locator("svg[data-scene]")).not.toHaveAttribute("data-small-labels", "");
+      const m = await page.evaluate(() => {
+        const svc = document.querySelector('svg[data-scene] > .scene-actors [data-actor="svc"]')!;
+        const box = (el: Element) => el.getBoundingClientRect();
+        const subs = [...svc.querySelectorAll(".sticker--svc .sticker-sub")];
+        const shown = subs.filter((t) => t.textContent);
+        return {
+          topFace: box(svc.querySelector(".face-top")!).bottom,
+          sticker: box(svc.querySelector(".sticker--svc .sticker-face")!).top,
+          lines: shown.length,
+          // From the last address down to the sticker's bottom edge, and one line's pitch.
+          under: box(svc.querySelector(".sticker--svc .sticker-face")!).bottom - box(shown.at(-1)!).bottom,
+          pitch: box(subs[1]!).top - box(subs[0]!).top,
+        };
+      });
+      expect(m.sticker, `step ${n}: ${JSON.stringify(m)}`).toBeGreaterThanOrEqual(m.topFace - 0.5);
+      expect(m.lines, `step ${n}`).toBe(3);
+      expect(m.under, `step ${n}: ${JSON.stringify(m)}`).toBeLessThan(m.pitch);
+    }
+  });
+});
