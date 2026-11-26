@@ -340,19 +340,33 @@
  * tallest step if that is shorter: every step sits in the same cell, so stepping never shifts the rail. Each step
  * keeps its own scroll box and starts at its top (lesson.ts).
  */
-@media (min-width: 900px) {
+@media (min-width: 900px) and (min-height: 520.02px) {
   .ks-js .lesson-grid {
     --card-max: max(16rem, (100dvh - var(--bar-block-size) - 1px) * 0.55);
   }
 }
+/* Under 520px tall the 16rem floor would be most of the window: the card takes its 55% and the code panel the rest. */
+@media (min-width: 900px) and (max-height: 519.98px) {
+  .ks-js .lesson-grid {
+    --card-max: calc((100dvh - var(--bar-block-size) - 1px) * 0.55);
+  }
+}
+/*
+ * On arrival the page is at the top and the stage is not pinned yet: the project bar and the lesson head still sit
+ * above it (--lead, measured at 390px with a two-line title), so the cap takes them off too and the card's lower part
+ * never hides under the fixed bar. Once the stage pins there is spare room under the card, never too little. The floor
+ * keeps a short phone's card readable; there the card scrolls inside as usual.
+ */
 @media (max-width: 639.98px) and (min-height: 520.02px) {
   .ks-js .lesson-grid {
-    --card-max: calc(100dvh - clamp(230px, 44dvh, 400px) - var(--phone-bar) - var(--space-4));
+    --lead: 11rem;
+    --card-max: max(12rem, calc(100dvh - var(--lead) - clamp(230px, 44dvh, 400px) - var(--phone-bar) - var(--space-4)));
   }
 }
 @media (min-width: 640px) and (max-width: 899.98px) and (min-height: 520.02px) {
   .ks-js .lesson-grid {
-    --card-max: calc(100dvh - 8px - var(--tablet-stage) - var(--tablet-bar) - var(--space-4) - var(--space-3));
+    --lead: 8.5rem;
+    --card-max: max(12rem, calc(100dvh - var(--lead) - 8px - var(--tablet-stage) - var(--tablet-bar) - var(--space-4) - var(--space-3)));
   }
   /* The strip above the pinned stage: page colour, so content scrolling past does not show through it. */
   .ks-js .stage::before {
@@ -1072,6 +1086,9 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
     gap: var(--space-3);
     contain: size;
     min-block-size: 0;
+    /* A tall caption cannot grow the region over the tracker below it: whatever does not fit is clipped. */
+    max-block-size: 100%;
+    overflow: clip;
   }
   .stage {
     flex: 1 1 auto;
