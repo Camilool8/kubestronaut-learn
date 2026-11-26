@@ -73,7 +73,7 @@ keyframes and curves) and `src/engine/camera.ts` (`CAMERA`, `CAMERA_SETTLE_MS`);
 |---|---|---|
 | `enter` | 940 | Drops 40px over the first 480ms on a gravity curve, `cubic-bezier(.55,0,1,.45)`, fully visible by 192ms (40% of the drop); then a damped squash over 460ms: `scale(1.08, .88)` on landing, `scale(.97, 1.04)`, `scale(1.01, .99)`, rest, each on `cubic-bezier(.2,.8,.2,1)`. |
 | `stamp` | 400 | From `scale(.3)` and transparent to rest on `cubic-bezier(.34,1.56,.64,1)` (an overshoot); fully visible by 40%. |
-| `show` | 560 | Fades in and rises 6px on `cubic-bezier(.65,0,.35,1)`; fully visible by 40%. An actor already in view only fades up from its current opacity, without the rise; there the cubic in-out curve applies to the whole effect, so it reaches full opacity at about 46% of the phase (258ms), not 40%. |
+| `show` | 560 | Fades in and rises 6px on `cubic-bezier(.65,0,.35,1)`; fully visible by 40%. An actor already in view only fades up from its current opacity, without the rise; there the cubic in-out curve applies to the whole effect, so it reaches full opacity at about 46% of the phase (260ms), not 40%. |
 | `hide` | 420 | Fades out, `cubic-bezier(.65,0,.35,1)`. |
 | `dim`, `undim` | 420 | Opacity to 0.4 or back to 1, `cubic-bezier(.65,0,.35,1)`. |
 | `pulse` | 560 | `scale(1.06)` at 45%, back to rest, cubic in-out. |
