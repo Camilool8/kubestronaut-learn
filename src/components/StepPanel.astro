@@ -7,8 +7,10 @@ interface Props {
   text: LessonText;
   /** Next's label on the first step (the short-screen controls below the card). */
   next: string;
+  /** Where the last step leads and its label: a link after the steps without JavaScript, Next's stand-in with it. */
+  end: { label: string; href: string };
 }
-const { def, text, next } = Astro.props;
+const { def, text, next, end } = Astro.props;
 const total = def.steps.length;
 const sourceTitle = Object.fromEntries(def.sources.map((s) => [s.id, s.title]));
 ---
@@ -70,6 +72,13 @@ const sourceTitle = Object.fromEntries(def.sources.map((s) => [s.id, s.title]));
       if (root) root.setAttribute("data-first-step", String(k)); // read by FirstPaint
     })();
   </script>
+  {/* Without JavaScript (and in the fallback reading) the way on follows the last step. */}
+  <p class="steps-end" data-steps-end>
+    <a class="btn btn-next" href={end.href}>
+      <span class="next-text">{end.label}</span>
+      <span aria-hidden="true">→</span>
+    </a>
+  </p>
   <div class="panel-controls" data-panel-controls>
     <button type="button" class="btn btn-back" data-go="back">
       <span aria-hidden="true">←</span>
@@ -79,5 +88,9 @@ const sourceTitle = Object.fromEntries(def.sources.map((s) => [s.id, s.title]));
       <span class="next-text" data-next-text>{next}</span>
       <span aria-hidden="true">→</span>
     </button>
+    <a class="btn btn-next" data-end-link href={end.href} hidden>
+      <span class="next-text">{end.label}</span>
+      <span aria-hidden="true">→</span>
+    </a>
   </div>
 </section>

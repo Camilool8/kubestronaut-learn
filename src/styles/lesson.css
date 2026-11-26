@@ -317,6 +317,33 @@
     overflow-y: auto;
     scrollbar-width: thin;
   }
+  /*
+   * A step that scrolls inside the card fades into the card at the edge where more text waits (lesson.ts sets
+   * [data-scrolls], [data-at-start] and [data-at-end]). Sticky, so each fade stays at its edge while the text moves.
+   */
+  .ks-js .steps > li[data-scrolls]::before,
+  .ks-js .steps > li[data-scrolls]::after {
+    content: "";
+    position: sticky;
+    z-index: 1;
+    display: block;
+    block-size: 2.5rem;
+    pointer-events: none;
+  }
+  .ks-js .steps > li[data-scrolls]::before {
+    inset-block-start: calc(-1 * var(--space-4));
+    margin-block-end: -2.5rem;
+    background: linear-gradient(var(--surface), transparent);
+  }
+  .ks-js .steps > li[data-scrolls]::after {
+    inset-block-end: calc(-1 * var(--space-4));
+    margin-block-start: -2.5rem;
+    background: linear-gradient(transparent, var(--surface));
+  }
+  .ks-js .steps > li[data-at-start]::before,
+  .ks-js .steps > li[data-at-end]::after {
+    display: none;
+  }
 }
 
 /* ------------------------------------------------------------------ phone bar */
@@ -379,6 +406,12 @@ html:not(.ks-js) .lesson-bar {
   background: var(--accent);
   color: var(--accent-contrast);
 }
+a.btn {
+  text-decoration: none;
+}
+.btn[hidden] {
+  display: none;
+}
 .btn:not([aria-disabled="true"]):active {
   translate: 2px 2px;
   box-shadow: 1px 1px 0 var(--stage-ink);
@@ -402,6 +435,15 @@ html:not(.ks-js) .lesson-bar {
 }
 
 .panel-controls {
+  display: none;
+}
+/* The way on after the last step, for the reading without JavaScript (and the fallback, which drops .ks-js). */
+.steps-end {
+  display: flex;
+  justify-content: flex-end;
+  margin: var(--space-4) 0 0;
+}
+.ks-js .steps-end {
   display: none;
 }
 /* A short screen scrolls the controls away: the step card shows its own Back/Next (not under the phone bar). */
@@ -883,9 +925,20 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
   list-style: none;
 }
 .step-sources a {
-  display: inline-block;
-  padding-block: 2px;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
   color: var(--accent-strong);
+}
+/* Touch layouts: full-size targets. */
+@media (max-width: 899.98px), (pointer: coarse) {
+  .step-sources a {
+    min-block-size: var(--tap-min);
+  }
+}
+.steps > li:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: -3px;
 }
 
 

@@ -1,8 +1,9 @@
 /*
  * Lesson page wiring. The decisions live in steps.ts (pure, unit-tested); this file only reads and writes the DOM.
  * Contract (tests and later lessons rely on it): [data-lesson] root; ol[data-steps] > li[data-step-id] (the current
- * one without [hidden]; while a step changes, [data-leaving]/[data-entering] or [data-fade]); svg[data-scene];
- * #scene-alt; [data-facts] [data-fact-id] [data-value]; [data-controls] button[data-go]; [data-tracker]
+ * one without [hidden]; the others inert; while a step changes, [data-leaving]/[data-entering] or [data-fade]);
+ * svg[data-scene]; #scene-alt; [data-facts] [data-fact-id] [data-value]; [data-controls] button[data-go] (Next
+ * hidden on the last step) and a[data-end-link] (shown there instead); [data-tracker]
  * button[data-step-dot] (aria-current="step"); #lesson-live; [data-code] li[data-line].is-hl; [data-captions] (an
  * actor's caption is listed while the actor lacks data-hidden, which the scene's render sets through setOpacity).
  * [data-facts-summary] (one or more one-line summaries); [data-stage]; [data-ready] is set once the scene runs and
@@ -61,6 +62,7 @@ function fallBack(root: LessonRoot): void {
     document.documentElement.classList.remove("ks-js");
     for (const li of all<HTMLElement>(root, "[data-steps] > li")) {
       li.hidden = false;
+      li.inert = false;
       li.removeAttribute("aria-hidden");
     }
   }
@@ -80,9 +82,8 @@ async function init(root: LessonRoot): Promise<void> {
     item: root.dataset.tItem!,
     sep: root.dataset.tSep!,
   };
-  /** Next's label on each step, and where Next leads from the last one (both from the build, via nextLabel). */
+  /** Next's label on each step (from the build, via nextLabel). */
   const nextLabels = JSON.parse(root.dataset.nextLabels ?? "[]") as string[];
-  const endHref = root.dataset.endHref!;
 
   const svg = root.querySelector<SVGSVGElement>("svg[data-scene]")!;
   const items = all<HTMLLIElement>(root, "[data-steps] > li[data-step-id]");
@@ -92,6 +93,8 @@ async function init(root: LessonRoot): Promise<void> {
   const backs = all<HTMLButtonElement>(root, 'button[data-go="back"]');
   const nexts = all<HTMLButtonElement>(root, 'button[data-go="next"]');
   const nextTexts = all<HTMLElement>(root, "[data-next-text]");
+  /** On the last step each Next button gives way to a link beside it: to the next lesson or back to the chapter. */
+  const endLinks = all<HTMLAnchorElement>(root, "a[data-end-link]");
   const sceneAlt = root.querySelector<HTMLElement>("#scene-alt")!;
   const live = root.querySelector<HTMLElement>("#lesson-live")!;
   const code = root.querySelector<HTMLElement>("[data-code]")!;
@@ -144,15 +147,27 @@ async function init(root: LessonRoot): Promise<void> {
 
   function chrome(n: number, first = false): void {
     const step = def.steps[n - 1]!;
-    // Every step keeps its box (lesson.css stacks them in one cell); [hidden] only makes the others invisible.
+    // Every step keeps its box (lesson.css stacks them in one cell); [hidden] only makes the others invisible, and
+    // inert keeps focus out of them, also while one is still sliding out.
     items.forEach((li, i) => {
-      li.hidden = i !== n - 1;
-      if (i === n - 1) li.removeAttribute("aria-hidden");
+      const on = i === n - 1;
+      li.hidden = !on;
+      li.inert = !on;
+      if (on) li.removeAttribute("aria-hidden");
       else li.setAttribute("aria-hidden", "true");
     });
     dots.forEach((d, i) => (i === n - 1 ? d.setAttribute("aria-current", "step") : d.removeAttribute("aria-current")));
     for (const b of backs) b.setAttribute("aria-disabled", String(n === 1));
     for (const el of nextTexts) el.textContent = nextLabels[n - 1] ?? "";
+    const active = document.activeElement;
+    const last = n === total;
+    for (const b of nexts) b.hidden = last;
+    for (const a of endLinks) a.hidden = !last;
+    // Focus on the control that just hid moves to the one that took its place.
+    const swapIn = last ? "a[data-end-link]" : 'button[data-go="next"]';
+    if (active && (last ? nexts : endLinks).some((el) => el === active)) {
+      active.parentElement?.querySelector<HTMLElement>(swapIn)?.focus({ preventScroll: true });
+    }
     sceneAlt.textContent = items[n - 1]!.dataset.sceneAlt ?? "";
     for (const li of codeItems) li.classList.toggle("is-hl", step.lines.includes(Number(li.dataset.line)));
     revealCode(first);
@@ -192,21 +207,50 @@ async function init(root: LessonRoot): Promise<void> {
    * card has one (pinned layouts), goes back to its top.
    */
   function swap(from: number, to: number): void {
-    endSwap();
     const out = items[from - 1]!;
     const inc = items[to - 1]!;
+    // A step that was still coming in (maybe still at opacity 0) is cut, not faded out from full opacity.
+    const cut = out.hasAttribute("data-entering") || out.dataset.fade === "in";
+    endSwap();
     inc.scrollTop = 0;
     if (reduceMotion()) {
-      out.dataset.fade = "out";
+      if (!cut) out.dataset.fade = "out";
       inc.dataset.fade = "in";
       swapTimer = window.setTimeout(endSwap, FADE_MS);
     } else {
       const dir = stepDirection(from, to);
-      out.dataset.leaving = dir;
+      if (!cut) out.dataset.leaving = dir;
       inc.dataset.entering = dir;
       swapTimer = window.setTimeout(endSwap, SWAP_MS);
     }
   }
+
+  /**
+   * Where the card has its own scroll box (under a pinned stage), a step longer than the card scrolls inside it:
+   * [data-scrolls] with [data-at-start]/[data-at-end] drive the edge fades (lesson.css), and the step takes a tab stop
+   * (named by its title) so a keyboard can scroll it. Every other step stays at tabindex -1 (a focus target only).
+   */
+  function stepScroll(): void {
+    const li = items[cur - 1];
+    if (!li) return;
+    for (const x of items) {
+      if (x === li) continue;
+      x.tabIndex = -1;
+      x.removeAttribute("data-scrolls");
+      x.removeAttribute("aria-labelledby");
+    }
+    const max = li.scrollHeight - li.clientHeight;
+    const scrolls = max > 1;
+    li.tabIndex = scrolls ? 0 : -1;
+    li.toggleAttribute("data-scrolls", scrolls);
+    li.toggleAttribute("data-at-start", li.scrollTop <= 1);
+    li.toggleAttribute("data-at-end", li.scrollTop >= max - 1);
+    const title = li.querySelector("h2")?.id;
+    if (scrolls && title) li.setAttribute("aria-labelledby", title);
+    else li.removeAttribute("aria-labelledby");
+  }
+  for (const li of items) li.addEventListener("scroll", () => li === items[cur - 1] && stepScroll(), { passive: true });
+  new ResizeObserver(stepScroll).observe(root.querySelector("[data-steps]")!);
 
   /* ------------------------------------------------------------ the tracker */
 
@@ -269,9 +313,13 @@ async function init(root: LessonRoot): Promise<void> {
     const r = request(cur, want, total);
     if (!r) return;
     const from = cur;
+    // Focus inside the outgoing step (a source link, or the step itself) moves to the incoming step.
+    const stepFocus = items[from - 1]!.contains(document.activeElement);
     cur = r.to;
     chrome(cur);
     swap(from, cur);
+    stepScroll();
+    if (stepFocus) items[cur - 1]!.focus({ preventScroll: true });
     live.textContent = announcement(tpl.announce, {
       n: cur,
       total,
@@ -282,8 +330,7 @@ async function init(root: LessonRoot): Promise<void> {
   }
 
   for (const b of backs) b.addEventListener("click", () => go(cur - 1));
-  // On the last step Next leaves the lesson: to the next lesson when it is ready, otherwise back to the chapter.
-  for (const b of nexts) b.addEventListener("click", () => (cur === total && !fellBack() ? location.assign(endHref) : go(cur + 1)));
+  for (const b of nexts) b.addEventListener("click", () => go(cur + 1));
   for (const d of dots) d.addEventListener("click", () => go(Number(d.dataset.stepDot)));
 
   document.addEventListener("keydown", (e) => {
@@ -307,12 +354,14 @@ async function init(root: LessonRoot): Promise<void> {
 
   cur = parseStepHash(location.hash, total) ?? 1;
   chrome(cur, true);
+  stepScroll();
   paint(def.steps[cur - 1]!.state);
 
   /* ------------------------------------------------------------ the live scene, once the fonts are in */
 
   await Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, FONT_WAIT_MS))]);
   if (root.hasAttribute("data-fallback")) return;
+  stepScroll(); // the web fonts can change how long the step is
 
   const handle = createScene(svg, def.scene, { animator: waapiAnimator, labels: sceneLabels });
   // Every scene query is scoped to the live actors (the build-time copy sits in its own [data-static] group).
