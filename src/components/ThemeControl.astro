@@ -15,7 +15,15 @@ const prefs = ["system", "light", "dark"] as const;
 </div>
 
 <script>
-  import { applyPref, readPref, savePref, setThemeColor, switchTheme, type ThemePref } from "../theme/theme";
+  import {
+    applyPref,
+    readPref,
+    savePref,
+    setThemeColor,
+    switchTheme,
+    THEME_KEY,
+    type ThemePref,
+  } from "../theme/theme";
 
   const store = (): Storage | null => {
     try {
@@ -53,9 +61,13 @@ const prefs = ["system", "light", "dark"] as const;
   dark.addEventListener("change", () => {
     if (current === "system") setThemeColor(document, resolved("system"));
   });
-  window.addEventListener("storage", () => {
+  // Another tab changed the theme. Other keys (lesson progress) are not a theme change; null means storage cleared.
+  window.addEventListener("storage", (e) => {
+    if (e.key !== THEME_KEY && e.key !== null) return;
     const s = store();
-    if (s) switchTheme(document, () => show(readPref(s)), reduced.matches);
+    if (!s) return;
+    const pref = readPref(s);
+    if (pref !== current) switchTheme(document, () => show(pref), reduced.matches);
   });
 </script>
 

@@ -159,3 +159,34 @@ test("no view transition under reduced motion", async ({ page }) => {
   expect(ran).toBe(false);
   await expect(html(page)).toHaveAttribute("data-theme", "dark");
 });
+
+test("another tab's storage writes: only a theme change re-themes this page", async ({ context }) => {
+  const a = await context.newPage();
+  const b = await context.newPage();
+  await a.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+  await a.goto("./");
+  await b.goto("./");
+  await a.evaluate(() => {
+    const w = window as unknown as { vt: number };
+    w.vt = 0;
+    const orig = document.startViewTransition.bind(document);
+    document.startViewTransition = ((cb: () => void) => {
+      w.vt++;
+      return orig(cb);
+    }) as typeof document.startViewTransition;
+  });
+  const calls = () => a.evaluate(() => (window as unknown as { vt: number }).vt);
+  // Lesson progress (and any other key) is not a theme change.
+  await b.evaluate(() => localStorage.setItem("ks-progress", '{"4.4":1}'));
+  // Re-writing the theme this page already shows is not a change either.
+  await b.evaluate(() => localStorage.removeItem("ks-theme"));
+  await a.waitForTimeout(300);
+  expect(await calls()).toBe(0);
+  await b.evaluate(() => localStorage.setItem("ks-theme", "dark"));
+  await expect(html(a)).toHaveAttribute("data-theme", "dark");
+  expect(await calls()).toBe(1);
+  // clear() reports key null: re-read, back to system.
+  await b.evaluate(() => localStorage.clear());
+  await expect(html(a)).not.toHaveAttribute("data-theme");
+  expect(await calls()).toBe(2);
+});
