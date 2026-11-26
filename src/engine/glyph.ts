@@ -10,8 +10,8 @@ const PAD = 3;
 /**
  * Build time only (ProjectBar.astro): the site's brand glyph, one isometric block drawn by the scene engine's own
  * drawBox, so the mark matches the diagrams without an image asset. The shade and sheen layers are dropped: they
- * point at gradients that live in a lesson's scene, and a mark this small reads better flat. Colours come from CSS
- * by class (.box--brand, global.css).
+ * point at gradients that live in a lesson's scene, and a mark this small reads better flat. Colours come from
+ * `.brand-glyph .face-*` (and its edges and outline) in global.css.
  */
 export function brandGlyph(): { viewBox: string; markup: string } {
   const dom = new JSDOM("<!doctype html><body></body>");

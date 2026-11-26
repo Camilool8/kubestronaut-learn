@@ -298,7 +298,23 @@ test("reaching 4.4's last step shows the toast once and marks 4.4 done in the si
   await expect(chapterRow.locator("[data-done-mark]")).toBeVisible();
 });
 
-test("Review Focus 1: blocked storage — drawer, theme and stepping work, nothing marked, no errors", async ({ page }) => {
+test("opening a lesson on its last step finishes it: marked done, the toast once", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openLesson(page, TOTAL);
+  const toast = page.locator("[data-toast]");
+  await expect(toast).toHaveText("Lesson done");
+  await expect(toast).toBeVisible();
+  await expect(nav(page).locator('[data-progress-id="4.4"]')).toHaveAttribute("data-done");
+  expect(JSON.parse((await page.evaluate(() => localStorage.getItem("ks-progress")))!)).toEqual(["4.4"]);
+  await expect(toast).toBeHidden({ timeout: 6000 });
+  await page.reload();
+  await expect(page.locator("[data-lesson][data-ready]")).toBeAttached();
+  await page.waitForTimeout(400);
+  await expect(toast).toBeHidden();
+  await expect(nav(page).locator('[data-progress-id="4.4"]')).toHaveAttribute("data-done");
+});
+
+test("Review Focus 1: blocked storage — drawer, theme, stepping and the toast work, nothing marked, no errors", async ({ page }) => {
   const errors: Error[] = [];
   page.on("pageerror", (e) => errors.push(e));
   await blockStorage(page);
@@ -312,8 +328,15 @@ test("Review Focus 1: blocked storage — drawer, theme and stepping work, nothi
   await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
   await stepTo(page, TOTAL);
   await expect(page.locator("[data-steps] > li:not([hidden])")).toHaveAttribute("data-step-id", lesson.steps[TOTAL - 1]!.id);
+  // "Lesson done" is true whether or not it could be stored: the toast shows, once; nothing is marked.
+  const toast = page.locator("[data-toast]");
+  await expect(toast).toHaveText("Lesson done");
+  await expect(toast).toBeVisible();
+  await stepTo(page, TOTAL - 1);
+  await expect(toast).toBeHidden({ timeout: 6000 });
+  await stepTo(page, TOTAL);
   await page.waitForTimeout(400);
-  await expect(page.locator("[data-toast]")).toBeHidden();
+  await expect(toast).toBeHidden();
   await expect(page.locator("[data-done]")).toHaveCount(0);
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(nav(page).locator("[data-progress-text]")).toHaveText(`0 of ${ALL_LESSONS} lessons done`);

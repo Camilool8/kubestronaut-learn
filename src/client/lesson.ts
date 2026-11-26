@@ -238,6 +238,8 @@ async function init(root: LessonRoot): Promise<void> {
   cur = parseStepHash(location.hash, total) ?? 1;
   chrome(cur, true);
   paint(def.steps[cur - 1]!.state);
+  // Opened on the last step (a deep link, a reload, a one-step lesson): that finishes the lesson too.
+  if (cur === total && !fellBack()) completeLesson(def.id);
 
   /* ------------------------------------------------------------ the live scene, once the fonts are in */
 

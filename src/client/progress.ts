@@ -72,16 +72,16 @@ const toasted = new Set<string>();
 
 /**
  * The lesson page's hook for reaching the last step: store the lesson as done, repaint the marks from what storage
- * now holds, and say "Lesson done" once, the first time the lesson becomes done. Where storage is blocked nothing
- * is stored, so nothing is marked and no toast claims otherwise.
+ * now holds, and say "Lesson done" once per page, the first time the lesson becomes done. The toast follows the
+ * set markDone returns, so it shows even where storage is blocked or full ("Lesson done" is true either way); the
+ * marks follow storage, so there nothing is marked.
  */
 export function completeLesson(id: string): void {
   const store = safeStore();
   const before = readDone(store).has(id);
-  markDone(store, id);
-  const done = readDone(store);
-  paintDone(document, done);
-  if (!before && done.has(id) && !toasted.has(id)) {
+  const now = markDone(store, id);
+  paintDone(document, readDone(store));
+  if (!before && now.has(id) && !toasted.has(id)) {
     toasted.add(id);
     const toast = document.querySelector<HTMLElement>("[data-toast]");
     if (toast) showToast(toast, toast.dataset.tDone!);
