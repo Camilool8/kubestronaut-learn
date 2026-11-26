@@ -11,8 +11,8 @@ export const CAMERA = {
   zoomInMs: 860,
   zoomOutMs: 620,
   minChange: 0.015,
-  labelRef: 660,
-  maxLabelScale: 1.8,
+  labelRef: 780,
+  maxLabelScale: 2.1,
 } as const;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));

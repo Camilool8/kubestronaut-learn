@@ -52,7 +52,8 @@ const expected = (i: number) => Object.fromEntries(lesson.facts(lesson.steps[i]!
 
 /** Pods the scene shows, by state (only Pods drawn at full or terminating opacity). */
 async function scenePods(page: Page) {
-  return page.locator("svg[data-scene] [data-pod]").evaluateAll((els) => {
+  // The live actors only: the camera's measuring copy (g.scene-measure) carries the same marks.
+  return page.locator("svg[data-scene] > .scene-actors [data-pod]").evaluateAll((els) => {
     const out = { running: 0, terminating: 0, hiddenNonAbsent: 0, visibleAbsent: 0 };
     for (const el of els) {
       const state = el.getAttribute("data-state");
@@ -289,13 +290,16 @@ test.describe("lesson 4.4 at 1440x900", () => {
       await settled(page);
       const measure = () => page.evaluate(() => {
         const svg = document.querySelector("svg[data-scene]") as SVGSVGElement;
-        const scale = svg.getScreenCTM()!.a;
-        const small = [...svg.querySelectorAll<SVGTextElement>(".sticker text")]
+        // Each text's own screen transform: stickers grow by --label-scale on narrow stages.
+        const small = [...svg.querySelectorAll<SVGTextElement>(":scope > .scene-actors .sticker text")]
           .filter((t) => getComputedStyle(t).display !== "none" && getComputedStyle(t.closest(".sticker")!).display !== "none")
-          .map((t) => parseFloat(getComputedStyle(t).fontSize) * scale)
+          .map((t) => {
+            const m = t.getScreenCTM()!;
+            return parseFloat(getComputedStyle(t).fontSize) * Math.hypot(m.a, m.b);
+          })
           .filter((px) => px < 12);
         // Stamp text ("rev 1") is not a sticker: it must render at 12px or more itself (rotated, so use the CTM's length).
-        const stamps = [...svg.querySelectorAll<SVGTextElement>(".stamp-text")]
+        const stamps = [...svg.querySelectorAll<SVGTextElement>(":scope > .scene-actors .stamp-text")]
           .filter((t) => Number(getComputedStyle(t.closest(".stamp")!).opacity) > 0)
           .map((t) => {
             const m = t.getScreenCTM()!;
@@ -327,7 +331,7 @@ test.describe("lesson 4.4 at 1440x900", () => {
       await settled(page);
       await page.locator('[data-controls] button[data-go="next"]').click();
       await settled(page);
-      const scene = await page.locator("svg[data-scene] [data-actor]").evaluateAll((els) =>
+      const scene = await page.locator("svg[data-scene] > .scene-actors [data-actor]").evaluateAll((els) =>
         els.map((el) => `${el.getAttribute("data-actor")}|${el.getAttribute("class")}|${el.getAttribute("data-state") ?? ""}|${(el as SVGGElement).style.opacity}`),
       );
       const code = await page.locator("[data-code] li[data-line]").evaluateAll((els) => els.map((el) => `${el.className}|${el.textContent}`));

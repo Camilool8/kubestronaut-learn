@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { drawBox, drawDecal, drawLink, drawOutline, drawShadow, drawSticker, drawTopIcon, fitViewBox, sceneDefs } from "../../src/engine/shapes";
+import { boundsOf, slideSticker, drawBox, drawDecal, drawLink, drawOutline, drawShadow, drawSticker, drawTopIcon, fitViewBox, sceneDefs } from "../../src/engine/shapes";
 import { iso } from "../../src/engine/iso";
 import { iconSymbols } from "../../src/engine/icons";
 
@@ -108,6 +108,108 @@ test("fitViewBox pads the union of node bboxes", () => {
   (n as any).getBBox = () => ({ x: 10, y: 20, width: 100, height: 50 });
   fitViewBox(svg, [n], 8);
   expect(svg.getAttribute("viewBox")).toBe("2 12 116 66");
+});
+
+test("boundsOf is the union of the measurable nodes' boxes, or null", () => {
+  const box = (b: { x: number; y: number; width: number; height: number } | null) => {
+    const n = group() as unknown as SVGGraphicsElement;
+    (n as any).getBBox = () => {
+      if (!b) throw new Error("not rendered");
+      return b;
+    };
+    return n;
+  };
+  expect(boundsOf([])).toBeNull();
+  expect(boundsOf([box(null), box({ x: 0, y: 0, width: 0, height: 0 })])).toBeNull();
+  expect(boundsOf([box({ x: 10, y: 20, width: 100, height: 50 }), box({ x: -5, y: 30, width: 10, height: 60 }), box(null)])).toEqual({
+    x: -5,
+    y: 20,
+    w: 115,
+    h: 70,
+  });
+});
+
+test("a sticker scales about its anchor dot (transform-origin in user units)", () => {
+  const g = drawSticker(group(), [12.345, -6.5], [30, -20], "web");
+  expect(g.style.transformOrigin).toBe("12.35px -6.5px");
+  const dot = g.querySelector(".sticker-dot")!;
+  expect([dot.getAttribute("cx"), dot.getAttribute("cy")]).toEqual(["12.345", "-6.5"]);
+});
+
+test("stickers grow by --label-scale in scene.css", async () => {
+  const mod = "node:fs";
+  const fs = (await import(/* @vite-ignore */ mod)) as { readFileSync(p: string, enc: string): string };
+  const css = fs.readFileSync("src/styles/scene.css", "utf8");
+  expect(css).toMatch(/\.scene \.sticker\s*\{[^}]*scale:\s*var\(--label-scale,\s*1\)/);
+});
+
+describe("slideSticker", () => {
+  // Anchor at (100, 100); box 30 right and 40 up of it: face x 130..130+w, y 38..82 (44 tall, one sub line).
+  const make = () => drawSticker(group(), [100, 100], [30, -40], "web", "nginx");
+  const face = (g: SVGGElement) => g.querySelector(".sticker-face")!;
+  const line = (g: SVGGElement) => g.querySelector("line")!;
+  const width = (g: SVGGElement) => Number(face(g).getAttribute("width"));
+  const tr = (g: SVGGElement) => face(g).getAttribute("transform");
+  const end = (g: SVGGElement) => [Number(line(g).getAttribute("x2")), Number(line(g).getAttribute("y2"))];
+
+  test("a box inside the frame stays as drawn", () => {
+    const g = make();
+    slideSticker(g, { x: 0, y: 0, w: 1000, h: 1000 }, 1, 6);
+    expect(tr(g)).toBeNull();
+    expect(end(g)).toEqual([130, 60]);
+  });
+
+  test("a box that slides past its anchor gets a leader straight up from the anchor to its bottom edge", () => {
+    const g = make();
+    const w = width(g);
+    // No room right of the anchor: the box slides left until it spans the anchor's x.
+    slideSticker(g, { x: 0, y: -1000, w: 100 + 20, h: 3000 }, 1, 0);
+    const [dx, dy] = tr(g)!.match(/-?[\d.]+/g)!.map(Number);
+    expect(130 + dx + w + 3).toBeCloseTo(120, 1); // right edge (shadow included) at the frame's edge
+    expect(dy).toBeLessThan(0); // and it rose along the slope
+    // Every part but the leader and the dot moves together.
+    for (const part of g.querySelectorAll("rect, text")) expect(part.getAttribute("transform")).toBe(tr(g));
+    expect(g.querySelector(".sticker-dot")!.getAttribute("transform")).toBeNull();
+    const [x2, y2] = end(g);
+    expect(x2).toBe(100); // straight up
+    expect(y2).toBeCloseTo(38 + 44 + dy, 1); // to the box's bottom edge
+  });
+
+  test("a box still to one side of its anchor gets a leader to its near side, level with the anchor where it can", () => {
+    const g = make();
+    // The frame's top edge cuts the box: it slides down only, and stays right of the anchor.
+    slideSticker(g, { x: 0, y: 50, w: 1000, h: 1000 }, 1, 0);
+    expect(tr(g)).toBe("translate(0 12)");
+    const [x2, y2] = end(g);
+    expect(x2).toBe(130); // its left side
+    expect(y2).toBe(50 + 44 - 9); // as near the anchor's level as the rounded corner allows
+  });
+
+  test("with no room either side it slides in sideways and rises along the floor's slope (scale-aware)", () => {
+    const g = make();
+    const w = width(g);
+    const scale = 2;
+    // Right edge cuts the scaled box (it spans 160..160+2w+6 in scene units); the left side has less room still.
+    const frame = { x: 90, y: -1000, w: 70 + 2 * w - 40, h: 3000 };
+    slideSticker(g, frame, scale, 0);
+    const [dx, dy] = tr(g)!.match(/-?[\d.]+/g)!.map(Number);
+    expect(dx).toBeCloseTo(-20 - 3, 1); // 40 + 6 shadow units over in scene units = 23 local units
+    expect(dy).toBeCloseTo(-23 * Math.tan(Math.PI / 6), 1); // above its anchor, so up
+    // The box (face plus shadow) now ends at the frame's right edge.
+    expect(100 + (130 + dx + w + 3 - 100) * scale).toBeCloseTo(frame.x + frame.w, 1);
+  });
+
+  test("it is idempotent and undoes itself once the frame has room again", () => {
+    const g = make();
+    const tight = { x: 0, y: -1000, w: 100 + 20, h: 3000 };
+    slideSticker(g, tight, 1, 6);
+    const once = [tr(g), ...end(g)];
+    slideSticker(g, tight, 1, 6);
+    expect([tr(g), ...end(g)]).toEqual(once);
+    slideSticker(g, { x: 0, y: 0, w: 1000, h: 1000 }, 1, 6);
+    expect(tr(g)).toBeNull();
+    expect(end(g)).toEqual([130, 60]);
+  });
 });
 
 test("iconSymbols inlines the four unaltered resource icons as symbols", () => {
