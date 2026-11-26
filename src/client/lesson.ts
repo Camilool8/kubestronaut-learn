@@ -19,11 +19,12 @@
  *   captions. paint() runs on every runner event, so a counter changes when its Pod enters or leaves.
  *
  * The camera (engine/camera.ts) frames what a step shows: the scene's viewBox fits the actors the step leaves visible.
- * Before a step plays it widens if a newcomer would land outside the frame, after it settles it tightens; a resize
- * refits at once. The camera reads a measuring copy of the actors (g.scene-measure, built once with the scene script,
- * never shown) rendered at the target state, so it knows the frame before the step plays. Stickers scale by
- * --label-scale on narrow stages and slide inside the frame (slideSticker). Stickers or markers (with the caption
- * list) is decided once per stage size, never per step. [data-busy] covers the camera's moves too.
+ * Camera first: before a step plays the camera frames what stays and what comes and holds still a moment, after it
+ * settles it tightens if something left; a jump frames its target in one move; a resize refits at once. The camera
+ * reads a measuring copy of the actors (g.scene-measure, built once with the scene script, never shown) rendered at
+ * the target state, so it knows the frame before the step plays. Stickers scale by --label-scale on narrow stages and
+ * slide inside the frame (slideSticker). Stickers or markers (with the caption list) is decided once per stage size,
+ * never per step. [data-busy] covers the camera's moves too.
  *
  * Start-up order: FirstPaint.astro has already painted the requested step's chrome; this module wires the controls
  * as soon as the lesson module loads (stepping works before the scene exists), then waits briefly for the web fonts
@@ -33,7 +34,7 @@ import { createScene, type SceneHandle } from "../engine/scene";
 import { sortTimeline } from "../engine/timeline";
 import { waapiAnimator } from "../engine/motion";
 import { boundsOf, slideSticker, stickerSub, svgEl } from "../engine/shapes";
-import { CAMERA, createCamera, fitFrame, labelScale, moveFor, union, type Rect } from "../engine/camera";
+import { CAMERA, CAMERA_SETTLE_MS, createCamera, fitFrame, labelScale, moveFor, union, type Rect } from "../engine/camera";
 import type { FactValue, LessonDef } from "../lessons/define";
 import {
   announcement,
@@ -466,16 +467,33 @@ async function init(root: LessonRoot): Promise<void> {
   let frameFor: (content: Content | null) => Rect | null = () => null;
   /** The states whose actors the camera keeps in frame: the target, plus the one it leaves while a step plays. */
   let framing: unknown[] = [];
+  /** The last state the runner painted or settled on (its onPhase events): what the scene shows while it is at rest. */
+  let shown: unknown = null;
+  /** A request is still moving or settling the camera: its scene has not started yet. */
+  let waiting = false;
+  /** The scene play in flight (a token object), or null when the scene is at rest on `shown`. */
+  let playing: object | null = null;
 
   const contentFor = (states: unknown[]): Content | null =>
     states.map((s) => contentOf(s)).reduce<Content | null>((a, b) => (a && b ? joinContent(a, b) : (a ?? b)), null);
 
-  async function moveCamera(to: Rect | null): Promise<void> {
-    if (!camera || !to || moveFor(camera.current(), to).skip) return; // under 1.5%: leave the view alone
+  /** Moves the camera to `to`; false when there was nothing to do (no camera or frame yet, or a change under 1.5%). */
+  async function moveCamera(to: Rect | null): Promise<boolean> {
+    if (!camera || !to || moveFor(camera.current(), to).skip) return false; // under 1.5%: leave the view alone
     await camera.moveTo(to);
+    return true;
   }
 
-  /** Before the scene exists the facts and code follow the request directly; after, the runner's events do. */
+  /**
+   * Before the scene exists the facts and code follow the request directly; after, the runner's events do.
+   * Camera first: a played step frames what stays and what comes (wide), holds still for CAMERA_SETTLE_MS, plays,
+   * then frames the target alone, which moves only if something left. A jump frames the target in one move, then
+   * renders it. Under reduced motion the camera cuts and nothing waits.
+   * A request that arrives while the previous one has not reached the scene yet (so that step never played) plays
+   * from what the scene shows, when the scene is at rest on a step next to the target; if it rests on the target,
+   * only the camera moves. Otherwise (a play still running, or the scene several steps away, as after quick Nexts)
+   * the scene snaps to the previous request's step and plays from there, so every plan is one adjacent step pair.
+   */
   function show(n: number, opts: { from?: number; animate: boolean }): void {
     const to = def.steps[n - 1]!.state;
     if (!scene) {
@@ -485,20 +503,44 @@ async function init(root: LessonRoot): Promise<void> {
     const sc = scene;
     const mine = ++token;
     root.dataset.busy = "";
-    const from = opts.animate && opts.from ? def.steps[opts.from - 1]!.state : undefined;
+    const stepFrom = opts.animate && opts.from ? def.steps[opts.from - 1]!.state : undefined;
+    const at = def.steps.findIndex((st) => st.state === shown);
+    const rests = waiting && playing === null && at >= 0 && Math.abs(at - (n - 1)) <= 1;
+    const from = stepFrom !== undefined && rests ? shown : stepFrom;
+    waiting = true;
     // A move still heading for an earlier request's frame stops where it is; this request decides from there.
     camera?.cancel();
     const run = async () => {
-      // A newcomer outside the frame: widen first to take in both what is shown and what is coming, then play.
-      const target = contentOf(to);
-      if (camera && target && !inside(target.objects, camera.current())) {
-        framing = [...new Set([...framing, to])];
-        await moveCamera(frameFor(contentFor(framing)));
+      if (from === undefined) {
+        framing = [to];
+        await moveCamera(frameFor(contentOf(to)));
+        if (mine !== token) return;
+        waiting = false;
+        await sc.show(to, { animate: false });
+        return;
+      }
+      if (from === to) {
+        // The scene rests on the target already: nothing to play (the render below is a no-op), only the frame to fix.
+        waiting = false;
+        await sc.show(to, { animate: false });
+        framing = [to];
+        await moveCamera(frameFor(contentOf(to)));
+        return;
+      }
+      framing = [from, to];
+      const moved = await moveCamera(frameFor(contentFor(framing)));
+      if (mine !== token) return;
+      if (moved && !reduceMotion()) {
+        await new Promise((r) => setTimeout(r, CAMERA_SETTLE_MS));
         if (mine !== token) return;
       }
-      await sc.show(to, from === undefined ? { animate: false } : { from, animate: true });
+      waiting = false;
+      const play = {};
+      playing = play;
+      await sc.show(to, { from, animate: true });
+      if (playing === play) playing = null; // ended or interrupted by a jump; a newer play has replaced it otherwise
       if (mine !== token) return;
-      // Settled: frame what the step shows.
+      // Settled: frame what the step shows (a step that only added things is framed already).
       framing = [to];
       await moveCamera(frameFor(contentOf(to)));
     };
@@ -730,7 +772,10 @@ async function init(root: LessonRoot): Promise<void> {
   // From here to `ready` runs in one task: no step request can come in between, so the start-up framing and the
   // scene the page steps from are the same step. (`handle.show` without `from` settles synchronously.)
   const startState = def.steps[cur - 1]!.state;
-  handle.onPhase((_phase, state) => paint(state));
+  handle.onPhase((_phase, state) => {
+    shown = state;
+    paint(state);
+  });
   void handle.show(startState, { animate: false });
   framing = [startState];
   // Twice: the first pass decides between stickers and the caption list, which can change the stage's size (from
@@ -828,12 +873,6 @@ const num = (n: number) => String(Math.round(n * 100) / 100);
 /** The union of the boxes of the actors a scene shows now ([data-actor] without data-hidden), or null. */
 export function visibleBounds(actors: SVGGElement): Rect | null {
   return boundsOf(all<SVGGElement>(actors, "[data-actor]:not([data-hidden])"));
-}
-
-/** Whether `inner` lies within `outer` (to a hundredth of a unit: viewBox values are rounded to that). */
-function inside(inner: Rect, outer: Rect): boolean {
-  const e = 0.01;
-  return inner.x >= outer.x - e && inner.y >= outer.y - e && inner.x + inner.w <= outer.x + outer.w + e && inner.y + inner.h <= outer.y + outer.h + e;
 }
 
 /** Equal to the viewBox's own precision (a hundredth of a unit). */

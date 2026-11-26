@@ -15,6 +15,12 @@ export const CAMERA = {
   maxLabelScale: 2.1,
 } as const;
 
+/**
+ * The pause between the camera arriving and a step's scene starting, so the eye has a still frame before anything
+ * moves in it. Not used under reduced motion (the camera cuts and the scene starts at once).
+ */
+export const CAMERA_SETTLE_MS = 120;
+
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const num = (n: number) => String(Math.round(n * 100) / 100);
 

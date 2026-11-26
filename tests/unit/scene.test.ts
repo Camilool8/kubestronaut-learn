@@ -258,18 +258,18 @@ test("a plan longer than MAX_STEP_MS is reported, not thrown, and still plays", 
   const report = vi.fn();
   vi.stubGlobal("reportError", report);
   const { scene, events, drive } = setup();
-  // plan(0, 60): phases at 0..5900ms, each 100ms, so the step ends at 6000ms.
-  const p = scene.show(60, { from: 0 });
+  // plan(0, 90): phases at 0..8900ms, each 100ms, so the step ends at 9000ms.
+  const p = scene.show(90, { from: 0 });
   expect(report).toHaveBeenCalledTimes(1);
   expect(report.mock.calls[0][0]).toBeInstanceOf(RangeError);
   expect(String(report.mock.calls[0][0].message)).toContain(String(MAX_STEP_MS));
-  await drive(7000);
+  await drive(10000);
   await expect(p).resolves.toBeUndefined();
-  expect(events).toHaveLength(61);
-  expect(events.at(-1)).toBe("settled 60");
+  expect(events).toHaveLength(91);
+  expect(events.at(-1)).toBe("settled 90");
 
   report.mockClear();
-  const q = scene.show(62, { from: 60 });
+  const q = scene.show(92, { from: 90 });
   await drive();
   await q;
   expect(report).not.toHaveBeenCalled();

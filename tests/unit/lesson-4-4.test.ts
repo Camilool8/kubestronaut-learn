@@ -9,7 +9,7 @@ import {
   type PodState,
 } from "../../src/lessons/04-workloads/4-4-replicasets-deployments/scene";
 import type { Phase } from "../../src/engine/timeline";
-import { TERMINATING_OPACITY } from "../../src/engine/motion";
+import { ACTION_MS, BEAT_GAP_MS, TERMINATING_OPACITY } from "../../src/engine/motion";
 import type { LessonDef, LessonText } from "../../src/lessons/define";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -190,6 +190,47 @@ test("surge happens before retire in every cycle", () => {
       expect(readyBefore, `${to.id}: terminate #${k + 1} at ${t.at}`).toBeGreaterThanOrEqual(k + 1);
     });
     if (enters.length) expect(enters[0]!.at).toBeLessThan(terms[0]!.at);
+  }
+});
+
+test("forward beats wait a beat gap: a Pod is ready BEAT_GAP_MS after it lands, and leaves BEAT_GAP_MS or more after its terminate", () => {
+  let checked = 0;
+  for (const { from, to } of pairs()) {
+    const plan = deployScene.plan(from.state, to.state);
+    const at = (actor: string, action: Phase["action"]) => plan.find((p) => p.actor === actor && p.action === action);
+    for (const p of plan) {
+      if (!p.actor.startsWith("pod-")) continue;
+      const enter = p.action === "ready" ? at(p.actor, "enter") : undefined;
+      if (enter) {
+        expect(p.at, `${to.id}: ${p.actor} ready`).toBe(enter.at + ACTION_MS.enter + BEAT_GAP_MS);
+        checked++;
+      }
+      const term = p.action === "remove" ? at(p.actor, "terminate") : undefined;
+      if (term) {
+        expect(p.at, `${to.id}: ${p.actor} remove`).toBeGreaterThanOrEqual(term.at + ACTION_MS.terminate + BEAT_GAP_MS);
+        checked++;
+      }
+    }
+  }
+  expect(checked).toBeGreaterThan(0);
+});
+
+test("Roll back overlaps the cycles: the next new Pod drops while the previous old Pod is still terminating", () => {
+  const i = def.steps.findIndex((s) => s.id === "rollback");
+  const plan = deployScene.plan(def.steps[i - 1]!.state, def.steps[i]!.state);
+  const enters = plan.filter((p) => p.action === "enter");
+  const terms = plan.filter((p) => p.action === "terminate");
+  expect(enters).toHaveLength(3);
+  expect(terms).toHaveLength(3);
+  for (let k = 1; k < 3; k++) {
+    expect(enters[k]!.at).toBeGreaterThan(terms[k - 1]!.at);
+    expect(enters[k]!.at).toBeLessThan(terms[k - 1]!.at + terms[k - 1]!.duration);
+  }
+});
+
+test("stepping back plays 420ms beats", () => {
+  for (const { from, to } of pairs()) {
+    for (const p of deployScene.plan(to.state, from.state)) expect(p.duration, `${to.id} -> ${from.id}: ${p.actor}`).toBe(420);
   }
 });
 

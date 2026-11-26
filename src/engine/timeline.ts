@@ -21,8 +21,8 @@ export interface Phase {
 
 export type Timeline = Phase[];
 
-/** No step's plan may run longer than this (nothing on the page moves for more than 5s). */
-export const MAX_STEP_MS = 5000;
+/** No step's plan may run longer than this (a scene never moves for more than 8s; the camera's moves come on top). */
+export const MAX_STEP_MS = 8000;
 
 /** Copy sorted by `at`; phases with equal `at` keep their order (Array.prototype.sort is stable). */
 export function sortTimeline(t: Timeline): Timeline {

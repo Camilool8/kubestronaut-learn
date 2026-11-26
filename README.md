@@ -74,7 +74,7 @@ For example lesson 4.4 lives in `src/lessons/04-workloads/4-4-replicasets-deploy
 
 **What the gates check** (`pnpm check`):
 
-- `tests/unit/lesson-contract.test.ts`, for every lesson folder: each adjacent step pair, forward and backward, folds onto its target, fits in 5000ms and comes out sorted; plans name only built actors; facts keep their ids and stay within `max` and `floor`; `render` is idempotent, sets no `transform` on actor groups and marks exactly the hidden actors `data-hidden`.
+- `tests/unit/lesson-contract.test.ts`, for every lesson folder: each adjacent step pair, forward and backward, folds onto its target, fits in 8000ms (`MAX_STEP_MS`) and comes out sorted; plans name only built actors; facts keep their ids and stay within `max` and `floor`; `render` is idempotent, sets no `transform` on actor groups and marks exactly the hidden actors `data-hidden`.
 - `defineLesson` and `validateLessonText` (run on every load and at build time): structure, text completeness, markup, scene labels, fact labels, short labels, code line numbers, and citations (every id a step, the exam or a maturity entry names is a lesson source, and every source is cited).
 - `checkPractice` (`src/lessons/load.ts`, run on every load): the exam's bank and domain agree with `course.banks` and the chapter's checkpoint.
 - `tests/unit/freshness-gate.test.ts`: every ready lesson is current (below).

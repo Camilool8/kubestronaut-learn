@@ -13,10 +13,10 @@ const RETIRE = N("ready-retire");
 const CYCLE2 = N("cycle-2");
 const CYCLE3 = N("cycle-3");
 
-/** The scene has settled: no show() in flight. */
+/** The scene has settled: no show() in flight (a step plays up to MAX_STEP_MS, plus the camera's moves). */
 async function settled(page: Page) {
   await expect(page.locator("[data-lesson][data-ready]")).toBeAttached();
-  await expect(page.locator("[data-lesson][data-busy]")).toHaveCount(0, { timeout: 8000 });
+  await expect(page.locator("[data-lesson][data-busy]")).toHaveCount(0, { timeout: 15_000 });
 }
 
 async function current(page: Page): Promise<number> {
@@ -105,6 +105,7 @@ test.describe("lesson 4.4 at 1440x900", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
   test("one tracker item per step; Next steps through every step; the last is the Recap", async ({ page }) => {
+    test.slow(); // every step played, Roll back included
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     const response = await page.goto(URL);
@@ -172,6 +173,9 @@ test.describe("lesson 4.4 at 1440x900", () => {
   });
 
   test("Review Focus 1: quick Nexts from step 1 end on cycle-3 with its facts", async ({ page }) => {
+    // Any page error fails the test (a plan over MAX_STEP_MS is reported as one).
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(URL);
     await settled(page);
     await page.evaluate(async (clicks) => {
@@ -181,7 +185,6 @@ test.describe("lesson 4.4 at 1440x900", () => {
         await new Promise((r) => setTimeout(r, 90));
       }
     }, CYCLE3 - 1);
-    await page.waitForTimeout(6000);
     await settled(page);
     expect(await current(page)).toBe(CYCLE3);
     expect(await facts(page)).toEqual(expected(CYCLE3 - 1));
@@ -189,6 +192,7 @@ test.describe("lesson 4.4 at 1440x900", () => {
     expect(pods.running).toBe(expected(CYCLE3 - 1).running);
     expect(pods.terminating).toBe(expected(CYCLE3 - 1).terminating);
     expect(pods.hiddenNonAbsent + pods.visibleAbsent).toBe(0);
+    expect(errors).toEqual([]);
   });
 
   test("#step-N opens step N (ready-retire)", async ({ page }) => {

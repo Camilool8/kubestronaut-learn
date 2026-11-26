@@ -1,8 +1,8 @@
 import { faceMatrix, iso, type Pt } from "../../../engine/iso";
 import { drawBox, drawDecal, drawLink, drawOutline, drawShadow, drawSticker, drawTopIcon, fitViewBox, svgEl } from "../../../engine/shapes";
-import { ACTION_MS, TERMINATING_OPACITY } from "../../../engine/motion";
+import { ACTION_MS, BEAT_GAP_MS, TERMINATING_OPACITY } from "../../../engine/motion";
 import { setOpacity, type SceneScript } from "../../../engine/scene";
-import type { Phase, PhaseAction, Timeline } from "../../../engine/timeline";
+import { timelineEnd, type Phase, type PhaseAction, type Timeline } from "../../../engine/timeline";
 
 /**
  * Lesson 4.4 scene: Deployment `web`, ReplicaSet `a` (nginx:1.27) and ReplicaSet `b` (nginx:1.28), three Pod
@@ -172,15 +172,22 @@ function isForward(from: DeployState, to: DeployState): boolean {
 const TEMPLATE_MS = ACTION_MS.pulse;
 /** The stamp starts while the last old Pod lifts away, so it is already fading in when render reveals it. */
 const STAMP_LAG = 100;
-const REWIND_MS = 300;
+/**
+ * How far into an old Pod's terminate the next cycle's new Pod starts: halfway. A terminating Pod no longer counts
+ * toward the limit, so the controller does not wait for it to go; it also keeps the three-cycle Roll back within
+ * MAX_STEP_MS at the calm pace.
+ */
+const NEXT_SURGE = ACTION_MS.terminate / 2;
+const REWIND_MS = 420;
 const REWIND_GAP = 120;
 
 /**
- * The controller's rolling update, simulated. Each cycle: remove Pods whose grace period ended, pulse the owner
- * link and start one new Pod (only while running < replicas + maxSurge), mark it ready (the readiness probe),
- * then pulse the old link and terminate one old Pod (only while available - 1 >= replicas - maxUnavailable).
- * Terminating Pods do not count toward the limit, so the next cycle can start while one is still shutting down.
- * Phases are pushed in time order, so the runner's sort keeps them as simulated.
+ * The controller's rolling update, simulated. Each cycle: pulse the owner link and start one new Pod (only while
+ * running < replicas + maxSurge), mark it ready (the readiness probe), then pulse the old link and terminate one old
+ * Pod (only while available - 1 >= replicas - maxUnavailable). Sequential beats start BEAT_GAP_MS after the previous
+ * one ends. Terminating Pods do not count toward the limit, so the next cycle starts while one is still shutting
+ * down (NEXT_SURGE); a terminating Pod leaves at the first beat after its grace period (its terminate phase) ended,
+ * and a beat gap later at the earliest. Phases are pushed in time order, so the runner's sort keeps them as simulated.
  */
 function planForward(from: DeployState, to: DeployState): Timeline {
   const out: Phase[] = [];
@@ -199,44 +206,47 @@ function planForward(from: DeployState, to: DeployState): Timeline {
       push(150, "rs-b", "show");
       push(150, "link-b", "show");
     }
-    t = TEMPLATE_MS;
   } else if (!from.bVisible && to.bVisible) {
     push(0, "rs-b", "show");
     push(0, "link-b", "show");
-    t = ACTION_MS.show;
   }
+  if (out.length) t = timelineEnd(out) + BEAT_GAP_MS;
   if (!from.svc && to.svc) {
     push(t, "svc", "show");
-    t += ACTION_MS.show;
+    t += ACTION_MS.show + BEAT_GAP_MS;
   }
 
   const now = to.current;
   const old = other(now);
+  /** When each Pod this plan terminates may leave: its terminate's end plus a beat gap. */
+  const leaves = new Map<string, number>();
+  /** Terminating Pods that must go and whose grace period has ended by `t` (Pods already terminating in `from` have). */
+  const due = () =>
+    RS.flatMap((rs) => [0, 1, 2].filter((i) => s[rs][i] === "terminating" && to[rs][i] === "absent").map((i) => `pod-${rs}-${i}`));
   let lastRemove = -1;
+  const removeDue = (): boolean => {
+    const gone = due().filter((id) => (leaves.get(id) ?? 0) <= t);
+    for (const id of gone) push(t, id, "remove");
+    if (gone.length) lastRemove = t;
+    return gone.length > 0;
+  };
+
   for (let guard = 0; guard < 12 && !sameSlots(s, to); guard++) {
-    let moved = false;
     // Grace periods that ended: the terminating Pods leave.
-    for (const rs of RS) {
-      s[rs].forEach((p, i) => {
-        if (p === "terminating" && to[rs][i] === "absent") {
-          push(t, `pod-${rs}-${i}`, "remove");
-          lastRemove = t;
-          moved = true;
-        }
-      });
-    }
+    let moved = removeDue();
     // Surge: one new Pod, then its readiness.
     const slot = s[now].findIndex((p, i) => p !== to[now][i] && (p === "absent" || p === "starting"));
     if (slot >= 0) {
       if (s[now][slot] === "absent" && countRunning(s) < RUNNING_LIMIT) {
         push(t, `link-${now}`, "pulse");
         push(t, `pod-${now}-${slot}`, "enter");
-        t += ACTION_MS.enter;
+        t += ACTION_MS.enter + BEAT_GAP_MS;
         moved = true;
       }
       if (s[now][slot] === "starting" && to[now][slot] === "ready") {
+        removeDue();
         push(t, `pod-${now}-${slot}`, "ready");
-        t += ACTION_MS.ready;
+        t += ACTION_MS.ready + BEAT_GAP_MS;
         moved = true;
       }
     }
@@ -245,10 +255,16 @@ function planForward(from: DeployState, to: DeployState): Timeline {
     if (retire >= 0 && countAvailable(s) - 1 >= AVAILABLE_FLOOR) {
       push(t, `link-${old}`, "pulse");
       push(t, `pod-${old}-${retire}`, "terminate");
-      t += ACTION_MS.terminate;
+      leaves.set(`pod-${old}-${retire}`, t + ACTION_MS.terminate + BEAT_GAP_MS);
+      t += NEXT_SURGE;
       moved = true;
     }
-    if (!moved) break; // not reachable under the limits: the runner settles on `to`
+    if (!moved) {
+      // Only Pods inside their grace period are left to move: wait for the first of them.
+      const next = Math.min(...due().map((id) => leaves.get(id) ?? 0));
+      if (!(next > t && Number.isFinite(next))) break; // not reachable under the limits: the runner settles on `to`
+      t = next;
+    }
   }
 
   for (const rs of RS) {
