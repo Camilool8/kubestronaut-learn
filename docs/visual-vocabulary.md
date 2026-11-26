@@ -12,19 +12,34 @@ kubernetes.io recognises them. Only the conventions are borrowed: no artwork, te
 
 Every block is drawn by `drawBox` and follows the same rules, so the scene reads as one set of objects:
 
-- **Rounded silhouette.** Corners are filleted (`BOX_RADIUS`, 6 screen units, clamped to 45% of the shorter edge),
-  drawn as one outline at 2px ink. The three inner edges are a lighter 1.25px stroke. Faces are fills only, so no
-  strokes double up and adjacent faces never show a seam.
+- **Rounded in plan, not on screen.** `prism` (`src/engine/iso.ts`) rounds the block's footprint in grid units and
+  lifts it to the base and the top, so the vertical sides stay straight and only the top and base rings curve (6
+  segments per 90°, plain polylines). The radius, in tiles, is `cornerRadius(w, d)`: 0 when the shorter side is under
+  1.5 tiles, otherwise a tenth of the shorter side, at most 0.3. So Pods are sharp; ReplicaSet slabs get 0.25, the
+  Deployment 0.3, the Service 0.17. Shadows and the traffic outline use the same plan rounding (`plate`), offset by
+  their growth or padding.
+- **One ink, scaled with the camera.** A block's ink is its outline (silhouette and top rim) and, on a sharp block
+  only, the vertical front edge: 1.5 scene units, full opacity, round joins and caps, `vector-effect: none`, so it
+  keeps its proportion to the block as the camera zooms (about 1.3px at desktop scale, never under 1.6 device pixels
+  on a phone, at most 2.5px at the zoom cap). Ghost slots are 1.25 units, dashed `3 3`. Faces are fills only; where a
+  rounded block's two sides meet without ink, the left fill runs on under the right face so no hairline of ground
+  shows between them.
+- **Label ink stays constant and thinner.** Sticker face, leader and dot are 1.25px on screen at every zoom; the Pod's
+  status ring 1.25px, its light 1px; the traffic outline 2px, dashed `6 4`. Dark theme keeps light ink (`#d3dae6`).
 - **Soft light from above.** A gradient darkens the side faces towards the ground (`ks-shade`) and a faint sheen
   crosses the top face (`ks-sheen`). No hatching: stripes alias at small sizes.
 - **Grounded.** Each block casts a soft contact shadow on the surface it stands on (`drawShadow`): three stacked
-  rounded footprints that grow and thin out, so the edge feathers.
-- **Everything inside its face.** Icons are centred squares on the top face with margin past the rounded corners
+  footprints (`plate`) that grow and thin out, so the edge feathers.
+- **Everything inside its face.** Icons are centred squares on the top face with margin past any rounded corners
   (`drawTopIcon`); status lights, rings and the strike lie on the Pod's front face (`faceMatrix`), inside its edges.
   Check icons in screen space too: a point projects to x - y, so an icon near a slab's back can overlap the next
   object even when both fit their own faces.
-- **Antialiased always.** `.scene` sets `shape-rendering` and `text-rendering` to `geometricPrecision`, and strokes
-  keep their width when the scene scales (`vector-effect: non-scaling-stroke`).
+- **Muted, not filtered.** A terminating Pod's faces switch to precomputed colours at half their HSL saturation
+  (`--face-pod-{old,new}-{top,left,right}-muted`, light and dark), not a `filter: saturate()`. The two dark tops are
+  also a little darker (same hue and saturation, lower lightness) so ink keeps at least 3:1 on every face;
+  `tests/unit/scene-contrast.test.ts` checks every face token in both themes.
+- **Antialiased always.** `.scene` sets `shape-rendering` and `text-rendering` to `geometricPrecision`. Every stroke
+  but block ink keeps its width when the scene scales (`vector-effect: non-scaling-stroke`).
 
 ## Objects in use (lesson 4.4)
 
@@ -39,7 +54,7 @@ Every block is drawn by `drawBox` and follows the same rules, so the scene reads
 
 - **Pod status**: a light plus a ring, never hue alone. Ready = green light, solid ring. Starting = amber light,
   dashed ring. Terminating = dark light, dotted ring, struck through and faded (`TERMINATING_OPACITY`).
-- **Retired ReplicaSet**: dashed rounded outlines where its Pods were, and a rotated `rev N` stamp.
+- **Retired ReplicaSet**: dashed outlines where its Pods were, and a rotated `rev N` stamp.
 - **Owner link**: dotted ink line from owner to owned object; it pulses while the controller acts.
 - **Service traffic** (from the Basics tutorial's orange ring): a dashed orange outline (`.svc-mark`) under the
   Service and under every Pod it sends traffic to, that is every ready Pod its selector matches. The outline is
@@ -144,6 +159,9 @@ Agreed now so the first lesson that needs each one uses the same look.
 - Sticker text is at least 12px on screen; where a stage size cannot give that on some step, the page shows numbered
   markers and a caption list on every step at that size ("On the stage").
 - Only `transform` and `opacity` animate (see the README's scene contract).
+- No SVG filter, mask or blend mode anywhere in a scene, in markup or CSS ("Nothing in the scene is redrawn
+  offscreen" above). `tests/e2e/scene-ink.spec.ts` checks every element of every lesson 4.4 step at 1440x900 and
+  390x844, together with the block and label ink weights.
 
 ## Provenance
 
