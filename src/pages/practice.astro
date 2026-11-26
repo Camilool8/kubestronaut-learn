@@ -1,0 +1,240 @@
+---
+import Base from "../layouts/Base.astro";
+import { t } from "../i18n/t";
+import { course } from "../../course.config";
+
+const dir = course.repo.split("/").pop()!;
+const commands = [`git clone ${course.repo}.git`, `cd ${dir}`, "./sim doctor", "./sim up"];
+const certs = ["CKAD", "CKA", "KCNA"] as const;
+const modes = [
+  { id: "training", clock: t("practice.untimed"), help: t("practice.answerYes"), score: t("practice.answerYes"), recommended: true },
+  { id: "mastery", clock: t("practice.masteryClock"), help: t("practice.answerNo"), score: t("practice.answerNo"), recommended: false },
+  { id: "exam", clock: t("practice.examClock"), help: t("practice.answerNo"), score: t("practice.answerNo"), recommended: false },
+] as const;
+---
+
+<Base title={`${t("practice.title")} | ${t("site.name")}`} description={t("practice.description")}>
+  <div class="page" data-practice>
+    <h1>{t("practice.title")}</h1>
+    <p class="lead">{t("practice.lead")}</p>
+
+    <section aria-labelledby="needs">
+      <h2 id="needs">{t("practice.needsHeading")}</h2>
+      <p>{t("practice.needsLead")}</p>
+      <ul class="reqs">
+        {
+          certs.map((cert) => (
+            <li data-req-cert={cert}>
+              <strong>{cert}</strong>
+              <span>{t(`practice.req.${cert}`)}</span>
+            </li>
+          ))
+        }
+      </ul>
+      <p><a href={course.install}>{t("practice.installGuide")}</a></p>
+    </section>
+
+    <section aria-labelledby="commands-title">
+      <h2 id="commands-title">{t("practice.commandsHeading")}</h2>
+      <p>{t("practice.commandsLead")}</p>
+      <div class="code">
+        <p class="code-head">
+          <span id="commands-label">{t("practice.commands")}</span>
+          <button type="button" data-copy hidden data-t-copy={t("practice.copy")} data-t-copied={t("practice.copied")} data-t-failed={t("practice.copyFailed")} data-t-announce-copied={t("practice.announceCopied")} data-t-announce-failed={t("practice.announceFailed")}>{t("practice.copy")}</button>
+        </p>
+        <pre tabindex="0" role="region" aria-labelledby="commands-label" data-commands data-copy-text={commands.join("\n")}><code>{commands.map((cmd) => <span class="line" data-command>{cmd}</span>)}</code></pre>
+        <p class="visually-hidden" role="status" data-copy-status></p>
+      </div>
+      <p>{t("practice.doctor")}</p>
+      <p>{t("practice.afterUp")}</p>
+      <p>{t("practice.inAdvance", { bank: course.banks.CKAD })}</p>
+      <p>{t("practice.windows")}</p>
+    </section>
+
+    <section aria-labelledby="modes-title">
+      <h2 id="modes-title">{t("practice.modesHeading")}</h2>
+      <p>{t("practice.modesLead")}</p>
+      <div>
+        <table data-modes>
+          <caption class="visually-hidden">{t("practice.modesCaption")}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t("practice.mode")}</th>
+              <th scope="col">{t("practice.clock")}</th>
+              <th scope="col">{t("practice.help")}</th>
+              <th scope="col">{t("practice.score")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              modes.map((m) => (
+                <tr data-recommended={m.recommended ? "" : undefined}>
+                  <th scope="row">
+                    {t(`practice.${m.id}`)}
+                    {m.recommended && <span class="badge">{t("practice.recommended")}</span>}
+                  </th>
+                  <td>{m.clock}</td>
+                  <td>{m.help}</td>
+                  <td>{m.score}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="links-title">
+      <h2 id="links-title">{t("practice.linksHeading")}</h2>
+      <p>{t("practice.linksBody")}</p>
+      <p>{t("practice.linksLocal")}</p>
+    </section>
+
+    <section aria-labelledby="more-title">
+      <h2 id="more-title">{t("practice.moreHeading")}</h2>
+      <ul class="more">
+        <li><a href={course.landing + course.landingAnchors.grading}>{t("practice.grading")}</a></li>
+        <li><a href={course.landing}>{t("practice.landing")}</a></li>
+      </ul>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import { startPractice } from "../client/practice";
+  startPractice();
+</script>
+
+<style>
+  section {
+    margin-block-start: var(--space-6);
+  }
+  h2 {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-3xl);
+    color: var(--text);
+  }
+  p {
+    margin: 0 0 var(--space-3);
+    max-inline-size: 65ch;
+  }
+  ul {
+    list-style: none;
+    margin: 0 0 var(--space-3);
+    padding: 0;
+  }
+  .reqs {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .reqs li {
+    display: grid;
+    gap: var(--space-1);
+  }
+  .reqs span {
+    color: var(--text-secondary);
+  }
+  .more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-5);
+  }
+  a {
+    font-weight: 600;
+  }
+  .more a,
+  section > p > a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+  }
+  .code {
+    max-inline-size: 65ch;
+    margin-block-end: var(--space-3);
+  }
+  .code-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-block-end: var(--space-2);
+    font-size: var(--text-s);
+    color: var(--text-secondary);
+  }
+  pre {
+    margin: 0;
+    padding: var(--space-3);
+    overflow-x: auto;
+    background: var(--surface-raised);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-m);
+    color: var(--text);
+    font: 400 var(--text-m) / 1.6 var(--font-mono);
+  }
+  .line {
+    display: block;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding-inline-start: 2ch;
+    text-indent: -2ch;
+  }
+  .line::before {
+    content: "$ " / "";
+    color: var(--text-secondary);
+    user-select: none;
+  }
+  button {
+    min-block-size: 44px;
+    min-inline-size: 7.5rem;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-s);
+    background: var(--surface);
+    color: var(--text);
+    font: 600 var(--text-s) / 1.2 var(--font-sans);
+    cursor: pointer;
+  }
+  button:hover {
+    background: var(--surface-hover);
+  }
+  button[data-state="copied"] {
+    border-color: var(--accent-strong);
+    color: var(--accent-strong);
+  }
+  pre:focus-visible,
+  button:focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+  table {
+    border-collapse: collapse;
+    inline-size: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+  th,
+  td {
+    padding: var(--space-2) 6px;
+    text-align: start;
+    vertical-align: top;
+    border-block-end: 1px solid var(--border);
+  }
+  thead th {
+    background: var(--surface-raised);
+    color: var(--text);
+    font-size: var(--text-s);
+  }
+  tbody th {
+    color: var(--text);
+  }
+  tr[data-recommended] {
+    background: var(--accent-soft);
+  }
+  .badge {
+    display: block;
+    margin-block-start: var(--space-1);
+    color: var(--accent-strong);
+    font-size: var(--text-s);
+    font-weight: 600;
+  }
+</style>

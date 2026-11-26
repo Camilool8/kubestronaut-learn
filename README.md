@@ -20,6 +20,15 @@ pnpm check    # astro check, unit tests, then browser tests on the built site
 
 Other scripts: `pnpm build`, `pnpm preview`, `pnpm test` (Vitest), `pnpm e2e` (Playwright; it builds the site first). The first browser run needs `pnpm exec playwright install chromium`.
 
+## Practice: checkpoints and the setup page
+
+The simulator hand-off lives in two places, and the install commands live in only one.
+
+- **Chapter checkpoint** (`src/components/Checkpoint.astro`, at the foot of each chapter page). Per exam the chapter covers (`checkpoint` in `src/curriculum/chapters.ts`, stored as domain codes), it shows a requirement line (`practice.req.<cert>` in `src/i18n/en.yaml`) and one "Rehearse <domain> in Training mode" link per domain, built with `course.drill(course.banks[cert], domainName)`. On a narrow touch-first screen (`pointer: coarse` and under 900px) CSS swaps the drill links for "Open this page on the computer where the simulator runs" and a link to the setup page, because a phone cannot reach a simulator on another machine's localhost. A chapter with no checkpoint says no exam covers it yet.
+- **Setup page** (`src/pages/practice.astro`, `/kubestronaut-learn/practice/`): what the simulator is, the requirements per exam, the install commands with a copy button (`src/client/practice.ts`, using `copyText` from `src/client/copy.ts`), the three modes and how the checkpoint links work. These commands appear on no other page; `tests/e2e/practice.spec.ts` crawls the home page, chapter 04 and lesson 4.4 for `git clone` to keep it so.
+
+The requirement and mode lines restate the simulator's own docs (its README "Quickstart", "The exams" and "Taking an exam", and `docs/api.md` "Attempt modes" and "The device gate"). When the simulator's requirements change, update `practice.req.*` and the mode table strings together.
+
 ## Add a lesson
 
 A lesson is one folder, named after its place in the curriculum (`src/curriculum/chapters.ts`):

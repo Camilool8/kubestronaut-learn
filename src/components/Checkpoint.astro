@@ -1,0 +1,132 @@
+---
+/*
+ * A chapter's checkpoint: per exam the chapter covers, a requirement line and one "Rehearse <domain>" link into the
+ * simulator's mode screen. The drill links point at localhost:8080, which only the computer running the simulator can
+ * reach, so on a narrow touch-first screen (coarse pointer, under 900px) they give way to "open this page on the
+ * computer where the simulator runs" and the setup link. That swap is CSS, so it works without JavaScript.
+ */
+import { t } from "../i18n/t";
+import { c } from "../curriculum/text";
+import type { ChapterDef } from "../curriculum/chapters";
+import { course } from "../../course.config";
+
+interface Props {
+  chapter: ChapterDef;
+}
+const { chapter } = Astro.props;
+const setup = `${import.meta.env.BASE_URL}practice/`;
+const anchors = { CKA: course.landingAnchors.examCka, CKAD: course.landingAnchors.examCkad, KCNA: course.landingAnchors.examKcna } as const;
+const first = chapter.checkpoint[0];
+---
+
+<section id="checkpoint" data-checkpoint aria-labelledby="checkpoint-title">
+  <h2 id="checkpoint-title">{t("chapter.checkpoint")}</h2>
+  {
+    !first ? (
+      <p>{t("practice.checkpointNone")}</p>
+    ) : (
+      <>
+        <p>{t("practice.checkpointLead")}</p>
+        <ul class="exams">
+          {chapter.checkpoint.map((e) => (
+            <li data-cert={e.cert}>
+              <h3>{e.cert}</h3>
+              <p class="req" data-req>{t(`practice.req.${e.cert}`)}</p>
+              <ul class="drills" data-desktop-only>
+                {e.domains.map((d) => {
+                  const domain = c(`exams.${e.cert}.domains.${d}`);
+                  return (
+                    <li>
+                      <a href={course.drill(course.banks[e.cert], domain)}>{t("practice.rehearse", { domain })}</a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </li>
+          ))}
+        </ul>
+        <div class="more" data-desktop-only>
+          <p>{t("practice.drillsNote")}</p>
+          <p class="links">
+            <a href={setup}>{t("practice.setupLink")}</a>
+            <a href={`${course.landing}${anchors[first.cert]}`}>{t("practice.examLink")}</a>
+          </p>
+        </div>
+        <div class="more" data-touch-note>
+          <p>{t("practice.touchNote")}</p>
+          <p class="links"><a href={setup}>{t("practice.setupLink")}</a></p>
+        </div>
+      </>
+    )
+  }
+</section>
+
+<style>
+  section {
+    margin-block-start: var(--space-6);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    padding: var(--space-4);
+  }
+  h2 {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-3xl);
+    color: var(--text);
+  }
+  h3 {
+    margin: 0;
+    font-size: var(--text-xl);
+    color: var(--text);
+  }
+  p {
+    margin: 0 0 var(--space-3);
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .exams {
+    display: grid;
+    gap: var(--space-5);
+    margin-block-end: var(--space-4);
+  }
+  .exams > li {
+    display: grid;
+    gap: var(--space-1);
+  }
+  .req {
+    margin: 0;
+    color: var(--text-secondary);
+  }
+  .drills {
+    margin-block-start: var(--space-1);
+  }
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    font-weight: 600;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-5);
+    margin: 0;
+  }
+  .more p:first-child {
+    color: var(--text-secondary);
+  }
+  [data-touch-note] {
+    display: none;
+  }
+  @media (pointer: coarse) and (max-width: 899.98px) {
+    [data-desktop-only] {
+      display: none;
+    }
+    [data-touch-note] {
+      display: block;
+    }
+  }
+</style>
