@@ -3,6 +3,7 @@ import {
   changedFacts,
   CODE_HEADROOM,
   codeIndent,
+  codeScrollTop,
   factBound,
   fill,
   nextLabel,
@@ -10,6 +11,7 @@ import {
   request,
   stepDirection,
   stepHash,
+  summaryItems,
   summaryLine,
 } from "../../src/client/steps";
 
@@ -109,6 +111,19 @@ describe("facts text", () => {
     );
     expect(line).toBe("4 running · limit 4 · 3 available · 0 terminating");
   });
+
+  test("summaryItems keeps each count with its bound, so a line never breaks between them", () => {
+    const items = summaryItems(
+      [
+        { id: "running", value: 4, max: 4 },
+        { id: "available", value: 3, floor: 3 },
+        { id: "rsA", value: 3, max: 3 },
+      ],
+      { running: "running", available: "available", rsA: "web-7d9c4" },
+      { ...t, item: "{value} {label}", sep: " · " },
+    );
+    expect(items).toEqual(["4 running · limit 4", "3 available", "3 web-7d9c4 · limit 3"]);
+  });
 });
 
 describe("Next and step changes", () => {
@@ -161,5 +176,24 @@ describe("code panel", () => {
     expect(codeIndent("  - port: 80")).toBe(4);
     expect(codeIndent("---")).toBe(0);
     expect(codeIndent("")).toBe(0);
+  });
+});
+
+describe("codeScrollTop", () => {
+  test("the first live line sits CODE_HEADROOM below the top when the run fits that way", () => {
+    expect(codeScrollTop(200, 260, 150)).toBe(170);
+  });
+
+  test("a run that fits only with less headroom ends at the bottom", () => {
+    // 130px of live lines in a 140px panel: 10px above them, not 30.
+    expect(codeScrollTop(200, 330, 140)).toBe(190);
+  });
+
+  test("a run longer than the panel starts at its first line, with the headroom", () => {
+    expect(codeScrollTop(200, 700, 140)).toBe(170);
+  });
+
+  test("never above the top", () => {
+    expect(codeScrollTop(10, 40, 140)).toBe(0);
   });
 });

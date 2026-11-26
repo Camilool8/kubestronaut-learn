@@ -10,6 +10,7 @@ import CodePanel from "../../components/CodePanel.astro";
 import Sources from "../../components/Sources.astro";
 import PractiseCard from "../../components/PractiseCard.astro";
 import FirstPaint from "../../components/FirstPaint.astro";
+import FactsSummary from "../../components/FactsSummary.astro";
 import CourseNav from "../../components/CourseNav.astro";
 import Toast from "../../components/Toast.astro";
 import { t, template } from "../../i18n/t";
@@ -19,7 +20,7 @@ import { chapterPath, lessonPath } from "../../curriculum/urls";
 import { loadLesson, registry } from "../../lessons/registry";
 import type { LoadedLesson } from "../../lessons/load";
 import { staticScene } from "../../engine/static";
-import { nextLabel, summaryLine, type LessonEnd } from "../../client/steps";
+import { nextLabel, summaryItems, type LessonEnd } from "../../client/steps";
 import { nextLesson } from "../../curriculum/progress";
 import "../../styles/scene.css";
 import "../../styles/lesson.css";
@@ -67,7 +68,7 @@ const tpl = {
   item: template("lesson.summaryItem", "value", "label"),
   sep: t("lesson.summarySep"),
 };
-const summary = summaryLine(lastFacts, shorts, tpl);
+const summary = { items: summaryItems(lastFacts, shorts, tpl), sep: tpl.sep };
 // Next names its target (spec "Next and the end of a lesson"): the next step's short label, and on the last step the
 // next lesson when it is ready, otherwise this chapter.
 const stepShorts = def.steps.map((s) => text.steps[s.id]!.short);
@@ -150,7 +151,7 @@ const sceneLabels = JSON.stringify(text.sceneLabels).replace(/</g, "\\u003c");
     </div>
 
     <div class="lesson-bar" data-region="bar">
-      <p class="facts-summary" data-facts-summary aria-hidden="true">{summary}</p>
+      <FactsSummary {...summary} />
       <StepControls next={nextLabels[0]!} end={endLink} />
     </div>
 

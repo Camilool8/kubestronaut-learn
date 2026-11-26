@@ -7,7 +7,8 @@
  * button[data-step-dot] (aria-current="step"); #lesson-live; [data-code] li[data-line].is-hl; [data-captions] (an
  * actor's caption is listed while the actor lacks data-hidden, which the scene's render sets through setOpacity).
  * [data-facts-summary] (one or more one-line summaries); [data-facts] [data-fact-id][data-changed] while a changed
- * value pops; details[data-sources] li#source-<id> (a step's source link opens it; [data-highlight] while focused);
+ * value pops; [data-sources] li#source-<id> (a step's source link expands the card, [data-open] and the
+ * [data-sources-toggle] button's aria-expanded, and focuses the entry: [data-highlight] while focused);
  * [data-stage]; [data-ready] is set once the scene runs and [data-busy] while a step is still playing. Layout regions:
  * [data-region="head|stage|tracker|bar|rail"].
  *
@@ -28,13 +29,13 @@ import type { FactValue, LessonDef } from "../lessons/define";
 import {
   announcement,
   changedFacts,
-  CODE_HEADROOM,
+  codeScrollTop,
   factBound,
   parseStepHash,
   request,
   stepDirection,
   stepHash,
-  summaryLine,
+  summaryItems,
 } from "./steps";
 import { completeLesson } from "./progress";
 
@@ -42,6 +43,15 @@ const lessons = import.meta.glob<{ default: LessonDef<unknown> }>("../lessons/*/
 
 const MIN_LABEL_PX = 12;
 const FONT_WAIT_MS = 1500;
+/**
+ * From 900px the code panel's scroll box ends where the rail's view (or, when the page scrolls, the first screen)
+ * ends, so its live lines show beside the step text. With room for fewer lines than this the box keeps the
+ * stylesheet's own height and the rail (or the page) scrolls to it instead. The step card (as tall as the longest
+ * step) leaves about 6 lines at 1440x900, so the floor is 5.
+ */
+const CODE_MIN_LINES = 5;
+/** Kept clear under the code box: the panel's bottom border and a little air above the window's edge. */
+const CODE_TAIL = 13;
 /** A fact's pop (lesson.css runs 320ms); the mark is cleared after this even if no animation ran. */
 const POP_MS = 400;
 /** Step change (spec "Step card and step transitions"): the incoming step starts after 110ms and runs 320ms. */
@@ -68,11 +78,11 @@ export function startLesson(): void {
 }
 
 /**
- * A step's "Sources for this step" link opens the Sources card at its entry: the card opens if it is collapsed, the
+ * A step's "Sources for this step" link opens the Sources card at its entry: the card expands if it is collapsed, the
  * entry scrolls into view within its scroll container (the rail, or the page below 900px, clear of the pinned stage
  * and the phone bar by its scroll margins) and takes the focus, marked [data-highlight] while it holds it. The URL is
  * left alone, so it keeps #step-N and a reload opens the same step. Wired before the lesson loads: it needs nothing
- * from it. Without JavaScript the links are plain anchors and the card is open.
+ * from it. Without JavaScript the links are plain anchors and the card is expanded.
  */
 function wireSourceLinks(root: HTMLElement): void {
   root.addEventListener("click", (e) => {
@@ -81,8 +91,12 @@ function wireSourceLinks(root: HTMLElement): void {
     const entry = a && document.getElementById(a.getAttribute("href")!.slice(1));
     if (!entry || !root.contains(entry)) return;
     e.preventDefault();
-    const card = entry.closest("details");
-    if (card) card.open = true;
+    // Expanded (publishers shown); a card that is already expanded stays so.
+    const card = entry.closest<HTMLElement>("[data-sources]");
+    if (card) {
+      card.setAttribute("data-open", "");
+      card.querySelector("[data-sources-toggle]")?.setAttribute("aria-expanded", "true");
+    }
     for (const el of all(root, "[data-highlight]")) el.removeAttribute("data-highlight");
     entry.setAttribute("data-highlight", "");
     entry.focus({ preventScroll: true });
@@ -161,8 +175,8 @@ async function init(root: LessonRoot): Promise<void> {
       const bound = el.querySelector("[data-bound]");
       if (bound) bound.textContent = factBound(f, tpl);
     }
-    const line = summaryLine(facts, shorts, tpl);
-    for (const el of summaries) el.textContent = line;
+    const items = summaryItems(facts, shorts, tpl);
+    for (const el of summaries) renderSummary(el, items, tpl.sep);
     for (const id of changed) pop(factItems.find((x) => x.dataset.factId === id)!);
 
     const overrides = def.codeLines?.(state) ?? {};
@@ -231,16 +245,45 @@ async function init(root: LessonRoot): Promise<void> {
   }
 
   /**
-   * Scrolls the code panel (never the page) so the first highlighted line sits CODE_HEADROOM below its top: in the
-   * one-screen layout the panel's lower part can lie below the window, so the live lines go near its top. The first
-   * call is instant: a smooth scroll started during load is cancelled by the browser's own scroll restoration.
+   * Scrolls the code panel (never the page or the rail) so the live lines show: the first one CODE_HEADROOM below
+   * the top, less when that is what it takes to show the whole run (codeScrollTop). The first call is instant: a
+   * smooth scroll started during load is cancelled by the browser's own scroll restoration.
    */
   function revealCode(instant: boolean): void {
-    const first = code.querySelector<HTMLElement>("li.is-hl");
-    if (!first || code.scrollHeight <= code.clientHeight) return;
-    const top = first.offsetTop - CODE_HEADROOM;
-    code.scrollTo({ top: Math.max(0, top), behavior: instant || reduceMotion() ? "auto" : "smooth" });
+    const live = all<HTMLElement>(code, "li.is-hl");
+    if (!live.length || code.scrollHeight <= code.clientHeight) return;
+    const last = live.at(-1)!;
+    const top = codeScrollTop(live[0]!.offsetTop, last.offsetTop + last.offsetHeight, code.clientHeight);
+    code.scrollTo({ top, behavior: instant || reduceMotion() ? "auto" : "smooth" });
   }
+
+  /**
+   * From 900px, caps the code panel's scroll box at the room left below the step card, down to the rail's (or, when
+   * the page scrolls, the first screen's) bottom edge, so the step text and the live lines show together without
+   * scrolling the rail; never above the stylesheet's own cap. With room for fewer than CODE_MIN_LINES (a short
+   * window, where the page scrolls to the code anyway), and below 900px, the stylesheet's cap alone applies.
+   */
+  const rail = root.querySelector<HTMLElement>('[data-region="rail"]')!;
+  function fitCode(): void {
+    code.style.removeProperty("max-block-size");
+    if (!matchMedia("(min-width: 900px)").matches || !codeItems[0]) return;
+    const scrolls = getComputedStyle(rail).overflowY !== "visible";
+    // Both edges as they lie with nothing scrolled (the rail's own scroll and the page's).
+    const top = code.getBoundingClientRect().top + (scrolls ? rail.scrollTop : 0) + scrollY;
+    const bottom = scrolls ? rail.getBoundingClientRect().bottom + scrollY : innerHeight;
+    const s = getComputedStyle(code);
+    const pad = parseFloat(s.paddingTop) + parseFloat(s.paddingBottom);
+    const floor = CODE_MIN_LINES * parseFloat(getComputedStyle(codeItems[0]).lineHeight) + pad;
+    const room = bottom - top - CODE_TAIL;
+    if (room < floor) return;
+    code.style.maxBlockSize = `${Math.floor(Math.min(parseFloat(s.maxBlockSize), room))}px`;
+  }
+  const refit = () => {
+    fitCode();
+    revealCode(true);
+  };
+  new ResizeObserver(refit).observe(rail);
+  new ResizeObserver(refit).observe(root.querySelector("[data-steps]")!);
 
   /* ------------------------------------------------------------ the step card's change */
 
@@ -410,6 +453,7 @@ async function init(root: LessonRoot): Promise<void> {
   });
 
   cur = parseStepHash(location.hash, total) ?? 1;
+  fitCode();
   chrome(cur, true);
   stepScroll();
   paint(def.steps[cur - 1]!.state);
@@ -421,6 +465,7 @@ async function init(root: LessonRoot): Promise<void> {
   await Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, FONT_WAIT_MS))]);
   if (root.hasAttribute("data-fallback")) return;
   stepScroll(); // the web fonts can change how long the step is
+  refit();
 
   const handle = createScene(svg, def.scene, { animator: waapiAnimator, labels: sceneLabels });
   // Every scene query is scoped to the live actors (the build-time copy sits in its own [data-static] group).
@@ -454,6 +499,24 @@ async function init(root: LessonRoot): Promise<void> {
   handle.onPhase((_phase, state) => paint(state));
   show(cur, { animate: false });
   root.dataset.ready = "";
+}
+
+/**
+ * The facts summary as FactsSummary.astro renders it: one unbreakable span per item, ending in the separator, with a
+ * space between, so lines break between items. Left alone when the text is unchanged.
+ */
+function renderSummary(el: HTMLElement, items: string[], sep: string): void {
+  const end = sep.trimEnd();
+  const texts = items.map((item, i) => (i < items.length - 1 ? item + end : item));
+  if (el.textContent === texts.join(" ")) return;
+  el.replaceChildren(
+    ...texts.flatMap((text, i) => {
+      const span = document.createElement("span");
+      span.className = "summary-item";
+      span.textContent = text;
+      return i < texts.length - 1 ? [span, " "] : [span];
+    }),
+  );
 }
 
 /** A numbered marker at each sticker's anchor, shown instead of the sticker when labels would be too small. */

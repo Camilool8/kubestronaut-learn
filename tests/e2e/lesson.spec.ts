@@ -30,14 +30,22 @@ async function facts(page: Page): Promise<Record<string, number>> {
   );
 }
 
-/** The line is inside the visible box of its scroll container (the code panel). */
-const inPanel = (line: Locator) =>
-  line.evaluate((li) => {
-    let box: Element | null = li.parentElement;
-    while (box && getComputedStyle(box).overflowY === "visible") box = box.parentElement;
-    const outer = box!.getBoundingClientRect();
-    const r = li.getBoundingClientRect();
-    return r.top >= outer.top && r.bottom <= outer.bottom;
+/**
+ * The element is fully visible: inside every box around it that clips or scrolls (the code panel, the rail) and inside
+ * the window.
+ */
+const inPanel = (el: Locator) =>
+  el.evaluate((node) => {
+    const r = node.getBoundingClientRect();
+    let top = 0;
+    let bottom = innerHeight;
+    for (let box = node.parentElement; box && box !== document.body; box = box.parentElement) {
+      if (getComputedStyle(box).overflowY === "visible") continue;
+      const b = box.getBoundingClientRect();
+      top = Math.max(top, b.top);
+      bottom = Math.min(bottom, b.bottom);
+    }
+    return r.top >= top - 0.5 && r.bottom <= bottom + 0.5;
   });
 
 const expected = (i: number) => Object.fromEntries(lesson.facts(lesson.steps[i]!.state).map((f) => [f.id, f.value]));
@@ -892,24 +900,92 @@ test.describe("code panel, facts, sources and practise", () => {
     expect(geo.lefts.at(-1)!).toBeGreaterThan(geo.firstLeft);
   });
 
-  for (const [width, height] of [[1440, 900], [390, 844]] as const) {
-    test(`${width}x${height}: the live lines are scrolled into the code panel's view on every step`, async ({ page }) => {
-      await page.setViewportSize({ width, height });
-      await page.goto(URL);
-      await settled(page);
-      for (let n = 1; n <= TOTAL; n++) {
-        if (n > 1) await next(page);
-        await settled(page);
-        const hl = live(page);
-        await expect.poll(() => inPanel(hl.first()), `step ${n}: first live line`).toBe(true);
-        // Every live line, when the run of them fits the panel.
-        const fits = await page.locator("[data-code]").evaluate((code) => {
-          const ls = [...code.querySelectorAll("li.is-hl")].map((li) => li.getBoundingClientRect());
-          return ls.at(-1)!.bottom - ls[0]!.top <= code.clientHeight - 30;
-        });
-        if (fits) for (let i = 0; i < (await hl.count()); i++) await expect.poll(() => inPanel(hl.nth(i)), `step ${n}`).toBe(true);
-      }
+  /** The run of live lines fits the code panel's box (then all of it must show, else its first line). */
+  const runFits = (page: Page) =>
+    page.locator("[data-code]").evaluate((code) => {
+      const ls = [...code.querySelectorAll("li.is-hl")].map((li) => li.getBoundingClientRect());
+      return ls.at(-1)!.bottom - ls[0]!.top <= code.clientHeight;
     });
+
+  test("1440x900: on every step the step's heading and its live lines are in view together, without scrolling the rail", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(URL);
+    await settled(page);
+    for (let n = 1; n <= TOTAL; n++) {
+      if (n > 1) await next(page);
+      await settled(page);
+      await expect.poll(() => inPanel(page.locator("ol[data-steps] > li:not([hidden]) h2")), `step ${n}: heading`).toBe(true);
+      const hl = live(page);
+      const count = (await runFits(page)) ? await hl.count() : 1;
+      for (let i = 0; i < count; i++) await expect.poll(() => inPanel(hl.nth(i)), `step ${n}: live line ${i + 1}`).toBe(true);
+    }
+    expect(await page.locator('[data-region="rail"]').evaluate((el) => el.scrollTop)).toBe(0);
+    // The code box ends at the window's edge: capped to the room below the step card.
+    const bottom = await page.locator("[data-code]").evaluate((el) => el.getBoundingClientRect().bottom);
+    expect(bottom).toBeLessThanOrEqual(900);
+  });
+
+  /**
+   * At 1280x800 the step card alone (the longest step) runs past the first screen, so the page scrolls (layout.spec):
+   * the heading is in view on arrival, and the live lines show once the page brings the code panel up.
+   */
+  test("1280x800: the step's heading is in view; scrolled to the code panel, its live lines are", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(URL);
+    await settled(page);
+    for (let n = 1; n <= TOTAL; n++) {
+      if (n > 1) await next(page);
+      await settled(page);
+      await page.evaluate(() => scrollTo(0, 0));
+      await expect.poll(() => inPanel(page.locator("ol[data-steps] > li:not([hidden]) h2")), `step ${n}: heading`).toBe(true);
+      await page.evaluate(() => {
+        const box = document.querySelector("[data-code]")!.getBoundingClientRect();
+        scrollBy(0, box.bottom - innerHeight + 8);
+      });
+      const hl = live(page);
+      const count = (await runFits(page)) ? await hl.count() : 1;
+      for (let i = 0; i < count; i++) await expect.poll(() => inPanel(hl.nth(i)), `step ${n}: live line ${i + 1}`).toBe(true);
+    }
+  });
+
+  test("390x844: on every step the live lines are scrolled into the code panel's view", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(URL);
+    await settled(page);
+    for (let n = 1; n <= TOTAL; n++) {
+      if (n > 1) await next(page);
+      await settled(page);
+      // Bring the panel up under the pinned stage (stepping never scrolls the page).
+      await page.evaluate(() => {
+        const stage = document.querySelector("[data-stage]")!.getBoundingClientRect();
+        scrollBy(0, document.querySelector("[data-code]")!.getBoundingClientRect().top - stage.bottom - 8);
+      });
+      const hl = live(page);
+      const count = (await runFits(page)) ? await hl.count() : 1;
+      for (let i = 0; i < count; i++) await expect.poll(() => inPanel(hl.nth(i)), `step ${n}: live line ${i + 1}`).toBe(true);
+    }
+  });
+
+  /**
+   * The summary breaks between items, never inside one: each count stays with its bound on one line, and a line never
+   * starts with a separator (it ends the item before). The text reads as the plain one-liner.
+   */
+  async function expectWholeItems(summary: Locator) {
+    const r = await summary.evaluate((el) => {
+      const items = [...el.querySelectorAll<HTMLElement>(".summary-item")];
+      return {
+        text: el.textContent,
+        items: items.map((i) => ({ text: i.textContent!, lines: new Set([...i.getClientRects()].map((x) => Math.round(x.top))).size })),
+        lines: new Set(items.map((i) => Math.round(i.getBoundingClientRect().top))).size,
+      };
+    });
+    const facts = lesson.facts(lesson.steps[0]!.state);
+    expect(r.items.length).toBe(facts.length);
+    expect(r.items.every((i) => i.lines === 1), JSON.stringify(r)).toBe(true);
+    expect(r.items.slice(0, -1).every((i) => i.text.endsWith("·")), JSON.stringify(r)).toBe(true);
+    expect(r.items.every((i) => !i.text.startsWith("·"))).toBe(true);
+    expect(r.text).toBe(r.items.map((i) => i.text).join(" "));
+    expect(r.text).toMatch(/^3 running · limit 4 · 3 available · 0 terminating · /);
   }
 
   test("the facts summary sits in the bar at 1440 and in the stage below 900px; the full facts card sits in the rail, after the code", async ({ page }) => {
@@ -918,6 +994,7 @@ test.describe("code panel, facts, sources and practise", () => {
     await settled(page);
     await expect(page.locator('[data-region="bar"] [data-facts-summary]')).toBeVisible();
     await expect(page.locator("[data-stage] [data-facts-summary]")).toBeHidden();
+    await expectWholeItems(page.locator('[data-region="bar"] [data-facts-summary]'));
     const card = page.locator('[data-region="rail"] [data-facts]');
     await expect(card).toBeVisible();
     await expect(card.locator("[data-fact-id]")).toHaveCount(lesson.facts(lesson.steps[0]!.state).length);
@@ -925,6 +1002,7 @@ test.describe("code panel, facts, sources and practise", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.locator("[data-stage] [data-facts-summary]")).toBeVisible();
     await expect(page.locator('[data-region="bar"] [data-facts-summary]')).toBeHidden();
+    await expectWholeItems(page.locator("[data-stage] [data-facts-summary]"));
     const [code, facts] = await Promise.all(
       ["[data-code]", "[data-facts]"].map((s) => page.locator(s).evaluate((el) => el.getBoundingClientRect().top + scrollY)),
     );
@@ -983,26 +1061,32 @@ test.describe("code panel, facts, sources and practise", () => {
   });
 
   // The spec's example reads "Sources (9)"; 4.4 cites ten since Task 1, so the count comes from the lesson.
-  test("the Sources card: 'Sources (n)' collapsed, every entry with its publisher when open, one credit line", async ({ page }) => {
+  test("the Sources card: 'Sources (n)' collapsed to the titles, publishers when expanded, one credit line", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(URL);
     await settled(page);
     const card = page.locator(".sources");
-    const details = card.locator("details");
-    await expect(details.locator("summary")).toHaveText(`Sources (${lesson.sources.length})`);
-    await expect(details).not.toHaveAttribute("open", "");
-    await expect(card.locator("li[id^='source-']").filter({ visible: true })).toHaveCount(0);
-    await expect(card.locator(".credit")).toHaveCount(1);
-    await expect(card.locator(".credit")).toBeVisible();
-    await expect(card.locator(".credit")).toContainText("CC BY-SA 4.0");
-    await details.locator("summary").click();
+    const toggle = card.getByRole("button", { name: `Sources (${lesson.sources.length})` });
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
     const entries = card.locator("li[id^='source-']");
+    // Collapsed: every title, as a link; no publishers.
     await expect(entries.filter({ visible: true })).toHaveCount(lesson.sources.length);
     for (const [i, s] of lesson.sources.entries()) {
       await expect(entries.nth(i).getByRole("link", { name: s.title, exact: true })).toHaveAttribute("href", s.url);
-      await expect(entries.nth(i).locator(".publisher")).toHaveText(s.publisher);
     }
+    await expect(card.locator(".publisher").filter({ visible: true })).toHaveCount(0);
+    await expect(card.locator(".credit")).toHaveCount(1);
     await expect(card.locator(".credit")).toBeVisible();
+    await expect(card.locator(".credit")).toContainText("CC BY-SA 4.0");
+    // Expanded: each with its publisher.
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    for (const [i, s] of lesson.sources.entries()) await expect(entries.nth(i).locator(".publisher")).toHaveText(s.publisher);
+    await expect(card.locator(".publisher").filter({ visible: true })).toHaveCount(lesson.sources.length);
+    await expect(card.locator(".credit")).toBeVisible();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(card.locator(".publisher").filter({ visible: true })).toHaveCount(0);
   });
 
   test("the Practise card names the exam domain and links to the chapter's checkpoint; no install commands", async ({ page }) => {
@@ -1024,18 +1108,37 @@ test.describe("code panel, facts, sources and practise", () => {
     expect(tops).toEqual([...tops].sort((a, b) => a - b));
   });
 
-  for (const [width, height] of [[1440, 900], [390, 844]] as const) {
-    test(`${width}x${height}: a step's source link opens the Sources card at its entry and keeps #step-N`, async ({ page }) => {
+  for (const [width, height, theme] of [[1440, 900, "light"], [390, 844, "dark"]] as const) {
+    test(`${width}x${height}, ${theme}: a step's source link opens the Sources card at its entry and keeps #step-N`, async ({ page }) => {
       await page.setViewportSize({ width, height });
+      await page.addInitScript((v) => localStorage.setItem("ks-theme", v), theme);
       await page.goto(`${URL}#step-3`);
       await settled(page);
       const id = lesson.steps[2]!.sources[0]!;
-      await page.locator(`ol[data-steps] > li[data-step-id]:not([hidden]) .step-sources a[href="#source-${id}"]`).click();
+      const link = page.locator(`ol[data-steps] > li[data-step-id]:not([hidden]) .step-sources a[href="#source-${id}"]`);
+      await link.click();
       await expect(page).toHaveURL(/#step-3$/);
-      await expect(page.locator(".sources details")).toHaveAttribute("open", "");
+      const toggle = page.locator("[data-sources-toggle]");
+      await expect(toggle).toHaveAttribute("aria-expanded", "true");
       const entry = page.locator(`#source-${id}`);
       await expect(entry).toBeFocused();
       await expect(entry).toHaveAttribute("data-highlight", "");
+      await expect(entry.locator(".publisher")).toBeVisible();
+      // The highlight: an accent bar at 3:1 or more against the card, and a tint.
+      // (Polled: the bar and the tint fade in over 300ms.)
+      const look = () => entry.evaluate((el) => {
+        const rgb = (c: string) => (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+        const lum = (c: number[]) =>
+          c.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i]!, 0);
+        const s = getComputedStyle(el);
+        const bar = rgb(s.borderLeftColor);
+        const card = rgb(getComputedStyle(el.closest(".sources")!).backgroundColor);
+        const [hi, lo] = [lum(bar), lum(card)].sort((a, b) => b - a);
+        return { width: parseFloat(s.borderLeftWidth), contrast: (hi! + 0.05) / (lo! + 0.05), tint: s.backgroundColor };
+      });
+      await expect.poll(async () => (await look()).width).toBeGreaterThanOrEqual(3);
+      await expect.poll(async () => (await look()).contrast).toBeGreaterThanOrEqual(3);
+      await expect.poll(async () => (await look()).tint).toMatch(/^rgb\(/);
       // In view inside its scroll container, clear of the pinned stage and the phone bar.
       await expect
         .poll(() =>
@@ -1052,9 +1155,12 @@ test.describe("code panel, facts, sources and practise", () => {
           }),
         )
         .toBe(true);
-      // The highlight goes with the focus.
+      // The highlight goes with the focus; opening again keeps the card open.
       await page.locator("[data-code]").focus();
       await expect(entry).not.toHaveAttribute("data-highlight", "");
+      await link.click();
+      await expect(toggle).toHaveAttribute("aria-expanded", "true");
+      await expect(entry).toBeFocused();
       // A reload still opens step 3.
       await page.reload();
       await settled(page);
@@ -1160,8 +1266,8 @@ test.describe("without JavaScript", () => {
     await expect(end).toHaveAccessibleName("Back to Chapter 4");
     await expect(end).toHaveAttribute("href", "/kubestronaut-learn/04-workloads/");
     // The Sources card is open (a step's source link is a plain anchor here), and the Practise card links on.
-    await expect(page.locator(".sources details")).toHaveAttribute("open", "");
-    await expect(page.locator(".sources li[id^='source-']").filter({ visible: true })).toHaveCount(lesson.sources.length);
+    await expect(page.locator("[data-sources-toggle]")).toHaveAttribute("aria-expanded", "true");
+    await expect(page.locator(".sources .publisher").filter({ visible: true })).toHaveCount(lesson.sources.length);
     await expect(page.locator("[data-practise] a")).toHaveAttribute("href", "/kubestronaut-learn/04-workloads/#checkpoint");
     // The facts card shows the last step's values; the live (last-step) lines carry their notes.
     const notes = page.locator("[data-code] .line-note").filter({ visible: true });
