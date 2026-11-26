@@ -66,28 +66,31 @@ test("the tracker is one tab stop (the current step's item), then Back and Next,
 });
 
 for (const [width, height] of [[1440, 900], [390, 844]] as const) {
-  test(`${width}x${height}: in the tracker the arrows, Home and End move the focus only; Enter and Space go to the focused step`, async ({ page }) => {
+  test(`${width}x${height}: in the tracker the arrows step and Home and End jump; the focus follows the current item`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto(`${URL}#step-2`);
     await settled(page);
     await page.locator('[data-tracker] button[data-step-dot="2"]').focus();
-    const press = async (key: string, want: string) => {
+    /** One key press: the step it lands on is current, in the URL, focused (with an outline) and the one tab stop. */
+    const press = async (key: string, want: number) => {
       await page.keyboard.press(key);
+      expect(await current(page), key).toBe(want);
+      await expect(page).toHaveURL(new RegExp(`#step-${want}$`));
       const info = await focused(page);
-      expect(info?.id, key).toBe(want);
-      expect(info?.outline, `${want} shows a focus outline`).toBe(true);
+      expect(info?.id, key).toBe(`dot-${want}`);
+      expect(info?.outline, `dot-${want} shows a focus outline`).toBe(true);
+      const tabStops = await page
+        .locator("[data-tracker] button[data-step-dot]")
+        .evaluateAll((els) => els.map((el) => (el as HTMLElement).tabIndex));
+      expect(tabStops, key).toEqual(Array.from({ length: TOTAL }, (_, i) => (i === want - 1 ? 0 : -1)));
     };
-    await press("ArrowRight", "dot-3");
-    await press("ArrowRight", "dot-4");
-    await press("ArrowLeft", "dot-3");
-    await press("Home", "dot-1");
-    await press("ArrowLeft", "dot-1");
-    await press("End", `dot-${TOTAL}`);
-    await press("ArrowRight", `dot-${TOTAL}`);
-    await page.waitForTimeout(100);
-    // Moving the focus never stepped.
-    expect(await current(page)).toBe(2);
-    await expect(page).toHaveURL(/#step-2$/);
+    await press("ArrowRight", 3);
+    await press("ArrowRight", 4);
+    await press("ArrowLeft", 3);
+    await press("Home", 1);
+    await press("ArrowLeft", 1);
+    await press("End", TOTAL);
+    await press("ArrowRight", TOTAL);
     // The focused item scrolls into the tracker's view.
     const inView = () =>
       page.evaluate(() => {
@@ -95,19 +98,24 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
         const box = document.querySelector("[data-tracker-scroll]")!.getBoundingClientRect();
         return el.left >= box.left - 0.5 && el.right <= box.right + 0.5;
       });
-    expect(await inView()).toBe(true);
-    await page.keyboard.press("Enter");
+    await expect.poll(inView).toBe(true);
     await settled(page);
     expect(await current(page)).toBe(TOTAL);
-    await expect(page.locator(`[data-tracker] button[data-step-dot="${TOTAL}"]`)).toBeFocused();
-    await expect(page.locator(`[data-tracker] button[data-step-dot="${TOTAL}"]`)).toHaveAttribute("tabindex", "0");
-    await page.keyboard.press("Home");
-    await page.keyboard.press("Space");
-    await settled(page);
-    expect(await current(page)).toBe(1);
-    const tabStops = await page
-      .locator("[data-tracker] button[data-step-dot]")
-      .evaluateAll((els) => els.map((el) => (el as HTMLElement).tabIndex));
-    expect(tabStops).toEqual(Array.from({ length: TOTAL }, (_, i) => (i === 0 ? 0 : -1)));
   });
 }
+
+test("clicking tracker item 3 and pressing the right arrow steps once, to step 4, which takes the focus", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${URL}#step-1`);
+  await settled(page);
+  await page.locator('[data-tracker] button[data-step-dot="3"]').click();
+  expect(await current(page)).toBe(3);
+  await page.keyboard.press("ArrowRight");
+  // One step, not two: the tracker's handler and the document's never both act on one key press.
+  await page.waitForTimeout(100);
+  expect(await current(page)).toBe(4);
+  await expect(page).toHaveURL(/#step-4$/);
+  await expect(page.locator('[data-tracker] button[data-step-dot="4"]')).toBeFocused();
+  await settled(page);
+  expect(await current(page)).toBe(4);
+});

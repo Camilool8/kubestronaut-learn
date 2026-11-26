@@ -523,6 +523,12 @@ async function init(root: LessonRoot): Promise<void> {
     camera?.cancel();
     const run = async () => {
       if (from === undefined) {
+        if (playing !== null) {
+          // A play still running stops now, not when the camera move ends: the tracker and text already show the
+          // target. The scene settles on what it shows (the runner's last painted state), so nothing jumps back.
+          playing = null;
+          void sc.show(shown, { animate: false });
+        }
         framing = [to];
         await moveCamera(frameFor(contentOf(to)));
         if (mine !== token) return;
@@ -604,18 +610,19 @@ async function init(root: LessonRoot): Promise<void> {
   for (const d of dots) d.addEventListener("click", () => go(Number(d.dataset.stepDot)));
 
   /*
-   * The tracker is one tab stop, the current step's item (chrome() keeps its tabindex 0, the others -1). Inside it
-   * the arrows move the focus to the previous or next item, Home and End to the first and last; none of them steps.
+   * The tracker is one tab stop, the current step's item (chrome() keeps its tabindex 0, the others -1), and it
+   * activates automatically: inside it the arrows step to the previous or next step (played, as Back and Next do), and
+   * Home and End jump to the first and last (as a click on that item would); the focus follows to the new current item.
    * Enter or Space on an item goes to its step (the button's own click). Focusing an item scrolls it into the row.
    */
   tracker.addEventListener("keydown", (e) => {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    const at = dots.indexOf(e.target as HTMLButtonElement);
-    if (at < 0) return;
-    const to = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: dots.length - 1 }[e.key];
-    if (to === undefined) return;
-    e.preventDefault(); // also keeps the document's arrow keys (below) from stepping
-    dots[Math.min(Math.max(to, 0), dots.length - 1)]!.focus();
+    if (!dots.includes(e.target as HTMLButtonElement) || fellBack()) return;
+    const want = { ArrowLeft: cur - 1, ArrowRight: cur + 1, Home: 1, End: total }[e.key];
+    if (want === undefined) return;
+    e.preventDefault(); // the document's arrow keys (below) skip a handled key, so one press is one step
+    go(Math.min(Math.max(want, 1), total));
+    dots[cur - 1]!.focus();
   });
 
   document.addEventListener("keydown", (e) => {
