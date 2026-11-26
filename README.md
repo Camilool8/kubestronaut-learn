@@ -32,6 +32,13 @@ Every page shares the bar and the course navigation (`src/layouts/Base.astro`, `
 - **Theme.** The theme control offers System, Light and Dark. The choice is stored under `ks-theme` (System removes the key) and applied before first paint by the inline script in `Base.astro`. Changing it cross-fades the page for 250ms with a same-document view transition, or switches at once under reduced motion or without the API. The `theme-color` meta follows the resolved theme (`THEME_COLOR` in `src/theme/theme.ts`, equal to the `--bg` token), so the browser chrome matches the page. A theme change in another tab is applied here too; other storage keys are ignored.
 - **Practice.** Each chapter page ends with a checkpoint and `/practice/` explains the setup; see the next section.
 
+### Styles and tokens
+
+- **Where tokens live.** `src/styles/tokens.css` is vendored from the simulator and is never edited here. Everything this site adds is in `src/styles/learn.css`, imported by `global.css` on the line after `tokens.css`.
+- **Spacing.** Value-named: `--sp-N` is N pixels, for N in 2, 4, 6, 8, 12, 16, 20, 24, 32, 40, 48 and 64. Padding, margin, gap, inset, `top`/`right`/`bottom`/`left` and scroll margins take these and nothing else (`0` and negative offsets written as `calc(-1 * ...)` are fine).
+- **Durations and curves.** `--dur-1` 150ms (press, fade), `--dur-2` 220ms (state changes), `--dur-3` 320ms (movement), `--dur-4` 400ms (progress), `--delay-1` 60ms, `--delay-swap` 110ms, `--ease-settle` and `--ease-pop`. The step slide is `--delay-swap` plus `--dur-3`, which is `SWAP_MS` (430) in `lesson.ts`; change them together.
+- **Enforced.** `tests/unit/css-tokens.test.ts` reads every `src/styles/*.css` and every `<style>` block in `src/**/*.astro` (except `tokens.css`, `learn.css` and `scene.css`) and fails on a raw length in a spacing property, a raw duration, `cubic-bezier(` or `var(--space-`. A spacing length that is geometry tied to a computed height goes in the test's `ALLOW` list with a reason.
+
 ## Practice: checkpoints and the setup page
 
 The simulator hand-off lives in two places, and the install commands live in only one.
