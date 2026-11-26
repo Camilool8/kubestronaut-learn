@@ -262,7 +262,7 @@ for (const height of [859, 861]) {
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height });
-    await openLesson(page, await 5);
+    await openLesson(page, 5);
     const [head, stage, tracker, bar] = await Promise.all(
       [
         '[data-region="head"]',
@@ -297,7 +297,7 @@ for (const height of [520, 500, 440])
         return { top: r.top, bottom: r.bottom };
       });
     expect(firstLine.top).toBeGreaterThanOrEqual(0);
-    expect(firstLine.top).toBeLessThan(500);
+    expect(firstLine.top).toBeLessThan(height);
     // Bring Back/Next into view: the page may scroll, but the stage stays at least partly on screen.
     await page.evaluate(() => {
       // The least scroll that brings the bar's controls on screen (scrollIntoView would centre them).
