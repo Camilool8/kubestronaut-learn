@@ -139,8 +139,10 @@ export function drawSticker(
   sub?: string | string[],
 ): SVGGElement {
   const subs = sub === undefined ? [] : Array.isArray(sub) ? sub : [sub];
-  const g = el("g", { class: "sticker" }, parent) as SVGGElement;
   const [ax, ay] = anchor;
+  // On narrow stages scene.css scales stickers by --label-scale about their anchor dot, so the leader still starts
+  // at the object. Under the default transform-box (view-box) these lengths are user units.
+  const g = el("g", { class: "sticker", style: `transform-origin: ${num(ax)}px ${num(ay)}px` }, parent) as SVGGElement;
   const tx = ax + offset[0];
   const ty = ay + offset[1];
   const height = subs.length ? 44 + (subs.length - 1) * LINE : 30;
@@ -206,8 +208,11 @@ export function drawLink(parent: SVGGElement, from: Pt, via: Pt, to: Pt): SVGPat
   return el("path", { class: "owner-link", d }, parent);
 }
 
-/** Sets the viewBox to the padded union of the nodes' bounding boxes. Nodes that cannot be measured are skipped. */
-export function fitViewBox(svg: SVGSVGElement, nodes: SVGGraphicsElement[], pad: number): void {
+/**
+ * The union of the nodes' bounding boxes in user units (a box includes its children's CSS transforms, such as a
+ * sticker's label scale). Nodes that cannot be measured, or measure empty, are skipped; null if none is left.
+ */
+export function boundsOf(nodes: Iterable<SVGGraphicsElement>): { x: number; y: number; w: number; h: number } | null {
   let x0 = Infinity;
   let y0 = Infinity;
   let x1 = -Infinity;
@@ -226,6 +231,13 @@ export function fitViewBox(svg: SVGSVGElement, nodes: SVGGraphicsElement[], pad:
     x1 = Math.max(x1, b.x + b.width);
     y1 = Math.max(y1, b.y + b.height);
   }
-  if (!Number.isFinite(x0)) return;
-  svg.setAttribute("viewBox", `${num(x0 - pad)} ${num(y0 - pad)} ${num(x1 - x0 + 2 * pad)} ${num(y1 - y0 + 2 * pad)}`);
+  if (!Number.isFinite(x0)) return null;
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+
+/** Sets the viewBox to the padded union of the nodes' bounding boxes. Nodes that cannot be measured are skipped. */
+export function fitViewBox(svg: SVGSVGElement, nodes: SVGGraphicsElement[], pad: number): void {
+  const b = boundsOf(nodes);
+  if (!b) return;
+  svg.setAttribute("viewBox", `${num(b.x - pad)} ${num(b.y - pad)} ${num(b.w + 2 * pad)} ${num(b.h + 2 * pad)}`);
 }

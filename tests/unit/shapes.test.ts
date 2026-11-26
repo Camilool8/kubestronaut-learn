@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { drawBox, drawDecal, drawLink, drawOutline, drawShadow, drawSticker, drawTopIcon, fitViewBox, sceneDefs } from "../../src/engine/shapes";
+import { boundsOf, drawBox, drawDecal, drawLink, drawOutline, drawShadow, drawSticker, drawTopIcon, fitViewBox, sceneDefs } from "../../src/engine/shapes";
 import { iso } from "../../src/engine/iso";
 import { iconSymbols } from "../../src/engine/icons";
 
@@ -108,6 +108,39 @@ test("fitViewBox pads the union of node bboxes", () => {
   (n as any).getBBox = () => ({ x: 10, y: 20, width: 100, height: 50 });
   fitViewBox(svg, [n], 8);
   expect(svg.getAttribute("viewBox")).toBe("2 12 116 66");
+});
+
+test("boundsOf is the union of the measurable nodes' boxes, or null", () => {
+  const box = (b: { x: number; y: number; width: number; height: number } | null) => {
+    const n = group() as unknown as SVGGraphicsElement;
+    (n as any).getBBox = () => {
+      if (!b) throw new Error("not rendered");
+      return b;
+    };
+    return n;
+  };
+  expect(boundsOf([])).toBeNull();
+  expect(boundsOf([box(null), box({ x: 0, y: 0, width: 0, height: 0 })])).toBeNull();
+  expect(boundsOf([box({ x: 10, y: 20, width: 100, height: 50 }), box({ x: -5, y: 30, width: 10, height: 60 }), box(null)])).toEqual({
+    x: -5,
+    y: 20,
+    w: 115,
+    h: 70,
+  });
+});
+
+test("a sticker scales about its anchor dot (transform-origin in user units)", () => {
+  const g = drawSticker(group(), [12.345, -6.5], [30, -20], "web");
+  expect(g.style.transformOrigin).toBe("12.35px -6.5px");
+  const dot = g.querySelector(".sticker-dot")!;
+  expect([dot.getAttribute("cx"), dot.getAttribute("cy")]).toEqual(["12.345", "-6.5"]);
+});
+
+test("stickers grow by --label-scale in scene.css", async () => {
+  const mod = "node:fs";
+  const fs = (await import(/* @vite-ignore */ mod)) as { readFileSync(p: string, enc: string): string };
+  const css = fs.readFileSync("src/styles/scene.css", "utf8");
+  expect(css).toMatch(/\.scene \.sticker\s*\{[^}]*scale:\s*var\(--label-scale,\s*1\)/);
 });
 
 test("iconSymbols inlines the four unaltered resource icons as symbols", () => {
