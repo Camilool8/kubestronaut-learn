@@ -1201,6 +1201,121 @@ test.describe("code panel, facts, sources and practise", () => {
       expect(await current(page)).toBe(3);
     });
   }
+
+  test("a source link never touches the hash or the history, by pointer or by keyboard", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${URL}#step-3`);
+    await settled(page);
+    await page.evaluate(() => {
+      const w = window as unknown as { hashes: string[] };
+      w.hashes = [];
+      addEventListener("hashchange", () => w.hashes.push(location.hash));
+      addEventListener("popstate", () => w.hashes.push(location.hash));
+    });
+    const before = await page.evaluate(() => history.length);
+    const links = page.locator("ol[data-steps] > li[data-step-id]:not([hidden]) .step-sources a");
+    await links.first().click();
+    await expect(page.locator(`#source-${lesson.steps[2]!.sources[0]!}`)).toBeFocused();
+    await links.last().focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator(`#source-${lesson.steps[2]!.sources.at(-1)!}`)).toBeFocused();
+    expect(await page.evaluate(() => (window as unknown as { hashes: string[] }).hashes)).toEqual([]);
+    expect(await page.evaluate(() => history.length)).toBe(before);
+    await expect(page).toHaveURL(/#step-3$/);
+  });
+
+  test("a source link clicked before the lesson script runs still leaves the page on its step", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    // Hold the page's scripts until the link has been followed as a plain anchor.
+    let release = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    await page.route("**/_astro/*.js", async (route) => {
+      await gate;
+      await route.continue();
+    });
+    await page.goto(`${URL}#step-3`, { waitUntil: "commit" });
+    // (Module scripts hold up DOMContentLoaded and load, so the wait is for the first paint's mark instead.)
+    await expect(page.locator("[data-lesson]")).toHaveAttribute("data-chrome", "");
+    const id = lesson.steps[2]!.sources[0]!;
+    await page.locator(`ol[data-steps] > li[data-step-id]:not([hidden]) .step-sources a[href="#source-${id}"]`).click();
+    await expect(page).toHaveURL(new RegExp(`#source-${id}$`));
+    release();
+    await settled(page);
+    expect(await current(page)).toBe(3);
+    await expect(page).toHaveURL(/#step-3$/);
+  });
+
+  test("1280x800: opening Sources or About leaves the code box where the reader scrolled it", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${URL}#step-1`);
+    await settled(page);
+    const code = page.locator("[data-code]");
+    // Scrolled away from the live lines, to the end of the manifest.
+    const end = await code.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+      return el.scrollTop;
+    });
+    expect(end).toBeGreaterThan(0);
+    const frames = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await page.locator("[data-sources-toggle]").click();
+    await expect(page.locator("[data-sources-toggle]")).toHaveAttribute("aria-expanded", "true");
+    await frames();
+    await page.waitForTimeout(400); // past a smooth scroll, had one started
+    expect(await code.evaluate((el) => el.scrollTop)).toBe(end);
+    await page.locator("details[data-about] > summary").click();
+    await expect(page.locator("details[data-about]")).toHaveAttribute("open", "");
+    await frames();
+    await page.waitForTimeout(400);
+    expect(await code.evaluate((el) => el.scrollTop)).toBe(end);
+  });
+});
+
+test.describe("finishing the lesson", () => {
+  /** Notes, on the page, whether the page was ready ([data-ready]) when the lesson was first stored as done. */
+  async function watchDone(page: Page) {
+    await page.addInitScript(() => {
+      const w = window as unknown as { doneReady: boolean | null };
+      w.doneReady = null;
+      const set = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (this: Storage, key: string, value: string) {
+        if (key === "ks-progress" && w.doneReady === null) w.doneReady = !!document.querySelector("[data-lesson][data-ready]");
+        set.call(this, key, value);
+      };
+    });
+  }
+
+  test("a deep link to the last step whose fonts load late is done only once the page is ready", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await watchDone(page);
+    // Late fonts: still inside the lesson's wait for them, so the page starts normally.
+    await page.route("**/*.woff2", async (route) => {
+      await new Promise((r) => setTimeout(r, 1000));
+      await route.continue();
+    });
+    await page.goto(`${URL}#step-${TOTAL}`);
+    await settled(page);
+    await expect(page.locator("[data-toast]")).toHaveText("Lesson done");
+    expect(await page.evaluate(() => (window as unknown as { doneReady: boolean | null }).doneReady)).toBe(true);
+    expect(JSON.parse((await page.evaluate(() => localStorage.getItem("ks-progress")))!)).toEqual([lesson.id]);
+  });
+
+  test("a deep link to the last step that falls back does not mark the lesson done", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await watchDone(page);
+    // Start-up fails once the live scene is built (fitLabels' last write), so the page falls back.
+    await page.addInitScript(() => {
+      const set = CSSStyleDeclaration.prototype.setProperty;
+      CSSStyleDeclaration.prototype.setProperty = function (this: CSSStyleDeclaration, name: string, ...rest: [string, string?]) {
+        set.call(this, name, ...rest);
+        if (name === "--stamp-boost") throw new Error("injected: after fitLabels");
+      };
+    });
+    await page.goto(`${URL}#step-${TOTAL}`);
+    await expect(page.locator("[data-lesson]")).toHaveAttribute("data-fallback", "", { timeout: 12_000 });
+    await page.waitForTimeout(900); // past the toast's delay
+    await expect(page.locator("[data-toast]")).toBeHidden();
+    expect(await page.evaluate(() => localStorage.getItem("ks-progress"))).toBeNull();
+  });
 });
 
 test.describe("before and without the lesson script", () => {

@@ -424,10 +424,27 @@ function drawStamp(parent: SVGGElement, rs: RsId, sample: string): SVGGElement {
 const LABEL_KEYS = ["deploy", "deploySub", "rsA", "rsASub", "rsB", "rsBSub", "stamp", "svc"] as const;
 /**
  * The Service sticker lists the addresses it sends traffic to, one per line, so it stays narrow enough to sit under
- * the Service without widening the scene. At most 4 Pods are ever ready, so 4 lines; unused lines stay empty.
+ * the Service without widening the scene. At most 4 Pods are ever ready, so 4 lines; unused lines stay empty, and
+ * the box ends under the last address in use (fitIpLines).
  */
 const IP_LINES = 4;
 const ipLines = (ips: string[]): string[] => Array.from({ length: IP_LINES }, (_, k) => ips[k] ?? "");
+
+/**
+ * Fits the Service sticker's box (face and shadow) to `n` address lines, one at least: its top edge stays where
+ * drawSticker put it (sized for IP_LINES, kept in data-height by build) and its bottom edge moves up by one line pitch
+ * for each unused line, so no blank line is left under the last address. Measured from the drawn sticker, so it
+ * follows drawSticker's layout.
+ */
+function fitIpLines(sticker: Element | null | undefined, n: number): void {
+  const subs = sticker?.querySelectorAll(".sticker-sub");
+  if (!sticker || !subs || subs.length < 2) return;
+  const pitch = Number(subs[1]!.getAttribute("y")) - Number(subs[0]!.getAttribute("y"));
+  for (const rect of sticker.querySelectorAll<SVGRectElement>(".sticker-face[data-height], .sticker-shadow[data-height]")) {
+    const height = Number(rect.dataset.height) - (IP_LINES - Math.max(1, Math.min(n, IP_LINES))) * pitch;
+    rect.setAttribute("height", String(height));
+  }
+}
 type LabelKey = (typeof LABEL_KEYS)[number];
 
 function build(root: SVGGElement, labels: Record<string, string>): Map<string, SVGGElement> {
@@ -493,10 +510,27 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   content.push(drawSticker(deploy, iso(DEPLOY.x, DEPLOY.y + DEPLOY.d / 2, DEPLOY.h), [-36, -40], L("deploy"), L("deploySub")));
   content.push(drawSticker(actors.get("rs-a")!, iso(SLAB.a.x + SLAB.a.w, SLAB.a.y + 0.2, SLAB.a.h), [34, -44], L("rsA"), L("rsASub")));
   content.push(drawSticker(actors.get("rs-b")!, iso(SLAB.b.x + SLAB.b.w, SLAB.b.y + SLAB.b.d, SLAB.b.h), [30, 30], L("rsB"), L("rsBSub")));
-  // Sized for the widest list this lesson reaches: four addresses (revisions stop at 3).
+  // Sized for the widest list this lesson reaches: four addresses (revisions stop at 3); render fits its height to
+  // the addresses in use (fitIpLines), growing downward from its top.
   const widestIps = ipLines(["10.1.0.33", "10.1.0.33", "10.1.0.33", "10.1.0.33"]);
   const svcSticker = drawSticker(svc, iso(SVC.x + SVC.w / 2, SVC.y + SVC.d, SVC.h / 2), [0, 96], L("svc"), widestIps);
   svcSticker.classList.add("sticker--svc");
+  for (const rect of svcSticker.querySelectorAll<SVGRectElement>(".sticker-face, .sticker-shadow")) {
+    rect.dataset.height = rect.getAttribute("height") ?? "";
+  }
+  // The room the longest list takes (face and shadow), never drawn but measured with the sticker: the camera frames
+  // the Service the same whatever it lists, and a fourth address arriving mid-step has room to show.
+  const at = (sel: string, k: string) => Number(svcSticker.querySelector(sel)!.getAttribute(k));
+  const [x0, y0] = [at(".sticker-face", "x"), at(".sticker-face", "y")];
+  svgEl(svcSticker, "rect", {
+    class: "sticker-room",
+    x: x0,
+    y: y0,
+    width: at(".sticker-shadow", "x") + at(".sticker-shadow", "width") - x0,
+    height: at(".sticker-shadow", "y") + at(".sticker-shadow", "height") - y0,
+    fill: "none",
+    visibility: "hidden",
+  });
   content.push(svcSticker);
 
   const widest = L("stamp").replace("{n}", "10");
@@ -551,11 +585,14 @@ function render(actors: Map<string, SVGGElement>, s: DeployState): void {
   show("rs-b", s.bVisible);
   show("link-b", s.bVisible);
   show("svc", s.svc);
-  const subs = actors.get("svc")?.querySelectorAll(".sticker--svc .sticker-sub") ?? [];
-  ipLines(serviceIps(s)).forEach((line, k) => {
+  const svcSticker = actors.get("svc")?.querySelector(".sticker--svc");
+  const subs = svcSticker?.querySelectorAll(".sticker-sub") ?? [];
+  const ips = serviceIps(s);
+  ipLines(ips).forEach((line, k) => {
     const t = subs[k];
     if (t) t.textContent = line;
   });
+  fitIpLines(svcSticker, ips.length);
 
   for (const rs of RS) {
     actors.get(`rs-${rs}`)?.classList.toggle("is-retired", isRetired(s, rs));
