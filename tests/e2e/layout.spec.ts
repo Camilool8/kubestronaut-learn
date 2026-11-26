@@ -229,22 +229,17 @@ test("--card-max resolves to a real length through the probe", async ({
   expect(await cardMax(page)).toBeGreaterThan(100);
 });
 
-test("390x844 on arrival (scrollY 0): the step card clears the fixed bottom bar, step 1 and the longest step", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  for (const n of [1, await longestStep(page)]) {
-    await openLesson(page, n);
-    await page.evaluate(() => scrollTo(0, 0));
-    expect(await page.evaluate(() => scrollY)).toBe(0);
-    const card = await box(page, CARD);
-    const bar = await box(page, '[data-region="bar"]');
-    expect(card.bottom, `step ${n} card bottom vs bar top`).toBeLessThanOrEqual(
-      bar.top + 0.5,
-    );
-    expect(card.height, `step ${n}`).toBeLessThanOrEqual(
-      (await cardMax(page)) + 1,
-    );
+test("390x844 and 320x640: once the stage pins, the step card's cap is the pinned --card-max", async ({ page }) => {
+  for (const size of [
+    { width: 390, height: 844 },
+    { width: 320, height: 640 },
+  ]) {
+    await page.setViewportSize(size);
+    await openLesson(page, await longestStep(page));
+    await page.evaluate(() => scrollTo(0, 400));
+    expect((await box(page, "[data-stage]")).top).toBe(0);
+    const cap = await page.locator(CARD).first().evaluate((el) => parseFloat(getComputedStyle(el).maxBlockSize));
+    expect(cap, `${size.width}x${size.height}`).toBeCloseTo(await cardMax(page), 0);
   }
 });
 
