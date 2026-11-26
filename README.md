@@ -44,6 +44,8 @@ For example lesson 4.4 lives in `src/lessons/04-workloads/4-4-replicasets-deploy
 
 **`en.yaml`** holds the text: `title`, `summary`, `steps.<id>` (`label`, `kind`, `body` with only `<b>` and `<code>`, optional `note` and `cmd`, `sceneAlt`), `facts.<id>` (`label`, optional `formula` and `short`), `factsTitle`, `sceneLabels` (one per key in the scene's `labelKeys`, with the placeholders its `labelParams` name) and `codeComments` (keyed by a line number of `code`).
 
+**Before drawing a scene**, read `docs/visual-vocabulary.md` (the shapes, colours and markers every scene shares) and, if the lesson has one, its entry in `docs/lesson-notes.md` (the teaching move planned for it).
+
 **Mark it ready** by adding its id to `READY` in `src/curriculum/ready.ts` (one line). That publishes the page, lists it on the home page and links it as the previous lesson's Next lesson. A lesson is ready exactly when its folder exists: `tests/unit/curriculum.test.ts` fails if either side is missing. Re-importing the curriculum does not touch `ready.ts`.
 
 **What the gates check** (`pnpm check`):
@@ -80,6 +82,7 @@ The licence wording is a draft, pending review by the project owner and legal co
 - Lesson content: CC BY-SA 4.0, see `CONTENT-LICENSE.md`. That is each lesson folder `src/lessons/<chapter>/<lesson>/` (its `en.yaml` text, and its `lesson.ts` and `scene.ts` as the lesson content and diagram) and `src/curriculum/en.yaml`.
 - Everything else, including the lesson framework in `src/lessons/*.ts` and the curriculum code in `src/curriculum/*.ts`: Apache-2.0, see `LICENSE`.
 - Fonts and Kubernetes community icons: see `THIRD_PARTY_NOTICES.md`.
+- Open questions for counsel, including the name and logo permissions: `docs/legal-review.md`.
 
 ## Provenance rule
 
