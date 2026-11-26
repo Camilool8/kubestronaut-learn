@@ -279,7 +279,7 @@ for (const height of [859, 861]) {
   });
 }
 
-for (const height of [500, 440])
+for (const height of [520, 500, 440])
   test(`1280x${height} short wide window: the step text and Back/Next are reached without scrolling past the stage`, async ({
     page,
   }) => {
@@ -314,5 +314,20 @@ for (const height of [500, 440])
       (await cardMax(page)) + 1,
     );
     // Under 520px tall the 16rem (256px) floor is gone: the cap is the 55% share of the window, however small.
-    if (height < 520) expect(await cardMax(page)).toBeLessThan(256);
+    if (height <= 520) expect(await cardMax(page)).toBeLessThan(256);
   });
+
+test("1440x900: the stage's ink shadow is not clipped by the stage region", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openLesson(page, 1);
+  const m = await page.evaluate(() => {
+    const stage = document.querySelector<HTMLElement>("[data-stage]")!;
+    const region = document.querySelector<HTMLElement>('[data-region="stage"]')!;
+    const nums = (getComputedStyle(stage).boxShadow.match(/-?\d+(\.\d+)?px/g) ?? []).map(parseFloat);
+    const c = getComputedStyle(region);
+    return { x: nums[0], y: nums[1], overflow: c.overflowX, margin: parseFloat(c.overflowClipMargin) };
+  });
+  expect(m.overflow).toBe("clip");
+  expect(m.x).toBeGreaterThan(0);
+  expect(m.margin, JSON.stringify(m)).toBeGreaterThanOrEqual(Math.max(m.x, m.y));
+});
