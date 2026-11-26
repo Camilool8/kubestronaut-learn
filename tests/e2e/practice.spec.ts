@@ -174,6 +174,9 @@ test("the install commands live on the setup page only", async ({ request }) => 
     const html = await res.text();
     expect(html, path).not.toContain("git clone");
     expect(html, path).not.toContain("./sim doctor");
+    expect(html, path).not.toContain("./sim up");
   }
-  expect(await (await request.get(SETUP)).text()).toContain("git clone");
+  const setup = await (await request.get(SETUP)).text();
+  expect(setup).toContain("git clone");
+  expect(setup).toContain("./sim up");
 });
