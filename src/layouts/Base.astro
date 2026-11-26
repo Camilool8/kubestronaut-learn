@@ -6,15 +6,19 @@ import ProjectBar from "../components/ProjectBar.astro";
 interface Props {
   title: string;
   description: string;
+  /** The page takes the course sidebar (1260px and up) when the `sidebar` slot is filled. */
+  sidebar?: boolean;
 }
-const { title, description } = Astro.props;
+const { title, description, sidebar = false } = Astro.props;
+// An empty slot renders nothing, so the shell never reserves an empty sidebar track.
+const hasSidebar = sidebar && Astro.slots.has("sidebar");
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#f6f8fc" />
     <meta name="color-scheme" content="light dark" />
     <script is:inline>var d=document,p;try{p=localStorage.getItem("ks-theme");if(p=="light"||p=="dark"){d.querySelector('meta[name="color-scheme"]').content=p;d.documentElement.dataset.theme=p}else p=0}catch(e){}d.querySelector('meta[name="theme-color"]').content=(p||matchMedia("(prefers-color-scheme:dark)").matches&&"dark")=="dark"?"#101728":"#f6f8fc"</script>
@@ -25,6 +29,9 @@ const { title, description } = Astro.props;
   <body>
     <a class="skip-link" href="#main">{t("site.skip")}</a>
     <slot name="bar"><ProjectBar current="learn" /></slot>
-    <main id="main"><slot /></main>
+    <div class="shell" data-shell>
+      {hasSidebar && <aside class="shell-sidebar" data-sidebar><slot name="sidebar" /></aside>}
+      <main id="main" class="shell-main"><slot /></main>
+    </div>
   </body>
 </html>

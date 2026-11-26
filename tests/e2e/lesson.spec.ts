@@ -349,15 +349,12 @@ test.describe("lesson 4.4 at 1440x900", () => {
     expect(await facts(page)).toEqual(expected(CYCLE2 - 1));
   });
 
-  test("lesson switcher and breadcrumb", async ({ page }) => {
+  test("the head names the chapter (a link) and the lesson's place in it", async ({ page }) => {
     await page.goto(URL);
-    const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
-    await expect(crumbs.getByRole("link", { name: "Course" })).toHaveAttribute("href", "/kubestronaut-learn/");
-    await expect(crumbs.getByRole("link", { name: /Workloads/ })).toHaveAttribute("href", "/kubestronaut-learn/04-workloads/");
-    const switcher = page.locator("details[data-switcher]");
-    await switcher.locator("summary").click();
-    await expect(switcher.locator("li")).toHaveCount(chapter.lessons.length);
-    await expect(switcher.locator('[aria-current="page"]')).toContainText("ReplicaSets and Deployments");
+    const head = page.locator('[data-region="head"]');
+    await expect(head.getByRole("link", { name: "Chapter 4: Workloads" })).toHaveAttribute("href", "/kubestronaut-learn/04-workloads/");
+    const n = chapter.lessons.findIndex((l) => l.id === "4.4") + 1;
+    await expect(head).toContainText(`Lesson ${n} of ${chapter.lessons.length}`);
   });
 
   test("the keys step only inside the lesson, not inside the code", async ({ page }) => {
@@ -410,7 +407,7 @@ test.describe("narrow screens", () => {
     }));
     expect(stage.position).toBe("sticky");
     expect(stage.height).toBeLessThanOrEqual(844 * 0.6 + 1);
-    await expect(page.locator("[data-facts-summary]")).toBeVisible();
+    await expect(page.locator("[data-stage] [data-facts-summary]")).toBeVisible();
   });
 
   test("no horizontal scroll at 320x640", async ({ page }) => {
@@ -476,7 +473,7 @@ test.describe("controls and stage at in-between sizes", () => {
     { width: 1280, height: 720 },
     { width: 1440, height: 900 },
   ]) {
-    test(`${size.width}x${size.height}: scene, facts and Next fit the first screen on step 1 and cycle-3`, async ({ page }) => {
+    test(`${size.width}x${size.height}: scene, facts summary and Next fit the first screen on step 1 and cycle-3`, async ({ page }) => {
       await page.setViewportSize(size);
       for (const step of [1, CYCLE3]) {
         await page.goto(`${URL}#step-${step}`);
@@ -489,7 +486,7 @@ test.describe("controls and stage at in-between sizes", () => {
           };
           return {
             scene: within("svg[data-scene]"),
-            facts: within("[data-facts]"),
+            facts: within('[data-region="bar"] [data-facts-summary]'),
             next: within('[data-controls] button[data-go="next"]'),
           };
         });
@@ -589,6 +586,6 @@ test.describe("without JavaScript", () => {
       (await items.nth(TOTAL - 1).getAttribute("data-scene-alt"))!,
     );
     await expect(page.locator('[data-controls] button[data-go="next"]')).toBeHidden();
-    await expect(page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Course" })).toBeVisible();
+    await expect(page.locator('[data-region="head"]').getByRole("link", { name: /Chapter 4/ })).toBeVisible();
   });
 });
