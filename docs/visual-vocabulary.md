@@ -44,7 +44,32 @@ Every block is drawn by `drawBox` and follows the same rules, so the scene reads
   Service and under every Pod it sends traffic to, that is every ready Pod its selector matches. The outline is
   rounded and padded just enough that neighbouring Pods' outlines never touch. A starting or
   terminating Pod has no outline. The Service's sticker lists the addresses it sends traffic to. Colour `--svc`:
-  4.57:1 on the light ground, 6.31:1 on the dark ground, at least 4.08:1 on slab tops.
+  4.57:1 on the light ground, 6.31:1 on the dark ground, at least 4.08:1 on slab tops. The camera work below leaves
+  it unchanged: the outline belongs to its Pod or Service, not to the floor, so the edge fade never touches it.
+
+## On the stage
+
+The page's camera (`src/engine/camera.ts`, driven from `src/client/lesson.ts`) frames each step. Three things follow
+from it that every scene inherits:
+
+- **Labels grow on narrow stages.** Stickers scale by 780px (`CAMERA.labelRef`) divided by the stage width, at least
+  1x and at most 2.1x (`CAMERA.maxLabelScale`), through `--label-scale` in `src/styles/scene.css`. The geometry
+  shrinks with the stage; the sticker text does not. A sticker that would leave the frame slides back inside it.
+- **Markers only below the readable size.** Sticker text must be at least 12px on screen. Numbered markers and the
+  caption list replace the stickers only when some step's sticker text would fall under that even at the widest
+  readable frame. The choice is made once per stage size, for every step at once, so it never switches mid-lesson; a
+  resize decides again. At 780px and 2.1x every lesson 4.4 step shows real stickers from 360px up; 320px uses markers.
+- **The floor fades at the edges.** The floor grid (`g.ground`) fades out over the outer few percent of the frame
+  through an SVG mask that follows the viewBox (`edgeFade`). Only the floor is masked, so a sticker or a marker near
+  the edge keeps its full contrast. Draw the floor as the scene's `ground` group so it gets the fade.
+
+## Brand glyph
+
+The site's mark in the project bar is one isometric block drawn at build time by the same `drawBox` the scenes use
+(`src/engine/glyph.ts`, `brandGlyph`), without the shade and sheen layers, so the brand matches the diagrams with no
+image asset. Its colours are not scene tokens: they come from `.brand-glyph .face-top`, `.face-left`, `.face-right`,
+`.edges` and `.outline` in `src/styles/global.css`, which read the `--brand-*` properties defined just above them.
+Change the mark there, not in `scene.css`.
 
 ## Reserved for later scenes
 
@@ -76,7 +101,8 @@ Agreed now so the first lesson that needs each one uses the same look.
 
 - Hue never carries meaning alone: pair it with a shape, a line style or a label.
 - Marks that carry meaning reach 3:1 against what they sit on; text reaches 4.5:1.
-- Sticker text is at least 12px on screen; below that the page shows numbered markers and a caption list.
+- Sticker text is at least 12px on screen; where a stage size cannot give that on some step, the page shows numbered
+  markers and a caption list on every step at that size ("On the stage").
 - Only `transform` and `opacity` animate (see the README's scene contract).
 
 ## Provenance

@@ -1,6 +1,6 @@
 # kubestronaut-learn
 
-A free, static course that teaches Kubernetes in short steps. Each step pairs a short explanation with an animated isometric diagram, and each lesson ends by handing you to the [kubestronaut-sim](https://github.com/Camilool8/kubestronaut-sim) simulator to test the idea in an exam-style drill. Content is verified against Kubernetes 1.37.
+A free, static course that teaches Kubernetes in short steps. Each step pairs a short explanation with an animated isometric diagram. Practice happens in the [kubestronaut-sim](https://github.com/Camilool8/kubestronaut-sim) simulator: each chapter ends with a checkpoint that links to exam-style drills, and the practice page (`/practice/`) explains how to install and run it. Content is verified against Kubernetes 1.37.
 
 Built with Astro (static output), TypeScript, Vitest and Playwright.
 
@@ -19,6 +19,18 @@ pnpm check    # astro check, unit tests, then browser tests on the built site
 ```
 
 Other scripts: `pnpm build`, `pnpm preview`, `pnpm test` (Vitest), `pnpm e2e` (Playwright; it builds the site first). The first browser run needs `pnpm exec playwright install chromium`.
+
+The browser tests build the site and serve it on port 4321. To run them in two checkouts or worktrees at once, give each its own port with `KS_E2E_PORT`, for example `KS_E2E_PORT=4402 pnpm e2e` (`playwright.config.ts` reads it; the default is 4321).
+
+## The site shell
+
+Every page shares the bar and the course navigation (`src/layouts/Base.astro`, `src/components/ProjectBar.astro`, `src/components/CourseNav.astro`, `src/client/nav.ts`).
+
+- **Course navigation.** At 1260px and wider, lesson, chapter and practice pages show the course as a sidebar. Below 1260px the same nav is a drawer opened by the bar's menu button: while it is open the page behind is inert and does not scroll, and Escape, the scrim, the close button or choosing a link closes it. Below 900px the site links and the theme control move from the bar into the drawer's foot. The home page has no sidebar because it lists the course itself. Without JavaScript the menu button is a link to the home page and the nav is a plain list.
+- **Progress.** A lesson counts as done when the reader reaches its last step. The done lesson ids are kept in `localStorage` under `ks-progress` as a JSON array (`src/client/progress.ts`), and the sidebar, the home page and the chapter pages mark them. Another tab's changes repaint the marks. When storage is blocked or full, every read returns "nothing done" and every write is ignored: the page works the same, nothing is marked, and no error is thrown.
+- **"Lesson done" toast.** The first time a lesson becomes done on a page, a toast says "Lesson done" (`src/components/Toast.astro`, `src/client/toast.ts`, a `role="status"` region). It shows even when storage is blocked. It appears about 500ms after the step's own announcement so screen readers do not read the two at once.
+- **Theme.** The theme control offers System, Light and Dark. The choice is stored under `ks-theme` (System removes the key) and applied before first paint by the inline script in `Base.astro`. Changing it cross-fades the page for 250ms with a same-document view transition, or switches at once under reduced motion or without the API. The `theme-color` meta follows the resolved theme (`THEME_COLOR` in `src/theme/theme.ts`, equal to the `--bg` token), so the browser chrome matches the page. A theme change in another tab is applied here too; other storage keys are ignored.
+- **Practice.** Each chapter page ends with a checkpoint and `/practice/` explains the setup; see the next section.
 
 ## Practice: checkpoints and the setup page
 
@@ -54,7 +66,7 @@ For example lesson 4.4 lives in `src/lessons/04-workloads/4-4-replicasets-deploy
 
 **`scene.ts`** exports a `SceneScript`: `build(root, labels)` draws the actors once and returns them by id; `render(actors, state)` is pure and idempotent; `plan(from, to)` returns the timed phases of a move (forward and back); `reduce(state, phase)` applies one phase. Visibility contract: `render` sets every actor's opacity with `setOpacity` from `src/engine/scene.ts` (never `display: none`, never removing nodes), which marks a hidden actor `data-hidden`; the page reads that attribute to list only the captions of actors on screen. Actor groups carry no `transform` attribute (motion owns it), and only `transform` and `opacity` animate. Build nodes with `svgEl` and the primitives in `src/engine/shapes.ts`. The page's camera builds the scene a second time into a hidden measuring group and renders it at a target state to frame a step before it plays, so `build` must not rely on element ids or on being called once, and stickers come from `drawSticker` (they grow on narrow stages and slide inside the frame).
 
-**`en.yaml`** holds the text: `title`, `summary`, `steps.<id>` (`label`, `short`, `kind`, `body` with only `<b>` and `<code>`, optional `note` and `cmd`, `sceneAlt`), `facts.<id>` (`label`, `short`, optional `formula`), `factsTitle`, `sceneLabels` (one per key in the scene's `labelKeys`, with the placeholders its `labelParams` name) and `codeComments` (keyed by a line number of `code`). A step's `short` names it in the step tracker and the "Next" label, at most 24 characters ("Surge"); a fact's `short` names it in the one-line facts summary on narrow screens ("running").
+**`en.yaml`** holds the text: `title`, `summary`, `steps.<id>` (`label`, `short`, `kind`, `body` with only `<b>` and `<code>`, optional `note` and `cmd`, `sceneAlt`), `facts.<id>` (`label`, `short`, optional `formula`), `factsTitle`, `sceneLabels` (one per key in the scene's `labelKeys`, with the placeholders its `labelParams` name) and `codeComments` (keyed by a line number of `code`). A step's `short` names it in the step tracker and the "Next" label, at most 24 characters ("Surge"); a fact's `short` names it in the one-line facts summary at every width, inside the stage on narrow screens and in the bar beside Back and Next on desktop ("running").
 
 **Before drawing a scene**, read `docs/visual-vocabulary.md` (the shapes, colours and markers every scene shares) and, if the lesson has one, its entry in `docs/lesson-notes.md` (the teaching move planned for it).
 
