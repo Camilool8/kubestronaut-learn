@@ -48,10 +48,14 @@ type ViewTransitionDoc = Document & {
   startViewTransition?: (cb: () => void) => { finished?: Promise<unknown> };
 };
 
+/** Counts theme transitions so only the latest one to finish clears data-theme-fade. */
+let fades = 0;
+
 /**
  * Run `apply` inside a same-document view transition (a ~250ms cross-fade of the page, styled in global.css), or
  * straight away when the API is missing or the reader prefers reduced motion. The attribute scopes the fade to
- * this transition so cross-document lesson navigation keeps its own timing.
+ * this transition so cross-document lesson navigation keeps its own timing. A second switch before the first
+ * finishes keeps the attribute: the first transition's end must not strip it from the one still running.
  */
 export function switchTheme(doc: Document, apply: () => void, reduce: boolean): void {
   const start = (doc as ViewTransitionDoc).startViewTransition;
@@ -61,7 +65,10 @@ export function switchTheme(doc: Document, apply: () => void, reduce: boolean): 
   }
   const root = doc.documentElement;
   root.setAttribute("data-theme-fade", "");
-  const done = () => root.removeAttribute("data-theme-fade");
+  const id = ++fades;
+  const done = () => {
+    if (id === fades) root.removeAttribute("data-theme-fade");
+  };
   const tr = start.call(doc, apply);
   if (tr?.finished) tr.finished.then(done, done);
   else done();

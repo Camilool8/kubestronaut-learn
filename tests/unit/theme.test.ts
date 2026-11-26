@@ -109,7 +109,31 @@ test("THEME_COLOR equals the --bg token in tokens.css and the pre-paint script",
   expect(bg(/^:root\s*\{([\s\S]*?)^\}/m)).toBe(THEME_COLOR.light);
   expect(bg(/^:root\[data-theme="dark"\]\s*\{([\s\S]*?)^\}/m)).toBe(THEME_COLOR.dark);
   expect(bg(/prefers-color-scheme: dark\)\s*\{[^{]*\{([\s\S]*?)^\s*\}/m)).toBe(THEME_COLOR.dark);
-  const base = baseAstro;
-  expect(base).toContain(THEME_COLOR.light);
-  expect(base).toContain(THEME_COLOR.dark);
+  // The static meta tag also carries the light value, so look inside the pre-paint inline script itself.
+  const prePaint = (baseAstro as string).match(/<script is:inline>([\s\S]*?)<\/script>/)?.[1] ?? "";
+  expect(prePaint).toContain("ks-theme");
+  expect(prePaint).toContain(THEME_COLOR.light);
+  expect(prePaint).toContain(THEME_COLOR.dark);
+});
+
+test("switchTheme: a quick second switch keeps data-theme-fade until the latest transition finishes", async () => {
+  const root = document.documentElement;
+  root.removeAttribute("data-theme-fade");
+  const finishers: Array<() => void> = [];
+  const start = vi.fn((cb: () => void) => {
+    cb();
+    return { finished: new Promise<void>((r) => finishers.push(r)) };
+  });
+  const doc = { startViewTransition: start, documentElement: root } as unknown as Document;
+  switchTheme(doc, () => {}, false);
+  switchTheme(doc, () => {}, false);
+  expect(root.hasAttribute("data-theme-fade")).toBe(true);
+  finishers[0]();
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(root.hasAttribute("data-theme-fade")).toBe(true);
+  finishers[1]();
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(root.hasAttribute("data-theme-fade")).toBe(false);
 });
