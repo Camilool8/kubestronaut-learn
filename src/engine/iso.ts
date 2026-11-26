@@ -43,88 +43,104 @@ export function decalMatrix(
   return [px[0] - o[0], px[1] - o[1], py[0] - o[0], py[1] - o[1], o[0], o[1]];
 }
 
-/* ---------------------------------------------------------------- rounded geometry (screen space) */
-
-const fmt = (n: number) => String(Math.round(n * 100) / 100);
-const P = (p: Pt) => `${fmt(p[0])} ${fmt(p[1])}`;
-const dist = (a: Pt, b: Pt) => Math.hypot(b[0] - a[0], b[1] - a[1]);
-const lerp = (a: Pt, b: Pt, t: number): Pt => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-/** The point `r` along the segment from `v` towards `to`. */
-const toward = (v: Pt, to: Pt, r: number): Pt => {
-  const len = dist(v, to);
-  return len > 0 ? lerp(v, to, r / len) : v;
-};
+/* ---------------------------------------------------------------- rounded in plan */
 
 /**
- * One filleted corner of a closed ring: cut `r` (at most 45% of the shorter neighbouring edge) along both edges and
- * curve through the corner as a quadratic. `m` is the curve's midpoint, `qa` / `qc` the control points of its two
- * halves (de Casteljau at t = 0.5), so a face can take just one half of the corner.
+ * A block's corner radius in tiles: sharp under 1.5 tiles, otherwise a tenth of the shorter side, at most 0.3. Pods
+ * stay sharp; ReplicaSet slabs get 0.25, the Deployment 0.3, the Service 0.17.
  */
-interface Corner {
-  v: Pt;
-  a: Pt;
-  c: Pt;
-  m: Pt;
-  qa: Pt;
-  qc: Pt;
+export function cornerRadius(w: number, d: number): number {
+  const s = Math.min(w, d);
+  return s < 1.5 ? 0 : Math.min(0.1 * s, 0.3);
 }
-function corners(ring: Pt[], radius: number): Corner[] {
-  return ring.map((v, i) => {
-    const prev = ring[(i + ring.length - 1) % ring.length]!;
-    const next = ring[(i + 1) % ring.length]!;
-    const r = Math.max(0, Math.min(radius, 0.45 * dist(v, prev), 0.45 * dist(v, next)));
-    const a = toward(v, prev, r);
-    const c = toward(v, next, r);
-    const qa = lerp(a, v, 0.5);
-    const qc = lerp(v, c, 0.5);
-    return { v, a, c, qa, qc, m: lerp(qa, qc, 0.5) };
+
+/** Segments per 90 degrees of a rounded corner. */
+const ARC_STEPS = 6;
+
+/**
+ * Points on a plan-space arc about (cx, cy) from angle a0 to a1 (degrees; 0 is +x, 90 is +y), `ARC_STEPS` per 90
+ * degrees. A zero radius is the corner itself.
+ */
+function arc(cx: number, cy: number, r: number, a0: number, a1: number): [number, number][] {
+  if (r <= 0) return [[cx, cy]];
+  const n = Math.max(1, Math.round((Math.abs(a1 - a0) / 90) * ARC_STEPS));
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const a = ((a0 + ((a1 - a0) * i) / n) * Math.PI) / 180;
+    return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
   });
 }
 
-/** A closed path through `ring` with every corner rounded by up to `radius` screen units. */
-export function roundedPolygon(ring: Pt[], radius: number): string {
-  const cs = corners(ring, radius);
-  return `M${P(cs[0]!.a)}` + cs.map((k, i) => `${i ? `L${P(k.a)}` : ""}Q${P(k.v)} ${P(k.c)}`).join("") + "Z";
+/**
+ * The footprint x..x+w, y..y+d with its corners rounded by `r` tiles, in three runs that meet end to end. On screen a
+ * plan point sits at x - y, so the silhouette's sides fall where a corner's outward normal points at 135 degrees
+ * (leftmost) and -45 degrees (rightmost); the front corner's 45-degree point is where the two visible sides meet.
+ * - `left`: the y+d side, from the leftmost point to the front point;
+ * - `right`: the x+w side, from the front point to the rightmost point;
+ * - `back`: the hidden rest, from the rightmost point round to the leftmost.
+ * (The split follows Algo Lab's `roundedRectOutline`, app.js.)
+ */
+function footprint(x: number, y: number, w: number, d: number, r: number) {
+  const k = Math.max(0, Math.min(r, w / 2, d / 2));
+  const [x0, x1, y0, y1] = [x + k, x + w - k, y + k, y + d - k];
+  return {
+    left: [...arc(x0, y1, k, 135, 90), ...arc(x1, y1, k, 90, 45)],
+    right: [...arc(x1, y1, k, 45, 0), ...arc(x1, y0, k, 0, -45)],
+    back: [...arc(x1, y0, k, -45, -90), ...arc(x0, y0, k, -90, -180), ...arc(x0, y1, k, 180, 135)],
+  };
+}
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
+/** Drops each point equal (to the path's two decimals) to the one before it, and a last point equal to the first. */
+function dedupe(pts: Pt[], closed: boolean): Pt[] {
+  const out = pts.filter((p, i) => i === 0 || r2(p[0]) !== r2(pts[i - 1]![0]) || r2(p[1]) !== r2(pts[i - 1]![1]));
+  const [a, z] = [out[0], out[out.length - 1]];
+  if (closed && out.length > 1 && a && z && r2(a[0]) === r2(z[0]) && r2(a[1]) === r2(z[1])) out.pop();
+  return out;
+}
+/** A polyline path through `pts` (two decimals), closed with Z when `closed`. */
+const poly = (pts: Pt[], closed: boolean) => {
+  const ring = dedupe(pts, closed);
+  return `M${ring.map((p) => `${r2(p[0])} ${r2(p[1])}`).join("L")}${closed ? "Z" : ""}`;
+};
+const lift = (pts: [number, number][], z: number): Pt[] => pts.map(([px, py]) => iso(px, py, z));
+
+/**
+ * The footprint of `r` on its plane z, its corners rounded by `radius` tiles, as screen points from the leftmost point
+ * through the front. Radius 0 gives the four projected corners.
+ */
+export function plate(r: { x: number; y: number; z: number; w: number; d: number }, radius: number): Pt[] {
+  const f = footprint(r.x, r.y, r.w, r.d, radius);
+  return dedupe(lift([...f.left, ...f.right, ...f.back], r.z), true);
 }
 
 export interface BoxPaths {
   top: string;
   left: string;
   right: string;
-  /** The rounded silhouette (six filleted corners). */
+  /** The silhouette (closed) and the top's front rim (open): the box's ink. */
   outline: string;
-  /** The three inner edges, from the front-top corner to each face boundary. */
+  /** The vertical front edge, drawn only on a sharp box; "" when the box is rounded. */
   edges: string;
 }
 
 /**
- * A box drawn with a rounded silhouette. In isometric projection the inner edge that meets each silhouette corner
- * (left-top, right-top, front-bottom) is exactly that corner's bisector, so each face takes one half of the corner's
- * fillet and the three faces tile the rounded outline with no gaps or overlaps. The corner the three faces share
- * (front-top) is inside the silhouette and stays sharp.
+ * A block rounded in plan: the footprint's corners are rounded by `radius` tiles and the footprint lifted to the base
+ * and the top, so the vertical sides stay straight and only the top and base rings curve (polylines, `ARC_STEPS` per
+ * 90 degrees). The side faces meet on a vertical line at the front corner; on a sharp box that line is the front
+ * edge, inked by `edges`. (After Algo Lab's `createIso().prism`, app.js; our tile, rim and ink.)
  */
-export function roundedBox(b: BoxSpec, radius: number): BoxPaths {
+export function prism(b: BoxSpec, radius: number): BoxPaths {
   const { x, y, z, w, d, h } = b;
-  // Silhouette, clockwise from the back-top corner.
-  const ring: Pt[] = [
-    iso(x, y, z + h), // 0 back-top
-    iso(x + w, y, z + h), // 1 right-top
-    iso(x + w, y, z), // 2 right-bottom
-    iso(x + w, y + d, z), // 3 front-bottom
-    iso(x, y + d, z), // 4 left-bottom
-    iso(x, y + d, z + h), // 5 left-top
-  ];
-  const k = corners(ring, radius);
-  const C = iso(x + w, y + d, z + h);
-  const full = (i: number) => `L${P(k[i]!.a)}Q${P(k[i]!.v)} ${P(k[i]!.c)}`;
-  const firstHalf = (i: number) => `L${P(k[i]!.a)}Q${P(k[i]!.qa)} ${P(k[i]!.m)}`;
-  const secondHalf = (i: number) => `M${P(k[i]!.m)}Q${P(k[i]!.qc)} ${P(k[i]!.c)}`;
+  const f = footprint(x, y, w, d, radius);
+  const [tL, tR, tB] = [lift(f.left, z + h), lift(f.right, z + h), lift(f.back, z + h)];
+  const [bL, bR] = [lift(f.left, z), lift(f.right, z)];
+  const front = tR[0]!;
   return {
-    top: `${secondHalf(5)}${full(0)}${firstHalf(1)}L${P(C)}Z`,
-    right: `${secondHalf(1)}${full(2)}${firstHalf(3)}L${P(C)}Z`,
-    left: `${secondHalf(3)}${full(4)}${firstHalf(5)}L${P(C)}Z`,
-    outline: roundedPolygon(ring, radius),
-    edges: [1, 3, 5].map((i) => `M${P(C)}L${P(k[i]!.m)}`).join(""),
+    top: poly([...tL, ...tR, ...tB], true),
+    left: poly([...tL, ...bL.slice().reverse()], true),
+    right: poly([...tR, ...bR.slice().reverse()], true),
+    outline: poly([...tB, ...bL, ...bR], true) + poly([...tL, ...tR], false),
+    edges: radius > 0 ? "" : poly([front, bR[0]!], false),
   };
 }
 

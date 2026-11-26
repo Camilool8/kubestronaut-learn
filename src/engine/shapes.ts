@@ -1,4 +1,4 @@
-import { decalMatrix, iso, roundedBox, roundedPolygon, type BoxSpec, type Pt } from "./iso";
+import { cornerRadius, decalMatrix, plate, prism, type BoxSpec, type Pt } from "./iso";
 
 const NS = "http://www.w3.org/2000/svg";
 
@@ -21,9 +21,8 @@ const el = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, 
   svgEl(parent, tag, attrs);
 
 const num = (n: number) => String(Math.round(n * 100) / 100);
-
-/** Corner radius of every box, in screen units (clamped per corner to 45% of the shorter edge). */
-export const BOX_RADIUS = 6;
+/** A closed polyline through screen points, two decimals. */
+const ringPath = (pts: Pt[]) => `M${pts.map((p) => `${num(p[0])} ${num(p[1])}`).join("L")}Z`;
 
 /**
  * Shared paint for the scene, inlined once per page inside the SAME `<svg class="scene">` that contains the boxes,
@@ -44,14 +43,17 @@ export function sceneDefs(): string {
 }
 
 /**
- * A box with a rounded silhouette. Paint order: left, right, the shade over both sides, top, the sheen over the top,
- * the inner edges, then the outline. Faces are fills only; the one outline and the inner edges carry the ink, so no
- * two strokes overlap and adjacent fills show no seam. Colours come from scene.css by class.
+ * A block, rounded in plan by its own corner radius (`cornerRadius`: Pods sharp, slabs rounded; see `prism`). Paint
+ * order: left, right, the shade over both sides, top, the sheen over the top, the front edge (sharp blocks only), then
+ * the outline (silhouette and top rim). Faces are fills only; the ink is in the edges and the outline. A rounded
+ * block's two sides meet with no ink between them, so the left fill also runs under the right face: the right face's
+ * antialiased edge then blends into the left colour, never into the ground (no hairline seam). Colours and ink come
+ * from scene.css by class.
  */
 export function drawBox(parent: SVGGElement, b: BoxSpec): SVGGElement {
-  const p = roundedBox(b, BOX_RADIUS);
+  const p = prism(b, cornerRadius(b.w, b.d));
   const g = el("g", { class: `box box--${b.kind}` }, parent) as SVGGElement;
-  el("path", { class: "face-left", d: p.left }, g);
+  el("path", { class: "face-left", d: p.left + p.right }, g);
   el("path", { class: "face-right", d: p.right }, g);
   el("path", { class: "shade", d: p.left + p.right, fill: "url(#ks-shade)" }, g);
   el("path", { class: "face-top", d: p.top }, g);
@@ -62,10 +64,11 @@ export function drawBox(parent: SVGGElement, b: BoxSpec): SVGGElement {
 }
 
 /**
- * A soft contact shadow under a box: its footprint on the plane z, nudged towards the viewer, drawn as three rounded
- * rings that grow and thin out, so the edge feathers without a blur filter. Draw it before the box it belongs to.
- * Each layer's fill-opacity multiplies --scene-shadow (scene.css), so the core is about as dark as the old blurred
- * shadow and the outer ring is a faint halo.
+ * A soft contact shadow under a box: its footprint on the plane z, nudged towards the viewer, drawn as three plates
+ * that grow and thin out, so the edge feathers without a blur filter. Each is rounded in plan by the footprint's
+ * corner radius plus its growth (a true offset, so a sharp Pod's shadow softens by its growth only). Draw it before
+ * the box it belongs to. Each layer's fill-opacity multiplies --scene-shadow (scene.css), so the core is about as dark
+ * as the old blurred shadow and the outer ring is a faint halo.
  */
 export const SHADOW_LAYERS = [
   { grow: 0.15, opacity: 0.25 },
@@ -75,14 +78,11 @@ export const SHADOW_LAYERS = [
 
 export function drawShadow(parent: SVGGElement, r: { x: number; y: number; z: number; w: number; d: number }): SVGGElement {
   const shift = 0.1;
+  const radius = cornerRadius(r.w, r.d);
   const g = el("g", { class: "ground-shadow" }, parent) as SVGGElement;
   for (const { grow, opacity } of SHADOW_LAYERS) {
-    const x0 = r.x - grow + shift;
-    const y0 = r.y - grow + shift;
-    const x1 = r.x + r.w + grow + shift;
-    const y1 = r.y + r.d + grow + shift;
-    const ring: Pt[] = [iso(x0, y0, r.z), iso(x1, y0, r.z), iso(x1, y1, r.z), iso(x0, y1, r.z)];
-    el("path", { d: roundedPolygon(ring, BOX_RADIUS * 1.5), "fill-opacity": opacity }, g);
+    const layer = { x: r.x - grow + shift, y: r.y - grow + shift, z: r.z, w: r.w + 2 * grow, d: r.d + 2 * grow };
+    el("path", { d: ringPath(plate(layer, radius + grow)), "fill-opacity": opacity }, g);
   }
   return g;
 }
@@ -259,8 +259,9 @@ export function slideSticker(sticker: SVGGElement, frame: { x: number; y: number
 }
 
 /**
- * A flat rounded outline on the plane z, around the rectangle x..x+w, y..y+d grown by `pad` on every side. Used for
- * markers that sit under an object, such as "a Service sends traffic here". Styled in scene.css by `cls`.
+ * A flat outline on the plane z, around the rectangle x..x+w, y..y+d grown by `pad` on every side and rounded in plan
+ * by the rectangle's corner radius plus `pad` (a true offset of the object's footprint). Used for markers that sit
+ * under an object, such as "a Service sends traffic here". Styled in scene.css by `cls`.
  */
 export function drawOutline(
   parent: SVGGElement,
@@ -268,12 +269,8 @@ export function drawOutline(
   pad: number,
   cls: string,
 ): SVGPathElement {
-  const x0 = r.x - pad;
-  const y0 = r.y - pad;
-  const x1 = r.x + r.w + pad;
-  const y1 = r.y + r.d + pad;
-  const corners: Pt[] = [iso(x0, y0, r.z), iso(x1, y0, r.z), iso(x1, y1, r.z), iso(x0, y1, r.z)];
-  return el("path", { class: cls, d: roundedPolygon(corners, BOX_RADIUS) }, parent);
+  const grown = { x: r.x - pad, y: r.y - pad, z: r.z, w: r.w + 2 * pad, d: r.d + 2 * pad };
+  return el("path", { class: cls, d: ringPath(plate(grown, cornerRadius(r.w, r.d) + pad)) }, parent);
 }
 
 /** A sticker's sub lines as one caption line, comma-separated (a sticker may stack several; empty ones are skipped). */
