@@ -378,6 +378,53 @@ test.describe("automatic camera", () => {
     await expect(page.locator("ol[data-steps] > li[data-step-id]:not([hidden])")).toHaveAttribute("data-step-id", lesson.steps[0]!.id);
   });
 
+  test("Back during the widen never shows the step that was not played (the Service stays at opacity 0)", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${URL}#step-1`);
+    await page.reload();
+    await settled(page);
+    const start = await viewBox(page);
+    const run = await page.evaluate(
+      () =>
+        new Promise<{ backAt: number; opacities: number[]; maxOpacity: number; svcMoved: boolean }>((resolve) => {
+          const svg = document.querySelector("svg[data-scene]")!;
+          const root = document.querySelector("[data-lesson]")!;
+          const svc = svg.querySelector<SVGGElement>(':scope > .scene-actors [data-actor="svc"]')!;
+          const opacities: number[] = [];
+          let svcMoved = false;
+          let backAt = -1;
+          let frame = 0;
+          // Back on the first frame of the widen: the camera is moving and the scene has not started.
+          const mo = new MutationObserver(() => {
+            mo.disconnect();
+            backAt = frame;
+            (document.querySelector('[data-controls] button[data-go="back"]') as HTMLButtonElement).click();
+          });
+          mo.observe(svg, { attributes: true, attributeFilter: ["viewBox"] });
+          (document.querySelector('[data-controls] button[data-go="next"]') as HTMLButtonElement).click();
+          const tick = () => {
+            frame++;
+            opacities.push(Number(getComputedStyle(svc).opacity));
+            if (svc.getAnimations().some((a) => !(a instanceof CSSTransition))) svcMoved = true;
+            if (backAt >= 0 && !root.hasAttribute("data-busy")) {
+              mo.disconnect();
+              return resolve({ backAt, opacities, maxOpacity: Math.max(...opacities), svcMoved });
+            }
+            requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }),
+    );
+    const log = JSON.stringify(run);
+    expect(run.backAt, log).toBeGreaterThanOrEqual(0);
+    expect(run.maxOpacity, log).toBe(0);
+    expect(run.svcMoved, log).toBe(false);
+    expect(await current(page)).toBe(1);
+    await expect(page.locator("ol[data-steps] > li[data-step-id]:not([hidden])")).toHaveAttribute("data-step-id", lesson.steps[0]!.id);
+    await expect(page.locator('svg[data-scene] > .scene-actors [data-actor="svc"]')).toHaveAttribute("data-hidden", "");
+    expect(near(await viewBox(page), start, CAMERA.minChange), log).toBe(true);
+  });
+
   test("Review Focus 2: a tracker jump renders without motion and frames the target in one move", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${URL}#step-${CYCLE2}`);

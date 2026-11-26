@@ -467,6 +467,10 @@ async function init(root: LessonRoot): Promise<void> {
   let frameFor: (content: Content | null) => Rect | null = () => null;
   /** The states whose actors the camera keeps in frame: the target, plus the one it leaves while a step plays. */
   let framing: unknown[] = [];
+  /** The state the scene shows: the last one the runner painted or settled on (its onPhase events). */
+  let shown: unknown = null;
+  /** A request is still moving or settling the camera: its scene has not started, so the scene still shows `shown`. */
+  let waiting = false;
 
   const contentFor = (states: unknown[]): Content | null =>
     states.map((s) => contentOf(s)).reduce<Content | null>((a, b) => (a && b ? joinContent(a, b) : (a ?? b)), null);
@@ -483,6 +487,8 @@ async function init(root: LessonRoot): Promise<void> {
    * Camera first: a played step frames what stays and what comes (wide), holds still for CAMERA_SETTLE_MS, plays,
    * then frames the target alone, which moves only if something left. A jump frames the target in one move, then
    * renders it. Under reduced motion the camera cuts and nothing waits.
+   * A request that arrives while the previous one has not reached the scene yet plays from what the scene shows, not
+   * from the previous request's step (which never played); if that is already the target, only the camera moves.
    */
   function show(n: number, opts: { from?: number; animate: boolean }): void {
     const to = def.steps[n - 1]!.state;
@@ -493,7 +499,9 @@ async function init(root: LessonRoot): Promise<void> {
     const sc = scene;
     const mine = ++token;
     root.dataset.busy = "";
-    const from = opts.animate && opts.from ? def.steps[opts.from - 1]!.state : undefined;
+    const stepFrom = opts.animate && opts.from ? def.steps[opts.from - 1]!.state : undefined;
+    const from = stepFrom !== undefined && waiting ? shown : stepFrom;
+    waiting = true;
     // A move still heading for an earlier request's frame stops where it is; this request decides from there.
     camera?.cancel();
     const run = async () => {
@@ -501,7 +509,15 @@ async function init(root: LessonRoot): Promise<void> {
         framing = [to];
         await moveCamera(frameFor(contentOf(to)));
         if (mine !== token) return;
+        waiting = false;
         await sc.show(to, { animate: false });
+        return;
+      }
+      if (from === to) {
+        // The scene already shows the target: nothing to play, only the frame to fix.
+        waiting = false;
+        framing = [to];
+        await moveCamera(frameFor(contentOf(to)));
         return;
       }
       framing = [from, to];
@@ -511,6 +527,7 @@ async function init(root: LessonRoot): Promise<void> {
         await new Promise((r) => setTimeout(r, CAMERA_SETTLE_MS));
         if (mine !== token) return;
       }
+      waiting = false;
       await sc.show(to, { from, animate: true });
       if (mine !== token) return;
       // Settled: frame what the step shows (a step that only added things is framed already).
@@ -745,7 +762,10 @@ async function init(root: LessonRoot): Promise<void> {
   // From here to `ready` runs in one task: no step request can come in between, so the start-up framing and the
   // scene the page steps from are the same step. (`handle.show` without `from` settles synchronously.)
   const startState = def.steps[cur - 1]!.state;
-  handle.onPhase((_phase, state) => paint(state));
+  handle.onPhase((_phase, state) => {
+    shown = state;
+    paint(state);
+  });
   void handle.show(startState, { animate: false });
   framing = [startState];
   // Twice: the first pass decides between stickers and the caption list, which can change the stage's size (from
