@@ -167,3 +167,16 @@ test("the empty sidebar slot reserves no track", async ({ page }) => {
   await expect(page.locator(".shell-sidebar")).toHaveCount(0);
   expect((await box(page, '[data-region="head"]')).left).toBeLessThan(40);
 });
+
+for (const [name, path] of [
+  ["home page", "./"],
+  ["chapter page", "04-workloads/"],
+] as const) {
+  test(`1440px: the ${name}'s .page column is the full 56rem (896px), centred`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(path);
+    const col = await box(page, ".page");
+    expect(col.width).toBe(896);
+    expect(col.left).toBe((1440 - 896) / 2);
+  });
+}
