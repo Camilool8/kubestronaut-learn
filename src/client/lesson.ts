@@ -1,14 +1,16 @@
 /*
  * Lesson page wiring. The decisions live in steps.ts (pure, unit-tested); this file only reads and writes the DOM.
- * Contract (tests and later lessons rely on it): [data-lesson] root; ol[data-steps] > li[data-step-id];
- * svg[data-scene]; #scene-alt; [data-facts] [data-fact-id] [data-value]; [data-controls] button[data-go] and
+ * Contract (tests and later lessons rely on it): [data-lesson] root; ol[data-steps] > li[data-step-id] (the current
+ * one without [hidden]; the others inert; while a step changes, [data-leaving]/[data-entering] or [data-fade]);
+ * svg[data-scene]; #scene-alt; [data-facts] [data-fact-id] [data-value]; [data-controls] button[data-go] (Next
+ * hidden on the last step) and a[data-end-link] (shown there instead); [data-tracker]
  * button[data-step-dot] (aria-current="step"); #lesson-live; [data-code] li[data-line].is-hl; [data-captions] (an
  * actor's caption is listed while the actor lacks data-hidden, which the scene's render sets through setOpacity).
  * [data-facts-summary] (one or more one-line summaries); [data-stage]; [data-ready] is set once the scene runs and
  * [data-busy] while a step is still playing. Layout regions: [data-region="head|stage|tracker|bar|rail"].
  *
  * Two clocks, on purpose:
- * - The requested step owns the step text, dots, Back/Next, hash, scene description and the code highlight: the
+ * - The requested step owns the step text, tracker, Back/Next, hash, scene description and the code highlight: the
  *   highlighted lines belong to the step (def.steps[i].lines), not to a scene state, so they change on request.
  * - The scene's timeline owns everything that describes a state: facts, summary, code line text (codeLines) and
  *   captions. paint() runs on every runner event, so a counter changes when its Pod enters or leaves.
@@ -21,7 +23,7 @@ import { createScene, type SceneHandle } from "../engine/scene";
 import { waapiAnimator } from "../engine/motion";
 import { stickerSub, svgEl } from "../engine/shapes";
 import type { FactValue, LessonDef } from "../lessons/define";
-import { announcement, factBound, fill, parseStepHash, request, stepHash, summaryLine } from "./steps";
+import { announcement, factBound, parseStepHash, request, stepDirection, stepHash, summaryLine } from "./steps";
 import { completeLesson } from "./progress";
 
 const lessons = import.meta.glob<{ default: LessonDef<unknown> }>("../lessons/*/*/lesson.ts");
@@ -30,6 +32,12 @@ const MIN_LABEL_PX = 12;
 const FONT_WAIT_MS = 1500;
 /** Room above the first live code line (FirstPaint.astro uses the same 30px). */
 const CODE_HEADROOM = 30;
+/** Step change (spec "Step card and step transitions"): the incoming step starts after 110ms and runs 320ms. */
+const SWAP_MS = 110 + 320;
+/** Reduced motion: a cross-fade. */
+const FADE_MS = 150;
+/** Width of the tracker's edge fades: an item closer than this to an edge counts as out of view. */
+const TRACKER_EDGE = 30;
 
 /** Helpers FirstPaint.astro defines on the root. */
 type LessonRoot = HTMLElement & { ksFallback?: () => void };
@@ -53,7 +61,11 @@ function fallBack(root: LessonRoot): void {
   if (root.ksFallback) root.ksFallback();
   else {
     document.documentElement.classList.remove("ks-js");
-    for (const li of all<HTMLElement>(root, "[data-steps] > li")) li.hidden = false;
+    for (const li of all<HTMLElement>(root, "[data-steps] > li")) {
+      li.hidden = false;
+      li.inert = false;
+      li.removeAttribute("aria-hidden");
+    }
   }
 }
 
@@ -70,16 +82,20 @@ async function init(root: LessonRoot): Promise<void> {
     floor: root.dataset.tFloor!,
     item: root.dataset.tItem!,
     sep: root.dataset.tSep!,
-    next: root.dataset.tNext!,
-    nextTo: root.dataset.tNextTo!,
   };
+  /** Next's label on each step (from the build, via nextLabel). */
+  const nextLabels = JSON.parse(root.dataset.nextLabels ?? "[]") as string[];
 
   const svg = root.querySelector<SVGSVGElement>("svg[data-scene]")!;
   const items = all<HTMLLIElement>(root, "[data-steps] > li[data-step-id]");
-  const dots = all<HTMLButtonElement>(root, "[data-controls] button[data-step-dot]");
+  const tracker = root.querySelector<HTMLElement>("[data-tracker]")!;
+  const trackerScroll = tracker.querySelector<HTMLElement>("[data-tracker-scroll]")!;
+  const dots = all<HTMLButtonElement>(tracker, "button[data-step-dot]");
   const backs = all<HTMLButtonElement>(root, 'button[data-go="back"]');
   const nexts = all<HTMLButtonElement>(root, 'button[data-go="next"]');
-  const nextText = root.querySelector<HTMLElement>("[data-next-text]");
+  const nextTexts = all<HTMLElement>(root, "[data-next-text]");
+  /** On the last step each Next button gives way to a link beside it: to the next lesson or back to the chapter. */
+  const endLinks = all<HTMLAnchorElement>(root, "a[data-end-link]");
   const sceneAlt = root.querySelector<HTMLElement>("#scene-alt")!;
   const live = root.querySelector<HTMLElement>("#lesson-live")!;
   const code = root.querySelector<HTMLElement>("[data-code]")!;
@@ -88,9 +104,6 @@ async function init(root: LessonRoot): Promise<void> {
   const summaries = all<HTMLElement>(root, "[data-facts-summary]");
   const captions = root.querySelector<HTMLElement>("[data-captions]");
   const captionItems = all<HTMLLIElement>(root, "[data-captions] li[data-caption-actor]");
-  const stage = root.querySelector<HTMLElement>("[data-stage]")!;
-  const panel = root.querySelector<HTMLElement>(".step-panel");
-  const bar = root.querySelector<HTMLElement>('[data-region="bar"]');
   const shorts = Object.fromEntries(factItems.map((el) => [el.dataset.factId!, el.dataset.short]));
 
   let scene: SceneHandle<unknown> | null = null;
@@ -135,14 +148,31 @@ async function init(root: LessonRoot): Promise<void> {
 
   function chrome(n: number, first = false): void {
     const step = def.steps[n - 1]!;
-    items.forEach((li, i) => (li.hidden = i !== n - 1));
+    // Every step keeps its box (lesson.css stacks them in one cell); [hidden] only makes the others invisible, and
+    // inert keeps focus out of them, also while one is still sliding out.
+    items.forEach((li, i) => {
+      const on = i === n - 1;
+      li.hidden = !on;
+      li.inert = !on;
+      if (on) li.removeAttribute("aria-hidden");
+      else li.setAttribute("aria-hidden", "true");
+    });
     dots.forEach((d, i) => (i === n - 1 ? d.setAttribute("aria-current", "step") : d.removeAttribute("aria-current")));
     for (const b of backs) b.setAttribute("aria-disabled", String(n === 1));
-    for (const b of nexts) b.setAttribute("aria-disabled", String(n === total));
-    if (nextText) nextText.textContent = n < total ? fill(tpl.nextTo, { label: items[n]!.dataset.label! }) : tpl.next;
+    for (const el of nextTexts) el.textContent = nextLabels[n - 1] ?? "";
+    const active = document.activeElement;
+    const last = n === total;
+    for (const b of nexts) b.hidden = last;
+    for (const a of endLinks) a.hidden = !last;
+    // Focus on the control that just hid moves to the one that took its place.
+    const swapIn = last ? "a[data-end-link]" : 'button[data-go="next"]';
+    if (active && (last ? nexts : endLinks).some((el) => el === active)) {
+      active.parentElement?.querySelector<HTMLElement>(swapIn)?.focus({ preventScroll: true });
+    }
     sceneAlt.textContent = items[n - 1]!.dataset.sceneAlt ?? "";
     for (const li of codeItems) li.classList.toggle("is-hl", step.lines.includes(Number(li.dataset.line)));
     revealCode(first);
+    revealDot(n, first);
     if (location.hash !== stepHash(n)) history.replaceState(history.state, "", stepHash(n));
   }
 
@@ -158,19 +188,105 @@ async function init(root: LessonRoot): Promise<void> {
     code.scrollTo({ top: Math.max(0, top), behavior: instant || reduceMotion() ? "auto" : "smooth" });
   }
 
-  /**
-   * On a narrow screen, bring the new step's start back into view when it is hidden under the pinned stage (on
-   * tablets the bar is pinned under the stage too).
-   */
-  function revealPanel(): void {
-    if (!panel || getComputedStyle(stage).position !== "sticky") return;
-    const pinnedBar = bar && getComputedStyle(bar).position === "sticky" ? bar.getBoundingClientRect().bottom : 0;
-    const below = Math.max(stage.getBoundingClientRect().bottom, pinnedBar);
-    const box = panel.getBoundingClientRect();
-    if (box.top < below && box.bottom > below) {
-      scrollBy({ top: box.top - below - 8, behavior: reduceMotion() ? "auto" : "smooth" });
+  /* ------------------------------------------------------------ the step card's change */
+
+  let swapTimer = 0;
+
+  function endSwap(): void {
+    clearTimeout(swapTimer);
+    for (const li of items) {
+      delete li.dataset.leaving;
+      delete li.dataset.entering;
+      delete li.dataset.fade;
     }
   }
+
+  /**
+   * The outgoing step slides out and the incoming one slides in from the other side (lesson.css); under reduced
+   * motion the two cross-fade. Stepping again before the change ends cuts it short. The page never scrolls: the card
+   * keeps one height (every step sits in the same grid cell); only the incoming step's own scroll box, where the
+   * card has one (pinned layouts), goes back to its top.
+   */
+  function swap(from: number, to: number): void {
+    const out = items[from - 1]!;
+    const inc = items[to - 1]!;
+    // A step that was still coming in (maybe still at opacity 0) is cut, not faded out from full opacity.
+    const cut = out.hasAttribute("data-entering") || out.dataset.fade === "in";
+    endSwap();
+    inc.scrollTop = 0;
+    if (reduceMotion()) {
+      if (!cut) out.dataset.fade = "out";
+      inc.dataset.fade = "in";
+      swapTimer = window.setTimeout(endSwap, FADE_MS);
+    } else {
+      const dir = stepDirection(from, to);
+      if (!cut) out.dataset.leaving = dir;
+      inc.dataset.entering = dir;
+      swapTimer = window.setTimeout(endSwap, SWAP_MS);
+    }
+  }
+
+  /**
+   * Where the card has its own scroll box (under a pinned stage), a step longer than the card scrolls inside it:
+   * [data-scrolls] with [data-at-start]/[data-at-end] drive the edge fades (lesson.css), and the step takes a tab stop
+   * (named by its title) so a keyboard can scroll it. Every other step stays at tabindex -1 (a focus target only).
+   */
+  function stepScroll(): void {
+    const li = items[cur - 1];
+    if (!li) return;
+    for (const x of items) {
+      if (x === li) continue;
+      x.tabIndex = -1;
+      x.removeAttribute("data-scrolls");
+      x.removeAttribute("aria-labelledby");
+    }
+    const max = li.scrollHeight - li.clientHeight;
+    const scrolls = max > 1;
+    li.tabIndex = scrolls ? 0 : -1;
+    li.toggleAttribute("data-scrolls", scrolls);
+    li.toggleAttribute("data-at-start", li.scrollTop <= 1);
+    li.toggleAttribute("data-at-end", li.scrollTop >= max - 1);
+    const title = li.querySelector("h2")?.id;
+    if (scrolls && title) li.setAttribute("aria-labelledby", title);
+    else li.removeAttribute("aria-labelledby");
+  }
+  for (const li of items) li.addEventListener("scroll", () => li === items[cur - 1] && stepScroll(), { passive: true });
+  new ResizeObserver(stepScroll).observe(root.querySelector("[data-steps]")!);
+
+  /* ------------------------------------------------------------ the tracker */
+
+  /** Marks whether the row overflows and which ends are scrolled away (edge fades and paging buttons follow). */
+  function trackerEdges(): void {
+    const max = trackerScroll.scrollWidth - trackerScroll.clientWidth;
+    tracker.toggleAttribute("data-overflow", max > 1);
+    tracker.toggleAttribute("data-at-start", trackerScroll.scrollLeft <= 1);
+    tracker.toggleAttribute("data-at-end", trackerScroll.scrollLeft >= max - 1);
+  }
+
+  /** Scrolls the tracker row (never the page) so the current item sits clear of the edge fades. */
+  function revealDot(n: number, instant: boolean): void {
+    const li = dots[n - 1]?.parentElement;
+    if (!li || trackerScroll.scrollWidth <= trackerScroll.clientWidth) return;
+    const box = li.getBoundingClientRect();
+    const view = trackerScroll.scrollLeft;
+    const left = box.left - trackerScroll.getBoundingClientRect().left + view; // in the row's own coordinates
+    const width = trackerScroll.clientWidth;
+    if (left >= view + TRACKER_EDGE && left + box.width <= view + width - TRACKER_EDGE) return;
+    const target = left - (width - box.width) / 2;
+    trackerScroll.scrollTo({ left: Math.max(0, target), behavior: instant || reduceMotion() ? "auto" : "smooth" });
+  }
+
+  for (const b of all<HTMLButtonElement>(tracker, "[data-tracker-page]")) {
+    b.addEventListener("click", () => {
+      const page = Math.max(trackerScroll.clientWidth - 2 * TRACKER_EDGE, 1);
+      trackerScroll.scrollBy({ left: Number(b.dataset.trackerPage) * page, behavior: reduceMotion() ? "auto" : "smooth" });
+    });
+  }
+  trackerScroll.addEventListener("scroll", trackerEdges, { passive: true });
+  new ResizeObserver(() => {
+    trackerEdges();
+    revealDot(cur, true);
+  }).observe(trackerScroll);
 
   /** Before the scene exists the facts and code follow the request directly; after, the runner's events do. */
   function show(n: number, opts: { from?: number; animate: boolean }): void {
@@ -198,9 +314,13 @@ async function init(root: LessonRoot): Promise<void> {
     const r = request(cur, want, total);
     if (!r) return;
     const from = cur;
+    // Focus inside the outgoing step (a source link, or the step itself) moves to the incoming step.
+    const stepFocus = items[from - 1]!.contains(document.activeElement);
     cur = r.to;
     chrome(cur);
-    revealPanel();
+    swap(from, cur);
+    stepScroll();
+    if (stepFocus) items[cur - 1]!.focus({ preventScroll: true });
     live.textContent = announcement(tpl.announce, {
       n: cur,
       total,
@@ -237,6 +357,7 @@ async function init(root: LessonRoot): Promise<void> {
 
   cur = parseStepHash(location.hash, total) ?? 1;
   chrome(cur, true);
+  stepScroll();
   paint(def.steps[cur - 1]!.state);
   // Opened on the last step (a deep link, a reload, a one-step lesson): that finishes the lesson too.
   if (cur === total && !fellBack()) completeLesson(def.id);
@@ -245,6 +366,7 @@ async function init(root: LessonRoot): Promise<void> {
 
   await Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, FONT_WAIT_MS))]);
   if (root.hasAttribute("data-fallback")) return;
+  stepScroll(); // the web fonts can change how long the step is
 
   const handle = createScene(svg, def.scene, { animator: waapiAnimator, labels: sceneLabels });
   // Every scene query is scoped to the live actors (the build-time copy sits in its own [data-static] group).

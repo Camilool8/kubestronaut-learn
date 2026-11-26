@@ -1,4 +1,4 @@
-import { announcement, factBound, fill, parseStepHash, request, stepHash, summaryLine } from "../../src/client/steps";
+import { announcement, factBound, fill, nextLabel, parseStepHash, request, stepDirection, stepHash, summaryLine } from "../../src/client/steps";
 
 describe("parseStepHash", () => {
   test.each([
@@ -95,5 +95,20 @@ describe("facts text", () => {
       { ...t, item: "{value} {label}", sep: " · " },
     );
     expect(line).toBe("4 running · limit 4 · 3 available · 0 terminating");
+  });
+});
+
+describe("Next and step changes", () => {
+  test("nextLabel names the next step, then the next lesson or the chapter", () => {
+    const tpl = { step: "Next: {label}", lesson: "Next lesson: {title}", chapter: "Back to Chapter {n}" };
+    const shorts = ["Before", "Service", "Recap"];
+    expect(nextLabel(1, 3, shorts, { kind: "chapter", n: 4 }, tpl)).toBe("Next: Service");
+    expect(nextLabel(3, 3, shorts, { kind: "lesson", title: "Deployment strategies" }, tpl)).toBe("Next lesson: Deployment strategies");
+    expect(nextLabel(3, 3, shorts, { kind: "chapter", n: 4 }, tpl)).toBe("Back to Chapter 4");
+  });
+
+  test("stepDirection", () => {
+    expect(stepDirection(2, 5)).toBe("forward");
+    expect(stepDirection(5, 2)).toBe("back");
   });
 });

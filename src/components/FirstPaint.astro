@@ -2,14 +2,13 @@
 /*
  * Before the lesson module runs (it waits for its lesson chunk and, before drawing the scene, for the web fonts),
  * the page must not contradict itself. Placed after the code panel and the facts card (everything it paints is parsed
- * by then), this inline script paints the "chrome" of the step the URL asks for: dots, Back/Next state, facts, the
+ * by then), this inline script paints the "chrome" of the step the URL asks for: tracker, Back state, Next's label, facts, the
  * summary lines, code lines and highlight, scene description. The values are computed at build time from the lesson
  * (below). The layout itself is pure CSS (lesson.css). It also falls back to the no-JavaScript reading (every step,
  * the last step's scene and facts) when the module has not started within FALLBACK_MS, or when it fails
  * (root.ksFallback, called by the module).
  * The step itself comes from the script after the step list (data-first-step), which mirrors parseStepHash.
  */
-import { t } from "../i18n/t";
 import { factBound, summaryLine } from "../client/steps";
 import type { LessonDef, LessonText } from "../lessons/define";
 
@@ -17,9 +16,10 @@ interface Props {
   def: LessonDef<unknown>;
   text: LessonText;
   tpl: { limit: string; floor: string; item: string; sep: string };
+  /** Next's label on each step (nextLabel in steps.ts). */
+  next: string[];
 }
-const { def, text, tpl } = Astro.props;
-const total = def.steps.length;
+const { def, text, tpl, next } = Astro.props;
 const shorts = Object.fromEntries(Object.entries(text.facts).map(([id, f]) => [id, f.short]));
 const chrome = {
   code: def.code.lines,
@@ -31,7 +31,7 @@ const chrome = {
       lines: s.lines,
       code: def.codeLines?.(s.state) ?? {},
       alt: text.steps[s.id]!.sceneAlt,
-      next: i + 1 < total ? t("lesson.nextTo", { label: text.steps[def.steps[i + 1]!.id]!.label }) : t("lesson.next"),
+      next: next[i]!,
     };
   }),
 };
@@ -53,14 +53,15 @@ const json = JSON.stringify(chrome).replace(/</g, "\\u003c");
 
     function apply(n) {
       var s = data.steps[n - 1];
-      all("[data-controls] [data-step-dot]").forEach(function (d) {
+      all("[data-tracker] [data-step-dot]").forEach(function (d) {
         if (d.getAttribute("data-step-dot") === String(n)) d.setAttribute("aria-current", "step");
         else d.removeAttribute("aria-current");
       });
       all('button[data-go="back"]').forEach(function (b) { b.setAttribute("aria-disabled", String(n === 1)); });
-      all('button[data-go="next"]').forEach(function (b) { b.setAttribute("aria-disabled", String(n === total)); });
-      var next = root.querySelector("[data-next-text]");
-      if (next) next.textContent = s.next;
+      // Next is never disabled: on the last step it gives way to the link to the next lesson or the chapter.
+      all("[data-next-text]").forEach(function (el) { el.textContent = s.next; });
+      all('button[data-go="next"]').forEach(function (b) { b.hidden = n === total; });
+      all("a[data-end-link]").forEach(function (a) { a.hidden = n !== total; });
       s.facts.forEach(function (f) {
         var el = root.querySelector('[data-facts] [data-fact-id="' + f[0] + '"]');
         if (!el) return;
@@ -88,7 +89,12 @@ const json = JSON.stringify(chrome).replace(/</g, "\\u003c");
       if (root.hasAttribute("data-fallback")) return;
       root.setAttribute("data-fallback", "");
       html.classList.remove("ks-js");
-      all("[data-steps] > li").forEach(function (li) { li.hidden = false; });
+      all("[data-steps] > li").forEach(function (li) {
+        li.hidden = false;
+        li.inert = false;
+        li.removeAttribute("aria-hidden");
+        ["data-leaving", "data-entering", "data-fade"].forEach(function (a) { li.removeAttribute(a); });
+      });
       apply(total);
     };
 

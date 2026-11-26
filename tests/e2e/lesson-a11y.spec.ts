@@ -34,7 +34,7 @@ for (const theme of ["light", "dark"] as const) {
   }
 }
 
-test("Tab reaches Back, every dot and Next, each with a visible focus outline", async ({ page }) => {
+test("Tab reaches every tracker item, then Back and Next, each with a visible focus outline", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(URL);
   await settled(page);
@@ -43,7 +43,7 @@ test("Tab reaches Back, every dot and Next, each with a visible focus outline", 
     await page.keyboard.press("Tab");
     const info = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement | null;
-      if (!el || !el.closest("[data-controls]")) return null;
+      if (!el || !el.closest("[data-controls], [data-tracker]")) return null;
       const s = getComputedStyle(el);
       return {
         id: el.dataset.go ?? `dot-${el.dataset.stepDot}`,
@@ -54,5 +54,5 @@ test("Tab reaches Back, every dot and Next, each with a visible focus outline", 
     expect(info.outline, `${info.id} shows a focus outline`).toBe(true);
     seen.push(info.id);
   }
-  expect(seen).toEqual(["back", ...Array.from({ length: TOTAL }, (_, i) => `dot-${i + 1}`), "next"]);
+  expect(seen).toEqual([...Array.from({ length: TOTAL }, (_, i) => `dot-${i + 1}`), "back", "next"]);
 });

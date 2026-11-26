@@ -5,9 +5,14 @@ import type { LessonDef, LessonText } from "../lessons/define";
 interface Props {
   def: LessonDef<unknown>;
   text: LessonText;
+  /** Next's label on the first step (the short-screen controls below the card). */
+  next: string;
+  /** Where the last step leads and its label: a link after the steps without JavaScript, Next's stand-in with it. */
+  end: { label: string; href: string };
 }
-const { def, text } = Astro.props;
+const { def, text, next, end } = Astro.props;
 const total = def.steps.length;
+const sourceTitle = Object.fromEntries(def.sources.map((s) => [s.id, s.title]));
 ---
 
 <section class="step-panel" aria-labelledby="steps-title">
@@ -37,6 +42,16 @@ const total = def.steps.length;
               </aside>
             )}
             {s.cmd && <pre class="cmd"><code>{s.cmd}</code></pre>}
+            <div class="step-sources">
+              <p class="step-sources-title" id={`step-sources-${step.id}`}>{t("lesson.stepSources")}</p>
+              <ul aria-labelledby={`step-sources-${step.id}`}>
+                {step.sources.map((id) => (
+                  <li>
+                    <a href={`#source-${id}`}>{sourceTitle[id]}</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </li>
         );
       })
@@ -57,14 +72,25 @@ const total = def.steps.length;
       if (root) root.setAttribute("data-first-step", String(k)); // read by FirstPaint
     })();
   </script>
+  {/* Without JavaScript (and in the fallback reading) the way on follows the last step. */}
+  <p class="steps-end" data-steps-end>
+    <a class="btn btn-next" href={end.href}>
+      <span class="next-text">{end.label}</span>
+      <span aria-hidden="true">→</span>
+    </a>
+  </p>
   <div class="panel-controls" data-panel-controls>
     <button type="button" class="btn btn-back" data-go="back">
       <span aria-hidden="true">←</span>
       {t("lesson.back")}
     </button>
     <button type="button" class="btn btn-next" data-go="next">
-      {t("lesson.next")}
+      <span class="next-text" data-next-text>{next}</span>
       <span aria-hidden="true">→</span>
     </button>
+    <a class="btn btn-next" data-end-link href={end.href} hidden>
+      <span class="next-text">{end.label}</span>
+      <span aria-hidden="true">→</span>
+    </a>
   </div>
 </section>

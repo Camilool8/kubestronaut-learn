@@ -36,7 +36,7 @@ test("lesson 4.4 stays inside the performance budget on a throttled phone", asyn
   await expect(page.locator("[data-lesson][data-busy]")).toHaveCount(0, { timeout: 15000 });
 
   await page.locator('[data-controls] button[data-go="next"]').click();
-  await expect(page.locator('[data-controls] button[data-step-dot][aria-current="step"]')).toHaveAttribute("data-step-dot", "2");
+  await expect(page.locator('[data-tracker] button[data-step-dot][aria-current="step"]')).toHaveAttribute("data-step-dot", "2");
   await expect(page.locator("[data-lesson][data-busy]")).toHaveCount(0, { timeout: 15000 });
 
   // Let the last layout and paint entries flush.

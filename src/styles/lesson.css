@@ -39,6 +39,8 @@
   --phone-bar: calc(84px + env(safe-area-inset-bottom));
   /* Tablet stage height, shared by the pinned stage and the bar pinned under it. */
   --tablet-stage: clamp(260px, 48dvh, 540px);
+  /* The tablet bar pinned under the stage: Back and Next plus its padding and frame. */
+  --tablet-bar: calc(var(--tap-min) + 2 * var(--space-2) + 2px);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -76,9 +78,6 @@
 }
 .lesson-about {
   order: 9;
-}
-.lesson-tracker:empty {
-  display: none;
 }
 
 /* ------------------------------------------------------------------ head */
@@ -288,6 +287,64 @@
     block-size: 78dvh;
   }
 }
+/*
+ * Under a pinned stage the step card fits the window that is left (stage, the controls and the gaps taken off), and a
+ * step longer than that scrolls inside the card: stepping never scrolls the page, so the card is in view by layout.
+ * Each step keeps its own scroll box and starts at its top (lesson.ts).
+ */
+@media (max-width: 639.98px) and (min-height: 520.02px) {
+  .ks-js .lesson-grid {
+    --card-max: calc(100dvh - clamp(230px, 44dvh, 400px) - var(--phone-bar) - var(--space-4));
+  }
+}
+@media (min-width: 640px) and (max-width: 899.98px) and (min-height: 520.02px) {
+  .ks-js .lesson-grid {
+    --card-max: calc(100dvh - 8px - var(--tablet-stage) - var(--tablet-bar) - var(--space-4) - var(--space-3));
+  }
+  /* The strip above the pinned stage: page colour, so content scrolling past does not show through it. */
+  .ks-js .stage::before {
+    content: "";
+    position: absolute;
+    inset-inline: calc(-1 * var(--space-4) - 2px);
+    inset-block-end: calc(100% + 2px);
+    block-size: 10px;
+    background: var(--bg);
+  }
+}
+@media (max-width: 899.98px) and (min-height: 520.02px) {
+  .ks-js .steps > li {
+    max-block-size: var(--card-max);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  /*
+   * A step that scrolls inside the card fades into the card at the edge where more text waits (lesson.ts sets
+   * [data-scrolls], [data-at-start] and [data-at-end]). Sticky, so each fade stays at its edge while the text moves.
+   */
+  .ks-js .steps > li[data-scrolls]::before,
+  .ks-js .steps > li[data-scrolls]::after {
+    content: "";
+    position: sticky;
+    z-index: 1;
+    display: block;
+    block-size: 2.5rem;
+    pointer-events: none;
+  }
+  .ks-js .steps > li[data-scrolls]::before {
+    inset-block-start: calc(-1 * var(--space-4));
+    margin-block-end: -2.5rem;
+    background: linear-gradient(var(--surface), transparent);
+  }
+  .ks-js .steps > li[data-scrolls]::after {
+    inset-block-end: calc(-1 * var(--space-4));
+    margin-block-start: -2.5rem;
+    background: linear-gradient(transparent, var(--surface));
+  }
+  .ks-js .steps > li[data-at-start]::before,
+  .ks-js .steps > li[data-at-end]::after {
+    display: none;
+  }
+}
 
 /* ------------------------------------------------------------------ phone bar */
 
@@ -315,69 +372,19 @@ html:not(.ks-js) .lesson-bar {
 /* ------------------------------------------------------------------ controls (cartoon) */
 
 /*
- * The controls size themselves by their own width (a container query), not the viewport: they are narrow both on
- * phones and in the bar of the 900-1259px layout, beside the facts summary. One row (Back, dots, Next) needs about 34rem; the "Next: label"
- * text needs about 46rem; below 34rem the dots get their own row above Back and Next.
+ * Back and Next. Next always names its target ("Next: Surge", "Back to Chapter 4"); a label too long for the button
+ * ends in an ellipsis. The step tracker has its own region (below).
  */
-.controls {
-  container: controls / inline-size;
-}
 .controls-row {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr) max-content;
-  grid-template-areas: "back track next";
+  display: flex;
   align-items: center;
-  gap: var(--space-2) var(--space-3);
-}
-.controls .btn-back {
-  grid-area: back;
-}
-.controls .track {
-  grid-area: track;
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  min-inline-size: 0;
+  justify-content: flex-end;
+  gap: var(--space-3);
 }
 .controls .btn-next {
-  grid-area: next;
-}
-.key-hint {
-  margin: 0;
-  font-size: var(--text-xs);
-  line-height: 1.3;
-  color: var(--text-secondary);
-  text-align: center;
-}
-.dots {
-  display: flex;
-  justify-content: center;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.dot {
-  display: grid;
-  place-items: center;
-  inline-size: 2rem;
-  block-size: 2rem;
-  padding: 0;
-  border: 2px solid var(--border-strong);
-  border-radius: 50%;
-  background: var(--surface);
-  color: var(--text);
-  font: 600 var(--text-s) / 1 var(--font-mono);
-  cursor: pointer;
-}
-.dot:hover {
-  background: var(--surface-hover);
-}
-.dot[aria-current="step"] {
-  background: var(--accent);
-  border-color: var(--stage-ink);
-  color: var(--accent-contrast);
-  box-shadow: 2px 2px 0 var(--stage-ink);
+  flex: 0 1 17rem;
+  min-inline-size: 0;
+  justify-content: space-between;
 }
 
 .btn {
@@ -399,6 +406,12 @@ html:not(.ks-js) .lesson-bar {
   background: var(--accent);
   color: var(--accent-contrast);
 }
+a.btn {
+  text-decoration: none;
+}
+.btn[hidden] {
+  display: none;
+}
 .btn:not([aria-disabled="true"]):active {
   translate: 2px 2px;
   box-shadow: 1px 1px 0 var(--stage-ink);
@@ -410,53 +423,27 @@ html:not(.ks-js) .lesson-bar {
   box-shadow: none;
   cursor: not-allowed;
 }
-:is(.btn, .dot):focus-visible {
+.btn:focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
 }
 .next-text {
-  display: none;
   min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-@container controls (min-width: 46rem) {
-  .controls .btn-next {
-    inline-size: 17rem;
-    justify-content: space-between;
-  }
-  .next-text {
-    display: inline;
-  }
-  .next-short {
-    display: none;
-  }
-}
-@container controls (max-width: 33.99rem) {
-  .controls-row {
-    grid-template-columns: 1fr 1fr;
-    grid-template-areas:
-      "track track"
-      "back next";
-  }
-}
-@container controls (max-width: 21.99rem) {
-  .dots {
-    gap: 4px;
-  }
-  .dot {
-    inline-size: 1.75rem;
-    block-size: 1.75rem;
-  }
-}
-@media (max-width: 899.98px), (hover: none) {
-  .key-hint {
-    display: none;
-  }
-}
 
 .panel-controls {
+  display: none;
+}
+/* The way on after the last step, for the reading without JavaScript (and the fallback, which drops .ks-js). */
+.steps-end {
+  display: flex;
+  justify-content: flex-end;
+  margin: var(--space-4) 0 0;
+}
+.ks-js .steps-end {
   display: none;
 }
 /* A short screen scrolls the controls away: the step card shows its own Back/Next (not under the phone bar). */
@@ -467,9 +454,200 @@ html:not(.ks-js) .lesson-bar {
     gap: var(--space-3);
     margin-block-start: var(--space-3);
   }
+  .panel-controls .btn-next {
+    flex: 0 1 17rem;
+    min-inline-size: 0;
+    justify-content: space-between;
+  }
 }
-html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary]) {
+html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary], [data-tracker]) {
   display: none;
+}
+
+/* ------------------------------------------------------------------ step tracker */
+
+/*
+ * Spec "Step tracker": 30px numbered circles on a 1.5px line, the short label under each. Done steps tinted, the
+ * current one solid with a 3px halo, the line in the accent up to the current step (all from aria-current, so the
+ * first paint needs no script of its own). Items are at least 104px wide and, label included, over 44px tall. The
+ * active label is bold; its bold width is reserved (a hidden bold copy) so the labels never shift.
+ * When the row is wider than its box it scrolls sideways: 30px edge fades and paging buttons appear (lesson.ts sets
+ * [data-overflow], [data-at-start] and [data-at-end]).
+ */
+.tracker {
+  --dot: 30px;
+  --line: 1.5px;
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+.tracker-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  min-inline-size: 0;
+}
+.tracker-scroll {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.tracker-scroll::-webkit-scrollbar {
+  display: none;
+}
+.tracker[data-overflow]:not([data-at-start]) .tracker-scroll {
+  mask-image: linear-gradient(to right, transparent, #000 30px);
+}
+.tracker[data-overflow]:not([data-at-end]) .tracker-scroll {
+  mask-image: linear-gradient(to left, transparent, #000 30px);
+}
+.tracker[data-overflow]:not([data-at-start]):not([data-at-end]) .tracker-scroll {
+  mask-image: linear-gradient(to right, transparent, #000 30px, #000 calc(100% - 30px), transparent);
+}
+.tracker-list {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tracker-list > li {
+  position: relative;
+  flex: 1 0 104px;
+  display: flex;
+  justify-content: center;
+}
+/* The line into each item from the one before it, at the circles' centre. */
+.tracker-list > li + li::before {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(var(--space-1) + var(--dot) / 2 - var(--line) / 2);
+  inset-inline-end: 50%;
+  inline-size: 100%;
+  block-size: var(--line);
+  background: var(--border-strong);
+}
+.tracker-list > li:is(:has([aria-current]), :has(~ li [aria-current]))::before {
+  background: var(--accent);
+}
+.tracker-item {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  inline-size: 100%;
+  min-block-size: var(--tap-min);
+  padding: var(--space-1) var(--space-1) var(--space-1);
+  border: 0;
+  border-radius: var(--radius-m);
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+.tracker-item:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: -3px;
+}
+.tracker-num {
+  display: grid;
+  place-items: center;
+  inline-size: var(--dot);
+  block-size: var(--dot);
+  border: var(--line) solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+  font: 600 var(--text-s) / 1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color 200ms ease-out,
+    border-color 200ms ease-out,
+    box-shadow 200ms ease-out;
+}
+.tracker-item:hover .tracker-num {
+  background: var(--surface-hover);
+}
+/* Done: tinted. */
+.tracker-list > li:has(~ li [aria-current]) .tracker-num {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+/* Current: solid, with a soft halo. */
+.tracker-item[aria-current="step"] .tracker-num {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.tracker-label {
+  display: inline-grid;
+  max-inline-size: 100%;
+  font: 500 var(--text-xs) / 1.3 var(--font-sans);
+  text-align: center;
+  white-space: nowrap;
+}
+.tracker-label::after {
+  content: attr(data-text);
+  block-size: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 700;
+}
+.tracker-item[aria-current="step"] .tracker-label {
+  font-weight: 700;
+  color: var(--text);
+}
+.tracker-page {
+  display: none;
+  flex: none;
+  place-items: center;
+  inline-size: var(--tap-min);
+  block-size: var(--tap-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 600 var(--text-xl) / 1 var(--font-sans);
+  cursor: pointer;
+}
+.tracker-page > span {
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--surface);
+}
+.tracker-page:hover > span {
+  background: var(--surface-hover);
+}
+.tracker[data-overflow] .tracker-page {
+  display: grid;
+}
+.tracker[data-at-start] .tracker-page[data-tracker-page="-1"],
+.tracker[data-at-end] .tracker-page[data-tracker-page="1"] {
+  opacity: 0.4;
+  cursor: default;
+}
+.key-hint {
+  display: none;
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.3;
+  color: var(--text-secondary);
+  text-align: center;
+}
+/* The arrow-key hint: wide screens with a pointer that hovers only. */
+@media (min-width: 900px) and (hover: hover) {
+  .key-hint {
+    display: block;
+  }
 }
 
 /* ------------------------------------------------------------------ captions and their scene markers */
@@ -554,6 +732,75 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
 }
 .steps > li[hidden] {
   display: none;
+}
+/*
+ * With JavaScript every step sits in the same grid cell and only the current one is visible, so the card is as tall
+ * as its longest step and never changes height while stepping (spec "Step card and step transitions"). The others
+ * keep their box: [hidden] is visibility here, not display (lesson.ts also sets aria-hidden). The no-JavaScript
+ * reading (and the fallback, which drops .ks-js) lists every step.
+ */
+.ks-js .steps > li {
+  grid-area: 1 / 1;
+}
+.ks-js .steps > li[hidden] {
+  display: block;
+  visibility: hidden;
+}
+/* While a step changes, the outgoing one stays drawn (but not clickable) until its animation ends. */
+.ks-js .steps > li:is([data-leaving], [data-fade="out"]) {
+  visibility: visible;
+  pointer-events: none;
+}
+.steps > li[data-leaving] {
+  animation: step-out 150ms ease-in both;
+}
+.steps > li[data-entering] {
+  animation: step-in 320ms ease-out 110ms both;
+}
+.steps > li[data-leaving="forward"],
+.steps > li[data-entering="back"] {
+  --step-shift: -30px;
+}
+.steps > li[data-leaving="back"],
+.steps > li[data-entering="forward"] {
+  --step-shift: 30px;
+}
+/* The step number and the kind chip rise 5px as they change. */
+.steps > li[data-entering] .step-meta {
+  animation: step-rise 320ms ease-out 110ms both;
+}
+.steps > li[data-fade="out"] {
+  animation: step-fade-out 150ms linear both;
+}
+.steps > li[data-fade="in"] {
+  animation: step-fade-in 150ms linear both;
+}
+@keyframes step-out {
+  to {
+    opacity: 0;
+    translate: var(--step-shift) 0;
+  }
+}
+@keyframes step-in {
+  from {
+    opacity: 0;
+    translate: var(--step-shift) 0;
+  }
+}
+@keyframes step-rise {
+  from {
+    translate: 0 5px;
+  }
+}
+@keyframes step-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes step-fade-in {
+  from {
+    opacity: 0;
+  }
 }
 .step-meta {
   display: flex;
@@ -657,6 +904,43 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
   color: var(--machine-green);
 }
 
+/* The sources behind the step's claims, each linking to its entry in the Sources card. */
+.step-sources {
+  margin-block-start: var(--space-3);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--border);
+  font-size: var(--text-s);
+}
+.steps .step-sources-title {
+  margin: 0 0 var(--space-1);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.step-sources ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.step-sources a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+  color: var(--accent-strong);
+}
+/* Touch layouts: full-size targets. */
+@media (max-width: 899.98px), (pointer: coarse) {
+  .step-sources a {
+    min-block-size: var(--tap-min);
+  }
+}
+.steps > li:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: -3px;
+}
+
 
 /* ------------------------------------------------------------------ 900px and up: centre column and rail */
 
@@ -723,8 +1007,36 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
     text-align: start;
   }
   .lesson-bar .controls {
-    flex: 999 1 26rem;
+    flex: 0 1 25rem;
     min-inline-size: 0;
+    margin-inline-start: auto;
+  }
+  /*
+   * The step card in the rail: a little tighter than in the single column, so the tallest step leaves room for the
+   * code panel's live lines in a 900px-tall window.
+   */
+  .steps > li {
+    padding: var(--space-3) var(--space-4);
+  }
+  .steps h2 {
+    margin: var(--space-1) 0 var(--space-2);
+    font-size: var(--text-2xl);
+  }
+  .steps p {
+    margin-block-end: var(--space-2);
+    line-height: 1.55;
+  }
+  .steps > li > p:not(.step-meta) {
+    font-size: var(--text-m);
+  }
+  .note {
+    margin-block-end: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--text-s);
+  }
+  .step-sources {
+    margin-block-start: var(--space-2);
+    padding-block-start: var(--space-2);
   }
   /*
    * The rail never sizes the grid (contain: size): it stretches to the rows the centre column needs. On a tall
@@ -765,21 +1077,11 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
 
 /* Back is compact (its label stays for assistive technology), Next is wide and names its target. */
 @media (max-width: 639.98px) {
-  .lesson-bar .controls-row {
-    grid-template-columns: max-content minmax(0, 1fr);
-    grid-template-areas:
-      "track track"
-      "back next";
-    row-gap: 3px;
-  }
-  .lesson-bar .dot {
-    inline-size: 1.75rem;
-    block-size: 1.75rem;
-  }
   .lesson-bar .btn {
     box-shadow: 2px 2px 0 var(--stage-ink);
   }
   .lesson-bar .btn-back {
+    flex: none;
     inline-size: var(--tap-min);
     padding: 0;
   }
@@ -792,13 +1094,6 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
     white-space: nowrap;
   }
   .lesson-bar .btn-next {
-    justify-content: space-between;
-    min-inline-size: 0;
-  }
-  .lesson-bar .next-text {
-    display: inline;
-  }
-  .lesson-bar .next-short {
-    display: none;
+    flex: 1 1 auto;
   }
 }

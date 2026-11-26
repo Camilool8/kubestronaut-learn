@@ -20,7 +20,7 @@ async function settled(page: Page) {
 }
 
 async function current(page: Page): Promise<number> {
-  return Number(await page.locator('[data-controls] button[data-step-dot][aria-current="step"]').getAttribute("data-step-dot"));
+  return Number(await page.locator('[data-tracker] button[data-step-dot][aria-current="step"]').getAttribute("data-step-dot"));
 }
 
 /** Fact id -> value, as the strip shows it. */
@@ -95,13 +95,13 @@ async function recordRunning(page: Page) {
 test.describe("lesson 4.4 at 1440x900", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test("one dot per step; Next steps through every step; the last is the Recap", async ({ page }) => {
+  test("one tracker item per step; Next steps through every step; the last is the Recap", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     const response = await page.goto(URL);
     expect(response?.status()).toBe(200);
     await settled(page);
-    await expect(page.locator("[data-controls] button[data-step-dot]")).toHaveCount(TOTAL);
+    await expect(page.locator("[data-tracker] button[data-step-dot]")).toHaveCount(TOTAL);
     await expect(page.locator("ol[data-steps] > li[data-step-id]")).toHaveCount(TOTAL);
     expect(await current(page)).toBe(1);
     for (let n = 2; n <= TOTAL; n++) {
@@ -389,7 +389,7 @@ test.describe("narrow screens", () => {
         };
         return {
           scene: within(document.querySelector("svg[data-scene]")),
-          next: within(document.querySelector('[data-controls] button[data-go="next"]')),
+          next: within(document.querySelector('[data-controls] :is(button[data-go="next"], a[data-end-link]):not([hidden])')),
         };
       });
     for (let n = 1; n <= TOTAL; n++) {
@@ -446,23 +446,34 @@ test.describe("controls and stage at in-between sizes", () => {
     { width: 390, height: 844 },
     { width: 320, height: 640 },
   ]) {
-    test(`${size.width}x${size.height}: every dot can be clicked and none overlaps Back or Next`, async ({ page }) => {
+    test(`${size.width}x${size.height}: every tracker item in view can be clicked and none overlaps Back or Next`, async ({ page }) => {
       await page.setViewportSize(size);
       await page.goto(URL);
       await settled(page);
+      // Centre the tracker in the window (the test's own scroll; on phones it sits under the step card).
+      await page.locator("[data-tracker]").evaluate((el) => el.scrollIntoView({ block: "center" }));
       const result = await page.evaluate(() => {
         const box = (el: Element) => el.getBoundingClientRect();
         const overlap = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-        const controls = document.querySelector("[data-controls]")!;
-        const buttons = [...controls.querySelectorAll('button[data-go]')].map(box);
-        return [...controls.querySelectorAll<HTMLElement>("button[data-step-dot]")].map((dot) => {
-          const r = box(dot);
-          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest("button");
-          return { dot: dot.dataset.stepDot, hits: hit === dot, overlaps: buttons.some((b) => overlap(r, b)) };
-        });
+        const buttons = [...document.querySelectorAll('[data-controls] button[data-go]')].filter((b) => b.getClientRects().length).map(box);
+        const tracker = document.querySelector("[data-tracker]")!;
+        const scroller = box(tracker.querySelector("[data-tracker-scroll]")!);
+        // Clear of the 30px edge fades, where they show.
+        const fade = (end: string) => (tracker.hasAttribute("data-overflow") && !tracker.hasAttribute(end) ? 30 : 0);
+        return [...tracker.querySelectorAll<HTMLElement>("button[data-step-dot]")]
+          .filter((dot) => {
+            const r = box(dot);
+            return r.left >= scroller.left + fade("data-at-start") && r.right <= scroller.right - fade("data-at-end");
+          })
+          .map((dot) => {
+            const r = box(dot);
+            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest("button");
+            return { dot: dot.dataset.stepDot, hits: hit === dot, overlaps: buttons.some((b) => overlap(r, b)) };
+          });
       });
+      expect(result.length, "at least one item in view").toBeGreaterThan(0);
       expect(result.filter((r) => !r.hits || r.overlaps), JSON.stringify(result)).toEqual([]);
-      await page.locator(`[data-controls] button[data-step-dot="${TOTAL}"]`).click();
+      await page.locator(`[data-tracker] button[data-step-dot="${TOTAL}"]`).click();
       await settled(page);
       expect(await current(page)).toBe(TOTAL);
     });
@@ -494,6 +505,312 @@ test.describe("controls and stage at in-between sizes", () => {
       }
     });
   }
+});
+
+/** Clicks Next (or Back) and reads every step item's transition attributes in the same task. */
+async function stepAndRead(page: Page, go: "next" | "back") {
+  return page.evaluate((go) => {
+    const read = () =>
+      [...document.querySelectorAll<HTMLElement>("ol[data-steps] > li[data-step-id]")]
+        .map((li, i) => ({ n: i + 1, leaving: li.dataset.leaving ?? null, entering: li.dataset.entering ?? null, fade: li.dataset.fade ?? null }))
+        .filter((x) => x.leaving || x.entering || x.fade);
+    (document.querySelector(`[data-controls] button[data-go="${go}"]`) as HTMLButtonElement).click();
+    return read();
+  }, go);
+}
+
+const anyTransition = (page: Page) =>
+  page.locator("ol[data-steps] > li").evaluateAll((els) => els.some((el) => el.matches("[data-leaving], [data-entering], [data-fade]")));
+
+test.describe("step card, tracker and Next", () => {
+  test("1440x900: the step card keeps one height on every step", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(URL);
+    await settled(page);
+    const card = page.locator("[data-steps]");
+    const heights = [await card.evaluate((el) => el.getBoundingClientRect().height)];
+    for (let n = 2; n <= TOTAL; n++) {
+      await page.locator('[data-controls] button[data-go="next"]').click();
+      heights.push(await card.evaluate((el) => el.getBoundingClientRect().height));
+    }
+    expect(new Set(heights).size, JSON.stringify(heights)).toBe(1);
+  });
+
+  test("Review Focus 4: a step three times the longest sets the card height; the rail scrolls, the page does not", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(URL);
+    await settled(page);
+    const card = page.locator("[data-steps]");
+    const before = await card.evaluate((el) => el.getBoundingClientRect().height);
+    // Append to a hidden step (cycle-2) three times the text of the longest step.
+    await page.evaluate(() => {
+      const items = [...document.querySelectorAll<HTMLElement>("ol[data-steps] > li[data-step-id]")];
+      const longest = Math.max(...items.map((li) => (li.textContent ?? "").length));
+      const p = document.createElement("p");
+      p.textContent = "Long text. ".repeat(Math.ceil((3 * longest) / 11));
+      document.querySelector('li[data-step-id="cycle-2"]')!.append(p);
+    });
+    const tall = await page.locator('li[data-step-id="cycle-2"]').evaluate((li) => {
+      // The step's own content height: from its first child's top to its last child's bottom, plus padding.
+      const s = getComputedStyle(li);
+      const kids = [...li.children].filter((c) => c.getClientRects().length);
+      const top = kids[0]!.getBoundingClientRect().top;
+      const bottom = Math.max(...kids.map((c) => c.getBoundingClientRect().bottom + parseFloat(getComputedStyle(c).marginBottom)));
+      return bottom - top + parseFloat(s.paddingTop) + parseFloat(s.paddingBottom) + parseFloat(s.borderTopWidth) + parseFloat(s.borderBottomWidth);
+    });
+    expect(tall).toBeGreaterThan(2 * before);
+    for (let n = 1; n <= TOTAL; n++) {
+      if (n > 1) await page.locator('[data-controls] button[data-go="next"]').click();
+      const h = await card.evaluate((el) => el.getBoundingClientRect().height);
+      expect(Math.abs(h - tall), `step ${n}: ${h} vs ${tall}`).toBeLessThanOrEqual(2);
+    }
+    const rail = await page.locator('[data-region="rail"]').evaluate((el) => ({ scroll: el.scrollHeight, client: el.clientHeight }));
+    expect(rail.scroll).toBeGreaterThan(rail.client);
+    expect(await page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight)).toBeLessThanOrEqual(1);
+  });
+
+  test("the outgoing step slides out and the incoming one slides in, by direction; cleared after 430ms", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${URL}#step-2`);
+    await settled(page);
+    expect(await stepAndRead(page, "next")).toEqual([
+      { n: 2, leaving: "forward", entering: null, fade: null },
+      { n: 3, leaving: null, entering: "forward", fade: null },
+    ]);
+    await page.waitForTimeout(480);
+    expect(await anyTransition(page)).toBe(false);
+    expect(await stepAndRead(page, "back")).toEqual([
+      { n: 2, leaving: null, entering: "back", fade: null },
+      { n: 3, leaving: "back", entering: null, fade: null },
+    ]);
+    // While it leaves, the outgoing step is drawn but hidden from assistive technology.
+    await expect(page.locator('li[data-step-id="new-template"]')).toHaveAttribute("aria-hidden", "true");
+    await page.waitForTimeout(480);
+    expect(await anyTransition(page)).toBe(false);
+    await expect(page.locator("ol[data-steps] > li[data-step-id]:visible")).toHaveCount(1);
+  });
+
+  test("reduced motion: no slide, a 150ms cross-fade", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(`${URL}#step-2`);
+    await settled(page);
+    expect(await stepAndRead(page, "next")).toEqual([
+      { n: 2, leaving: null, entering: null, fade: "out" },
+      { n: 3, leaving: null, entering: null, fade: "in" },
+    ]);
+    const duration = await page.locator('li[data-step-id="new-template"]').evaluate((el) => getComputedStyle(el).animationDuration);
+    expect(duration).toBe("0.15s");
+    await page.waitForTimeout(250);
+    expect(await anyTransition(page)).toBe(false);
+  });
+
+  test("the tracker shows every short label; Next names its target", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(URL);
+    await settled(page);
+    const labels = await page.locator("[data-tracker] button[data-step-dot] .tracker-label").allTextContents();
+    expect(labels).toEqual(["Before", "Service", "New template", "Surge", "Ready, retire", "Cycle 2", "Cycle 3", "Roll back", "Recap"]);
+    await expect(page.locator('[data-tracker] button[data-step-dot="2"]')).toHaveAccessibleName("Step 2 Service");
+    const next = page.locator('[data-region="bar"] button[data-go="next"]');
+    const end = page.locator('[data-region="bar"] a[data-end-link]');
+    await expect(next).toHaveAccessibleName("Next: Service");
+    await expect(end).toBeHidden();
+    // Stepping onto the last step with the keyboard on Next: Next gives way to a link, and focus follows it.
+    await page.goto(`${URL}#step-${TOTAL - 1}`);
+    await page.reload();
+    await settled(page);
+    await next.focus();
+    await page.keyboard.press("Enter");
+    await expect(next).toBeHidden();
+    // 4.5 is not ready yet, so the last step leads back to the chapter: a real link.
+    await expect(end).toBeVisible();
+    await expect(end).toHaveAccessibleName("Back to Chapter 4");
+    await expect(end).toHaveAttribute("href", "/kubestronaut-learn/04-workloads/");
+    await expect(end).toBeFocused();
+    // Back from the link: the step button returns and takes the focus back.
+    await page.keyboard.press("ArrowLeft");
+    await expect(next).toBeVisible();
+    await expect(end).toBeHidden();
+    await expect(next).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await end.click();
+    await expect(page).toHaveURL(/\/kubestronaut-learn\/04-workloads\/$/);
+  });
+
+  test("390x844: the tracker keeps the current item in view, pages when it overflows, and every item is 44px or taller", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(URL);
+    await settled(page);
+    const tracker = page.locator("[data-tracker]");
+    const state = () =>
+      tracker.evaluate((el) => {
+        const scroller = el.querySelector<HTMLElement>("[data-tracker-scroll]")!;
+        const cur = el.querySelector('button[aria-current="step"]')!.getBoundingClientRect();
+        const box = scroller.getBoundingClientRect();
+        const paging = [...el.querySelectorAll<HTMLElement>("[data-tracker-page]")].map((b) => b.checkVisibility());
+        const heights = [...el.querySelectorAll("button[data-step-dot]")].map((b) => b.getBoundingClientRect().height);
+        return {
+          overflows: scroller.scrollWidth > scroller.clientWidth,
+          paging,
+          curInView: cur.left >= box.left - 0.5 && cur.right <= box.right + 0.5,
+          minHeight: Math.min(...heights),
+        };
+      });
+    const first = await state();
+    expect(first.overflows).toBe(true);
+    expect(first.paging).toEqual([true, true]);
+    expect(first.curInView).toBe(true);
+    expect(first.minHeight).toBeGreaterThanOrEqual(44);
+    for (let n = 2; n <= TOTAL; n++) {
+      await page.locator('[data-controls] button[data-go="next"]').click();
+      await expect.poll(async () => (await state()).curInView, `step ${n}`).toBe(true);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect.poll(async () => {
+      const s = await state();
+      return s.paging.every((v) => v === s.overflows);
+    }).toBe(true);
+  });
+
+  test("390x844: stepping never scrolls the page", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(URL);
+    await settled(page);
+    await page.locator("[data-code]").evaluate((el) => el.scrollIntoView({ block: "center" }));
+    const y = await page.evaluate(() => scrollY);
+    expect(y).toBeGreaterThan(100);
+    for (const go of ["next", "next", "back"] as const) {
+      await page.locator(`[data-controls] button[data-go="${go}"]`).click();
+      await settled(page);
+      await page.waitForTimeout(450);
+      expect(await page.evaluate(() => scrollY), go).toBe(y);
+    }
+  });
+
+  test("768x1024: nothing scrolls past in the strip above the pinned stage", async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await page.goto(URL);
+    await settled(page);
+    await page.evaluate(() => scrollTo(0, 700));
+    const hits = await page.evaluate(() =>
+      [20, 384, 748].map((x) => {
+        const el = document.elementFromPoint(x, 3);
+        return el ? !!el.closest("[data-stage]") || el === document.body || el === document.documentElement || !!el.closest("header, .project-bar") : true;
+      }),
+    );
+    expect(hits).toEqual([true, true, true]);
+  });
+
+  test("keyboard focus inside a step follows the step change; arrows keep stepping", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(URL);
+    await settled(page);
+    await page.locator('li[data-step-id="one-rs"] .step-sources a').first().focus();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await settled(page);
+    expect(await current(page)).toBe(3);
+    const where = await page.evaluate(() => {
+      const el = document.activeElement!;
+      return { inLesson: !!el.closest("[data-lesson]"), step: el.closest("li[data-step-id]")?.getAttribute("data-step-id") ?? null };
+    });
+    expect(where).toEqual({ inLesson: true, step: "new-template" });
+    // Steps that are not current cannot take focus (inert), even while one slides out.
+    await page.keyboard.press("ArrowRight");
+    const inert = await page.locator("ol[data-steps] > li[data-step-id]").evaluateAll((els) => els.map((el) => (el as HTMLElement).inert));
+    expect(inert).toEqual(lesson.steps.map((_, i) => i !== 3));
+  });
+
+  test("stepping again mid-change never flashes the step that was still coming in", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(URL);
+    await settled(page);
+    const samples = await page.evaluate(async () => {
+      const next = document.querySelector('[data-controls] button[data-go="next"]') as HTMLButtonElement;
+      const step2 = document.querySelector('li[data-step-id="service"]') as HTMLElement;
+      next.click();
+      await new Promise((r) => setTimeout(r, 40)); // step 2 is still in its 110ms delay, at opacity 0
+      next.click();
+      const out: number[] = [];
+      const t0 = performance.now();
+      while (performance.now() - t0 < 250) {
+        await new Promise((r) => requestAnimationFrame(r));
+        const s = getComputedStyle(step2);
+        out.push(s.visibility === "hidden" ? 0 : Number(s.opacity));
+      }
+      return out;
+    });
+    expect(Math.max(...samples), JSON.stringify(samples)).toBeLessThanOrEqual(0.5);
+  });
+
+  test("390x844: a long step scrolls inside the card, which fits under the pinned stage, with edge fades and a tab stop", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(URL);
+    await settled(page);
+    await page.evaluate(() => {
+      const items = [...document.querySelectorAll<HTMLElement>("ol[data-steps] > li[data-step-id]")];
+      const longest = Math.max(...items.map((li) => (li.textContent ?? "").length));
+      const p = document.createElement("p");
+      p.textContent = "Long text. ".repeat(Math.ceil((3 * longest) / 11));
+      document.querySelector('li[data-step-id="service"]')!.append(p);
+    });
+    await page.locator('[data-controls] button[data-go="next"]').click();
+    await settled(page);
+    const step = page.locator('li[data-step-id="service"]');
+    const m = await page.evaluate(() => {
+      const card = document.querySelector("[data-steps]")!.getBoundingClientRect().height;
+      const stage = document.querySelector("[data-stage]")!.getBoundingClientRect().height;
+      const li = document.querySelector<HTMLElement>('li[data-step-id="service"]')!;
+      // --card-max: the window less the stage, the phone bar (84px) and one gap (16px).
+      return { card, max: innerHeight - stage - 84 - 16, scrolls: li.scrollHeight > li.clientHeight };
+    });
+    expect(Math.abs(m.card - m.max), JSON.stringify(m)).toBeLessThanOrEqual(1);
+    expect(m.scrolls).toBe(true);
+    await expect(step).toHaveAttribute("tabindex", "0");
+    await expect(step).toHaveAccessibleName(/A Service in front/);
+    // At the top: a fade at the bottom edge only; scrolled to the end: at the top only.
+    await expect(step).toHaveAttribute("data-at-start", "");
+    await expect(step).not.toHaveAttribute("data-at-end", "");
+    const fade = (where: "before" | "after") => step.evaluate((el, w) => getComputedStyle(el, `::${w}`).display, where);
+    expect(await fade("after")).not.toBe("none");
+    expect(await fade("before")).toBe("none");
+    await step.evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
+    await expect(step).toHaveAttribute("data-at-end", "");
+    await expect(step).not.toHaveAttribute("data-at-start", "");
+    expect(await fade("before")).not.toBe("none");
+    expect(await fade("after")).toBe("none");
+    // Once it is not the current step it gives up the tab stop (at 390px every 4.4 step scrolls, so none fits).
+    await page.locator('[data-controls] button[data-go="next"]').click();
+    await expect(step).toHaveAttribute("tabindex", "-1");
+    await expect(step).not.toHaveAttribute("aria-labelledby", /./);
+    await expect(page.locator('li[data-step-id="new-template"]')).toHaveAttribute("tabindex", "0");
+  });
+
+  test("step source links are 44px tall on touch layouts and at least 24px elsewhere", async ({ page }) => {
+    for (const [width, height, min] of [[390, 844, 44], [1440, 900, 24]] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto(URL);
+      await settled(page);
+      const heights = await page
+        .locator("ol[data-steps] > li[data-step-id]:not([hidden]) .step-sources a")
+        .evaluateAll((as) => as.map((a) => a.getBoundingClientRect().height));
+      expect(Math.min(...heights), `${width}px`).toBeGreaterThanOrEqual(min);
+    }
+  });
+
+  test("each step card lists its sources, each linking to an entry in the Sources card", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(URL);
+    await settled(page);
+    for (const [i, step] of lesson.steps.entries()) {
+      const li = page.locator(`ol[data-steps] > li[data-step-id="${step.id}"]`);
+      await expect(li.locator(".step-sources-title")).toHaveText("Sources for this step");
+      const hrefs = await li.locator(".step-sources a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+      expect(hrefs, `step ${i + 1}`).toEqual(step.sources.map((id) => `#source-${id}`));
+      for (const id of step.sources) await expect(page.locator(`.sources #source-${id}`)).toHaveCount(1);
+    }
+  });
 });
 
 test.describe("before and without the lesson script", () => {
@@ -587,5 +904,10 @@ test.describe("without JavaScript", () => {
     );
     await expect(page.locator('[data-controls] button[data-go="next"]')).toBeHidden();
     await expect(page.locator('[data-region="head"]').getByRole("link", { name: /Chapter 4/ })).toBeVisible();
+    // After the last step, the way on: here back to the chapter (4.5 is not ready).
+    const end = page.locator("[data-steps-end] a");
+    await expect(end).toBeVisible();
+    await expect(end).toHaveAccessibleName("Back to Chapter 4");
+    await expect(end).toHaveAttribute("href", "/kubestronaut-learn/04-workloads/");
   });
 });
