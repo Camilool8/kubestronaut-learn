@@ -282,18 +282,33 @@ test("reaching 4.4's last step shows the toast once and marks 4.4 done in the si
   await openLesson(page, 1);
   const toast = page.locator("[data-toast]");
   await expect(toast).toBeHidden();
-  // Count every time the toast gets text.
+  // Count every time the toast gets text, and note when it and the step announcement (#lesson-live) last changed.
   await page.evaluate(() => {
+    const w = window as unknown as { toasts: number; toastAt: number; liveAt: number };
     const el = document.querySelector("[data-toast]")!;
-    (window as unknown as { toasts: number }).toasts = 0;
+    w.toasts = 0;
     new MutationObserver(() => {
-      if (el.textContent?.trim()) (window as unknown as { toasts: number }).toasts++;
+      if (el.textContent?.trim()) {
+        w.toasts++;
+        w.toastAt = performance.now();
+      }
     }).observe(el, { childList: true, characterData: true, subtree: true });
+    new MutationObserver(() => (w.liveAt = performance.now())).observe(document.getElementById("lesson-live")!, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
   });
   await stepTo(page, TOTAL);
   await expect(toast).toBeVisible();
   await expect(toast).toHaveText("Lesson done");
   await expect(toast).toHaveAttribute("role", "status");
+  // Two live regions never speak at once: the toast's text comes about 500ms after the step announcement.
+  const gap = await page.evaluate(() => {
+    const w = window as unknown as { toastAt: number; liveAt: number };
+    return w.toastAt - w.liveAt;
+  });
+  expect(gap).toBeGreaterThanOrEqual(400);
   const row = nav(page).locator('[data-progress-id="4.4"]');
   await expect(row).toHaveAttribute("data-done");
   await expect(row.locator("[data-done-mark]")).toBeVisible();
@@ -308,7 +323,7 @@ test("reaching 4.4's last step shows the toast once and marks 4.4 done in the si
   // Already done: no toast on a later visit.
   await openLesson(page, TOTAL - 1);
   await stepTo(page, TOTAL);
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(900); // past the toast's delay
   await expect(toast).toBeHidden();
   await expect(nav(page).locator('[data-progress-id="4.4"]')).toHaveAttribute("data-done");
 
@@ -335,7 +350,7 @@ test("opening a lesson on its last step finishes it: marked done, the toast once
   await expect(toast).toBeHidden({ timeout: 6000 });
   await page.reload();
   await expect(page.locator("[data-lesson][data-ready]")).toBeAttached();
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(900); // past the toast's delay
   await expect(toast).toBeHidden();
   await expect(nav(page).locator('[data-progress-id="4.4"]')).toHaveAttribute("data-done");
 });
@@ -361,7 +376,7 @@ test("Review Focus 1: blocked storage — drawer, theme, stepping and the toast 
   await stepTo(page, TOTAL - 1);
   await expect(toast).toBeHidden({ timeout: 6000 });
   await stepTo(page, TOTAL);
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(900); // past the toast's delay
   await expect(toast).toBeHidden();
   await expect(page.locator("[data-done]")).toHaveCount(0);
   await page.setViewportSize({ width: 1440, height: 900 });
