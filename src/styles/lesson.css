@@ -1084,11 +1084,20 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
     gap: var(--space-3);
     contain: size;
     min-block-size: 0;
-    /* A tall caption cannot grow the region over the tracker below it: whatever does not fit is clipped. */
+    /* A tall caption cannot grow the region over the tracker below it: whatever does not fit is clipped (below). */
     max-block-size: 100%;
-    overflow: clip;
-    /* The stage's ink shadow is offset 4px right and down: the clip edge leaves room for it. */
-    overflow-clip-margin: 4px;
+  }
+  /*
+   * The stage's ink shadow is offset 4px right and down, so the clip edge must leave 4px of room for it. A browser
+   * without overflow-clip-margin (Safari at the time of writing) would clip at the padding box and cut the shadow
+   * off, so there the region does not clip: max-block-size still bounds the region, and a caption too tall for it
+   * spills past it rather than every step losing the stage's shadow.
+   */
+  @supports (overflow-clip-margin: 4px) {
+    .lesson-stage-region {
+      overflow: clip;
+      overflow-clip-margin: 4px;
+    }
   }
   .stage {
     flex: 1 1 auto;
