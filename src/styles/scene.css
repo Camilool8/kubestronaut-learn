@@ -15,8 +15,6 @@
   --scene-grid-d: #2b3650;
   --scene-shadow-l: rgba(16,23,40,.14);
   --scene-shadow-d: rgba(0,0,0,.35);
-  --hatch-l: rgba(16,23,40,.22);
-  --hatch-d: rgba(0,0,0,.3);
   --sticker-bg-l: #ffffff;
   --sticker-bg-d: #f4f6fb;
   --sticker-text-l: #101728;
@@ -63,7 +61,6 @@
   --scene-ground: light-dark(var(--scene-ground-l), var(--scene-ground-d));
   --scene-grid: light-dark(var(--scene-grid-l), var(--scene-grid-d));
   --scene-shadow: light-dark(var(--scene-shadow-l), var(--scene-shadow-d));
-  --hatch: light-dark(var(--hatch-l), var(--hatch-d));
   --sticker-bg: light-dark(var(--sticker-bg-l), var(--sticker-bg-d));
   --sticker-text: light-dark(var(--sticker-text-l), var(--sticker-text-d));
   --face-deploy-top: light-dark(var(--face-deploy-top-l), var(--face-deploy-top-d));
@@ -93,7 +90,6 @@
     --scene-ground: var(--scene-ground-l);
     --scene-grid: var(--scene-grid-l);
     --scene-shadow: var(--scene-shadow-l);
-    --hatch: var(--hatch-l);
     --sticker-bg: var(--sticker-bg-l);
     --sticker-text: var(--sticker-text-l);
     --face-deploy-top: var(--face-deploy-top-l);
@@ -121,7 +117,6 @@
     --scene-ground: var(--scene-ground-d);
     --scene-grid: var(--scene-grid-d);
     --scene-shadow: var(--scene-shadow-d);
-    --hatch: var(--hatch-d);
     --sticker-bg: var(--sticker-bg-d);
     --sticker-text: var(--sticker-text-d);
     --face-deploy-top: var(--face-deploy-top-d);
@@ -150,7 +145,6 @@
       --scene-ground: var(--scene-ground-d);
       --scene-grid: var(--scene-grid-d);
       --scene-shadow: var(--scene-shadow-d);
-      --hatch: var(--hatch-d);
       --sticker-bg: var(--sticker-bg-d);
       --sticker-text: var(--sticker-text-d);
       --face-deploy-top: var(--face-deploy-top-d);
@@ -178,24 +172,40 @@
 
 .scene {
   background: var(--scene-ground);
+  /* Always antialias edges and place glyphs exactly, even while the scene is scaled or animating. */
+  shape-rendering: geometricPrecision;
+  text-rendering: geometricPrecision;
 }
 
 /* Strokes keep their width when the viewBox scales the scene. */
-.scene :is(polygon, line, path, rect, circle) {
+.scene :is(polygon, line, path, rect, circle, ellipse) {
   vector-effect: non-scaling-stroke;
 }
 
+/*
+ * Boxes (drawBox): faces are fills only. One rounded outline carries the silhouette ink and a lighter stroke the
+ * three inner edges, so no strokes double up and adjacent fills never show a seam. Shade and sheen are soft
+ * gradients from sceneDefs(), over every face colour.
+ */
 .scene .box :is(.face-left, .face-right, .face-top) {
-  stroke: var(--ink);
-  stroke-width: 1.75px;
-  stroke-linejoin: round;
+  stroke: none;
 }
-.scene .box .hatch {
+.scene .box :is(.shade, .sheen) {
   stroke: none;
   pointer-events: none;
 }
-.scene .hatch-line {
-  stroke: var(--hatch);
+.scene .box .edges {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.25px;
+  stroke-linecap: round;
+  stroke-opacity: 0.55;
+}
+.scene .box .outline {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2px;
+  stroke-linejoin: round;
 }
 
 .scene .box--deploy .face-top { fill: var(--face-deploy-top); }
@@ -222,6 +232,7 @@
 .scene .ground-shadow {
   fill: var(--scene-shadow);
   stroke: none;
+  pointer-events: none;
 }
 
 /* Status light: colour plus the ring (drawn by the scene script), so state is never hue alone. */
@@ -316,13 +327,14 @@
   stroke-dasharray: 1 3;
 }
 
-/* Ghost outlines: the empty slots of a retired ReplicaSet. */
-.scene .box--ghost :is(.face-left, .face-right, .face-top) {
+/* Ghost outlines: the empty slots of a retired ReplicaSet. Outline and inner edges only, dashed. */
+.scene .box--ghost :is(.face-left, .face-right, .face-top, .shade, .sheen) {
   fill: none;
-  stroke-dasharray: 4 4;
 }
-.scene .box--ghost .hatch {
-  fill: none;
+.scene .box--ghost :is(.outline, .edges) {
+  stroke-dasharray: 4 4;
+  stroke-width: 1.5px;
+  stroke-opacity: 1;
 }
 .scene .ghost {
   opacity: 0;

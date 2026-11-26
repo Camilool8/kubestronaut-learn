@@ -8,6 +8,23 @@ Several conventions come from the diagrams in the official
 kubernetes.io recognises them. Only the conventions are borrowed: no artwork, text or layout is copied (see
 "Provenance" at the end).
 
+## Form
+
+Every block is drawn by `drawBox` and follows the same rules, so the scene reads as one set of objects:
+
+- **Rounded silhouette.** Corners are filleted (`BOX_RADIUS`, 6 screen units, clamped to 45% of the shorter edge),
+  drawn as one outline at 2px ink. The three inner edges are a lighter 1.25px stroke. Faces are fills only, so no
+  strokes double up and adjacent faces never show a seam.
+- **Soft light from above.** A gradient darkens the side faces towards the ground (`ks-shade`) and a faint sheen
+  crosses the top face (`ks-sheen`). No hatching: stripes alias at small sizes.
+- **Grounded.** Each block casts a soft, slightly blurred contact shadow on the surface it stands on (`drawShadow`).
+- **Everything inside its face.** Icons are centred squares on the top face with margin past the rounded corners
+  (`drawTopIcon`); status lights, rings and the strike lie on the Pod's front face (`faceMatrix`), inside its edges.
+  Check icons in screen space too: a point projects to x - y, so an icon near a slab's back can overlap the next
+  object even when both fit their own faces.
+- **Antialiased always.** `.scene` sets `shape-rendering` and `text-rendering` to `geometricPrecision`, and strokes
+  keep their width when the scene scales (`vector-effect: non-scaling-stroke`).
+
 ## Objects in use (lesson 4.4)
 
 | Object | Shape | Colour | Icon |
@@ -21,10 +38,11 @@ kubernetes.io recognises them. Only the conventions are borrowed: no artwork, te
 
 - **Pod status**: a light plus a ring, never hue alone. Ready = green light, solid ring. Starting = amber light,
   dashed ring. Terminating = dark light, dotted ring, struck through and faded (`TERMINATING_OPACITY`).
-- **Retired ReplicaSet**: dashed ink outlines where its Pods were, and a rotated `rev N` stamp.
+- **Retired ReplicaSet**: dashed rounded outlines where its Pods were, and a rotated `rev N` stamp.
 - **Owner link**: dotted ink line from owner to owned object; it pulses while the controller acts.
 - **Service traffic** (from the Basics tutorial's orange ring): a dashed orange outline (`.svc-mark`) under the
-  Service and under every Pod it sends traffic to, that is every ready Pod its selector matches. A starting or
+  Service and under every Pod it sends traffic to, that is every ready Pod its selector matches. The outline is
+  rounded and padded just enough that neighbouring Pods' outlines never touch. A starting or
   terminating Pod has no outline. The Service's sticker lists the addresses it sends traffic to. Colour `--svc`:
   4.57:1 on the light ground, 6.31:1 on the dark ground, at least 4.08:1 on slab tops.
 

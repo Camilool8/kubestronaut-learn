@@ -1,5 +1,5 @@
-import { iso, type Pt } from "../../../engine/iso";
-import { drawBox, drawDecal, drawLink, drawOutline, drawSticker, fitViewBox, svgEl } from "../../../engine/shapes";
+import { faceMatrix, iso, type Pt } from "../../../engine/iso";
+import { drawBox, drawDecal, drawLink, drawOutline, drawShadow, drawSticker, drawTopIcon, fitViewBox, svgEl } from "../../../engine/shapes";
 import { ACTION_MS, TERMINATING_OPACITY } from "../../../engine/motion";
 import { setOpacity, type SceneScript } from "../../../engine/scene";
 import type { Phase, PhaseAction, Timeline } from "../../../engine/timeline";
@@ -83,7 +83,9 @@ const SLAB: Record<RsId, Slab> = {
 };
 /** Service web: in front of the Deployment, clear of ReplicaSet b's owner link (which bends at y 4.85). */
 const SVC: Slab = { x: 0.6, y: 5.6, w: 2.4, d: 1.7, h: 0.5 };
+/** Traffic marker padding: around the Service, and (tighter, so neighbours never touch) around each Pod. */
 const MARK_PAD = 0.16;
+const POD_MARK_PAD = 0.08;
 const POD_W = 0.88;
 const POD_D = POD_W * 1.2;
 const POD_H = 0.86;
@@ -370,17 +372,21 @@ function drawFloor(parent: SVGGElement): void {
 function drawPod(parent: SVGGElement, rs: RsId, i: number): SVGGElement {
   const g = group(parent, `pod pod--${rs}`);
   const { x, y, z } = podAt(rs, i);
+  const box = { x, y, z, w: POD_W, d: POD_D, h: POD_H, kind: rs === "a" ? "pod-old" : "pod-new" };
+  drawShadow(g, box);
   // Under the Pod: the Service's traffic marker, shown while the Pod is in service (render sets data-in-service).
-  drawOutline(g, { x, y, z, w: POD_W, d: POD_D }, MARK_PAD, "svc-mark");
-  drawBox(g, { x, y, z, w: POD_W, d: POD_D, h: POD_H, kind: rs === "a" ? "pod-old" : "pod-new" });
-  drawDecal(g, "pod", x + 0.1, y + 0.12, z + POD_H, POD_W - 0.2, POD_D - 0.24);
-  const [lx, ly] = iso(x + POD_W * 0.5, y + POD_D, z + POD_H * 0.5);
-  shape(g, "circle", { class: "status-ring", cx: r2(lx), cy: r2(ly), r: 7 });
-  shape(g, "circle", { class: "status-light", cx: r2(lx), cy: r2(ly), r: 4 });
-  // Strike: corner to corner across the front (left) face, a little past both corners.
-  const [sx1, sy1] = iso(x - 0.1, y + POD_D, z + POD_H + 0.14);
-  const [sx2, sy2] = iso(x + POD_W + 0.1, y + POD_D, z - 0.14);
-  shape(g, "line", { class: "strike", x1: r2(sx1), y1: r2(sy1), x2: r2(sx2), y2: r2(sy2) });
+  drawOutline(g, box, POD_MARK_PAD, "svc-mark");
+  drawBox(g, box);
+  drawTopIcon(g, "pod", box, 0.66);
+  // Status light, ring and strike lie on the Pod's front (left) face, inside its edges: face units run along +x
+  // and up. The light pops about its own centre (scene.css), within the face plane.
+  const face = group(g, "pod-face");
+  face.setAttribute("transform", `matrix(${faceMatrix(x, y, z, POD_D).map(r2).join(" ")})`);
+  const cx = r2(POD_W / 2);
+  const cy = r2(POD_H / 2);
+  shape(face, "circle", { class: "status-ring", cx, cy, r: 0.21 });
+  shape(face, "circle", { class: "status-light", cx, cy, r: 0.12 });
+  shape(face, "line", { class: "strike", x1: 0.12, y1: r2(POD_H - 0.12), x2: r2(POD_W - 0.12), y2: 0.12 });
   g.dataset.pod = `${rs}-${i}`;
   return g;
 }
@@ -427,16 +433,21 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   }
 
   const deploy = group(root, "deployment");
+  drawShadow(deploy, { ...DEPLOY, z: 0 });
   drawBox(deploy, { ...DEPLOY, z: 0, kind: "deploy" });
-  drawDecal(deploy, "deploy", DEPLOY.x + 0.5, DEPLOY.y + 0.5, DEPLOY.h, 2.2, 2.2);
+  drawTopIcon(deploy, "deploy", { ...DEPLOY, z: 0, kind: "deploy" }, 0.66);
   actors.set("deploy", deploy);
   content.push(deploy);
 
   for (const rs of RS) {
     const r = SLAB[rs];
     const g = group(root, `replicaset replicaset--${rs}`);
+    drawShadow(g, { ...r, z: 0 });
     drawBox(g, { ...r, z: 0, kind: "rs" });
-    drawDecal(g, "rs", r.x + 0.25, r.y + 0.3, r.h, 1.05, 1.05);
+    // At the slab's front-left corner. On screen a point sits at (x - y); the icon's rightmost point (x + 1.3 - y
+    // - 1.2 = 0.1) stays left of the first Pod's leftmost (2.05 - 1.66 = 0.39), so the two never overlap, and it
+    // keeps 0.3 from the slab's edges, clear of the rounded corners.
+    drawDecal(g, "rs", r.x + 0.3, r.y + 1.2, r.h, 1.0, 1.0);
     for (let i = 0; i < 3; i++) {
       const { x, y, z } = podAt(rs, i);
       const ghost = drawBox(g, { x, y, z, w: POD_W, d: POD_D, h: POD_H, kind: "ghost" });
@@ -455,9 +466,10 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   }
 
   const svc = group(root, "service");
+  drawShadow(svc, { ...SVC, z: 0 });
   drawOutline(svc, { ...SVC, z: 0 }, MARK_PAD, "svc-mark");
   drawBox(svc, { ...SVC, z: 0, kind: "svc" });
-  drawDecal(svc, "svc", SVC.x + 0.55, SVC.y + 0.25, SVC.h, 1.2, 1.2);
+  drawTopIcon(svc, "svc", { ...SVC, z: 0, kind: "svc" }, 0.66);
   actors.set("svc", svc);
   content.push(svc);
 

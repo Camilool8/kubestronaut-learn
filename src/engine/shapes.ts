@@ -1,4 +1,4 @@
-import { boxFaces, decalMatrix, iso, type BoxSpec, type Pt } from "./iso";
+import { decalMatrix, iso, roundedBox, roundedPolygon, type BoxSpec, type Pt } from "./iso";
 
 const NS = "http://www.w3.org/2000/svg";
 
@@ -20,35 +20,72 @@ export function svgEl<K extends keyof SVGElementTagNameMap>(
 const el = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>, parent: Element) =>
   svgEl(parent, tag, attrs);
 
-const pts = (a: Pt[]) => a.map((p) => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(" ");
 const num = (n: number) => String(Math.round(n * 100) / 100);
 
+/** Corner radius of every box, in screen units (clamped per corner to 45% of the shorter edge). */
+export const BOX_RADIUS = 6;
+
 /**
- * Hatch pattern for the right faces. Inline once per page inside the SAME `<svg class="scene">` that
- * contains the boxes, next to iconSymbols(), e.g. `<svg class="scene"><defs>{iconSymbols()}{sceneDefs()}</defs>...`.
- * Pattern content inherits from the pattern's own ancestors, not from the polygon that references it, so the markup
- * is wrapped in `<g class="scene">` and the line sets `stroke: var(--hatch)` itself: it resolves the scene tokens
- * wherever the defs are placed (even in a separate hidden `<svg>`).
+ * Shared paint for the scene, inlined once per page inside the SAME `<svg class="scene">` that contains the boxes,
+ * next to iconSymbols(), e.g. `<svg class="scene"><defs>{iconSymbols()}{sceneDefs()}</defs>...`:
+ * - `ks-shade`: a soft vertical darkening over a box's side faces (light from above);
+ * - `ks-sheen`: a faint light across a box's top face, strongest at its back corner;
+ * - `ks-soft`: a small blur for contact shadows.
+ * Gradients use black and white at low opacity, so they work over every face colour in both themes.
  */
 export function sceneDefs(): string {
   return (
-    '<g class="scene"><pattern id="ks-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">' +
-    '<line x1="0" y1="0" x2="0" y2="7" class="hatch-line" style="stroke:var(--hatch)" stroke-width="2.4"/></pattern></g>'
+    '<linearGradient id="ks-shade" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient>' +
+    '<linearGradient id="ks-sheen" x1="0" y1="0" x2="1" y2="1">' +
+    '<stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
+    '<filter id="ks-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.5"/></filter>'
   );
 }
 
-/** Paint order: left, right, hatch over right, top. Colours come from scene.css by class. */
+/**
+ * A box with a rounded silhouette. Paint order: left, right, the shade over both sides, top, the sheen over the top,
+ * the inner edges, then the outline. Faces are fills only; the one outline and the inner edges carry the ink, so no
+ * two strokes overlap and adjacent fills show no seam. Colours come from scene.css by class.
+ */
 export function drawBox(parent: SVGGElement, b: BoxSpec): SVGGElement {
-  const f = boxFaces(b);
+  const p = roundedBox(b, BOX_RADIUS);
   const g = el("g", { class: `box box--${b.kind}` }, parent) as SVGGElement;
-  el("polygon", { class: "face-left", points: pts(f.left) }, g);
-  el("polygon", { class: "face-right", points: pts(f.right) }, g);
-  el("polygon", { class: "hatch", points: pts(f.right), fill: "url(#ks-hatch)" }, g);
-  el("polygon", { class: "face-top", points: pts(f.top) }, g);
+  el("path", { class: "face-left", d: p.left }, g);
+  el("path", { class: "face-right", d: p.right }, g);
+  el("path", { class: "shade", d: p.left + p.right, fill: "url(#ks-shade)" }, g);
+  el("path", { class: "face-top", d: p.top }, g);
+  el("path", { class: "sheen", d: p.top, fill: "url(#ks-sheen)" }, g);
+  el("path", { class: "edges", d: p.edges }, g);
+  el("path", { class: "outline", d: p.outline }, g);
   return g;
 }
 
+/**
+ * A soft contact shadow under a box: its footprint on the plane z, a little larger and nudged towards the viewer,
+ * rounded and blurred. Draw it before the box it belongs to.
+ */
+export function drawShadow(parent: SVGGElement, r: { x: number; y: number; z: number; w: number; d: number }): SVGPathElement {
+  const grow = 0.06;
+  const shift = 0.1;
+  const x0 = r.x - grow + shift;
+  const y0 = r.y - grow + shift;
+  const x1 = r.x + r.w + grow + shift;
+  const y1 = r.y + r.d + grow + shift;
+  const ring: Pt[] = [iso(x0, y0, r.z), iso(x1, y0, r.z), iso(x1, y1, r.z), iso(x0, y1, r.z)];
+  return el("path", { class: "ground-shadow", d: roundedPolygon(ring, BOX_RADIUS * 1.5), filter: "url(#ks-soft)" }, parent);
+}
+
 export type IconId = "pod" | "rs" | "deploy" | "svc";
+
+/**
+ * A resource icon centred on a box's top face, as a square `frac` of the face's shorter side, so it keeps its
+ * proportions and clears the rounded corners on every side.
+ */
+export function drawTopIcon(parent: SVGGElement, iconId: IconId, b: BoxSpec, frac: number): SVGGElement {
+  const size = Math.min(b.w, b.d) * frac;
+  return drawDecal(parent, iconId, b.x + (b.w - size) / 2, b.y + (b.d - size) / 2, b.z + b.h, size, size);
+}
 
 /** Skews a resource icon onto the top-face plane via the decal matrix. */
 export function drawDecal(
@@ -138,7 +175,7 @@ export function drawSticker(
 }
 
 /**
- * A flat outline on the plane z, around the rectangle x..x+w, y..y+d grown by `pad` on every side. Used for
+ * A flat rounded outline on the plane z, around the rectangle x..x+w, y..y+d grown by `pad` on every side. Used for
  * markers that sit under an object, such as "a Service sends traffic here". Styled in scene.css by `cls`.
  */
 export function drawOutline(
@@ -146,13 +183,13 @@ export function drawOutline(
   r: { x: number; y: number; z: number; w: number; d: number },
   pad: number,
   cls: string,
-): SVGPolygonElement {
+): SVGPathElement {
   const x0 = r.x - pad;
   const y0 = r.y - pad;
   const x1 = r.x + r.w + pad;
   const y1 = r.y + r.d + pad;
   const corners: Pt[] = [iso(x0, y0, r.z), iso(x1, y0, r.z), iso(x1, y1, r.z), iso(x0, y1, r.z)];
-  return el("polygon", { class: cls, points: pts(corners) }, parent);
+  return el("path", { class: cls, d: roundedPolygon(corners, BOX_RADIUS) }, parent);
 }
 
 /** A sticker's sub lines as one caption line, comma-separated (a sticker may stack several; empty ones are skipped). */

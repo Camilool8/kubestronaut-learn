@@ -1,24 +1,43 @@
 // @vitest-environment jsdom
-import { drawBox, drawDecal, drawLink, drawOutline, drawSticker, fitViewBox, sceneDefs } from "../../src/engine/shapes";
+import { drawBox, drawDecal, drawLink, drawOutline, drawShadow, drawSticker, drawTopIcon, fitViewBox, sceneDefs } from "../../src/engine/shapes";
 import { iso } from "../../src/engine/iso";
 import { iconSymbols } from "../../src/engine/icons";
 
 const NS = "http://www.w3.org/2000/svg";
 const group = () => document.createElementNS(NS, "g") as SVGGElement;
 
-test("drawBox appends four polygons in paint order", () => {
+test("drawBox paints rounded fills, then shade, sheen, inner edges and one outline", () => {
   const parent = group();
   const g = drawBox(parent, { x: 0, y: 0, z: 0, w: 1, d: 1, h: 1, kind: "pod-new" });
   expect(g.getAttribute("class")).toBe("box box--pod-new");
-  const polys = Array.from(g.children);
-  expect(polys.map((p) => p.tagName)).toEqual(["polygon", "polygon", "polygon", "polygon"]);
-  expect(polys.map((p) => p.getAttribute("class"))).toEqual([
-    "face-left",
-    "face-right",
-    "hatch",
-    "face-top",
-  ]);
+  const parts = Array.from(g.children);
+  expect(parts.map((p) => p.tagName)).toEqual(["path", "path", "path", "path", "path", "path", "path"]);
+  expect(parts.map((p) => p.getAttribute("class"))).toEqual(["face-left", "face-right", "shade", "face-top", "sheen", "edges", "outline"]);
+  expect(g.querySelector(".shade")!.getAttribute("fill")).toBe("url(#ks-shade)");
+  expect(g.querySelector(".sheen")!.getAttribute("fill")).toBe("url(#ks-sheen)");
+  // The outline is rounded: six quadratic corners.
+  expect(g.querySelector(".outline")!.getAttribute("d")!.match(/Q/g)).toHaveLength(6);
   expect(g.parentNode).toBe(parent);
+});
+
+test("drawShadow is a blurred rounded footprint", () => {
+  const sh = drawShadow(group(), { x: 0, y: 0, z: 0, w: 2, d: 1 });
+  expect(sh.getAttribute("class")).toBe("ground-shadow");
+  expect(sh.getAttribute("filter")).toBe("url(#ks-soft)");
+  expect(sh.getAttribute("d")!.match(/Q/g)).toHaveLength(4);
+});
+
+test("drawTopIcon centres a square icon on the top face", () => {
+  const g = drawTopIcon(group(), "pod", { x: 1, y: 2, z: 0, w: 0.8, d: 1.2, h: 0.5, kind: "pod-new" }, 0.5);
+  const [a, b, c, d, e, f] = g.getAttribute("transform")!.replace(/^matrix\(|\)$/g, "").split(" ").map(Number);
+  const map = (u: number, v: number) => [a! * u + c! * v + e!, b! * u + d! * v + f!];
+  // A 0.4 x 0.4 square centred on the 0.8 x 1.2 top face at z = 0.5.
+  const want = iso(1.2, 2.4, 0.5);
+  expect(map(0, 0)[0]).toBeCloseTo(want[0], 1);
+  expect(map(0, 0)[1]).toBeCloseTo(want[1], 1);
+  const far = iso(1.6, 2.8, 0.5);
+  expect(map(1, 1)[0]).toBeCloseTo(far[0], 1);
+  expect(map(1, 1)[1]).toBeCloseTo(far[1], 1);
 });
 
 test("drawDecal places a <use> under the decal matrix", () => {
@@ -62,12 +81,15 @@ test("drawSticker stacks several sub lines and grows 15px per extra line", () =>
   expect(w(two)).toBeGreaterThan(w(one));
 });
 
-test("drawOutline draws the padded footprint on its plane", () => {
+test("drawOutline draws the padded footprint on its plane, rounded", () => {
   const p = drawOutline(group(), { x: 1, y: 2, z: 0.5, w: 1, d: 1 }, 0.25, "svc-mark");
   expect(p.getAttribute("class")).toBe("svc-mark");
-  const pts = p.getAttribute("points")!.split(" ").map((xy) => xy.split(",").map(Number));
+  const d = p.getAttribute("d")!;
+  expect(d.match(/Q/g)).toHaveLength(4);
+  // Each Q's control point is a corner of the padded footprint.
+  const controls = [...d.matchAll(/Q(-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
   const want = [iso(0.75, 1.75, 0.5), iso(2.25, 1.75, 0.5), iso(2.25, 3.25, 0.5), iso(0.75, 3.25, 0.5)];
-  pts.forEach((pt, i) => {
+  controls.forEach((pt, i) => {
     expect(pt[0]).toBeCloseTo(want[i]![0], 1);
     expect(pt[1]).toBeCloseTo(want[i]![1], 1);
   });
@@ -109,11 +131,12 @@ test("sticker sub font is at least 12px in CSS and in the measured width", async
   expect(w).toBeGreaterThanOrEqual(10 * 12 * 0.6 + 22 - 0.01);
 });
 
-test("sceneDefs carries its own hatch stroke and scene token scope", () => {
+test("sceneDefs carries the shade and sheen gradients and the soft blur", () => {
   const s = sceneDefs();
-  expect(s).toContain('id="ks-hatch"');
-  expect(s).toContain("stroke:var(--hatch)");
-  expect(s.startsWith('<g class="scene">')).toBe(true);
+  expect(s).toContain('id="ks-shade"');
+  expect(s).toContain('id="ks-sheen"');
+  expect(s).toContain('id="ks-soft"');
+  expect(s).not.toContain("ks-hatch");
 });
 
 test("iconSymbols output has no duplicate ids", () => {
