@@ -15,11 +15,89 @@ const ALLOW: { file: string; prop: string; value: string; why: string }[] = [
     value: "calc(clamp(230px, 44dvh, 400px) + var(--sp-16)) calc(var(--phone-bar) + var(--sp-16))",
     why: "the clamp is the phone stage's height, so the anchor lands just under the pinned stage; Task 4 replaces it with --stage-phone",
   },
+  {
+    file: "src/styles/global.css",
+    prop: "--bar-block-size",
+    value: "3.5rem",
+    why: "the bar's height without its 1px border; the sidebar and toast offsets follow it, and it scales with root font size",
+  },
+  {
+    file: "src/styles/global.css",
+    prop: "margin",
+    value: "-1px",
+    why: "visually-hidden clip geometry (1px box pulled back by its own size), not rhythm",
+  },
+  {
+    file: "src/styles/lesson.css",
+    prop: "--phone-bar",
+    value: "calc(84px + env(safe-area-inset-bottom))",
+    why: "phone bottom bar height, a computed component height; Task 4 replaces it with layout tokens",
+  },
+  {
+    file: "src/styles/lesson.css",
+    prop: "--tablet-stage",
+    value: "clamp(260px, 48dvh, 540px)",
+    why: "tablet stage height clamp, layout geometry; Task 4 replaces it with layout tokens",
+  },
+  {
+    file: "src/styles/lesson.css",
+    prop: "--card-max",
+    value: "max(16rem, (100dvh - var(--bar-block-size) - 1px) * 0.55)",
+    why: "the 1px is the bar's border, subtracted from the viewport to match --bar-block-size; Task 4 removes the layout",
+  },
+  {
+    file: "src/styles/lesson.css",
+    prop: "--card-max",
+    value: "calc((100dvh - var(--bar-block-size) - 1px) * 0.55)",
+    why: "the 1px is the bar's border, as above; Task 4 removes the layout",
+  },
+  {
+    file: "src/styles/lesson.css",
+    prop: "--card-max",
+    value: "calc(100dvh - clamp(230px, 44dvh, 400px) - var(--phone-bar) - var(--sp-16))",
+    why: "the clamp is the phone stage height the card must clear; Task 4 replaces it with --stage-phone",
+  },
+  {
+    file: "src/styles/lesson.css",
+    prop: "--dot",
+    value: "30px",
+    why: "tracker dot diameter, a component size, not spacing",
+  },
+  {
+    file: "src/styles/lesson.css",
+    prop: "--line",
+    value: "1.5px",
+    why: "tracker connector stroke width, not spacing",
+  },
+  {
+    file: "src/styles/lesson.css",
+    prop: "--step-shift",
+    value: "-30px",
+    why: "step slide travel, motion geometry",
+  },
+  {
+    file: "src/styles/lesson.css",
+    prop: "--step-shift",
+    value: "30px",
+    why: "step slide travel, motion geometry",
+  },
+  {
+    file: "src/styles/lesson.css",
+    prop: "--rail",
+    value: "clamp(340px, 37vw, 430px)",
+    why: "rail column width, layout geometry; Task 4 replaces it with layout tokens",
+  },
+  {
+    file: "src/styles/lesson.css",
+    prop: "--rail",
+    value: "clamp(400px, 31vw, 440px)",
+    why: "rail column width, layout geometry; Task 4 replaces it with layout tokens",
+  },
 ];
 
 const SPACING = /^(padding|margin|gap|row-gap|column-gap|inset|top|right|bottom|left|scroll-margin|scroll-padding)(-|$)/;
-const LENGTH = /(?<![\w-])\d*\.?\d+(px|rem|em)\b/g;
-const TIME = /(?<![\w-])\d*\.?\d+m?s\b/g;
+const LENGTH = /(?<![\w.])-?\d*\.?\d+(px|rem|em)\b/g;
+const TIME = /(?<![\w.])-?\d*\.?\d+m?s\b/g;
 
 const sources = cssSources().filter((s) => !EXEMPT.includes(s.file));
 const all = sources.flatMap((s) =>
@@ -37,7 +115,7 @@ describe("css source guard", () => {
   test("spacing properties use the --sp scale", () => {
     const bad = all.filter(
       (d) =>
-        SPACING.test(d.prop) &&
+        (SPACING.test(d.prop.toLowerCase()) || d.prop.startsWith("--")) &&
         (d.value.match(LENGTH) ?? []).length > 0 &&
         !ALLOW.some((a) => a.file === d.file && a.prop === d.prop && a.value === d.value),
     );
@@ -47,7 +125,7 @@ describe("css source guard", () => {
   test("durations and curves come from tokens", () => {
     const bad = all.filter(
       (d) =>
-        (d.value.match(TIME) ?? []).some((t) => t !== "0s") || d.value.includes("cubic-bezier("),
+        (d.value.match(TIME) ?? []).some((t) => !/^-?0*\.?0+m?s$/.test(t)) || d.value.includes("cubic-bezier("),
     );
     expect(bad.map(where)).toEqual([]);
   });
