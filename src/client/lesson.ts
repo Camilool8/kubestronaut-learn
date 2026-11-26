@@ -18,7 +18,7 @@
  */
 import { createScene, type SceneHandle } from "../engine/scene";
 import { waapiAnimator } from "../engine/motion";
-import { svgEl } from "../engine/shapes";
+import { stickerSub, svgEl } from "../engine/shapes";
 import type { FactValue, LessonDef } from "../lessons/define";
 import { copyText } from "./copy";
 import { announcement, factBound, fill, parseStepHash, request, stepHash, summaryLine } from "./steps";
@@ -145,10 +145,15 @@ async function init(root: LessonRoot): Promise<void> {
     });
 
     if (!scene) return;
-    for (const li of captionItems) {
+    const stickers = all<SVGGElement>(svg, ":scope > .scene-actors .sticker");
+    captionItems.forEach((li, k) => {
       const actor = svg.querySelector<SVGGElement>(`:scope > .scene-actors [data-actor="${li.dataset.captionActor}"]`);
       li.hidden = actor?.hasAttribute("data-hidden") ?? false; // the scene contract: render marks hidden actors
-    }
+      // A sticker's sub lines can follow the state (4.4's Service lists the addresses it sends traffic to).
+      const sub = li.querySelector(".caption-sub");
+      const want = stickers[k] ? stickerSub(stickers[k]) : null;
+      if (sub && want !== null && sub.textContent !== want) sub.textContent = want;
+    });
   }
 
   /* ------------------------------------------------------------ steps */

@@ -1,4 +1,4 @@
-import { boxFaces, decalMatrix, type BoxSpec, type Pt } from "./iso";
+import { boxFaces, decalMatrix, iso, type BoxSpec, type Pt } from "./iso";
 
 const NS = "http://www.w3.org/2000/svg";
 
@@ -87,8 +87,11 @@ function measure(t: SVGTextElement, size: number, factor: number): number {
   return (t.textContent ?? "").length * size * factor;
 }
 
+const LINE = 15;
+
 /**
- * A sticker label: leader line from the anchor, rounded box with a hard offset shadow, title and optional sub line.
+ * A sticker label: leader line from the anchor, rounded box with a hard offset shadow, title and optional sub
+ * lines (one string, or several lines as an array; the box grows 15px per extra line).
  * `offset` is where the box's anchor-side corner sits relative to the anchor: negative x puts the box to the left.
  */
 export function drawSticker(
@@ -96,24 +99,27 @@ export function drawSticker(
   anchor: Pt,
   offset: Pt,
   title: string,
-  sub?: string,
+  sub?: string | string[],
 ): SVGGElement {
+  const subs = sub === undefined ? [] : Array.isArray(sub) ? sub : [sub];
   const g = el("g", { class: "sticker" }, parent) as SVGGElement;
   const [ax, ay] = anchor;
   const tx = ax + offset[0];
   const ty = ay + offset[1];
-  const height = sub ? 44 : 30;
+  const height = subs.length ? 44 + (subs.length - 1) * LINE : 30;
   el("line", { x1: ax, y1: ay, x2: tx, y2: ty }, g);
   const shadow = el("rect", { class: "sticker-shadow", rx: 9, height }, g);
   const face = el("rect", { class: "sticker-face", rx: 9, height }, g);
   const t = el("text", { class: "sticker-title" }, g);
   t.textContent = title;
-  const s = sub ? el("text", { class: "sticker-sub" }, g) : null;
-  if (s) s.textContent = sub ?? "";
+  const lines = subs.map((line) => {
+    const s = el("text", { class: "sticker-sub" }, g);
+    s.textContent = line;
+    return s;
+  });
   el("circle", { class: "sticker-dot", cx: ax, cy: ay, r: 3.5 }, g);
 
-  const width =
-    Math.max(measure(t, FONT, TITLE_FACTOR), s ? measure(s, SUB_FONT, SUB_FACTOR) : 0) + PAD * 2;
+  const width = Math.max(measure(t, FONT, TITLE_FACTOR), ...lines.map((s) => measure(s, SUB_FONT, SUB_FACTOR))) + PAD * 2;
   const x0 = offset[0] < 0 ? tx - width : tx;
   const y0 = ty - height / 2;
   face.setAttribute("x", num(x0));
@@ -123,10 +129,38 @@ export function drawSticker(
   shadow.setAttribute("y", num(y0 + 3));
   shadow.setAttribute("width", num(width));
   t.setAttribute("x", num(x0 + PAD));
-  t.setAttribute("y", num(y0 + (sub ? 18 : 20)));
-  s?.setAttribute("x", num(x0 + PAD));
-  s?.setAttribute("y", num(y0 + 35));
+  t.setAttribute("y", num(y0 + (lines.length ? 18 : 20)));
+  lines.forEach((s, k) => {
+    s.setAttribute("x", num(x0 + PAD));
+    s.setAttribute("y", num(y0 + 35 + k * LINE));
+  });
   return g;
+}
+
+/**
+ * A flat outline on the plane z, around the rectangle x..x+w, y..y+d grown by `pad` on every side. Used for
+ * markers that sit under an object, such as "a Service sends traffic here". Styled in scene.css by `cls`.
+ */
+export function drawOutline(
+  parent: SVGGElement,
+  r: { x: number; y: number; z: number; w: number; d: number },
+  pad: number,
+  cls: string,
+): SVGPolygonElement {
+  const x0 = r.x - pad;
+  const y0 = r.y - pad;
+  const x1 = r.x + r.w + pad;
+  const y1 = r.y + r.d + pad;
+  const corners: Pt[] = [iso(x0, y0, r.z), iso(x1, y0, r.z), iso(x1, y1, r.z), iso(x0, y1, r.z)];
+  return el("polygon", { class: cls, points: pts(corners) }, parent);
+}
+
+/** A sticker's sub lines as one caption line (a sticker may stack several; empty lines are skipped). */
+export function stickerSub(sticker: Element): string {
+  return [...sticker.querySelectorAll(".sticker-sub")]
+    .map((t) => (t.textContent ?? "").trim())
+    .filter(Boolean)
+    .join("  ");
 }
 
 /** Owner link: a polyline that passes through `via`. Dashes and flow are styled in scene.css. */

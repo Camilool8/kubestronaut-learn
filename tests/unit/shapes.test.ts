@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { drawBox, drawDecal, drawLink, drawSticker, fitViewBox, sceneDefs } from "../../src/engine/shapes";
+import { drawBox, drawDecal, drawLink, drawOutline, drawSticker, fitViewBox, sceneDefs } from "../../src/engine/shapes";
+import { iso } from "../../src/engine/iso";
 import { iconSymbols } from "../../src/engine/icons";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -46,6 +47,30 @@ test("drawSticker adds a sub line and widens to fit it", () => {
   expect(b.querySelectorAll("text")).toHaveLength(2);
   const w = (g: SVGGElement) => Number(g.querySelector("rect")!.getAttribute("width"));
   expect(w(b)).toBeGreaterThan(w(a));
+});
+
+test("drawSticker stacks several sub lines and grows 15px per extra line", () => {
+  const one = drawSticker(group(), [0, 0], [10, 10], "Service web", "10.1.0.11");
+  const two = drawSticker(group(), [0, 0], [10, 10], "Service web", ["10.1.0.11  10.1.0.12", "10.1.0.13"]);
+  const h = (g: SVGGElement) => Number(g.querySelector(".sticker-face")!.getAttribute("height"));
+  expect(h(two) - h(one)).toBe(15);
+  const subs = [...two.querySelectorAll(".sticker-sub")];
+  expect(subs.map((t) => t.textContent)).toEqual(["10.1.0.11  10.1.0.12", "10.1.0.13"]);
+  expect(Number(subs[1]!.getAttribute("y")) - Number(subs[0]!.getAttribute("y"))).toBe(15);
+  // Sized for the widest line.
+  const w = (g: SVGGElement) => Number(g.querySelector(".sticker-face")!.getAttribute("width"));
+  expect(w(two)).toBeGreaterThan(w(one));
+});
+
+test("drawOutline draws the padded footprint on its plane", () => {
+  const p = drawOutline(group(), { x: 1, y: 2, z: 0.5, w: 1, d: 1 }, 0.25, "svc-mark");
+  expect(p.getAttribute("class")).toBe("svc-mark");
+  const pts = p.getAttribute("points")!.split(" ").map((xy) => xy.split(",").map(Number));
+  const want = [iso(0.75, 1.75, 0.5), iso(2.25, 1.75, 0.5), iso(2.25, 3.25, 0.5), iso(0.75, 3.25, 0.5)];
+  pts.forEach((pt, i) => {
+    expect(pt[0]).toBeCloseTo(want[i]![0], 1);
+    expect(pt[1]).toBeCloseTo(want[i]![1], 1);
+  });
 });
 
 test("drawLink returns an owner-link path through the via point", () => {

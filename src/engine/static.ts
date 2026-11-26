@@ -1,16 +1,19 @@
 import { JSDOM } from "jsdom";
 import { createScene, type SceneScript } from "./scene";
+import { stickerSub } from "./shapes";
 
 export interface StaticScene {
   /** The fallback viewBox the script set (jsdom cannot measure, so fitViewBox leaves it). */
   viewBox: string;
   /** Outer HTML of the `<g class="scene-actors">` group the runner built and painted at `state`. */
   markup: string;
-  /** The scene's stickers in drawing order, with the actor each rides on (for the HTML caption list). */
+  /** The scene's stickers in drawing order, with the actor each rides on (for the HTML caption list). `sub` joins
+   * a sticker's sub lines. */
   stickers: { actor: string; title: string; sub: string }[];
 }
 
 const NS = "http://www.w3.org/2000/svg";
+
 
 /**
  * Build time only (the lesson page's frontmatter): draws a scene at one state with the real scene runner, so the
@@ -32,7 +35,7 @@ export function staticScene<S>(script: SceneScript<S>, state: S, labels: Record<
   const stickers = [...root.querySelectorAll(".sticker")].map((s) => ({
     actor: s.closest("[data-actor]")?.getAttribute("data-actor") ?? "",
     title: s.querySelector(".sticker-title")?.textContent ?? "",
-    sub: s.querySelector(".sticker-sub")?.textContent ?? "",
+    sub: stickerSub(s),
   }));
   const out = { viewBox: svg.getAttribute("viewBox") ?? "0 0 100 100", markup: root.outerHTML, stickers };
   dom.window.close();
