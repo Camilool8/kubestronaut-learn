@@ -306,6 +306,17 @@ for (const size of [
   });
 }
 
+test("1366x720 to 1366x650, height only: the code box refits to the shorter first screen", async ({ page }) => {
+  // Under the 760px shell the rail keeps its size while the window's height changes, so no ResizeObserver fires: only
+  // the window's height-only resize refits the code box (the code card's resize listener, rail layout only).
+  await page.setViewportSize({ width: 1366, height: 720 });
+  await openLesson(page, 5);
+  expect((await box(page, "[data-code]")).bottom, "the box uses the taller window").toBeGreaterThan(650);
+  await page.setViewportSize({ width: 1366, height: 650 });
+  await expect.poll(async () => (await box(page, "[data-code]")).bottom).toBeLessThanOrEqual(650);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+});
+
 for (const size of [
   { width: 390, height: 844 },
   { width: 360, height: 740 },
