@@ -48,8 +48,9 @@ function kindOf(a: ActorView, b: ActorView): Kind {
  * change of place is a `move` to the target's `at`), then those that disappear; with `interleave`, one appear and one
  * disappear take turns (then the changes), so a count the lesson keeps within a limit stays near it. Each phase's action
  * is the first of its kind (TRY) that `script.reduce` turns into the actor's target view, so the phases fold onto `to`
- * whenever the views tell the states apart. When none does, the first of its kind plays anyway (reported in dev: the
- * lesson needs its own `back`, or a reduce that knows one of these verbs).
+ * whenever the views tell the states apart. When none does, the first of its kind plays anyway, reported in dev once
+ * per call for each such actor (every call reports again: a plan is made on every step change, so each Back that
+ * needs it says so; the lesson needs its own `back`, or a reduce that knows one of these verbs).
  */
 export function planDiff<S>(
   script: Pick<SceneScript<S>, "view" | "reduce">,

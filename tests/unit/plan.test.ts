@@ -101,6 +101,9 @@ test("dev: planDiff reports when no action folds onto the target", () => {
     expect(planDiff(stuck, from, to).map((p) => `${p.actor} ${p.action}`)).toEqual(["a show", "b dim", "c hide"]);
     expect(reported).toHaveBeenCalledTimes(1);
     expect(String(reported.mock.calls[0]![0])).toContain('"c"');
+    // Once per call: the same plan made again reports again.
+    planDiff(stuck, from, to);
+    expect(reported).toHaveBeenCalledTimes(2);
     reported.mockClear();
     planDiff(toy, from, to);
     expect(reported).not.toHaveBeenCalled();
