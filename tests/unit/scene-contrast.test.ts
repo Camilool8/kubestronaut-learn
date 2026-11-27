@@ -1,13 +1,14 @@
 // @vitest-environment node
 /*
  * Ink on every block face reaches 3:1 (WCAG non-text contrast) in both themes: the base faces and the muted
- * terminating-Pod faces, read straight from the tokens in scene.css so a new or changed colour cannot slip under it.
+ * terminating and succeeded Pod faces, read straight from the tokens in scene.css so a new or changed colour cannot slip under it.
  *
  * The ink is drawn over the faces' overlays too (shapes.ts drawBox: the shade over both sides, the sheen over the
  * top, then the outline). Each overlay is a gradient from nothing to its peak, and the outline runs along the face's
  * whole edge, which reaches the peak: the shade's peak is the sides' bottom edge (the silhouette), the sheen's is the
  * top's back corner. So each face is held to 3:1 at both ends of its overlay: flat, and composited with the peak.
  */
+import { LINK_STYLES } from "../../src/engine/builders";
 import { BOX_KINDS, sceneDefs } from "../../src/engine/shapes";
 import { declarations } from "./helpers/css-source";
 
@@ -63,10 +64,30 @@ test("scene.css defines ink and every face colour, base and muted, for both them
       for (const theme of ["l", "d"]) expect(tokens.has(`face-${kind}-${face}-${theme}`), `${kind} ${face} ${theme}`).toBe(true);
     }
   }
-  for (const kind of ["pod-old", "pod-new"]) {
+  for (const kind of ["pod", "pod-alt"]) {
     for (const face of ["top", "left", "right"]) {
-      for (const theme of ["l", "d"]) expect(tokens.has(`face-${kind}-${face}-muted-${theme}`)).toBe(true);
+      for (const theme of ["l", "d"]) expect(tokens.has(`face-${kind}-${face}-muted-${theme}`), `${kind} ${face} muted ${theme}`).toBe(true);
     }
+  }
+});
+
+test("every kind's top face is lighter than its left face in both themes (light from above)", () => {
+  const dark: string[] = [];
+  for (const kind of FILLED) {
+    for (const theme of ["l", "d"]) {
+      const top = luminance(rgb(tokens.get(`face-${kind}-top-${theme}`)!));
+      const left = luminance(rgb(tokens.get(`face-${kind}-left-${theme}`)!));
+      if (!(top > left)) dark.push(`${kind} ${theme}`);
+    }
+  }
+  expect(dark).toEqual([]);
+});
+
+test("ink reaches 3:1 on the ground in both themes (the ink outline is each block's boundary)", () => {
+  for (const theme of ["l", "d"]) {
+    const ink = rgb(tokens.get(`ink-${theme}`)!);
+    const ground = rgb(tokens.get(`scene-ground-${theme}`)!);
+    expect(contrast(ink, ground), `ink on ground (${theme})`).toBeGreaterThanOrEqual(3);
   }
 });
 
@@ -95,7 +116,7 @@ test("each overlay runs from nothing to the peak scene.css sets per theme", () =
 
 test("ink reaches 3:1 on every face token in both themes, flat and under the peak of its overlay", () => {
   const faces = [...tokens].filter(([name]) => /^face-.+-[ld]$/.test(name));
-  expect(faces.length).toBeGreaterThanOrEqual(42);
+  expect(faces.length).toBeGreaterThanOrEqual(60);
   const low: string[] = [];
   for (const [name, hex] of faces) {
     const theme = name.slice(-1);
@@ -134,4 +155,54 @@ test("the runtime effects (builders.ts flow and spot) read on the ground: their 
   }
   // Neither may hide what is under it with a filter or a mask (the scene rule).
   for (const r of [spot, bead]) expect(Object.keys(r).filter((p) => p === "filter" || p === "mask")).toEqual([]);
+});
+
+/** The declarations of every rule whose selector list names `selector` (as written: `a, b { }` counts for both). */
+const ruleFor = (selector: string) =>
+  Object.fromEntries(
+    declarations(sceneCss, "src/styles/scene.css")
+      .filter((d) => d.selector.split(",").map((s) => s.trim().replace(/\s+/g, " ")).includes(selector))
+      .map((d) => [d.prop, d.value]),
+  );
+
+test("every status light's edge reads: light fill vs ink, dark fill vs both base Pod left faces, at 3:1", () => {
+  // The light sits on the Pod's front (left) face. In the light theme its 1px ink edge is what separates it, so the
+  // fill must read against the ink; in the dark theme the ink is light, so the fill must read against the face itself.
+  // `pending` and `terminating` are hollow (ground-filled), `succeeded` is a solid ink dot: no fill colour to judge.
+  const base = ruleFor(".scene .status-light");
+  const fill = (state: string) => ruleFor(`.scene .status-light[data-status="${state}"]`).fill ?? base.fill!;
+  expect(fill("pending")).toBe("var(--scene-ground)");
+  expect(fill("terminating")).toBe("var(--scene-ground)");
+  expect(fill("succeeded")).toBe("var(--ink)");
+  const judged = ["starting", "ready", "failed"];
+  expect(judged.map(fill)).toEqual(["var(--status-starting)", "var(--status-ready)", "var(--status-failed)"]);
+  const low: string[] = [];
+  for (const state of judged) {
+    const onInk = contrast(themed(fill(state), "l"), rgb(tokens.get("ink-l")!));
+    if (onInk < 3) low.push(`${state} light vs ink ${onInk.toFixed(2)}`);
+    for (const face of ["face-pod-left-d", "face-pod-alt-left-d"]) {
+      const onFace = contrast(themed(fill(state), "d"), rgb(tokens.get(face)!));
+      if (onFace < 3) low.push(`${state} dark vs ${face} ${onFace.toFixed(2)}`);
+    }
+  }
+  expect(low).toEqual([]);
+  // The ring carries the state too, so it is never hue alone: dashed while waiting, dotted while going, solid at rest.
+  const dash = (state: string) => ruleFor(`.scene .status-ring[data-status="${state}"]`)["stroke-dasharray"] ?? "none";
+  expect(["pending", "starting", "ready", "terminating", "succeeded", "failed"].map(dash)).toEqual(["3 3", "3 3", "none", "1 3", "none", "none"]);
+});
+
+test("each link style has its own dash", () => {
+  const dash = { owner: "1 7", selector: "6 3", mount: "none" } as const;
+  expect(Object.keys(dash)).toEqual([...LINK_STYLES]);
+  for (const style of LINK_STYLES) {
+    const r = ruleFor(`.scene .${style}-link`);
+    expect(r.stroke, style).toBe("var(--ink)");
+    expect(r.fill, style).toBe("none");
+    expect(r["stroke-dasharray"] ?? "none", style).toBe(dash[style]);
+  }
+  expect(ruleFor(".scene .selector-link")["stroke-width"]).toBe("var(--stroke-label)");
+  expect(ruleFor(".scene .selector-link")["stroke-linecap"]).toBe("butt");
+  expect(ruleFor(".scene .mount-link")["stroke-width"]).toBe("var(--stroke-mark)");
+  expect(ruleFor(".scene .mount-link")["stroke-linecap"]).toBe("round");
+  expect(ruleFor(".scene .mount-link")["stroke-linejoin"]).toBe("round");
 });

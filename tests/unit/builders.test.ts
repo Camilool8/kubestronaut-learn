@@ -3,7 +3,7 @@
  * The Kubernetes scene builders (engine/builders.ts): each draws with the shape primitives and declares what it draws
  * (bounds.ts), so a lesson's build is a list of builder calls.
  */
-import { fillList, floor, flow, listSticker, ownerLink, padLines, pod, POD_OPACITY, POD_SIZE, podStatus, resource, slots, spot, stamp, stampText } from "../../src/engine/builders";
+import { fillList, floor, flow, link, LINK_STYLES, listSticker, ownerLink, padLines, pod, POD_OPACITY, POD_SIZE, podStatus, resource, slots, spot, stamp, stampText } from "../../src/engine/builders";
 import { geometryOf, rectOf, stickerHeight, union } from "../../src/engine/bounds";
 import { cornerRadius, faceMatrix, iso, plate } from "../../src/engine/iso";
 import { TERMINATING_OPACITY } from "../../src/engine/motion";
@@ -47,7 +47,7 @@ describe("resource", () => {
   test("draws shadow, mark, box, icon and sticker, in that paint order, in a group of its own", () => {
     const parent = group();
     const g = resource(parent, {
-      kind: "svc",
+      kind: "network",
       cls: "service",
       at,
       size,
@@ -57,19 +57,19 @@ describe("resource", () => {
     });
     expect(g.parentNode).toBe(parent);
     expect(g.getAttribute("class")).toBe("service");
-    expect([...g.children].map((c) => c.getAttribute("class"))).toEqual(["ground-shadow", "svc-mark", "box box--svc", "decal decal--svc", "sticker"]);
+    expect([...g.children].map((c) => c.getAttribute("class"))).toEqual(["ground-shadow", "svc-mark", "box box--network", "decal decal--svc", "sticker"]);
     expect(g.querySelector(".sticker-title")!.textContent).toBe("web");
     expect(g.querySelector(".sticker-sub")!.textContent).toBe("10.1.0.11");
   });
 
   test("without mark, icon or sticker it draws the shadow and the box; its class defaults to the kind", () => {
-    const g = resource(group(), { kind: "deploy", at, size });
-    expect(g.getAttribute("class")).toBe("deploy");
-    expect([...g.children].map((c) => c.getAttribute("class"))).toEqual(["ground-shadow", "box box--deploy"]);
+    const g = resource(group(), { kind: "controller", at, size });
+    expect(g.getAttribute("class")).toBe("controller");
+    expect([...g.children].map((c) => c.getAttribute("class"))).toEqual(["ground-shadow", "box box--controller"]);
   });
 
   test("declares the bounds of the box's drawn rings (plate() at base and top, at its corner radius), with its shadow", () => {
-    const g = resource(group(), { kind: "svc", at, size });
+    const g = resource(group(), { kind: "network", at, size });
     const b = { ...at, ...size };
     const radius = cornerRadius(b.w, b.d);
     const rings = rectOf([...plate(b, radius), ...plate({ ...b, z: b.z + b.h }, radius)]);
@@ -85,14 +85,14 @@ describe("resource", () => {
   });
 
   test("a sticker anchors at the top face's centre by default, or at its own anchor (tiles)", () => {
-    const top = resource(group(), { kind: "deploy", at, size, sticker: { title: "web", offset: [-36, -40] } });
+    const top = resource(group(), { kind: "controller", at, size, sticker: { title: "web", offset: [-36, -40] } });
     expect(geometryOf(top).sticker!.anchor).toEqual(iso(at.x + size.w / 2, at.y + size.d / 2, at.z + size.h));
-    const side = resource(group(), { kind: "deploy", at, size, sticker: { title: "web", offset: [-36, -40], anchor: [1, 2.85, 0.5] } });
+    const side = resource(group(), { kind: "controller", at, size, sticker: { title: "web", offset: [-36, -40], anchor: [1, 2.85, 0.5] } });
     expect(geometryOf(side).sticker).toMatchObject({ anchor: iso(1, 2.85, 0.5), offset: [-36, -40], title: "web", lines: 0 });
   });
 
   test("an icon placed in a corner sits on the top face at its offset and size", () => {
-    const g = resource(group(), { kind: "rs", at, size: { w: 5.6, d: 2.5, h: 0.45 }, icon: { id: "rs", at: { x: 0.3, y: 1.2 }, size: 1 } });
+    const g = resource(group(), { kind: "set", at, size: { w: 5.6, d: 2.5, h: 0.45 }, icon: { id: "rs", at: { x: 0.3, y: 1.2 }, size: 1 } });
     const decal = g.querySelector(".decal--rs")!;
     const [ox, oy] = iso(at.x + 0.3, at.y + 1.2, 0.45);
     expect(decal.getAttribute("transform")).toContain(`${Math.round(ox * 100) / 100} ${Math.round(oy * 100) / 100})`);
@@ -114,7 +114,7 @@ describe("slots", () => {
   });
 
   test("draws one ghost box per slot, declared, under a sticker its parent already carries", () => {
-    const parent = resource(group(), { kind: "rs", at: { x: 4, y: 0, z: 0 }, size: { w: 5.6, d: 2.5, h: 0.45 }, sticker: { title: "rs", offset: [34, -44] } });
+    const parent = resource(group(), { kind: "set", at: { x: 4, y: 0, z: 0 }, size: { w: 5.6, d: 2.5, h: 0.45 }, sticker: { title: "rs", offset: [34, -44] } });
     const s = slots(parent, { on, count: 3, size, pitch: 1.15 });
     expect(s.ghosts).toHaveLength(3);
     for (const g of s.ghosts) expect(g.getAttribute("class")).toBe("box box--ghost ghost");
@@ -154,6 +154,30 @@ test("floor draws the grid lines over its extent on z 0, declares nothing", () =
   const r = (n: number) => String(Math.round(n * 100) / 100);
   expect(["x1", "y1", "x2", "y2"].map((k) => lines[0]!.getAttribute(k))).toEqual([r(x1), r(y1), r(x2), r(y2)]);
   expect(geometryOf(g).object).toBeNull();
+});
+
+describe("link", () => {
+  test("draws one `<style>-link` path per style in a group of its own, through `via`, and declares its points", () => {
+    expect([...LINK_STYLES]).toEqual(["owner", "selector", "mount"]);
+    for (const style of LINK_STYLES) {
+      const parent = group();
+      const g = link(parent, [2.8, 1.9, 0.7], [4.6, 0.65, 0.45], { style, via: [3.7, 0.65, 0.7], cls: `link link--${style}` });
+      expect(g.parentNode).toBe(parent);
+      expect(g.getAttribute("class")).toBe(`link link--${style}`);
+      const paths = g.querySelectorAll("path");
+      expect(paths).toHaveLength(1);
+      expect(paths[0]!.getAttribute("class")).toBe(`${style}-link`);
+      expect(geometryOf(g).object).toEqual(rectOf([iso(2.8, 1.9, 0.7), iso(3.7, 0.65, 0.7), iso(4.6, 0.65, 0.45)]));
+    }
+  });
+
+  test("a selector link is a `.selector-link`; without a style it is an owner link, and ownerLink still draws one", () => {
+    const selector = link(group(), [0, 0, 0], [2, 0, 0], { style: "selector" });
+    expect([...selector.querySelectorAll("path")].map((p) => p.getAttribute("class"))).toEqual(["selector-link"]);
+    expect(selector.getAttribute("class")).toBe("link");
+    expect(link(group(), [0, 0, 0], [2, 0, 0]).querySelector("path")!.getAttribute("class")).toBe("owner-link");
+    expect(ownerLink(group(), [0, 0, 0], [2, 0, 0]).querySelector("path")!.getAttribute("class")).toBe("owner-link");
+  });
 });
 
 describe("flow", () => {
@@ -282,7 +306,7 @@ describe("flow", () => {
     const c = clock();
     const loop = createLoop(c);
     const root = group();
-    const actor = resource(root, { kind: "deploy", at: { x: 0, y: 0, z: 0 }, size: { w: 2, d: 2, h: 0.5 } });
+    const actor = resource(root, { kind: "controller", at: { x: 0, y: 0, z: 0 }, size: { w: 2, d: 2, h: 0.5 } });
     const f = flow(loop, root, { route, every: 300, speed: 4, reduced: () => false, before: actor });
     expect(actor.previousElementSibling!.getAttribute("class")).toBe("bead");
     f.stop();
@@ -323,12 +347,12 @@ describe("spot", () => {
     const loop = createLoop(c);
     const root = group();
     floor(root, { x0: 0, y0: 0, x1: 2, y1: 2 });
-    const actor = resource(root, { kind: "deploy", at: { x: 0, y: 0, z: 0 }, size: { w: 2, d: 2, h: 0.5 } });
+    const actor = resource(root, { kind: "controller", at: { x: 0, y: 0, z: 0 }, size: { w: 2, d: 2, h: 0.5 } });
     const done = spot(loop, root, { x: 0, y: 0, w: 2, d: 2 }, { ms: 300, reduced: () => false });
-    expect([...root.children].map((el) => el.getAttribute("class"))).toEqual(["ground", "spot", "deploy"]);
+    expect([...root.children].map((el) => el.getAttribute("class"))).toEqual(["ground", "spot", "controller"]);
     expect(actor.previousElementSibling!.getAttribute("class")).toBe("spot");
     const bare = group();
-    resource(bare, { kind: "deploy", at: { x: 0, y: 0, z: 0 }, size: { w: 2, d: 2, h: 0.5 } });
+    resource(bare, { kind: "controller", at: { x: 0, y: 0, z: 0 }, size: { w: 2, d: 2, h: 0.5 } });
     void spot(loop, bare, { x: 0, y: 0, w: 2, d: 2 }, { ms: 300, reduced: () => false });
     expect(bare.firstElementChild!.getAttribute("class")).toBe("spot");
     expect(loop.size()).toBe(2);
@@ -336,6 +360,25 @@ describe("spot", () => {
     await done;
     await flush();
     expect(loop.size()).toBe(0);
+  });
+
+  test("a second spot on the same root paints over the first: it goes in after it, still under the actors", async () => {
+    const c = clock();
+    const loop = createLoop(c);
+    const root = group();
+    floor(root, { x0: 0, y0: 0, x1: 2, y1: 2 });
+    resource(root, { kind: "controller", at: { x: 0, y: 0, z: 0 }, size: { w: 2, d: 2, h: 0.5 } });
+    void spot(loop, root, { x: 0, y: 0, w: 2, d: 2 }, { ms: 300, reduced: () => false });
+    const first = root.querySelector(":scope > .spot");
+    void spot(loop, root, { x: 1, y: 1, w: 1, d: 1 }, { ms: 300, reduced: () => false });
+    expect([...root.children].map((el) => el.getAttribute("class"))).toEqual(["ground", "spot", "spot", "controller"]);
+    expect(root.children[1]).toBe(first);
+    const bare = group();
+    void spot(loop, bare, { x: 0, y: 0, w: 1, d: 1 }, { ms: 300, reduced: () => false });
+    const one = bare.firstElementChild;
+    void spot(loop, bare, { x: 0, y: 0, w: 1, d: 1 }, { ms: 300, reduced: () => false });
+    expect(bare.firstElementChild).toBe(one);
+    expect(bare.children).toHaveLength(2);
   });
 
   test("defaults to 900ms", async () => {
@@ -369,7 +412,7 @@ describe("spot", () => {
 
 describe("pod with a sticker", () => {
   test("draws and declares the sticker it is given, like resource", () => {
-    const g = pod(group(), { kind: "pod-new", at: { x: 1, y: 0, z: 0 }, sticker: { title: "web-1", sub: ["10.1.0.1"], offset: [20, -20] } });
+    const g = pod(group(), { kind: "pod", at: { x: 1, y: 0, z: 0 }, sticker: { title: "web-1", sub: ["10.1.0.1"], offset: [20, -20] } });
     expect(g.querySelector(".sticker .sticker-title")!.textContent).toBe("web-1");
     expect(geometryOf(g).sticker?.title).toBe("web-1");
   });
@@ -389,15 +432,24 @@ describe("pod", () => {
 
   test("draws shadow, mark, box, the Pod icon and its status face, in that paint order", () => {
     const parent = group();
-    const g = pod(parent, { kind: "pod-new", at, mark: { pad: 0.08, cls: "svc-mark" }, id: "b-0" });
+    const g = pod(parent, { kind: "pod", at, mark: { pad: 0.08, cls: "svc-mark" }, id: "b-0" });
     expect(g.parentNode).toBe(parent);
     expect(g.getAttribute("class")).toBe("pod");
     expect(g.dataset.pod).toBe("b-0");
-    expect([...g.children].map((c) => c.getAttribute("class"))).toEqual(["ground-shadow", "svc-mark", "box box--pod-new", "decal decal--pod", "pod-face"]);
+    expect([...g.children].map((c) => c.getAttribute("class"))).toEqual(["ground-shadow", "svc-mark", "box box--pod", "decal decal--pod", "pod-face"]);
     const face = g.querySelector(".pod-face")!;
     const r = (n: number) => Math.round(n * 100) / 100;
     expect(face.getAttribute("transform")).toBe(`matrix(${faceMatrix(at.x, at.y, at.z, POD_SIZE.d).map(r).join(" ")})`);
-    expect([...face.children].map((c) => `${c.tagName} ${c.getAttribute("class")}`)).toEqual(["circle status-ring", "circle status-light", "line strike"]);
+    expect([...face.children].map((c) => `${c.tagName} ${c.getAttribute("class")}`)).toEqual([
+      "circle status-ring",
+      "circle status-light",
+      "line strike",
+      "line strike-back",
+    ]);
+    // The two strikes cross corner to corner, 0.12 in from the face's edges: one rising, one falling (an X).
+    const ends = (sel: string) => ["x1", "y1", "x2", "y2"].map((k) => Number(face.querySelector(sel)!.getAttribute(k)));
+    expect(ends(".strike")).toEqual([0.12, r(POD_SIZE.h - 0.12), r(POD_SIZE.w - 0.12), 0.12]);
+    expect(ends(".strike-back")).toEqual([0.12, 0.12, r(POD_SIZE.w - 0.12), r(POD_SIZE.h - 0.12)]);
     // The face lies inside the front face's edges (face units: x along the Pod's width, y up its height).
     const light = face.querySelector(".status-light")!;
     expect(Number(light.getAttribute("cx"))).toBe(r(POD_SIZE.w / 2));
@@ -405,23 +457,26 @@ describe("pod", () => {
   });
 
   test("declares what a resource of the Pod's size declares: its box's rings, shadow and mark (a sharp box: its corners)", () => {
-    const g = pod(group(), { kind: "pod-old", at, mark: { pad: 0.08, cls: "svc-mark" } });
-    const same = resource(group(), { kind: "pod-old", at, size: POD_SIZE, icon: "pod", mark: { pad: 0.08, cls: "svc-mark" } });
+    const g = pod(group(), { kind: "pod-alt", at, mark: { pad: 0.08, cls: "svc-mark" } });
+    const same = resource(group(), { kind: "pod-alt", at, size: POD_SIZE, icon: "pod", mark: { pad: 0.08, cls: "svc-mark" } });
     expect(geometryOf(g)).toEqual(geometryOf(same));
     const b = { ...at, ...POD_SIZE };
     const corners = rectOf([...plate(b, 0), ...plate({ ...b, z: b.z + b.h }, 0)]);
     expect(geometryOf(g).object!.y).toBe(corners.y); // a Pod is sharp: its top edge is its back corner
   });
 
-  test("podStatus shows each state: data-state, the face's data-status, and the strike class only while terminating", () => {
-    const g = pod(group(), { kind: "pod-new", at });
-    for (const state of ["starting", "ready", "terminating", "absent"] as const) {
+  test("podStatus shows each state: data-state, the face's data-status, and the class of each marked state", () => {
+    const g = pod(group(), { kind: "pod", at });
+    const states = ["absent", "pending", "starting", "ready", "terminating", "succeeded", "failed"] as const;
+    const marks = { "is-terminating": "terminating", "is-done": "succeeded", "is-failed": "failed" } as const;
+    // Twice round, so a class set by one state is cleared by the next.
+    for (const state of [...states, ...states]) {
       podStatus(g, state);
       expect(g.dataset.state).toBe(state);
-      expect(g.classList.contains("is-terminating")).toBe(state === "terminating");
+      for (const [cls, on] of Object.entries(marks)) expect(g.classList.contains(cls), `${state} ${cls}`).toBe(state === on);
       for (const part of g.querySelectorAll(".status-light, .status-ring")) expect(part.getAttribute("data-status")).toBe(state);
     }
-    expect(POD_OPACITY).toEqual({ absent: 0, starting: 1, ready: 1, terminating: TERMINATING_OPACITY });
+    expect(POD_OPACITY).toEqual({ absent: 0, pending: 1, starting: 1, ready: 1, terminating: TERMINATING_OPACITY, succeeded: 1, failed: 1 });
   });
 });
 

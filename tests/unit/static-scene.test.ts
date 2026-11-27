@@ -47,8 +47,8 @@ test("the viewBox is the whole scene from declared geometry, whatever build leav
     labelKeys: [],
     build(root) {
       return new Map([
-        ["a", resource(root, { kind: "deploy", at: box, size: box, sticker: { title: "Deployment web", offset: [-40, -40] } })],
-        ["b", resource(root, { kind: "rs", at: far, size: far })],
+        ["a", resource(root, { kind: "controller", at: box, size: box, sticker: { title: "Deployment web", offset: [-40, -40] } })],
+        ["b", resource(root, { kind: "set", at: far, size: far })],
       ]);
     },
     view: (n) => ({ a: { o: 1 }, b: { o: n > 0 ? 1 : 0 } }),
@@ -93,7 +93,7 @@ test("the shape primitives create nodes in the parent's own document (no global 
   const doc = new JSDOM("<!doctype html><body></body>").window.document;
   expect((globalThis as { document?: unknown }).document).toBeUndefined();
   const g = doc.createElementNS("http://www.w3.org/2000/svg", "g") as SVGGElement;
-  const box = drawBox(g, { x: 0, y: 0, z: 0, w: 1, d: 1, h: 1, kind: "pod-new" });
+  const box = drawBox(g, { x: 0, y: 0, z: 0, w: 1, d: 1, h: 1, kind: "pod" });
   const decal = drawDecal(g, "pod", 0, 0, 1, 1, 1);
   const sticker = drawSticker(g, [0, 0], [40, -30], "web", "nginx");
   const link = drawLink(g, [0, 0], [1, 1], [2, 2]);
