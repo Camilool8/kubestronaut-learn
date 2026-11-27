@@ -1,0 +1,106 @@
+/*
+ * The lesson's one step writer. go() is the only place the current step changes: it clamps the request (steps.ts
+ * request), then calls every card's update once, in the order the cards were given (steps, tracker, code, facts,
+ * captions, stage), writes the #step-N hash and tells the page (onChange). Back, Next, the tracker's items and keys,
+ * the document's arrow keys and the hash all come through it. Every listener goes with ctx.signal; destroy() aborts it
+ * and ends every card.
+ */
+import { parseStepHash, request, stepHash } from "../steps";
+import { all, endLesson, fellBack, type Card, type LessonCtx, type StepChange } from "./context";
+
+export interface Controller {
+  go(n: number): void;
+  current(): number;
+  destroy(): void;
+}
+
+export function createController(ctx: LessonCtx, cards: Card[], o: { onChange?(n: number): void } = {}): Controller {
+  const { root, total, signal } = ctx;
+  const on = { signal };
+  let cur = 0;
+  let ended = false;
+
+  function render(n: number, change: StepChange): void {
+    for (const card of cards) card.update(n, change);
+    if (location.hash !== stepHash(n)) history.replaceState(history.state, "", stepHash(n));
+  }
+
+  function go(want: number): void {
+    if (ended || fellBack(root)) return;
+    const r = request(cur, want, total);
+    if (!r) return;
+    const from = cur;
+    cur = r.to;
+    render(cur, { from, animate: r.animate, first: false });
+    o.onChange?.(cur);
+  }
+
+  const tracker = root.querySelector<HTMLElement>("[data-tracker]");
+  const dots = tracker ? all<HTMLButtonElement>(tracker, "button[data-step-dot]") : [];
+  for (const b of all<HTMLButtonElement>(root, 'button[data-go="back"]')) b.addEventListener("click", () => go(cur - 1), on);
+  for (const b of all<HTMLButtonElement>(root, 'button[data-go="next"]')) b.addEventListener("click", () => go(cur + 1), on);
+  for (const d of dots) d.addEventListener("click", () => go(Number(d.dataset.stepDot)), on);
+
+  /*
+   * The tracker is one tab stop, the current step's item (the tracker card keeps its tabindex 0, the others -1), and
+   * it activates automatically: inside it the arrows step to the previous or next step (played, as Back and Next do),
+   * and Home and End jump to the first and last (as a click on that item would); the focus follows to the new current
+   * item. Enter or Space on an item goes to its step (the button's own click). Focusing an item scrolls it into the row.
+   */
+  tracker?.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (!dots.includes(e.target as HTMLButtonElement) || fellBack(root)) return;
+      const want = { ArrowLeft: cur - 1, ArrowRight: cur + 1, Home: 1, End: total }[e.key];
+      if (want === undefined) return;
+      e.preventDefault(); // the document's arrow keys (below) skip a handled key, so one press is one step
+      go(Math.min(Math.max(want, 1), total));
+      dots[cur - 1]!.focus();
+    },
+    on,
+  );
+
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      if (fellBack(root)) return; // the arrows scroll the page as usual
+      const active = document.activeElement;
+      if (!active || !root.contains(active) || active.closest("[data-code], input, textarea, select, [contenteditable]")) return;
+      e.preventDefault();
+      go(cur + (e.key === "ArrowRight" ? 1 : -1));
+    },
+    on,
+  );
+
+  addEventListener(
+    "hashchange",
+    () => {
+      if (fellBack(root)) return;
+      const n = parseStepHash(location.hash, total);
+      if (n === null) return;
+      go(n);
+      // An edited hash that names the current step (#step-0 on step 1) is still rewritten to its canonical form.
+      if (location.hash !== stepHash(cur)) history.replaceState(history.state, "", stepHash(cur));
+    },
+    on,
+  );
+
+  // A hash that names no step (a step's source link followed as a plain anchor before this module ran) keeps the step
+  // the page opened on (StepPanel.astro's data-first-step); the first render then writes its #step-N back.
+  cur = parseStepHash(location.hash, total) ?? (Number(root.dataset.firstStep) || 1);
+  render(cur, { from: cur, animate: false, first: true });
+
+  return {
+    go,
+    current: () => cur,
+    destroy() {
+      if (ended) return;
+      ended = true;
+      endLesson(signal);
+      for (const card of cards) card.destroy();
+    },
+  };
+}

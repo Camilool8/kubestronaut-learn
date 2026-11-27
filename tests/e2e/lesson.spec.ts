@@ -727,6 +727,33 @@ test.describe("step card, tracker and Next", () => {
     await context.close();
   });
 
+  test("390x844: a tracker item that widens (web fonts arriving) refreshes how far the row scrolls", async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const page = await context.newPage();
+    await page.goto(`${URL}#step-1`);
+    await settled(page);
+    const scroller = page.locator("[data-tracker-scroll]");
+    const before = await scroller.evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(before, "the row overflows at 390px").toBeGreaterThan(100);
+    // One item's label grows (as a late web font would make it): the list keeps the row's width, only the item resizes.
+    await page.locator(".tracker-list > li").nth(2).evaluate(async (li) => {
+      li.style.minInlineSize = `${li.getBoundingClientRect().width + 200}px`;
+      for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+    });
+    /** Scrolls the row to `left`, waits for its scroll event, and reads the tracker's end mark. */
+    const atEndAfterScroll = (left: number | "end") =>
+      scroller.evaluate(async (el, to) => {
+        const done = new Promise((r) => el.addEventListener("scroll", r, { once: true }));
+        el.scrollTo({ left: to === "end" ? el.scrollWidth : to, behavior: "instant" });
+        await done;
+        return el.closest("[data-tracker]")!.hasAttribute("data-at-end");
+      }, left);
+    // Where the row used to end, 200px are still to come: no end mark (a stale width would set it here).
+    expect(await atEndAfterScroll(before), "at the old end").toBe(false);
+    expect(await atEndAfterScroll("end"), "at the new end").toBe(true);
+    await context.close();
+  });
+
   test("768x1024: nothing scrolls past in the strip above the pinned stage", async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
     await page.goto(URL);
