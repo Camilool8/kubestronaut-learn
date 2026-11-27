@@ -31,12 +31,15 @@ const ringPath = (pts: Pt[]) => `M${pts.map((p) => `${num(p[0])} ${num(p[1])}`).
  * - `ks-sheen`: a faint light across a box's top face, strongest at its back corner;
  (Contact shadows are feathered by stacking, not blurred: an SVG blur is redrawn on every camera frame, and WebKit
  * cannot keep up with that on a phone.)
- * Gradients use black and white at low opacity, so they work over every face colour in both themes.
+ * Gradients use black and white at low opacity, so they work over every face colour in both themes. Each peak lies
+ * on the face's edge, under the ink, so scene.css sets it per theme (--shade-peak, --sheen-peak: lighter shade in the
+ * light theme, fainter sheen in the dark one) and the ink keeps 3:1 there (tests/unit/scene-contrast.test.ts). The
+ * peak stops' attributes here are the light theme's values, a fallback for a scene without scene.css.
  */
 export function sceneDefs(): string {
   return (
     '<linearGradient id="ks-shade" x1="0" y1="0" x2="0" y2="1">' +
-    '<stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient>' +
+    '<stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".1"/></linearGradient>' +
     '<linearGradient id="ks-sheen" x1="0" y1="0" x2="1" y2="1">' +
     '<stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>'
   );
