@@ -859,9 +859,10 @@ test.describe("code panel, facts, sources and practise", () => {
 
   /**
    * The brief asks for 42%, but no text at 42% opacity meets WCAG AA's 4.5:1 (white on black at 42% is 3.9:1) and the
-   * axe tests must stay clean, so the other lines' code dims to 60% (CodePanel.astro); the gutter keeps its colour.
+   * axe tests must stay clean, so the other lines' code dims to 70% (CodePanel.astro; 60% was the least for plain text,
+   * 70% keeps the syntax colours' hue, controller ruling 2026-11-27); the gutter keeps its colour.
    */
-  const DIM = "0.6";
+  const DIM = "0.7";
 
   // One test for all steps, kept on purpose: the Nexts are quick (no settled() between them, only a poll on the 300ms line transition), so it never waits for a step's motion
   // (under 4s in a full run). Splitting it would change what it checks: stepping while the previous step still plays.

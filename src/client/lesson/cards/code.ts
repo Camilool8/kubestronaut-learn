@@ -4,7 +4,7 @@
  * and from 900px the box's height fitted to the room left in the rail or the first screen.
  */
 import { codeScrollTop } from "../../steps";
-import { tokensFor, writeTokens } from "../../yaml";
+import { tokensFor, writeTokens, type Token } from "../../yaml";
 import { all, untilEnd, type Card, type LessonCtx, type StepChange } from "../context";
 import { RESIZED } from "./steps";
 
@@ -17,6 +17,29 @@ import { RESIZED } from "./steps";
 const CODE_MIN_LINES = 5;
 /** Kept clear under the code box: the panel's bottom border and a little air above the window's edge. */
 const CODE_TAIL = 13;
+
+/** Whether `el` already shows these tokens: its text nodes and `tok-` spans, in order. */
+function shows(el: Element, tokens: readonly Token[]): boolean {
+  const nodes = [...el.childNodes];
+  return (
+    nodes.length === tokens.length &&
+    tokens.every((t, i) => {
+      const n = nodes[i]!;
+      return n.textContent === t.text && (n instanceof Element ? n.className === `tok-${t.tok}` : !t.tok);
+    })
+  );
+}
+
+/**
+ * Shows `want` (one string per line) in the lines' text elements. Nothing is tokenized while every line's text already
+ * matches. Otherwise the whole manifest is tokenized again, since a rewrite can open or close a block scalar and so
+ * recolour the lines below it, and each line whose tokens changed is rewritten.
+ */
+export function paintLines(texts: readonly Element[], language: string, want: readonly string[]): void {
+  if (texts.every((text, i) => text.textContent === want[i])) return;
+  const tokens = tokensFor(language, want);
+  texts.forEach((text, i) => shows(text, tokens[i]!) || writeTokens(text, tokens[i]!));
+}
 
 export interface CodeCard extends Card {
   /** The code lines' text at a scene state (def.codeLines over the lesson's own lines), coloured by token. */
@@ -113,12 +136,7 @@ export function codeCard(ctx: LessonCtx): CodeCard {
     },
     paint(state: unknown): void {
       const overrides = def.codeLines?.(state) ?? {};
-      const want = def.code.lines.map((line, i) => overrides[i + 1] ?? line);
-      const changed = texts.flatMap((text, i) => (text.textContent === want[i] ? [] : [i]));
-      if (!changed.length) return;
-      // Tokenized as a whole (a block scalar colours the lines under it), written only where the text changed.
-      const tokens = tokensFor(def.code.language, want);
-      for (const i of changed) writeTokens(texts[i]!, tokens[i]!);
+      paintLines(texts, def.code.language, def.code.lines.map((line, i) => overrides[i + 1] ?? line));
     },
     refit,
     destroy() {},

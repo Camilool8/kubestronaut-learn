@@ -216,7 +216,8 @@ page" below 900px) was superseded on 2026-11-26 by the foundation-grade plan, Ta
   plain and quoted scalars, numbers/booleans/null, comments, sequence dashes, document markers (`---`, `...`), and
   anchors, aliases and tags each take a colour (`--code-*` in `learn.css`); punctuation and whitespace keep the panel's
   text colour. Every colour reads at 4.5:1 or better on the panel, on a live line's tint and on a dimmed line
-  (`tests/unit/code-contrast.test.ts`); comments are told apart by a grey-cyan hue, not by being dimmer. The tokens come
+  (`tests/unit/code-contrast.test.ts`); comments are told apart by a cyan-grey hue, not by being dimmer. Dimmed lines
+  are at 70% opacity, not 42% (no text at 42% reaches 4.5:1; 70% keeps the colours' hue on a dimmed line). The tokens come
   from our own tokenizer (`src/client/yaml.ts`), run at build time for the markup and the first paint, and in the
   browser only when `codeLines` rewrites a line; the markup is spans, never `innerHTML`.
 

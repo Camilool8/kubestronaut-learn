@@ -24,11 +24,16 @@ const { def, text, tpl, next } = Astro.props;
 const shorts = Object.fromEntries(Object.entries(text.facts).map(([id, f]) => [id, f.short]));
 /** A line's tokens as [text, role] pairs ("" for plain text): the inline script's form of yaml.ts's Token[]. */
 const pairs = (tokens: Token[]) => tokens.map((t) => [t.text, t.tok ?? ""]);
-/** The lines a step's state rewrites (def.codeLines), each tokenized within the whole manifest as that step has it. */
+const baseTokens = tokensFor(def.code.language, def.code.lines).map(pairs);
+/**
+ * The lines whose tokens differ from the manifest's own at a step's state: the lines def.codeLines rewrites, and any
+ * line below one whose colours the rewrite changes (a block scalar opened or closed). The whole manifest is tokenized
+ * as that step has it.
+ */
 function stepCode(state: unknown): Record<string, string[][]> {
   const over = def.codeLines?.(state) ?? {};
-  const tokens = tokensFor(def.code.language, def.code.lines.map((line, i) => over[i + 1] ?? line));
-  return Object.fromEntries(Object.keys(over).map((n) => [n, pairs(tokens[Number(n) - 1]!)]));
+  const tokens = tokensFor(def.code.language, def.code.lines.map((line, i) => over[i + 1] ?? line)).map(pairs);
+  return Object.fromEntries(tokens.flatMap((t, i) => (JSON.stringify(t) === JSON.stringify(baseTokens[i]) ? [] : [[String(i + 1), t]])));
 }
 const chrome = {
   /** Room above the first live code line, shared with the code card (steps.ts CODE_HEADROOM). */
@@ -36,7 +41,7 @@ const chrome = {
   /** The facts summary's separator; each step carries its items (FactsSummary.astro builds the same markup). */
   sep: tpl.sep,
   /** The manifest's own lines as tokens; a step's `code` replaces the lines its state rewrites. */
-  codeTokens: tokensFor(def.code.language, def.code.lines).map(pairs),
+  codeTokens: baseTokens,
   steps: def.steps.map((s, i) => {
     const facts = def.facts(s.state);
     return {
@@ -76,6 +81,17 @@ const json = JSON.stringify(chrome).replace(/</g, "\\u003c");
         el.appendChild(span);
         if (i < items.length - 1) el.appendChild(document.createTextNode(" "));
       });
+    }
+
+    // As cards/code.ts shows: whether the line already shows these tokens (text nodes and tok- spans, in order).
+    function shows(el, tokens) {
+      var nodes = el.childNodes;
+      if (nodes.length !== tokens.length) return false;
+      for (var i = 0; i < tokens.length; i++) {
+        var n = nodes[i];
+        if (n.textContent !== tokens[i][0] || (n.nodeType === 1 ? n.className !== "tok-" + tokens[i][1] : tokens[i][1] !== "")) return false;
+      }
+      return true;
     }
 
     // As yaml.ts writeTokens: text nodes, and a span.tok-<role> per coloured token (built nodes, no markup).
@@ -120,8 +136,7 @@ const json = JSON.stringify(chrome).replace(/</g, "\\u003c");
         li.classList.toggle("is-hl", s.lines.indexOf(i + 1) >= 0);
         var want = s.code[i + 1] || data.codeTokens[i];
         var text = li.querySelector("[data-text]");
-        var joined = want.map(function (t) { return t[0]; }).join("");
-        if (text.textContent !== joined) writeTokens(text, want);
+        if (!shows(text, want)) writeTokens(text, want);
       });
       var alt = root.querySelector("#scene-alt");
       if (alt) alt.textContent = s.alt;

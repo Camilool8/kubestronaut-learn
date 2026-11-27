@@ -50,7 +50,7 @@ for (const { name, ...opts } of SIZES) {
       await expect(line(page, 6).locator(".tok-literal")).toHaveText("3");
       const keys = await page.locator("[data-code] .tok-key").evaluateAll((els) => els.map((el) => getComputedStyle(el).color));
       expect(keys.length).toBeGreaterThan(20);
-      expect(new Set(keys)).toEqual(new Set(["rgb(170, 201, 253)"]));
+      expect(new Set(keys)).toEqual(new Set(["rgb(121, 192, 255)"])); // --code-key #79c0ff
     });
 
     test("the live lines, dimming and notes still work", async ({ page }) => {
@@ -59,7 +59,7 @@ for (const { name, ...opts } of SIZES) {
       const live = lesson.steps[1]!.lines;
       const hl = await page.locator("[data-code] li.is-hl").evaluateAll((els) => els.map((el) => Number(el.getAttribute("data-line"))));
       expect(hl).toEqual(live);
-      await expect.poll(() => line(page, 1).locator(".line").evaluate((el) => getComputedStyle(el).opacity)).toBe("0.6");
+      await expect.poll(() => line(page, 1).locator(".line").evaluate((el) => getComputedStyle(el).opacity)).toBe("0.7");
       await expect.poll(() => line(page, live[0]!).locator(".line").evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
       // Line 36 is live on this step and has a comment: its note shows under it.
       await expect(line(page, 36).locator(".line-note")).toBeVisible();

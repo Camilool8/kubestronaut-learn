@@ -6,8 +6,8 @@
 export type YamlTok = "key" | "string" | "literal" | "comment" | "dash" | "doc" | "anchor";
 export type Token = { text: string; tok: YamlTok | null };
 
-/** A plain scalar that is a number, a boolean or null (YAML 1.2's core schema, plus `_` and 0x/0o forms). */
-const NUMBER = /^[-+]?(\d[\d_]*(\.\d*)?([eE][-+]?\d+)?|0x[0-9a-fA-F]+|0o[0-7]+|\.(inf|Inf|INF)|\.(nan|NaN|NAN))$/;
+/** A plain scalar that is a number (`.5` included), a boolean or null (YAML 1.2's core schema, plus `_` separators). */
+const NUMBER = /^[-+]?(\d[\d_]*(\.\d*)?([eE][-+]?\d+)?|\.\d+([eE][-+]?\d+)?|0x[0-9a-fA-F]+|0o[0-7]+|\.(inf|Inf|INF)|\.(nan|NaN|NAN))$/;
 const WORD = /^(true|True|TRUE|false|False|FALSE|null|Null|NULL|~)$/;
 const BLOCK = /^[|>][-+0-9]*(?=\s|$)(?!\s*[^\s#])/; // `|` or `>`, its indicators, then only a comment: a block scalar
 

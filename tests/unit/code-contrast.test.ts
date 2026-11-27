@@ -66,6 +66,37 @@ describe("every code colour reads at 4.5:1", () => {
   });
 });
 
+/** OKLab (Ottosson) of an sRGB colour, ×100 so a difference reads in the usual ΔE units. */
+const oklab = (c: RGB): number[] => {
+  const [r, g, b] = c.map((v) => {
+    const x = v / 255;
+    return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+  }) as RGB;
+  const [l, m, s] = [
+    0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b,
+    0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b,
+    0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b,
+  ].map(Math.cbrt) as RGB;
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ].map((v) => v * 100);
+};
+const deltaE = (a: RGB, b: RGB) => Math.hypot(...oklab(a).map((v, i) => v - oklab(b)[i]!));
+/**
+ * The owner's complaint was grey text: a token must look coloured next to plain text, on a dimmed line too. The first
+ * key colour (#aac9fd, the text's own hue) was 4.0 from the text dimmed and read as grey; every colour now clears 6.
+ */
+const MIN_DELTA_E = 6;
+
+test.each(codeTokens.map((d): [string, string] => [d.prop, d.value]))("%s (%s) stands apart from plain text, full and dimmed", (name, value) => {
+  const dim = Number(dimDecl!.value);
+  const [c, t] = [rgb(value), rgb(text)];
+  expect(deltaE(c, t), `${name} vs --machine-text`).toBeGreaterThanOrEqual(MIN_DELTA_E);
+  expect(deltaE(over(surface, c, dim), over(surface, t, dim)), `${name} vs --machine-text, dimmed`).toBeGreaterThanOrEqual(MIN_DELTA_E);
+});
+
 test("every .tok-* rule in the code panel sets only its colour, from a --code-* token", () => {
   const rules = panel.filter((d) => d.selector.includes(".tok-"));
   const kinds = new Set(rules.map((d) => /\.tok-([a-z]+)/.exec(d.selector)![1]));
