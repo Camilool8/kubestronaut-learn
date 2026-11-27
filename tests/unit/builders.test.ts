@@ -3,9 +3,10 @@
  * The Kubernetes scene builders (engine/builders.ts): each draws with the shape primitives and declares what it draws
  * (bounds.ts), so a lesson's build is a list of builder calls.
  */
-import { floor, flow, ownerLink, resource, slots, spot } from "../../src/engine/builders";
-import { geometryOf, rectOf, union } from "../../src/engine/bounds";
-import { cornerRadius, iso, plate } from "../../src/engine/iso";
+import { fillList, floor, flow, listSticker, ownerLink, padLines, pod, POD_OPACITY, POD_SIZE, podStatus, resource, slots, spot, stamp, stampText } from "../../src/engine/builders";
+import { geometryOf, rectOf, stickerHeight, union } from "../../src/engine/bounds";
+import { cornerRadius, faceMatrix, iso, plate } from "../../src/engine/iso";
+import { TERMINATING_OPACITY } from "../../src/engine/motion";
 import { SHADOW_LAYERS } from "../../src/engine/shapes";
 import { createLoop } from "../../src/engine/tween";
 
@@ -248,5 +249,107 @@ describe("spot", () => {
       expect(el.getAttribute("transform") ?? "").not.toContain("scale");
     }
     vi.unstubAllGlobals();
+  });
+});
+
+describe("pod", () => {
+  const at = { x: 6.65, y: 0, z: 0.45 };
+
+  test("draws shadow, mark, box, the Pod icon and its status face, in that paint order", () => {
+    const parent = group();
+    const g = pod(parent, { kind: "pod-new", at, mark: { pad: 0.08, cls: "svc-mark" }, id: "b-0" });
+    expect(g.parentNode).toBe(parent);
+    expect(g.getAttribute("class")).toBe("pod");
+    expect(g.dataset.pod).toBe("b-0");
+    expect([...g.children].map((c) => c.getAttribute("class"))).toEqual(["ground-shadow", "svc-mark", "box box--pod-new", "decal decal--pod", "pod-face"]);
+    const face = g.querySelector(".pod-face")!;
+    const r = (n: number) => Math.round(n * 100) / 100;
+    expect(face.getAttribute("transform")).toBe(`matrix(${faceMatrix(at.x, at.y, at.z, POD_SIZE.d).map(r).join(" ")})`);
+    expect([...face.children].map((c) => `${c.tagName} ${c.getAttribute("class")}`)).toEqual(["circle status-ring", "circle status-light", "line strike"]);
+    // The face lies inside the front face's edges (face units: x along the Pod's width, y up its height).
+    const light = face.querySelector(".status-light")!;
+    expect(Number(light.getAttribute("cx"))).toBe(r(POD_SIZE.w / 2));
+    expect(Number(light.getAttribute("cy"))).toBe(r(POD_SIZE.h / 2));
+  });
+
+  test("declares what a resource of the Pod's size declares: its box's rings, shadow and mark (a sharp box: its corners)", () => {
+    const g = pod(group(), { kind: "pod-old", at, mark: { pad: 0.08, cls: "svc-mark" } });
+    const same = resource(group(), { kind: "pod-old", at, size: POD_SIZE, icon: "pod", mark: { pad: 0.08, cls: "svc-mark" } });
+    expect(geometryOf(g)).toEqual(geometryOf(same));
+    const b = { ...at, ...POD_SIZE };
+    const corners = rectOf([...plate(b, 0), ...plate({ ...b, z: b.z + b.h }, 0)]);
+    expect(geometryOf(g).object!.y).toBe(corners.y); // a Pod is sharp: its top edge is its back corner
+  });
+
+  test("podStatus shows each state: data-state, the face's data-status, and the strike class only while terminating", () => {
+    const g = pod(group(), { kind: "pod-new", at });
+    for (const state of ["starting", "ready", "terminating", "absent"] as const) {
+      podStatus(g, state);
+      expect(g.dataset.state).toBe(state);
+      expect(g.classList.contains("is-terminating")).toBe(state === "terminating");
+      for (const part of g.querySelectorAll(".status-light, .status-ring")) expect(part.getAttribute("data-status")).toBe(state);
+    }
+    expect(POD_OPACITY).toEqual({ absent: 0, starting: 1, ready: 1, terminating: TERMINATING_OPACITY });
+  });
+});
+
+describe("stamp", () => {
+  test("draws a tilted face, inner rule and text, keeps its template, and declares the tilted face's corners", () => {
+    const g = stamp(group(), { at: [7.8, 0.65, 0.45], text: "rev 10", template: "rev {n}" });
+    expect(g.getAttribute("class")).toBe("stamp");
+    expect(g.dataset.template).toBe("rev {n}");
+    const body = g.querySelector(".stamp-body")!;
+    const [cx, cy] = iso(7.8, 0.65, 0.45);
+    const r = (n: number) => Math.round(n * 100) / 100;
+    expect(body.getAttribute("transform")).toBe(`rotate(-8 ${r(cx)} ${r(cy)})`);
+    expect([...body.children].map((c) => c.getAttribute("class"))).toEqual(["stamp-face", "stamp-inner", "stamp-text"]);
+    expect(body.querySelector(".stamp-text")!.textContent).toBe("rev 10");
+    // Width fits the text at 16px (0.62 em per character) plus 24, at least 72; the face is 34 tall.
+    const width = Math.max("rev 10".length * 16 * 0.62 + 24, 72);
+    expect(Number(body.querySelector(".stamp-face")!.getAttribute("width"))).toBe(r(width));
+    const a = (-8 * Math.PI) / 180;
+    const turn = (x: number, y: number): [number, number] => [cx + x * Math.cos(a) - y * Math.sin(a), cy + x * Math.sin(a) + y * Math.cos(a)];
+    const hw = r(width) / 2;
+    expect(geometryOf(g).object).toEqual(rectOf([turn(-hw, -17), turn(hw, -17), turn(hw, 17), turn(-hw, 17)]));
+  });
+
+  test("stampText fills the template's placeholders", () => {
+    const g = stamp(group(), { at: [0, 0, 0], text: "rev 10", template: "rev {n}" });
+    stampText(g, { n: 3 });
+    expect(g.querySelector(".stamp-text")!.textContent).toBe("rev 3");
+  });
+});
+
+describe("listSticker", () => {
+  const o = { anchor: [1.8, 7.3, 0.25] as [number, number, number], offset: [0, 96] as [number, number], title: "Service web", lines: 4, widest: "10.1.0.33" };
+
+  test("draws a sticker with room for every line, keeps its full height, and declares the full list", () => {
+    const parent = group();
+    const g = listSticker(parent, { ...o, cls: "sticker--svc" });
+    expect(g.getAttribute("class")).toBe("sticker sticker--svc");
+    expect([...g.querySelectorAll(".sticker-sub")].map((t) => t.textContent)).toEqual(padLines([], 4).fill("10.1.0.33"));
+    const face = g.querySelector<SVGRectElement>(".sticker-face")!;
+    expect(face.dataset.height).toBe(String(stickerHeight(4)));
+    const room = g.querySelector(".sticker-room")!;
+    expect(room.getAttribute("visibility")).toBe("hidden");
+    expect(Number(room.getAttribute("height"))).toBe(stickerHeight(4) + 3); // face plus its 3-unit hard shadow
+    expect(geometryOf(parent).sticker).toMatchObject({ anchor: iso(...o.anchor), offset: o.offset, title: o.title, lines: 4, sub: padLines([], 4).fill("10.1.0.33") });
+  });
+
+  test("fillList writes the lines and fits the box to those in use, one at least; idempotent", () => {
+    const g = listSticker(group(), o);
+    const height = () => Number(g.querySelector(".sticker-face")!.getAttribute("height"));
+    const subs = () => [...g.querySelectorAll(".sticker-sub")].map((t) => t.textContent);
+    fillList(g, padLines(["10.1.0.11", "10.1.0.12"], 4));
+    expect(subs()).toEqual(["10.1.0.11", "10.1.0.12", "", ""]);
+    expect(height()).toBe(stickerHeight(2));
+    fillList(g, padLines(["10.1.0.11", "10.1.0.12"], 4));
+    expect(height()).toBe(stickerHeight(2));
+    expect(Number(g.querySelector(".sticker-shadow")!.getAttribute("height"))).toBe(stickerHeight(2));
+    fillList(g, []);
+    expect(subs()).toEqual(["", "", "", ""]);
+    expect(height()).toBe(stickerHeight(1));
+    fillList(g, padLines(["a", "b", "c", "d"], 4));
+    expect(height()).toBe(stickerHeight(4));
   });
 });

@@ -1,9 +1,12 @@
 /*
  * Builders for Kubernetes scenes: what a lesson's `build` is made of. Each draws with the shape primitives
  * (shapes.ts), so it declares the geometry it draws (bounds.ts) and the camera frames it without reading the DOM:
- * - `resource`: one object (a Deployment, a ReplicaSet slab, a Pod, a Service...): shadow, optional marker, box, icon
- *   and sticker, in its own group, which is usually the actor;
+ * - `resource`: one object (a Deployment, a ReplicaSet slab, a Service...): shadow, optional marker, box, icon and
+ *   sticker, in its own group, which is usually the actor;
+ * - `pod`: a Pod block with its status face; `podStatus` shows its lifecycle state (render calls it);
  * - `slots`: a row of places on a slab (a ReplicaSet's Pods), with the dashed ghosts that mark the empty ones;
+ * - `stamp`: a tilted label stamped on a slab (a rollout revision); `stampText` fills it in;
+ * - `listSticker`: a sticker that lists up to N lines (a Service's addresses); `fillList` writes them and fits it;
  * - `ownerLink`: the dashed link from an owner to what it owns;
  * - `floor`: the ground grid;
  * - `flow` and `spot`: runtime effects on the scene's tween loop (SceneHandle.loop), so they stop with the scene:
@@ -11,7 +14,9 @@
  * Positions are grid tiles (iso.ts): x right-down, y left-down, z up.
  * (Technique after Algo Lab: scene-engine.js `emitBeads` and `spot`; our own code and look.)
  */
-import { cornerRadius, iso, plate, type Pt } from "./iso";
+import { cornerRadius, faceMatrix, iso, plate, type Pt } from "./iso";
+import { declare, rectOf } from "./bounds";
+import { TERMINATING_OPACITY } from "./motion";
 import { drawBox, drawDecal, drawLink, drawOutline, drawShadow, drawSticker, drawTopIcon, svgEl, type IconId } from "./shapes";
 import { EASE, type Loop, type Pt3, type Segment } from "./tween";
 
@@ -100,6 +105,123 @@ export function floor(parent: SVGGElement, e: { x0: number; y0: number; x1: numb
   for (let i = e.x0; i <= e.x1; i++) line(iso(i, e.y0, 0), iso(i, e.y1, 0));
   for (let j = e.y0; j <= e.y1; j++) line(iso(e.x0, j, 0), iso(e.x1, j, 0));
   return g;
+}
+
+/* ---------------------------------------------------------------- Pods */
+
+/** The Pod block every lesson uses (tiles): a little deeper than wide, about as tall as wide. */
+export const POD_SIZE = { w: 0.88, d: 0.88 * 1.2, h: 0.86 };
+
+/**
+ * The lifecycle states a Pod's status face shows. `absent` is a Pod that does not exist (render hides it: opacity 0);
+ * `starting` is created but not ready (amber light, dashed ring); `ready` passes its readiness probe (green light,
+ * solid ring); `terminating` is shutting down (empty light, dotted ring, struck through, muted faces). Colours and ink
+ * are scene.css's, keyed on `data-status` and `.is-terminating`.
+ */
+export type PodStatus = "absent" | "starting" | "ready" | "terminating";
+
+/** A Pod's resting opacity in each state, for a lesson's `view` and `render` (a terminating Pod fades back). */
+export const POD_OPACITY: Record<PodStatus, number> = { absent: 0, starting: 1, ready: 1, terminating: TERMINATING_OPACITY };
+
+/**
+ * A Pod: a `resource` with the Pod icon and its status face, a group of its own (class `cls`, "pod" by default) that is
+ * usually the actor. Stand it in a slot (`slots(...).at(i)`). `kind` colours it ("pod-old", "pod-new"); `mark` draws a
+ * marker under it (a Service's traffic marker); `id` is written as `data-pod`. The face lies on the front (left) face,
+ * inside its edges: the status ring, the status light (which pops about its own centre, scene.css) and the strike.
+ * Declares what `resource` declares (the face lies inside the box). Set its state with `podStatus`.
+ */
+export function pod(
+  parent: SVGGElement,
+  o: { kind: string; at: At; cls?: string; size?: Size; mark?: { pad: number; cls: string }; id?: string },
+): SVGGElement {
+  const { at, size = POD_SIZE } = o;
+  const g = resource(parent, { kind: o.kind, cls: o.cls ?? "pod", at, size, icon: "pod", mark: o.mark });
+  // Face units run along +x and up from the face's bottom-left corner.
+  const face = svgEl(g, "g", { class: "pod-face", transform: `matrix(${faceMatrix(at.x, at.y, at.z, size.d).map(r2).join(" ")})` });
+  const [cx, cy] = [r2(size.w / 2), r2(size.h / 2)];
+  svgEl(face, "circle", { class: "status-ring", cx, cy, r: 0.21 });
+  svgEl(face, "circle", { class: "status-light", cx, cy, r: 0.12 });
+  svgEl(face, "line", { class: "strike", x1: 0.12, y1: r2(size.h - 0.12), x2: r2(size.w - 0.12), y2: 0.12 });
+  if (o.id !== undefined) g.dataset.pod = o.id;
+  return g;
+}
+
+/** Shows a Pod's state (render calls it, with the opacity from POD_OPACITY): `data-state`, `.is-terminating` and the face's `data-status`. */
+export function podStatus(el: SVGGElement, state: PodStatus): void {
+  el.dataset.state = state;
+  el.classList.toggle("is-terminating", state === "terminating");
+  for (const part of el.querySelectorAll(".status-light, .status-ring")) part.setAttribute("data-status", state);
+}
+
+/* ---------------------------------------------------------------- stamp */
+
+/**
+ * A stamp centred on `at` (tiles), tilted `tilt` degrees (clockwise positive, as SVG rotates): a rounded face, an
+ * inner rule and its text. Its width fits `text` at the stamp's 16px type, 72 at least, so draw it with the widest
+ * text it will show (render then writes the real one with `stampText`). `template` (e.g. "rev {n}") is kept as
+ * `data-template`. Declares the tilted face's corners (its rule and text lie inside).
+ */
+export function stamp(parent: SVGGElement, o: { at: Pt3; text: string; template?: string; tilt?: number }): SVGGElement {
+  const { tilt = -8 } = o;
+  const g = svgEl(parent, "g", { class: "stamp" });
+  const [cx, cy] = iso(...o.at);
+  const width = Math.max(o.text.length * 16 * 0.62 + 24, 72);
+  const inner = svgEl(g, "g", { class: "stamp-body", transform: `rotate(${tilt} ${r2(cx)} ${r2(cy)})` });
+  const a = (tilt * Math.PI) / 180;
+  const turn = ([x, y]: Pt): Pt => [cx + x * Math.cos(a) - y * Math.sin(a), cy + x * Math.sin(a) + y * Math.cos(a)];
+  const [hw, hh] = [r2(width) / 2, 17];
+  declare(g, { object: rectOf([turn([-hw, -hh]), turn([hw, -hh]), turn([hw, hh]), turn([-hw, hh])]) });
+  svgEl(inner, "rect", { class: "stamp-face", x: r2(cx - width / 2), y: r2(cy - 17), width: r2(width), height: 34, rx: 6 });
+  svgEl(inner, "rect", { class: "stamp-inner", x: r2(cx - width / 2 + 4), y: r2(cy - 13), width: r2(width - 8), height: 26, rx: 4 });
+  svgEl(inner, "text", { class: "stamp-text", x: r2(cx), y: r2(cy + 6), "text-anchor": "middle" }).textContent = o.text;
+  if (o.template !== undefined) g.dataset.template = o.template;
+  return g;
+}
+
+/** Writes a stamp's text: its `data-template` with each `{key}` replaced by `values[key]`. */
+export function stampText(el: SVGGElement, values: Record<string, string | number>): void {
+  const text = el.querySelector(".stamp-text");
+  if (text) text.textContent = (el.dataset.template ?? "").replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? String(values[k]) : m));
+}
+
+/* ---------------------------------------------------------------- list sticker */
+
+/** `lines` padded with empty strings (or cut) to `n`: a list sticker's sub lines, as `view` reports them. */
+export const padLines = (lines: readonly string[], n: number): string[] => Array.from({ length: n }, (_, k) => lines[k] ?? "");
+
+/**
+ * A sticker that lists up to `lines` sub lines (a Service's addresses), drawn at `anchor` (tiles) and `offset` with
+ * `lines` copies of `widest`, so it is as wide as its widest list. The camera frames it at that size whatever it lists
+ * (it declares the full list, and a hidden `.sticker-room` rect keeps the room), so a line arriving mid-step has room to
+ * show. `cls` is added to its class. `fillList` writes the lines and fits the box's height to those in use.
+ */
+export function listSticker(
+  parent: SVGGElement,
+  o: { anchor: Pt3; offset: Pt; title: string; lines: number; widest: string; cls?: string },
+): SVGGElement {
+  const g = drawSticker(parent, iso(...o.anchor), o.offset, o.title, padLines([], o.lines).fill(o.widest));
+  if (o.cls) g.classList.add(o.cls);
+  for (const rect of g.querySelectorAll<SVGRectElement>(".sticker-face, .sticker-shadow")) rect.dataset.height = rect.getAttribute("height") ?? "";
+  const at = (sel: string, k: string) => Number(g.querySelector(sel)!.getAttribute(k));
+  const [x0, y0] = [at(".sticker-face", "x"), at(".sticker-face", "y")];
+  const [x1, y1] = [at(".sticker-shadow", "x") + at(".sticker-shadow", "width"), at(".sticker-shadow", "y") + at(".sticker-shadow", "height")];
+  svgEl(g, "rect", { class: "sticker-room", x: x0, y: y0, width: x1 - x0, height: y1 - y0, fill: "none", visibility: "hidden" });
+  return g;
+}
+
+/**
+ * Writes a list sticker's lines (missing ones empty) and fits its box (face and shadow) to the lines in use, one at
+ * least: the top edge stays, the bottom edge moves up one line pitch per unused line. Idempotent.
+ */
+export function fillList(sticker: Element, lines: readonly string[]): void {
+  const subs = [...sticker.querySelectorAll(".sticker-sub")];
+  subs.forEach((t, k) => (t.textContent = lines[k] ?? ""));
+  if (subs.length < 2) return;
+  const used = Math.max(1, Math.min(lines.filter(Boolean).length, subs.length));
+  const pitch = Number(subs[1]!.getAttribute("y")) - Number(subs[0]!.getAttribute("y"));
+  for (const rect of sticker.querySelectorAll<SVGRectElement>(".sticker-face[data-height], .sticker-shadow[data-height]")) {
+    rect.setAttribute("height", String(Number(rect.dataset.height) - (subs.length - used) * pitch));
+  }
 }
 
 /** A bead's radius (screen units) and the share of its trip over which it fades in. */

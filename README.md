@@ -84,7 +84,37 @@ For example lesson 4.4 lives in `src/lessons/04-workloads/4-4-replicasets-deploy
 
 **`scene.ts`** exports a `SceneScript`: `build(root, labels)` draws the actors once and returns them by id; `render(actors, state)` is pure and idempotent; `view(state)` says without the DOM what `render` records for each actor; `plan(from, to)` returns the timed phases of a move (forward and back); `reduce(state, phase)` applies one phase. Most of a scene is its state, its labels and builder calls; the drawing and the default rewind come from the engine.
 
-- **Build with the builders** in `src/engine/builders.ts`. `resource(parent, { kind, cls, at, size, icon, mark, sticker })` draws one object (contact shadow, optional marker under it, box, icon, sticker) in a group of its own, which is usually the actor. `slots(slab, { on, count, size, pitch })` lays out a row of places on a slab, draws a ghost in each and returns `at(i)` for the boxes that fill them. `ownerLink(parent, from, to, via)` draws an owner link, and `floor(root, extent)` the ground grid. Positions are grid tiles (`src/engine/iso.ts`). `flow` (beads along a route) and `spot` (a short highlight plate) are runtime effects: they take the scene's loop (`SceneHandle.loop`), stop with the scene, and send nothing or only fade under reduced motion. For anything the builders do not cover, use `svgEl` and the primitives in `src/engine/shapes.ts`, and `declare` (`src/engine/bounds.ts`) the bounds of what you draw. Lesson 4.4's `build` is the example.
+- **Build with the builders** in `src/engine/builders.ts`. Positions are grid tiles (`src/engine/iso.ts`). Each builder declares what it draws, so the camera frames it.
+  - `resource(parent, { kind, cls, at, size, icon, mark, sticker })` draws one object (contact shadow, optional marker under it, box, icon, sticker) in a group of its own, which is usually the actor.
+  - `pod(parent, { kind, at, cls, mark, id })` draws a Pod (`POD_SIZE`) with its status face. In `render`, call `podStatus(el, state)` with `"absent"`, `"starting"` (amber light, dashed ring), `"ready"` (green light, solid ring) or `"terminating"` (empty light, dotted ring, struck through, muted), and `setOpacity(el, POD_OPACITY[state])`.
+  - `slots(slab, { on, count, size, pitch })` lays out a row of places on a slab, draws a ghost in each and returns `at(i)` for the Pods that fill them.
+  - `ownerLink(parent, from, to, via)` draws an owner link, and `floor(root, extent)` the ground grid.
+  - `stamp(parent, { at, text, template })` draws a tilted stamp sized for `text` (the widest it will show); `stampText(el, { n: 3 })` fills its template in `render`.
+  - `listSticker(parent, { anchor, offset, title, lines, widest, cls })` draws a sticker with room for `lines` sub lines (a Service's addresses); in `render`, `fillList(sticker, lines)` writes them and fits the box, and `view` reports them as `sub: padLines(lines, n)`.
+  - `flow` (beads along a route) and `spot` (a short highlight plate) are runtime effects: they take the scene's loop (`SceneHandle.loop`), stop with the scene, and send nothing or only fade under reduced motion.
+  - For anything the builders do not cover, use `svgEl` and the primitives in `src/engine/shapes.ts`, and `declare` (`src/engine/bounds.ts`) the bounds of what you draw.
+
+  A `build` is builder calls and layout constants. A ReplicaSet slab with three Pod slots and a Service, for example:
+
+  ```ts
+  const SLAB = { x: 0, y: 0, z: 0, w: 5.6, d: 2.5, h: 0.45 };
+  const SVC = { x: 0, y: 4, z: 0, w: 2.4, d: 1.7, h: 0.5 };
+
+  function build(root: SVGGElement, labels: Record<string, string>) {
+    const actors = new Map<string, SVGGElement>();
+    floor(root, { x0: -2, y0: -2, x1: 8, y1: 7 });
+    const rs = resource(root, { kind: "rs", at: SLAB, size: SLAB, icon: "rs", sticker: { title: labels.rs ?? "", offset: [34, -44] } });
+    actors.set("rs", rs);
+    const lane = slots(rs, { on: { ...SLAB, z: SLAB.h }, count: 3, size: POD_SIZE, pitch: 1.15 });
+    for (let i = 0; i < 3; i++) actors.set(`pod-${i}`, pod(root, { kind: "pod-new", at: lane.at(i), id: String(i) }));
+    const svc = resource(root, { kind: "svc", cls: "service", at: SVC, size: SVC, icon: "svc" });
+    listSticker(svc, { anchor: [1.2, 5.7, 0.25], offset: [0, 96], title: labels.svc ?? "", lines: 3, widest: "10.1.0.33" });
+    actors.set("svc", svc);
+    return actors;
+  }
+  ```
+
+  Lesson 4.4's `build` is the full example.
 - **`view(state)`** returns, for every actor `build` returned, its resting opacity `o` (0 is hidden), its place `at` when `render` moves it with `place`, and its sticker's `sub` lines when `render` rewrites them. The camera frames a step from `view` and the geometry the builders declared, without measuring the DOM, and the caption list follows it. `render` must agree with `view` at every state a move passes through; `tests/unit/lesson-contract.test.ts` checks it.
 - **`plan` is usually `directed({ forward, isForward, view, reduce })`** from `src/engine/plan.ts`. Write `forward(from, to)`, the move the lesson teaches, and `isForward(from, to)`, which tells that move from a step back. Stepping back defaults to `planDiff`: one short beat per actor whose view differs, 120ms apart, appearing actors first, then changes, then disappearing ones, each with an action your `reduce` turns into the actor's target view. Pass `back` only when a plain rewind would break the lesson's limits or when the views cannot tell two states apart. Lesson 4.4 keeps its own `planRewind` for both reasons: its controller limits (at most 4 Pods running, at least 3 available) must hold while stepping back, and a starting Pod and a ready one look the same in its view.
 

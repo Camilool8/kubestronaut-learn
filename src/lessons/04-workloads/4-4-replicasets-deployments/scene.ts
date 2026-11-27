@@ -1,10 +1,9 @@
-import { faceMatrix, iso, type Pt } from "../../../engine/iso";
+import { iso, type Pt } from "../../../engine/iso";
 import { fitViewBox, svgEl } from "../../../engine/shapes";
-import { floor, ownerLink, resource, slots } from "../../../engine/builders";
+import { fillList, floor, listSticker, ownerLink, padLines, pod, POD_OPACITY, POD_SIZE, podStatus, resource, slots, stamp, stampText } from "../../../engine/builders";
 import { directed } from "../../../engine/plan";
-import { ACTION_MS, BEAT_GAP_MS, TERMINATING_OPACITY } from "../../../engine/motion";
+import { ACTION_MS, BEAT_GAP_MS } from "../../../engine/motion";
 import { setOpacity, type ActorView, type SceneScript } from "../../../engine/scene";
-import { declare, rectOf } from "../../../engine/bounds";
 import { timelineEnd, type Phase, type PhaseAction, type Timeline } from "../../../engine/timeline";
 import type { Pt3 } from "../../../engine/tween";
 
@@ -84,10 +83,9 @@ const SVC: Block = { x: 0.6, y: 5.6, z: 0, w: 2.4, d: 1.7, h: 0.5 };
 /** Traffic marker padding: around the Service, and (tighter, so neighbours never touch) around each Pod. */
 const MARK_PAD = 0.16;
 const POD_MARK_PAD = 0.08;
-const POD = { w: 0.88, d: 0.88 * 1.2, h: 0.86 };
 const PITCH = 1.15;
 /** Where a slab's Pod slots go: the lane right of its icon, which the three slots fill. */
-const lane = (r: Block) => ({ x: r.x + 2.05, y: r.y + 0.6, z: r.h, w: (REPLICAS - 1) * PITCH + POD.w, d: POD.d });
+const lane = (r: Block) => ({ x: r.x + 2.05, y: r.y + 0.6, z: r.h, w: (REPLICAS - 1) * PITCH + POD_SIZE.w, d: POD_SIZE.d });
 
 /* ---------------------------------------------------------------- reduce */
 
@@ -358,67 +356,13 @@ const plan = directed<DeployState>({ forward: planForward, back: planRewind, isF
 
 /* ---------------------------------------------------------------- build and render */
 
-const r2 = (n: number) => Math.round(n * 100) / 100;
-
-/** A Pod: the Service's traffic marker under it; the status light, its ring and the strike on its front (left) face. */
-function drawPod(root: SVGGElement, rs: RsId, i: number, at: { x: number; y: number; z: number }): SVGGElement {
-  const kind = rs === "a" ? "pod-old" : "pod-new";
-  const g = resource(root, { kind, cls: `pod pod--${rs}`, at, size: POD, icon: "pod", mark: { pad: POD_MARK_PAD, cls: "svc-mark" } });
-  // Face units run along +x and up, inside the face's edges; the light pops about its own centre (scene.css).
-  const face = svgEl(g, "g", { class: "pod-face", transform: `matrix(${faceMatrix(at.x, at.y, at.z, POD.d).map(r2).join(" ")})` });
-  const [cx, cy] = [r2(POD.w / 2), r2(POD.h / 2)];
-  svgEl(face, "circle", { class: "status-ring", cx, cy, r: 0.21 });
-  svgEl(face, "circle", { class: "status-light", cx, cy, r: 0.12 });
-  svgEl(face, "line", { class: "strike", x1: 0.12, y1: r2(POD.h - 0.12), x2: r2(POD.w - 0.12), y2: 0.12 });
-  g.dataset.pod = `${rs}-${i}`;
-  return g;
-}
-
-/** The stamp's tilt, degrees (clockwise positive, as SVG rotates). */
-const STAMP_TILT = -8;
-
-function drawStamp(parent: SVGGElement, rs: RsId, sample: string): SVGGElement {
-  const g = svgEl(parent, "g", { class: "stamp" });
-  const r = SLAB[rs];
-  const [cx, cy] = iso(r.x + 3.2, r.y + r.d / 2, r.h);
-  const width = Math.max(sample.length * 16 * 0.62 + 24, 72);
-  const inner = svgEl(g, "g", { class: "stamp-body", transform: `rotate(${STAMP_TILT} ${r2(cx)} ${r2(cy)})` });
-  // The camera's geometry (bounds.ts): the tilted face's corners (its inner rect and text lie inside it).
-  const a = (STAMP_TILT * Math.PI) / 180;
-  const turn = ([x, y]: Pt): Pt => [cx + x * Math.cos(a) - y * Math.sin(a), cy + x * Math.sin(a) + y * Math.cos(a)];
-  const [hw, hh] = [r2(width) / 2, 17];
-  declare(g, { object: rectOf([turn([-hw, -hh]), turn([hw, -hh]), turn([hw, hh]), turn([-hw, hh])]) });
-  svgEl(inner, "rect", { class: "stamp-face", x: r2(cx - width / 2), y: r2(cy - 17), width: r2(width), height: 34, rx: 6 });
-  svgEl(inner, "rect", { class: "stamp-inner", x: r2(cx - width / 2 + 4), y: r2(cy - 13), width: r2(width - 8), height: 26, rx: 4 });
-  svgEl(inner, "text", { class: "stamp-text", x: r2(cx), y: r2(cy + 6), "text-anchor": "middle" }).textContent = sample;
-  return g;
-}
-
 const LABEL_KEYS = ["deploy", "deploySub", "rsA", "rsASub", "rsB", "rsBSub", "stamp", "svc"] as const;
 type LabelKey = (typeof LABEL_KEYS)[number];
 /**
  * The Service sticker lists the addresses it sends traffic to, one per line, so it stays narrow enough to sit under
- * the Service without widening the scene. At most 4 Pods are ever ready, so 4 lines; unused lines stay empty, and
- * the box ends under the last address in use (fitIpLines).
+ * the Service without widening the scene. At most 4 Pods are ever ready (revisions stop at 3), so 4 lines.
  */
 const IP_LINES = 4;
-const ipLines = (ips: string[]): string[] => Array.from({ length: IP_LINES }, (_, k) => ips[k] ?? "");
-
-/**
- * Fits the Service sticker's box (face and shadow) to `n` address lines, one at least: its top edge stays where
- * drawSticker put it (sized for IP_LINES, kept in data-height by build) and its bottom edge moves up by one line pitch
- * for each unused line, so no blank line is left under the last address. Measured from the drawn sticker, so it
- * follows drawSticker's layout.
- */
-function fitIpLines(sticker: Element | null | undefined, n: number): void {
-  const subs = sticker?.querySelectorAll(".sticker-sub");
-  if (!sticker || !subs || subs.length < 2) return;
-  const pitch = Number(subs[1]!.getAttribute("y")) - Number(subs[0]!.getAttribute("y"));
-  for (const rect of sticker.querySelectorAll<SVGRectElement>(".sticker-face[data-height], .sticker-shadow[data-height]")) {
-    const height = Number(rect.dataset.height) - (IP_LINES - Math.max(1, Math.min(n, IP_LINES))) * pitch;
-    rect.setAttribute("height", String(height));
-  }
-}
 
 function build(root: SVGGElement, labels: Record<string, string>): Map<string, SVGGElement> {
   const L = (k: LabelKey) => labels[k] ?? "";
@@ -448,36 +392,30 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
     a: rsSticker("rsA", "rsASub", [34, -44], [SLAB.a.x + SLAB.a.w, SLAB.a.y + 0.2, SLAB.a.h]),
     b: rsSticker("rsB", "rsBSub", [30, 30], [SLAB.b.x + SLAB.b.w, SLAB.b.y + SLAB.b.d, SLAB.b.h]),
   };
-  const podAt = RS.map((rs) => {
+  const slotAt = RS.map((rs) => {
     const icon = { id: "rs" as const, at: { x: 0.3, y: 1.2 }, size: 1 };
     const g = resource(root, { kind: "rs", cls: `replicaset replicaset--${rs}`, at: SLAB[rs], size: SLAB[rs], icon, sticker: stickers[rs] });
     actors.set(`rs-${rs}`, g);
-    return slots(g, { on: lane(SLAB[rs]), count: REPLICAS, size: POD, pitch: PITCH }).at;
+    return slots(g, { on: lane(SLAB[rs]), count: REPLICAS, size: POD_SIZE, pitch: PITCH }).at;
   });
+  // Under each Pod the Service's traffic marker, shown while the Pod is in service (render sets data-in-service).
   RS.forEach((rs, k) => {
-    for (let i = 0; i < REPLICAS; i++) actors.set(`pod-${rs}-${i}`, drawPod(root, rs, i, podAt[k]!(i)));
+    for (let i = 0; i < REPLICAS; i++) {
+      const kind = rs === "a" ? "pod-old" : "pod-new";
+      const mark = { pad: POD_MARK_PAD, cls: "svc-mark" };
+      actors.set(`pod-${rs}-${i}`, pod(root, { kind, cls: `pod pod--${rs}`, at: slotAt[k]!(i), mark, id: `${rs}-${i}` }));
+    }
   });
 
-  // Sized for the widest list this lesson reaches: four addresses (revisions stop at 3); render fits its height to
-  // the addresses in use (fitIpLines), growing downward from its top.
-  const svcSticker = { title: L("svc"), sub: ipLines(Array(IP_LINES).fill("10.1.0.33")), offset: [0, 96] as Pt, anchor: [SVC.x + SVC.w / 2, SVC.y + SVC.d, SVC.h / 2] as Pt3 };
-  const svc = resource(root, { kind: "svc", cls: "service", at: SVC, size: SVC, icon: "svc", mark: { pad: MARK_PAD, cls: "svc-mark" }, sticker: svcSticker });
+  const svc = resource(root, { kind: "svc", cls: "service", at: SVC, size: SVC, icon: "svc", mark: { pad: MARK_PAD, cls: "svc-mark" } });
+  const ips = { anchor: [SVC.x + SVC.w / 2, SVC.y + SVC.d, SVC.h / 2] as Pt3, offset: [0, 96] as Pt, title: L("svc") };
+  listSticker(svc, { ...ips, lines: IP_LINES, widest: "10.1.0.33", cls: "sticker--svc" });
   actors.set("svc", svc);
-  const sticker = svc.querySelector<SVGGElement>(".sticker")!;
-  sticker.classList.add("sticker--svc");
-  for (const rect of sticker.querySelectorAll<SVGRectElement>(".sticker-face, .sticker-shadow")) rect.dataset.height = rect.getAttribute("height") ?? "";
-  // The room the longest list takes (face and shadow), never drawn but measured with the sticker: the camera frames
-  // the Service the same whatever it lists, and a fourth address arriving mid-step has room to show.
-  const at = (sel: string, k: string) => Number(sticker.querySelector(sel)!.getAttribute(k));
-  const [x0, y0] = [at(".sticker-face", "x"), at(".sticker-face", "y")];
-  const [x1, y1] = [at(".sticker-shadow", "x") + at(".sticker-shadow", "width"), at(".sticker-shadow", "y") + at(".sticker-shadow", "height")];
-  svgEl(sticker, "rect", { class: "sticker-room", x: x0, y: y0, width: x1 - x0, height: y1 - y0, fill: "none", visibility: "hidden" });
 
-  const widest = L("stamp").replace("{n}", "10");
   for (const rs of RS) {
-    const stamp = drawStamp(root, rs, widest);
-    stamp.dataset.template = L("stamp");
-    actors.set(`stamp-${rs}`, stamp);
+    const r = SLAB[rs];
+    const at: Pt3 = [r.x + 3.2, r.y + r.d / 2, r.h];
+    actors.set(`stamp-${rs}`, stamp(root, { at, text: L("stamp").replace("{n}", "10"), template: L("stamp") }));
   }
 
   const svg = root.ownerSVGElement;
@@ -488,10 +426,12 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   return actors;
 }
 
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
 /** Geometry-only bounds (plus room for the stickers), for engines that cannot measure; fitViewBox refines it. */
 function fallbackViewBox(): string {
   const pts = [DEPLOY, SLAB.a, SLAB.b, SVC].flatMap((b) =>
-    [iso(b.x, b.y, 0), iso(b.x + b.w, b.y, b.h + POD.h), iso(b.x, b.y + b.d, 0), iso(b.x + b.w, b.y + b.d, 0)],
+    [iso(b.x, b.y, 0), iso(b.x + b.w, b.y, b.h + POD_SIZE.h), iso(b.x, b.y + b.d, 0), iso(b.x + b.w, b.y + b.d, 0)],
   );
   const xs = pts.map((p) => p[0]);
   const ys = pts.map((p) => p[1]);
@@ -499,8 +439,6 @@ function fallbackViewBox(): string {
   const [x1, y1] = [Math.max(...xs) + 240, Math.max(...ys) + 90];
   return `${r2(x0)} ${r2(y0)} ${r2(x1 - x0)} ${r2(y1 - y0)}`;
 }
-
-const POD_OPACITY: Record<PodState, number> = { absent: 0, starting: 1, ready: 1, terminating: TERMINATING_OPACITY };
 
 /** Every actor at `s`: what render records, and what the camera frames (no actor here moves). */
 function view(s: DeployState): Record<string, ActorView> {
@@ -512,7 +450,7 @@ function view(s: DeployState): Record<string, ActorView> {
     "rs-b": shown(s.bVisible),
     "link-b": shown(s.bVisible),
     // The Service sticker lists the addresses it sends traffic to.
-    svc: { ...shown(s.svc), sub: ipLines(serviceIps(s)) },
+    svc: { ...shown(s.svc), sub: padLines(serviceIps(s), IP_LINES) },
   };
   for (const rs of RS) {
     out[`stamp-${rs}`] = shown(isRetired(s, rs));
@@ -528,30 +466,19 @@ function render(actors: Map<string, SVGGElement>, s: DeployState): void {
     const el = actors.get(id);
     if (el) setOpacity(el, o);
   }
-  const svcSticker = actors.get("svc")?.querySelector(".sticker--svc");
-  const subs = svcSticker?.querySelectorAll(".sticker-sub") ?? [];
-  const lines = v.svc?.sub ?? [];
-  lines.forEach((line, k) => {
-    const t = subs[k];
-    if (t) t.textContent = line;
-  });
-  fitIpLines(svcSticker, lines.filter(Boolean).length);
+  const ips = actors.get("svc")?.querySelector(".sticker--svc");
+  if (ips) fillList(ips, v.svc?.sub ?? []);
 
   for (const rs of RS) {
     actors.get(`rs-${rs}`)?.classList.toggle("is-retired", isRetired(s, rs));
     actors.get(`rs-${rs}`)?.classList.toggle("is-current", s.current === rs);
-    const stamp = actors.get(`stamp-${rs}`);
-    if (stamp) {
-      const text = stamp.querySelector(".stamp-text");
-      if (text) text.textContent = (stamp.dataset.template ?? "").replace("{n}", String(s.rev[rs]));
-    }
+    const stampEl = actors.get(`stamp-${rs}`);
+    if (stampEl) stampText(stampEl, { n: s.rev[rs] });
     s[rs].forEach((p, i) => {
-      const pod = actors.get(`pod-${rs}-${i}`);
-      if (!pod) return;
-      pod.dataset.state = p;
-      pod.classList.toggle("is-terminating", p === "terminating");
-      pod.toggleAttribute("data-in-service", inService(s, rs, i));
-      for (const part of pod.querySelectorAll(".status-light, .status-ring")) part.setAttribute("data-status", p);
+      const el = actors.get(`pod-${rs}-${i}`);
+      if (!el) return;
+      podStatus(el, p);
+      el.toggleAttribute("data-in-service", inService(s, rs, i));
     });
   }
 }
