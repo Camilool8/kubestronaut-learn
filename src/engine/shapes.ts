@@ -280,37 +280,3 @@ export function drawLink(parent: SVGGElement, from: Pt, via: Pt, to: Pt): SVGPat
   const d = `M${num(from[0])} ${num(from[1])}L${num(via[0])} ${num(via[1])}L${num(to[0])} ${num(to[1])}`;
   return el("path", { class: "owner-link", d }, parent);
 }
-
-/**
- * The union of the nodes' bounding boxes in user units (a box includes its children's CSS transforms, such as a
- * sticker's label scale). Nodes that cannot be measured, or measure empty, are skipped; null if none is left.
- */
-export function boundsOf(nodes: Iterable<SVGGraphicsElement>): { x: number; y: number; w: number; h: number } | null {
-  let x0 = Infinity;
-  let y0 = Infinity;
-  let x1 = -Infinity;
-  let y1 = -Infinity;
-  for (const n of nodes) {
-    if (typeof n.getBBox !== "function") continue;
-    let b: DOMRect | SVGRect;
-    try {
-      b = n.getBBox();
-    } catch {
-      continue;
-    }
-    if (!(b.width > 0 || b.height > 0)) continue;
-    x0 = Math.min(x0, b.x);
-    y0 = Math.min(y0, b.y);
-    x1 = Math.max(x1, b.x + b.width);
-    y1 = Math.max(y1, b.y + b.height);
-  }
-  if (!Number.isFinite(x0)) return null;
-  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
-}
-
-/** Sets the viewBox to the padded union of the nodes' bounding boxes. Nodes that cannot be measured are skipped. */
-export function fitViewBox(svg: SVGSVGElement, nodes: SVGGraphicsElement[], pad: number): void {
-  const b = boundsOf(nodes);
-  if (!b) return;
-  svg.setAttribute("viewBox", `${num(b.x - pad)} ${num(b.y - pad)} ${num(b.w + 2 * pad)} ${num(b.h + 2 * pad)}`);
-}

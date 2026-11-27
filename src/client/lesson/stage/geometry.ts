@@ -2,9 +2,10 @@
  * The stage's pure geometry: what a state shows (Content), the camera's frame for it (frameContent), the floor's edge
  * fade, and small rectangle helpers. No state of their own; the camera director and the labels read them.
  */
-import { boundsOf, svgEl } from "../../../engine/shapes";
+import { svgEl } from "../../../engine/shapes";
 import { CAMERA, fitFrame, union, type Rect } from "../../../engine/camera";
-import { all } from "../context";
+import { iso } from "../../../engine/iso";
+import { restingOf } from "../../../engine/scene";
 
 /**
  * The stage's edge fade (spec: a clipped floor grid never ends hard): the floor grid's lines are stroked with a radial
@@ -83,19 +84,24 @@ export function frameContent(content: Content, full: Rect, aspect: number, readW
 
 const num = (n: number) => String(Math.round(n * 100) / 100);
 
-/** The union of the boxes of the actors a scene shows now ([data-actor] without data-hidden), or null. */
-export function visibleBounds(actors: SVGGElement): Rect | null {
-  return boundsOf(all<SVGGElement>(actors, "[data-actor]:not([data-hidden])"));
+/**
+ * Where `place` put the actor that carries `el` (and any actor around it), in scene units: the engine translates the
+ * actor by this, so `el`'s own coordinates are the scene's moved back by it. WeakMap reads, no layout.
+ */
+export function placeOf(el: Element): [number, number] {
+  let [dx, dy] = [0, 0];
+  for (let a = el.closest("[data-actor]"); a; a = a.parentElement?.closest("[data-actor]") ?? null) {
+    const r = restingOf(a);
+    const [x, y] = iso(r.x, r.y, r.z);
+    dx += x;
+    dy += y;
+  }
+  return [dx, dy];
 }
 
 /** Equal to the viewBox's own precision (a hundredth of a unit). */
 export function same(a: Rect, b: Rect): boolean {
   return Math.abs(a.x - b.x) < 0.01 && Math.abs(a.y - b.y) < 0.01 && Math.abs(a.w - b.w) < 0.01 && Math.abs(a.h - b.h) < 0.01;
-}
-
-export function parseViewBox(v: string | null): Rect | null {
-  const n = (v ?? "").trim().split(/[\s,]+/).map(Number);
-  return n.length === 4 && n.every(Number.isFinite) && n[2]! > 0 && n[3]! > 0 ? { x: n[0]!, y: n[1]!, w: n[2]!, h: n[3]! } : null;
 }
 
 /** A valid frame (finite, with a size), or null. */

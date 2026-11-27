@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { boundsOf, slideSticker, drawBox, drawDecal, drawLink, drawOutline, drawShadow, drawSticker, drawTopIcon, fitViewBox, sceneDefs, SHADOW_LAYERS } from "../../src/engine/shapes";
+import { slideSticker, drawBox, drawDecal, drawLink, drawOutline, drawShadow, drawSticker, drawTopIcon, sceneDefs, SHADOW_LAYERS } from "../../src/engine/shapes";
 import { boxFaces, cornerRadius, iso, plate, prism, type Pt } from "../../src/engine/iso";
 import { geometryOf } from "../../src/engine/bounds";
 import { currentStickerFonts, textWidth } from "../../src/engine/text";
@@ -230,34 +230,6 @@ test("drawLink returns an owner-link path through the via point", () => {
   const p = drawLink(group(), [0, 0], [5, 5], [10, 0]);
   expect(p.getAttribute("class")).toBe("owner-link");
   expect(p.getAttribute("d")).toContain("5");
-});
-
-test("fitViewBox pads the union of node bboxes", () => {
-  const svg = document.createElementNS(NS, "svg") as SVGSVGElement;
-  const n = group() as unknown as SVGGraphicsElement;
-  // jsdom has no layout: stub the bounding box
-  (n as any).getBBox = () => ({ x: 10, y: 20, width: 100, height: 50 });
-  fitViewBox(svg, [n], 8);
-  expect(svg.getAttribute("viewBox")).toBe("2 12 116 66");
-});
-
-test("boundsOf is the union of the measurable nodes' boxes, or null", () => {
-  const box = (b: { x: number; y: number; width: number; height: number } | null) => {
-    const n = group() as unknown as SVGGraphicsElement;
-    (n as any).getBBox = () => {
-      if (!b) throw new Error("not rendered");
-      return b;
-    };
-    return n;
-  };
-  expect(boundsOf([])).toBeNull();
-  expect(boundsOf([box(null), box({ x: 0, y: 0, width: 0, height: 0 })])).toBeNull();
-  expect(boundsOf([box({ x: 10, y: 20, width: 100, height: 50 }), box({ x: -5, y: 30, width: 10, height: 60 }), box(null)])).toEqual({
-    x: -5,
-    y: 20,
-    w: 115,
-    h: 70,
-  });
 });
 
 test("a sticker scales about its anchor dot (transform-origin in user units)", () => {
