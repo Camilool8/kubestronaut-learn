@@ -755,9 +755,15 @@ test.describe("phone framing", () => {
     expect(m.floor, JSON.stringify(m)).toBeLessThanOrEqual(0.25);
   });
 
-  test("360x780: the Service sticker never covers the Service's top face and has no blank line under its addresses", async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 780 });
-    for (let n = SERVICE; n <= TOTAL; n++) {
+  // One test per step: the Service's first step is opened; each later one is played onto (a hash change) from the
+  // step before, as a walk through them did.
+  for (let n = SERVICE; n <= TOTAL; n++) {
+    test(`360x780 step ${n}: the Service sticker never covers the Service's top face and has no blank line under its addresses`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 780 });
+      if (n > SERVICE) {
+        await page.goto(`${URL}#step-${n - 1}`);
+        await settled(page);
+      }
       await page.goto(`${URL}#step-${n}`);
       await settled(page);
       await expect(page.locator("svg[data-scene]")).not.toHaveAttribute("data-small-labels", "");
@@ -778,6 +784,6 @@ test.describe("phone framing", () => {
       expect(m.sticker, `step ${n}: ${JSON.stringify(m)}`).toBeGreaterThanOrEqual(m.topFace - 0.5);
       expect(m.lines, `step ${n}`).toBe(3);
       expect(m.under, `step ${n}: ${JSON.stringify(m)}`).toBeLessThan(m.pitch);
-    }
-  });
+    });
+  }
 });

@@ -403,40 +403,40 @@ test.describe("lesson 4.4 at 1440x900", () => {
 });
 
 test.describe("narrow screens", () => {
-  test("390x844: scene and Next stay on screen on every step, even scrolled", async ({ page }) => {
-    test.setTimeout(60_000); // nine steps played, about 19s of motion
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(URL);
-    await settled(page);
-    const inView = async () =>
-      page.evaluate(() => {
-        const within = (el: Element | null) => {
-          if (!el) return false;
-          const r = el.getBoundingClientRect();
-          return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth;
-        };
-        return {
-          scene: within(document.querySelector("svg[data-scene]")),
-          next: within(document.querySelector('[data-controls] :is(button[data-go="next"], a[data-end-link]):not([hidden])')),
-        };
-      });
-    for (let n = 1; n <= TOTAL; n++) {
+  for (let n = 1; n <= TOTAL; n++) {
+    test(`390x844 step ${n}: scene and Next stay on screen${n === TOTAL ? ", even scrolled" : ""}`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await openBefore(page, n);
+      const inView = async () =>
+        page.evaluate(() => {
+          const within = (el: Element | null) => {
+            if (!el) return false;
+            const r = el.getBoundingClientRect();
+            return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth;
+          };
+          return {
+            scene: within(document.querySelector("svg[data-scene]")),
+            next: within(document.querySelector('[data-controls] :is(button[data-go="next"], a[data-end-link]):not([hidden])')),
+          };
+        });
       if (n > 1) {
         await page.locator('[data-controls] button[data-go="next"]').click();
         await settled(page);
       }
       expect(await inView(), `step ${n}`).toEqual({ scene: true, next: true });
-    }
-    await page.locator("[data-code]").scrollIntoViewIfNeeded();
-    expect(await inView(), "scrolled to the code").toEqual({ scene: true, next: true });
-    const stage = await page.locator("[data-stage]").evaluate((el) => ({
-      position: getComputedStyle(el).position,
-      height: el.getBoundingClientRect().height,
-    }));
-    expect(stage.position).toBe("sticky");
-    expect(stage.height).toBeLessThanOrEqual(844 * 0.6 + 1);
-    await expect(page.locator("[data-stage] [data-facts-summary]")).toBeVisible();
-  });
+      if (n < TOTAL) return;
+      // On the last step, as after the walk this test once was: scrolled down to the code, the pinned stage stays.
+      await page.locator("[data-code]").scrollIntoViewIfNeeded();
+      expect(await inView(), "scrolled to the code").toEqual({ scene: true, next: true });
+      const stage = await page.locator("[data-stage]").evaluate((el) => ({
+        position: getComputedStyle(el).position,
+        height: el.getBoundingClientRect().height,
+      }));
+      expect(stage.position).toBe("sticky");
+      expect(stage.height).toBeLessThanOrEqual(844 * 0.6 + 1);
+      await expect(page.locator("[data-stage] [data-facts-summary]")).toBeVisible();
+    });
+  }
 
   test("no horizontal scroll at 320x640", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
