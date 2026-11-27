@@ -1,5 +1,7 @@
 import {
   announcement,
+  CARD_MIN_SHOWN,
+  cardJumps,
   changedFacts,
   CODE_HEADROOM,
   codeIndent,
@@ -194,5 +196,26 @@ describe("codeScrollTop", () => {
 
   test("never above the top", () => {
     expect(codeScrollTop(10, 40, 140)).toBe(0);
+  });
+});
+
+describe("cardJumps", () => {
+  const edge = 371;
+  test("the card's top under the pinned edge with 64px or more of it below: the page jumps", () => {
+    expect(CARD_MIN_SHOWN).toBe(64);
+    expect(cardJumps(-500, edge + 64, edge)).toBe(true);
+    expect(cardJumps(-500, edge + 65, edge)).toBe(true);
+    expect(cardJumps(edge - 1, edge + 900, edge)).toBe(true);
+  });
+
+  test("a sliver under 64px below the edge (a reader scrolled to the code panel) does not move the page", () => {
+    expect(cardJumps(-500, edge + 63, edge)).toBe(false);
+    expect(cardJumps(-500, edge + 6, edge)).toBe(false);
+    expect(cardJumps(-500, edge - 20, edge)).toBe(false);
+  });
+
+  test("a card whose top is at or below the edge is in view already", () => {
+    expect(cardJumps(edge, edge + 900, edge)).toBe(false);
+    expect(cardJumps(edge + 40, edge + 900, edge)).toBe(false);
   });
 });

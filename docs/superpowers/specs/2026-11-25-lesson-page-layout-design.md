@@ -115,9 +115,10 @@ Single column, in this order (CSS `order`, no DOM duplication where avoidable):
 - The phone header does not stay fixed; the stage takes the top once it scrolls away.
 - **The card grows and the page scrolls; a step change brings the new card under the stage.** Back and Next never
   move (fixed bar on phones, pinned under the stage on tablets), so the card needs no fixed height. When a step
-  changes while the reader is scrolled into a long step (its top under the pinned stage, the rest of it below), the
-  page jumps at once, no smooth scroll, so the new card's top sits 8px under the pinned stage (and the tablet bar).
-  A reader at the top of a step, or one who has scrolled past the card to the code panel, sees no page move.
+  changes while the reader is scrolled into a long step (its top under the pinned stage, and at least 64px of it,
+  `--sp-64`, still below the stage), the page jumps at once, no smooth scroll, so the new card's top sits 8px under
+  the pinned stage (and the tablet bar). A reader at the top of a step, or one who has scrolled past the card to the
+  code panel, sees no page move, even with a sliver of the card (under 64px) still showing under the stage.
 - **Landscape phones (520px tall or less, on its side, and under 900px wide or on a touch screen): two columns.**
   The touch case covers large phones wider than 900px on their side (a 6.7-inch iPhone is about 932x430, Androids
   about 915x412), which would otherwise get the desktop shell; a short fine-pointer desktop window keeps the shell.

@@ -43,6 +43,7 @@ import { CAMERA, CAMERA_SETTLE_MS, createCamera, fitFrame, keepFrame, labelScale
 import type { FactValue, LessonDef } from "../lessons/define";
 import {
   announcement,
+  cardJumps,
   changedFacts,
   codeScrollTop,
   factBound,
@@ -485,11 +486,12 @@ async function init(root: LessonRoot): Promise<void> {
 
   /**
    * Below 900px, after a step change: when the reader was scrolled into a long step, the new card's top is above the
-   * pinned edge (out of sight under the stage) while the card still reaches below it. The page then jumps at once, no
-   * smooth scroll, to put the top CARD_UNDER_STAGE px under that edge; otherwise the page does not move, so a reader
-   * who scrolled past the card to watch the code panel keeps that view. The edge is the bottom of what is pinned above
-   * the card (the stage, and on tablets the bar under it); in the landscape layout the stage sits in the other column
-   * and the edge is the window's top. Spec: foundation-grade design, "Layout".
+   * pinned edge (out of sight under the stage) while at least CARD_MIN_SHOWN px (--sp-64) of the card still reach below
+   * it (steps.ts cardJumps). The page then jumps at once, no smooth scroll, to put the top CARD_UNDER_STAGE px under
+   * that edge; otherwise the page does not move, so a reader who scrolled past the card to watch the code panel keeps
+   * that view, even with a sliver of the card still showing under the stage. The edge is the bottom of what is pinned
+   * above the card (the stage, and on tablets the bar under it); in the landscape layout the stage sits in the other
+   * column and the edge is the window's top. Spec: foundation-grade design, "Layout".
    */
   const pinnedAbove = [root.querySelector<HTMLElement>("[data-stage]"), root.querySelector<HTMLElement>('[data-region="bar"]')];
   const cardList = root.querySelector<HTMLElement>("[data-steps]")!;
@@ -506,7 +508,7 @@ async function init(root: LessonRoot): Promise<void> {
       if (r.right <= card.left || r.left >= card.right) continue;
       edge = Math.max(edge, r.bottom);
     }
-    if (card.top >= edge || card.bottom <= edge) return;
+    if (!cardJumps(card.top, card.bottom, edge)) return;
     scrollTo({ top: scrollY + card.top - edge - CARD_UNDER_STAGE, behavior: "instant" });
   }
 

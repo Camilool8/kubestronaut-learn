@@ -620,13 +620,15 @@ test.describe("automatic camera", () => {
   });
 
   /**
-   * Steps through every step (Next from step 1) with the code panel scrolled into view, and checks at each one: the
-   * label mode, the caption list, and that neither the code panel nor the page moved.
+   * Plays Next onto step `n` (from a page opened on the step before; step 1 is only opened) with the code panel
+   * scrolled into view, and checks: the label mode, the caption list, and that neither the code panel nor the page
+   * moved. One test per step: one test that played every step at two sizes spent about 37s of real-time motion, and a
+   * loaded machine pushed it past its timeout while settled() waited (the report then blamed [data-busy], which was
+   * still clearing normally).
    */
-  async function everyStep(page: Page, size: { width: number; height: number }, markers: boolean) {
+  async function stepOnto(page: Page, size: { width: number; height: number }, n: number, markers: boolean) {
     await page.setViewportSize(size);
-    await page.goto(`${URL}#step-1`);
-    await page.reload();
+    await page.goto(`${URL}#step-${Math.max(n - 1, 1)}`);
     await settled(page);
     const code = page.locator("[data-code]");
     await code.evaluate((el) => el.scrollIntoView({ block: "end" }));
@@ -634,52 +636,51 @@ test.describe("automatic camera", () => {
     const start = await where();
     const svg = page.locator("svg[data-scene]");
     const captions = page.locator("[data-captions]");
+    if (n > 1) {
+      await page.locator('[data-controls] button[data-go="next"]').click();
+      await settled(page);
+    }
+    if (markers) {
+      await expect(svg).toHaveAttribute("data-small-labels", "");
+      await expect(captions).toBeVisible();
+    } else {
+      await expect(svg).not.toHaveAttribute("data-small-labels", "");
+      await expect(captions).toBeHidden();
+      // Real stickers: every shown sticker's text renders at 12px or more.
+      const smallest = await svg.evaluate((el) =>
+        Math.min(
+          ...[...el.querySelectorAll<SVGTextElement>(":scope > .scene-actors [data-actor]:not([data-hidden]) .sticker text")].map((t) => {
+            const m = t.getScreenCTM()!;
+            return parseFloat(getComputedStyle(t).fontSize) * Math.hypot(m.a, m.b);
+          }),
+        ),
+      );
+      expect(smallest).toBeGreaterThanOrEqual(12);
+    }
+    expect(await where()).toEqual(start);
+  }
+
+  for (const size of [
+    { width: 390, height: 844 },
+    { width: 768, height: 1024 },
+  ]) {
     for (let n = 1; n <= TOTAL; n++) {
-      if (n > 1) {
-        await page.locator('[data-controls] button[data-go="next"]').click();
-        await settled(page);
-      }
-      const at = `${size.width}x${size.height} step ${n}`;
-      if (markers) {
-        await expect(svg, at).toHaveAttribute("data-small-labels", "");
-        await expect(captions, at).toBeVisible();
-      } else {
-        await expect(svg, at).not.toHaveAttribute("data-small-labels", "");
-        await expect(captions, at).toBeHidden();
-        // Real stickers: every shown sticker's text renders at 12px or more.
-        const smallest = await svg.evaluate((el) =>
-          Math.min(
-            ...[...el.querySelectorAll<SVGTextElement>(":scope > .scene-actors [data-actor]:not([data-hidden]) .sticker text")].map((t) => {
-              const m = t.getScreenCTM()!;
-              return parseFloat(getComputedStyle(t).fontSize) * Math.hypot(m.a, m.b);
-            }),
-          ),
+      test(`${size.width}x${size.height} step ${n}: real stickers, no caption list and no room kept for it`, async ({ page }) => {
+        await stepOnto(page, size, n, false);
+        // Nothing between the tracker and the code panel but the column's own gap.
+        const gap = await page.evaluate(
+          () => document.querySelector(".code-panel")!.getBoundingClientRect().top - document.querySelector('[data-region="tracker"]')!.getBoundingClientRect().bottom,
         );
-        expect(smallest, at).toBeGreaterThanOrEqual(12);
-      }
-      expect(await where(), at).toEqual(start);
+        expect(gap).toBeLessThanOrEqual(24);
+      });
     }
   }
 
-  test("390x844 and 768x1024: real stickers on every step, no caption list and no room kept for it", async ({ page }) => {
-    test.slow(); // every step played at two sizes, Roll back included
-    for (const size of [
-      { width: 390, height: 844 },
-      { width: 768, height: 1024 },
-    ]) {
-      await everyStep(page, size, false);
-      // Nothing between the tracker and the code panel but the column's own gap.
-      const gap = await page.evaluate(
-        () => document.querySelector(".code-panel")!.getBoundingClientRect().top - document.querySelector('[data-region="tracker"]')!.getBoundingClientRect().bottom,
-      );
-      expect(gap, JSON.stringify(size)).toBeLessThanOrEqual(24);
-    }
-  });
-
-  test("320x640: markers and the caption list on every step", async ({ page }) => {
-    test.slow(); // every step played, Roll back included
-    await everyStep(page, { width: 320, height: 640 }, true);
-  });
+  for (let n = 1; n <= TOTAL; n++) {
+    test(`320x640 step ${n}: markers and the caption list`, async ({ page }) => {
+      await stepOnto(page, { width: 320, height: 640 }, n, true);
+    });
+  }
 
   test("Review Focus 2: five quick Nexts end on step 6 with step 6's frame, text and facts", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -754,9 +755,15 @@ test.describe("phone framing", () => {
     expect(m.floor, JSON.stringify(m)).toBeLessThanOrEqual(0.25);
   });
 
-  test("360x780: the Service sticker never covers the Service's top face and has no blank line under its addresses", async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 780 });
-    for (let n = SERVICE; n <= TOTAL; n++) {
+  // One test per step: the Service's first step is opened; each later one is played onto (a hash change) from the
+  // step before, as a walk through them did.
+  for (let n = SERVICE; n <= TOTAL; n++) {
+    test(`360x780 step ${n}: the Service sticker never covers the Service's top face and has no blank line under its addresses`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 780 });
+      if (n > SERVICE) {
+        await page.goto(`${URL}#step-${n - 1}`);
+        await settled(page);
+      }
       await page.goto(`${URL}#step-${n}`);
       await settled(page);
       await expect(page.locator("svg[data-scene]")).not.toHaveAttribute("data-small-labels", "");
@@ -777,6 +784,6 @@ test.describe("phone framing", () => {
       expect(m.sticker, `step ${n}: ${JSON.stringify(m)}`).toBeGreaterThanOrEqual(m.topFace - 0.5);
       expect(m.lines, `step ${n}`).toBe(3);
       expect(m.under, `step ${n}: ${JSON.stringify(m)}`).toBeLessThan(m.pitch);
-    }
-  });
+    });
+  }
 });
