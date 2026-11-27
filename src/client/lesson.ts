@@ -564,8 +564,9 @@ async function init(root: LessonRoot): Promise<void> {
     revealDot(cur, true);
   });
   trackerSized.observe(trackerScroll);
-  // The items' own width (web fonts arriving) changes how far the row scrolls without resizing the row.
-  for (const item of trackerScroll.children) trackerSized.observe(item);
+  // The items' own width (web fonts arriving) changes how far the row scrolls without resizing the row, nor the list,
+  // which keeps the row's width while its items overflow it: each item is observed.
+  for (const item of all(trackerScroll, ".tracker-list > li")) trackerSized.observe(item);
 
   /* ------------------------------------------------------------ the camera (set up with the live scene) */
 
