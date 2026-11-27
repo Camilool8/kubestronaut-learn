@@ -22,6 +22,7 @@ function fixtureDef(): LessonDef<number> {
       labelKeys: ["deploy"],
       build: () => new Map(),
       render: () => {},
+      view: () => ({}),
       plan: () => [],
       reduce: (s) => s,
     },

@@ -15,7 +15,8 @@
  *
  * Start-up order: FirstPaint.astro has already painted the requested step's chrome; this module wires the controls
  * as soon as the lesson module loads (stepping works before the scene exists), then waits briefly for the web fonts
- * (sticker widths are measured when the scene is built) and only then swaps the build-time scene for the live one.
+ * (sticker widths are measured by canvas, in those fonts, when the scene is built) and only then swaps the build-time
+ * scene for the live one.
  */
 import type { LessonDef } from "../../lessons/define";
 import { completeLesson } from "../progress";
@@ -82,7 +83,7 @@ function wireSourceLinks(root: HTMLElement): void {
 function fallBack(root: LessonRoot, viewBox: string | null): void {
   const svg = root.querySelector<SVGSVGElement>("svg[data-scene]");
   if (svg?.querySelector("[data-static]")) {
-    for (const g of all(svg, ":scope > :is(.scene-actors, .scene-measure, defs[data-edge-fade])")) g.remove();
+    for (const g of all(svg, ":scope > :is(.scene-actors, defs[data-edge-fade])")) g.remove();
     if (viewBox) svg.setAttribute("viewBox", viewBox);
     svg.style.removeProperty("--label-scale");
     svg.style.removeProperty("--stamp-boost");

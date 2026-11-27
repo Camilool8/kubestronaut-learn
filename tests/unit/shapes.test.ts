@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { boundsOf, slideSticker, drawBox, drawDecal, drawLink, drawOutline, drawShadow, drawSticker, drawTopIcon, fitViewBox, sceneDefs, SHADOW_LAYERS } from "../../src/engine/shapes";
-import { cornerRadius, iso, plate, prism } from "../../src/engine/iso";
+import { boxFaces, cornerRadius, iso, plate, prism, type Pt } from "../../src/engine/iso";
+import { geometryOf } from "../../src/engine/bounds";
+import { currentStickerFonts, textWidth } from "../../src/engine/text";
 import { iconSymbols } from "../../src/engine/icons";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -115,6 +117,98 @@ test("drawSticker stacks several sub lines and grows 15px per extra line", () =>
   // Sized for the widest line.
   const w = (g: SVGGElement) => Number(g.querySelector(".sticker-face")!.getAttribute("width"));
   expect(w(two)).toBeGreaterThan(w(one));
+});
+
+/** The bounds of screen points. */
+const rectOf = (pts: Pt[]) => {
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+};
+const expectRect = (got: { x: number; y: number; w: number; h: number } | null, want: { x: number; y: number; w: number; h: number }) => {
+  expect(got).not.toBeNull();
+  for (const k of ["x", "y", "w", "h"] as const) expect(got![k], k).toBeCloseTo(want[k], 9);
+};
+
+describe("what the primitives declare (the camera's geometry: the points they draw)", () => {
+  test("drawBox declares the bounds of plate() at its base and top, at its corner radius", () => {
+    const parent = group();
+    const b = { x: -0.4, y: 0.3, z: 0, w: 3.2, d: 3.2, h: 0.7, kind: "deploy" }; // the Deployment
+    drawBox(parent, b);
+    const r = cornerRadius(b.w, b.d);
+    expect(r).toBe(0.3);
+    const { object, sticker } = geometryOf(parent);
+    expectRect(object, rectOf([...plate(b, r), ...plate({ ...b, z: b.z + b.h }, r)]));
+    expect(sticker).toBeNull();
+    // Rounded in plan, the drawn rings sit inside the projected corners: 2r(1 - 1/sqrt 2) cos30 x 40 on x (20.3 r)
+    // and 2r(1 - 1/sqrt 2) x 20 on y (11.7 r).
+    const f = boxFaces(b);
+    const corners = rectOf([...f.top, ...f.left, ...f.right]);
+    expect(object!.x - corners.x).toBeCloseTo(6.1, 1);
+    expect(corners.x + corners.w - (object!.x + object!.w)).toBeCloseTo(6.1, 1);
+    expect(object!.y - corners.y).toBeCloseTo(3.5, 1);
+    expect(corners.y + corners.h - (object!.y + object!.h)).toBeCloseTo(3.5, 1);
+  });
+
+  test("a sharp drawBox declares its projected corners", () => {
+    const parent = group();
+    const b = { x: 1, y: 2, z: 0.45, w: 0.88, d: 1.056, h: 0.86, kind: "pod-new" };
+    drawBox(parent, b);
+    const f = boxFaces(b);
+    expectRect(geometryOf(parent).object, rectOf([...f.top, ...f.left, ...f.right]));
+  });
+
+  test("drawShadow declares the union of its grown plates, each at its grown radius", () => {
+    const parent = group();
+    const r = { x: 0.6, y: 5.6, z: 0, w: 2.4, d: 1.7 };
+    drawShadow(parent, r);
+    const pts = SHADOW_LAYERS.flatMap(({ grow }) =>
+      plate({ x: r.x - grow + 0.1, y: r.y - grow + 0.1, z: r.z, w: r.w + 2 * grow, d: r.d + 2 * grow }, cornerRadius(r.w, r.d) + grow),
+    );
+    expectRect(geometryOf(parent).object, rectOf(pts));
+  });
+
+  test("drawOutline declares its grown plate; drawLink its three points", () => {
+    const parent = group();
+    const r = { x: 0.6, y: 5.6, z: 0, w: 2.4, d: 1.7 };
+    drawOutline(parent, r, 0.16, "svc-mark");
+    expectRect(geometryOf(parent).object, rectOf(plate({ x: 0.44, y: 5.44, z: 0, w: 2.72, d: 2.02 }, cornerRadius(2.4, 1.7) + 0.16)));
+    const link = group();
+    drawLink(link, [0, 10], [50, -4], [90, 30]);
+    expectRect(geometryOf(link).object, { x: 0, y: -4, w: 90, h: 34 });
+  });
+
+  test("geometryOf unions what an actor's primitives declare, its sub-groups included", () => {
+    const actor = group();
+    const inner = actor.appendChild(group());
+    drawBox(actor, { x: 0, y: 0, z: 0, w: 1, d: 1, h: 1, kind: "pod-new" });
+    drawBox(inner, { x: 3, y: 0, z: 0, w: 1, d: 1, h: 1, kind: "pod-new" });
+    const a = geometryOf(actor).object!;
+    const one = boxFaces({ x: 0, y: 0, z: 0, w: 1, d: 1, h: 1, kind: "" });
+    const two = boxFaces({ x: 3, y: 0, z: 0, w: 1, d: 1, h: 1, kind: "" });
+    expectRect(a, rectOf([...one.top, ...one.left, ...one.right, ...two.top, ...two.left, ...two.right]));
+    expect(geometryOf(group())).toEqual({ object: null, sticker: null });
+  });
+
+  test("drawSticker declares its anchor, offset, title and sub lines, and adds no object", () => {
+    const parent = group();
+    drawSticker(parent, [5, 6], [-36, -40], "Deployment web", "replicas: 3");
+    expect(geometryOf(parent)).toEqual({
+      object: null,
+      sticker: { anchor: [5, 6], offset: [-36, -40], title: "Deployment web", lines: 1, sub: ["replicas: 3"] },
+    });
+  });
+});
+
+test("drawSticker widens by textWidth: the widest of its title and sub lines, in the sticker fonts, plus its padding", () => {
+  const fonts = currentStickerFonts();
+  // jsdom has no canvas: textWidth estimates 0.6 x the font size per character.
+  expect(textWidth("abcd", fonts.title)).toBeCloseTo(0.6 * 13 * 4, 9);
+  const w = (g: SVGGElement) => Number(g.querySelector(".sticker-face")!.getAttribute("width"));
+  const title = drawSticker(group(), [0, 0], [10, 10], "Deployment web", "x");
+  expect(w(title)).toBeCloseTo(Math.round((textWidth("Deployment web", fonts.title) + 22) * 100) / 100, 9);
+  const sub = drawSticker(group(), [0, 0], [10, 10], "a", ["short", "a much longer subtitle"]);
+  expect(w(sub)).toBeCloseTo(Math.round((textWidth("a much longer subtitle", fonts.sub) + 22) * 100) / 100, 9);
 });
 
 test("drawOutline draws the padded footprint on its plane as a plate, rounded in plan", () => {

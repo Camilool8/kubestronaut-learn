@@ -11,6 +11,9 @@ export { restingOf };
  * `opacity`, `transform` or `display` itself and never removing nodes: render records where each actor rests, the
  * engine owns what is on screen. A hidden actor carries `data-hidden`, which the page reads (an actor's caption is
  * listed only while the actor is shown). tests/unit/lesson-contract.test.ts holds every lesson to this.
+ * `view` says the same without the DOM: the camera frames a state from it (bounds.ts contentOf) and the caption list
+ * follows it. `render` and `view` must agree (the contract test checks it): `data-hidden` exactly when `o` is 0, a
+ * placed actor's `at`, and a sticker's sub lines.
  */
 export interface SceneScript<S> {
   /** Keys `build` reads from `labels`; the lesson's en.yaml `sceneLabels` must define every one. */
@@ -20,8 +23,20 @@ export interface SceneScript<S> {
   /** Draws the scene into `root`. `labels` is the lesson's `sceneLabels`: scene text is copy, not code. */
   build(root: SVGGElement, labels: Record<string, string>): Map<string, SVGGElement>;
   render(actors: Map<string, SVGGElement>, state: S): void;
+  /** Every actor's resting look at `state`, as render records it; one entry per actor `build` returned. */
+  view(state: S): Record<string, ActorView>;
   plan(from: S, to: S): Timeline;
   reduce(state: S, phase: Phase): S;
+}
+
+/** An actor at a state, as `render` leaves it. */
+export interface ActorView {
+  /** Resting opacity (setOpacity); 0 is hidden. */
+  o: number;
+  /** Where `place` puts it, in tiles from where `build` drew it; omitted when it stays there. */
+  at?: { x: number; y: number; z: number };
+  /** Its sticker's sub lines, when render writes them (the drawn ones otherwise). */
+  sub?: string[];
 }
 
 /**

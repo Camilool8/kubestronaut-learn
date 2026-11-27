@@ -1,7 +1,8 @@
 import { faceMatrix, iso, type Pt } from "../../../engine/iso";
 import { drawBox, drawDecal, drawLink, drawOutline, drawShadow, drawSticker, drawTopIcon, fitViewBox, svgEl } from "../../../engine/shapes";
 import { ACTION_MS, BEAT_GAP_MS, TERMINATING_OPACITY } from "../../../engine/motion";
-import { setOpacity, type SceneScript } from "../../../engine/scene";
+import { setOpacity, type ActorView, type SceneScript } from "../../../engine/scene";
+import { declare, rectOf } from "../../../engine/bounds";
 import { timelineEnd, type Phase, type PhaseAction, type Timeline } from "../../../engine/timeline";
 
 /**
@@ -407,13 +408,21 @@ function drawPod(parent: SVGGElement, rs: RsId, i: number): SVGGElement {
   return g;
 }
 
+/** The stamp's tilt, degrees (clockwise positive, as SVG rotates). */
+const STAMP_TILT = -8;
+
 function drawStamp(parent: SVGGElement, rs: RsId, sample: string): SVGGElement {
   const g = group(parent, "stamp");
   const r = SLAB[rs];
   const [cx, cy] = iso(r.x + 3.2, r.y + r.d / 2, r.h);
   const width = Math.max(sample.length * 16 * 0.62 + 24, 72);
   const inner = group(g, "stamp-body");
-  inner.setAttribute("transform", `rotate(-8 ${r2(cx)} ${r2(cy)})`);
+  inner.setAttribute("transform", `rotate(${STAMP_TILT} ${r2(cx)} ${r2(cy)})`);
+  // The camera's geometry (bounds.ts): the tilted face's corners (its inner rect and text lie inside it).
+  const a = (STAMP_TILT * Math.PI) / 180;
+  const turn = ([x, y]: Pt): Pt => [cx + x * Math.cos(a) - y * Math.sin(a), cy + x * Math.sin(a) + y * Math.cos(a)];
+  const [hw, hh] = [r2(width) / 2, 17];
+  declare(g, { object: rectOf([turn([-hw, -hh]), turn([hw, -hh]), turn([hw, hh]), turn([-hw, hh])]) });
   shape(inner, "rect", { class: "stamp-face", x: r2(cx - width / 2), y: r2(cy - 17), width: r2(width), height: 34, rx: 6 });
   shape(inner, "rect", { class: "stamp-inner", x: r2(cx - width / 2 + 4), y: r2(cy - 13), width: r2(width - 8), height: 26, rx: 4 });
   const text = shape(inner, "text", { class: "stamp-text", x: r2(cx), y: r2(cy + 6), "text-anchor": "middle" });
@@ -573,41 +582,52 @@ function fallbackViewBox(): string {
 
 const POD_OPACITY: Record<PodState, number> = { absent: 0, starting: 1, ready: 1, terminating: TERMINATING_OPACITY };
 
+/** Every actor at `s`: what render records, and what the camera frames (no actor here moves). */
+function view(s: DeployState): Record<string, ActorView> {
+  const shown = (on: boolean): ActorView => ({ o: on ? 1 : 0 });
+  const out: Record<string, ActorView> = {
+    deploy: shown(true),
+    "rs-a": shown(true),
+    "link-a": shown(true),
+    "rs-b": shown(s.bVisible),
+    "link-b": shown(s.bVisible),
+    // The Service sticker lists the addresses it sends traffic to.
+    svc: { ...shown(s.svc), sub: ipLines(serviceIps(s)) },
+  };
+  for (const rs of RS) {
+    out[`stamp-${rs}`] = shown(isRetired(s, rs));
+    s[rs].forEach((p, i) => (out[`pod-${rs}-${i}`] = { o: POD_OPACITY[p] }));
+  }
+  return out;
+}
+
 /** Pure: the same state always writes the same attributes. Hides by opacity only (setOpacity marks data-hidden). */
 function render(actors: Map<string, SVGGElement>, s: DeployState): void {
-  const show = (id: string, on: boolean) => {
+  const v = view(s);
+  for (const [id, { o }] of Object.entries(v)) {
     const el = actors.get(id);
-    if (el) setOpacity(el, on ? 1 : 0);
-  };
-  show("deploy", true);
-  show("rs-a", true);
-  show("link-a", true);
-  show("rs-b", s.bVisible);
-  show("link-b", s.bVisible);
-  show("svc", s.svc);
+    if (el) setOpacity(el, o);
+  }
   const svcSticker = actors.get("svc")?.querySelector(".sticker--svc");
   const subs = svcSticker?.querySelectorAll(".sticker-sub") ?? [];
-  const ips = serviceIps(s);
-  ipLines(ips).forEach((line, k) => {
+  const lines = v.svc?.sub ?? [];
+  lines.forEach((line, k) => {
     const t = subs[k];
     if (t) t.textContent = line;
   });
-  fitIpLines(svcSticker, ips.length);
+  fitIpLines(svcSticker, lines.filter(Boolean).length);
 
   for (const rs of RS) {
     actors.get(`rs-${rs}`)?.classList.toggle("is-retired", isRetired(s, rs));
     actors.get(`rs-${rs}`)?.classList.toggle("is-current", s.current === rs);
     const stamp = actors.get(`stamp-${rs}`);
     if (stamp) {
-      const retired = isRetired(s, rs);
-      setOpacity(stamp, retired ? 1 : 0);
       const text = stamp.querySelector(".stamp-text");
       if (text) text.textContent = (stamp.dataset.template ?? "").replace("{n}", String(s.rev[rs]));
     }
     s[rs].forEach((p, i) => {
       const pod = actors.get(`pod-${rs}-${i}`);
       if (!pod) return;
-      setOpacity(pod, POD_OPACITY[p]);
       pod.dataset.state = p;
       pod.classList.toggle("is-terminating", p === "terminating");
       pod.toggleAttribute("data-in-service", inService(s, rs, i));
@@ -621,6 +641,7 @@ export const deployScene: SceneScript<DeployState> = {
   labelParams: { stamp: ["n"] },
   build,
   render,
+  view,
   plan,
   reduce,
 };

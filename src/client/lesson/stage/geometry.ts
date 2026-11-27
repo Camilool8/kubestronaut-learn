@@ -43,8 +43,8 @@ export function edgeFade(svg: SVGSVGElement, actors: SVGGElement): (r: Rect) => 
 const EDGE_FADE_FROM = 0.8;
 
 /**
- * What a state shows, measured on the camera's copy: `all` includes the stickers at their label scale, `objects`
- * leaves them out (a sticker that does not fit the frame slides into it, slideSticker).
+ * What a state shows, from the geometry its actors declared (engine/bounds.ts contentOf): `all` includes the stickers
+ * at their label scale, `objects` leaves them out (a sticker that does not fit the frame slides into it, slideSticker).
  */
 export type Content = { all: Rect; objects: Rect };
 

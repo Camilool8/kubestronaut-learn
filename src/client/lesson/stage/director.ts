@@ -10,6 +10,7 @@
  * (whenFlushed): in a hidden tab, where the browser runs no frames, it stays until the tab is shown again.
  */
 import { createScene, type SceneHandle } from "../../../engine/scene";
+import { setStickerFonts, stickerFonts } from "../../../engine/text";
 import { CAMERA_SETTLE_MS, createCamera, keepFrame, type Rect } from "../../../engine/camera";
 import { fellBack, untilEnd, type Card, type LessonCtx, type StepChange } from "../context";
 import type { CaptionsCard } from "../cards/captions";
@@ -47,7 +48,7 @@ export function stageCard(ctx: LessonCtx, { facts, code, captions }: { facts: Fa
   function paint(state: unknown): void {
     facts.paint(state);
     code.paint(state);
-    if (scene) captions.paint();
+    if (scene) captions.paint(state);
   }
 
   const contentOf = (state: unknown): Content | null => labels?.contentOf(state) ?? null;
@@ -174,13 +175,16 @@ export function stageCard(ctx: LessonCtx, { facts, code, captions }: { facts: Fa
   }
 
   function start(n: number): void {
+    // Stickers are sized by canvas text widths, in the fonts scene.css gives them (read once, off the build-time copy).
+    const fonts = stickerFonts(svg);
+    setStickerFonts(fonts);
     const handle = createScene(svg, def.scene, { labels: sceneLabels });
-    // Every scene query is scoped to the live actors (the build-time copy sits in its own [data-static] group, the
-    // camera's measuring copy in g.scene-measure).
+    // Every scene query is scoped to the live actors (the build-time copy sits in its own [data-static] group).
     const actors = svg.querySelector<SVGGElement>(":scope > .scene-actors")!;
-    const lb = createLabels(ctx, svg, actors, { captions, sceneLabels, current: () => camera?.current() ?? null });
+    const lb = createLabels(ctx, svg, actors, { captions, fonts, current: () => camera?.current() ?? null });
     labels = lb;
-    captions.attach(actors, lb.renderCopy);
+    const startState = def.steps[n - 1]!.state;
+    captions.attach(startState);
     const fade = edgeFade(svg, actors);
     if (lb.full) fade(lb.full); // until the camera's first frame
     const cam = createCamera(svg, {
@@ -195,7 +199,6 @@ export function stageCard(ctx: LessonCtx, { facts, code, captions }: { facts: Fa
 
     // From here to the end runs in one task: no step request can come in between, so the start-up framing and the
     // scene the page steps from are the same step. (`handle.show` without `from` settles synchronously.)
-    const startState = def.steps[n - 1]!.state;
     handle.onPhase((_phase, state) => {
       shown = state; // the state clock moves now; the DOM follows in the next frame
       pending = { state };
