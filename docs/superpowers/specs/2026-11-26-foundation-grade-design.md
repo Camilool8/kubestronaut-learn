@@ -167,9 +167,13 @@ of a file. The census keys a role by size, weight and face, and measures the ski
   below it), the page scrolls at once (no smooth scroll) so the new card's top sits 8px under the pinned edge: the stage
   on phones, the bar pinned under it on tablets, the window's top in the landscape layout. A reader scrolled past the
   step to the code panel is not pulled back, even with a sliver of the step (under 64px) still showing. (Amended
-  2026-11-27: the 64px rule, measured on the step's text, not the card's box, which a short step leaves partly empty.) This
+  2026-11-27: the 64px rule, measured on the step's text, not the card's box~~, which a short step leaves partly
+  empty~~.) This
   replaces the 2026-11-26 decision that accepted the card under the bar on arrival, and the rule "stepping never
   scrolls the page" below 900px.
+- **The step card is as tall as its current step** (owner request). Amended 2026-11-27 (owner request): the card is as tall as its current step (capped from 900px); its height eases over the swap (`SWAP_MS`, 430ms), the outgoing step held at the card's top; reduced motion snaps. Scroll anchoring is off on the lesson page, so what lies below the card moves with it and a step change scrolls the page only to bring the card into view. This replaces "the card is as tall
+  as its longest step and never changes height while stepping" (layout spec, "Step card and step transitions"); from
+  900px the card is its step's height up to the cap, and the code card refits the code box once the height change ends.
 - **Landscape phones (520px tall or less, on its side, and under 900px wide or on a touch screen): two columns.**
   The touch case covers large phones wider than 900px on their side (a 6.7-inch iPhone is about 932x430, Androids
   about 915x412), which would otherwise get the desktop shell; a short fine-pointer desktop window keeps the shell.

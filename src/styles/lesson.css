@@ -350,9 +350,10 @@
  * the new card's top back to just under the pinned stage (spec: foundation-grade design, "Layout").
  *
  * From 900px the card is capped at 55% of the rail (the shell under the project bar), at least --card-floor, so the
- * code panel's live lines fit below it (the code card, src/client/lesson/cards/code.ts, gives the code box the rest). The card's height is the cap, or its
- * tallest step if that is shorter: every step sits in the same cell, so stepping never shifts the rail. A step longer
- * than the cap scrolls inside the card, keeps its own scroll box and starts at its top (src/client/lesson/cards/steps.ts).
+ * code panel's live lines fit below it (the code card, src/client/lesson/cards/code.ts, gives the code box the rest). The
+ * card is as tall as its current step, up to the cap: a step longer than the cap scrolls inside the card, keeps its own
+ * scroll box and starts at its top (src/client/lesson/cards/steps.ts). A step change eases the card's height, and the
+ * code card refits the code box once it ends.
  */
 @media (min-width: 900px) and (min-height: 520.02px), (min-width: 900px) and (orientation: portrait),
   (min-width: 900px) and (pointer: fine), (min-width: 900px) and (pointer: none) {
@@ -913,11 +914,15 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
   display: none;
 }
 /*
- * With JavaScript every step sits in the same grid cell and only the current one is visible, so the card is as tall
- * as its longest step and never changes height while stepping (spec "Step card and step transitions"). The others
- * keep their box: [hidden] is visibility here, not display (the steps card also sets aria-hidden). The no-JavaScript
+ * With JavaScript every step sits in the same grid cell and only the current one is visible and in flow, so the card
+ * is as tall as its current step (spec "Step card and step transitions", amended 2026-11-27). The others sit at the
+ * card's top, out of flow, and keep their box at the card's width: [hidden] is visibility here, not display (the steps
+ * card also sets aria-hidden), so the steps card can read the incoming step's height before it shows. The no-JavaScript
  * reading (and the fallback, which drops .ks-js) lists every step.
  */
+.ks-js .steps {
+  position: relative;
+}
 .ks-js .steps > li {
   grid-area: 1 / 1;
 }
@@ -925,10 +930,43 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
   display: block;
   visibility: hidden;
 }
+/* The outgoing step too, so it stays at the card's top while the card's height eases to the incoming step's. */
+.ks-js .steps > li:is([hidden], [data-leaving], [data-fade="out"]) {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+}
+/*
+ * While the height eases (the steps card sets [data-resizing]), the current step's box follows the card's height, so
+ * the card keeps its bottom edge, and what does not fit yet is clipped: the incoming step's text inside its own box,
+ * the outgoing step (held at the top, out of flow) at the card's edge. Only in the block direction, so the sideways
+ * slide reads as before; the margin keeps a focus ring whole.
+ */
+.ks-js .steps[data-resizing] {
+  grid-template-rows: minmax(0, 1fr);
+  overflow-y: clip;
+  overflow-clip-margin: var(--focus-w);
+}
+.ks-js .steps[data-resizing] > li:not([hidden]) {
+  min-block-size: 0;
+  overflow-y: clip;
+}
+/*
+ * No scroll anchoring on a lesson page with JavaScript (the page, opted out on body, and the rail). The card's height
+ * changes with every step; anchoring would scroll by that change to hold something below the card in place, and jumps
+ * when its anchor changes mid-change (or by the whole change at once if it were only switched off while the height
+ * eases). A step change scrolls the page only to bring the card into view (cardIntoView); what lies below the card
+ * moves with it.
+ */
+.ks-js body:has([data-steps]),
+.ks-js .lesson-rail {
+  overflow-anchor: none;
+}
 /*
  * First paint: until StepPanel's inline script has chosen the step (data-first-step), every step is hidden, so a frame
  * painted between the step list and that script (a slow network or a slow phone) shows an empty card, never the steps
- * stacked or the wrong one. Each step keeps its box, so the card's height does not change.
+ * stacked or the wrong one. No step is [hidden] yet, so every step is in flow and the card is its tallest step until
+ * the script hides the others.
  */
 .ks-js [data-lesson]:not([data-first-step]) .steps > li {
   visibility: hidden;

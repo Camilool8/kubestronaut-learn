@@ -5,6 +5,7 @@
  */
 import { codeScrollTop } from "../../steps";
 import { all, untilEnd, type Card, type LessonCtx, type StepChange } from "../context";
+import { RESIZED } from "./steps";
 
 /**
  * From 900px the code panel's scroll box ends where the rail's view (or the first screen) ends, so its live lines
@@ -67,7 +68,12 @@ export function codeCard(ctx: LessonCtx): CodeCard {
     revealCode(true);
   };
   untilEnd(signal, new ResizeObserver(refit)).observe(rail);
-  untilEnd(signal, new ResizeObserver(refit)).observe(root.querySelector("[data-steps]")!);
+  // The step card's height eases between steps (cards/steps.ts): the box refits once that ends (RESIZED), not on every
+  // frame of it. Below the rail layout the card's height never decides the box, so nothing there reads layout.
+  const stepsList = root.querySelector<HTMLElement>("[data-steps]")!;
+  const stepsResized = () => ctx.layout.rail() && !stepsList.hasAttribute("data-resizing") && refit();
+  untilEnd(signal, new ResizeObserver(stepsResized)).observe(stepsList);
+  stepsList.addEventListener(RESIZED, () => ctx.layout.rail() && refit(), { signal });
   // Under the 760px shell the rail keeps its size while the window's height changes, and the first screen's edge moves.
   // Only in the rail layout: below it a phone's toolbar showing or hiding changes the height too, and the reader's own
   // scroll of the code panel must stay where it is.
