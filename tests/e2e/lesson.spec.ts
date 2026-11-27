@@ -19,6 +19,17 @@ async function settled(page: Page) {
   await expect(page.locator("[data-lesson][data-busy]")).toHaveCount(0, { timeout: 15_000 });
 }
 
+/**
+ * Opens the step before `n` (step 1 for n = 1), settled, so a test can play Next onto step n. The "every step" checks
+ * run one test per step: one test that played all nine steps spent about 18s of real-time motion per size inside the
+ * 30s test timeout, and a loaded machine pushed it past that while settled() waited (the report then blamed
+ * [data-busy], which was still clearing normally).
+ */
+async function openBefore(page: Page, n: number) {
+  await page.goto(`${URL}#step-${Math.max(n - 1, 1)}`);
+  await settled(page);
+}
+
 async function current(page: Page): Promise<number> {
   return Number(await page.locator('[data-tracker] button[data-step-dot][aria-current="step"]').getAttribute("data-step-dot"));
 }
@@ -888,27 +899,26 @@ test.describe("code panel, facts, sources and practise", () => {
     });
 
   for (const [width, height] of [[1440, 900], [1280, 800]] as const) {
-    test(`${width}x${height}: on every step the heading, a capped card and the first live line show together`, async ({ page }) => {
-      await page.setViewportSize({ width, height });
-      await page.goto(URL);
-      await settled(page);
-      const cap = await cardCap(page);
-      for (let n = 1; n <= TOTAL; n++) {
+    for (let n = 1; n <= TOTAL; n++) {
+      test(`${width}x${height} step ${n}: the heading, a capped card and the first live line show together`, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        await openBefore(page, n);
+        const cap = await cardCap(page);
         if (n > 1) await next(page);
         await settled(page);
         await page.evaluate(() => scrollTo(0, 0));
-        await expect.poll(() => inPanel(page.locator("ol[data-steps] > li:not([hidden]) h2")), `step ${n}: heading`).toBe(true);
+        await expect.poll(() => inPanel(page.locator("ol[data-steps] > li:not([hidden]) h2")), "heading").toBe(true);
         // 4.4's tallest step is taller than the cap, so the card is the cap on every step.
         const card = await page.locator("[data-steps]").evaluate((el) => el.getBoundingClientRect().height);
-        expect(Math.abs(card - cap), `step ${n}: card ${card} vs cap ${cap}`).toBeLessThanOrEqual(1);
+        expect(Math.abs(card - cap), `card ${card} vs cap ${cap}`).toBeLessThanOrEqual(1);
         // The first live line, fully inside the code box and the window; every live line when the run fits.
         const hl = live(page);
         const count = (await runFits(page)) ? await hl.count() : 1;
-        for (let i = 0; i < count; i++) await expect.poll(() => inPanel(hl.nth(i)), `step ${n}: live line ${i + 1}`).toBe(true);
-      }
-      expect(await page.locator('[data-region="rail"]').evaluate((el) => el.scrollTop)).toBe(0);
-      if (width === 1440) expect(await page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight)).toBeLessThanOrEqual(1);
-    });
+        for (let i = 0; i < count; i++) await expect.poll(() => inPanel(hl.nth(i)), `live line ${i + 1}`).toBe(true);
+        expect(await page.locator('[data-region="rail"]').evaluate((el) => el.scrollTop)).toBe(0);
+        if (width === 1440) expect(await page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight)).toBeLessThanOrEqual(1);
+      });
+    }
   }
 
   test("1440x900: a step longer than the card scrolls inside it, with edge fades and a tab stop", async ({ page }) => {
@@ -959,11 +969,10 @@ test.describe("code panel, facts, sources and practise", () => {
     await context.close();
   });
 
-  test("390x844: on every step the live lines are scrolled into the code panel's view", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(URL);
-    await settled(page);
-    for (let n = 1; n <= TOTAL; n++) {
+  for (let n = 1; n <= TOTAL; n++) {
+    test(`390x844 step ${n}: the live lines are scrolled into the code panel's view`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await openBefore(page, n);
       if (n > 1) await next(page);
       await settled(page);
       // Bring the panel up under the pinned stage (stepping never scrolls the page).
@@ -973,9 +982,9 @@ test.describe("code panel, facts, sources and practise", () => {
       });
       const hl = live(page);
       const count = (await runFits(page)) ? await hl.count() : 1;
-      for (let i = 0; i < count; i++) await expect.poll(() => inPanel(hl.nth(i)), `step ${n}: live line ${i + 1}`).toBe(true);
-    }
-  });
+      for (let i = 0; i < count; i++) await expect.poll(() => inPanel(hl.nth(i)), `live line ${i + 1}`).toBe(true);
+    });
+  }
 
   /**
    * The summary breaks between items, never inside one: each count stays with its bound on one line, and a line never
