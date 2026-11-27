@@ -17,7 +17,7 @@ import type { CaptionsCard } from "../cards/captions";
 import type { CodeCard } from "../cards/code";
 import type { FactsCard } from "../cards/facts";
 import { createLabels, type Camera, type Labels } from "./framing";
-import { edgeFade } from "./geometry";
+import { edgeFade } from "./fade";
 
 export interface StageCard extends Card {
   /** Swaps the build-time scene for the live one on step `n` (after the web fonts); throws to fall back. */

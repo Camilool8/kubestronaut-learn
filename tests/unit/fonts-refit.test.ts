@@ -71,7 +71,7 @@ function mount() {
   script.render(map, 0);
   const def = { id: "t.1", scene: script, steps: [{ state: 0 }] } as unknown as LessonDef<unknown>;
   signal = lessonSignal();
-  const ctx = { root, def, signal } as unknown as LessonCtx;
+  const ctx = { root, def, signal, reduceMotion: () => false } as unknown as LessonCtx;
   const captions = { mode() {}, hold() {} } as unknown as CaptionsCard;
   const cam = createCamera(svg, { reducedMotion: () => true, onChange() {} });
   const labels = createLabels(ctx, svg, actors, { captions, fonts: STICKER_FONTS, current: () => cam.current() });

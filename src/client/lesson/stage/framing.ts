@@ -3,24 +3,25 @@
  * on a resize, never in a camera frame). The camera frames a state from the geometry the actors declared when they were
  * drawn and the scene's view of that state (engine/bounds.ts contentOf; sticker text by canvas, engine/text.ts), so it
  * knows a step's frame before the step plays, and reads no DOM to know it. Stickers scale by --label-scale on narrow
- * stages and slide inside the frame (slideSticker). Stickers or markers (with the caption list) is decided once per
+ * stages and slide inside the frame (slides.ts). Stickers or markers (with the caption list) is decided once per
  * stage size, never per step. The label mode, the sticker slides and the stamp boost are decided once per camera move,
  * for the frame it heads to (labelsFor). Frame cost (spec "Engine"): a camera frame writes the viewBox, the floor fade
  * and the markers' sizes, from the cached stage size; it reads no layout. A play is framed with what it moves (a move's
- * path and arc, a hop, a shake: bounds.ts motionBounds) and the stamp at the boost it will have (two passes, frame).
+ * path and arc, a hop, a shake: bounds.ts motionBounds; not under reduced motion, where nothing travels) and the stamp
+ * at the boost it will be drawn with (stamp.ts).
  */
-import { slideSticker, stickerSub } from "../../../engine/shapes";
-import { contentOf as declaredContent, motionBounds, sceneBounds } from "../../../engine/bounds";
+import { contentOf as declaredContent } from "../../../engine/bounds";
 import type { StickerFonts } from "../../../engine/text";
 import { r2 } from "../../../engine/num";
 import { fitFrame, labelScale, moveFor, type createCamera, type Rect } from "../../../engine/camera";
 import { all, fellBack, type LessonCtx } from "../context";
 import type { CaptionsCard } from "../cards/captions";
-import { addMarkers, frameContent, guarded, joinAll, MIN_LABEL_PX, placeOf, playsMove, same, sizeMarkers, smallestText, stampBoostAt, valid } from "./geometry";
-import type { Content, Framing } from "./geometry";
+import { frameContent, joinAll, MIN_LABEL_PX, same, valid, type Content, type Framing } from "./geometry";
+import { addMarkers, sizeMarkers, smallestText } from "./markers";
+import { createSlides } from "./slides";
+import { createStamp } from "./stamp";
+import { createWhole, guarded } from "./whole";
 import { onLateFonts, refitStickers } from "./fonts";
-/** Stickers keep this far (screen px) from the stage's edges: they slide in rather than being cut off. */
-const LABEL_INSET_PX = 6;
 
 export type Camera = ReturnType<typeof createCamera>;
 export type { Framing };
@@ -61,14 +62,6 @@ export function createLabels(
   const markers = addMarkers(actors);
   /** The live actors by id: what they declared when drawn is what the camera frames. */
   const byId = new Map(all<SVGGElement>(actors, "[data-actor]").map((el) => [el.dataset.actor!, el]));
-  const motionOf = (from: unknown, to: unknown): Rect | null =>
-    guarded(() => motionBounds(byId, def.scene.plan(from, to), def.scene.view(from)));
-  // The whole-scene bound, "full" for the camera, which never shows more and zooms in at most 2x on it: every step's
-  // content from the declared geometry, stickers at label scale 1 (grown ones slide in, slideSticker), and what every
-  // play between neighbouring steps moves.
-  const motion = playsMove(def.steps, motionOf);
-  const bound = () => guarded(() => sceneBounds(byId, def.steps.map((st) => def.scene.view(st.state)), { fonts: o.fonts, motion }));
-  let full = bound();
 
   /**
    * The scene's own box, unless it has no usable size yet (before layout, display: none). Measured at start-up and by
@@ -91,6 +84,12 @@ export function createLabels(
   }
   measureStage();
   scaleLabels();
+
+  const stamp = createStamp(svg, actors, scaleAt);
+  // The whole scene (whole.ts), measured again on a resize (the stamp's boost follows the stage) and late fonts.
+  const whole = createWhole(ctx, byId, { fonts: o.fonts, stamp });
+  const bound = () => whole.bound(stage && stage.w / stage.h);
+  let full = bound();
 
   /**
    * The stickers count at their drawn size whether they show or markers stand in for them, so the frame never depends
@@ -135,23 +134,7 @@ export function createLabels(
     return useMarkers;
   }
 
-  const stickers = all<SVGGElement>(actors, ".sticker");
-  /** What a sticker's slide depends on besides the frame: its text (its size) and its actor's place. */
-  const slideKey = (st: SVGGElement) => `${stickerSub(st)}@${placeOf(st).join(",")}`;
-  /** Each sticker's key when it last slid: a phase slides again only the stickers whose text or place changed. */
-  const slid = new Map<SVGGElement, string>();
-  /** The frame moved into the sticker's own coordinates (its actor's place undone), then the slide. */
-  function slideOne(st: SVGGElement, frame: Rect, scale: number): void {
-    const [dx, dy] = placeOf(st);
-    slideSticker(st, { x: frame.x - dx, y: frame.y - dy, w: frame.w, h: frame.h }, labels, LABEL_INSET_PX / scale);
-    slid.set(st, slideKey(st));
-  }
-
-  /** The stamp's font size in scene units (scene.css; its boost scales the stamp, not the font), or 0 with no stamp. */
-  const stampEl = actors.querySelector(".stamp-text");
-  const stampFont = stampEl ? parseFloat(getComputedStyle(stampEl).fontSize) : 0;
-  const boostAt = (frame: Rect): number => stampBoostAt(stampFont, scaleAt(frame));
-  let stampBoost = NaN;
+  const slides = createSlides(all<SVGGElement>(actors, ".sticker"));
   /** The stage's label mode, as labelsFor last decided it. */
   let small = false;
   let labelFrame: Rect | null = null;
@@ -172,15 +155,11 @@ export function createLabels(
     small = markersHere();
     svg.toggleAttribute("data-small-labels", small);
     o.captions.mode(small);
-    // Keeps every sticker's box inside `frame` (slideSticker).
-    if (!small) for (const st of stickers) slideOne(st, frame, scale);
+    // Keeps every sticker's box inside `frame` (slides.ts).
+    if (!small) slides.all(frame, scale, labels);
     const here = o.current();
     if (here) markersAt(here);
-    const boost = boostAt(frame);
-    if (boost !== stampBoost) {
-      stampBoost = boost;
-      svg.style.setProperty("--stamp-boost", String(boost));
-    }
+    stamp.write(frame);
   }
 
   /** What the camera frames (the last `frame` asked for) and the camera itself, for a refit. */
@@ -189,12 +168,9 @@ export function createLabels(
   function frame(f: Framing): Rect | null {
     framed = f;
     const m = f.motion ? { all: f.motion, objects: f.motion } : null;
-    const at = (boost: number) => frameFor(joinAll([...f.states.map((s) => contentOf(s, boost)), m]));
-    // The boost depends on the frame's zoom and the frame on the boosted stamp: frame it at rest, then once more with
-    // the boost that frame gives it. labelsFor then writes the boost of the frame the camera heads to.
-    const first = at(1);
-    const boost = first ? boostAt(first) : 1;
-    return boost === 1 ? first : at(boost);
+    // The boost depends on the frame's zoom and the frame on the boosted stamp: settled together (stamp.ts), so
+    // labelsFor writes the boost the frame was made with.
+    return stamp.frame((boost) => frameFor(joinAll([...f.states.map((s) => contentOf(s, boost)), m])));
   }
 
   async function moveCamera(cam: Camera, to: Rect): Promise<boolean> {
@@ -224,13 +200,16 @@ export function createLabels(
   function slideChanged(): void {
     const scale = labelFrame ? scaleAt(labelFrame) : 0;
     if (small || !labelFrame || !(scale > 0)) return;
-    for (const st of stickers) if (slideKey(st) !== slid.get(st)) slideOne(st, labelFrame, scale);
+    slides.changed(labelFrame, scale, labels);
   }
 
   function refit(): void {
     if (!camera || fellBack(ctx.root)) return;
     measureStage();
     scaleLabels();
+    const was = full;
+    full = bound();
+    if (!was || !full || !same(was, full)) modeKey = ""; // the label mode is decided again for the new bound
     setCamera(camera, framed ? frame(framed) : null);
   }
 
@@ -240,11 +219,11 @@ export function createLabels(
     const [was, resized] = [full, refitStickers(actors, o.fonts)];
     full = bound();
     if (!resized && was && full && same(was, full)) return;
-    slid.clear();
+    slides.clear();
     modeKey = "";
     refit();
   });
 
-  const api = { measureStage, motionOf, frame, moveCamera, setCamera, markersAt, slideChanged, refit };
+  const api = { measureStage, motionOf: whole.motionOf, frame, moveCamera, setCamera, markersAt, slideChanged, refit };
   return { ...api, full: () => full, contentOf: (state) => contentOf(state) };
 }

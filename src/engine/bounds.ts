@@ -216,17 +216,17 @@ export const SCENE_PAD = 24;
  * The whole scene: the union of what every view shows (contentOf, stickers at label scale 1), padded SCENE_PAD. The
  * camera never shows more than this (its `full`) and zooms in at most 2x on it, and the page without JavaScript shows
  * it as the svg's viewBox. Pass every step's view, so an actor that `place` moves is bounded where each step puts it,
- * and (for the camera) `motion`, what the steps' plays move (motionBounds), so it can frame a move's whole arc.
- * Pure (declared geometry and text widths), so it runs at build time as in the browser. Null when no view shows an
- * object.
+ * and (for the camera) `motion`, what the steps' plays move (motionBounds), so it can frame a move's whole arc, and
+ * `stampBoost`, the boost a stamp has on the stage (default 1, as the page without JavaScript draws it). Pure
+ * (declared geometry and text widths), so it runs at build time as in the browser. Null when no view shows an object.
  */
 export function sceneBounds(
   actors: Map<string, SVGGElement>,
   views: readonly Record<string, ActorView>[],
-  o: { fonts: StickerFonts; pad?: number; motion?: Rect | null },
+  o: { fonts: StickerFonts; pad?: number; motion?: Rect | null; stampBoost?: number },
 ): Rect | null {
   let all: Rect | null = null;
-  for (const v of views) all = join(all, contentOf(actors, v, { labelScale: 1, fonts: o.fonts })?.all ?? null);
+  for (const v of views) all = join(all, contentOf(actors, v, { labelScale: 1, fonts: o.fonts, stampBoost: o.stampBoost })?.all ?? null);
   if (all) all = join(all, o.motion ?? null);
   const pad = o.pad ?? SCENE_PAD;
   return all && { x: all.x - pad, y: all.y - pad, w: all.w + 2 * pad, h: all.h + 2 * pad };

@@ -45,7 +45,7 @@ function mount(x: number) {
   for (const [id, el] of map) el.setAttribute("data-actor", id);
   script.render(map, x);
   const def = { id: "t.1", scene: script, steps: [{ state: 0 }, { state: x }] } as unknown as LessonDef<unknown>;
-  const ctx = { root, def, signal: lessonSignal() } as unknown as LessonCtx;
+  const ctx = { root, def, signal: lessonSignal(), reduceMotion: () => false } as unknown as LessonCtx;
   const captions = { mode() {}, hold() {} } as unknown as CaptionsCard;
   const cam = createCamera(svg, { reducedMotion: () => true, onChange() {} });
   const labels = createLabels(ctx, svg, actors, { captions, fonts: STICKER_FONTS, current: () => cam.current() });
@@ -97,4 +97,29 @@ test("a sticker slides again when its actor's place changes, though its text did
   place(sticker.closest<SVGGElement>("[data-actor]")!, { x: 6, y: 0, z: 0 });
   labels.slideChanged();
   expect(inside(faceOnScreen(sticker, 6), frame)).toBe(true);
+});
+
+test("the whole scene holds what every play moves, except under reduced motion, where nothing travels", () => {
+  // A play from 0 to 1 that hops the box over a 4-tile arc on its way: only full motion draws that arc.
+  const hopping: SceneScript<number> = { ...script, plan: (a, b) => (a === 0 && b === 1 ? [{ at: 0, actor: "box", action: "move", duration: 820, to: { x: 1, y: 0, z: 0 }, arc: 4 }] : []) };
+  const fullWith = (reduced: boolean) => {
+    document.body.innerHTML = '<div data-lesson><svg data-scene viewBox="0 0 100 100"></svg></div>';
+    const root = document.querySelector<LessonRoot>("[data-lesson]")!;
+    const svg = root.querySelector<SVGSVGElement>("svg")!;
+    Object.defineProperty(svg, "clientWidth", { value: 1000 });
+    Object.defineProperty(svg, "clientHeight", { value: 1000 });
+    const actors = svg.appendChild(document.createElementNS(NS, "g")) as SVGGElement;
+    const map = hopping.build(actors, {});
+    for (const [id, el] of map) el.setAttribute("data-actor", id);
+    hopping.render(map, 0);
+    const def = { id: "t.1", scene: hopping, steps: [{ state: 0 }, { state: 1 }] } as unknown as LessonDef<unknown>;
+    const ctx = { root, def, signal: lessonSignal(), reduceMotion: () => reduced } as unknown as LessonCtx;
+    const captions = { mode() {}, hold() {} } as unknown as CaptionsCard;
+    return createLabels(ctx, svg, actors, { captions, fonts: STICKER_FONTS, current: () => null }).full()!;
+  };
+  const moving = fullWith(false);
+  const still = fullWith(true);
+  // The arc lifts the box 4 tiles (160 units) above where either step shows it.
+  expect(still.y - moving.y).toBeGreaterThan(100);
+  expect(still.h).toBeLessThan(moving.h - 100);
 });
