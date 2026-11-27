@@ -10,7 +10,10 @@ import { lessonPath } from "../../src/curriculum/urls";
 const chapter = chapters.find((c) => c.id === "04")!;
 const URL = lessonPath(chapter, chapter.lessons.find((l) => l.id === "4.4")!);
 
-type Probe = { reads: number; vb: { reads: number; vb: string }[]; long: number[] };
+type Probe = { reads: number; vb: { reads: number; t: number; vb: string }[]; long: number[] };
+
+/** Frames of one camera move come every frame or so; a pause longer than this (the hold, a play) starts a new move. */
+const MOVE_GAP_MS = 120;
 
 /** [data-busy] cleared, read with a plain attribute query (no counted read, no Playwright style probe). */
 const idle = (page: Page) =>
@@ -62,25 +65,40 @@ test("390x844: a camera move does no layout reads", async ({ page }) => {
     document.addEventListener("DOMContentLoaded", () => {
       const svg = document.querySelector("svg[data-scene]")!;
       new MutationObserver((records) => {
-        for (const _ of records) w.__probe.vb.push({ reads: w.__probe.reads, vb: svg.getAttribute("viewBox")! });
+        for (const _ of records) w.__probe.vb.push({ reads: w.__probe.reads, t: performance.now(), vb: svg.getAttribute("viewBox")! });
       }).observe(svg, { attributes: true, attributeFilter: ["viewBox"] });
     });
   });
+  // Forward and back over the pairs where the camera moves. A step that plays can make two moves, the widen before it
+  // and the tighten after it (when something left); the phase flush, which reads, runs between them while the scene
+  // plays, so the log is cut into moves at each pause and every move is checked on its own. (In lesson 4.4 every move
+  // so far is a single pan, framed whole before the play; a later lesson's tighten is covered the same way.)
+  const moves: { pair: string; frames: number; reads: number }[] = [];
   await page.goto(`${URL}#step-1`);
   await idle(page);
-  await page.evaluate(() => {
-    (window as unknown as { __probe: Probe }).__probe.vb = [];
-  });
-  await page.locator('[data-controls] button[data-go="next"]').click();
-  await idle(page);
-  const { vb } = await page.evaluate(() => (window as unknown as { __probe: Probe }).__probe);
-  const log = JSON.stringify(vb);
-  expect(vb.length, log).toBeGreaterThanOrEqual(3); // the camera moved, over several frames
-  // The first frame may follow the move's own set-up; every frame after it reads nothing.
-  expect(vb.at(-1)!.reads - vb[1]!.reads, log).toBe(0);
+  for (const [go, pair] of [["next", "1->2"], ["next", "2->3"], ["back", "3->2"], ["back", "2->1"]] as const) {
+    await page.evaluate(() => {
+      (window as unknown as { __probe: Probe }).__probe.vb = [];
+    });
+    await page.locator(`[data-controls] button[data-go="${go}"]`).click();
+    await idle(page);
+    const { vb } = await page.evaluate(() => (window as unknown as { __probe: Probe }).__probe);
+    const cut: Probe["vb"][] = [];
+    for (const f of vb) {
+      if (!cut.length || f.t - cut.at(-1)!.at(-1)!.t > MOVE_GAP_MS) cut.push([]);
+      cut.at(-1)!.push(f);
+    }
+    // The first frame of a move may follow the move's own set-up; every frame after it reads nothing.
+    for (const m of cut) moves.push({ pair, frames: m.length, reads: m.length > 1 ? m.at(-1)!.reads - m[1]!.reads : 0 });
+  }
+  const log = JSON.stringify(moves);
+  expect(moves.filter((m) => m.frames >= 3).length, log).toBeGreaterThanOrEqual(4); // the camera moved, over several frames
+  for (const m of moves) expect(m.reads, log).toBe(0);
 });
 
-test("4x CPU: no long task over 50ms while steps play", async ({ page }) => {
+// Load-sensitive (a busy machine makes its own long tasks): tagged @quiet, so it runs in playwright.config.ts's "quiet"
+// project, which `pnpm e2e` and `pnpm check` run on its own after the rest of the suite.
+test("4x CPU: no long task over 50ms while steps play", { tag: "@quiet" }, async ({ page }) => {
   test.slow(); // three page loads, each step played on a throttled CPU
   const cdp = await page.context().newCDPSession(page);
   const long: { step: string; durations: number[] }[] = [];

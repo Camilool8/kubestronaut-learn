@@ -9,8 +9,10 @@
  * [data-facts-summary] (one or more one-line summaries); [data-facts] [data-fact-id][data-changed] while a changed
  * value pops; [data-sources] li#source-<id> (a step's source link expands the card, [data-open] and the
  * [data-sources-toggle] button's aria-expanded, and focuses the entry: [data-highlight] while focused);
- * [data-stage]; [data-ready] is set once the scene runs and [data-busy] while a step is still playing. Layout regions:
- * [data-region="head|stage|tracker|bar|rail"].
+ * [data-stage]; [data-ready] is set once the scene runs and [data-busy] while a step is still playing. [data-busy] is
+ * cleared only once the step's last state has been drawn: when a phase flush is pending, that is in the next animation
+ * frame (whenFlushed), so in a hidden tab, where the browser runs no frames, it stays until the tab is shown again.
+ * Layout regions: [data-region="head|stage|tracker|bar|rail"].
  *
  * Two clocks, on purpose:
  * - The requested step owns the step text, tracker, Back/Next, hash, scene description and the code highlight: the
@@ -398,9 +400,11 @@ async function init(root: LessonRoot): Promise<void> {
   // scroll of the code panel must stay where it is.
   let fitHeight = innerHeight;
   addEventListener("resize", () => {
-    if (!wide.matches || innerHeight === fitHeight) return;
+    // The height is recorded on every resize, in or out of the rail layout, so a later height equal to a stale value
+    // (one seen before leaving the layout) still refits.
+    const changed = innerHeight !== fitHeight;
     fitHeight = innerHeight;
-    refit();
+    if (wide.matches && changed) refit();
   });
 
   /* ------------------------------------------------------------ the step card's change */
@@ -517,9 +521,14 @@ async function init(root: LessonRoot): Promise<void> {
 
   /* ------------------------------------------------------------ the tracker */
 
+  /**
+   * How far the row scrolls, measured when the row or its items resize (below), never per scroll event: a smooth
+   * reveal scrolls the row on every frame, often while the camera moves, and a frame reads no layout.
+   */
+  let trackerMax = 0;
   /** Marks whether the row overflows and which ends are scrolled away (edge fades and paging buttons follow). */
   function trackerEdges(): void {
-    const max = trackerScroll.scrollWidth - trackerScroll.clientWidth;
+    const max = trackerMax;
     tracker.toggleAttribute("data-overflow", max > 1);
     tracker.toggleAttribute("data-at-start", trackerScroll.scrollLeft <= 1);
     tracker.toggleAttribute("data-at-end", trackerScroll.scrollLeft >= max - 1);
@@ -545,10 +554,14 @@ async function init(root: LessonRoot): Promise<void> {
     });
   }
   trackerScroll.addEventListener("scroll", trackerEdges, { passive: true });
-  new ResizeObserver(() => {
+  const trackerSized = new ResizeObserver(() => {
+    trackerMax = trackerScroll.scrollWidth - trackerScroll.clientWidth;
     trackerEdges();
     revealDot(cur, true);
-  }).observe(trackerScroll);
+  });
+  trackerSized.observe(trackerScroll);
+  // The items' own width (web fonts arriving) changes how far the row scrolls without resizing the row.
+  for (const item of trackerScroll.children) trackerSized.observe(item);
 
   /* ------------------------------------------------------------ the camera (set up with the live scene) */
 
