@@ -4,7 +4,7 @@
  * it. `directed` puts the two together as a SceneScript's `plan`. (Algo Lab has no plan for Back: its `set(state)`
  * eases every actor to its target. Ours keeps the phase clock, so facts and captions follow the beats.)
  */
-import type { ActorView, SceneScript } from "./scene";
+import { report, type ActorView, type SceneScript } from "./scene";
 import type { Phase, PhaseAction, Timeline } from "./timeline";
 
 /** A rewind beat's spacing and length. */
@@ -47,7 +47,8 @@ function kindOf(a: ActorView, b: ActorView): Kind {
  * change of place is a `move` to the target's `at`), then those that disappear; with `interleave`, one appear and one
  * disappear take turns (then the changes), so a count the lesson keeps within a limit stays near it. Each phase's action
  * is the first of its kind (TRY) that `script.reduce` turns into the actor's target view, so the phases fold onto `to`
- * whenever the views tell the states apart.
+ * whenever the views tell the states apart. When none does, the first of its kind plays anyway (reported in dev: the
+ * lesson needs its own `back`, or a reduce that knows one of these verbs).
  */
 export function planDiff<S>(
   script: Pick<SceneScript<S>, "view" | "reduce">,
@@ -82,7 +83,14 @@ export function planDiff<S>(
     const candidates = TRY[kindOf(was[actor] ?? hidden, target)].map((action): Phase =>
       action === "move" ? { ...base, action, to: { ...ORIGIN, ...target.at } } : { ...base, action },
     );
-    const phase = candidates.find((p) => sameView(script.view(script.reduce(s, p))[actor] ?? hidden, target)) ?? candidates[0]!;
+    let phase = candidates.find((p) => sameView(script.view(script.reduce(s, p))[actor] ?? hidden, target));
+    if (!phase) {
+      phase = candidates[0]!;
+      if (import.meta.env.DEV) {
+        const tried = candidates.map((p) => p.action).join(", ");
+        report(new Error(`planDiff: no action (${tried}) brings actor "${actor}" to its target view; playing "${phase.action}"`));
+      }
+    }
     out.push(phase);
     s = script.reduce(s, phase);
   });

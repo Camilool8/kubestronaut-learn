@@ -1,4 +1,4 @@
-import type { Animator } from "./scene";
+import { report, type Animator } from "./scene";
 import { MAX_STEP_MS, type Phase, type PhaseAction } from "./timeline";
 import { createLoop, EASE, REST, restingOf, type Loop, type Props, type Segment } from "./tween";
 
@@ -158,14 +158,19 @@ const PROPS = ["x", "y", "z", "o", "s", "sx", "sy"] as const;
 
 /**
  * Every leg of a phase aims at all props, so a phase converges on rest by itself. A prop no leg names goes from where
- * it is (`now`) to its resting value, spread over the whole phase in proportion to time; a named one follows the preset
- * and holds its last value. Without this, a phase that starts while its actor is still easing after an interrupt would
- * hold the props it does not name where the interrupt left them, and the runner would snap them at the phase's end.
- * A preset's x, y, z are offsets from the resting place (`shift`); a move's are not.
+ * it is (`now`) to its resting value, spread over the whole phase in proportion to time, on the cubic in-out within
+ * each leg (`restEase`), so the phase's own curve (an overshoot, a fall) never carries it past rest; a named one follows
+ * the preset and holds its last value. Without this, a phase that starts while its actor is still easing after an
+ * interrupt would hold the props it does not name where the interrupt left them, and the runner would snap them at the
+ * phase's end. An entrance that keeps its 0ms leg (its actor is not on screen) puts the props it does not name at rest
+ * in that leg, while the actor is invisible. A preset's x, y, z are offsets from the resting place (`shift`); a
+ * move's are not.
  */
 function settleOn(segs: Segment[], now: Props, rest: Props, shift: boolean): Segment[] {
-  const named = new Set(segs.flatMap((seg) => Object.keys(seg.to)));
+  const named = PROPS.filter((p) => segs.some((seg) => seg.to[p] !== undefined));
   const total = segs.reduce((n, seg) => n + seg.ms, 0);
+  const from: Props = { ...now };
+  if (segs[0]?.ms === 0 && now.o <= UNSEEN) for (const p of PROPS) if (!named.includes(p)) from[p] = rest[p];
   let elapsed = 0;
   let at: Props = { ...now };
   return segs.map((seg) => {
@@ -173,14 +178,36 @@ function settleOn(segs: Segment[], now: Props, rest: Props, shift: boolean): Seg
     const k = total > 0 ? elapsed / total : 1;
     const to = { ...seg.to };
     if (shift) for (const p of ["x", "y", "z"] as const) if (to[p] !== undefined) to[p] += rest[p];
-    for (const p of PROPS) if (!named.has(p)) to[p] = now[p] + (rest[p] - now[p]) * k;
+    for (const p of PROPS) if (!named.includes(p)) to[p] = from[p] + (rest[p] - from[p]) * k;
     at = { ...at, ...to };
-    return { ...seg, to: { ...at } };
+    return { ...seg, to: { ...at }, named, restEase: EASE.inOut };
   });
 }
 
 const same = (a: Props, b: Props) =>
   a.x === b.x && a.y === b.y && a.z === b.z && a.o === b.o && a.s === b.s && a.sx === b.sx && a.sy === b.sy;
+
+/** Within the loop's rounding (it writes 0.01). */
+const near = (a: number, b: number) => Math.abs(a - b) <= 0.01;
+
+/** What a phase's last leg ends on, for the props its preset names (dev). */
+interface End {
+  node: SVGGraphicsElement;
+  phase: Phase;
+  end: Partial<Props>;
+}
+
+/**
+ * Dev: a phase that ends away from the resting values render records for its result makes the runner snap the actor
+ * when it rests it. `end` is checked against them then (after render), not when the phase ends (before it). A hidden
+ * actor's place and size are not checked: they snap while it is invisible (a removal ends lifted).
+ */
+function checkEnd({ node, phase, end }: End, target: Props): void {
+  const off = PROPS.filter((p) => end[p] !== undefined && !near(end[p]!, target[p]) && (p === "o" || target.o > 0));
+  if (off.length === 0) return;
+  const at = (v: Partial<Props>) => off.map((p) => `${p} ${Math.round(v[p]! * 100) / 100}`).join(", ");
+  report(new Error(`scene: "${phase.actor}" ends its ${phase.action}${node.matches(".status-light") ? " (status light)" : ""} at ${at(end)}, but render rests it at ${at(target)}`));
+}
 
 /**
  * The point a node scales about, in its own user units: the base centre of an actor (a Pod squashes on its base), the
@@ -208,6 +235,11 @@ export function createTweenAnimator(loop: Loop = createLoop()): Animator & { loo
     return lights.get(el)!;
   };
 
+  /** Dev: each actor's last phase that ran to its end, until the runner rests the actor (or halts it). */
+  const ends = new WeakMap<SVGGElement, End>();
+  /** The latest play per actor, so a run that an older play started cannot record its end. */
+  const plays = new WeakMap<SVGGElement, object>();
+
   return {
     loop,
     play(el, phase, reduced) {
@@ -216,14 +248,35 @@ export function createTweenAnimator(loop: Loop = createLoop()): Animator & { loo
       const rest = node === el ? restingOf(el) : REST;
       let segs = reduced ? REDUCED[phase.action](phase, now, rest) : PRESETS[phase.action](phase);
       if (segs[0]?.ms === 0 && now.o > UNSEEN && phase.action !== "move") segs = segs.slice(1);
-      return loop.run(node, settleOn(segs, now, rest, !reduced && phase.action !== "move"));
+      const legs = settleOn(segs, now, rest, !reduced && phase.action !== "move");
+      const run = loop.run(node, legs);
+      const last = legs.at(-1);
+      if (!import.meta.env.DEV || !last) return run;
+      const token = {};
+      plays.set(el, token);
+      ends.delete(el);
+      void run.then(() => {
+        const p = loop.props(node);
+        // Halted or replaced before its end: nothing to check.
+        if (plays.get(el) !== token || !PROPS.every((k) => near(p[k], last.to[k]!))) return;
+        const end: Partial<Props> = {};
+        for (const k of last.named ?? []) end[k] = last.to[k];
+        ends.set(el, { node, phase, end });
+      });
+      return run;
     },
     halt(el) {
+      ends.delete(el);
       loop.halt(el);
       const l = light(el);
       if (l) loop.halt(l);
     },
     rest(el, ms, reduced = false) {
+      const ended = ends.get(el);
+      if (ended) {
+        ends.delete(el);
+        checkEnd(ended, ended.node === el ? restingOf(el) : REST);
+      }
       const runs: Promise<void>[] = [];
       for (const [node, target] of [
         [el, restingOf(el)],

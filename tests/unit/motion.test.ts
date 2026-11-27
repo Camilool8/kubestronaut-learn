@@ -152,7 +152,10 @@ function rig() {
   return { loop, runs, animator, advance, actor };
 }
 
-afterEach(() => document.body.replaceChildren());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  document.body.replaceChildren();
+});
 
 describe("createTweenAnimator", () => {
   test("exposes its loop (one per scene: createScene's default)", () => {
@@ -215,6 +218,68 @@ describe("createTweenAnimator", () => {
     setOpacity(g, 1);
     void animator.play(g, phase("dim"), false);
     expect(runs[1]!.segs.at(-1)!.to.o).toBe(DIM_OPACITY);
+  });
+
+  test("after an interrupt, props a phase does not name never overshoot", async () => {
+    const { loop, animator, advance, actor } = rig();
+    const g = actor();
+    place(g, { x: 1, y: 0, z: 0 });
+    loop.snap(g, { x: 1.5 }); // left half a tile off by an interrupt
+    const done = animator.play(g, phase("stamp"), false)!; // the stamp's own scale overshoots
+    const xs = [loop.props(g).x];
+    for (let t = 0; t < ACTION_MS.stamp; t += 16) {
+      advance(16);
+      xs.push(loop.props(g).x);
+    }
+    await done;
+    for (let i = 1; i < xs.length; i++) {
+      expect(xs[i]!).toBeLessThanOrEqual(xs[i - 1]! + 1e-9);
+      expect(xs[i]!).toBeGreaterThanOrEqual(1 - 1e-9);
+    }
+    expect(xs.at(-1)).toBe(1);
+  });
+
+  test("an entrance that keeps its 0ms leg snaps unnamed props while invisible", async () => {
+    const { loop, animator, advance, actor } = rig();
+    const g = actor();
+    place(g, { x: 2, y: 0, z: 0 });
+    loop.snap(g, { o: 0, x: 3 }); // hidden, a tile off its place
+    const done = animator.play(g, phase("enter"), false)!;
+    expect(loop.props(g).o).toBe(0);
+    expect(loop.props(g).x).toBe(2);
+    advance(ACTION_MS.enter);
+    await done;
+    expect(loop.props(g)).toEqual({ ...REST, x: 2 });
+  });
+
+  test("dev: a phase ending away from its resting value is reported", async () => {
+    const reported = vi.fn();
+    vi.stubGlobal("reportError", reported);
+    const { animator, advance, actor } = rig();
+    const g = actor();
+    place(g, { x: 1, y: 0, z: 0 }); // render places the actor one tile over; the move goes two
+    let done = animator.play(g, phase("move", 820, { to: { x: 2, y: 0, z: 0 } }), false)!;
+    advance(820);
+    await done;
+    await animator.rest(g, 0); // the runner rests the actor on what render recorded
+    expect(reported).toHaveBeenCalledTimes(1);
+    const msg = String(reported.mock.calls[0]![0]);
+    for (const word of ['"a"', "move", "x"]) expect(msg).toContain(word);
+    // A move that ends where render placed it, and a removal that ends lifted while render hides it, are not.
+    reported.mockClear();
+    place(g, { x: 2, y: 0, z: 0 });
+    done = animator.play(g, phase("move", 820, { to: { x: 1, y: 0, z: 0 } }), false)!;
+    place(g, { x: 1, y: 0, z: 0 });
+    advance(820);
+    await done;
+    await animator.rest(g, 0);
+    setOpacity(g, 1);
+    done = animator.play(g, phase("remove"), false)!;
+    setOpacity(g, 0);
+    advance(ACTION_MS.remove);
+    await done;
+    await animator.rest(g, 0);
+    expect(reported).not.toHaveBeenCalled();
   });
 
   test.each(ACTIONS)("reduced %s changes opacity only, within REDUCED_MS", async (action) => {
