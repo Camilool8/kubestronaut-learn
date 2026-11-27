@@ -920,8 +920,16 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
  * card also sets aria-hidden), so the steps card can read the incoming step's height before it shows. The no-JavaScript
  * reading (and the fallback, which drops .ks-js) lists every step.
  */
+/*
+ * The card clips in the block direction, always: the steps out of flow (hidden, or the outgoing one while it fades) are
+ * never painted past its edges, over what lies below a card that just got shorter, and add nothing to what scrolls
+ * (a hidden step longer than the rest of the page). Only the block direction, so the sideways slide reads as before;
+ * the margin keeps a focus ring whole.
+ */
 .ks-js .steps {
   position: relative;
+  overflow-y: clip;
+  overflow-clip-margin: var(--focus-w);
 }
 .ks-js .steps > li {
   grid-area: 1 / 1;
@@ -937,15 +945,19 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
   inset-inline: 0;
 }
 /*
+ * A reader past the card (the steps card's place) sees only its bottom: there the outgoing step is held at the card's
+ * bottom instead, so the lines they saw stay put while it fades.
+ */
+.ks-js .steps > li[data-hold="end"] {
+  inset-block: auto 0;
+}
+/*
  * While the height eases (the steps card sets [data-resizing]), the current step's box follows the card's height, so
  * the card keeps its bottom edge, and what does not fit yet is clipped: the incoming step's text inside its own box,
- * the outgoing step (held at the top, out of flow) at the card's edge. Only in the block direction, so the sideways
- * slide reads as before; the margin keeps a focus ring whole.
+ * the outgoing step (held at the top, out of flow) at the card's edge.
  */
 .ks-js .steps[data-resizing] {
   grid-template-rows: minmax(0, 1fr);
-  overflow-y: clip;
-  overflow-clip-margin: var(--focus-w);
 }
 .ks-js .steps[data-resizing] > li:not([hidden]) {
   min-block-size: 0;

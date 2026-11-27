@@ -76,6 +76,7 @@ export function stepsCard(ctx: LessonCtx): StepsCard {
       delete li.dataset.leaving;
       delete li.dataset.entering;
       delete li.dataset.fade;
+      delete li.dataset.hold;
     }
   }
 
@@ -104,6 +105,8 @@ export function stepsCard(ctx: LessonCtx): StepsCard {
     const cut = out.hasAttribute("data-entering") || out.dataset.fade === "in";
     endSlide();
     inc.scrollTop = 0;
+    // A reader past the card sees its bottom: the outgoing step fades there (lesson.css [data-hold]).
+    if (snap && !cut) out.dataset.hold = "end";
     if (ctx.reduceMotion()) {
       if (!cut) out.dataset.fade = "out";
       inc.dataset.fade = "in";

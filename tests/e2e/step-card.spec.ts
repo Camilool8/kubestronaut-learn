@@ -296,6 +296,11 @@ test("reduced motion: the height snaps and the steps cross-fade", async ({ brows
   expect(r.fade, JSON.stringify(r)).toBe("in");
   expect(Math.abs(r.h - r.box), JSON.stringify(r)).toBeLessThanOrEqual(1);
   await expect(page.locator("[data-steps]")).not.toHaveAttribute("data-resizing");
+  // While the outgoing step fades, the shorter card never shows it painted past its bottom.
+  await open(page, TALL);
+  const frames = await sampleStep(page, "next");
+  expect(frames.some((f) => f.outEnd !== null && f.outEnd > 100), JSON.stringify(frames)).toBe(true);
+  for (const f of frames) expect(f.spill, JSON.stringify(frames)).toBeLessThanOrEqual(0.5);
   await context.close();
 });
 
@@ -399,19 +404,33 @@ async function scrollPast(page: Page, px: number, railed: boolean) {
   }
 }
 
+type Sample = { t: number; y: number; rail: number; code: number; h: number; outEnd: number | null; spill: number };
+
 /** Presses Back or Next and samples the reader's place on every animation frame until SAMPLE_MS. */
 const sampleStep = (page: Page, go: "next" | "back") =>
   page.evaluate(
     ({ go, ms }) =>
-      new Promise<{ t: number; y: number; rail: number; code: number; h: number }[]>((done) => {
+      new Promise<Sample[]>((done) => {
         const list = document.querySelector("[data-steps]")!;
         const rail = document.querySelector<HTMLElement>('[data-region="rail"]')!;
         const code = document.querySelector("[data-code]")!;
-        const frames: { t: number; y: number; rail: number; code: number; h: number }[] = [];
+        const frames: Sample[] = [];
         document.querySelector<HTMLButtonElement>(`[data-controls] button[data-go="${go}"]`)!.click();
         const t0 = performance.now();
         const tick = () => {
-          frames.push({ t: performance.now() - t0, y: scrollY, rail: rail.scrollTop, code: code.getBoundingClientRect().top, h: list.getBoundingClientRect().height });
+          const r = list.getBoundingClientRect();
+          const out = list.querySelector(':scope > li:is([data-leaving], [data-fade="out"])');
+          const ob = out?.getBoundingClientRect().bottom ?? null;
+          frames.push({
+            t: performance.now() - t0,
+            y: scrollY,
+            rail: rail.scrollTop,
+            code: code.getBoundingClientRect().top,
+            h: r.height,
+            // The outgoing step's bottom against the card's, and how far it is painted past it (none when the card clips).
+            outEnd: ob === null ? null : ob - r.bottom,
+            spill: ob === null || getComputedStyle(list).overflowY === "clip" ? 0 : Math.max(0, ob - r.bottom),
+          });
           if (performance.now() - t0 < ms) requestAnimationFrame(tick);
           else done(frames);
         };
@@ -438,6 +457,11 @@ for (const [name, opts, railed] of [["390x844", PHONE, false], ["768x1024", TABL
         expect(Math.abs(after.h - before.h), log).toBeGreaterThan(50);
         for (const f of frames) expect(Math.abs(f.code - before.code), log).toBeLessThanOrEqual(1);
         expect(Math.abs(after.code - before.code), log).toBeLessThanOrEqual(1);
+        // The outgoing step is never painted over what lies below the card, and while it fades it stays at the card's
+        // bottom, so the sliver the reader saw does not shift.
+        expect(frames.some((f) => f.outEnd !== null), log).toBe(true);
+        for (const f of frames) expect(f.spill, log).toBeLessThanOrEqual(0.5);
+        for (const f of frames) if (f.outEnd !== null) expect(Math.abs(f.outEnd), log).toBeLessThanOrEqual(0.5);
         const scrolled = railed ? after.rail - before.rail : after.y - before.y;
         expect(Math.abs(scrolled - (after.h - before.h)), log).toBeLessThanOrEqual(1);
       }
@@ -457,9 +481,57 @@ for (const [name, opts, railed] of [["390x844", PHONE, false], ["768x1024", TABL
       const log = JSON.stringify({ go, before, after, frames });
       expect(Math.abs(after.h - before.h), log).toBeGreaterThan(50);
       for (const f of frames) expect(f.y === before.y && f.rail === before.rail, log).toBe(true);
+      for (const f of frames) expect(f.spill, log).toBeLessThanOrEqual(0.5);
       const between = new Set(frames.filter((f) => f.h > Math.min(before.h, after.h) + 1 && f.h < Math.max(before.h, after.h) - 1).map((f) => Math.round(f.h)));
       expect(between.size, log).toBeGreaterThanOrEqual(3);
     }
+    await context.close();
+  });
+}
+
+test("1440x900: one eased change refits the code box once", async ({ browser, baseURL }) => {
+  const { context, page } = await newPage(browser, baseURL, DESKTOP, "no-preference");
+  // fitCode is the only caller that clears the code box's max-block-size: one call is one refit.
+  await page.addInitScript(() => {
+    const w = window as unknown as { __refits: number };
+    w.__refits = 0;
+    const remove = CSSStyleDeclaration.prototype.removeProperty;
+    CSSStyleDeclaration.prototype.removeProperty = function (this: CSSStyleDeclaration, name: string) {
+      if (name === "max-block-size" && this === document.querySelector<HTMLElement>("[data-code]")?.style) w.__refits++;
+      return remove.call(this, name);
+    };
+  });
+  await open(page, TALL);
+  await page.evaluate(() => ((window as unknown as { __refits: number }).__refits = 0));
+  await page.locator('[data-controls] button[data-go="next"]').click();
+  await expect(page.locator("[data-steps]")).toHaveAttribute("data-resizing", "");
+  await expect(page.locator("[data-steps]")).not.toHaveAttribute("data-resizing", /.*/, { timeout: 2000 });
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => (window as unknown as { __refits: number }).__refits)).toBe(1);
+  await context.close();
+});
+
+/*
+ * Hidden steps sit out of flow at the card's top and keep their height (the steps card reads the incoming one's), but
+ * add nothing to what scrolls: a hidden step longer than everything after the card leaves the page's height alone.
+ */
+for (const [name, opts] of [["390x844", PHONE], ["768x1024", TABLET]] as const) {
+  test(`${name}: a hidden step taller than the rest of the page adds no scrollable overflow`, async ({ browser, baseURL }) => {
+    const { context, page } = await newPage(browser, baseURL, opts, "reduce");
+    await open(page, SHORT);
+    const before = await page.evaluate(() => document.scrollingElement!.scrollHeight);
+    const hidden = page.locator(`ol[data-steps] > li:nth-child(${TALL})`);
+    const was = await hidden.evaluate((li) => (li as HTMLElement).offsetHeight);
+    await hidden.evaluate((li) => {
+      const p = document.createElement("p");
+      p.textContent = "Long text. ".repeat(2000);
+      li.append(p);
+    });
+    const grown = await hidden.evaluate((li) => (li as HTMLElement).offsetHeight);
+    // The hidden step now reaches far past the page's end, and its height is still readable.
+    expect(grown - was).toBeGreaterThan(before);
+    const after = await page.evaluate(() => document.scrollingElement!.scrollHeight);
+    expect(Math.abs(after - before), JSON.stringify({ before, after, was, grown })).toBeLessThanOrEqual(1);
     await context.close();
   });
 }
