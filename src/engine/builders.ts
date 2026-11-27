@@ -118,7 +118,7 @@ export function ownerLink(parent: SVGGElement, from: Pt3, to: Pt3, o: { via?: Pt
 /**
  * The ground grid on z 0: a line along y at every whole x from x0 to x1, and one along x at every whole step from y0
  * up to y1, each running the extent's full length. Lines (not a pattern), so the stage's edge fade strokes them
- * (client/lesson/stage/geometry.ts edgeFade). Declares nothing: the camera frames the objects, not the floor.
+ * (client/lesson/stage/fade.ts edgeFade). Declares nothing: the camera frames the objects, not the floor.
  */
 export function floor(parent: SVGGElement, e: { x0: number; y0: number; x1: number; y1: number }): SVGGElement {
   const g = svgEl(parent, "g", { class: "ground" });

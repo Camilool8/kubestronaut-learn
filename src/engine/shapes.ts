@@ -24,7 +24,6 @@ export function svgEl<K extends keyof SVGElementTagNameMap>(
 const el = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>, parent: Element) =>
   svgEl(parent, tag, attrs);
 
-
 /**
  * Shared paint for the scene, inlined once per page inside the SAME `<svg class="scene">` that contains the boxes,
  * next to iconSymbols(), e.g. `<svg class="scene"><defs>{iconSymbols()}{sceneDefs()}</defs>...`:

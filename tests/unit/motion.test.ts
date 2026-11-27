@@ -221,9 +221,9 @@ describe("createTweenAnimator", () => {
     expect(runs[1]!.segs.at(-1)!.to.o).toBe(DIM_OPACITY);
   });
 
-  // A multi-leg preset carries a prop it does not name on one in-out curve over the whole phase, linear inside each
-  // leg: it never stops at a leg's boundary (an in-out per leg would bring it to rest at each one), never turns back
-  // and never passes rest.
+  // A multi-leg preset carries a prop it does not name on one in-out curve over the whole phase, each leg following
+  // its own slice of that curve (motion.ts settleOn, slice): it never stops at a leg's boundary (an in-out per leg
+  // would bring it to rest at each one), never turns back and never passes rest.
   for (const [action, left] of [
     ["shake", { o: 0.4, z: -0.2 }],
     ["enter", { o: 0.5, x: 0.6 }],
