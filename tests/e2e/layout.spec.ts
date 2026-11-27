@@ -278,9 +278,14 @@ for (const size of [
       const stage = await box(page, "[data-stage]");
       expect(Math.min(stage.bottom, size.height) - Math.max(stage.top, 0), "stage px in view").toBeGreaterThanOrEqual(300);
     }
+    // At scrollY 0 the code box ends within the first screen (lesson.ts fitCode: the rail's bottom, or the window's
+    // in a window shorter than the shell), so the step text and its live lines show together without a scroll.
+    await page.evaluate(() => scrollTo(0, 0));
+    const code = await box(page, "[data-code]");
+    expect(code.bottom, JSON.stringify(code)).toBeLessThanOrEqual(size.height);
+    expect(code.height, JSON.stringify(code)).toBeGreaterThan(0);
     // The rail scrolls on its own: a wheel over it (in its own padding, clear of the card and code boxes) moves the
     // rail and never the page.
-    await page.evaluate(() => scrollTo(0, 0));
     const rail = page.locator('[data-region="rail"]');
     expect(await rail.evaluate((el) => getComputedStyle(el).overflowY)).toBe("auto");
     const r = await box(page, '[data-region="rail"]');
@@ -288,6 +293,16 @@ for (const size of [
     await page.mouse.wheel(0, 400);
     await expect.poll(() => rail.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
     expect(await page.evaluate(() => scrollY)).toBe(0);
+    // Containment (overscroll-behavior: contain): with the rail already at its end, a further wheel over it still
+    // leaves the page where it is, in a window short enough that the page itself could scroll.
+    if (size.height < 760) {
+      expect(scrollHeight, "the page can scroll here, so a chained wheel would show").toBeGreaterThan(size.height + 1);
+      await rail.evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
+      await expect.poll(() => rail.evaluate((el) => el.scrollTop >= el.scrollHeight - el.clientHeight - 1)).toBe(true);
+      await page.mouse.wheel(0, 400);
+      await page.waitForTimeout(300);
+      expect(await page.evaluate(() => scrollY), "page after a wheel over the rail at its end").toBe(0);
+    }
   });
 }
 
@@ -391,6 +406,113 @@ test("Review Focus 2, 390x844: Next from deep in a long step brings the new titl
   expect((await edges()).y).toBe(after.y);
   await context.close();
 });
+
+/*
+ * The step-change scroll below the rail layout (lesson.ts cardIntoView) on the two layouts whose pinned edge is not the
+ * phone's stage: on a tablet the edge is the bar pinned under the stage; in the landscape layout the stage sits in the
+ * other column, so the edge is the window's top. From inside a long step (its title out of sight above the edge, well
+ * over 64px of its text below it), Next puts the new card's top just under the edge.
+ */
+for (const c of [
+  { name: "768x1024 tablet", size: { width: 768, height: 1024 }, touch: false, edge: "bar" },
+  { name: "932x430 touch landscape", size: { width: 932, height: 430 }, touch: true, edge: "top" },
+  { name: "844x390 touch landscape", size: { width: 844, height: 390 }, touch: true, edge: "top" },
+] as const) {
+  test(`${c.name}: Next from inside a long step brings the new title just under the pinned edge`, async ({ browser, baseURL }) => {
+    const { context, page } = c.touch
+      ? await touchPage(browser, baseURL, c.size)
+      : await (async () => {
+          const context = await browser.newContext({ baseURL, viewport: c.size });
+          return { context, page: await context.newPage() };
+        })();
+    await openLesson(page, 1);
+    const longest = await page.locator("ol[data-steps] > li[data-step-id]").evaluateAll((items) => {
+      const heights = items.slice(0, -1).map((li) => {
+        const kids = [...li.children].filter((k) => k.getClientRects().length);
+        return Math.max(...kids.map((k) => k.getBoundingClientRect().bottom)) - kids[0]!.getBoundingClientRect().top;
+      });
+      return heights.indexOf(Math.max(...heights)) + 1;
+    });
+    await reopen(page, longest);
+    const edges = () =>
+      page.evaluate((which) => {
+        const li = document.querySelector("ol[data-steps] > li:not([hidden])")!;
+        const kids = [...li.children].filter((k) => k.getClientRects().length);
+        const bar = document.querySelector('[data-region="bar"]')!.getBoundingClientRect();
+        const stage = document.querySelector("[data-stage]")!.getBoundingClientRect();
+        return {
+          card: document.querySelector("[data-steps]")!.getBoundingClientRect().top,
+          title: li.querySelector("h2")!.getBoundingClientRect().top,
+          text: Math.max(...kids.map((k) => k.getBoundingClientRect().bottom)),
+          edge: which === "bar" ? bar.bottom : 0,
+          stageTop: stage.top,
+          barTop: bar.top,
+          y: scrollY,
+        };
+      }, c.edge);
+    // Into the step: its top (and title) 40px above the edge, the rest of its text below it. Repeated, as the tablet's
+    // stage pins only once the head has scrolled away (until then the card and the edge move together).
+    for (let i = 0; i < 6; i++) {
+      const at = await edges();
+      if (Math.abs(at.card - at.edge + 40) < 1) break;
+      await page.evaluate((by) => scrollBy(0, by), at.card - at.edge + 40);
+    }
+    const deep = await edges();
+    expect(deep.card, JSON.stringify(deep)).toBeLessThan(deep.edge);
+    expect(deep.text - deep.edge, JSON.stringify(deep)).toBeGreaterThanOrEqual(64);
+    if (c.edge === "bar") {
+      // The tablet's pinned stack: the stage 8px from the top, the bar right under it.
+      expect(deep.stageTop, JSON.stringify(deep)).toBeCloseTo(8, 0);
+      expect(deep.barTop, JSON.stringify(deep)).toBeGreaterThan(deep.stageTop);
+    }
+    await page.locator('.lesson-bar button[data-go="next"]').click();
+    const after = await edges();
+    expect(after.card, JSON.stringify({ deep, after })).toBeGreaterThanOrEqual(after.edge - 0.5);
+    expect(after.card, JSON.stringify({ deep, after })).toBeLessThanOrEqual(after.edge + 24);
+    expect(after.title, JSON.stringify({ deep, after })).toBeGreaterThanOrEqual(after.edge);
+    // Nothing moves it again while the step plays.
+    await expect(page.locator("[data-lesson][data-busy]")).toHaveCount(0, { timeout: 15_000 });
+    expect((await edges()).y).toBe(after.y);
+    await context.close();
+  });
+}
+
+/*
+ * A focus ring at the rail's edge is drawn whole. The rail is a scroll box (overflow clips both axes), so a control
+ * flush with its inline edges needs the rail's padding (or an inset ring) to keep its ring, which is drawn outside the
+ * control. Every focusable control in the rail is focused by keyboard in turn and its ring (outline width plus
+ * offset around its box) must lie inside the rail's padding box horizontally.
+ */
+for (const height of [900, 650]) {
+  test(`1440x${height}: focus rings in the rail are not clipped at its edges`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height });
+    await openLesson(page, 2);
+    await page.keyboard.press("Tab"); // keyboard modality, so focus() below matches :focus-visible
+    const clipped = await page.evaluate(() => {
+      const rail = document.querySelector<HTMLElement>('[data-region="rail"]')!;
+      const rr = rail.getBoundingClientRect();
+      const left = rr.left + rail.clientLeft;
+      const right = left + rail.clientWidth;
+      const out: string[] = [];
+      const els = [...rail.querySelectorAll<HTMLElement>("a[href], button, summary, [tabindex]")].filter(
+        (el) => !el.closest("[hidden], [inert]") && el.getClientRects().length && !(el as HTMLButtonElement).disabled,
+      );
+      for (const el of els) {
+        el.focus({ preventScroll: false });
+        if (document.activeElement !== el || !el.matches(":focus-visible")) continue;
+        const cs = getComputedStyle(el);
+        if (cs.outlineStyle === "none") continue;
+        const ring = Math.max(0, parseFloat(cs.outlineWidth) + parseFloat(cs.outlineOffset));
+        const r = el.getBoundingClientRect();
+        if (r.left - ring < left - 0.5 || r.right + ring > right + 0.5)
+          out.push(`${el.tagName.toLowerCase()}.${el.className} ring ${r.left - ring}-${r.right + ring} vs rail ${left}-${right}`);
+      }
+      return { out, checked: els.length };
+    });
+    expect(clipped.checked).toBeGreaterThan(5);
+    expect(clipped.out).toEqual([]);
+  });
+}
 
 test("932x430 large phone in landscape (touch, wider than 900px): the two-column layout, not the desktop shell", async ({
   browser,
