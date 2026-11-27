@@ -93,6 +93,15 @@ export function declare(el: SVGGElement, g: Partial<ActorGeometry>): void {
 }
 
 /**
+ * Each drawn sticker's own layout, keyed by its `.sticker` group: what declare() keeps per group is only the last
+ * sticker drawn into it, and a late web font must resize every sticker (client/lesson/stage/fonts.ts).
+ */
+const layouts = new WeakMap<Element, StickerGeometry>();
+export const keepStickerLayout = (sticker: Element, s: StickerGeometry): void => void layouts.set(sticker, s);
+/** The layout drawSticker drew `sticker` with, or null for a group it did not draw. */
+export const stickerLayoutOf = (sticker: Element): StickerGeometry | null => layouts.get(sticker) ?? null;
+
+/**
  * What `el` and every group inside it declared. Memoised per element until the next declare() anywhere (the camera
  * asks for every actor on every frame decision; a scene declares only while it is built). Nodes are never removed
  * from a live scene (the scene contract), so a declare() is the only change that can make an answer stale.

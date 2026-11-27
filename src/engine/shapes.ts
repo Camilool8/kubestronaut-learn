@@ -1,6 +1,6 @@
 import { cornerRadius, decalMatrix, plate, prism, type BoxSpec, type Pt } from "./iso";
 import { num2, ringPath } from "./num";
-import { declare, rectOf, STICKER, stickerFace, stickerHeight, stickerWidth } from "./bounds";
+import { declare, keepStickerLayout, rectOf, STICKER, stickerFace, stickerHeight, stickerWidth } from "./bounds";
 import { currentStickerFonts } from "./text";
 import type { LinkStyle } from "./builders";
 
@@ -185,7 +185,9 @@ export function drawSticker(
 
   const width = stickerWidth(title, subs, currentStickerFonts());
   const { x: x0, y: y0 } = stickerFace(anchor, offset, width, subs.length);
-  declare(parent, { sticker: { anchor: [ax, ay], offset: [offset[0], offset[1]], title, lines: subs.length, sub: [...subs] } });
+  const layout = { anchor: [ax, ay] as Pt, offset: [offset[0], offset[1]] as Pt, title, lines: subs.length, sub: [...subs] };
+  declare(parent, { sticker: layout });
+  keepStickerLayout(g, layout);
   face.setAttribute("x", num2(x0));
   face.setAttribute("y", num2(y0));
   face.setAttribute("width", num2(width));

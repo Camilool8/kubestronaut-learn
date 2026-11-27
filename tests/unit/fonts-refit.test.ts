@@ -10,6 +10,8 @@ import { createLabels } from "../../src/client/lesson/stage/framing";
 import { endLesson, lessonSignal, type LessonCtx, type LessonRoot } from "../../src/client/lesson/context";
 import type { CaptionsCard } from "../../src/client/lesson/cards/captions";
 import { resource } from "../../src/engine/builders";
+import { iso } from "../../src/engine/iso";
+import { drawSticker } from "../../src/engine/shapes";
 import { createCamera } from "../../src/engine/camera";
 import { setOpacity, type ActorView, type SceneScript } from "../../src/engine/scene";
 import { clearTextWidths, STICKER_FONTS, setStickerFonts } from "../../src/engine/text";
@@ -55,7 +57,7 @@ afterEach(() => {
   endLesson(signal);
 });
 
-function mount() {
+function mount(scene: SceneScript<number> = script) {
   // Earlier tests in this file measured these texts already: start from an empty cache, in the fallback font.
   clearTextWidths();
   vi.mocked(clearTextWidths).mockClear();
@@ -66,10 +68,10 @@ function mount() {
   Object.defineProperty(svg, "clientWidth", { value: 600 });
   Object.defineProperty(svg, "clientHeight", { value: 400 });
   const actors = svg.appendChild(document.createElementNS(NS, "g")) as SVGGElement;
-  const map = script.build(actors, {});
+  const map = scene.build(actors, {});
   for (const [id, el] of map) el.setAttribute("data-actor", id);
-  script.render(map, 0);
-  const def = { id: "t.1", scene: script, steps: [{ state: 0 }] } as unknown as LessonDef<unknown>;
+  scene.render(map, 0);
+  const def = { id: "t.1", scene, steps: [{ state: 0 }] } as unknown as LessonDef<unknown>;
   signal = lessonSignal();
   const ctx = { root, def, signal, reduceMotion: () => false } as unknown as LessonCtx;
   const captions = { mode() {}, hold() {} } as unknown as CaptionsCard;
@@ -108,4 +110,26 @@ test("after the lesson ends, a fonts event does nothing", () => {
   fonts.dispatchEvent(new Event("loadingdone"));
   expect(clearTextWidths).not.toHaveBeenCalled();
   expect(set).not.toHaveBeenCalled();
+});
+
+test("late fonts refit every sticker, also two drawn into one group", () => {
+  // The group declares only its last sticker to the camera; each sticker keeps its own layout for the refit.
+  const two: SceneScript<number> = {
+    ...script,
+    build(root) {
+      const g = resource(root, { kind: "controller", at: BOX, size: BOX, sticker: { title: "Deployment web", sub: ["replicas: 3"], offset: [30, -30] } });
+      drawSticker(g, iso(1, 1, 0), [-40, 30], "ReplicaSet web-7f", ["pods: 3"]);
+      return new Map([["box", g]]);
+    },
+  };
+  const { svg } = mount(two);
+  const widths = () => [...svg.querySelectorAll(".sticker-face")].map((f) => Number(f.getAttribute("width")));
+  expect(widths()).toEqual([14 * 6 + 22, 17 * 6 + 22]);
+  perChar = 9;
+  fonts.dispatchEvent(new Event("loadingdone"));
+  expect(widths()).toEqual([14 * 9 + 22, 17 * 9 + 22]);
+  // The box drawn left of its anchor keeps its anchor-side (right) edge.
+  const left = svg.querySelectorAll(".sticker-face")[1]!;
+  const [ax] = iso(1, 1, 0);
+  expect(Number(left.getAttribute("x")) + Number(left.getAttribute("width"))).toBeCloseTo(ax - 40, 1);
 });
