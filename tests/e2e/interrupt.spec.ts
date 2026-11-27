@@ -104,11 +104,13 @@ function worst(frames: Frame[]): Worst {
         opacityAt = `${id} frame ${i} ${o0}->${o1}`;
       }
       if (Math.min(o0, o1) <= SEEN || [x0, y0, x1, y1].some(Number.isNaN)) continue;
-      // Where the camera alone would have put last frame's centre: same scene point, this frame's viewBox.
+      // Where the camera alone would have put last frame's centre: same scene point, this frame's viewBox. The actor's
+      // own move is its distance from that point (a difference of lengths would hide a move across the camera's).
       const sx = (x0 - ma.ox) / ma.k;
       const sy = (y0 - ma.oy) / ma.k;
-      const camera = Math.hypot(mb.ox + sx * mb.k - x0, mb.oy + sy * mb.k - y0);
-      const beyond = Math.hypot(x1 - x0, y1 - y0) - camera;
+      const [px, py] = [mb.ox + sx * mb.k, mb.oy + sy * mb.k];
+      const camera = Math.hypot(px - x0, py - y0);
+      const beyond = Math.hypot(x1 - px, y1 - py);
       if (beyond > out.move) {
         out.move = beyond;
         moveAt = `${id} frame ${i} (${x0.toFixed(1)},${y0.toFixed(1)})->(${x1.toFixed(1)},${y1.toFixed(1)}) camera ${camera.toFixed(1)}`;
