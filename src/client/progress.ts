@@ -9,40 +9,24 @@
  * [data-progress-text] / [data-progress-bar] show the whole course.
  */
 import { fill } from "./steps";
+import { readJSON, safeStore, writeJSON } from "./store";
 import { showToast } from "./toast";
 
 export const PROGRESS_KEY = "ks-progress";
 
-/** The browser's localStorage, or null where reading it throws (blocked storage, sandboxed frames). */
-export function safeStore(): Storage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
+export { safeStore };
 
 /** The lesson ids marked done. No storage, a throwing store or anything unparsable reads as empty. */
 export function readDone(store: Pick<Storage, "getItem"> | null): Set<string> {
-  try {
-    const raw = store?.getItem(PROGRESS_KEY);
-    if (!raw) return new Set();
-    const ids: unknown = JSON.parse(raw);
-    return Array.isArray(ids) ? new Set(ids.filter((id): id is string => typeof id === "string")) : new Set();
-  } catch {
-    return new Set();
-  }
+  const ids = readJSON<unknown[]>(store, PROGRESS_KEY, Array.isArray, []);
+  return new Set(ids.filter((id): id is string => typeof id === "string"));
 }
 
 /** Mark `id` done and store the set. Never throws: when storage is blocked the returned set lives in memory only. */
 export function markDone(store: Pick<Storage, "getItem" | "setItem"> | null, id: string): Set<string> {
   const done = readDone(store);
   done.add(id);
-  try {
-    store?.setItem(PROGRESS_KEY, JSON.stringify([...done]));
-  } catch {
-    // Blocked or full: the lesson stays unmarked on the next page.
-  }
+  writeJSON(store, PROGRESS_KEY, [...done]); // Blocked or full: the lesson stays unmarked on the next page.
   return done;
 }
 

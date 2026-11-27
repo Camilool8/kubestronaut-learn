@@ -1,14 +1,12 @@
+import { readText, writeText } from "../client/store";
+
 export type ThemePref = "system" | "light" | "dark";
 export const THEME_KEY = "ks-theme";
 
 /** Stored value to preference. Missing, invalid or unreadable storage means "system". */
 export function readPref(storage: Pick<Storage, "getItem"> | null): ThemePref {
-  try {
-    const v = storage?.getItem(THEME_KEY);
-    return v === "light" || v === "dark" || v === "system" ? v : "system";
-  } catch {
-    return "system";
-  }
+  const v = readText(storage, THEME_KEY);
+  return v === "light" || v === "dark" || v === "system" ? v : "system";
 }
 
 /** Mirror the preference into the color-scheme meta and, when pinned, data-theme on <html>. */
@@ -25,12 +23,7 @@ export function applyPref(doc: Document, pref: ThemePref): void {
 
 /** Persist the preference ("system" removes the key). Never throws. */
 export function savePref(storage: Pick<Storage, "setItem" | "removeItem"> | null, pref: ThemePref): void {
-  try {
-    if (pref === "system") storage?.removeItem(THEME_KEY);
-    else storage?.setItem(THEME_KEY, pref);
-  } catch {
-    // Storage blocked or full: the choice still applies for this page.
-  }
+  writeText(storage, THEME_KEY, pref === "system" ? null : pref); // Blocked or full: the choice still applies for this page.
 }
 
 /**
