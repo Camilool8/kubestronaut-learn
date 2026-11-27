@@ -392,6 +392,33 @@ test("Review Focus 2, 390x844: Next from deep in a long step brings the new titl
   await context.close();
 });
 
+test("932x430 large phone in landscape (touch, wider than 900px): the two-column layout, not the desktop shell", async ({
+  browser,
+  baseURL,
+}) => {
+  const { context, page } = await touchPage(browser, baseURL, { width: 932, height: 430 });
+  await openLesson(page, 1);
+  const stageEl = page.locator("[data-stage]");
+  expect(await stageEl.evaluate((el) => getComputedStyle(el).position)).toBe("sticky");
+  // One set of Back/Next: the sticky bar; the step card's own controls stay hidden.
+  await expect(page.locator("[data-panel-controls]")).toBeHidden();
+  const check = async (at: string) => {
+    expect(await inViewport(page, "[data-stage]"), `${at}: stage`).toBe(true);
+    expect(await inViewport(page, '.lesson-bar [data-go="next"]'), `${at}: Next`).toBe(true);
+    expect(await inViewport(page, '.lesson-bar [data-go="back"]'), `${at}: Back`).toBe(true);
+  };
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await check("scrollY 0");
+  const stage = await box(page, "[data-stage]");
+  const h2 = await box(page, `${CARD} h2`);
+  expect(h2.left).toBeGreaterThanOrEqual(stage.right);
+  expect(h2.bottom > 0 && h2.top < 430, JSON.stringify(h2)).toBe(true);
+  await page.evaluate(() => scrollBy(0, 200));
+  expect(await page.evaluate(() => scrollY)).toBe(200);
+  await check("scrollY 200");
+  await context.close();
+});
+
 test("844x390 landscape: diagram, step and controls together", async ({ browser, baseURL }) => {
   const { context, page } = await touchPage(browser, baseURL, { width: 844, height: 390 });
   await openLesson(page, 1);

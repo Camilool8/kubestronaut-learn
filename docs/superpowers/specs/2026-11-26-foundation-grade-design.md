@@ -152,8 +152,12 @@ sizing property outside a named allowlist. A browser census on the lesson, home,
   panel is not pulled back. This
   replaces the 2026-11-26 decision that accepted the card under the bar on arrival, and the rule "stepping never
   scrolls the page" below 900px.
-- **Landscape phones (under 900px wide, 520px tall or less): two columns.** Stage left (about 58%, sticky, height
-  `100dvh` less the project bar and padding, fully in view at every scroll position), head, step card, Back/Next
+- **Landscape phones (520px tall or less, on its side, and under 900px wide or on a touch screen): two columns.**
+  The touch case covers large phones wider than 900px on their side (a 6.7-inch iPhone is about 932x430, Androids
+  about 915x412), which would otherwise get the desktop shell; a short fine-pointer desktop window keeps the shell.
+  Query: `(max-height: 520px) and (orientation: landscape) and ((max-width: 899.98px) or (pointer: coarse))`, written
+  as a comma list in lesson.css, global.css and lesson.ts (RAIL_LAYOUT is its complement from 900px). Stage
+  left (about 58%, sticky, height `100dvh` less the project bar and padding, fully in view at every scroll position), head, step card, Back/Next
   (sticky to the column's bottom), tracker and the rest on the right; one page scroller; the project bar is 48px here.
 - **Tablets (640–899px, taller than 520px):** stage `--stage-tablet`, Algo Lab's tablet sizing; the pinned stage
   plus its bar take at most 55% of the window. Amended 2026-11-27 from "at most half" with a 40dvh stage: sticker

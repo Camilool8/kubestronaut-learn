@@ -118,8 +118,12 @@ Single column, in this order (CSS `order`, no DOM duplication where avoidable):
   changes while the reader is scrolled into a long step (its top under the pinned stage, the rest of it below), the
   page jumps at once, no smooth scroll, so the new card's top sits 8px under the pinned stage (and the tablet bar).
   A reader at the top of a step, or one who has scrolled past the card to the code panel, sees no page move.
-- **Landscape phones (under 900px wide, 520px tall or less): two columns.** The stage on the left (about 58%),
-  sticky 8px from the top, `100dvh` less the 48px project bar and 16px of padding, fully in view at every scroll
+- **Landscape phones (520px tall or less, on its side, and under 900px wide or on a touch screen): two columns.**
+  The touch case covers large phones wider than 900px on their side (a 6.7-inch iPhone is about 932x430, Androids
+  about 915x412), which would otherwise get the desktop shell; a short fine-pointer desktop window keeps the shell.
+  Query: `(max-height: 520px) and (orientation: landscape) and ((max-width: 899.98px) or (pointer: coarse))`, written
+  as a comma list in lesson.css, global.css and lesson.ts (RAIL_LAYOUT is its complement from 900px). The stage on
+  the left (about 58%), sticky 8px from the top, `100dvh` less the 48px project bar and 16px of padding, fully in view at every scroll
   position; on the right the head, the step card, Back/Next (sticky to the bottom of the window), the tracker and the
   rest. One page scroller; one set of Back/Next.
 - No gestures. Stepping is by the controls, the tracker and arrow keys.

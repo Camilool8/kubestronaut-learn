@@ -937,6 +937,28 @@ test.describe("code panel, facts, sources and practise", () => {
     await expect(fits).not.toHaveAttribute("aria-labelledby", /./);
   });
 
+  test("390x844 phone: the browser toolbar showing or hiding (a height change) leaves the code panel where the reader scrolled it", async ({
+    browser,
+    baseURL,
+  }) => {
+    const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const page = await context.newPage();
+    await page.goto(URL);
+    await settled(page);
+    const code = page.locator("[data-code]");
+    // Away from the live lines: to the other end of the box from where lesson.ts put it.
+    const at = await code.evaluate((el) => {
+      el.scrollTop = el.scrollTop > 40 ? 0 : el.scrollHeight;
+      return el.scrollTop;
+    });
+    for (const height of [780, 844]) {
+      await page.setViewportSize({ width: 390, height });
+      await page.waitForTimeout(300);
+      expect(await code.evaluate((el) => el.scrollTop), `after resizing to 390x${height}`).toBe(at);
+    }
+    await context.close();
+  });
+
   test("390x844: on every step the live lines are scrolled into the code panel's view", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(URL);

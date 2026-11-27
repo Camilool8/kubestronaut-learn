@@ -69,6 +69,13 @@ const LABEL_INSET_PX = 6;
  * 1440x900; a shorter window is the 760px shell, so the rail is never shorter than at 760.
  */
 const CODE_MIN_LINES = 5;
+/**
+ * The rail layout (lesson.css): 900px and wider, except a short touch window on its side (a large phone in landscape),
+ * which takes the two-column landscape layout instead. A comma list, so every browser reads it.
+ */
+const RAIL_LAYOUT =
+  "(min-width: 900px) and (min-height: 520.02px), (min-width: 900px) and (orientation: portrait), " +
+  "(min-width: 900px) and (pointer: fine), (min-width: 900px) and (pointer: none)";
 /** Kept clear under the code box: the panel's bottom border and a little air above the window's edge. */
 const CODE_TAIL = 13;
 /** A fact's pop (lesson.css runs 320ms); the mark is cleared after this even if no animation ran. */
@@ -369,9 +376,11 @@ async function init(root: LessonRoot): Promise<void> {
    * CODE_MIN_LINES, and below 900px, the stylesheet's cap alone applies.
    */
   const rail = root.querySelector<HTMLElement>('[data-region="rail"]')!;
+  /** The rail layout (RAIL_LAYOUT), read by fitCode, stepScroll and the step-change scroll; never per frame. */
+  const wide = matchMedia(RAIL_LAYOUT);
   function fitCode(): void {
     code.style.removeProperty("max-block-size");
-    if (!matchMedia("(min-width: 900px)").matches || !codeItems[0]) return;
+    if (!wide.matches || !codeItems[0]) return;
     // Both edges as they lie with nothing scrolled (the rail's own scroll and the page's). The rail ends with the
     // 760px shell; in a shorter window the first screen ends first, and the box ends there.
     const top = code.getBoundingClientRect().top + rail.scrollTop + scrollY;
@@ -390,9 +399,11 @@ async function init(root: LessonRoot): Promise<void> {
   new ResizeObserver(refit).observe(rail);
   new ResizeObserver(refit).observe(root.querySelector("[data-steps]")!);
   // Under the 760px shell the rail keeps its size while the window's height changes, and the first screen's edge moves.
+  // Only in the rail layout: below it a phone's toolbar showing or hiding changes the height too, and the reader's own
+  // scroll of the code panel must stay where it is.
   let fitHeight = innerHeight;
   addEventListener("resize", () => {
-    if (innerHeight === fitHeight) return;
+    if (!wide.matches || innerHeight === fitHeight) return;
     fitHeight = innerHeight;
     refit();
   });
@@ -439,10 +450,9 @@ async function init(root: LessonRoot): Promise<void> {
    * From 900px the card has its own scroll box (the rail's cap, lesson.css): a step longer than the card scrolls inside
    * it. [data-scrolls] with [data-at-start]/[data-at-end] drive the edge fades, and the step takes a tab stop (named by
    * its title) so a keyboard can scroll it. Every other step stays at tabindex -1 (a focus target only). Below 900px
-   * the card grows with its step and the page scrolls, so no step scrolls on its own. The width is read once and on
-   * change, never per call.
+   * (and in the landscape layout) the card grows with its step and the page scrolls, so no step scrolls on its own.
+   * The layout is read once and on change, never per call.
    */
-  const wide = matchMedia("(min-width: 900px)");
   let railLayout = wide.matches;
   function stepScroll(): void {
     const li = items[cur - 1];
