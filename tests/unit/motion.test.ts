@@ -1,80 +1,23 @@
 // @vitest-environment jsdom
-import { ACTION_MS, BEAT_GAP_MS, waapiAnimator } from "../../src/engine/motion";
+import { ACTION_MS, BEAT_GAP_MS, createTweenAnimator, DIM_OPACITY, PRESETS, REDUCED_MS, TERMINATING_OPACITY } from "../../src/engine/motion";
+import { place, setOpacity } from "../../src/engine/scene";
 import { MAX_STEP_MS, type Phase, type PhaseAction } from "../../src/engine/timeline";
+import { createLoop, EASE, REST, type Segment } from "../../src/engine/tween";
 
 const NS = "http://www.w3.org/2000/svg";
-const ACTIONS: PhaseAction[] = ["enter", "ready", "terminate", "remove", "pulse", "show", "hide", "dim", "undim", "stamp"];
-const ALLOWED = new Set(["offset", "easing", "composite", "transform", "opacity"]);
+const ACTIONS = Object.keys(ACTION_MS) as PhaseAction[];
 
-type Call = { target: Element; keyframes: Keyframe[]; options: KeyframeAnimationOptions; anim: FakeAnim };
-type FakeAnim = { finish: ReturnType<typeof vi.fn>; cancel: ReturnType<typeof vi.fn>; finished: Promise<unknown> };
-
-/** jsdom has no Element.animate: give a node a recording stub. */
-function stubAnimate(node: Element, calls: Call[]) {
-  (node as unknown as { animate: unknown }).animate = (keyframes: Keyframe[], options: KeyframeAnimationOptions) => {
-    const anim: FakeAnim = { finish: vi.fn(), cancel: vi.fn(), finished: Promise.resolve() };
-    calls.push({ target: node, keyframes, options, anim });
-    return anim;
-  };
-}
-
-function actor(withLight = false) {
-  const g = document.createElementNS(NS, "g") as SVGGElement;
-  if (withLight) {
-    const c = document.createElementNS(NS, "circle");
-    c.setAttribute("class", "status-light");
-    g.appendChild(c);
-  }
-  return g;
-}
-
-const phase = (action: PhaseAction, duration = 300): Phase => ({ at: 0, actor: "a", action, duration });
-
-test("play returns null where Element.animate is missing (jsdom, old engines)", () => {
-  expect(waapiAnimator.play(actor(), phase("enter"), false)).toBeNull();
+const phase = (action: PhaseAction, duration = ACTION_MS[action], extra: Partial<Phase> = {}): Phase => ({
+  at: 0,
+  actor: "a",
+  action,
+  duration,
+  ...extra,
 });
 
-test.each(ACTIONS)("%s animates only transform and opacity, for the phase's duration", (action) => {
-  const calls: Call[] = [];
-  const g = actor(true);
-  stubAnimate(g, calls);
-  stubAnimate(g.firstElementChild!, calls);
-  const anim = waapiAnimator.play(g, phase(action, 320), false);
-  expect(anim).not.toBeNull();
-  expect(calls).toHaveLength(1);
-  const { keyframes, options } = calls[0];
-  expect(keyframes.length).toBeGreaterThanOrEqual(1);
-  for (const k of keyframes) for (const key of Object.keys(k)) expect(ALLOWED.has(key)).toBe(true);
-  expect(options.duration).toBe(320);
-  expect(options.iterations ?? 1).toBe(1);
-  expect(options.delay ?? 0).toBe(0);
-});
+const total = (segs: Segment[]) => segs.reduce((n, s) => n + s.ms, 0);
 
-test.each(ACTIONS)("reduced %s is a 150ms opacity change with no transform", (action) => {
-  const calls: Call[] = [];
-  const g = actor(true);
-  stubAnimate(g, calls);
-  stubAnimate(g.firstElementChild!, calls);
-  waapiAnimator.play(g, phase(action, 400), true);
-  const { keyframes, options } = calls[0];
-  for (const k of keyframes) {
-    expect(k.transform).toBeUndefined();
-    expect(k.opacity).toBeDefined();
-  }
-  expect(options.duration).toBe(150);
-  expect(options.delay ?? 0).toBe(0);
-});
-
-test("ready pops the status light when the actor has one", () => {
-  const calls: Call[] = [];
-  const g = actor(true);
-  stubAnimate(g, calls);
-  stubAnimate(g.firstElementChild!, calls);
-  waapiAnimator.play(g, phase("ready"), false);
-  expect(calls[0].target).toBe(g.firstElementChild);
-});
-
-test("durations follow the motion table", () => {
+test("durations follow the motion table, with move, shake and hop", () => {
   expect(ACTION_MS).toEqual({
     enter: 940,
     stamp: 400,
@@ -86,108 +29,229 @@ test("durations follow the motion table", () => {
     ready: 520,
     terminate: 560,
     remove: 560,
+    move: 820,
+    shake: 480,
+    hop: 420,
   });
   expect(BEAT_GAP_MS).toBe(120);
+  expect(REDUCED_MS).toBe(150);
 });
 
-test("a phase never runs past a step's cap", () => {
-  const calls: Call[] = [];
-  const g = actor();
-  stubAnimate(g, calls);
-  waapiAnimator.play(g, phase("enter", 99999), false);
-  expect(calls[0].options.duration).toBeLessThanOrEqual(MAX_STEP_MS);
+describe("PRESETS, at the motion table's durations", () => {
+  test.each(ACTIONS)("%s lasts its phase's duration and scales with it, capped at MAX_STEP_MS", (action) => {
+    expect(total(PRESETS[action](phase(action)))).toBeCloseTo(ACTION_MS[action], 6);
+    expect(total(PRESETS[action](phase(action, 300)))).toBeCloseTo(300, 6);
+    expect(total(PRESETS[action](phase(action, 99999)))).toBeLessThanOrEqual(MAX_STEP_MS + 1e-6);
+  });
+
+  test("enter: from one tile up and transparent, drops on gravity to land at 480 of 940, opaque within 40% of the drop, then a damped squash over 460ms", () => {
+    const [from, drop, ...squash] = PRESETS.enter(phase("enter"));
+    expect(from).toEqual({ to: { z: 1, o: 0, s: 1, sx: 1, sy: 1 }, ms: 0 });
+    expect(drop).toEqual({ to: { z: 0, o: 1 }, ms: 480, ease: EASE.gravity, opaqueBy: 0.4 });
+    expect(squash.map((s) => [s.to.sx, s.to.sy])).toEqual([
+      [1.08, 0.88],
+      [0.97, 1.04],
+      [1.01, 0.99],
+      [1, 1],
+    ]);
+    expect(total(squash)).toBeCloseTo(460, 6);
+    for (const s of squash) expect(s.ease).toBe(EASE.out);
+  });
+
+  test("stamp: from 30% and transparent to rest on an overshoot, fully visible by 40%", () => {
+    expect(PRESETS.stamp(phase("stamp"))).toEqual([
+      { to: { s: 0.3, o: 0 }, ms: 0 },
+      { to: { s: 1, o: 1 }, ms: 400, ease: EASE.overshoot, opaqueBy: 0.4 },
+    ]);
+  });
+
+  test("show: fades in by 40% and rises 0.15 tile (6px) into place, cubic in-out", () => {
+    expect(PRESETS.show(phase("show"))).toEqual([
+      { to: { z: -0.15, o: 0 }, ms: 0 },
+      { to: { z: 0, o: 1 }, ms: 560, ease: EASE.inOut, opaqueBy: 0.4 },
+    ]);
+  });
+
+  test.each([
+    ["hide", 0],
+    ["dim", DIM_OPACITY],
+    ["undim", 1],
+    ["terminate", TERMINATING_OPACITY],
+  ] as const)("%s eases its opacity to %s, cubic in-out", (action, o) => {
+    expect(PRESETS[action](phase(action))).toEqual([{ to: { o }, ms: ACTION_MS[action], ease: EASE.inOut }]);
+  });
+
+  test("remove lifts 0.45 tile (18px) and fades out, cubic in-out", () => {
+    expect(PRESETS.remove(phase("remove"))).toEqual([{ to: { o: 0, z: 0.45 }, ms: 560, ease: EASE.inOut }]);
+  });
+
+  test("pulse scales to 1.06 at 45% and back, cubic in-out", () => {
+    const [up, down] = PRESETS.pulse(phase("pulse"));
+    expect(up).toEqual({ to: { s: 1.06 }, ms: 0.45 * 560, ease: EASE.inOut });
+    expect(down).toEqual({ to: { s: 1 }, ms: 0.55 * 560, ease: EASE.inOut });
+  });
+
+  test("ready pops the light to 1.45 at 40% and back, ease-out", () => {
+    const [up, down] = PRESETS.ready(phase("ready"));
+    expect(up).toEqual({ to: { s: 1.45 }, ms: 0.4 * 520, ease: EASE.out });
+    expect(down).toEqual({ to: { s: 1 }, ms: 0.6 * 520, ease: EASE.out });
+  });
+
+  test("move travels to the phase's `to` over 820ms, cubic in-out, along its path or arc", () => {
+    const path: [number, number, number][] = [[1, 0, 0]];
+    expect(PRESETS.move(phase("move", 820, { to: { x: 2, y: 1, z: 0 }, path, arc: 0.5 }))).toEqual([
+      { to: { x: 2, y: 1, z: 0 }, ms: 820, ease: EASE.inOut, path, arc: 0.5 },
+    ]);
+    expect(PRESETS.move(phase("move"))[0]!.to).toEqual({});
+  });
+
+  test("shake: six swings on x of at most 0.08 tile, alternating and decaying, back to rest", () => {
+    const segs = PRESETS.shake(phase("shake"));
+    expect(segs).toHaveLength(6);
+    const xs = segs.map((s) => s.to.x!);
+    expect(xs[0]).toBe(0.08);
+    expect(xs.at(-1)).toBe(0);
+    for (let i = 1; i < 5; i++) {
+      expect(Math.sign(xs[i]!)).toBe(-Math.sign(xs[i - 1]!));
+      expect(Math.abs(xs[i]!)).toBeLessThan(Math.abs(xs[i - 1]!));
+    }
+    for (const s of segs) expect(s.ms).toBeCloseTo(80, 9);
+  });
+
+  test("hop: an arc of 0.4 tile over 420ms that lands where it started", () => {
+    expect(PRESETS.hop(phase("hop"))).toEqual([{ to: {}, ms: 420, ease: EASE.linear, arc: 0.4 }]);
+  });
 });
 
-/** The keyframes and options a full-motion phase plays on a plain actor (shown, or hidden like a newcomer). */
-function played(action: PhaseAction, hidden = true) {
-  const calls: Call[] = [];
-  const g = actor();
-  if (hidden) g.setAttribute("data-hidden", "");
-  stubAnimate(g, calls);
-  waapiAnimator.play(g, phase(action, ACTION_MS[action]), false);
-  return calls[0];
+/** An animator on a hand-driven loop that records every run. */
+function rig() {
+  let t = 0;
+  const frames: FrameRequestCallback[] = [];
+  const loop = createLoop({ now: () => t, frame: (cb) => frames.push(cb), cancel: () => {} });
+  const runs: { el: Element; segs: Segment[] }[] = [];
+  const run = loop.run.bind(loop);
+  loop.run = (el, segs) => (runs.push({ el, segs }), run(el, segs));
+  const animator = createTweenAnimator(loop);
+  const advance = (ms: number) => {
+    const end = t + ms;
+    while (t < end) {
+      t = Math.min(end, t + 16);
+      for (const cb of frames.splice(0)) cb(t);
+    }
+  };
+  const actor = (light = false) => {
+    const g = document.createElementNS(NS, "g") as SVGGElement;
+    if (light) {
+      const c = document.createElementNS(NS, "circle");
+      c.setAttribute("class", "status-light");
+      g.appendChild(c);
+    }
+    document.body.appendChild(g);
+    return g;
+  };
+  return { loop, runs, animator, advance, actor };
 }
 
-/** The offset of the first keyframe at full opacity (keyframes here always carry explicit offsets). */
-const fullAt = (keyframes: Keyframe[]) => keyframes.find((k) => k.opacity === 1)?.offset;
+afterEach(() => document.body.replaceChildren());
 
-const GRAVITY = "cubic-bezier(.55,0,1,.45)";
-const SETTLE = "cubic-bezier(.2,.8,.2,1)";
+describe("createTweenAnimator", () => {
+  test("exposes its loop (one per scene: createScene's default)", () => {
+    const loop = createLoop();
+    expect(createTweenAnimator(loop).loop).toBe(loop);
+    expect(createTweenAnimator().loop).toBeDefined();
+  });
 
-test("enter drops on a gravity ease, lands at 480ms, then squashes and settles over 460ms", () => {
-  const { keyframes, options } = played("enter");
-  expect(options.easing).toBe("linear");
-  const moves = keyframes.filter((k) => k.transform !== undefined);
-  const landing = moves.findIndex((k) => /scale\(1\.08,\s*0?\.88\)/.test(String(k.transform)));
-  expect(landing).toBeGreaterThan(0);
-  expect(moves[landing]!.offset).toBeCloseTo(480 / 940, 6);
-  // The drop: 40px on the gravity curve, keeping its shape until it touches down.
-  expect(moves[0]!.offset).toBe(0);
-  expect(String(moves[0]!.transform)).toContain("translateY(-40px)");
-  expect(moves[0]!.easing).toBe(GRAVITY);
-  expect(moves.slice(1, landing).map((k) => [k.offset, String(k.transform).replace(/\s+/g, "")])).toEqual([
-    [480 / 940, "translateY(0)scale(1,1)"],
-  ]);
-  // The damped squash: stretch, a smaller squash, rest, each segment on the settle curve.
-  expect(moves.slice(landing + 1).map((k) => String(k.transform).replace(/\s+/g, ""))).toEqual([
-    "translateY(0)scale(0.97,1.04)",
-    "translateY(0)scale(1.01,0.99)",
-    "translateY(0)scale(1,1)",
-  ]);
-  for (const k of moves.slice(landing, -1)) expect(k.easing).toBe(SETTLE);
-  expect(moves.at(-1)!.offset).toBe(1);
-  // Fully visible within the first 40% of the drop, and still at the end.
-  expect(fullAt(keyframes)).toBeLessThanOrEqual((0.4 * 480) / 940 + 1e-9);
-  expect(keyframes.filter((k) => k.opacity !== undefined).at(-1)).toMatchObject({ opacity: 1, offset: 1 });
-});
+  test("ready pops the status light, not the actor", () => {
+    const { runs, animator, actor } = rig();
+    const g = actor(true);
+    void animator.play(g, phase("ready"), false);
+    expect(runs[0]!.el).toBe(g.firstElementChild);
+  });
 
-test("stamp pops in from 30% with an overshoot, fully visible by 40%", () => {
-  const { keyframes } = played("stamp");
-  expect(fullAt(keyframes)).toBeLessThanOrEqual(0.4);
-  const moves = keyframes.filter((k) => k.transform !== undefined);
-  expect(moves[0]).toMatchObject({ offset: 0, transform: "scale(0.3)", easing: "cubic-bezier(.34,1.56,.64,1)" });
-  expect(moves.at(-1)).toMatchObject({ offset: 1, transform: "scale(1)" });
-});
+  test("a hidden actor enters from its start (one tile up, transparent) and lands at rest", async () => {
+    const { loop, animator, advance, actor } = rig();
+    const g = actor();
+    loop.snap(g, { o: 0 });
+    const done = animator.play(g, phase("enter"), false)!;
+    expect(loop.props(g)).toMatchObject({ z: 1, o: 0 });
+    advance(940);
+    await done;
+    expect(loop.props(g)).toEqual(REST);
+  });
 
-test("show fades in by 40% and rises 6px into place", () => {
-  const { keyframes } = played("show");
-  expect(fullAt(keyframes)).toBeLessThanOrEqual(0.4);
-  const moves = keyframes.filter((k) => k.transform !== undefined);
-  expect(moves[0]).toMatchObject({ offset: 0, transform: "translateY(6px)", easing: "cubic-bezier(.65,0,.35,1)" });
-  expect(moves.at(-1)).toMatchObject({ offset: 1, transform: "translateY(0)" });
-});
+  test("an actor already on screen skips the entrance's start: show only brings its opacity up, without the rise", () => {
+    const { loop, runs, animator, advance, actor } = rig();
+    const g = actor();
+    loop.snap(g, { o: TERMINATING_OPACITY });
+    void animator.play(g, phase("show"), false);
+    expect(runs[0]!.segs).toHaveLength(1);
+    expect(loop.props(g).o).toBe(TERMINATING_OPACITY);
+    advance(100);
+    expect(loop.props(g).z).toBe(0);
+    expect(loop.props(g).o).toBeGreaterThan(TERMINATING_OPACITY);
+  });
 
-test("show on an actor already in view only brings its opacity up, cubic in-out: it does not jump down to rise", () => {
-  const { keyframes, options } = played("show", false);
-  for (const k of keyframes) expect(k.transform).toBeUndefined();
-  expect(fullAt(keyframes)).toBeLessThanOrEqual(0.4);
-  expect(options.easing).toBe("cubic-bezier(.65,0,.35,1)");
-});
+  test("preset positions are offsets from the actor's resting place; a move's `to` is not", () => {
+    const { runs, animator, actor } = rig();
+    const g = actor();
+    place(g, { x: 2, y: 1, z: 0.5 });
+    void animator.play(g, phase("remove"), false);
+    expect(runs[0]!.segs[0]!.to).toEqual({ o: 0, x: 2, y: 1, z: 0.95 });
+    void animator.play(g, phase("move", 820, { to: { x: 4, y: 0, z: 0 } }), false);
+    expect(runs[1]!.segs[0]!.to).toEqual({ x: 4, y: 0, z: 0 });
+  });
 
-test.each([
-  ["hide", 0],
-  ["dim", 0.4],
-  ["undim", 1],
-  ["terminate", 0.55],
-] as const)("%s eases its opacity in and out", (action, opacity) => {
-  const { keyframes, options } = played(action, false);
-  expect(keyframes.at(-1)!.opacity).toBe(opacity);
-  expect(options.easing).toBe("cubic-bezier(.65,0,.35,1)");
-});
+  test.each(ACTIONS)("reduced %s changes opacity only, within REDUCED_MS", async (action) => {
+    const { loop, runs, animator, advance, actor } = rig();
+    const g = actor(true);
+    const done = animator.play(g, phase(action, 900, { to: { x: 1, y: 0, z: 0 } }), true)!;
+    const { segs, el } = runs[0]!;
+    expect(total(segs)).toBeCloseTo(REDUCED_MS, 6);
+    for (const s of segs) {
+      // Only a move's own jump to its new place may set a position, and only at once (0ms, while transparent).
+      if (s.ms > 0) expect(Object.keys(s.to)).toEqual(["o"]);
+      expect(s.arc ?? 0).toBe(0);
+    }
+    advance(REDUCED_MS);
+    await done;
+    if (action !== "move") expect(el.hasAttribute("transform")).toBe(false);
+    expect(loop.idle()).toBe(true);
+  });
 
-test("finish jumps every animation of the actor to its end and drops the fill", () => {
-  const calls: Call[] = [];
-  const g = actor(true);
-  stubAnimate(g, calls);
-  stubAnimate(g.firstElementChild!, calls);
-  waapiAnimator.play(g, phase("enter"), false);
-  waapiAnimator.play(g, phase("ready"), false);
-  waapiAnimator.finish(g);
-  for (const c of calls) {
-    expect(c.anim.finish).toHaveBeenCalledTimes(1);
-    expect(c.anim.cancel).toHaveBeenCalledTimes(1);
-  }
-  waapiAnimator.finish(g);
-  for (const c of calls) expect(c.anim.cancel).toHaveBeenCalledTimes(1);
-  expect(() => waapiAnimator.finish(actor())).not.toThrow();
+  test("rest tweens an actor (and its light) to the resting values render recorded; ms 0 snaps", async () => {
+    const { loop, animator, advance, actor } = rig();
+    const g = actor(true);
+    const light = g.firstElementChild as SVGGraphicsElement;
+    loop.snap(g, { o: 0.2, z: 0.5 });
+    loop.snap(light, { s: 1.3 });
+    setOpacity(g, 1);
+    const done = animator.rest(g, 180);
+    advance(90);
+    expect(loop.props(g).o).toBeGreaterThan(0.2);
+    expect(loop.props(g).o).toBeLessThan(1);
+    advance(90);
+    await done;
+    expect(loop.props(g)).toEqual(REST);
+    expect(loop.props(light)).toEqual(REST);
+    setOpacity(g, 0);
+    await animator.rest(g, 0);
+    expect(loop.props(g).o).toBe(0);
+    expect(g.getAttribute("opacity")).toBe("0");
+  });
+
+  test("halt stops the actor and its light where they are", () => {
+    const { loop, animator, advance, actor } = rig();
+    const g = actor(true);
+    const light = g.firstElementChild as SVGGraphicsElement;
+    void animator.play(g, phase("pulse"), false);
+    void animator.play(g, phase("ready"), false);
+    advance(100);
+    animator.halt(g);
+    const [a, b] = [loop.props(g), loop.props(light)];
+    expect(loop.idle()).toBe(true);
+    advance(100);
+    expect(loop.props(g)).toEqual(a);
+    expect(loop.props(light)).toEqual(b);
+    expect(() => animator.halt(actor())).not.toThrow();
+  });
 });

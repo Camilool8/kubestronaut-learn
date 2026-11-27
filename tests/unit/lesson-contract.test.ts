@@ -7,6 +7,7 @@
  * plan(step i+1, step i). The runner reduces a move's phases in order, so the tests fold them the same way.
  */
 import { loadLesson, registry } from "../../src/lessons/registry";
+import { restingOf, setOpacity } from "../../src/engine/scene";
 import { MAX_STEP_MS, sortTimeline, timelineEnd } from "../../src/engine/timeline";
 import type { LoadedLesson } from "../../src/lessons/load";
 
@@ -100,25 +101,32 @@ describe.each(lessons.map((l) => [l.def.id, l] as const))("lesson %s", (_id, { d
     }
   });
 
-  test("actor groups carry no transform attribute (motion owns transform)", () => {
+  test("render never writes `transform`, `opacity` or `style.opacity` on an actor; it records them with setOpacity/place", () => {
     const { actors } = mount();
     const check = (when: string) => {
-      for (const [id, el] of actors) expect(el.hasAttribute("transform"), `${when}: ${id}`).toBe(false);
+      for (const [id, el] of actors) {
+        expect(el.hasAttribute("transform"), `${when}: ${id} transform`).toBe(false);
+        expect(el.hasAttribute("opacity"), `${when}: ${id} opacity`).toBe(false);
+        expect(el.style.opacity, `${when}: ${id} style.opacity`).toBe("");
+      }
     };
     check("after build");
-    for (const step of def.steps) {
-      scene.render(actors, step.state);
-      check(`after render of ${step.id}`);
+    for (const { move, s } of allFolded()) {
+      scene.render(actors, s);
+      check(move);
     }
   });
 
-  test("render sets every actor's opacity and marks exactly the hidden ones data-hidden", () => {
+  test("render sets every actor's resting opacity and marks exactly the hidden ones data-hidden", () => {
     const { actors } = mount();
     for (const { move, s } of allFolded()) {
+      // A value no lesson uses: render must replace it on every actor.
+      for (const el of actors.values()) setOpacity(el, 0.123);
       scene.render(actors, s);
       for (const [id, el] of actors) {
-        expect(el.style.opacity, `${move}: ${id} has an inline opacity`).not.toBe("");
-        expect(el.hasAttribute("data-hidden"), `${move}: ${id} (opacity ${el.style.opacity})`).toBe(el.style.opacity === "0");
+        const { o } = restingOf(el);
+        expect(o, `${move}: ${id} has no resting opacity from render`).not.toBe(0.123);
+        expect(el.hasAttribute("data-hidden"), `${move}: ${id} (opacity ${o})`).toBe(o === 0);
       }
     }
   });

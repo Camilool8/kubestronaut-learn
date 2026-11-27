@@ -1,13 +1,16 @@
-import { REDUCED_MS, REDUCED_STEP_MS, waapiAnimator } from "./motion";
+import { createTweenAnimator, pivotOf, REDUCED_MS, REDUCED_STEP_MS } from "./motion";
 import { MAX_STEP_MS, sortTimeline, timelineEnd, type Phase, type Timeline } from "./timeline";
+import { createLoop, restingOf, setResting, type Loop, type Props } from "./tween";
+
+export { restingOf };
 
 /**
  * A lesson's scene. `render` is a pure state-to-DOM function and the source of truth: the runner calls it
  * with the start state, after every phase (with the reduced state) and with the settled target. It must be
- * idempotent and set every actor's opacity with `setOpacity` (never `display: none` or removing nodes), so a
- * phase's animation can reveal or fade it and a hidden actor carries `data-hidden`, which the page reads (an
- * actor's caption is listed only while the actor is shown). tests/unit/lesson-contract.test.ts holds every
- * lesson to this.
+ * idempotent and record every actor's opacity with `setOpacity` (and any move with `place`), never writing
+ * `opacity`, `transform` or `display` itself and never removing nodes: render records where each actor rests, the
+ * engine owns what is on screen. A hidden actor carries `data-hidden`, which the page reads (an actor's caption is
+ * listed only while the actor is shown). tests/unit/lesson-contract.test.ts holds every lesson to this.
  */
 export interface SceneScript<S> {
   /** Keys `build` reads from `labels`; the lesson's en.yaml `sceneLabels` must define every one. */
@@ -22,19 +25,29 @@ export interface SceneScript<S> {
 }
 
 /**
- * Shows an actor at `opacity` (0 hides it). The one way `render` sets visibility: a hidden actor also gets
- * `data-hidden`, so the page never has to read inline styles to know what the scene shows.
+ * Records the opacity an actor rests at (0 hides it). The one way `render` sets visibility: the engine eases the actor
+ * there, and a hidden actor gets `data-hidden` at once, so the page never reads styles to know what the scene shows.
  */
 export function setOpacity(el: SVGElement, opacity: number): void {
-  el.style.opacity = String(opacity);
+  setResting(el, { o: opacity });
   el.toggleAttribute("data-hidden", opacity === 0);
 }
 
+/** Records where an actor rests, in tiles from where `build` drew it (a `move` phase ends there). */
+export function place(el: SVGGElement, at: { x: number; y: number; z: number }): void {
+  setResting(el, { x: at.x, y: at.y, z: at.z });
+}
+
+/** How long an interrupted scene takes to ease from what is on screen to the new start's resting values. */
+export const REST_MS = 180;
+
 export interface Animator {
-  /** Starts the phase's motion on the actor; null when nothing animates (the phase then completes at once). */
-  play(el: SVGGElement, phase: Phase, reduced: boolean): Animation | null;
-  /** Ends the actor's animations at once and drops their fills. */
-  finish(el: SVGGElement): void;
+  /** Starts the phase's motion from the actor's current values; resolves when it ends or is halted; null: no motion. */
+  play(el: SVGGElement, phase: Phase, reduced: boolean): Promise<void> | null;
+  /** Stops the actor's motion where it is (its values stay on screen). */
+  halt(el: SVGGElement): void;
+  /** Moves the actor to the resting values render recorded, over `ms` (0 snaps). */
+  rest(el: SVGGElement, ms: number): Promise<void>;
 }
 
 export type PhaseListener<S> = (phase: Phase | null, state: S) => void;
@@ -47,15 +60,18 @@ export interface SceneHandle<S> {
   show(to: S, o?: { from?: S; animate?: boolean }): Promise<void>;
   /**
    * Fires after each phase with the reduced state, then once with `phase = null` and the settled target. A
-   * `phase = null` event also fires when an interrupt snaps the scene to a new start state: treat null as "the
-   * scene now shows exactly this state".
+   * `phase = null` event also fires when an interrupt moves the scene onto a new start state: treat null as "the
+   * scene now shows (or is easing into) exactly this state".
    */
   onPhase(cb: PhaseListener<S>): () => void;
+  /** The scene's tween loop, for runtime effects that move with the scene. */
+  readonly loop: Loop;
   destroy(): void;
 }
 
 export interface SceneOptions {
-  animator?: Animator;
+  /** Defaults to a tween animator (motion.ts) on the scene's own loop; one without a `loop` gets a fresh loop. */
+  animator?: Animator & { loop?: Loop };
   /** Read at every `show`, so a change of the OS setting mid-lesson is honoured. */
   reducedMotion?: () => boolean;
   /** Passed to `script.build`; the page gives the lesson's `sceneLabels`. */
@@ -85,20 +101,28 @@ function guard<T>(fn: () => T): T | undefined {
 
 interface Run {
   timers: Set<ReturnType<typeof setTimeout>>;
-  /** Actors with a started phase whose event has not been emitted yet, with how many such phases. */
-  active: Map<SVGGElement, number>;
+  /** Phases each actor is still owed (not yet emitted): an actor owing none rests on what render recorded. */
+  owes: Map<SVGGElement, number>;
+  /** Actors easing to rest after an interrupt, with the resting values they are heading for. */
+  easing: Map<SVGGElement, Props>;
   resolve: () => void;
 }
 
+const sameProps = (a: Props, b: Props) =>
+  a.x === b.x && a.y === b.y && a.z === b.z && a.o === b.o && a.s === b.s && a.sx === b.sx && a.sy === b.sy;
+
 /**
- * The one clock. Phases start at their `at` (setTimeout for gaps); each phase completes when its animation's
- * `finished` settles. Events are emitted strictly in timeline order: phase i waits for phases before it.
+ * The one clock. Phases start at their `at` (setTimeout for gaps); each phase completes when its motion's promise
+ * settles. Events are emitted strictly in timeline order: phase i waits for phases before it. After each phase the
+ * runner renders the reduced state, and every actor that owes no more phases and is not easing rests on it at once.
  *
  * Interrupts: every `show` bumps a generation counter. Callbacks of an older generation do nothing, so an
- * interrupted show never emits after the new call starts. The interrupted run's timers are cleared, its actors'
- * animations finished and its promise resolved. The new call then paints in the same task, so the old run's state
- * never shows: a jump paints and settles its target; a played step paints `from` and, because the scene just
- * snapped, emits `(null, from)` synchronously so the facts and highlight never contradict the scene.
+ * interrupted show never emits after the new call starts. The interrupted run's timers are cleared and its promise
+ * resolved; its actors stop where they are on screen. A jump (or a show without `from`) halts every actor, renders the
+ * target and snaps to it. A played step after an interrupt renders `from` and eases every actor from what is on screen
+ * to `from`'s resting values over REST_MS, while its phases start (a phase takes its actor over from where it is); it
+ * emits `(null, from)` synchronously so the facts and highlight never contradict the scene. A played step with
+ * nothing to interrupt renders `from` and snaps to it (the scene already shows it).
  * No `show` promise rejects: a script error is reported and the scene jumps to the target. A plan longer than
  * MAX_STEP_MS is reported the same way and still plays.
  *
@@ -107,7 +131,9 @@ interface Run {
  * within REDUCED_STEP_MS. Phase events still carry the plan's own phases.
  */
 export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts: SceneOptions = {}): SceneHandle<S> {
-  const animator = opts.animator ?? waapiAnimator;
+  const animator = opts.animator ?? createTweenAnimator();
+  const ownLoop = !animator.loop;
+  const loop = animator.loop ?? createLoop();
   const reducedMotion = opts.reducedMotion ?? prefersReducedMotion;
   const root = svg.ownerDocument.createElementNS(NS, "g") as SVGGElement;
   root.setAttribute("class", "scene-actors");
@@ -120,13 +146,60 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
   const actors = guard(() => script.build(root, labels)) ?? new Map<string, SVGGElement>();
   for (const [id, el] of actors) el.setAttribute("data-actor", id);
 
+  // Pivots are measured once, here (never per frame); one that cannot be measured yet (a hidden svg) is measured on
+  // its actor's first phase.
+  const unmeasured = new Set<Element>();
+  const measure = (node: Element) => {
+    const p = pivotOf(node);
+    loop.add(node as SVGGraphicsElement, p ?? [0, 0]);
+    if (!p) unmeasured.add(node);
+  };
+  const nodesOf = (el: SVGGElement) => [el, ...el.querySelectorAll(".status-light")];
+  for (const el of actors.values()) nodesOf(el).forEach(measure);
+  const measureLate = (el: SVGGElement) => {
+    for (const node of nodesOf(el)) {
+      if (!unmeasured.delete(node)) continue;
+      const p = pivotOf(node);
+      if (p) loop.add(node as SVGGraphicsElement, p);
+    }
+  };
+
   const listeners = new Set<PhaseListener<S>>();
   let gen = 0;
   let run: Run | null = null;
   let destroyed = false;
 
   const paint = (state: S) => guard(() => script.render(actors, state));
-  const release = (el: SVGGElement) => guard(() => animator.finish(el));
+  const halt = (el: SVGGElement) => guard(() => animator.halt(el));
+  const rest = (el: SVGGElement, ms: number) => guard(() => animator.rest(el, ms));
+  const haltAll = () => actors.forEach(halt);
+  /** A jump: everything stops and shows `to` at once. */
+  const jump = (to: S, resolve: () => void) => {
+    haltAll();
+    paint(to);
+    for (const el of actors.values()) rest(el, 0);
+    emit(null, to);
+    resolve();
+  };
+  /**
+   * After a render inside a play: actors that owe no more phases rest on what render recorded, at once; one still
+   * easing after an interrupt keeps easing, re-aimed if render moved its resting values.
+   */
+  const settleIdle = (r: Run) => {
+    for (const el of actors.values()) {
+      if ((r.owes.get(el) ?? 0) > 0) continue;
+      const heading = r.easing.get(el);
+      if (!heading) {
+        rest(el, 0);
+        continue;
+      }
+      const now = restingOf(el);
+      if (!sameProps(heading, now)) {
+        r.easing.set(el, now);
+        void rest(el, REST_MS);
+      }
+    }
+  };
   /** Stops early when a listener starts a new show: the remaining listeners must not get a stale event. */
   const emit = (phase: Phase | null, state: S) => {
     const g = gen;
@@ -135,35 +208,29 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
       guard(() => cb(phase, state));
     }
   };
-  const settle = (to: S, resolve: () => void) => {
-    paint(to);
-    emit(null, to);
-    resolve();
-  };
 
-  /** Ends the run in progress (no more timers or events; its animations jump to their end); true if there was one. */
+  /** Ends the run in progress (no more timers or events; its actors stay where they are); true if there was one. */
   function stop(): boolean {
     gen++;
     const r = run;
     run = null;
     if (!r) return false;
     for (const t of r.timers) clearTimeout(t);
-    for (const el of r.active.keys()) release(el);
     r.resolve();
     return true;
   }
 
-  /** `interrupted`: a run was just stopped, so the scene snaps to `from` and listeners must hear it at once. */
+  /** `interrupted`: a run was just stopped, so the scene eases to `from` and listeners must hear it at once. */
   function play(from: S, to: S, resolve: () => void, interrupted: boolean): void {
     const my = gen;
     const live = () => gen === my;
-    const r: Run = { timers: new Set(), active: new Map(), resolve };
+    const r: Run = { timers: new Set(), owes: new Map(), easing: new Map(), resolve };
     run = r;
     const fail = (err: unknown) => {
       report(err);
       if (!live()) return;
       stop();
-      settle(to, resolve);
+      jump(to, resolve);
     };
 
     try {
@@ -173,10 +240,21 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
       if (end > MAX_STEP_MS) report(new RangeError(`scene plan runs ${end}ms, over MAX_STEP_MS (${MAX_STEP_MS}ms)`));
       const lastAt = Math.max(0, ...timeline.map((p) => p.at));
       const pace = reduced && lastAt > 0 ? Math.min(1, (REDUCED_STEP_MS - REDUCED_MS) / lastAt) : 1;
+      for (const phase of timeline) {
+        const el = actors.get(phase.actor);
+        if (el) r.owes.set(el, (r.owes.get(el) ?? 0) + 1);
+      }
+      haltAll();
       paint(from);
       if (interrupted) {
+        for (const el of actors.values()) {
+          r.easing.set(el, restingOf(el));
+          void rest(el, REST_MS);
+        }
         emit(null, from);
         if (!live()) return; // a listener started another show
+      } else {
+        for (const el of actors.values()) rest(el, 0);
       }
       let state = from;
       let chain: Promise<void> = Promise.resolve();
@@ -187,9 +265,10 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
         const start = () => {
           if (!live()) return;
           if (!el) return done(); // unknown actor: skip the motion, keep the state clock
-          r.active.set(el, (r.active.get(el) ?? 0) + 1);
-          const anim = guard(() => animator.play(el, phase, reduced));
-          if (anim) anim.finished.then(done, done);
+          r.easing.delete(el); // the phase takes the actor over from where it is
+          measureLate(el);
+          const motion = guard(() => animator.play(el, phase, reduced));
+          if (motion) motion.then(done, done);
           else done();
         };
         const at = phase.at * pace;
@@ -206,17 +285,10 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
           .then(() => finished)
           .then(() => {
             if (!live()) return;
-            if (el) {
-              // Release the actor once none of its started phases is still owed an event.
-              const n = (r.active.get(el) ?? 1) - 1;
-              if (n > 0) r.active.set(el, n);
-              else {
-                r.active.delete(el);
-                release(el);
-              }
-            }
+            if (el) r.owes.set(el, (r.owes.get(el) ?? 1) - 1);
             state = script.reduce(state, phase);
             paint(state);
+            settleIdle(r);
             emit(phase, state);
           });
       }
@@ -224,7 +296,10 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
         .then(() => {
           if (!live()) return;
           run = null;
-          settle(to, resolve);
+          paint(to);
+          settleIdle(r);
+          emit(null, to);
+          resolve();
         })
         .catch(fail);
     } catch (err) {
@@ -235,10 +310,10 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
   return {
     show(to, o = {}) {
       if (destroyed) return Promise.resolve();
-      // The interrupted run's actors are released by stop(); the paint below (to, or from) is the new truth.
+      // The interrupted run's actors stay where they are; the jump or play below takes them from there.
       const interrupted = stop();
       return new Promise<void>((resolve) => {
-        if (o.animate === false || o.from === undefined) settle(to, resolve);
+        if (o.animate === false || o.from === undefined) jump(to, resolve);
         else play(o.from, to, resolve, interrupted);
       });
     },
@@ -248,11 +323,14 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
         listeners.delete(cb);
       };
     },
+    loop,
     destroy() {
       if (destroyed) return;
       stop();
+      haltAll();
       destroyed = true;
       listeners.clear();
+      if (ownLoop) loop.destroy();
     },
   };
 }
