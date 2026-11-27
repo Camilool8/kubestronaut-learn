@@ -121,9 +121,10 @@ export const PRESETS: Record<PhaseAction, (phase: Phase) => Segment[]> = {
 
 /**
  * Reduced motion: no travel, scaling or rise, the same beat as an opacity change of REDUCED_MS, so order stays visible.
- * A move fades out, jumps while transparent, and fades back.
+ * A move fades out, jumps while transparent, and fades back. Beats that keep the actor's opacity (a move, a pulse, a
+ * shake, a hop) end at its resting opacity `rest.o`, not where an interrupt left it, so the runner never snaps it after.
  */
-const REDUCED: Record<PhaseAction, (p: Phase, now: Props) => Segment[]> = {
+const REDUCED: Record<PhaseAction, (p: Phase, now: Props, rest: Props) => Segment[]> = {
   enter: () => [{ to: { o: 0 }, ms: 0 }, { to: { o: 1 }, ms: REDUCED_MS, ease: EASE.linear }],
   stamp: () => [{ to: { o: 0 }, ms: 0 }, { to: { o: 1 }, ms: REDUCED_MS, ease: EASE.linear }],
   ready: () => [
@@ -136,20 +137,20 @@ const REDUCED: Record<PhaseAction, (p: Phase, now: Props) => Segment[]> = {
   hide: () => [{ to: { o: 0 }, ms: REDUCED_MS, ease: EASE.linear }],
   dim: () => [{ to: { o: DIM_OPACITY }, ms: REDUCED_MS, ease: EASE.linear }],
   undim: () => [{ to: { o: 1 }, ms: REDUCED_MS, ease: EASE.linear }],
-  pulse: (_p, now) => dip(now),
-  shake: (_p, now) => dip(now),
-  hop: (_p, now) => dip(now),
-  move: (p, now) => [
+  pulse: (_p, now, rest) => dip(now, rest),
+  shake: (_p, now, rest) => dip(now, rest),
+  hop: (_p, now, rest) => dip(now, rest),
+  move: (p, _now, rest) => [
     { to: { o: 0 }, ms: REDUCED_MS / 2, ease: EASE.linear },
     { to: { ...p.to }, ms: 0 },
-    { to: { o: now.o }, ms: REDUCED_MS / 2, ease: EASE.linear },
+    { to: { o: rest.o }, ms: REDUCED_MS / 2, ease: EASE.linear },
   ],
 };
 
-function dip(now: Props): Segment[] {
+function dip(now: Props, rest: Props): Segment[] {
   return [
     { to: { o: 0.55 * now.o }, ms: REDUCED_MS / 2, ease: EASE.linear },
-    { to: { o: now.o }, ms: REDUCED_MS / 2, ease: EASE.linear },
+    { to: { o: rest.o }, ms: REDUCED_MS / 2, ease: EASE.linear },
   ];
 }
 
@@ -212,9 +213,9 @@ export function createTweenAnimator(loop: Loop = createLoop()): Animator & { loo
     play(el, phase, reduced) {
       const node = phase.action === "ready" ? (light(el) ?? el) : el;
       const now = loop.props(node);
-      let segs = reduced ? REDUCED[phase.action](phase, now) : PRESETS[phase.action](phase);
-      if (segs[0]?.ms === 0 && now.o > UNSEEN && phase.action !== "move") segs = segs.slice(1);
       const rest = node === el ? restingOf(el) : REST;
+      let segs = reduced ? REDUCED[phase.action](phase, now, rest) : PRESETS[phase.action](phase);
+      if (segs[0]?.ms === 0 && now.o > UNSEEN && phase.action !== "move") segs = segs.slice(1);
       return loop.run(node, settleOn(segs, now, rest, !reduced && phase.action !== "move"));
     },
     halt(el) {
@@ -222,15 +223,19 @@ export function createTweenAnimator(loop: Loop = createLoop()): Animator & { loo
       const l = light(el);
       if (l) loop.halt(l);
     },
-    rest(el, ms) {
+    rest(el, ms, reduced = false) {
       const runs: Promise<void>[] = [];
       for (const [node, target] of [
         [el, restingOf(el)],
         [light(el), REST],
       ] as const) {
         if (!node) continue;
+        // Reduced motion: nothing slides or scales back; the place and size snap and only the opacity eases.
         if (ms <= 0) loop.snap(node, target);
-        else if (!same(loop.props(node), target)) runs.push(loop.run(node, [{ to: target, ms, ease: EASE.linear }]));
+        else if (reduced) {
+          loop.snap(node, { ...target, o: loop.props(node).o });
+          if (loop.props(node).o !== target.o) runs.push(loop.run(node, [{ to: { o: target.o }, ms, ease: EASE.linear }]));
+        } else if (!same(loop.props(node), target)) runs.push(loop.run(node, [{ to: target, ms, ease: EASE.linear }]));
       }
       return Promise.all(runs).then(() => undefined);
     },

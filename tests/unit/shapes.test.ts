@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { boundsOf, slideSticker, drawBox, drawDecal, drawLink, drawOutline, drawShadow, drawSticker, drawTopIcon, fitViewBox, sceneDefs, SHADOW_LAYERS } from "../../src/engine/shapes";
+import { slideSticker, drawBox, drawDecal, drawLink, drawOutline, drawShadow, drawSticker, drawTopIcon, sceneDefs, SHADOW_LAYERS } from "../../src/engine/shapes";
 import { boxFaces, cornerRadius, iso, plate, prism, type Pt } from "../../src/engine/iso";
 import { geometryOf } from "../../src/engine/bounds";
 import { currentStickerFonts, textWidth } from "../../src/engine/text";
@@ -14,7 +14,7 @@ const ringPath = (pts: [number, number][]) =>
 
 test("drawBox paints prism fills, then shade, sheen, inner edges and the outline", () => {
   const parent = group();
-  const b = { x: 0, y: 0, z: 0, w: 5.6, d: 2.5, h: 0.45, kind: "rs" };
+  const b = { x: 0, y: 0, z: 0, w: 5.6, d: 2.5, h: 0.45, kind: "rs" as const };
   const g = drawBox(parent, b);
   expect(g.getAttribute("class")).toBe("box box--rs");
   const parts = Array.from(g.children);
@@ -133,7 +133,7 @@ const expectRect = (got: { x: number; y: number; w: number; h: number } | null, 
 describe("what the primitives declare (the camera's geometry: the points they draw)", () => {
   test("drawBox declares the bounds of plate() at its base and top, at its corner radius", () => {
     const parent = group();
-    const b = { x: -0.4, y: 0.3, z: 0, w: 3.2, d: 3.2, h: 0.7, kind: "deploy" }; // the Deployment
+    const b = { x: -0.4, y: 0.3, z: 0, w: 3.2, d: 3.2, h: 0.7, kind: "deploy" as const }; // the Deployment
     drawBox(parent, b);
     const r = cornerRadius(b.w, b.d);
     expect(r).toBe(0.3);
@@ -152,7 +152,7 @@ describe("what the primitives declare (the camera's geometry: the points they dr
 
   test("a sharp drawBox declares its projected corners", () => {
     const parent = group();
-    const b = { x: 1, y: 2, z: 0.45, w: 0.88, d: 1.056, h: 0.86, kind: "pod-new" };
+    const b = { x: 1, y: 2, z: 0.45, w: 0.88, d: 1.056, h: 0.86, kind: "pod-new" as const };
     drawBox(parent, b);
     const f = boxFaces(b);
     expectRect(geometryOf(parent).object, rectOf([...f.top, ...f.left, ...f.right]));
@@ -230,34 +230,6 @@ test("drawLink returns an owner-link path through the via point", () => {
   const p = drawLink(group(), [0, 0], [5, 5], [10, 0]);
   expect(p.getAttribute("class")).toBe("owner-link");
   expect(p.getAttribute("d")).toContain("5");
-});
-
-test("fitViewBox pads the union of node bboxes", () => {
-  const svg = document.createElementNS(NS, "svg") as SVGSVGElement;
-  const n = group() as unknown as SVGGraphicsElement;
-  // jsdom has no layout: stub the bounding box
-  (n as any).getBBox = () => ({ x: 10, y: 20, width: 100, height: 50 });
-  fitViewBox(svg, [n], 8);
-  expect(svg.getAttribute("viewBox")).toBe("2 12 116 66");
-});
-
-test("boundsOf is the union of the measurable nodes' boxes, or null", () => {
-  const box = (b: { x: number; y: number; width: number; height: number } | null) => {
-    const n = group() as unknown as SVGGraphicsElement;
-    (n as any).getBBox = () => {
-      if (!b) throw new Error("not rendered");
-      return b;
-    };
-    return n;
-  };
-  expect(boundsOf([])).toBeNull();
-  expect(boundsOf([box(null), box({ x: 0, y: 0, width: 0, height: 0 })])).toBeNull();
-  expect(boundsOf([box({ x: 10, y: 20, width: 100, height: 50 }), box({ x: -5, y: 30, width: 10, height: 60 }), box(null)])).toEqual({
-    x: -5,
-    y: 20,
-    w: 115,
-    h: 70,
-  });
 });
 
 test("a sticker scales about its anchor dot (transform-origin in user units)", () => {

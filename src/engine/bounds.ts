@@ -75,9 +75,10 @@ export function rectOf(pts: readonly Pt[]): Rect {
 const declared = new WeakMap<Element, ActorGeometry>();
 
 /**
- * Adds to what `el` draws: an object rect joins the union; a sticker is set (an actor carries one sticker, the first
- * geometryOf finds). The shape primitives call it on the group they draw into; a lesson calls it for a shape it draws
- * itself.
+ * Adds to what `el` draws: an object rect joins the union; a sticker replaces any sticker declared on `el` before (the
+ * last one drawn into the same group wins). An actor carries one sticker: geometryOf takes the actor's own, else the
+ * first a group inside it declared. The shape primitives call it on the group they draw into; a lesson calls it for a
+ * shape it draws itself.
  */
 export function declare(el: SVGGElement, g: Partial<ActorGeometry>): void {
   const was = declared.get(el) ?? { object: null, sticker: null };
@@ -128,3 +129,25 @@ export function contentOf(
   }
   return objects ? { all: join(objects, stickers)!, objects } : null;
 }
+
+/** How far the whole-scene bound reaches past what the steps show, in scene units. */
+export const SCENE_PAD = 24;
+
+/**
+ * The whole scene: the union of what every view shows (contentOf, stickers at label scale 1), padded SCENE_PAD. The
+ * camera never shows more than this (its `full`) and zooms in at most 2x on it, and the page without JavaScript shows
+ * it as the svg's viewBox. Pass every step's view, so an actor that `place` moves is bounded where each step puts it.
+ * Pure (declared geometry and text widths), so it runs at build time as in the browser. Null when no view shows an
+ * object.
+ */
+export function sceneBounds(
+  actors: Map<string, SVGGElement>,
+  views: readonly Record<string, ActorView>[],
+  o: { fonts: StickerFonts; pad?: number },
+): Rect | null {
+  let all: Rect | null = null;
+  for (const v of views) all = join(all, contentOf(actors, v, { labelScale: 1, fonts: o.fonts })?.all ?? null);
+  const pad = o.pad ?? SCENE_PAD;
+  return all && { x: all.x - pad, y: all.y - pad, w: all.w + 2 * pad, h: all.h + 2 * pad };
+}
+

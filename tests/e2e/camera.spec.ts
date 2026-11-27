@@ -44,7 +44,7 @@ const stageAspect = (page: Page) =>
 
 /**
  * The whole-scene fit, measured independently: every actor's box (shown or not, stickers at their drawn size), padded
- * 24 as the build's fitViewBox does, grown to the stage aspect. Read on the live actors with the stickers as drawn: at
+ * 24 as the engine's sceneBounds does, grown to the stage aspect. Read on the live actors with the stickers as drawn: at
  * label scale 1, shown, and their slides (a transform on the box, the leader's end) undone for the read.
  */
 const wholeFit = (page: Page) =>

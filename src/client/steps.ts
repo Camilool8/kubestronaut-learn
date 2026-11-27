@@ -1,6 +1,6 @@
 /*
  * Step state for the lesson page, without the DOM: reading and writing `#step-N`, deciding whether a request
- * plays the scene's timeline or jumps, and the text the page shows or announces. lesson.ts wires these to the page.
+ * plays the scene's timeline or jumps, and the text the page shows or announces. The lesson runtime (src/client/lesson/) wires these to the page.
  * The inline script after the step list in StepPanel.astro repeats firstStep (parseStepHash and the resume record) so
  * the first paint shows the right step; a unit test pins the two together.
  */
@@ -94,7 +94,7 @@ export const stepDirection = (from: number, to: number): "forward" | "back" => (
 export const CARD_MIN_SHOWN = 64;
 
 /**
- * Below 900px, after a step change: whether the page jumps to bring the card under the pinned edge (lesson.ts
+ * Below 900px, after a step change: whether the page jumps to bring the card under the pinned edge (src/client/lesson/cards/steps.ts
  * cardIntoView). True when the card's top is under the edge (`top < edge`) and at least CARD_MIN_SHOWN px of the
  * outgoing step's text still reach below the edge (`bottom` is that text's last line, not the card's box, which a short
  * step leaves partly empty). `top`, `bottom` and `edge` are viewport y coordinates.
@@ -103,7 +103,7 @@ export const cardJumps = (top: number, bottom: number, edge: number): boolean =>
 
 /**
  * Room above the first live code line when the code panel scrolls to it, in px (spec "Code panel"). codeScrollTop
- * uses it for lesson.ts, and FirstPaint.astro passes it to its inline script, so the first paint and the module agree.
+ * uses it for the code card, and FirstPaint.astro passes it to its inline script, so the first paint and the module agree.
  */
 export const CODE_HEADROOM = 30;
 

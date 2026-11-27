@@ -9,12 +9,12 @@
  * and the markers' sizes, from the cached stage size; it reads no layout.
  */
 import { slideSticker, stickerSub, svgEl } from "../../../engine/shapes";
-import { contentOf as declaredContent } from "../../../engine/bounds";
+import { contentOf as declaredContent, sceneBounds } from "../../../engine/bounds";
 import type { StickerFonts } from "../../../engine/text";
 import { fitFrame, labelScale, moveFor, type createCamera, type Rect } from "../../../engine/camera";
 import { all, fellBack, type LessonCtx } from "../context";
 import type { CaptionsCard } from "../cards/captions";
-import { frameContent, parseViewBox, same, valid, type Content } from "./geometry";
+import { frameContent, placeOf, same, valid, type Content } from "./geometry";
 
 const MIN_LABEL_PX = 12;
 /** Stickers keep this far (screen px) from the stage's edges: they slide in rather than being cut off. */
@@ -23,7 +23,7 @@ const LABEL_INSET_PX = 6;
 export type Camera = ReturnType<typeof createCamera>;
 
 export interface Labels {
-  /** The whole-scene bound (the build's fit), or null. */
+  /** The whole-scene bound (bounds.ts sceneBounds over every step), or null. */
   full: Rect | null;
   /** Re-reads the stage's size (start-up and resizes only). */
   measureStage(): void;
@@ -39,7 +39,7 @@ export interface Labels {
   setCamera(cam: Camera, f: Rect | null): void;
   /** Marker sizes for the frame on screen: a constant size on screen, whatever the zoom. Writes only. */
   markersAt(r: Rect): void;
-  /** Slides again the stickers whose text (and so size) changed since they last slid. */
+  /** Slides again the stickers whose text (and so size) or whose actor's place changed since they last slid. */
   slideChanged(): void;
 }
 
@@ -53,9 +53,9 @@ export function createLabels(
   const markers = addMarkers(actors);
   /** The live actors by id: what they declared when drawn is what the camera frames. */
   const byId = new Map(all<SVGGElement>(actors, "[data-actor]").map((el) => [el.dataset.actor!, el]));
-  // The build's fit (fitViewBox, measured before the stickers grow) is the whole-scene bound: "full" for the camera,
-  // which never shows more and zooms in at most 2x on it. Stickers grown past it slide in (slideSticker).
-  const full = parseViewBox(svg.getAttribute("viewBox"));
+  // The whole-scene bound, "full" for the camera, which never shows more and zooms in at most 2x on it: every step's
+  // content from the declared geometry, stickers at label scale 1 (grown ones slide in, slideSticker).
+  const full = guarded(() => sceneBounds(byId, def.steps.map((st) => def.scene.view(st.state)), { fonts: o.fonts }));
 
   /**
    * The scene's own box, unless it has no usable size yet (before layout, display: none). Measured at start-up and by
@@ -84,12 +84,7 @@ export function createLabels(
    * on that switch.
    */
   function contentOf(state: unknown): Content | null {
-    try {
-      return declaredContent(byId, def.scene.view(state), { labelScale: labels, fonts: o.fonts });
-    } catch (err) {
-      reportError(err);
-      return null;
-    }
+    return guarded(() => declaredContent(byId, def.scene.view(state), { labelScale: labels, fonts: o.fonts }));
   }
 
   /** The smallest sticker text, in scene units (before the label scale). */
@@ -131,11 +126,15 @@ export function createLabels(
   }
 
   const stickers = all<SVGGElement>(actors, ".sticker");
-  /** Each sticker's sub text when it last slid: a phase slides again only the stickers whose text (and size) changed. */
-  const slidSubs = new Map<SVGGElement, string>();
+  /** What a sticker's slide depends on besides the frame: its text (its size) and its actor's place. */
+  const slideKey = (st: SVGGElement) => `${stickerSub(st)}@${placeOf(st).join(",")}`;
+  /** Each sticker's key when it last slid: a phase slides again only the stickers whose text or place changed. */
+  const slid = new Map<SVGGElement, string>();
+  /** The frame moved into the sticker's own coordinates (its actor's place undone), then the slide. */
   function slideOne(st: SVGGElement, frame: Rect, scale: number): void {
-    slideSticker(st, frame, labels, LABEL_INSET_PX / scale);
-    slidSubs.set(st, stickerSub(st));
+    const [dx, dy] = placeOf(st);
+    slideSticker(st, { x: frame.x - dx, y: frame.y - dy, w: frame.w, h: frame.h }, labels, LABEL_INSET_PX / scale);
+    slid.set(st, slideKey(st));
   }
 
   /** The stamp's font size in scene units (scene.css; its boost scales the stamp, not the font), or 0 with no stamp. */
@@ -204,10 +203,20 @@ export function createLabels(
   function slideChanged(): void {
     const scale = labelFrame ? scaleAt(labelFrame) : 0;
     if (small || !labelFrame || !(scale > 0)) return;
-    for (const st of stickers) if (stickerSub(st) !== slidSubs.get(st)) slideOne(st, labelFrame, scale);
+    for (const st of stickers) if (slideKey(st) !== slid.get(st)) slideOne(st, labelFrame, scale);
   }
 
   return { full, measureStage, scaleLabels, contentOf, frameFor, moveCamera, setCamera, markersAt, slideChanged };
+}
+
+/** A lesson's `view` throwing is reported, and the camera then has nothing to frame. */
+function guarded<T>(fn: () => T | null): T | null {
+  try {
+    return fn();
+  } catch (err) {
+    reportError(err);
+    return null;
+  }
 }
 
 /** A numbered marker at each sticker's anchor, shown instead of the sticker when labels would be too small. */

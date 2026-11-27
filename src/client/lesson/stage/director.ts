@@ -56,7 +56,7 @@ export function stageCard(ctx: LessonCtx, { facts, code, captions }: { facts: Fa
     states.map((s) => contentOf(s)).reduce<Content | null>((a, b) => (a && b ? joinContent(a, b) : (a ?? b)), null);
   const frameFor = (content: Content | null): Rect | null => labels?.frameFor(content) ?? null;
 
-  /** Moves the camera to `to` (labels.ts moveCamera); false when there was nothing to do (no camera or frame yet). */
+  /** Moves the camera to `to` (labels.ts moveCamera); false when it stays (no camera or frame yet, or under 1.5%). */
   const moveCamera = (to: Rect | null): Promise<boolean> =>
     camera && labels && to ? labels.moveCamera(camera, to) : Promise.resolve(false);
 
@@ -140,7 +140,7 @@ export function stageCard(ctx: LessonCtx, { facts, code, captions }: { facts: Fa
 
   /**
    * A phase event's DOM work, in one animation frame: the caption list's size is read first (the layout the last frame
-   * left), then the facts, code lines and captions are painted, facts pop and stickers whose text changed slide. Events
+   * left), then the facts, code lines and captions are painted, facts pop and stickers whose text or place changed slide. Events
    * that arrive before the frame fold into the latest state.
    */
   let pending: { state: unknown } | null = null;

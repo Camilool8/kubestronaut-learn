@@ -1,5 +1,4 @@
 import { iso, type Pt } from "../../../engine/iso";
-import { fitViewBox } from "../../../engine/shapes";
 import { fillList, floor, listSticker, ownerLink, padLines, pod, POD_OPACITY, POD_SIZE, podStatus, resource, slots, stamp, stampText } from "../../../engine/builders";
 import { directed } from "../../../engine/plan";
 import { ACTION_MS, BEAT_GAP_MS } from "../../../engine/motion";
@@ -417,26 +416,7 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
     actors.set(`stamp-${rs}`, stamp(root, { at, text: L("stamp").replace("{n}", "10"), template: L("stamp") }));
   }
 
-  const svg = root.ownerSVGElement;
-  if (svg) {
-    svg.setAttribute("viewBox", fallbackViewBox());
-    fitViewBox(svg, [...actors.values()], 24);
-  }
   return actors;
-}
-
-const r2 = (n: number) => Math.round(n * 100) / 100;
-
-/** Geometry-only bounds (plus room for the stickers), for engines that cannot measure; fitViewBox refines it. */
-function fallbackViewBox(): string {
-  const pts = [DEPLOY, SLAB.a, SLAB.b, SVC].flatMap((b) =>
-    [iso(b.x, b.y, 0), iso(b.x + b.w, b.y, b.h + POD_SIZE.h), iso(b.x, b.y + b.d, 0), iso(b.x + b.w, b.y + b.d, 0)],
-  );
-  const xs = pts.map((p) => p[0]);
-  const ys = pts.map((p) => p[1]);
-  const [x0, y0] = [Math.min(...xs) - 220, Math.min(...ys) - 90];
-  const [x1, y1] = [Math.max(...xs) + 240, Math.max(...ys) + 90];
-  return `${r2(x0)} ${r2(y0)} ${r2(x1 - x0)} ${r2(y1 - y0)}`;
 }
 
 /** Every actor at `s`: what render records, and what the camera frames (no actor here moves). */

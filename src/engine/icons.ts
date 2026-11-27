@@ -2,13 +2,14 @@ import pod from "../../public/icons/k8s/pod.svg?raw";
 import rs from "../../public/icons/k8s/rs.svg?raw";
 import deploy from "../../public/icons/k8s/deploy.svg?raw";
 import svc from "../../public/icons/k8s/svc.svg?raw";
+import type { IconId } from "./shapes";
 
 /**
  * Kubernetes community icons (The Kubernetes Authors, used under Apache-2.0), vendored unaltered in public/icons/k8s/.
  * Only the XML prolog, the outer <svg> wrapper, the editor metadata before the first
  * artwork group and the upstream id attributes (inlined copy only) are removed; the artwork is untouched.
  */
-const ICONS = { pod, rs, deploy, svc } as const;
+const ICONS: Record<IconId, string> = { pod, rs, deploy, svc };
 
 function toSymbol(name: string, svg: string): string {
   const viewBox = /\sviewBox="([^"]+)"/.exec(svg)?.[1];
@@ -21,7 +22,7 @@ function toSymbol(name: string, svg: string): string {
   return `<symbol id="k8s-${name}" viewBox="${viewBox}">${art}</symbol>`;
 }
 
-/** The four <symbol> elements, to be inlined once per page inside a hidden <svg><defs>. */
+/** One <symbol> per icon (ICON_IDS), to be inlined once per page inside a hidden <svg><defs>. */
 export function iconSymbols(): string {
   return Object.entries(ICONS)
     .map(([name, svg]) => toSymbol(name, svg))

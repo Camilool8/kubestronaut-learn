@@ -27,6 +27,25 @@ export interface SceneScript<S> {
   view(state: S): Record<string, ActorView>;
   plan(from: S, to: S): Timeline;
   reduce(state: S, phase: Phase): S;
+  /**
+   * Runtime effects that are not actors (builders.ts `flow` beads, a `spot` highlight): called with every phase event
+   * (the phase and the reduced state) and every `(null, state)` event, before the page's listeners. Start them on
+   * `fx.loop` (the scene's own tween loop) in `fx.root`, and pass `fx.reduced` on. A played step leaves running effects
+   * alone (the hook decides what to stop); a jump (a show without `from`, or `animate: false`) and the scene's end stop
+   * every effect started on `fx.loop`, at once, before the jump's settled event reaches the hook. The build-time scene
+   * (static.ts) never calls it.
+   */
+  effects?(fx: SceneEffects, phase: Phase | null, state: S): void;
+}
+
+/** What a scene's `effects` hook runs with. */
+export interface SceneEffects {
+  /** The scene's tween loop, as seen by effects: what is started on it stops with a jump and with the scene. */
+  loop: Loop;
+  /** The group `build` drew into (the scene's actors root). */
+  root: SVGGElement;
+  /** Whether the reader asks for reduced motion, read now. */
+  reduced(): boolean;
 }
 
 /** An actor at a state, as `render` leaves it. */
@@ -61,8 +80,11 @@ export interface Animator {
   play(el: SVGGElement, phase: Phase, reduced: boolean): Promise<void> | null;
   /** Stops the actor's motion where it is (its values stay on screen). */
   halt(el: SVGGElement): void;
-  /** Moves the actor to the resting values render recorded, over `ms` (0 snaps). */
-  rest(el: SVGGElement, ms: number): Promise<void>;
+  /**
+   * Moves the actor to the resting values render recorded, over `ms` (0 snaps). `reduced`: place and scale snap, and
+   * only the opacity eases.
+   */
+  rest(el: SVGGElement, ms: number, reduced?: boolean): Promise<void>;
 }
 
 export type PhaseListener<S> = (phase: Phase | null, state: S) => void;
@@ -91,6 +113,8 @@ export interface SceneOptions {
   reducedMotion?: () => boolean;
   /** Passed to `script.build`; the page gives the lesson's `sceneLabels`. */
   labels?: Record<string, string>;
+  /** Run the script's `effects` hook (default true); the build-time scene turns it off. */
+  effects?: boolean;
 }
 
 const NS = "http://www.w3.org/2000/svg";
@@ -99,10 +123,29 @@ function prefersReducedMotion(): boolean {
   return typeof globalThis.matchMedia === "function" && globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** Surfaces an error without rejecting a show promise or stopping the clock. */
-function report(err: unknown): void {
+/** Surfaces an error without rejecting a show promise or stopping the clock (reportError, else the console). */
+export function report(err: unknown): void {
   if (typeof globalThis.reportError === "function") globalThis.reportError(err);
   else console.error(err);
+}
+
+/**
+ * The scene's loop as its effects see it: every node they add, run or snap is recorded (and dropped when they forget
+ * it), so `stop()` can end them all at once (Loop.forget: their runs resolve, and each effect removes its own nodes).
+ */
+function effectsLoop(loop: Loop): Loop & { stop(): void } {
+  const nodes = new Set<SVGGraphicsElement>();
+  return {
+    ...loop,
+    add: (el, pivot) => (nodes.add(el), loop.add(el, pivot)),
+    run: (el, segs) => (nodes.add(el), loop.run(el, segs)),
+    snap: (el, p) => (nodes.add(el), loop.snap(el, p)),
+    forget: (el) => (nodes.delete(el), loop.forget(el)),
+    stop() {
+      for (const el of [...nodes]) loop.forget(el);
+      nodes.clear();
+    },
+  };
 }
 
 function guard<T>(fn: () => T): T | undefined {
@@ -118,8 +161,13 @@ interface Run {
   timers: Set<ReturnType<typeof setTimeout>>;
   /** Phases each actor is still owed (not yet emitted): an actor owing none rests on what render recorded. */
   owes: Map<SVGGElement, number>;
-  /** Actors easing to rest after an interrupt, with the resting values they are heading for. */
+  /**
+   * Actors easing to rest, with the resting values they are heading for: every actor from the start of a play (a no-op
+   * ease when it is already there) until a phase takes it over.
+   */
   easing: Map<SVGGElement, Props>;
+  /** Reduced motion, read once per play: the rests snap place and scale and ease only the opacity. */
+  reduced: boolean;
   resolve: () => void;
 }
 
@@ -181,6 +229,10 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
     }
   };
 
+  const fxLoop = effectsLoop(loop);
+  const fx: SceneEffects = { loop: fxLoop, root, reduced: () => guard(reducedMotion) ?? false };
+  const effects = opts.effects !== false && script.effects ? script.effects.bind(script) : null;
+
   const listeners = new Set<PhaseListener<S>>();
   let gen = 0;
   let run: Run | null = null;
@@ -188,10 +240,11 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
 
   const paint = (state: S) => guard(() => script.render(actors, state));
   const halt = (el: SVGGElement) => guard(() => animator.halt(el));
-  const rest = (el: SVGGElement, ms: number) => guard(() => animator.rest(el, ms));
+  const rest = (el: SVGGElement, ms: number, reduced = false) => guard(() => animator.rest(el, ms, reduced));
   const haltAll = () => actors.forEach(halt);
-  /** A jump: everything stops and shows `to` at once. */
+  /** A jump: everything stops (the effects too) and shows `to` at once. */
   const jump = (to: S, resolve: () => void) => {
+    fxLoop.stop();
     haltAll();
     paint(to);
     for (const el of actors.values()) rest(el, 0);
@@ -199,8 +252,10 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
     resolve();
   };
   /**
-   * After a render inside a play: actors that owe no more phases rest on what render recorded, at once; one still
-   * easing after an interrupt keeps easing, re-aimed if render moved its resting values.
+   * After a render inside a play, for every actor that owes no more phases: one that no phase has taken over yet (still
+   * in `easing`, which every actor enters when the play starts) keeps easing over REST_MS, re-aimed if render moved its
+   * resting values, so even an actor that never moves in the step eases rather than snaps; any other rests on what
+   * render recorded, at once.
    */
   const settleIdle = (r: Run) => {
     for (const el of actors.values()) {
@@ -213,13 +268,14 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
       const now = restingOf(el);
       if (!sameProps(heading, now)) {
         r.easing.set(el, now);
-        void rest(el, REST_MS);
+        void rest(el, REST_MS, r.reduced);
       }
     }
   };
   /** Stops early when a listener starts a new show: the remaining listeners must not get a stale event. */
   const emit = (phase: Phase | null, state: S) => {
     const g = gen;
+    if (effects) guard(() => effects(fx, phase, state));
     for (const cb of [...listeners]) {
       if (gen !== g) return;
       guard(() => cb(phase, state));
@@ -241,7 +297,7 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
   function play(from: S, to: S, resolve: () => void, interrupted: boolean): void {
     const my = gen;
     const live = () => gen === my;
-    const r: Run = { timers: new Set(), owes: new Map(), easing: new Map(), resolve };
+    const r: Run = { timers: new Set(), owes: new Map(), easing: new Map(), reduced: false, resolve };
     run = r;
     const fail = (err: unknown) => {
       report(err);
@@ -266,9 +322,10 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
       // Ease from what is on screen to `from`: after an interrupt, or when the page plays from a step the scene never
       // showed (Next pressed again before the last step's play began). When the scene already shows `from`, every
       // actor is at its resting values and this does nothing.
+      r.reduced = reduced;
       for (const el of actors.values()) {
         r.easing.set(el, restingOf(el));
-        void rest(el, REST_MS);
+        void rest(el, REST_MS, reduced);
       }
       if (interrupted) {
         emit(null, from);
@@ -345,6 +402,7 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
     destroy() {
       if (destroyed) return;
       stop();
+      fxLoop.stop();
       haltAll();
       destroyed = true;
       listeners.clear();

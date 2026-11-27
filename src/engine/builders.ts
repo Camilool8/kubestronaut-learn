@@ -9,15 +9,17 @@
  * - `listSticker`: a sticker that lists up to N lines (a Service's addresses); `fillList` writes them and fits it;
  * - `ownerLink`: the dashed link from an owner to what it owns, in its own group (usually the actor);
  * - `floor`: the ground grid;
- * - `flow` and `spot`: runtime effects on the scene's tween loop (SceneHandle.loop), so they stop with the scene:
- *   beads that travel a route (traffic, a watch stream) and a transient highlight plate.
+ * - `flow` and `spot`: runtime effects, started from a lesson's `effects` hook (scene.ts SceneEffects) on the scene's
+ *   tween loop, so they stop with the scene and at a jump: beads that travel a route (traffic, a watch stream) and a
+ *   transient highlight plate.
  * Positions are grid tiles (iso.ts): x right-down, y left-down, z up.
  * (Technique after Algo Lab: scene-engine.js `emitBeads` and `spot`; our own code and look.)
  */
 import { cornerRadius, faceMatrix, iso, plate, type Pt } from "./iso";
 import { declare, rectOf } from "./bounds";
 import { TERMINATING_OPACITY } from "./motion";
-import { drawBox, drawDecal, drawLink, drawOutline, drawShadow, drawSticker, drawTopIcon, svgEl, type IconId } from "./shapes";
+import { report } from "./scene";
+import { drawBox, drawDecal, drawLink, drawOutline, drawShadow, drawSticker, drawTopIcon, svgEl, type BoxKind, type IconId } from "./shapes";
 import { EASE, type Loop, type Pt3, type Segment } from "./tween";
 
 type At = { x: number; y: number; z: number };
@@ -27,8 +29,8 @@ type Size = { w: number; d: number; h: number };
 const ICON_FRAC = 0.66;
 
 export interface ResourceOptions {
-  /** The box kind (scene.css colours it by `box--<kind>`): "deploy", "rs", "pod-old", "svc"... */
-  kind: string;
+  /** The box kind (shapes.ts BOX_KINDS; scene.css colours it by `box--<kind>`). */
+  kind: BoxKind;
   /** The group's class (scene.css and the page may select on it); the kind when left out. */
   cls?: string;
   at: At;
@@ -132,16 +134,16 @@ export const POD_OPACITY: Record<PodStatus, number> = { absent: 0, starting: 1, 
 /**
  * A Pod: a `resource` with the Pod icon and its status face, a group of its own (class `cls`, "pod" by default) that is
  * usually the actor. Stand it in a slot (`slots(...).at(i)`). `kind` colours it ("pod-old", "pod-new"); `mark` draws a
- * marker under it (a Service's traffic marker); `id` is written as `data-pod`. The face lies on the front (left) face,
+ * marker under it (a Service's traffic marker); `sticker` labels it, as `resource`'s does; `id` is written as `data-pod`. The face lies on the front (left) face,
  * inside its edges: the status ring, the status light (which pops about its own centre, scene.css) and the strike.
  * Declares what `resource` declares (the face lies inside the box). Set its state with `podStatus`.
  */
 export function pod(
   parent: SVGGElement,
-  o: { kind: string; at: At; cls?: string; size?: Size; mark?: { pad: number; cls: string }; id?: string },
+  o: { kind: BoxKind; at: At; cls?: string; size?: Size; mark?: { pad: number; cls: string }; id?: string; sticker?: ResourceOptions["sticker"] },
 ): SVGGElement {
   const { at, size = POD_SIZE } = o;
-  const g = resource(parent, { kind: o.kind, cls: o.cls ?? "pod", at, size, icon: "pod", mark: o.mark });
+  const g = resource(parent, { kind: o.kind, cls: o.cls ?? "pod", at, size, icon: "pod", mark: o.mark, sticker: o.sticker });
   // Face units run along +x and up from the face's bottom-left corner.
   const face = svgEl(g, "g", { class: "pod-face", transform: `matrix(${faceMatrix(at.x, at.y, at.z, size.d).map(r2).join(" ")})` });
   const [cx, cy] = [r2(size.w / 2), r2(size.h / 2)];
@@ -233,28 +235,36 @@ export function fillList(sticker: Element, lines: readonly string[]): void {
 /** A bead's radius (screen units) and the share of its trip over which it fades in. */
 const BEAD_R = 4;
 const BEAD_FADE = 0.15;
+/** The shortest bead interval: one frame. A shorter `every` would make the emitter's runs end at once, back to back. */
+const MIN_EVERY = 16;
 
 /**
- * Beads along `route` (tiles), one every `every` ms, at `speed` tiles per second, each a `.bead` circle in `parent`
- * that leaves at the route's end. Runs on the scene's loop, so the beads stop with the scene (a destroyed loop ends
- * them); `stop()` ends them earlier. Each bead leaves the loop when it leaves the route (Loop.forget), so a flow that
- * runs for an hour holds only the beads on screen. Nothing is sent under reduced motion (`reduced` is read before
- * every bead).
+ * Beads along `route` (tiles), one every `every` ms (at least one frame), at `speed` tiles per second, each a `.bead`
+ * circle in `parent` (before `before` when given, so it passes under what follows: pass the first actor to keep beads
+ * under the actors; last otherwise) that leaves at the route's end. Runs on the scene's loop (a lesson's `effects`
+ * hook passes `fx.loop`), so the beads stop with the scene, and a jump ends them; `stop()` ends them earlier. Each bead
+ * leaves the loop when it leaves the route (Loop.forget), so a flow that runs for an hour holds only the beads on
+ * screen. Under reduced motion (`reduced`, read before every bead) nothing is sent and no frame is requested: the
+ * emitter polls the setting with a timer instead. `live()` is false once it has stopped, by `stop()`, by its loop's
+ * end or by a jump.
  */
 export function flow(
   loop: Loop,
   parent: SVGGElement,
-  o: { route: Pt3[]; every: number; speed: number; reduced: () => boolean },
-): { stop(): void } {
+  o: { route: Pt3[]; every: number; speed: number; reduced: () => boolean; before?: Element | null },
+): { stop(): void; live(): boolean } {
   const beads = new Set<SVGCircleElement>();
   const [first, ...rest] = o.route;
   const last = rest.at(-1);
   let stopped = !first || !last;
   const length = o.route.slice(1).reduce((n, p, i) => n + Math.hypot(...([0, 1, 2].map((k) => p[k]! - o.route[i]![k]!) as Pt3)), 0);
   const ms = (length / Math.max(o.speed, 1e-6)) * 1000;
+  const every = o.every >= MIN_EVERY ? o.every : MIN_EVERY;
+  if (!(o.every >= MIN_EVERY)) report(new RangeError(`flow: every ${o.every}ms is under one frame; using ${MIN_EVERY}ms`));
 
   const send = () => {
     const bead = svgEl(parent, "circle", { class: "bead", r: BEAD_R });
+    if (o.before?.parentNode === parent) parent.insertBefore(bead, o.before);
     beads.add(bead);
     loop.snap(bead, { x: first![0], y: first![1], z: first![2], o: 0 });
     const trip: Segment = { to: { x: last![0], y: last![1], z: last![2], o: 1 }, ms, ease: EASE.linear, path: rest.slice(0, -1), opaqueBy: BEAD_FADE };
@@ -265,34 +275,35 @@ export function flow(
     });
   };
   // The emitter is a node of its own on the loop, never drawn: each run is one interval. A run that did not reach its
-  // end (halted, or its loop destroyed) sends no more.
+  // end (halted, forgotten by a jump, or its loop destroyed) sends no more. Under reduced motion it waits on a timer.
   const clock = parent.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "g") as SVGGElement;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const end = () => {
+    stopped = true;
+    clearTimeout(timer);
+    loop.forget(clock);
+    for (const bead of beads) {
+      loop.forget(bead);
+      bead.remove();
+    }
+    beads.clear();
+  };
   const tick = () => {
-    if (stopped) return;
-    if (!o.reduced()) send();
+    if (stopped || !loop.has(clock)) return end();
+    if (o.reduced()) {
+      timer = setTimeout(tick, every);
+      return;
+    }
+    send();
     loop.snap(clock, { x: 0 });
-    void loop.run(clock, [{ to: { x: 1 }, ms: o.every, ease: EASE.linear }]).then(() => {
-      if (loop.props(clock).x === 1) tick();
-      else loop.forget(clock);
+    void loop.run(clock, [{ to: { x: 1 }, ms: every, ease: EASE.linear }]).then(() => {
+      if (loop.has(clock) && loop.props(clock).x === 1) tick();
+      else end();
     });
   };
+  if (!stopped) loop.add(clock, [0, 0]);
   tick();
-  return {
-    stop() {
-      stopped = true;
-      loop.forget(clock);
-      for (const bead of beads) {
-        loop.forget(bead);
-        bead.remove();
-      }
-      beads.clear();
-    },
-  };
-}
-
-/** The OS asks for reduced motion (read at each call). */
-function reducedMotion(): boolean {
-  return typeof globalThis.matchMedia === "function" && globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return { stop: end, live: () => !stopped && loop.has(clock) };
 }
 
 /** How far a spot's plate reaches past the rectangle, in tiles. */
@@ -300,18 +311,25 @@ const SPOT_PAD = 0.18;
 
 /**
  * A transient highlight plate under the rectangle x..x+w, y..y+d on the plane z (0 when left out): a `.spot` path that
- * fades in (growing from 0.92 about its centre), holds, and fades out over `ms`, then is removed. It goes under
- * everything `parent` holds: right after its floor (a `.ground` child) when it has one, else first; so pass the
- * scene's root (the group `build` draws into) to light the ground under the actors. Under reduced motion it only
- * fades. Runs on the scene's loop and leaves it when done; resolves when it ends, is halted or the loop is destroyed.
+ * fades in (growing from 0.92 about its centre), holds, and fades out over `ms` (900 by default), then is removed. It
+ * goes under everything `parent` holds: right after its floor (a `.ground` child) when it has one, else first; so pass
+ * the scene's root (`fx.root` in a lesson's `effects` hook) to light the ground under the actors. Under reduced motion
+ * (`reduced`, as the hook's `fx.reduced`) it only fades. Runs on the scene's loop and leaves it when done; resolves
+ * when it ends, is halted, a jump ends it or the loop is destroyed.
  */
-export function spot(loop: Loop, parent: SVGGElement, r: { x: number; y: number; w: number; d: number; z?: number }, ms = 900): Promise<void> {
+export function spot(
+  loop: Loop,
+  parent: SVGGElement,
+  r: { x: number; y: number; w: number; d: number; z?: number },
+  o: { ms?: number; reduced: () => boolean },
+): Promise<void> {
+  const { ms = 900 } = o;
   const z = r.z ?? 0;
   const ring = plate({ x: r.x - SPOT_PAD, y: r.y - SPOT_PAD, z, w: r.w + 2 * SPOT_PAD, d: r.d + 2 * SPOT_PAD }, cornerRadius(r.w, r.d) + SPOT_PAD);
   const el = svgEl(parent, "path", { class: "spot", d: `M${ring.map((p) => `${r2(p[0])} ${r2(p[1])}`).join("L")}Z` });
   const ground = parent.querySelector(":scope > .ground");
   parent.insertBefore(el, ground ? ground.nextSibling : parent.firstChild);
-  const reduced = reducedMotion();
+  const reduced = o.reduced();
   loop.add(el, iso(r.x + r.w / 2, r.y + r.d / 2, z));
   loop.snap(el, { o: 0, s: reduced ? 1 : 0.92 });
   return loop

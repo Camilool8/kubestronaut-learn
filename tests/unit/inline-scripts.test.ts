@@ -2,7 +2,7 @@
 import stepPanel from "../../src/components/StepPanel.astro?raw";
 import firstPaint from "../../src/components/FirstPaint.astro?raw";
 import { CODE_HEADROOM, codeScrollTop, firstStep } from "../../src/client/steps";
-import { RESUME_KEY } from "../../src/client/store";
+import { readResume, RESUME_KEY } from "../../src/client/store";
 
 /*
  * The first paint runs hand-written copies of steps.ts rules before any module loads. These tests run those copies
@@ -16,10 +16,10 @@ const LESSON = "4.4";
 type Stored = "throws" | string | null;
 
 /** Runs StepPanel's inline script for a hash and stored value; returns data-first-step and which li is visible. */
-function runStepPanel(hash: string, stored: Stored) {
+function runStepPanel(hash: string, stored: Stored, o: { js?: boolean } = {}) {
   const code = inlineScripts(stepPanel)[0]!;
-  document.documentElement.classList.add("ks-js");
-  document.body.innerHTML = `<div data-lesson="${LESSON}"><ol>${"<li></li>".repeat(TOTAL)}</ol><script id="me"></script></div>`;
+  document.documentElement.classList.toggle("ks-js", o.js ?? true);
+  document.body.innerHTML = `<div data-lesson="${LESSON}"><section><ol data-steps>${"<li></li>".repeat(TOTAL)}</ol><script id="me"></script></section></div>`;
   const me = document.getElementById("me")!;
   const fakeLocation = { hash };
   const storage = {
@@ -36,28 +36,43 @@ function runStepPanel(hash: string, stored: Stored) {
   return { first: root.getAttribute("data-first-step"), shown };
 }
 
+/** The step the typed side resumes from: store.ts readResume's guard on the same stored value. */
+const resumedFrom = (stored: Stored) =>
+  readResume(stored === "throws" ? null : { getItem: (k: string) => (k === RESUME_KEY ? stored : null) })[LESSON]?.step ?? null;
+
 describe("StepPanel's inline script", () => {
-  const cases: [string, Stored, number | null][] = [
-    ["#step-5", JSON.stringify({ [LESSON]: { step: 3, at: 1 } }), 3],
-    ["", JSON.stringify({ [LESSON]: { step: 3, at: 1 } }), 3],
-    ["#main", JSON.stringify({ [LESSON]: { step: 3, at: 1 } }), 3],
-    ["", JSON.stringify({ [LESSON]: { step: 99, at: 1 } }), 99],
-    ["", JSON.stringify({ [LESSON]: { step: 0, at: 1 } }), null],
-    ["", JSON.stringify({ other: { step: 4, at: 1 } }), null],
-    ["#step-0", JSON.stringify({ [LESSON]: { step: 3, at: 1 } }), 3],
-    ["#step-abc", JSON.stringify({ [LESSON]: { step: 3, at: 1 } }), 3],
-    ["", "{", null],
-    ["", '{"4.4":"x"}', null],
-    ["#step-6", "throws", 3],
-    ["", "throws", null],
-    ["", null, null],
+  const entry = (e: unknown) => JSON.stringify({ [LESSON]: e });
+  const cases: [string, Stored][] = [
+    ["#step-5", entry({ step: 3, at: 1 })],
+    ["", entry({ step: 3, at: 1 })],
+    ["#main", entry({ step: 3, at: 1 })],
+    ["", entry({ step: 99, at: 1 })],
+    ["", entry({ step: 0, at: 1 })],
+    ["", JSON.stringify({ other: { step: 4, at: 1 } })],
+    ["#step-0", entry({ step: 3, at: 1 })],
+    ["#step-abc", entry({ step: 3, at: 1 })],
+    ["", "{"],
+    ["", '{"4.4":"x"}'],
+    ["#step-6", "throws"],
+    ["", "throws"],
+    ["", null],
+    // store.ts takes `at` only as a finite number and `step` only as a whole one (Number.isFinite, not isFinite).
+    ["", entry({ step: 3, at: null })],
+    ["", entry({ step: 3, at: "5" })],
+    ["", entry({ step: 2.5, at: 1 })],
+    ["", entry({ step: "3", at: 1 })],
   ];
-  test.each(cases)("hash %j, stored %j agrees with firstStep", (hash, stored, resumed) => {
-    // The stored step is only used when it is a valid record (the guard in store.ts); `resumed` is what it yields.
-    const want = firstStep(hash, TOTAL, resumed);
+  test.each(cases)("hash %j, stored %j agrees with firstStep", (hash, stored) => {
+    const want = firstStep(hash, TOTAL, resumedFrom(stored));
     const out = runStepPanel(hash, stored);
     expect(out.first).toBe(String(want));
     expect(out.shown).toEqual([want]);
+  });
+
+  test("sets data-first-step even when it chooses nothing (no ks-js), so the first-paint guard never stays", () => {
+    const out = runStepPanel("#step-5", JSON.stringify({ [LESSON]: { step: 3, at: 1 } }), { js: false });
+    expect(out.first).toBe("1");
+    expect(out.shown).toHaveLength(TOTAL); // the no-JavaScript reading lists every step
   });
 });
 

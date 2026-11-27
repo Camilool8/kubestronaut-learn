@@ -51,14 +51,23 @@ export function lessonSignal(): AbortSignal {
   return c.signal;
 }
 
-/** Aborts a signal from lessonSignal: every listener and observer registered with it goes. */
+/**
+ * Aborts a signal from lessonSignal: every listener and observer registered with it goes. Throws on any other signal:
+ * nothing here could abort it, so the lesson's listeners would silently outlive it.
+ */
 export function endLesson(signal: AbortSignal): void {
-  owners.get(signal)?.abort();
+  const owner = owners.get(signal);
+  if (!owner) throw new Error("endLesson: the signal does not come from lessonSignal()");
+  owner.abort();
 }
 
-/** Disconnects `observer` when the lesson ends. */
+/**
+ * Disconnects `observer` when the lesson ends. Called after the lesson has ended, it disconnects in a microtask, after
+ * the caller's `untilEnd(signal, observer).observe(...)` on the same line.
+ */
 export function untilEnd<T extends { disconnect(): void }>(signal: AbortSignal, observer: T): T {
-  signal.addEventListener("abort", () => observer.disconnect(), { once: true });
+  if (signal.aborted) queueMicrotask(() => observer.disconnect());
+  else signal.addEventListener("abort", () => observer.disconnect(), { once: true });
   return observer;
 }
 

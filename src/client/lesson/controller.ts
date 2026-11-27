@@ -116,6 +116,9 @@ export function createController(ctx: LessonCtx, cards: Card[], o: { onChange?(n
   const left = readResume(safeStore())[lessonId]?.step;
   cur = firstStep(location.hash, total, left ?? (Number(root.dataset.firstStep) || null));
   render(cur, { from: cur, animate: false, first: true });
+  // The cards now show `cur`: lift the first-paint guards (lesson.css) even if an inline script did not run.
+  root.dataset.firstStep = String(cur);
+  root.dataset.chrome = "";
   // Opening on a step is remembered too (a deep link, the last step clears), except a plain first visit to step 1.
   if (cur > 1 || left !== undefined) remember();
 

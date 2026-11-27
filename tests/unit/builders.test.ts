@@ -7,12 +7,16 @@ import { fillList, floor, flow, listSticker, ownerLink, padLines, pod, POD_OPACI
 import { geometryOf, rectOf, stickerHeight, union } from "../../src/engine/bounds";
 import { cornerRadius, faceMatrix, iso, plate } from "../../src/engine/iso";
 import { TERMINATING_OPACITY } from "../../src/engine/motion";
-import { SHADOW_LAYERS } from "../../src/engine/shapes";
-import { createLoop } from "../../src/engine/tween";
+import { ICON_IDS, SHADOW_LAYERS } from "../../src/engine/shapes";
+import { createLoop, type Segment } from "../../src/engine/tween";
 
 const NS = "http://www.w3.org/2000/svg";
 const group = () => document.body.appendChild(document.createElementNS(NS, "svg")).appendChild(document.createElementNS(NS, "g")) as SVGGElement;
-afterEach(() => document.body.replaceChildren());
+afterEach(() => {
+  document.body.replaceChildren();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 /** A hand-driven clock: frames run only when the test advances time, 16ms apart. */
 function clock() {
@@ -224,6 +228,74 @@ describe("flow", () => {
     await flush();
     expect(parent.querySelectorAll(".bead")).toHaveLength(0);
   });
+  test("an `every` under one frame (0, negative, NaN) is clamped to one frame and reported, not run in a tight loop", async () => {
+    const reported: unknown[] = [];
+    vi.stubGlobal("reportError", (e: unknown) => reported.push(e));
+    for (const every of [0, -5, NaN]) {
+      const c = clock();
+      const loop = createLoop(c);
+      let runs = 0;
+      const counted = { ...loop, run: (el: SVGGraphicsElement, segs: Segment[]) => {
+        if (++runs > 1000) throw new Error("tight loop");
+        return loop.run(el, segs);
+      } };
+      const f = flow(counted, group(), { route, every, speed: 4, reduced: () => false });
+      await flush();
+      expect(runs, `every ${every}`).toBeLessThan(10);
+      c.advance(160);
+      await flush();
+      expect(runs, `every ${every}`).toBeLessThan(60);
+      f.stop();
+    }
+    expect(reported).toHaveLength(3);
+  });
+
+  test("requests no frame while reduced motion is on, polls the setting, and sends again once it is off", async () => {
+    vi.useFakeTimers();
+    let frames = 0;
+    const c = clock();
+    const loop = createLoop({ ...c, frame: (cb) => (frames++, c.frame(cb)) });
+    const parent = group();
+    let reduced = true;
+    const f = flow(loop, parent, { route, every: 300, speed: 4, reduced: () => reduced });
+    await vi.advanceTimersByTimeAsync(3000);
+    c.advance(3000);
+    expect(frames).toBe(0);
+    expect(parent.querySelectorAll(".bead")).toHaveLength(0);
+    expect(f.live()).toBe(true);
+    reduced = false;
+    await vi.advanceTimersByTimeAsync(300);
+    expect(parent.querySelectorAll(".bead")).toHaveLength(1);
+    expect(frames).toBeGreaterThan(0);
+    f.stop();
+    expect(f.live()).toBe(false);
+    // A loop destroyed while reduced motion is on ends the polling too.
+    reduced = true;
+    const g = flow(loop, parent, { route, every: 300, speed: 4, reduced: () => reduced });
+    loop.destroy();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(g.live()).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  test("puts its beads before `before` when given (under the actors), else last", () => {
+    const c = clock();
+    const loop = createLoop(c);
+    const root = group();
+    const actor = resource(root, { kind: "deploy", at: { x: 0, y: 0, z: 0 }, size: { w: 2, d: 2, h: 0.5 } });
+    const f = flow(loop, root, { route, every: 300, speed: 4, reduced: () => false, before: actor });
+    expect(actor.previousElementSibling!.getAttribute("class")).toBe("bead");
+    f.stop();
+  });
+
+  test("live() is false once it stops, its loop is destroyed, or the scene's effects end it", async () => {
+    const c = clock();
+    const loop = createLoop(c);
+    const f = flow(loop, group(), { route, every: 300, speed: 4, reduced: () => false });
+    expect(f.live()).toBe(true);
+    loop.destroy();
+    expect(f.live()).toBe(false);
+  });
 });
 
 describe("spot", () => {
@@ -232,7 +304,7 @@ describe("spot", () => {
     const loop = createLoop(c);
     const parent = group();
     let done = false;
-    void spot(loop, parent, { x: 1, y: 1, w: 2, d: 2 }, 600).then(() => (done = true));
+    void spot(loop, parent, { x: 1, y: 1, w: 2, d: 2 }, { ms: 600, reduced: () => false }).then(() => (done = true));
     const plateEl = parent.querySelector("path.spot")!;
     expect(plateEl).not.toBeNull();
     c.advance(300);
@@ -252,12 +324,12 @@ describe("spot", () => {
     const root = group();
     floor(root, { x0: 0, y0: 0, x1: 2, y1: 2 });
     const actor = resource(root, { kind: "deploy", at: { x: 0, y: 0, z: 0 }, size: { w: 2, d: 2, h: 0.5 } });
-    const done = spot(loop, root, { x: 0, y: 0, w: 2, d: 2 }, 300);
+    const done = spot(loop, root, { x: 0, y: 0, w: 2, d: 2 }, { ms: 300, reduced: () => false });
     expect([...root.children].map((el) => el.getAttribute("class"))).toEqual(["ground", "spot", "deploy"]);
     expect(actor.previousElementSibling!.getAttribute("class")).toBe("spot");
     const bare = group();
     resource(bare, { kind: "deploy", at: { x: 0, y: 0, z: 0 }, size: { w: 2, d: 2, h: 0.5 } });
-    void spot(loop, bare, { x: 0, y: 0, w: 2, d: 2 }, 300);
+    void spot(loop, bare, { x: 0, y: 0, w: 2, d: 2 }, { ms: 300, reduced: () => false });
     expect(bare.firstElementChild!.getAttribute("class")).toBe("spot");
     expect(loop.size()).toBe(2);
     c.advance(300);
@@ -270,7 +342,7 @@ describe("spot", () => {
     const c = clock();
     const loop = createLoop(c);
     let done = false;
-    void spot(loop, group(), { x: 0, y: 0, w: 1, d: 1 }).then(() => (done = true));
+    void spot(loop, group(), { x: 0, y: 0, w: 1, d: 1 }, { reduced: () => false }).then(() => (done = true));
     c.advance(890);
     await flush();
     expect(done).toBe(false);
@@ -279,19 +351,36 @@ describe("spot", () => {
     expect(done).toBe(true);
   });
 
-  test("under reduced motion it changes opacity only (no scale)", async () => {
-    const mm = vi.fn(() => ({ matches: true }));
+  test("under reduced motion (its `reduced` option, not the OS query) it changes opacity only (no scale)", async () => {
+    const mm = vi.fn(() => ({ matches: false }));
     vi.stubGlobal("matchMedia", mm);
     const c = clock();
     const loop = createLoop(c);
     const parent = group();
-    void spot(loop, parent, { x: 0, y: 0, w: 1, d: 1 }, 400);
+    void spot(loop, parent, { x: 0, y: 0, w: 1, d: 1 }, { ms: 400, reduced: () => true });
     const el = parent.querySelector("path.spot")!;
     for (let t = 0; t < 400; t += 16) {
       c.advance(16);
       expect(el.getAttribute("transform") ?? "").not.toContain("scale");
     }
-    vi.unstubAllGlobals();
+    expect(mm).not.toHaveBeenCalled();
+  });
+});
+
+describe("pod with a sticker", () => {
+  test("draws and declares the sticker it is given, like resource", () => {
+    const g = pod(group(), { kind: "pod-new", at: { x: 1, y: 0, z: 0 }, sticker: { title: "web-1", sub: ["10.1.0.1"], offset: [20, -20] } });
+    expect(g.querySelector(".sticker .sticker-title")!.textContent).toBe("web-1");
+    expect(geometryOf(g).sticker?.title).toBe("web-1");
+  });
+});
+
+describe("icons", () => {
+  test("every ICON_IDS entry has its symbol in iconSymbols()", async () => {
+    const { iconSymbols } = await import("../../src/engine/icons");
+    const symbols = iconSymbols();
+    for (const id of ICON_IDS) expect(symbols, id).toContain(`<symbol id="k8s-${id}"`);
+    expect([...symbols.matchAll(/<symbol id="k8s-/g)]).toHaveLength(ICON_IDS.length);
   });
 });
 

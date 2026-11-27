@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { staticScene } from "../../src/engine/static";
+import type { SceneScript } from "../../src/engine/scene";
 import { loadLesson } from "../../src/lessons/registry";
 
 test("renders a lesson's scene at a state without a browser, and leaves no global document behind", async () => {
@@ -33,6 +34,45 @@ test("renders a lesson's scene at a state without a browser, and leaves no globa
     // The Service lists the addresses it sends traffic to: the rolled-back Pods are new, with new addresses.
     { actor: "svc", title: "Service web", sub: "10.1.0.31, 10.1.0.32, 10.1.0.33" },
   ]);
+});
+
+test("the viewBox is the whole scene from declared geometry, whatever build leaves on the svg", async () => {
+  // A build that never touches the viewBox (as the README's example): the page without JavaScript still frames every
+  // step's actors, stickers included, not a default 100-unit box.
+  const { resource } = await import("../../src/engine/builders");
+  const { setOpacity } = await import("../../src/engine/scene");
+  const box = { x: 0, y: 0, z: 0, w: 3, d: 3, h: 0.5 };
+  const far = { ...box, x: 12 };
+  const script: SceneScript<number> = {
+    labelKeys: [],
+    build(root) {
+      return new Map([
+        ["a", resource(root, { kind: "deploy", at: box, size: box, sticker: { title: "Deployment web", offset: [-40, -40] } })],
+        ["b", resource(root, { kind: "rs", at: far, size: far })],
+      ]);
+    },
+    view: (n) => ({ a: { o: 1 }, b: { o: n > 0 ? 1 : 0 } }),
+    render(actors, n) {
+      setOpacity(actors.get("a")!, 1);
+      setOpacity(actors.get("b")!, n > 0 ? 1 : 0);
+    },
+    plan: () => [],
+    reduce: (s) => s,
+  };
+  const [x, y, w, h] = staticScene(script, 0, {}, [0, 1]).viewBox.split(" ").map(Number) as [number, number, number, number];
+  // b (shown only at step 2) stands 12 tiles along x: about 416 units right of a, and a's sticker sits left of a.
+  expect(w).toBeGreaterThan(416);
+  expect(x).toBeLessThan(-40);
+  expect(h).toBeGreaterThan(0);
+  expect(staticScene(script, 0, {}, [0]).viewBox.split(" ").map(Number)[2]).toBeLessThan(w - 300);
+  void y;
+});
+
+test("never runs the scene's effects hook (the build-time scene has no clock)", async () => {
+  const { def, text } = await loadLesson("4.4");
+  const effects = vi.fn();
+  staticScene({ ...def.scene, effects }, def.steps[1]!.state, text.sceneLabels);
+  expect(effects).not.toHaveBeenCalled();
 });
 
 test("restores a document that was already there", async () => {

@@ -278,7 +278,7 @@ for (const size of [
       const stage = await box(page, "[data-stage]");
       expect(Math.min(stage.bottom, size.height) - Math.max(stage.top, 0), "stage px in view").toBeGreaterThanOrEqual(300);
     }
-    // At scrollY 0 the code box ends within the first screen (lesson.ts fitCode: the rail's bottom, or the window's
+    // At scrollY 0 the code box ends within the first screen (cards/code.ts fitCode: the rail's bottom, or the window's
     // in a window shorter than the shell), so the step text and its live lines show together without a scroll.
     await page.evaluate(() => scrollTo(0, 0));
     const code = await box(page, "[data-code]");
@@ -419,7 +419,7 @@ test("Review Focus 2, 390x844: Next from deep in a long step brings the new titl
 });
 
 /*
- * The step-change scroll below the rail layout (lesson.ts cardIntoView) on the two layouts whose pinned edge is not the
+ * The step-change scroll below the rail layout (cards/steps.ts cardIntoView) on the two layouts whose pinned edge is not the
  * phone's stage: on a tablet the edge is the bar pinned under the stage; in the landscape layout the stage sits in the
  * other column, so the edge is the window's top. From inside a long step (its title out of sight above the edge, well
  * over 64px of its text below it), Next puts the new card's top just under the edge.

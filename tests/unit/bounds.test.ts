@@ -10,7 +10,7 @@
  */
 import frames from "./fixtures/4-4-frames.json";
 import measured from "./fixtures/4-4-measure.json";
-import { contentOf } from "../../src/engine/bounds";
+import { contentOf, sceneBounds } from "../../src/engine/bounds";
 import { setStickerFonts, textWidth } from "../../src/engine/text";
 import { loadLesson } from "../../src/lessons/registry";
 
@@ -73,6 +73,18 @@ test("contentOf scales the stickers about their anchors (the stage's label scale
     expectNear(got?.objects, scaled[step.id]!.objects, `${step.id} objects`);
     expectNear(got?.all, scaled[step.id]!.all, `${step.id} all`);
   }
+});
+
+test("sceneBounds is the union of every step's content at label scale 1, padded 24 (the measured fixture's union)", () => {
+  const actors = mount();
+  const views = def.steps.map((s) => def.scene.view(s.state));
+  const all = Object.values(frames as Record<string, { all: Rect }>).map((f) => f.all);
+  const x0 = Math.min(...all.map((r) => r.x));
+  const y0 = Math.min(...all.map((r) => r.y));
+  const x1 = Math.max(...all.map((r) => r.x + r.w));
+  const y1 = Math.max(...all.map((r) => r.y + r.h));
+  expectNear(sceneBounds(actors, views, { fonts })!, { x: x0 - 24, y: y0 - 24, w: x1 - x0 + 48, h: y1 - y0 + 48 }, "whole scene");
+  expect(sceneBounds(actors, views.map((v) => Object.fromEntries(Object.keys(v).map((id) => [id, { o: 0 }]))), { fonts })).toBeNull();
 });
 
 test("contentOf leaves out hidden actors, and is null when nothing is shown", () => {

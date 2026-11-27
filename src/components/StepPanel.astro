@@ -59,30 +59,38 @@ const sourceTitle = Object.fromEntries(def.sources.map((s) => [s.id, s.title]));
   </ol>
   {/* Before the first paint: show only the step the lesson opens on. Mirrors firstStep in src/client/steps.ts (a #step-N
       hash wins, else the step in the ks-resume record, else 1; tests/unit/inline-scripts.test.ts runs this script
-      against it); the rest of that step's chrome is painted by FirstPaint.astro. */}
+      against it); the rest of that step's chrome is painted by FirstPaint.astro. Until data-first-step is set, lesson.css
+      hides every step (visibility, so the card keeps its height): the script sets it on every path, and the
+      controller's first render writes it again, so a step that is not the chosen one is never painted. */}
   <script is:inline>
     (function () {
-      var list = document.currentScript && document.currentScript.previousElementSibling;
-      if (!list || !document.documentElement.classList.contains("ks-js")) return;
-      var items = list.children;
-      var n = items.length;
-      var root = list.closest("[data-lesson]");
-      var clamp = function (v) { return Math.min(Math.max(v, 1), Math.max(n, 1)); };
-      var m = /^#step-(.*)$/.exec(location.hash);
+      var me = document.currentScript;
+      var root = me && me.closest("[data-lesson]");
+      if (!root) return;
       var k = 1;
-      if (m) k = /^\d+$/.test(m[1]) ? clamp(Number(m[1])) : 1;
-      else {
-        try {
-          var e = JSON.parse(localStorage.getItem("ks-resume"))[root.getAttribute("data-lesson")];
-          if (e && Number.isInteger(e.step) && e.step >= 1 && isFinite(e.at)) k = clamp(e.step);
-        } catch (err) {}
+      try {
+        var list = root.querySelector("[data-steps]");
+        if (!list || !document.documentElement.classList.contains("ks-js")) return;
+        var items = list.children;
+        var n = items.length;
+        var clamp = function (v) { return Math.min(Math.max(v, 1), Math.max(n, 1)); };
+        var m = /^#step-(.*)$/.exec(location.hash);
+        if (m) k = /^\d+$/.test(m[1]) ? clamp(Number(m[1])) : 1;
+        else {
+          try {
+            var e = JSON.parse(localStorage.getItem("ks-resume"))[root.getAttribute("data-lesson")];
+            // isEntry in src/client/store.ts: a whole step from 1 and a finite number for `at`.
+            if (e && Number.isInteger(e.step) && e.step >= 1 && Number.isFinite(e.at)) k = clamp(e.step);
+          } catch (err) {}
+        }
+        for (var i = 0; i < n; i++) items[i].hidden = i !== k - 1;
+      } finally {
+        root.setAttribute("data-first-step", String(k)); // read by FirstPaint and the controller; lifts the CSS guard
       }
-      for (var i = 0; i < n; i++) items[i].hidden = i !== k - 1;
-      if (root) root.setAttribute("data-first-step", String(k)); // read by FirstPaint
     })();
   </script>
   {/* Without JavaScript (and in the fallback reading) the way on follows the last step. */}
-  <p class="steps-end" data-steps-end>
+  <p class="steps-end" id="steps-end" data-steps-end>
     <a class="btn btn-next" data-astro-prefetch="viewport" href={end.href}>
       <span class="next-text">{end.label}</span>
       <span aria-hidden="true">→</span>

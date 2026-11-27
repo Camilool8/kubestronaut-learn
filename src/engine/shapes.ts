@@ -48,6 +48,14 @@ export function sceneDefs(): string {
 }
 
 /**
+ * The box kinds scene.css colours (`.box--<kind>` face rules over `--face-<kind>-*` tokens, held to 3:1 ink by
+ * tests/unit/scene-contrast.test.ts); `ghost` is an outline only (an empty slot). Add a kind here and in scene.css
+ * together (README "Add a box kind or an icon").
+ */
+export const BOX_KINDS = ["deploy", "rs", "pod-old", "pod-new", "svc", "ghost"] as const;
+export type BoxKind = (typeof BOX_KINDS)[number];
+
+/**
  * A block, rounded in plan by its own corner radius (`cornerRadius`: Pods sharp, slabs rounded; see `prism`). Paint
  * order: left, right, the shade over both sides, top, the sheen over the top, the front edge (sharp blocks only), then
  * the outline (silhouette and top rim). Faces are fills only; the ink is in the edges and the outline. A rounded
@@ -55,7 +63,7 @@ export function sceneDefs(): string {
  * antialiased edge then blends into the left colour, never into the ground (no hairline seam). Colours and ink come
  * from scene.css by class. Declares (bounds.ts) the bounds of the rings it draws: plate() at its base and its top.
  */
-export function drawBox(parent: SVGGElement, b: BoxSpec): SVGGElement {
+export function drawBox(parent: SVGGElement, b: BoxSpec & { kind: BoxKind }): SVGGElement {
   const radius = cornerRadius(b.w, b.d);
   const p = prism(b, radius);
   declare(parent, { object: rectOf([...plate(b, radius), ...plate({ ...b, z: b.z + b.h }, radius)]) });
@@ -98,7 +106,13 @@ export function drawShadow(parent: SVGGElement, r: { x: number; y: number; z: nu
   return g;
 }
 
-export type IconId = "pod" | "rs" | "deploy" | "svc";
+/**
+ * The resource icons a scene can draw: Kubernetes community icons vendored in public/icons/k8s/<id>.svg and inlined by
+ * icons.ts (which must hold one for every id). Add an id here and its artwork there together (README "Add a box kind or
+ * an icon").
+ */
+export const ICON_IDS = ["pod", "rs", "deploy", "svc"] as const;
+export type IconId = (typeof ICON_IDS)[number];
 
 /**
  * A resource icon centred on a box's top face, as a square `frac` of the face's shorter side, so it keeps its
@@ -279,38 +293,4 @@ export function drawLink(parent: SVGGElement, from: Pt, via: Pt, to: Pt): SVGPat
   declare(parent, { object: rectOf([from, via, to]) });
   const d = `M${num(from[0])} ${num(from[1])}L${num(via[0])} ${num(via[1])}L${num(to[0])} ${num(to[1])}`;
   return el("path", { class: "owner-link", d }, parent);
-}
-
-/**
- * The union of the nodes' bounding boxes in user units (a box includes its children's CSS transforms, such as a
- * sticker's label scale). Nodes that cannot be measured, or measure empty, are skipped; null if none is left.
- */
-export function boundsOf(nodes: Iterable<SVGGraphicsElement>): { x: number; y: number; w: number; h: number } | null {
-  let x0 = Infinity;
-  let y0 = Infinity;
-  let x1 = -Infinity;
-  let y1 = -Infinity;
-  for (const n of nodes) {
-    if (typeof n.getBBox !== "function") continue;
-    let b: DOMRect | SVGRect;
-    try {
-      b = n.getBBox();
-    } catch {
-      continue;
-    }
-    if (!(b.width > 0 || b.height > 0)) continue;
-    x0 = Math.min(x0, b.x);
-    y0 = Math.min(y0, b.y);
-    x1 = Math.max(x1, b.x + b.width);
-    y1 = Math.max(y1, b.y + b.height);
-  }
-  if (!Number.isFinite(x0)) return null;
-  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
-}
-
-/** Sets the viewBox to the padded union of the nodes' bounding boxes. Nodes that cannot be measured are skipped. */
-export function fitViewBox(svg: SVGSVGElement, nodes: SVGGraphicsElement[], pad: number): void {
-  const b = boundsOf(nodes);
-  if (!b) return;
-  svg.setAttribute("viewBox", `${num(b.x - pad)} ${num(b.y - pad)} ${num(b.w + 2 * pad)} ${num(b.h + 2 * pad)}`);
 }

@@ -53,7 +53,8 @@ export function startLesson(): void {
  * entry scrolls into view within its scroll container (the rail, or the page below 900px, clear of the pinned stage
  * and the phone bar by its scroll margins) and takes the focus, marked [data-highlight] while it holds it. The URL is
  * left alone, so it keeps #step-N and a reload opens the same step. Wired before the lesson loads: it needs nothing
- * from it. Without JavaScript the links are plain anchors and the card is expanded.
+ * from it. Without JavaScript the links are plain anchors and the card is expanded. Its listeners live as long as the
+ * page (no lesson signal exists yet, and they serve the fallback reading too), so they take no signal on purpose.
  */
 function wireSourceLinks(root: HTMLElement): void {
   root.addEventListener("click", (e) => {
@@ -151,7 +152,7 @@ async function init(root: LessonRoot): Promise<void> {
   /* ------------------------------------------------------------ the live scene, once the fonts are in */
 
   await Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, FONT_WAIT_MS))]);
-  if (fellBack(root)) return;
+  if (fellBack(root) || signal.aborted) return; // fallen back, or the lesson ended during the wait
   steps.refresh(); // the web fonts can change how long the step is
   code.refit();
   // From here to `ready` runs in one task, so the scene starts on the step the controller is on.

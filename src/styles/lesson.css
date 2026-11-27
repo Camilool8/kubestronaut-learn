@@ -16,7 +16,7 @@
  * - Below 640px Back and Next are a bar fixed to the bottom of the viewport.
  * - A landscape phone (520px tall or less, and under 900px wide or on a touch screen): two columns, the stage pinned
  *   on the left. The "900px and up" blocks below exclude that case, so a fine-pointer short window keeps the shell.
- * The rail, landscape, tablet and phone queries are copies of src/client/layout-queries.ts, which lesson.ts reads;
+ * The rail, landscape, tablet and phone queries are copies of src/client/layout-queries.ts, which the lesson runtime (src/client/lesson/) reads;
  * tests/unit/layout-queries.test.ts pins every copy to it and checks that the layouts never overlap.
  */
 :root {
@@ -213,7 +213,7 @@
 /*
  * The stage background is a radial vignette: the surface in the middle, darkening a little towards the frame, so the
  * scene sits in a pool of light. The scene's own edges fade through a gradient stroke on the floor grid alone (edgeFade in
- * src/client/lesson.ts), not an overlay: an overlay would wash out stickers that sit near the frame.
+ * src/client/lesson/stage/geometry.ts), not an overlay: an overlay would wash out stickers that sit near the frame.
  */
 .stage {
   display: flex;
@@ -239,6 +239,10 @@
 }
 /* Until FirstPaint has painted the requested step, hide values that still describe the last step. */
 .ks-js [data-lesson]:not([data-chrome]) :is([data-facts] [data-value], [data-facts] [data-bound], [data-facts-summary]) {
+  visibility: hidden;
+}
+/* Next's label likewise (it names the first step's target until FirstPaint writes the requested step's). */
+.ks-js [data-lesson]:not([data-chrome]) [data-next-text] {
   visibility: hidden;
 }
 /* The code panel's lines likewise: none live, none dimmed, no notes (they belong to the last step). */
@@ -342,13 +346,13 @@
 }
 /*
  * Below 900px the step card grows with its step and the page scrolls under the pinned stage; nothing but the code
- * panel scrolls inside itself. When the step changes while the reader is scrolled into a long step, lesson.ts brings
+ * panel scrolls inside itself. When the step changes while the reader is scrolled into a long step, the steps card brings
  * the new card's top back to just under the pinned stage (spec: foundation-grade design, "Layout").
  *
  * From 900px the card is capped at 55% of the rail (the shell under the project bar), at least --card-floor, so the
- * code panel's live lines fit below it (lesson.ts gives the code box the rest). The card's height is the cap, or its
+ * code panel's live lines fit below it (the code card, src/client/lesson/cards/code.ts, gives the code box the rest). The card's height is the cap, or its
  * tallest step if that is shorter: every step sits in the same cell, so stepping never shifts the rail. A step longer
- * than the cap scrolls inside the card, keeps its own scroll box and starts at its top (lesson.ts).
+ * than the cap scrolls inside the card, keeps its own scroll box and starts at its top (src/client/lesson/cards/steps.ts).
  */
 @media (min-width: 900px) and (min-height: 520.02px), (min-width: 900px) and (orientation: portrait),
   (min-width: 900px) and (pointer: fine), (min-width: 900px) and (pointer: none) {
@@ -361,7 +365,7 @@
     scrollbar-width: thin;
   }
   /*
-   * A step that scrolls inside the card fades into the card at the edge where more text waits (lesson.ts sets
+   * A step that scrolls inside the card fades into the card at the edge where more text waits (the steps card sets
    * [data-scrolls], [data-at-start] and [data-at-end]). Sticky, so each fade stays at its edge while the text moves;
    * the rail's card is padded var(--sp-12) at the top and bottom, so the fades sit flush with its edges.
    */
@@ -390,7 +394,7 @@
   }
 }
 /*
- * A source entry a step's link scrolls to (lesson.ts) stops clear of the pinned stage above it and, on phones, of the
+ * A source entry a step's link scrolls to (src/client/lesson/boot.ts) stops clear of the pinned stage above it and, on phones, of the
  * bar below it.
  */
 @media (max-width: 639.98px) and (min-height: 520.02px) {
@@ -639,7 +643,7 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
  * current one solid with a 3px halo, the line in the accent up to the current step (all from aria-current, so the
  * first paint needs no script of its own). Items are at least 104px wide and, label included, over 44px tall. The
  * active label is bold; its bold width is reserved (a hidden bold copy) so the labels never shift.
- * When the row is wider than its box it scrolls sideways: 30px edge fades and paging buttons appear (lesson.ts sets
+ * When the row is wider than its box it scrolls sideways: 30px edge fades and paging buttons appear (src/client/lesson/cards/tracker.ts sets
  * [data-overflow], [data-at-start] and [data-at-end]).
  */
 .tracker {
@@ -911,7 +915,7 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
 /*
  * With JavaScript every step sits in the same grid cell and only the current one is visible, so the card is as tall
  * as its longest step and never changes height while stepping (spec "Step card and step transitions"). The others
- * keep their box: [hidden] is visibility here, not display (lesson.ts also sets aria-hidden). The no-JavaScript
+ * keep their box: [hidden] is visibility here, not display (the steps card also sets aria-hidden). The no-JavaScript
  * reading (and the fallback, which drops .ks-js) lists every step.
  */
 .ks-js .steps > li {
@@ -919,6 +923,14 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
 }
 .ks-js .steps > li[hidden] {
   display: block;
+  visibility: hidden;
+}
+/*
+ * First paint: until StepPanel's inline script has chosen the step (data-first-step), every step is hidden, so a frame
+ * painted between the step list and that script (a slow network or a slow phone) shows an empty card, never the steps
+ * stacked or the wrong one. Each step keeps its box, so the card's height does not change.
+ */
+.ks-js [data-lesson]:not([data-first-step]) .steps > li {
   visibility: hidden;
 }
 /* While a step changes, the outgoing one stays drawn (but not clickable) until its animation ends. */

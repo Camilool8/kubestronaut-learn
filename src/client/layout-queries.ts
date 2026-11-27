@@ -13,7 +13,7 @@
 
 /**
  * The rail layout (lesson.css "900px and up"): 900px and wider, except a short touch window on its side (a large
- * phone in landscape), which takes the landscape layout instead. Read by lesson.ts for the code box's fit, the step
+ * phone in landscape), which takes the landscape layout instead. Read by the lesson runtime (src/client/lesson/) for the code box's fit, the step
  * card's own scroll box and the step-change scroll.
  */
 export const RAIL_LAYOUT =

@@ -87,6 +87,8 @@ export function codeCard(ctx: LessonCtx): CodeCard {
   return {
     el: code,
     update(n: number, change: StepChange): void {
+      // The first render fits the code box after the steps card's stepScroll (the controller's card order): the box's
+      // room depends on the card's height, and layout.spec pins the result.
       if (change.first) fitCode();
       const lines = def.steps[n - 1]!.lines;
       for (const li of codeItems) li.classList.toggle("is-hl", lines.includes(Number(li.dataset.line)));

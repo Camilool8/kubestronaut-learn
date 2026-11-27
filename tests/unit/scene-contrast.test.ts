@@ -8,7 +8,7 @@
  * whole edge, which reaches the peak: the shade's peak is the sides' bottom edge (the silhouette), the sheen's is the
  * top's back corner. So each face is held to 3:1 at both ends of its overlay: flat, and composited with the peak.
  */
-import { sceneDefs } from "../../src/engine/shapes";
+import { BOX_KINDS, sceneDefs } from "../../src/engine/shapes";
 import { declarations } from "./helpers/css-source";
 
 /** Every `--name: #rrggbb;` hex token in scene.css (the first definition of each name). */
@@ -43,10 +43,22 @@ const contrast = (a: RGB, b: RGB) => {
 const over = (under: RGB, top: [number, number, number, number]): RGB =>
   under.map((v, i) => v * (1 - top[3]) + top[i]! * top[3]) as RGB;
 
+/** Every box kind but the ghost (an outline only): each must have its own face colours. */
+const FILLED = BOX_KINDS.filter((k) => k !== "ghost");
+
+test("every box kind (shapes.ts BOX_KINDS) has its three face rules in scene.css", () => {
+  // A kind is a `box--<kind>` face set: a kind added to BOX_KINDS without its rules would draw unfilled faces.
+  for (const kind of FILLED) {
+    for (const face of ["top", "left", "right"]) {
+      expect(rule(`.scene .box--${kind} .face-${face}`), `${kind} ${face}`).toEqual({ fill: `var(--face-${kind}-${face})` });
+    }
+  }
+});
+
 test("scene.css defines ink and every face colour, base and muted, for both themes", () => {
   expect(tokens.get("ink-l")).toBeDefined();
   expect(tokens.get("ink-d")).toBeDefined();
-  for (const kind of ["deploy", "rs", "svc", "pod-old", "pod-new"]) {
+  for (const kind of FILLED) {
     for (const face of ["top", "left", "right"]) {
       for (const theme of ["l", "d"]) expect(tokens.has(`face-${kind}-${face}-${theme}`), `${kind} ${face} ${theme}`).toBe(true);
     }

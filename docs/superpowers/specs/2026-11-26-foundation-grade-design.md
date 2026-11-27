@@ -208,6 +208,14 @@ In this order:
 4. **Builders and a default rewind.** `resource`, `slots`, `ownerLink`, `floor`, `flow` (beads) and `spot` in
    `src/engine/builders.ts`; `planDiff` in `src/engine/plan.ts` as the default backward plan; 4.4 ported onto them
    (target: `scene.ts` under 350 lines, `planForward` and the domain model untouched, its story test unchanged).
+   Amended 2026-11-27 (ruling 181): the 350-line target is replaced by its intent. Reusable drawing lives in
+   `builders.ts` and 4.4's `build` is builder calls plus layout; its limits, plans and domain are lesson content, so
+   `scene.ts` is about 470 lines. `planRewind` stays as 4.4's `back` (its limits must hold while stepping back, and its
+   view cannot tell `starting` from `ready`).
+   Amended 2026-11-27 (phase 2 final review): the whole-scene bound (the camera's `full`, the no-JavaScript viewBox) is
+   computed by the engine from every step's `view` and the declared geometry (`sceneBounds`), so a lesson sets no
+   viewBox; and a scene may add an `effects(fx, phase, state)` hook for runtime effects (`flow`, `spot`) on its loop,
+   which a jump and the scene's end stop.
 
 ### Shell
 
@@ -220,7 +228,11 @@ In this order:
   `ks-theme` (the pre-paint theme script reads `ks-theme`); new `ks-resume` holds
   `{ [lessonId]: { step, at } }`, at most 50 entries. A `#step-N` hash wins over a stored step; reaching the last step
   clears the lesson's entry. The first paint (StepPanel's inline script) reads it, so a resumed step never flashes
-  step 1.
+  step 1. Amended 2026-11-27 (ruling 166 and phase 2 final review): the controller falls back to the painted step
+  (`data-first-step`) when it cannot read the record, saves on opening a step link, and theme storage goes through
+  `readText`/`writeText`; until the inline script has chosen, CSS hides every step (and Next's label until FirstPaint),
+  and the controller's first render writes `data-first-step` and `data-chrome` too, so no frame shows a step other
+  than the chosen one.
 - A unit test runs the inline scripts in `StepPanel.astro` and `FirstPaint.astro` against the module functions they
   mirror (`firstStep`, `codeScrollTop`) over one table of inputs.
 - Fonts: preload the latin woff2 files the first paint uses (Sans 400, Sans 600, Mono 400) from the same URLs the
