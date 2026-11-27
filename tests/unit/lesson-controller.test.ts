@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createController } from "../../src/client/lesson/controller";
-import { lessonSignal, type Card, type LessonCtx, type LessonRoot, type StepChange } from "../../src/client/lesson/context";
+import { endLesson, lessonSignal, untilEnd, type Card, type LessonCtx, type LessonRoot, type StepChange } from "../../src/client/lesson/context";
 import type { LessonDef } from "../../src/lessons/define";
+import { RESUME_KEY } from "../../src/client/store";
 
 /*
  * The lesson controller's contract (foundation-grade Task 11): go() is the only writer of the current step and calls
@@ -33,6 +34,10 @@ function setup(o: { firstStep?: number | null } = {}) {
     reduceMotion: () => false,
     layout: { rail: () => true, onChange: () => {} },
   };
+  return { ...setupWith(ctx), root, ctx };
+}
+
+function setupWith(ctx: LessonCtx) {
   const calls: Call[] = [];
   const destroyed: Record<string, number> = {};
   const cards: Card[] = NAMES.map((card) => ({
@@ -41,10 +46,26 @@ function setup(o: { firstStep?: number | null } = {}) {
   }));
   const changes: number[] = [];
   const ctl = createController(ctx, cards, { onChange: (n) => changes.push(n) });
-  return { root, ctx, ctl, calls, destroyed, changes };
+  live.push(ctl);
+  return { ctl, calls, destroyed, changes };
 }
 
-beforeEach(() => history.replaceState(null, "", "/"));
+/** Every controller a test made: ended after it, so no test's window listeners reach the next one. */
+const live: { destroy(): void }[] = [];
+afterEach(() => {
+  for (const ctl of live.splice(0)) {
+    try {
+      ctl.destroy();
+    } catch {
+      // a controller on a foreign signal (the destroy() test) has nothing to end
+    }
+  }
+});
+
+beforeEach(() => {
+  history.replaceState(null, "", "/");
+  localStorage.clear();
+});
 
 describe("createController", () => {
   test("starts on the page's first step: every card's update once, in order, marked first", () => {
@@ -147,5 +168,123 @@ describe("createController", () => {
     expect(ctl.current()).toBe(1);
     ctl.destroy();
     expect(destroyed).toEqual(Object.fromEntries(NAMES.map((n) => [n, 1])));
+  });
+
+  test("after destroy(), no listener is left: the hash stays as edited and the arrow keys are not taken", () => {
+    // Observable effects of each listener, which the ended flag in go() cannot hide: a live hashchange handler rewrites
+    // a hash naming another step back to the current one, and live key handlers call preventDefault.
+    const { root, ctl } = setup();
+    ctl.destroy();
+    history.replaceState(null, "", "#step-0");
+    dispatchEvent(new HashChangeEvent("hashchange"));
+    expect(location.hash).toBe("#step-0");
+    const next = root.querySelector<HTMLButtonElement>('[data-go="next"]')!;
+    next.focus();
+    const doc = new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true });
+    next.dispatchEvent(doc);
+    expect(doc.defaultPrevented).toBe(false);
+    const dot = root.querySelector<HTMLButtonElement>('[data-step-dot="1"]')!;
+    dot.focus();
+    const end = new KeyboardEvent("keydown", { key: "End", bubbles: true, cancelable: true });
+    dot.dispatchEvent(end);
+    expect(end.defaultPrevented).toBe(false);
+  });
+
+  test("destroy() refuses a signal it did not create (the lesson's listeners would never go)", () => {
+    const { ctx } = setup();
+    const foreign = new AbortController().signal;
+    const { ctl } = setupWith({ ...ctx, signal: foreign });
+    expect(() => ctl.destroy()).toThrow(/lessonSignal/);
+  });
+});
+
+describe("the resume record", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.useFakeTimers();
+  });
+  afterEach(() => vi.useRealTimers());
+  const step = () => (JSON.parse(localStorage.getItem(RESUME_KEY) ?? "{}") as Record<string, { step: number }>)["t.1"]?.step ?? null;
+
+  test("a run of steps writes once, 400ms after the last", () => {
+    const { ctl } = setup();
+    const writes = vi.spyOn(Storage.prototype, "setItem");
+    ctl.go(2);
+    vi.advanceTimersByTime(300);
+    ctl.go(3);
+    vi.advanceTimersByTime(399);
+    expect(step()).toBeNull();
+    vi.advanceTimersByTime(1);
+    expect(step()).toBe(3);
+    expect(writes.mock.calls.filter(([k]) => k === RESUME_KEY)).toHaveLength(1);
+    writes.mockRestore();
+  });
+
+  test("pagehide flushes a pending write at once", () => {
+    const { ctl } = setup();
+    ctl.go(4);
+    dispatchEvent(new Event("pagehide"));
+    expect(step()).toBe(4);
+  });
+
+  test("destroy() flushes the pending write, and nothing is written after it", () => {
+    const { ctl } = setup();
+    ctl.go(2);
+    ctl.destroy();
+    expect(step()).toBe(2);
+    localStorage.clear();
+    vi.advanceTimersByTime(1000);
+    dispatchEvent(new Event("pagehide"));
+    ctl.go(5);
+    vi.advanceTimersByTime(1000);
+    expect(localStorage.getItem(RESUME_KEY)).toBeNull();
+  });
+
+  test("reaching the last step clears the record at once, and drops a pending write", () => {
+    const { ctl } = setup();
+    ctl.go(3);
+    vi.advanceTimersByTime(400);
+    expect(step()).toBe(3);
+    ctl.go(4);
+    ctl.go(TOTAL);
+    expect(step()).toBeNull();
+    vi.advanceTimersByTime(1000);
+    expect(step()).toBeNull();
+  });
+
+  test("opening on a step link is remembered; a plain first visit to step 1 is not", () => {
+    setup();
+    vi.advanceTimersByTime(1000);
+    expect(localStorage.getItem(RESUME_KEY)).toBeNull();
+    history.replaceState(null, "", "/#step-6");
+    setup();
+    vi.advanceTimersByTime(400);
+    expect(step()).toBe(6);
+  });
+});
+
+describe("the lesson signal", () => {
+  test("endLesson aborts a lesson's signal and throws on one it did not create", () => {
+    const signal = lessonSignal();
+    endLesson(signal);
+    expect(signal.aborted).toBe(true);
+    expect(() => endLesson(new AbortController().signal)).toThrow(/lessonSignal/);
+  });
+
+  test("untilEnd disconnects at the end, and at once (after the caller's observe) when the lesson has already ended", async () => {
+    const live = lessonSignal();
+    const a = { disconnect: vi.fn(), observe: vi.fn() };
+    untilEnd(live, a).observe();
+    expect(a.disconnect).not.toHaveBeenCalled();
+    endLesson(live);
+    expect(a.disconnect).toHaveBeenCalledTimes(1);
+
+    const ended = lessonSignal();
+    endLesson(ended);
+    const b = { disconnect: vi.fn(), observe: vi.fn() };
+    untilEnd(ended, b).observe();
+    await Promise.resolve();
+    expect(b.observe).toHaveBeenCalled();
+    expect(b.disconnect).toHaveBeenCalledTimes(1);
   });
 });
