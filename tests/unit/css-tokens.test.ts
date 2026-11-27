@@ -152,14 +152,42 @@ const sources = cssSources().filter((s) => !EXEMPT.includes(s.file));
 const TOKEN_FILES = ["src/styles/tokens.css", "src/styles/learn.css"];
 const ruled = cssSources()
   .filter((s) => !TOKEN_FILES.includes(s.file))
-  .flatMap((s) => declarations(s.css).map((d) => ({ ...d, file: s.file })));
+  .flatMap((s) => declarations(s.css, s.file).map((d) => ({ ...d, file: s.file })));
 const allowed = (d: { file: string; prop: string; value: string }): boolean =>
   ALLOW.some((a) => a.file === d.file && a.prop === d.prop && a.value === d.value);
 const all = sources.flatMap((s) =>
-  declarations(s.css).map((d) => ({ ...d, file: s.file })),
+  declarations(s.css, s.file).map((d) => ({ ...d, file: s.file })),
 );
 const where = (d: { file: string; line: number; selector: string; prop: string; value: string }): string =>
   `${d.file}:${d.line} ${d.selector} { ${d.prop}: ${d.value} }`;
+
+describe("css source parser", () => {
+  // The guard is only as good as its parser: a source it cannot read must fail the run, not go silent.
+  test("a stray ) throws instead of hiding every later declaration", () => {
+    expect(() => declarations("a { padding: calc(1px)); } b { margin: 3px; }", "x.css")).toThrow(/x\.css:1: a \) with no \(/);
+  });
+  test("an unclosed (, string or block throws", () => {
+    expect(() => declarations("a { padding: calc(1px; }", "x.css")).toThrow(/never closed/);
+    expect(() => declarations('a { content: "abc; }', "x.css")).toThrow(/never closes/);
+    expect(() => declarations("a { padding: 0;", "x.css")).toThrow(/block\(s\) never closed/);
+    expect(() => declarations("a { padding: 0; } }", "x.css")).toThrow(/no block open/);
+  });
+  test("an escaped quote stays inside its string", () => {
+    const d = declarations('a { content: "\\""; margin: 3px; } b { padding: 5px; }');
+    expect(d.map((x) => [x.selector, x.prop, x.value])).toEqual([
+      ["a", "content", '"\\""'],
+      ["a", "margin", "3px"],
+      ["b", "padding", "5px"],
+    ]);
+  });
+  test("every source parses with its declarations intact", () => {
+    // Per file, not only in total: a file that went silent would pass a global count.
+    for (const s of cssSources()) {
+      const hasDecl = /[\w-]\s*:\s*[^;{}]+;/.test(s.css);
+      if (hasDecl) expect(declarations(s.css, s.file).length, s.file).toBeGreaterThan(0);
+    }
+  });
+});
 
 describe("css source guard", () => {
   test("finds the sources", () => {
