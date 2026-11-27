@@ -571,17 +571,26 @@ const anyTransition = (page: Page) =>
 test.describe("step card, tracker and Next", () => {
   // One test for all steps, kept on purpose: the Nexts are quick (no settled() between them, each interrupts the step before), so it never waits for a step's motion
   // (under 4s in a full run). Splitting it would change what it checks: stepping while the previous step still plays.
-  test("1440x900: the step card keeps one height on every step", async ({ page }) => {
+  // Amended 2026-11-27: the card was one height on every step; it is now as tall as its step, up to the cap
+  // (step-card.spec.ts measures the blank space at three sizes).
+  test("1440x900: the step card ends as tall as each step, never past the cap", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(URL);
     await settled(page);
     const card = page.locator("[data-steps]");
-    const heights = [await card.evaluate((el) => el.getBoundingClientRect().height)];
+    const cap = await card.evaluate((el) => el.getBoundingClientRect().height); // step 1 is longer than the cap
+    const fit = () =>
+      card.evaluate((el) => ({
+        card: el.getBoundingClientRect().height,
+        step: el.querySelector<HTMLElement>(":scope > li:not([hidden])")!.offsetHeight,
+      }));
     for (let n = 2; n <= TOTAL; n++) {
       await page.locator('[data-controls] button[data-go="next"]').click();
-      heights.push(await card.evaluate((el) => el.getBoundingClientRect().height));
+      await expect(card).not.toHaveAttribute("data-resizing", /.*/);
+      const m = await fit();
+      expect(Math.abs(m.card - m.step), `step ${n}: ${JSON.stringify(m)}`).toBeLessThanOrEqual(1);
+      expect(m.card, `step ${n}: ${JSON.stringify(m)} vs cap ${cap}`).toBeLessThanOrEqual(cap + 1);
     }
-    expect(new Set(heights).size, JSON.stringify(heights)).toBe(1);
   });
 
   // One test for all steps, kept on purpose: the Nexts are quick (no settled() between them) and the long text is injected once into this page, so it never waits for a step's motion
@@ -609,11 +618,14 @@ test.describe("step card, tracker and Next", () => {
       return bottom - top + parseFloat(s.paddingTop) + parseFloat(s.paddingBottom) + parseFloat(s.borderTopWidth) + parseFloat(s.borderBottomWidth);
     });
     expect(tall).toBeGreaterThan(2 * before);
-    // From 900px the card is capped (55% of the rail): the long step does not grow it, it scrolls inside it.
+    // From 900px the card is capped (55% of the rail): the long step does not grow it, it scrolls inside it. (Amended
+    // 2026-11-27: a shorter step makes the card shorter; none makes it taller than the cap.)
     for (let n = 1; n <= TOTAL; n++) {
       if (n > 1) await page.locator('[data-controls] button[data-go="next"]').click();
+      await expect(card).not.toHaveAttribute("data-resizing", /.*/);
       const h = await card.evaluate((el) => el.getBoundingClientRect().height);
-      expect(Math.abs(h - before), `step ${n}: ${h} vs ${before}`).toBeLessThanOrEqual(1);
+      if (n === CYCLE2) expect(Math.abs(h - before), `step ${n}: ${h} vs ${before}`).toBeLessThanOrEqual(1);
+      else expect(h, `step ${n}: ${h} vs ${before}`).toBeLessThanOrEqual(before + 1);
     }
     expect(await page.locator('li[data-step-id="cycle-2"]').evaluate((li) => li.scrollHeight > li.clientHeight)).toBe(true);
     expect(await page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight)).toBeLessThanOrEqual(1);
@@ -952,9 +964,13 @@ test.describe("code panel, facts, sources and practise", () => {
         const cap = await cardCap(page);
         expect(Math.abs(cap - capBefore), `cap ${cap} vs ${capBefore} on the step before`).toBeLessThanOrEqual(1);
         await expect.poll(() => inPanel(page.locator("ol[data-steps] > li:not([hidden]) h2")), "heading").toBe(true);
-        // 4.4's tallest step is taller than the cap, so the card is the cap on every step.
-        const card = await page.locator("[data-steps]").evaluate((el) => el.getBoundingClientRect().height);
-        expect(Math.abs(card - cap), `card ${card} vs cap ${cap}`).toBeLessThanOrEqual(1);
+        // The card is as tall as its step, up to the cap (amended 2026-11-27: it was the cap on every step).
+        const card = await page.locator("[data-steps]").evaluate((el) => ({
+          h: el.getBoundingClientRect().height,
+          step: el.querySelector<HTMLElement>(":scope > li:not([hidden])")!.offsetHeight,
+        }));
+        expect(Math.abs(card.h - card.step), `card ${JSON.stringify(card)}`).toBeLessThanOrEqual(1);
+        expect(card.h, `card ${JSON.stringify(card)} vs cap ${cap}`).toBeLessThanOrEqual(cap + 1);
         // The first live line, fully inside the code box and the window; every live line when the run fits.
         const hl = live(page);
         const count = (await runFits(page)) ? await hl.count() : 1;
@@ -1040,9 +1056,9 @@ test.describe("code panel, facts, sources and practise", () => {
     });
 
   /**
-   * Scrolls the page so the current step's text (its last line, not the card: every step shares the card's cell, so a
-   * short step leaves empty card below its text) ends `px` under the pinned stage, and reads the edges as the steps card
-   * measures them for the step-change rule.
+   * Scrolls the page so the current step's text (its last line, not the card, which ends after the step's bottom
+   * padding) ends `px` under the pinned stage, and reads the edges as the steps card measures them for the step-change
+   * rule.
    */
   const sliverUnderStage = async (page: Page, px: number) => {
     const read = () =>
@@ -1069,8 +1085,11 @@ test.describe("code panel, facts, sources and practise", () => {
    * One test per step, stepped onto from the step before with the page scrolled past the card towards the code panel,
    * as the walk did from step 1 on. A reader who has read past the step is never pulled back: the step's text shows
    * only a sliver under the pinned stage (32px), under the CARD_MIN_SHOWN (64px) a step change needs to move the page
-   * (steps.ts cardJumps), with its title out of sight above the edge. The card itself may reach further down (a short
-   * step in the tallest step's cell); that empty space is not what the reader was on and does not count.
+   * to the card (steps.ts cardJumps), with its title out of sight above the edge. The card itself reaches a little
+   * further down (the step's bottom padding); that is not what the reader was on and does not count. Amended
+   * 2026-11-27 (controller ruling): the card is as tall as its step, so this reader, past the card (steps.ts
+   * readerPast), keeps the code panel still and the page scrolls by the card's height change (it used to keep scrollY,
+   * when the card never changed height).
    */
   for (let n = 1; n <= TOTAL; n++) {
     test(`390x844 step ${n}: the live lines are scrolled into the code panel's view`, async ({ page }) => {
@@ -1082,10 +1101,19 @@ test.describe("code panel, facts, sources and practise", () => {
         expect(before.top, JSON.stringify(before)).toBeLessThan(before.edge);
         expect(before.text - before.edge, JSON.stringify(before)).toBeGreaterThan(0);
         expect(before.text - before.edge, JSON.stringify(before)).toBeLessThan(64);
+        const panel = () =>
+          page.evaluate(() => ({
+            y: scrollY,
+            code: document.querySelector("[data-code]")!.getBoundingClientRect().top,
+            card: document.querySelector("[data-steps]")!.getBoundingClientRect().height,
+          }));
+        const was = await panel();
         await next(page);
         await settled(page);
-        const after = await page.evaluate(() => scrollY);
-        expect(Math.abs(after - before.y), JSON.stringify({ before, after })).toBeLessThanOrEqual(1);
+        const now = await panel();
+        const log = JSON.stringify({ before, was, now });
+        expect(Math.abs(now.code - was.code), log).toBeLessThanOrEqual(1);
+        expect(Math.abs(now.y - was.y - (now.card - was.card)), log).toBeLessThanOrEqual(1);
       }
       await settled(page);
       // Bring the panel up under the pinned stage again: the incoming card can be a different height.

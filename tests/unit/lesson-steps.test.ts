@@ -10,6 +10,7 @@ import {
   firstStep,
   fill,
   nextLabel,
+  readerPast,
   parseStepHash,
   request,
   stepDirection,
@@ -218,6 +219,22 @@ describe("cardJumps", () => {
   test("a card whose top is at or below the edge is in view already", () => {
     expect(cardJumps(edge, edge + 900, edge)).toBe(false);
     expect(cardJumps(edge + 40, edge + 900, edge)).toBe(false);
+  });
+});
+
+describe("readerPast", () => {
+  const edge = 371;
+  test("a sliver under 64px below the edge, or none, with the card's top above it: past the card", () => {
+    expect(readerPast(-500, edge + 63, edge)).toBe(true);
+    expect(readerPast(-500, edge + 6, edge)).toBe(true);
+    expect(readerPast(-500, edge - 300, edge)).toBe(true);
+  });
+
+  test("64px or more below the edge, or the card's top in view: on the card (never both past and a jump)", () => {
+    for (const [top, bottom] of [[-500, edge + 64], [-500, edge + 400], [edge, edge + 900], [edge + 40, edge + 900]]) {
+      expect(readerPast(top!, bottom!, edge)).toBe(false);
+      expect(readerPast(top!, bottom!, edge) && cardJumps(top!, bottom!, edge)).toBe(false);
+    }
   });
 });
 

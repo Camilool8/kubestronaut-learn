@@ -161,15 +161,26 @@ of a file. The census keys a role by size, weight and face, and measures the ski
   the "Chapter · Lesson" trail on one line with an ellipsis, compact head padding. At 390x844 the stage top is at most
   140px and the step card top at most 520px; at scrollY 0 the step title and four body lines sit above the fixed bar.
 - **Below 900px the step card grows; nothing but the code panel scrolls inside itself.** The page scrolls under the
-  pinned stage (and, on phones, over the fixed bottom bar). Back and Next never move (fixed bar on phones, pinned under
-  the stage on tablets), so the card needs no fixed height. When a step changes while the reader is scrolled into a
-  long step (the card's top under the pinned stage and at least 64px, `--sp-64`, of the outgoing step's text still
-  below it), the page scrolls at once (no smooth scroll) so the new card's top sits 8px under the pinned edge: the stage
-  on phones, the bar pinned under it on tablets, the window's top in the landscape layout. A reader scrolled past the
-  step to the code panel is not pulled back, even with a sliver of the step (under 64px) still showing. (Amended
-  2026-11-27: the 64px rule, measured on the step's text, not the card's box, which a short step leaves partly empty.) This
-  replaces the 2026-11-26 decision that accepted the card under the bar on arrival, and the rule "stepping never
-  scrolls the page" below 900px.
+  pinned stage (and, on phones, over the fixed bottom bar). Back and Next never move (fixed bar on phones, pinned
+  under the stage on tablets), so the card needs no fixed height. When a step changes while the reader is scrolled
+  into a long step (the card's top under the pinned stage and at least 64px, `--sp-64`, of the outgoing step's text
+  still below it), the page scrolls at once (no smooth scroll) so the new card's top sits 8px under the pinned edge:
+  the stage on phones, the bar pinned under it on tablets, the window's top in the landscape layout. A reader scrolled
+  past the step to the code panel is not pulled back, even with a sliver of the step (under 64px) still showing.
+  (Amended 2026-11-27: the 64px rule, measured on the step's text, not the card's box~~, which a short step leaves
+  partly empty~~.) This replaces the 2026-11-26 decision that accepted the card under the bar on arrival, and the rule
+  "stepping never scrolls the page" below 900px.
+- **The step card is as tall as its current step** (owner request). Amended 2026-11-27 (owner request): the card is as
+  tall as its current step (capped from 900px); its height eases over the swap (`SWAP_MS`, 430ms), the outgoing step
+  held at the card's top; reduced motion snaps. Browser scroll anchoring is off on the lesson page; the steps card
+  anchors by the step-change rule instead (controller ruling 2026-11-27): a reader on the card (its top in view, or at
+  least 64px of the outgoing step's text below the pinned edge) keeps scrollY, the card's height eases and what lies
+  below it moves, and the 64px jump applies as before; a reader past the card (under 64px of it below the edge:
+  reading the code panel, facts or sources) keeps what they look at still: the card takes its new height at once and
+  the page, or from 900px the rail, scrolls by the change in the same frame. Reduced motion: the same, instant. This
+  replaces "the card is as tall as its longest step and never changes height while stepping" (layout spec, "Step card
+  and step transitions"); from 900px the card is its step's height up to the cap, and the code card refits the code
+  box once the height change ends.
 - **Landscape phones (520px tall or less, on its side, and under 900px wide or on a touch screen): two columns.**
   The touch case covers large phones wider than 900px on their side (a 6.7-inch iPhone is about 932x430, Androids
   about 915x412), which would otherwise get the desktop shell; a short fine-pointer desktop window keeps the shell.

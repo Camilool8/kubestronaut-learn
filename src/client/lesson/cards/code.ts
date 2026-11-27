@@ -5,6 +5,7 @@
  */
 import { codeScrollTop } from "../../steps";
 import { all, untilEnd, type Card, type LessonCtx, type StepChange } from "../context";
+import { RESIZED } from "./steps";
 
 /**
  * From 900px the code panel's scroll box ends where the rail's view (or the first screen) ends, so its live lines
@@ -67,7 +68,21 @@ export function codeCard(ctx: LessonCtx): CodeCard {
     revealCode(true);
   };
   untilEnd(signal, new ResizeObserver(refit)).observe(rail);
-  untilEnd(signal, new ResizeObserver(refit)).observe(root.querySelector("[data-steps]")!);
+  // The step card's height eases between steps (cards/steps.ts): the box refits once that ends (RESIZED), not on every
+  // frame of it, and once per card height (the observer's report of the same final height is skipped). Below the rail
+  // layout the card's height never decides the box, so nothing there reads layout.
+  const stepsList = root.querySelector<HTMLElement>("[data-steps]")!;
+  let fitFor = -1;
+  const stepsFit = (h: number) => {
+    if (!ctx.layout.rail()) fitFor = -1;
+    if (!ctx.layout.rail() || Math.abs(h - fitFor) < 0.5) return;
+    fitFor = h;
+    refit();
+  };
+  const stepsObserved = (e: ResizeObserverEntry[]) => !stepsList.hasAttribute("data-resizing") && stepsFit(e.at(-1)!.borderBoxSize[0]!.blockSize);
+  untilEnd(signal, new ResizeObserver(stepsObserved)).observe(stepsList);
+  // The height is read only in the rail layout: below it this runs inside a camera move and must not read layout.
+  stepsList.addEventListener(RESIZED, () => ctx.layout.rail() && stepsFit(stepsList.getBoundingClientRect().height), { signal });
   // Under the 760px shell the rail keeps its size while the window's height changes, and the first screen's edge moves.
   // Only in the rail layout: below it a phone's toolbar showing or hiding changes the height too, and the reader's own
   // scroll of the code panel must stay where it is.
