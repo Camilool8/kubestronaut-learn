@@ -4,7 +4,8 @@
  * it. `directed` puts the two together as a SceneScript's `plan`. (Algo Lab has no plan for Back: its `set(state)`
  * eases every actor to its target. Ours keeps the phase clock, so facts and captions follow the beats.)
  */
-import { report, type ActorView, type SceneScript } from "./scene";
+import { report } from "./report";
+import type { ActorView, SceneScript } from "./scene";
 import type { Phase, PhaseAction, Timeline } from "./timeline";
 
 /** A rewind beat's spacing and length. */

@@ -21,7 +21,7 @@ import { cornerRadius, faceMatrix, iso, plate, type Pt } from "./iso";
 import { declare, rectOf } from "./bounds";
 import { TERMINATING_OPACITY } from "./motion";
 import { r2, ringPath } from "./num";
-import { report } from "./scene";
+import { report } from "./report";
 import { drawBox, drawDecal, drawLink, drawOutline, drawShadow, drawSticker, drawTopIcon, svgEl, type BoxKind, type IconId } from "./shapes";
 import { EASE, type Loop, type Pt3, type Segment } from "./tween";
 

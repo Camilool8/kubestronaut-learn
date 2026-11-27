@@ -1,4 +1,5 @@
 import { createTweenAnimator, pivotOf, REDUCED_MS, REDUCED_STEP_MS } from "./motion";
+import { report } from "./report";
 import { MAX_STEP_MS, sortTimeline, timelineEnd, type Phase, type Timeline } from "./timeline";
 import { createLoop, REST, restingOf, setResting, type Loop, type Props } from "./tween";
 
@@ -123,11 +124,8 @@ function prefersReducedMotion(): boolean {
   return typeof globalThis.matchMedia === "function" && globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** Surfaces an error without rejecting a show promise or stopping the clock (reportError, else the console). */
-export function report(err: unknown): void {
-  if (typeof globalThis.reportError === "function") globalThis.reportError(err);
-  else console.error(err);
-}
+// report lives in a leaf module, so motion.ts, plan.ts and builders.ts can use it without importing this one.
+export { report };
 
 /**
  * The scene's loop as its effects see it: every node they add, run or snap is recorded (and dropped when they forget

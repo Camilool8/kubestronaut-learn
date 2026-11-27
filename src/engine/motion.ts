@@ -1,4 +1,5 @@
-import { report, type Animator } from "./scene";
+import { report } from "./report";
+import type { Animator } from "./scene";
 import { r2 } from "./num";
 import { MAX_STEP_MS, type Phase, type PhaseAction } from "./timeline";
 import { createLoop, EASE, REST, restingOf, type Ease, type Loop, type Props, type Segment } from "./tween";
