@@ -126,15 +126,20 @@ export function createController(ctx: LessonCtx, cards: Card[], o: { onChange?(n
     go,
     current: () => cur,
     /**
-     * Ends every card, each even when one before it throws, then the lesson (its signal), even when a card threw; the
-     * first error is thrown after. endLesson throws on a signal lessonSignal() did not make: the cards have ended by then.
+     * Saves where the reader is, then ends every card, each even when the save or a card before it throws, then the
+     * lesson (its signal), even when a card threw; the first error is thrown after. endLesson throws on a signal
+     * lessonSignal() did not make: the cards have ended by then.
      */
     destroy() {
       if (ended) return;
       ended = true;
-      flush();
       const failed: unknown[] = [];
       try {
+        try {
+          flush();
+        } catch (err) {
+          failed.push(err);
+        }
         for (const card of cards) {
           try {
             card.destroy();

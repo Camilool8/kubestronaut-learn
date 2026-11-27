@@ -222,6 +222,25 @@ describe("createController", () => {
   });
 });
 
+describe("destroy when the last save throws", () => {
+  test("every card still ends, then the lesson, and the save's error is thrown after", () => {
+    const { ctx } = setup();
+    const signal = lessonSignal();
+    const { ctl, destroyed } = setupWith({ ...ctx, signal });
+    ctl.go(2); // a save is pending: destroy() flushes it
+    const now = vi.spyOn(Date, "now").mockImplementation(() => {
+      throw new Error("clock");
+    });
+    try {
+      expect(() => ctl.destroy()).toThrow(/clock/);
+    } finally {
+      now.mockRestore();
+    }
+    expect(destroyed).toEqual(Object.fromEntries(NAMES.map((n) => [n, 1])));
+    expect(signal.aborted).toBe(true);
+  });
+});
+
 describe("the facts card", () => {
   /** A stand-in for a running CSS animation (jsdom has none). */
   class FakeAnimation {
