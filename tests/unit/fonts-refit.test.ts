@@ -32,7 +32,7 @@ HTMLCanvasElement.prototype.getContext = (() => canvas) as unknown as HTMLCanvas
 const script: SceneScript<number> = {
   labelKeys: [],
   build(root) {
-    const g = resource(root, { kind: "deploy", at: BOX, size: BOX, sticker: { title: "Deployment web", sub: ["replicas: 3"], offset: [30, -30] } });
+    const g = resource(root, { kind: "controller", at: BOX, size: BOX, sticker: { title: "Deployment web", sub: ["replicas: 3"], offset: [30, -30] } });
     return new Map([["box", g]]);
   },
   view: (): Record<string, ActorView> => ({ box: { o: 1 } }),

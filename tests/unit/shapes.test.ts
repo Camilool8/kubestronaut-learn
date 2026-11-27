@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { slideSticker, drawBox, drawDecal, drawLink, drawOutline, drawShadow, drawSticker, drawTopIcon, sceneDefs, SHADOW_LAYERS } from "../../src/engine/shapes";
+import { slideSticker, drawBox, drawDecal, drawLink, drawOutline, drawShadow, drawSticker, drawTopIcon, ICON_IDS, sceneDefs, SHADOW_LAYERS } from "../../src/engine/shapes";
 import { boxFaces, cornerRadius, iso, plate, prism, type Pt } from "../../src/engine/iso";
 import { geometryOf } from "../../src/engine/bounds";
 import { currentStickerFonts, textWidth } from "../../src/engine/text";
@@ -315,9 +315,9 @@ describe("slideSticker", () => {
   });
 });
 
-test("iconSymbols inlines the four unaltered resource icons as symbols", () => {
+test("iconSymbols inlines the unaltered resource icons as symbols", () => {
   const s = iconSymbols();
-  for (const id of ["pod", "rs", "deploy", "svc"]) {
+  for (const id of ICON_IDS) {
     expect(s).toContain(`<symbol id="k8s-${id}" viewBox="0 0 18.035334 17.500378">`);
   }
   expect(s).not.toContain("<svg");
@@ -346,5 +346,5 @@ test("sceneDefs carries the shade and sheen gradients and no filters", () => {
 
 test("iconSymbols output has no duplicate ids", () => {
   const ids = [...iconSymbols().matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
-  expect(ids.sort()).toEqual(["k8s-deploy", "k8s-pod", "k8s-rs", "k8s-svc"]);
+  expect(ids.sort()).toEqual(ICON_IDS.map((id) => `k8s-${id}`).sort());
 });
