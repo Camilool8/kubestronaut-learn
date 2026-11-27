@@ -115,29 +115,36 @@ async function recordRunning(page: Page) {
 test.describe("lesson 4.4 at 1440x900", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test("one tracker item per step; Next steps through every step; the last is the Recap", async ({ page }) => {
-    test.slow(); // every step played, Roll back included
-    const errors: string[] = [];
-    page.on("pageerror", (e) => errors.push(e.message));
-    const response = await page.goto(URL);
-    expect(response?.status()).toBe(200);
-    await settled(page);
-    await expect(page.locator("[data-tracker] button[data-step-dot]")).toHaveCount(TOTAL);
-    await expect(page.locator("ol[data-steps] > li[data-step-id]")).toHaveCount(TOTAL);
-    expect(await current(page)).toBe(1);
-    for (let n = 2; n <= TOTAL; n++) {
-      await page.locator('[data-controls] button[data-go="next"]').click();
+  /*
+   * One test per step: each opens the step before (the bare URL for steps 1 and 2, as the walk started there) and plays
+   * Next onto step n. The tracker and card counts are checked in every test, the Recap and the hash on the last step.
+   */
+  for (let n = 1; n <= TOTAL; n++) {
+    test(`step ${n}: one tracker item per step; Next steps onto it${n === TOTAL ? "; the last is the Recap" : ""}`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      const response = await page.goto(n <= 2 ? URL : `${URL}#step-${n - 1}`);
+      expect(response?.status()).toBe(200);
       await settled(page);
-      expect(await current(page)).toBe(n);
-      await expect(page.locator("ol[data-steps] > li[data-step-id]:not([hidden])")).toHaveCount(1);
-      await expect(page.locator(`ol[data-steps] > li[data-step-id="${lesson.steps[n - 1]!.id}"]`)).toBeVisible();
-    }
-    const last = page.locator("ol[data-steps] > li[data-step-id]:not([hidden])");
-    await expect(last).toHaveAttribute("data-step-id", "recap");
-    await expect(last.locator("[data-kind]")).toHaveText(/Recap/);
-    await expect(page).toHaveURL(new RegExp(`#step-${TOTAL}$`));
-    expect(errors).toEqual([]);
-  });
+      await expect(page.locator("[data-tracker] button[data-step-dot]")).toHaveCount(TOTAL);
+      await expect(page.locator("ol[data-steps] > li[data-step-id]")).toHaveCount(TOTAL);
+      expect(await current(page)).toBe(Math.max(n - 1, 1));
+      if (n > 1) {
+        await page.locator('[data-controls] button[data-go="next"]').click();
+        await settled(page);
+        expect(await current(page)).toBe(n);
+        await expect(page.locator("ol[data-steps] > li[data-step-id]:not([hidden])")).toHaveCount(1);
+        await expect(page.locator(`ol[data-steps] > li[data-step-id="${lesson.steps[n - 1]!.id}"]`)).toBeVisible();
+      }
+      if (n === TOTAL) {
+        const last = page.locator("ol[data-steps] > li[data-step-id]:not([hidden])");
+        await expect(last).toHaveAttribute("data-step-id", "recap");
+        await expect(last.locator("[data-kind]")).toHaveText(/Recap/);
+        await expect(page).toHaveURL(new RegExp(`#step-${TOTAL}$`));
+      }
+      expect(errors).toEqual([]);
+    });
+  }
 
   test("facts follow the scene clock from surge to ready-retire", async ({ page }) => {
     await page.goto(`${URL}#step-${SURGE}`);
@@ -563,6 +570,8 @@ const anyTransition = (page: Page) =>
   page.locator("ol[data-steps] > li").evaluateAll((els) => els.some((el) => el.matches("[data-leaving], [data-entering], [data-fade]")));
 
 test.describe("step card, tracker and Next", () => {
+  // One test for all steps, kept on purpose: the Nexts are quick (no settled() between them, each interrupts the step before), so it never waits for a step's motion
+  // (under 4s in a full run). Splitting it would change what it checks: stepping while the previous step still plays.
   test("1440x900: the step card keeps one height on every step", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(URL);
@@ -576,6 +585,8 @@ test.describe("step card, tracker and Next", () => {
     expect(new Set(heights).size, JSON.stringify(heights)).toBe(1);
   });
 
+  // One test for all steps, kept on purpose: the Nexts are quick (no settled() between them) and the long text is injected once into this page, so it never waits for a step's motion
+  // (under 4s in a full run). Splitting it would change what it checks: stepping while the previous step still plays.
   test("Review Focus 4: a step three times the longest keeps the card at its cap and scrolls inside it; the page does not scroll", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(URL);
@@ -678,6 +689,8 @@ test.describe("step card, tracker and Next", () => {
     await expect(page).toHaveURL(/\/kubestronaut-learn\/04-workloads\/$/);
   });
 
+  // One test for all steps, kept on purpose: the Nexts are quick (no settled() between them, only a poll on the tracker), so it never waits for a step's motion
+  // (under 4s in a full run). Splitting it would change what it checks: stepping while the previous step still plays.
   test("390x844: the tracker keeps the current item in view, pages when it overflows, and every item is 44px or taller", async ({ browser, baseURL }) => {
     // 44px is the touch size; a narrow window with a fine pointer gets 40, so this runs as a touch phone.
     const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -812,6 +825,8 @@ test.describe("code panel, facts, sources and practise", () => {
    */
   const DIM = "0.6";
 
+  // One test for all steps, kept on purpose: the Nexts are quick (no settled() between them, only a poll on the 300ms line transition), so it never waits for a step's motion
+  // (under 4s in a full run). Splitting it would change what it checks: stepping while the previous step still plays.
   test("1440x900: live lines have an accent border and tint, the rest dim; notes show under live lines only", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(URL);
@@ -903,10 +918,13 @@ test.describe("code panel, facts, sources and practise", () => {
       test(`${width}x${height} step ${n}: the heading, a capped card and the first live line show together`, async ({ page }) => {
         await page.setViewportSize({ width, height });
         await openBefore(page, n);
-        const cap = await cardCap(page);
+        const capBefore = await cardCap(page);
         if (n > 1) await next(page);
         await settled(page);
         await page.evaluate(() => scrollTo(0, 0));
+        // The cap is the same on the step before and on this one (it depends on the window, not the step).
+        const cap = await cardCap(page);
+        expect(Math.abs(cap - capBefore), `cap ${cap} vs ${capBefore} on the step before`).toBeLessThanOrEqual(1);
         await expect.poll(() => inPanel(page.locator("ol[data-steps] > li:not([hidden]) h2")), "heading").toBe(true);
         // 4.4's tallest step is taller than the cap, so the card is the cap on every step.
         const card = await page.locator("[data-steps]").evaluate((el) => el.getBoundingClientRect().height);
@@ -969,17 +987,53 @@ test.describe("code panel, facts, sources and practise", () => {
     await context.close();
   });
 
+  /** Scrolls the page so the code panel's top sits 8px under the pinned stage (a reader watching the code). */
+  const bringUpCode = (page: Page) =>
+    page.evaluate(() => {
+      const stage = document.querySelector("[data-stage]")!.getBoundingClientRect();
+      scrollBy(0, document.querySelector("[data-code]")!.getBoundingClientRect().top - stage.bottom - 8);
+    });
+
+  /*
+   * One test per step, stepped onto from the step before with the page already scrolled to the code panel, as the
+   * walk did from step 1 on. After a step change below 900px the page may move only to bring the card into view: when
+   * the incoming card's top is under the pinned edge (the stage, or the bar under it) while its bottom still reaches
+   * below it, the page jumps to put the card's top 8px under that edge (lesson.ts cardIntoView); otherwise a reader
+   * scrolled to the code panel keeps that view.
+   */
   for (let n = 1; n <= TOTAL; n++) {
     test(`390x844 step ${n}: the live lines are scrolled into the code panel's view`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       await openBefore(page, n);
-      if (n > 1) await next(page);
+      if (n > 1) {
+        await bringUpCode(page);
+        const y = await page.evaluate(() => scrollY);
+        await next(page);
+        await settled(page);
+        const after = await page.evaluate(() => {
+          const card = document.querySelector("[data-steps]")!.getBoundingClientRect();
+          let edge = 0;
+          for (const el of [document.querySelector("[data-stage]"), document.querySelector('[data-region="bar"]')]) {
+            if (!el) continue;
+            const s = getComputedStyle(el);
+            const r = el.getBoundingClientRect();
+            if (s.position !== "sticky" || s.top === "auto" || r.right <= card.left || r.left >= card.right) continue;
+            edge = Math.max(edge, r.bottom);
+          }
+          return { y: scrollY, top: card.top, bottom: card.bottom, edge };
+        });
+        const log = JSON.stringify({ before: y, ...after });
+        if (after.y === y) {
+          // Not moved: the card was not cut by the pinned edge (it was above it, out of the reader's way, or below it).
+          expect(after.top >= after.edge - 1 || after.bottom <= after.edge + 1, log).toBe(true);
+        } else {
+          // Moved only to bring the card's top 8px under the pinned edge.
+          expect(Math.abs(after.top - (after.edge + 8)), log).toBeLessThanOrEqual(1);
+        }
+      }
       await settled(page);
-      // Bring the panel up under the pinned stage (stepping never scrolls the page).
-      await page.evaluate(() => {
-        const stage = document.querySelector("[data-stage]")!.getBoundingClientRect();
-        scrollBy(0, document.querySelector("[data-code]")!.getBoundingClientRect().top - stage.bottom - 8);
-      });
+      // Bring the panel up under the pinned stage (again, after the step: a jump to the card moves it).
+      await bringUpCode(page);
       const hl = live(page);
       const count = (await runFits(page)) ? await hl.count() : 1;
       for (let i = 0; i < count; i++) await expect.poll(() => inPanel(hl.nth(i)), `live line ${i + 1}`).toBe(true);
