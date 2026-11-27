@@ -102,8 +102,9 @@ close: always thumb-sized), `--row-h: 40px` (chapter rows; coarse 44), `--row-h-
 still clears the 24px WCAG 2.5.8 minimum and shows about 20% more of the course in the sidebar. On coarse pointers
 they are 44.
 
-Layout tokens: `--shell-min: 860px`, `--stage-min: 360px`, `--stage-phone: clamp(230px, 44dvh, 400px)`,
-`--stage-tablet: clamp(240px, 40dvh, 440px)`.
+Layout tokens: `--shell-min: 760px`, `--stage-min: 360px`, `--stage-phone: clamp(230px, 44dvh, 400px)`,
+`--stage-tablet: clamp(260px, 48dvh, 540px)` (amended 2026-11-27 from 860px and `clamp(240px, 40dvh, 440px)`; reasons
+under "Layout").
 
 Enforcement: a unit test reads every `.css` file under `src/styles` (except `tokens.css`, `learn.css`, and
 `scene.css` geometry) and every `<style>` block in `src/**/*.astro`, and fails on: a length literal in a spacing
@@ -133,7 +134,10 @@ sizing property outside a named allowlist. A browser census on the lesson, home,
 ### Layout
 
 - **Desktop (900px and up): one screen at every height.** The lesson page is `max(100dvh, --shell-min)` tall: below
-  860px of viewport height the page scrolls by the difference only (at most about 210px at 650 tall), never more.
+  760px of viewport height the page scrolls by the difference only (at most about 110px at 650 tall), never more.
+  1440x780 and 1280x800 are one screen with the stage and Back/Next in view at scrollY 0. The shell was 860px until
+  2026-11-27: our Back/Next sit under the stage (Algo Lab's sit at the top of its rail), so at 860 they fell below a
+  1440x780 window, the most common laptop size and the owner's original complaint.
   The stage never drops under `--stage-min` (360px). The rail always scrolls inside itself
   (`overflow-y: auto; overscroll-behavior: contain`). The step card in the rail keeps its cap and its own scroll (the
   rail is already a scroller there). The short-window (`max-height: 520px`) desktop variants go.
@@ -143,14 +147,18 @@ sizing property outside a named allowlist. A browser census on the lesson, home,
 - **Below 900px the step card grows; nothing but the code panel scrolls inside itself.** The page scrolls under the
   pinned stage (and, on phones, over the fixed bottom bar). Back and Next never move (fixed bar on phones, pinned under
   the stage on tablets), so the card needs no fixed height. When a step changes while the reader is scrolled into a
-  long step, the page scrolls at once (no smooth scroll) so the new card's top sits just under the pinned stage. This
+  long step (the card's top under the pinned stage and its bottom still below it), the page scrolls at once (no
+  smooth scroll) so the new card's top sits just under the pinned stage; a reader scrolled past the card to the code
+  panel is not pulled back. This
   replaces the 2026-11-26 decision that accepted the card under the bar on arrival, and the rule "stepping never
   scrolls the page" below 900px.
 - **Landscape phones (under 900px wide, 520px tall or less): two columns.** Stage left (about 58%, sticky, height
   `100dvh` less the project bar and padding, fully in view at every scroll position), head, step card, Back/Next
   (sticky to the column's bottom), tracker and the rest on the right; one page scroller; the project bar is 48px here.
-- **Tablets (640–899px, taller than 520px):** stage `--stage-tablet`; the pinned stage plus its bar take at most half
-  the window.
+- **Tablets (640–899px, taller than 520px):** stage `--stage-tablet`, Algo Lab's tablet sizing; the pinned stage
+  plus its bar take at most 55% of the window. Amended 2026-11-27 from "at most half" with a 40dvh stage: sticker
+  legibility wins. At 768x1024 a half-window stack leaves a stage of about 450px, and lesson 4.4's stickers then drop
+  under 12px (the stage falls back to markers); 48dvh (491px) keeps real stickers.
 
 ### Engine
 

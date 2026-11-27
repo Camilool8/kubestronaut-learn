@@ -33,8 +33,12 @@ test("the next lesson is prefetched once the last step shows its link", async ({
   await page.waitForTimeout(800);
   expect(hits, "not prefetched before the last step").toHaveLength(0);
 
+  // The link prefetches on entering the viewport: a reader on a short window scrolls to it, so the test does too.
   const req = page.waitForRequest((r) => r.url() === href, { timeout: 10_000 });
   await page.evaluate((n) => (location.hash = `#step-${n}`), TOTAL);
+  const end = page.locator("[data-controls] a[data-end-link]");
+  await expect(end).toBeVisible();
+  await end.scrollIntoViewIfNeeded();
   await req;
 });
 

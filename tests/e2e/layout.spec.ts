@@ -5,7 +5,7 @@ import lesson from "../../src/lessons/04-workloads/4-4-replicasets-deployments/l
 
 /*
  * The lesson page shell (spec "1. Lesson page", foundation-grade "Layout"): from 900px one screen at every height (an
- * 860px shell, so a shorter window scrolls by the difference only); below 900px a single column under a pinned stage,
+ * 760px shell, so a shorter window scrolls by the difference only); below 900px a single column under a pinned stage,
  * the step card growing and the page scrolling; two columns on a landscape phone. Geometry only; what goes inside the
  * regions has its own tests.
  */
@@ -194,8 +194,8 @@ test("--card-max resolves to a real length through the probe", async ({
   expect(await cardMax(page)).toBeGreaterThan(100);
 });
 
-for (const height of [859, 861]) {
-  test(`1440x${height} (either side of the 860px boundary): regions lay out without overlap`, async ({
+for (const height of [759, 761]) {
+  test(`1440x${height} (either side of the 760px shell): regions lay out without overlap`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height });
@@ -249,26 +249,34 @@ const touchPage = async (browser: Browser, baseURL: string | undefined, size: { 
   return { context, page: await context.newPage() };
 };
 
+/*
+ * Review Focus 3. The shell is 760px (--shell-min): Back/Next sit under the stage, so at 860 they fell below the most
+ * common laptop window (1440x780). Windows 760px tall or more are one screen with Back/Next in view at scrollY 0;
+ * shorter ones scroll by the difference only, with the stage at 360px or more.
+ */
 for (const size of [
   { width: 1440, height: 780 },
+  { width: 1280, height: 800 },
   { width: 1366, height: 650 },
   { width: 1280, height: 720 },
 ]) {
-  test(`Review Focus 3, ${size.width}x${size.height}: desktop is one 860px shell at every height`, async ({ page }) => {
+  test(`Review Focus 3, ${size.width}x${size.height}: desktop is one 760px shell at every height`, async ({ page }) => {
     await page.setViewportSize(size);
     await openLesson(page, 5);
-    // The page scrolls by the shell's difference only, and the stage keeps its 360px floor.
-    expect(await page.evaluate(() => document.scrollingElement!.scrollHeight)).toBeLessThanOrEqual(Math.max(size.height, 860) + 1);
+    const scrollHeight = await page.evaluate(() => document.scrollingElement!.scrollHeight);
     expect((await box(page, "[data-stage]")).height).toBeGreaterThanOrEqual(360);
-    // Scrolled to the end: Back/Next in view together with most of the stage.
-    await page.evaluate(() => scrollTo(0, document.scrollingElement!.scrollHeight));
-    expect(await inViewport(page, '[data-region="bar"]'), "Back/Next at the maximum scroll").toBe(true);
-    const stage = await box(page, "[data-stage]");
-    expect(Math.min(stage.bottom, size.height) - Math.max(stage.top, 0), "stage px in view").toBeGreaterThanOrEqual(300);
-    if (size.height === 780) {
-      await page.evaluate(() => scrollTo(0, 80));
-      expect(await inViewport(page, "[data-stage]"), "stage at scrollY 80").toBe(true);
-      expect(await inViewport(page, '[data-region="bar"]'), "Back/Next at scrollY 80").toBe(true);
+    if (size.height >= 760) {
+      // One screen: no page scroll, the stage and Back/Next in view at once.
+      expect(scrollHeight).toBeLessThanOrEqual(size.height + 1);
+      expect(await inViewport(page, "[data-stage]"), "stage at scrollY 0").toBe(true);
+      expect(await inViewport(page, '[data-region="bar"]'), "Back/Next at scrollY 0").toBe(true);
+    } else {
+      // The page scrolls by the shell's difference only; at the end Back/Next show with most of the stage.
+      expect(scrollHeight - size.height).toBeLessThanOrEqual(760 - size.height + 1);
+      await page.evaluate(() => scrollTo(0, document.scrollingElement!.scrollHeight));
+      expect(await inViewport(page, '[data-region="bar"]'), "Back/Next at the maximum scroll").toBe(true);
+      const stage = await box(page, "[data-stage]");
+      expect(Math.min(stage.bottom, size.height) - Math.max(stage.top, 0), "stage px in view").toBeGreaterThanOrEqual(300);
     }
     // The rail scrolls on its own: a wheel over it (in its own padding, clear of the card and code boxes) moves the
     // rail and never the page.
@@ -409,13 +417,14 @@ for (const size of [
   { width: 768, height: 1024 },
   { width: 820, height: 1180 },
 ]) {
-  test(`${size.width}x${size.height}: the tablet's pinned stage and bar take at most half the window`, async ({ page }) => {
+  // At most 55%, not half: the tablet stage is tall enough for 12px stickers (camera.spec), which half would not allow.
+  test(`${size.width}x${size.height}: the tablet's pinned stage and bar take at most 55% of the window`, async ({ page }) => {
     await page.setViewportSize(size);
     await openLesson(page, 1);
     await page.evaluate(() => scrollTo(0, 400));
     const stage = await box(page, "[data-stage]");
     const bar = await box(page, '[data-region="bar"]');
     expect(stage.top).toBeCloseTo(8, 0);
-    expect(bar.bottom - stage.top, JSON.stringify({ stage, bar })).toBeLessThanOrEqual(size.height / 2);
+    expect(bar.bottom - stage.top, JSON.stringify({ stage, bar })).toBeLessThanOrEqual(size.height * 0.55);
   });
 }

@@ -71,9 +71,9 @@ rollout timeline) before lesson two, and search (useful once more lessons exist)
 └───────────┴─────────────────────────────────────────────────────────────────────────────┴──────────────────┘
 ```
 
-- **One screen at every height.** The page is `max(100dvh, 860px)` tall (`--shell-min`), with no page scroll at
-  1440x900. Below 860px of window height the page scrolls by the difference only (80px at 1440x780, 210px at
-  1366x650), never more: the stage keeps at least 360px (`--stage-min`), and at the maximum scroll Back/Next and at
+- **One screen at every height.** The page is `max(100dvh, 760px)` tall (`--shell-min`), with no page scroll at
+  1440x900, 1440x780 or 1280x800: the stage and Back/Next are in view at scrollY 0. Below 760px of window height the
+  page scrolls by the difference only (40px at 1280x720, 110px at 1366x650), never more: the stage keeps at least 360px (`--stage-min`), and at the maximum scroll Back/Next and at
   least 300px of the stage are in view together. The rail always scrolls on its own (thin scrollbar,
   `overscroll-behavior: contain`, so a wheel over it never moves the page); the step card keeps its cap (55% of the
   shell under the bar, at least 16rem) and its own scroll. The code box ends at the rail's bottom or the first
@@ -94,8 +94,9 @@ Single column, in this order (CSS `order`, no DOM duplication where avoidable):
    trail on one line with an ellipsis, 8px head padding. Badges and summary move below the step card.
 2. **Stage, pinned at the top**, edge to edge (no border or radius, negative side margins), height
    `--stage-phone: clamp(230px, 44dvh, 400px)`, a soft shadow under its bottom edge. Tablets (640–899px, taller than
-   520px): `--stage-tablet: clamp(240px, 40dvh, 440px)`, pinned 8px from the top with the bar pinned under it and
-   joined to its frame, keeps its card border; the pinned stage plus its bar take at most half the window. The scene
+   520px): `--stage-tablet: clamp(260px, 48dvh, 540px)`, pinned 8px from the top with the bar pinned under it and
+   joined to its frame, keeps its card border; the pinned stage plus its bar take at most 55% of the window (not
+   half: at 768x1024 a smaller stage drops lesson 4.4's stickers under 12px and the stage falls back to markers). The scene
    is letterboxed inside the stage at fit; the camera frames each step.
 3. **Step card**, directly under the stage. It grows with its step (as tall as the longest step, so stepping never
    changes its height); below 900px nothing but the code panel scrolls inside itself.

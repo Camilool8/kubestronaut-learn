@@ -66,7 +66,7 @@ const LABEL_INSET_PX = 6;
  * From 900px the code panel's scroll box ends where the rail's view (or the first screen) ends, so its live lines
  * show beside the step text. With room for fewer lines than this the box keeps the stylesheet's own height and the
  * rail scrolls to it instead. The step card is capped at 55% of the rail from 900px (lesson.css), which leaves about 13 lines at
- * 1440x900; a shorter window is the 860px shell, so the rail is never shorter than at 860.
+ * 1440x900; a shorter window is the 760px shell, so the rail is never shorter than at 760.
  */
 const CODE_MIN_LINES = 5;
 /** Kept clear under the code box: the panel's bottom border and a little air above the window's edge. */
@@ -364,7 +364,7 @@ async function init(root: LessonRoot): Promise<void> {
 
   /**
    * From 900px, caps the code panel's scroll box at the room left below the step card, down to the rail's bottom
-   * edge (or the first screen's, in a window shorter than the 860px shell), so the step text and the live lines show
+   * edge (or the first screen's, in a window shorter than the 760px shell), so the step text and the live lines show
    * together without scrolling the rail or the page; never above the stylesheet's own cap. With room for fewer than
    * CODE_MIN_LINES, and below 900px, the stylesheet's cap alone applies.
    */
@@ -373,7 +373,7 @@ async function init(root: LessonRoot): Promise<void> {
     code.style.removeProperty("max-block-size");
     if (!matchMedia("(min-width: 900px)").matches || !codeItems[0]) return;
     // Both edges as they lie with nothing scrolled (the rail's own scroll and the page's). The rail ends with the
-    // 860px shell; in a shorter window the first screen ends first, and the box ends there.
+    // 760px shell; in a shorter window the first screen ends first, and the box ends there.
     const top = code.getBoundingClientRect().top + rail.scrollTop + scrollY;
     const bottom = Math.min(rail.getBoundingClientRect().bottom + scrollY, innerHeight);
     const s = getComputedStyle(code);
@@ -389,7 +389,7 @@ async function init(root: LessonRoot): Promise<void> {
   };
   new ResizeObserver(refit).observe(rail);
   new ResizeObserver(refit).observe(root.querySelector("[data-steps]")!);
-  // Under the 860px shell the rail keeps its size while the window's height changes, and the first screen's edge moves.
+  // Under the 760px shell the rail keeps its size while the window's height changes, and the first screen's edge moves.
   let fitHeight = innerHeight;
   addEventListener("resize", () => {
     if (innerHeight === fitHeight) return;

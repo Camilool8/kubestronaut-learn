@@ -503,22 +503,22 @@ test.describe("controls and stage at in-between sizes", () => {
   }
 
   /*
-   * 1440x900 is one screen. A shorter desktop window is the 860px shell (foundation-grade spec, "Layout": one screen at
-   * every height) and scrolls by the difference, so at 1024x768 the three fit together at the maximum scroll; 1280x720
-   * is covered by layout.spec.ts "desktop is one 860px shell at every height".
+   * 1440x900 and 1024x768 are one screen. A window under 760px tall is the 760px shell (foundation-grade spec,
+   * "Layout": one screen at every height) and scrolls by the difference, so there the three fit together at the
+   * maximum scroll; 1280x720 is covered by layout.spec.ts "desktop is one 760px shell at every height".
    */
   for (const size of [
     { width: 1024, height: 768 },
     { width: 1440, height: 900 },
   ]) {
-    const where = size.height < 860 ? "at the maximum scroll" : "on the first screen";
+    const where = size.height < 760 ? "at the maximum scroll" : "on the first screen";
     test(`${size.width}x${size.height}: scene, facts summary and Next fit together ${where} on step 1 and cycle-3`, async ({ page }) => {
       await page.setViewportSize(size);
       for (const step of [1, CYCLE3]) {
         await page.goto(`${URL}#step-${step}`);
         await page.reload();
         await settled(page);
-        if (size.height < 860) await page.evaluate(() => scrollTo(0, document.scrollingElement!.scrollHeight));
+        if (size.height < 760) await page.evaluate(() => scrollTo(0, document.scrollingElement!.scrollHeight));
         const inView = await page.evaluate(() => {
           const within = (sel: string) => {
             const r = document.querySelector(sel)!.getBoundingClientRect();
@@ -876,15 +876,15 @@ test.describe("code panel, facts, sources and practise", () => {
     });
 
   /**
-   * From 900px the step card is capped at 55% of the rail (the 860px-or-taller shell under the project bar, so a
-   * window under 860px tall caps it as an 860px one would), at least 16rem; a step longer than that scrolls inside the
+   * From 900px the step card is capped at 55% of the rail (the 760px-or-taller shell under the project bar, so a
+   * window under 760px tall caps it as a 760px one would), at least 16rem; a step longer than that scrolls inside the
    * card. The code panel takes the room left below it.
    */
   const cardCap = (page: Page) =>
     page.evaluate(() => {
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
       const bar = document.querySelector('[data-region="rail"]')!.getBoundingClientRect().top + scrollY;
-      return Math.max(16 * rem, 0.55 * (Math.max(innerHeight, 860) - bar));
+      return Math.max(16 * rem, 0.55 * (Math.max(innerHeight, 760) - bar));
     });
 
   for (const [width, height] of [[1440, 900], [1280, 800]] as const) {
