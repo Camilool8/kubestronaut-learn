@@ -996,10 +996,9 @@ test.describe("code panel, facts, sources and practise", () => {
 
   /*
    * One test per step, stepped onto from the step before with the page already scrolled to the code panel, as the
-   * walk did from step 1 on. After a step change below 900px the page may move only to bring the card into view: when
-   * the incoming card's top is under the pinned edge (the stage, or the bar under it) while its bottom still reaches
-   * below it, the page jumps to put the card's top 8px under that edge (lesson.ts cardIntoView); otherwise a reader
-   * scrolled to the code panel keeps that view.
+   * walk did from step 1 on. A reader scrolled to the code panel is never pulled back: the bring-up leaves only a
+   * sliver of the card under the pinned stage (about 6px), under the CARD_MIN_SHOWN (64px) a step change needs to
+   * move the page (steps.ts cardJumps).
    */
   for (let n = 1; n <= TOTAL; n++) {
     test(`390x844 step ${n}: the live lines are scrolled into the code panel's view`, async ({ page }) => {
@@ -1010,29 +1009,15 @@ test.describe("code panel, facts, sources and practise", () => {
         const y = await page.evaluate(() => scrollY);
         await next(page);
         await settled(page);
-        const after = await page.evaluate(() => {
-          const card = document.querySelector("[data-steps]")!.getBoundingClientRect();
-          let edge = 0;
-          for (const el of [document.querySelector("[data-stage]"), document.querySelector('[data-region="bar"]')]) {
-            if (!el) continue;
-            const s = getComputedStyle(el);
-            const r = el.getBoundingClientRect();
-            if (s.position !== "sticky" || s.top === "auto" || r.right <= card.left || r.left >= card.right) continue;
-            edge = Math.max(edge, r.bottom);
-          }
-          return { y: scrollY, top: card.top, bottom: card.bottom, edge };
-        });
-        const log = JSON.stringify({ before: y, ...after });
-        if (after.y === y) {
-          // Not moved: the card was not cut by the pinned edge (it was above it, out of the reader's way, or below it).
-          expect(after.top >= after.edge - 1 || after.bottom <= after.edge + 1, log).toBe(true);
-        } else {
-          // Moved only to bring the card's top 8px under the pinned edge.
-          expect(Math.abs(after.top - (after.edge + 8)), log).toBeLessThanOrEqual(1);
-        }
+        const after = await page.evaluate(() => ({
+          y: scrollY,
+          card: document.querySelector("[data-steps]")!.getBoundingClientRect().bottom,
+          stage: document.querySelector("[data-stage]")!.getBoundingClientRect().bottom,
+        }));
+        expect(Math.abs(after.y - y), JSON.stringify({ before: y, ...after })).toBeLessThanOrEqual(1);
       }
       await settled(page);
-      // Bring the panel up under the pinned stage (again, after the step: a jump to the card moves it).
+      // Bring the panel up under the pinned stage again: the incoming card can be a different height.
       await bringUpCode(page);
       const hl = live(page);
       const count = (await runFits(page)) ? await hl.count() : 1;
