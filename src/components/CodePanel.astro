@@ -1,22 +1,28 @@
 ---
 import { t } from "../i18n/t";
 import { codeIndent } from "../client/steps";
+import { tokensFor } from "../client/yaml";
 
 interface Props {
   file: string;
+  /** The manifest's language (def.code.language): YAML lines are coloured by token (src/client/yaml.ts). */
+  language: string;
   /** The manifest as a reader without JavaScript sees it (codeLines applied for that step). */
   lines: string[];
   highlight: number[];
   comments: Record<string, string>;
 }
-const { file, lines, highlight, comments } = Astro.props;
+const { file, language, lines, highlight, comments } = Astro.props;
+const tokens = tokensFor(language, lines);
 ---
 
 {/*
   Spec "Code panel": a dark block in both themes. The step's lines (li.is-hl, set by the code card, src/client/lesson/cards/code.ts, and FirstPaint.astro)
   carry an accent border and tint and the others' code dims; a line's comment is its own note under the line, shown only
   while the line is live. A line too long for the panel wraps under its own number, hanging from its indent
-  (--indent, in characters; codeIndent in steps.ts), and its note hangs the same way.
+  (--indent, in characters; codeIndent in steps.ts), and its note hangs the same way. Each line's text is its tokens:
+  plain text and a span.tok-<role> per coloured token (yaml.ts; FirstPaint.astro and the code card rebuild a line the
+  step rewrites the same way).
 */}
 <section class="code-panel" aria-labelledby="code-title">
   <div class="code-head">
@@ -33,7 +39,7 @@ const { file, lines, highlight, comments } = Astro.props;
               {i + 1}
             </span>
             <span class="line">
-              <span class="text" data-text>{line}</span>
+              <span class="text" data-text>{tokens[i]!.map((t) => (t.tok ? <span class={`tok-${t.tok}`}>{t.text}</span> : t.text))}</span>
               {note && <span class="line-note"># {note}</span>}
             </span>
           </li>
@@ -85,12 +91,6 @@ const { file, lines, highlight, comments } = Astro.props;
     color: var(--machine-text);
     font: var(--font-code);
   }
-  /* From 900px the code card caps the box at the room left below the step card; the header is tighter there. */
-  @media (min-width: 900px) {
-    .code-head {
-      padding-block: var(--sp-8);
-    }
-  }
   .code:focus-visible {
     outline: var(--focus-w) solid var(--focus-ring);
     outline-offset: var(--focus-offset-inset);
@@ -139,6 +139,31 @@ const { file, lines, highlight, comments } = Astro.props;
     text-indent: calc(-1 * (var(--indent) + 2ch));
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+  }
+  /*
+   * Syntax colours (learn.css --code-*): colour only, so the line's weight, size and wrapping stay the text's. The spans
+   * are built at run time too (FirstPaint.astro, cards/code.ts), so the rules are not scoped to this component's markup.
+   */
+  .text :global(.tok-key) {
+    color: var(--code-key);
+  }
+  .text :global(.tok-string) {
+    color: var(--code-string);
+  }
+  .text :global(.tok-literal) {
+    color: var(--code-literal);
+  }
+  .text :global(.tok-comment) {
+    color: var(--code-comment);
+  }
+  .text :global(.tok-dash) {
+    color: var(--code-dash);
+  }
+  .text :global(.tok-doc) {
+    color: var(--code-doc);
+  }
+  .text :global(.tok-anchor) {
+    color: var(--code-anchor);
   }
   /* The comment: a muted note under its line, from the line's indent, wrapping after its "# ". */
   .line-note {

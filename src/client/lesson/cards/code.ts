@@ -1,9 +1,10 @@
 /*
  * The code panel: the step's live lines (highlighted on request, def.steps[i].lines), scrolled into the panel's view;
- * the lines' text as the scene's state has it (def.codeLines, painted on the scene clock); and from 900px the box's
- * height fitted to the room left in the rail or the first screen.
+ * the lines' text as the scene's state has it (def.codeLines, painted on the scene clock, coloured by token by yaml.ts);
+ * and from 900px the box's height fitted to the room left in the rail or the first screen.
  */
 import { codeScrollTop } from "../../steps";
+import { tokensFor, writeTokens } from "../../yaml";
 import { all, untilEnd, type Card, type LessonCtx, type StepChange } from "../context";
 import { RESIZED } from "./steps";
 
@@ -18,7 +19,7 @@ const CODE_MIN_LINES = 5;
 const CODE_TAIL = 13;
 
 export interface CodeCard extends Card {
-  /** The code lines' text at a scene state (def.codeLines over the lesson's own lines). */
+  /** The code lines' text at a scene state (def.codeLines over the lesson's own lines), coloured by token. */
   paint(state: unknown): void;
   /** Fits the box again and shows the live lines at once (the web fonts can change the room). */
   refit(): void;
@@ -28,6 +29,7 @@ export function codeCard(ctx: LessonCtx): CodeCard {
   const { root, def, signal } = ctx;
   const code = root.querySelector<HTMLElement>("[data-code]")!;
   const codeItems = all<HTMLLIElement>(code, "li[data-line]");
+  const texts = codeItems.map((li) => li.querySelector<HTMLElement>("[data-text]")!);
   const rail = root.querySelector<HTMLElement>('[data-region="rail"]')!;
 
   /**
@@ -111,11 +113,12 @@ export function codeCard(ctx: LessonCtx): CodeCard {
     },
     paint(state: unknown): void {
       const overrides = def.codeLines?.(state) ?? {};
-      codeItems.forEach((li, i) => {
-        const text = li.querySelector("[data-text]")!;
-        const want = overrides[i + 1] ?? def.code.lines[i]!;
-        if (text.textContent !== want) text.textContent = want;
-      });
+      const want = def.code.lines.map((line, i) => overrides[i + 1] ?? line);
+      const changed = texts.flatMap((text, i) => (text.textContent === want[i] ? [] : [i]));
+      if (!changed.length) return;
+      // Tokenized as a whole (a block scalar colours the lines under it), written only where the text changed.
+      const tokens = tokensFor(def.code.language, want);
+      for (const i of changed) writeTokens(texts[i]!, tokens[i]!);
     },
     refit,
     destroy() {},

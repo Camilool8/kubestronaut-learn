@@ -2,14 +2,15 @@
 /*
  * Before the lesson module runs (it waits for its lesson chunk and, before drawing the scene, for the web fonts),
  * the page must not contradict itself. Placed after the code panel and the facts card (everything it paints is parsed
- * by then), this inline script paints the "chrome" of the step the URL asks for: tracker, Back state, Next's label, facts, the
- * summary lines, code lines and highlight, scene description. The values are computed at build time from the lesson
- * (below). The layout itself is pure CSS (lesson.css). It also falls back to the no-JavaScript reading (every step,
- * the last step's scene and facts) when the module has not started within FALLBACK_MS, or when it fails
- * (root.ksFallback, called by the module).
+ * by then), this inline script paints the "chrome" of the step the URL asks for: tracker, Back state, Next's label,
+ * facts, the summary lines, code lines (coloured by token, as CodePanel.astro renders them) and highlight, scene
+ * description. The values are computed at build time from the lesson (below). The layout itself is pure CSS
+ * (lesson.css). It also falls back to the no-JavaScript reading (every step, the last step's scene and facts) when the
+ * module has not started within FALLBACK_MS, or when it fails (root.ksFallback, called by the module).
  * The step itself comes from the script after the step list (data-first-step), which mirrors firstStep.
  */
 import { CODE_HEADROOM, factBound, summaryItems } from "../client/steps";
+import { tokensFor, type Token } from "../client/yaml";
 import type { LessonDef, LessonText } from "../lessons/define";
 
 interface Props {
@@ -21,19 +22,28 @@ interface Props {
 }
 const { def, text, tpl, next } = Astro.props;
 const shorts = Object.fromEntries(Object.entries(text.facts).map(([id, f]) => [id, f.short]));
+/** A line's tokens as [text, role] pairs ("" for plain text): the inline script's form of yaml.ts's Token[]. */
+const pairs = (tokens: Token[]) => tokens.map((t) => [t.text, t.tok ?? ""]);
+/** The lines a step's state rewrites (def.codeLines), each tokenized within the whole manifest as that step has it. */
+function stepCode(state: unknown): Record<string, string[][]> {
+  const over = def.codeLines?.(state) ?? {};
+  const tokens = tokensFor(def.code.language, def.code.lines.map((line, i) => over[i + 1] ?? line));
+  return Object.fromEntries(Object.keys(over).map((n) => [n, pairs(tokens[Number(n) - 1]!)]));
+}
 const chrome = {
   /** Room above the first live code line, shared with the code card (steps.ts CODE_HEADROOM). */
   headroom: CODE_HEADROOM,
   /** The facts summary's separator; each step carries its items (FactsSummary.astro builds the same markup). */
   sep: tpl.sep,
-  code: def.code.lines,
+  /** The manifest's own lines as tokens; a step's `code` replaces the lines its state rewrites. */
+  codeTokens: tokensFor(def.code.language, def.code.lines).map(pairs),
   steps: def.steps.map((s, i) => {
     const facts = def.facts(s.state);
     return {
       facts: facts.map((f) => [f.id, f.value, factBound(f, tpl)]),
       summary: summaryItems(facts, shorts, tpl),
       lines: s.lines,
-      code: def.codeLines?.(s.state) ?? {},
+      code: stepCode(s.state),
       alt: text.steps[s.id]!.sceneAlt,
       next: next[i]!,
     };
@@ -68,6 +78,18 @@ const json = JSON.stringify(chrome).replace(/</g, "\\u003c");
       });
     }
 
+    // As yaml.ts writeTokens: text nodes, and a span.tok-<role> per coloured token (built nodes, no markup).
+    function writeTokens(el, tokens) {
+      el.textContent = "";
+      tokens.forEach(function (t) {
+        if (!t[1]) return el.appendChild(document.createTextNode(t[0]));
+        var span = document.createElement("span");
+        span.className = "tok-" + t[1];
+        span.textContent = t[0];
+        el.appendChild(span);
+      });
+    }
+
     // codeScrollTop in steps.ts, line for line (tests/unit/inline-scripts.test.ts runs both).
     function codeScrollTop(first, last, view, headroom) {
       var top = first - headroom;
@@ -96,9 +118,10 @@ const json = JSON.stringify(chrome).replace(/</g, "\\u003c");
       all("[data-facts-summary]").forEach(function (el) { summarise(el, s.summary); });
       all("[data-code] li[data-line]").forEach(function (li, i) {
         li.classList.toggle("is-hl", s.lines.indexOf(i + 1) >= 0);
-        var want = s.code[i + 1] != null ? s.code[i + 1] : data.code[i];
+        var want = s.code[i + 1] || data.codeTokens[i];
         var text = li.querySelector("[data-text]");
-        if (text.textContent !== want) text.textContent = want;
+        var joined = want.map(function (t) { return t[0]; }).join("");
+        if (text.textContent !== joined) writeTokens(text, want);
       });
       var alt = root.querySelector("#scene-alt");
       if (alt) alt.textContent = s.alt;
