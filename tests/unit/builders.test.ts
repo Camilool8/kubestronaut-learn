@@ -1,0 +1,398 @@
+// @vitest-environment jsdom
+/*
+ * The Kubernetes scene builders (engine/builders.ts): each draws with the shape primitives and declares what it draws
+ * (bounds.ts), so a lesson's build is a list of builder calls.
+ */
+import { fillList, floor, flow, listSticker, ownerLink, padLines, pod, POD_OPACITY, POD_SIZE, podStatus, resource, slots, spot, stamp, stampText } from "../../src/engine/builders";
+import { geometryOf, rectOf, stickerHeight, union } from "../../src/engine/bounds";
+import { cornerRadius, faceMatrix, iso, plate } from "../../src/engine/iso";
+import { TERMINATING_OPACITY } from "../../src/engine/motion";
+import { SHADOW_LAYERS } from "../../src/engine/shapes";
+import { createLoop } from "../../src/engine/tween";
+
+const NS = "http://www.w3.org/2000/svg";
+const group = () => document.body.appendChild(document.createElementNS(NS, "svg")).appendChild(document.createElementNS(NS, "g")) as SVGGElement;
+afterEach(() => document.body.replaceChildren());
+
+/** A hand-driven clock: frames run only when the test advances time, 16ms apart. */
+function clock() {
+  let t = 0;
+  const queue = new Map<number, FrameRequestCallback>();
+  let id = 0;
+  return {
+    now: () => t,
+    frame: (cb: FrameRequestCallback) => (queue.set(++id, cb), id),
+    cancel: (i: number) => void queue.delete(i),
+    advance(ms: number) {
+      const end = t + ms;
+      while (t < end) {
+        t = Math.min(end, t + 16);
+        const cbs = [...queue.values()];
+        queue.clear();
+        for (const cb of cbs) cb(t);
+      }
+    },
+  };
+}
+const flush = () => new Promise<void>((r) => setTimeout(r, 0));
+
+describe("resource", () => {
+  const at = { x: 1, y: 2, z: 0 };
+  const size = { w: 2.4, d: 1.7, h: 0.5 };
+
+  test("draws shadow, mark, box, icon and sticker, in that paint order, in a group of its own", () => {
+    const parent = group();
+    const g = resource(parent, {
+      kind: "svc",
+      cls: "service",
+      at,
+      size,
+      icon: "svc",
+      mark: { pad: 0.16, cls: "svc-mark" },
+      sticker: { title: "web", sub: ["10.1.0.11"], offset: [0, 96] },
+    });
+    expect(g.parentNode).toBe(parent);
+    expect(g.getAttribute("class")).toBe("service");
+    expect([...g.children].map((c) => c.getAttribute("class"))).toEqual(["ground-shadow", "svc-mark", "box box--svc", "decal decal--svc", "sticker"]);
+    expect(g.querySelector(".sticker-title")!.textContent).toBe("web");
+    expect(g.querySelector(".sticker-sub")!.textContent).toBe("10.1.0.11");
+  });
+
+  test("without mark, icon or sticker it draws the shadow and the box; its class defaults to the kind", () => {
+    const g = resource(group(), { kind: "deploy", at, size });
+    expect(g.getAttribute("class")).toBe("deploy");
+    expect([...g.children].map((c) => c.getAttribute("class"))).toEqual(["ground-shadow", "box box--deploy"]);
+  });
+
+  test("declares the bounds of the box's drawn rings (plate() at base and top, at its corner radius), with its shadow", () => {
+    const g = resource(group(), { kind: "svc", at, size });
+    const b = { ...at, ...size };
+    const radius = cornerRadius(b.w, b.d);
+    const rings = rectOf([...plate(b, radius), ...plate({ ...b, z: b.z + b.h }, radius)]);
+    const shadow = rectOf(
+      SHADOW_LAYERS.flatMap(({ grow }) =>
+        plate({ x: b.x - grow + 0.1, y: b.y - grow + 0.1, z: b.z, w: b.w + 2 * grow, d: b.d + 2 * grow }, radius + grow),
+      ),
+    );
+    expect(geometryOf(g).object).toEqual(union(rings, shadow));
+    // The top edge is the top ring's, below the projected back corner: rounded, not the box's corners.
+    expect(geometryOf(g).object!.y).toBe(rings.y);
+    expect(rings.y).toBeGreaterThan(iso(b.x, b.y, b.z + b.h)[1]);
+  });
+
+  test("a sticker anchors at the top face's centre by default, or at its own anchor (tiles)", () => {
+    const top = resource(group(), { kind: "deploy", at, size, sticker: { title: "web", offset: [-36, -40] } });
+    expect(geometryOf(top).sticker!.anchor).toEqual(iso(at.x + size.w / 2, at.y + size.d / 2, at.z + size.h));
+    const side = resource(group(), { kind: "deploy", at, size, sticker: { title: "web", offset: [-36, -40], anchor: [1, 2.85, 0.5] } });
+    expect(geometryOf(side).sticker).toMatchObject({ anchor: iso(1, 2.85, 0.5), offset: [-36, -40], title: "web", lines: 0 });
+  });
+
+  test("an icon placed in a corner sits on the top face at its offset and size", () => {
+    const g = resource(group(), { kind: "rs", at, size: { w: 5.6, d: 2.5, h: 0.45 }, icon: { id: "rs", at: { x: 0.3, y: 1.2 }, size: 1 } });
+    const decal = g.querySelector(".decal--rs")!;
+    const [ox, oy] = iso(at.x + 0.3, at.y + 1.2, 0.45);
+    expect(decal.getAttribute("transform")).toContain(`${Math.round(ox * 100) / 100} ${Math.round(oy * 100) / 100})`);
+  });
+});
+
+describe("slots", () => {
+  const on = { x: 4, y: 1, z: 0.45, w: 5, d: 2 };
+  const size = { w: 0.88, d: 1.056, h: 0.86 };
+
+  test("places count slots pitch apart, the row centred on `on`", () => {
+    const s = slots(group(), { on, count: 3, size, pitch: 1.15 });
+    const xs = [0, 1, 2].map((i) => s.at(i).x);
+    expect(xs[1]! - xs[0]!).toBeCloseTo(1.15, 10);
+    expect(xs[2]! - xs[1]!).toBeCloseTo(1.15, 10);
+    expect((xs[0]! + xs[2]! + size.w) / 2).toBeCloseTo(on.x + on.w / 2, 10);
+    expect(s.at(1).y + size.d / 2).toBeCloseTo(on.y + on.d / 2, 10);
+    expect(s.at(2).z).toBe(on.z);
+  });
+
+  test("draws one ghost box per slot, declared, under a sticker its parent already carries", () => {
+    const parent = resource(group(), { kind: "rs", at: { x: 4, y: 0, z: 0 }, size: { w: 5.6, d: 2.5, h: 0.45 }, sticker: { title: "rs", offset: [34, -44] } });
+    const s = slots(parent, { on, count: 3, size, pitch: 1.15 });
+    expect(s.ghosts).toHaveLength(3);
+    for (const g of s.ghosts) expect(g.getAttribute("class")).toBe("box box--ghost ghost");
+    expect(parent.lastElementChild!.getAttribute("class")).toBe("sticker");
+    const right = plate({ ...s.at(2), w: size.w, d: size.d }, 0)
+      .concat(plate({ ...s.at(2), z: on.z + size.h, w: size.w, d: size.d }, 0))
+      .reduce((m, p) => Math.max(m, p[0]), -Infinity);
+    expect(geometryOf(parent).object!.x + geometryOf(parent).object!.w).toBeGreaterThanOrEqual(right);
+  });
+});
+
+test("ownerLink draws an owner-link through `via` in tiles in a group of its own, and declares its points; without via it runs straight", () => {
+  const parent = group();
+  const g = ownerLink(parent, [2.8, 1.9, 0.7], [4.6, 0.65, 0.45], { via: [3.7, 0.65, 0.7], cls: "link link--a" });
+  expect(g.parentNode).toBe(parent);
+  expect(g.getAttribute("class")).toBe("link link--a");
+  const path = g.querySelector("path")!;
+  const pts = [iso(2.8, 1.9, 0.7), iso(3.7, 0.65, 0.7), iso(4.6, 0.65, 0.45)];
+  const r = (n: number) => Math.round(n * 100) / 100;
+  expect(path.getAttribute("class")).toBe("owner-link");
+  expect(path.getAttribute("d")).toBe(`M${pts.map(([x, y]) => `${r(x)} ${r(y)}`).join("L")}`);
+  expect(geometryOf(g).object).toEqual(rectOf(pts));
+  const straight = ownerLink(group(), [0, 0, 0], [2, 0, 0]);
+  expect(straight.getAttribute("class")).toBe("link");
+  const [, mid] = straight.querySelector("path")!.getAttribute("d")!.split("L");
+  expect(mid).toBe(`${r(iso(1, 0, 0)[0])} ${r(iso(1, 0, 0)[1])}`);
+});
+
+test("floor draws the grid lines over its extent on z 0, declares nothing", () => {
+  const parent = group();
+  const g = floor(parent, { x0: -2, y0: -2, x1: 12, y1: 7.5 });
+  expect(g.getAttribute("class")).toBe("ground");
+  const lines = [...g.querySelectorAll("line.ground-grid")];
+  expect(lines).toHaveLength(15 + 10); // x = -2..12, y = -2..7
+  const [x1, y1] = iso(-2, -2, 0);
+  const [x2, y2] = iso(-2, 7.5, 0);
+  const r = (n: number) => String(Math.round(n * 100) / 100);
+  expect(["x1", "y1", "x2", "y2"].map((k) => lines[0]!.getAttribute(k))).toEqual([r(x1), r(y1), r(x2), r(y2)]);
+  expect(geometryOf(g).object).toBeNull();
+});
+
+describe("flow", () => {
+  const route: [number, number, number][] = [
+    [0, 0, 0],
+    [2, 0, 0],
+    [2, 2, 0],
+  ];
+
+  test("adds no bead under reduced motion", () => {
+    const c = clock();
+    const loop = createLoop(c);
+    const parent = group();
+    const f = flow(loop, parent, { route, every: 200, speed: 4, reduced: () => true });
+    c.advance(1000);
+    expect(parent.querySelectorAll(".bead")).toHaveLength(0);
+    f.stop();
+  });
+
+  test("sends a bead along the route every `every` ms on the loop; each leaves at the end; stop clears them", async () => {
+    const c = clock();
+    const loop = createLoop(c);
+    const parent = group();
+    // 4 tiles at 4 tiles/s: one second per bead.
+    const f = flow(loop, parent, { route, every: 300, speed: 4, reduced: () => false });
+    expect(parent.querySelectorAll(".bead")).toHaveLength(1);
+    const bead = parent.querySelector(".bead")!;
+    c.advance(500); // halfway: at the corner
+    expect(bead.getAttribute("transform")).toBe(`translate(${Math.round(iso(2, 0, 0)[0] * 100) / 100} ${iso(2, 0, 0)[1]})`);
+    await flush();
+    expect(parent.querySelectorAll(".bead").length).toBeGreaterThan(1);
+    c.advance(600);
+    await flush();
+    expect(bead.isConnected).toBe(false);
+    f.stop();
+    await flush();
+    expect(parent.querySelectorAll(".bead")).toHaveLength(0);
+    c.advance(1000);
+    await flush();
+    expect(parent.querySelectorAll(".bead")).toHaveLength(0);
+  });
+
+  test("leaves nothing in the loop: its node count stays bounded over many intervals, and stop empties it", async () => {
+    const c = clock();
+    const loop = createLoop(c);
+    const parent = group();
+    // One bead every 300ms, each on the route for one second: at most 4 on screen, plus the emitter.
+    const f = flow(loop, parent, { route, every: 300, speed: 4, reduced: () => false });
+    let most = 0;
+    for (let t = 0; t < 30_000; t += 100) {
+      c.advance(100);
+      await flush();
+      most = Math.max(most, loop.size());
+      expect(loop.size()).toBe(parent.querySelectorAll(".bead").length + 1);
+    }
+    expect(most).toBeLessThanOrEqual(6);
+    f.stop();
+    await flush();
+    expect(loop.size()).toBe(0);
+  });
+
+  test("stops with its loop: a destroyed loop sends no more beads", async () => {
+    const c = clock();
+    const loop = createLoop(c);
+    const parent = group();
+    flow(loop, parent, { route, every: 300, speed: 4, reduced: () => false });
+    c.advance(100);
+    loop.destroy();
+    await flush();
+    expect(parent.querySelectorAll(".bead")).toHaveLength(0);
+    c.advance(1000);
+    await flush();
+    expect(parent.querySelectorAll(".bead")).toHaveLength(0);
+  });
+});
+
+describe("spot", () => {
+  test("shows a highlight plate and resolves after its ms on the loop's clock, then removes it", async () => {
+    const c = clock();
+    const loop = createLoop(c);
+    const parent = group();
+    let done = false;
+    void spot(loop, parent, { x: 1, y: 1, w: 2, d: 2 }, 600).then(() => (done = true));
+    const plateEl = parent.querySelector("path.spot")!;
+    expect(plateEl).not.toBeNull();
+    c.advance(300);
+    expect(Number(plateEl.getAttribute("opacity"))).toBe(1);
+    c.advance(290);
+    await flush();
+    expect(done).toBe(false);
+    c.advance(10);
+    await flush();
+    expect(done).toBe(true);
+    expect(plateEl.isConnected).toBe(false);
+  });
+
+  test("goes under the actors (right after the floor, else first) and leaves the loop when done", async () => {
+    const c = clock();
+    const loop = createLoop(c);
+    const root = group();
+    floor(root, { x0: 0, y0: 0, x1: 2, y1: 2 });
+    const actor = resource(root, { kind: "deploy", at: { x: 0, y: 0, z: 0 }, size: { w: 2, d: 2, h: 0.5 } });
+    const done = spot(loop, root, { x: 0, y: 0, w: 2, d: 2 }, 300);
+    expect([...root.children].map((el) => el.getAttribute("class"))).toEqual(["ground", "spot", "deploy"]);
+    expect(actor.previousElementSibling!.getAttribute("class")).toBe("spot");
+    const bare = group();
+    resource(bare, { kind: "deploy", at: { x: 0, y: 0, z: 0 }, size: { w: 2, d: 2, h: 0.5 } });
+    void spot(loop, bare, { x: 0, y: 0, w: 2, d: 2 }, 300);
+    expect(bare.firstElementChild!.getAttribute("class")).toBe("spot");
+    expect(loop.size()).toBe(2);
+    c.advance(300);
+    await done;
+    await flush();
+    expect(loop.size()).toBe(0);
+  });
+
+  test("defaults to 900ms", async () => {
+    const c = clock();
+    const loop = createLoop(c);
+    let done = false;
+    void spot(loop, group(), { x: 0, y: 0, w: 1, d: 1 }).then(() => (done = true));
+    c.advance(890);
+    await flush();
+    expect(done).toBe(false);
+    c.advance(10);
+    await flush();
+    expect(done).toBe(true);
+  });
+
+  test("under reduced motion it changes opacity only (no scale)", async () => {
+    const mm = vi.fn(() => ({ matches: true }));
+    vi.stubGlobal("matchMedia", mm);
+    const c = clock();
+    const loop = createLoop(c);
+    const parent = group();
+    void spot(loop, parent, { x: 0, y: 0, w: 1, d: 1 }, 400);
+    const el = parent.querySelector("path.spot")!;
+    for (let t = 0; t < 400; t += 16) {
+      c.advance(16);
+      expect(el.getAttribute("transform") ?? "").not.toContain("scale");
+    }
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("pod", () => {
+  const at = { x: 6.65, y: 0, z: 0.45 };
+
+  test("draws shadow, mark, box, the Pod icon and its status face, in that paint order", () => {
+    const parent = group();
+    const g = pod(parent, { kind: "pod-new", at, mark: { pad: 0.08, cls: "svc-mark" }, id: "b-0" });
+    expect(g.parentNode).toBe(parent);
+    expect(g.getAttribute("class")).toBe("pod");
+    expect(g.dataset.pod).toBe("b-0");
+    expect([...g.children].map((c) => c.getAttribute("class"))).toEqual(["ground-shadow", "svc-mark", "box box--pod-new", "decal decal--pod", "pod-face"]);
+    const face = g.querySelector(".pod-face")!;
+    const r = (n: number) => Math.round(n * 100) / 100;
+    expect(face.getAttribute("transform")).toBe(`matrix(${faceMatrix(at.x, at.y, at.z, POD_SIZE.d).map(r).join(" ")})`);
+    expect([...face.children].map((c) => `${c.tagName} ${c.getAttribute("class")}`)).toEqual(["circle status-ring", "circle status-light", "line strike"]);
+    // The face lies inside the front face's edges (face units: x along the Pod's width, y up its height).
+    const light = face.querySelector(".status-light")!;
+    expect(Number(light.getAttribute("cx"))).toBe(r(POD_SIZE.w / 2));
+    expect(Number(light.getAttribute("cy"))).toBe(r(POD_SIZE.h / 2));
+  });
+
+  test("declares what a resource of the Pod's size declares: its box's rings, shadow and mark (a sharp box: its corners)", () => {
+    const g = pod(group(), { kind: "pod-old", at, mark: { pad: 0.08, cls: "svc-mark" } });
+    const same = resource(group(), { kind: "pod-old", at, size: POD_SIZE, icon: "pod", mark: { pad: 0.08, cls: "svc-mark" } });
+    expect(geometryOf(g)).toEqual(geometryOf(same));
+    const b = { ...at, ...POD_SIZE };
+    const corners = rectOf([...plate(b, 0), ...plate({ ...b, z: b.z + b.h }, 0)]);
+    expect(geometryOf(g).object!.y).toBe(corners.y); // a Pod is sharp: its top edge is its back corner
+  });
+
+  test("podStatus shows each state: data-state, the face's data-status, and the strike class only while terminating", () => {
+    const g = pod(group(), { kind: "pod-new", at });
+    for (const state of ["starting", "ready", "terminating", "absent"] as const) {
+      podStatus(g, state);
+      expect(g.dataset.state).toBe(state);
+      expect(g.classList.contains("is-terminating")).toBe(state === "terminating");
+      for (const part of g.querySelectorAll(".status-light, .status-ring")) expect(part.getAttribute("data-status")).toBe(state);
+    }
+    expect(POD_OPACITY).toEqual({ absent: 0, starting: 1, ready: 1, terminating: TERMINATING_OPACITY });
+  });
+});
+
+describe("stamp", () => {
+  test("draws a tilted face, inner rule and text, keeps its template, and declares the tilted face's corners", () => {
+    const g = stamp(group(), { at: [7.8, 0.65, 0.45], text: "rev 10", template: "rev {n}" });
+    expect(g.getAttribute("class")).toBe("stamp");
+    expect(g.dataset.template).toBe("rev {n}");
+    const body = g.querySelector(".stamp-body")!;
+    const [cx, cy] = iso(7.8, 0.65, 0.45);
+    const r = (n: number) => Math.round(n * 100) / 100;
+    expect(body.getAttribute("transform")).toBe(`rotate(-8 ${r(cx)} ${r(cy)})`);
+    expect([...body.children].map((c) => c.getAttribute("class"))).toEqual(["stamp-face", "stamp-inner", "stamp-text"]);
+    expect(body.querySelector(".stamp-text")!.textContent).toBe("rev 10");
+    // Width fits the text at 16px (0.62 em per character) plus 24, at least 72; the face is 34 tall.
+    const width = Math.max("rev 10".length * 16 * 0.62 + 24, 72);
+    expect(Number(body.querySelector(".stamp-face")!.getAttribute("width"))).toBe(r(width));
+    const a = (-8 * Math.PI) / 180;
+    const turn = (x: number, y: number): [number, number] => [cx + x * Math.cos(a) - y * Math.sin(a), cy + x * Math.sin(a) + y * Math.cos(a)];
+    const hw = r(width) / 2;
+    expect(geometryOf(g).object).toEqual(rectOf([turn(-hw, -17), turn(hw, -17), turn(hw, 17), turn(-hw, 17)]));
+  });
+
+  test("stampText fills the template's placeholders", () => {
+    const g = stamp(group(), { at: [0, 0, 0], text: "rev 10", template: "rev {n}" });
+    stampText(g, { n: 3 });
+    expect(g.querySelector(".stamp-text")!.textContent).toBe("rev 3");
+  });
+});
+
+describe("listSticker", () => {
+  const o = { anchor: [1.8, 7.3, 0.25] as [number, number, number], offset: [0, 96] as [number, number], title: "Service web", lines: 4, widest: "10.1.0.33" };
+
+  test("draws a sticker with room for every line, keeps its full height, and declares the full list", () => {
+    const parent = group();
+    const g = listSticker(parent, { ...o, cls: "sticker--svc" });
+    expect(g.getAttribute("class")).toBe("sticker sticker--svc");
+    expect([...g.querySelectorAll(".sticker-sub")].map((t) => t.textContent)).toEqual(padLines([], 4).fill("10.1.0.33"));
+    const face = g.querySelector<SVGRectElement>(".sticker-face")!;
+    expect(face.dataset.height).toBe(String(stickerHeight(4)));
+    const room = g.querySelector(".sticker-room")!;
+    expect(room.getAttribute("visibility")).toBe("hidden");
+    expect(Number(room.getAttribute("height"))).toBe(stickerHeight(4) + 3); // face plus its 3-unit hard shadow
+    expect(geometryOf(parent).sticker).toMatchObject({ anchor: iso(...o.anchor), offset: o.offset, title: o.title, lines: 4, sub: padLines([], 4).fill("10.1.0.33") });
+  });
+
+  test("fillList writes the lines and fits the box to those in use, one at least; idempotent", () => {
+    const g = listSticker(group(), o);
+    const height = () => Number(g.querySelector(".sticker-face")!.getAttribute("height"));
+    const subs = () => [...g.querySelectorAll(".sticker-sub")].map((t) => t.textContent);
+    fillList(g, padLines(["10.1.0.11", "10.1.0.12"], 4));
+    expect(subs()).toEqual(["10.1.0.11", "10.1.0.12", "", ""]);
+    expect(height()).toBe(stickerHeight(2));
+    fillList(g, padLines(["10.1.0.11", "10.1.0.12"], 4));
+    expect(height()).toBe(stickerHeight(2));
+    expect(Number(g.querySelector(".sticker-shadow")!.getAttribute("height"))).toBe(stickerHeight(2));
+    fillList(g, []);
+    expect(subs()).toEqual(["", "", "", ""]);
+    expect(height()).toBe(stickerHeight(1));
+    fillList(g, padLines(["a", "b", "c", "d"], 4));
+    expect(height()).toBe(stickerHeight(4));
+  });
+});

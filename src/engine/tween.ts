@@ -93,6 +93,13 @@ export interface Loop {
   /** Halts the node and sets props at once. */
   snap(el: SVGGraphicsElement, p: Partial<Props>): void;
   props(el: SVGGraphicsElement): Props;
+  /**
+   * Ends the node's run (its promise resolves) and drops the node, so one made for a single run (a bead, a spot) leaves
+   * nothing behind. Its attributes stay as they are; adding it again starts from REST.
+   */
+  forget(el: SVGGraphicsElement): void;
+  /** How many nodes the loop holds (a probe for tests: nodes made per run must be forgotten). */
+  size(): number;
   idle(): boolean;
   destroy(): void;
 }
@@ -312,6 +319,15 @@ export function createLoop(
     },
     props(el) {
       return { ...(nodes.get(el)?.props ?? REST) };
+    },
+    forget(el) {
+      const n = nodes.get(el);
+      if (!n) return;
+      end(n);
+      nodes.delete(el);
+    },
+    size() {
+      return nodes.size;
     },
     idle() {
       return active.size === 0;
