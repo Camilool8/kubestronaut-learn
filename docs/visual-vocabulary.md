@@ -249,4 +249,6 @@ Agreed now so the first lesson that needs each one uses the same look.
 
 The ideas above were taken from reading the Kubernetes Basics tutorial diagrams and the components diagram on
 kubernetes.io (documentation licensed CC BY 4.0, The Kubernetes Authors) on 2026-11-25. No file, path or text from
-them is used. The Kubernetes community icons we do use are listed in `THIRD_PARTY_NOTICES.md`.
+them is used. The Kubernetes community icons we do use (sixteen: `ICON_IDS` in `src/engine/shapes.ts`, vendored byte
+for byte from one upstream commit) are listed in `THIRD_PARTY_NOTICES.md`; each lesson page inlines only the icons
+its scene draws.

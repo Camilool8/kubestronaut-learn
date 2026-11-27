@@ -116,7 +116,7 @@ export function drawShadow(parent: SVGGElement, r: { x: number; y: number; z: nu
  * icons.ts (which must hold one for every id). Add an id here and its artwork there together (README "Add a box kind or
  * an icon").
  */
-export const ICON_IDS = ["pod", "rs", "deploy", "svc"] as const;
+export const ICON_IDS = ["pod", "rs", "deploy", "svc", "node", "ds", "sts", "job", "cronjob", "cm", "secret", "pvc", "pv", "sc", "ing", "ns"] as const;
 export type IconId = (typeof ICON_IDS)[number];
 
 /**
