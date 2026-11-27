@@ -100,6 +100,8 @@ export interface Loop {
   forget(el: SVGGraphicsElement): void;
   /** How many nodes the loop holds (a probe for tests: nodes made per run must be forgotten). */
   size(): number;
+  /** Whether the loop holds `el`: added (or run, or snapped) and not forgotten since, nor the loop destroyed. */
+  has(el: SVGGraphicsElement): boolean;
   idle(): boolean;
   /** Ends every run and drops every node; afterwards `run` resolves at once and `add` and `snap` do nothing. */
   destroy(): void;
@@ -335,6 +337,9 @@ export function createLoop(
     },
     size() {
       return nodes.size;
+    },
+    has(el) {
+      return nodes.has(el);
     },
     idle() {
       return active.size === 0;

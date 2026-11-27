@@ -27,6 +27,25 @@ export interface SceneScript<S> {
   view(state: S): Record<string, ActorView>;
   plan(from: S, to: S): Timeline;
   reduce(state: S, phase: Phase): S;
+  /**
+   * Runtime effects that are not actors (builders.ts `flow` beads, a `spot` highlight): called with every phase event
+   * (the phase and the reduced state) and every `(null, state)` event, before the page's listeners. Start them on
+   * `fx.loop` (the scene's own tween loop) in `fx.root`, and pass `fx.reduced` on. A played step leaves running effects
+   * alone (the hook decides what to stop); a jump (a show without `from`, or `animate: false`) and the scene's end stop
+   * every effect started on `fx.loop`, at once, before the jump's settled event reaches the hook. The build-time scene
+   * (static.ts) never calls it.
+   */
+  effects?(fx: SceneEffects, phase: Phase | null, state: S): void;
+}
+
+/** What a scene's `effects` hook runs with. */
+export interface SceneEffects {
+  /** The scene's tween loop, as seen by effects: what is started on it stops with a jump and with the scene. */
+  loop: Loop;
+  /** The group `build` drew into (the scene's actors root). */
+  root: SVGGElement;
+  /** Whether the reader asks for reduced motion, read now. */
+  reduced(): boolean;
 }
 
 /** An actor at a state, as `render` leaves it. */
@@ -94,6 +113,8 @@ export interface SceneOptions {
   reducedMotion?: () => boolean;
   /** Passed to `script.build`; the page gives the lesson's `sceneLabels`. */
   labels?: Record<string, string>;
+  /** Run the script's `effects` hook (default true); the build-time scene turns it off. */
+  effects?: boolean;
 }
 
 const NS = "http://www.w3.org/2000/svg";
@@ -102,10 +123,29 @@ function prefersReducedMotion(): boolean {
   return typeof globalThis.matchMedia === "function" && globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** Surfaces an error without rejecting a show promise or stopping the clock. */
-function report(err: unknown): void {
+/** Surfaces an error without rejecting a show promise or stopping the clock (reportError, else the console). */
+export function report(err: unknown): void {
   if (typeof globalThis.reportError === "function") globalThis.reportError(err);
   else console.error(err);
+}
+
+/**
+ * The scene's loop as its effects see it: every node they add, run or snap is recorded (and dropped when they forget
+ * it), so `stop()` can end them all at once (Loop.forget: their runs resolve, and each effect removes its own nodes).
+ */
+function effectsLoop(loop: Loop): Loop & { stop(): void } {
+  const nodes = new Set<SVGGraphicsElement>();
+  return {
+    ...loop,
+    add: (el, pivot) => (nodes.add(el), loop.add(el, pivot)),
+    run: (el, segs) => (nodes.add(el), loop.run(el, segs)),
+    snap: (el, p) => (nodes.add(el), loop.snap(el, p)),
+    forget: (el) => (nodes.delete(el), loop.forget(el)),
+    stop() {
+      for (const el of [...nodes]) loop.forget(el);
+      nodes.clear();
+    },
+  };
 }
 
 function guard<T>(fn: () => T): T | undefined {
@@ -189,6 +229,10 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
     }
   };
 
+  const fxLoop = effectsLoop(loop);
+  const fx: SceneEffects = { loop: fxLoop, root, reduced: () => guard(reducedMotion) ?? false };
+  const effects = opts.effects !== false && script.effects ? script.effects.bind(script) : null;
+
   const listeners = new Set<PhaseListener<S>>();
   let gen = 0;
   let run: Run | null = null;
@@ -198,8 +242,9 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
   const halt = (el: SVGGElement) => guard(() => animator.halt(el));
   const rest = (el: SVGGElement, ms: number, reduced = false) => guard(() => animator.rest(el, ms, reduced));
   const haltAll = () => actors.forEach(halt);
-  /** A jump: everything stops and shows `to` at once. */
+  /** A jump: everything stops (the effects too) and shows `to` at once. */
   const jump = (to: S, resolve: () => void) => {
+    fxLoop.stop();
     haltAll();
     paint(to);
     for (const el of actors.values()) rest(el, 0);
@@ -230,6 +275,7 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
   /** Stops early when a listener starts a new show: the remaining listeners must not get a stale event. */
   const emit = (phase: Phase | null, state: S) => {
     const g = gen;
+    if (effects) guard(() => effects(fx, phase, state));
     for (const cb of [...listeners]) {
       if (gen !== g) return;
       guard(() => cb(phase, state));
@@ -356,6 +402,7 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
     destroy() {
       if (destroyed) return;
       stop();
+      fxLoop.stop();
       haltAll();
       destroyed = true;
       listeners.clear();

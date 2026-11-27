@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { createScene, REST_MS, setOpacity, type Animator, type SceneScript } from "../../src/engine/scene";
+import { createScene, REST_MS, setOpacity, type Animator, type SceneEffects, type SceneScript } from "../../src/engine/scene";
 import { createTweenAnimator, REDUCED_MS, REDUCED_STEP_MS } from "../../src/engine/motion";
 import { MAX_STEP_MS, type Phase } from "../../src/engine/timeline";
 import { createLoop, REST } from "../../src/engine/tween";
+import { flow, spot } from "../../src/engine/builders";
 
 const NS = "http://www.w3.org/2000/svg";
 
@@ -761,4 +762,110 @@ test("with the tween loop, a play from a step the scene never showed eases there
   await advance(REST_MS);
   expect(loop.props(pod(1))).toEqual(REST);
   expect(loop.props(pod(2))).toEqual(REST);
+});
+
+describe("effects", () => {
+  /** The counter scene with an effects hook that records its calls and starts a long run on a node of its own. */
+  function withEffects(reduced = false, o: { ownLoop?: boolean } = {}) {
+    const svg = document.createElementNS(NS, "svg") as SVGSVGElement;
+    document.body.appendChild(svg);
+    const { script } = counterScript();
+    const calls: { phase: Phase | null; state: number; reduced: boolean }[] = [];
+    const runs: Promise<void>[] = [];
+    let fx!: SceneEffects;
+    const glow = document.createElementNS(NS, "circle") as SVGCircleElement;
+    script.effects = (f, phase, state) => {
+      fx = f;
+      calls.push({ phase, state, reduced: f.reduced() });
+      if (phase?.actor === "pod1") {
+        f.root.appendChild(glow);
+        f.loop.add(glow, [0, 0]);
+        runs.push(f.loop.run(glow, [{ to: { o: 0 }, ms: 60_000 }]));
+      }
+    };
+    const loop = createLoop();
+    const scene = createScene(svg, script, {
+      reducedMotion: () => reduced,
+      ...(o.ownLoop === false ? { animator: createTweenAnimator(loop) } : {}),
+    });
+    return { svg, scene, calls, runs, glow, loop, fx: () => fx };
+  }
+
+  test("the hook gets the scene's loop, actors root and reduced reading with every phase and settled event", async () => {
+    const { svg, scene, calls, fx } = withEffects(true);
+    const p = scene.show(2, { from: 0 });
+    await vi.advanceTimersByTimeAsync(2000);
+    await p;
+    expect(calls.map((c) => [c.phase?.actor ?? null, c.state])).toEqual([
+      ["pod1", 1],
+      ["pod2", 2],
+      [null, 2],
+    ]);
+    expect(calls.every((c) => c.reduced)).toBe(true);
+    expect(fx().loop).toBeDefined();
+    expect(fx().root).toBe(svg.querySelector(":scope > .scene-actors"));
+  });
+
+  test("a jump stops every effect the hook started (its runs resolve at once); a played step does not", async () => {
+    const { scene, runs } = withEffects();
+    let ended = false;
+    const p = scene.show(1, { from: 0 });
+    await vi.advanceTimersByTimeAsync(2000);
+    await p;
+    void runs[0]!.then(() => (ended = true));
+    // A played step leaves the effect running.
+    const q = scene.show(2, { from: 1 });
+    await vi.advanceTimersByTimeAsync(2000);
+    await q;
+    await Promise.resolve();
+    expect(ended).toBe(false);
+    // A jump ends it at once (synchronously, before the hook hears the jump's settled event).
+    scene.show(5, { animate: false });
+    await Promise.resolve();
+    expect(ended).toBe(true);
+  });
+
+  test("a flow and a spot started from the hook end at a jump: the flow is no longer live when the hook hears it", async () => {
+    const svg = document.createElementNS(NS, "svg") as SVGSVGElement;
+    document.body.appendChild(svg);
+    const { script } = counterScript();
+    let traffic: ReturnType<typeof flow> | null = null;
+    const liveAtSettle: boolean[] = [];
+    let spotted: Promise<void> | null = null;
+    script.effects = (fx, phase, state) => {
+      if (phase?.actor === "pod1") {
+        traffic = flow(fx.loop, fx.root, { route: [[0, 0, 0], [3, 0, 0]], every: 200, speed: 2, reduced: fx.reduced });
+        spotted = spot(fx.loop, fx.root, { x: 0, y: 0, w: 1, d: 1 }, { ms: 60_000, reduced: fx.reduced });
+      }
+      if (phase === null) liveAtSettle.push(traffic?.live() ?? false);
+      void state;
+    };
+    const scene = createScene(svg, script, { reducedMotion: () => false });
+    const p = scene.show(1, { from: 0 });
+    await vi.advanceTimersByTimeAsync(2000);
+    await p;
+    expect(liveAtSettle).toEqual([true]);
+    expect(svg.querySelectorAll(".bead").length).toBeGreaterThan(0);
+    let spotEnded = false;
+    void spotted!.then(() => (spotEnded = true));
+    await scene.show(4, { animate: false });
+    expect(liveAtSettle).toEqual([true, false]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(spotEnded).toBe(true);
+    expect(svg.querySelectorAll(".bead, .spot")).toHaveLength(0);
+    scene.destroy();
+  });
+
+  test("destroy stops the hook's effects even on a loop the scene does not own", async () => {
+    const { scene, runs, loop } = withEffects(false, { ownLoop: false });
+    const p = scene.show(1, { from: 0 });
+    await vi.advanceTimersByTimeAsync(2000);
+    await p;
+    let ended = false;
+    void runs[0]!.then(() => (ended = true));
+    scene.destroy();
+    await Promise.resolve();
+    expect(ended).toBe(true);
+    expect(loop.size()).toBe(10); // the ten actors the caller's loop holds; the effect's node is gone
+  });
 });

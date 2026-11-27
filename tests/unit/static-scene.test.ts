@@ -68,6 +68,13 @@ test("the viewBox is the whole scene from declared geometry, whatever build leav
   void y;
 });
 
+test("never runs the scene's effects hook (the build-time scene has no clock)", async () => {
+  const { def, text } = await loadLesson("4.4");
+  const effects = vi.fn();
+  staticScene({ ...def.scene, effects }, def.steps[1]!.state, text.sceneLabels);
+  expect(effects).not.toHaveBeenCalled();
+});
+
 test("restores a document that was already there", async () => {
   const { def, text } = await loadLesson("4.4");
   const marker = { marker: true };

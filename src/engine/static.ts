@@ -35,7 +35,7 @@ export function staticScene<S>(script: SceneScript<S>, state: S, labels: Record<
   const svg = doc.createElementNS(NS, "svg") as SVGSVGElement;
   doc.body.appendChild(svg);
 
-  const scene = createScene(svg, script, { labels, reducedMotion: () => true });
+  const scene = createScene(svg, script, { labels, reducedMotion: () => true, effects: false });
   void scene.show(state, { animate: false }); // settles synchronously
   scene.destroy();
 
