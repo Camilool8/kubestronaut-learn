@@ -57,18 +57,27 @@ const sourceTitle = Object.fromEntries(def.sources.map((s) => [s.id, s.title]));
       })
     }
   </ol>
-  {/* Before the first paint: show only the step the URL asks for. Mirrors parseStepHash in src/client/steps.ts; the
-      rest of that step's chrome is painted by FirstPaint.astro. */}
+  {/* Before the first paint: show only the step the lesson opens on. Mirrors firstStep in src/client/steps.ts (a #step-N
+      hash wins, else the step in the ks-resume record, else 1; tests/unit/inline-scripts.test.ts runs this script
+      against it); the rest of that step's chrome is painted by FirstPaint.astro. */}
   <script is:inline>
     (function () {
       var list = document.currentScript && document.currentScript.previousElementSibling;
       if (!list || !document.documentElement.classList.contains("ks-js")) return;
       var items = list.children;
       var n = items.length;
-      var m = /^#step-(.*)$/.exec(location.hash);
-      var k = m ? (/^\d+$/.test(m[1]) ? Math.min(Math.max(Number(m[1]), 1), n) : 1) : 1;
-      for (var i = 0; i < n; i++) items[i].hidden = i !== k - 1;
       var root = list.closest("[data-lesson]");
+      var clamp = function (v) { return Math.min(Math.max(v, 1), Math.max(n, 1)); };
+      var m = /^#step-(.*)$/.exec(location.hash);
+      var k = 1;
+      if (m) k = /^\d+$/.test(m[1]) ? clamp(Number(m[1])) : 1;
+      else {
+        try {
+          var e = JSON.parse(localStorage.getItem("ks-resume"))[root.getAttribute("data-lesson")];
+          if (e && Number.isInteger(e.step) && e.step >= 1 && isFinite(e.at)) k = clamp(e.step);
+        } catch (err) {}
+      }
+      for (var i = 0; i < n; i++) items[i].hidden = i !== k - 1;
       if (root) root.setAttribute("data-first-step", String(k)); // read by FirstPaint
     })();
   </script>

@@ -7,7 +7,7 @@
  * (below). The layout itself is pure CSS (lesson.css). It also falls back to the no-JavaScript reading (every step,
  * the last step's scene and facts) when the module has not started within FALLBACK_MS, or when it fails
  * (root.ksFallback, called by the module).
- * The step itself comes from the script after the step list (data-first-step), which mirrors parseStepHash.
+ * The step itself comes from the script after the step list (data-first-step), which mirrors firstStep.
  */
 import { CODE_HEADROOM, factBound, summaryItems } from "../client/steps";
 import type { LessonDef, LessonText } from "../lessons/define";
@@ -68,6 +68,13 @@ const json = JSON.stringify(chrome).replace(/</g, "\\u003c");
       });
     }
 
+    // codeScrollTop in steps.ts, line for line (tests/unit/inline-scripts.test.ts runs both).
+    function codeScrollTop(first, last, view, headroom) {
+      var top = first - headroom;
+      if (last - top <= view || last - first > view) return Math.max(0, top);
+      return Math.max(0, last - view);
+    }
+
     function apply(n) {
       var s = data.steps[n - 1];
       all("[data-tracker] [data-step-dot]").forEach(function (d) {
@@ -95,16 +102,11 @@ const json = JSON.stringify(chrome).replace(/</g, "\\u003c");
       });
       var alt = root.querySelector("#scene-alt");
       if (alt) alt.textContent = s.alt;
-      // codeScrollTop in steps.ts: the first live line data.headroom below the top, less if that shows the whole run.
       var code = root.querySelector("[data-code]");
       var live = code ? code.querySelectorAll("li.is-hl") : [];
       if (live.length && code.scrollHeight > code.clientHeight) {
-        var first = live[0].offsetTop;
-        var last = live[live.length - 1].offsetTop + live[live.length - 1].offsetHeight;
-        var view = code.clientHeight;
-        var top = first - data.headroom;
-        if (last - top > view && last - first <= view) top = last - view;
-        code.scrollTop = Math.max(0, top);
+        var last = live[live.length - 1];
+        code.scrollTop = codeScrollTop(live[0].offsetTop, last.offsetTop + last.offsetHeight, code.clientHeight, data.headroom);
       }
     }
 

@@ -1,8 +1,8 @@
 /*
  * Step state for the lesson page, without the DOM: reading and writing `#step-N`, deciding whether a request
  * plays the scene's timeline or jumps, and the text the page shows or announces. lesson.ts wires these to the page.
- * The inline script after the step list in StepPanel.astro repeats parseStepHash so the first paint shows the right
- * step; keep the two in step.
+ * The inline script after the step list in StepPanel.astro repeats firstStep (parseStepHash and the resume record) so
+ * the first paint shows the right step; a unit test pins the two together.
  */
 import type { FactValue } from "../lessons/define";
 
@@ -18,6 +18,18 @@ export function parseStepHash(hash: string, total: number): number | null {
   const raw = m[1]!;
   if (!/^\d+$/.test(raw)) return 1;
   return Math.min(Math.max(Number(raw), 1), Math.max(total, 1));
+}
+
+/**
+ * The step a lesson opens on: the one a `#step-N` hash asks for; otherwise the step the reader left (`resumed`, from
+ * the resume record), clamped to 1..total; otherwise 1. The inline script after the step list in StepPanel.astro
+ * repeats this for the first paint; tests/unit/inline-scripts.test.ts pins the two together.
+ */
+export function firstStep(hash: string, total: number, resumed: number | null): number {
+  const fromHash = parseStepHash(hash, total);
+  if (fromHash !== null) return fromHash;
+  if (resumed === null) return 1;
+  return Math.min(Math.max(resumed, 1), Math.max(total, 1));
 }
 
 export const stepHash = (n: number): string => `#step-${n}`;

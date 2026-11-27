@@ -5,7 +5,8 @@
  * the document's arrow keys and the hash all come through it. Every listener goes with ctx.signal; destroy() aborts it
  * and ends every card.
  */
-import { parseStepHash, request, stepHash } from "../steps";
+import { firstStep, parseStepHash, request, stepHash } from "../steps";
+import { clearStep, readResume, safeStore, saveStep } from "../store";
 import { all, endLesson, fellBack, type Card, type LessonCtx, type StepChange } from "./context";
 
 export interface Controller {
@@ -20,6 +21,25 @@ export function createController(ctx: LessonCtx, cards: Card[], o: { onChange?(n
   let cur = 0;
   let ended = false;
 
+  // Where the reader is, kept for the next visit: a trailing 400ms debounce so a run of steps writes once, flushed when
+  // the page goes away. Reaching the last step finishes the lesson: the record is dropped, not saved.
+  const SAVE_MS = 400;
+  let saveTimer = 0;
+  const lessonId = ctx.def.id;
+  const flush = () => {
+    if (!saveTimer) return;
+    clearTimeout(saveTimer);
+    saveTimer = 0;
+    if (cur < total) saveStep(safeStore(), lessonId, cur, Date.now());
+  };
+  const remember = () => {
+    clearTimeout(saveTimer);
+    saveTimer = 0;
+    if (cur >= total) clearStep(safeStore(), lessonId);
+    else saveTimer = window.setTimeout(flush, SAVE_MS);
+  };
+  addEventListener("pagehide", flush, on);
+
   function render(n: number, change: StepChange): void {
     for (const card of cards) card.update(n, change);
     if (location.hash !== stepHash(n)) history.replaceState(history.state, "", stepHash(n));
@@ -32,6 +52,7 @@ export function createController(ctx: LessonCtx, cards: Card[], o: { onChange?(n
     const from = cur;
     cur = r.to;
     render(cur, { from, animate: r.animate, first: false });
+    remember();
     o.onChange?.(cur);
   }
 
@@ -88,10 +109,15 @@ export function createController(ctx: LessonCtx, cards: Card[], o: { onChange?(n
     on,
   );
 
-  // A hash that names no step (a step's source link followed as a plain anchor before this module ran) keeps the step
-  // the page opened on (StepPanel.astro's data-first-step); the first render then writes its #step-N back.
-  cur = parseStepHash(location.hash, total) ?? (Number(root.dataset.firstStep) || 1);
+  // A #step-N link wins; otherwise the step the reader left (the same rule as StepPanel.astro's first paint, so what
+  // was painted is what the controller opens on), otherwise step 1. A hash that names no step (a step's source link
+  // followed as a plain anchor before this module ran) falls to the resumed step; the first render writes #step-N back.
+  // The painted step (data-first-step) stands in when the record cannot be read here, so the two never disagree.
+  const left = readResume(safeStore())[lessonId]?.step;
+  cur = firstStep(location.hash, total, left ?? (Number(root.dataset.firstStep) || null));
   render(cur, { from: cur, animate: false, first: true });
+  // Opening on a step is remembered too (a deep link, the last step clears), except a plain first visit to step 1.
+  if (cur > 1 || left !== undefined) remember();
 
   return {
     go,
@@ -99,6 +125,7 @@ export function createController(ctx: LessonCtx, cards: Card[], o: { onChange?(n
     destroy() {
       if (ended) return;
       ended = true;
+      flush();
       endLesson(signal);
       for (const card of cards) card.destroy();
     },

@@ -7,6 +7,7 @@ import {
   codeIndent,
   codeScrollTop,
   factBound,
+  firstStep,
   fill,
   nextLabel,
   parseStepHash,
@@ -217,5 +218,23 @@ describe("cardJumps", () => {
   test("a card whose top is at or below the edge is in view already", () => {
     expect(cardJumps(edge, edge + 900, edge)).toBe(false);
     expect(cardJumps(edge + 40, edge + 900, edge)).toBe(false);
+  });
+});
+
+describe("firstStep", () => {
+  test.each([
+    ["#step-5", 8, 3, 5],
+    ["#step-0", 8, 3, 1],
+    ["#step-99", 8, 3, 8],
+    ["#step-abc", 8, 3, 1],
+    ["", 8, 3, 3],
+    ["#main", 8, 3, 3],
+    ["", 8, 99, 8],
+    ["", 8, 0, 1],
+    ["", 8, -2, 1],
+    ["", 8, null, 1],
+    ["#main", 8, null, 1],
+  ])("hash %j of %i steps, resumed %j opens step %i", (hash, total, resumed, want) => {
+    expect(firstStep(hash, total, resumed)).toBe(want);
   });
 });
