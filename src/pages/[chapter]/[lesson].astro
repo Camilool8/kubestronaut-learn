@@ -91,7 +91,12 @@ const sceneLabels = JSON.stringify(text.sceneLabels).replace(/</g, "\\u003c");
 <Base title={t("lesson.titleSuffix", { title: text.title, site: t("site.name") })} description={text.summary} sidebar>
   <Fragment slot="head">
     <script is:inline>document.documentElement.classList.add("ks-js");</script>
-    <link rel="expect" href="#lesson-stage" blocking="render" />
+    {/*
+      Chromium holds the first render until #steps-end is parsed: after the stage (the view transition morphs it) and
+      after StepPanel's script has chosen the step, so the first frame already shows it. Other engines ignore this and
+      rely on lesson.css's first-paint guard instead (an empty card for a frame, never the wrong step).
+    */}
+    <link rel="expect" href="#steps-end" blocking="render" />
   </Fragment>
   <CourseNav slot="sidebar" current={{ chapter: chapter.id, lesson: def.id }} />
   {/*

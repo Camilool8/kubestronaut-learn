@@ -14,9 +14,10 @@ const NAMES = ["steps", "tracker", "code", "facts", "captions", "stage"] as cons
 
 type Call = { card: string; n: number; change: StepChange };
 
-function setup(o: { firstStep?: number } = {}) {
+function setup(o: { firstStep?: number | null } = {}) {
+  const first = o.firstStep === null ? "" : ` data-first-step="${o.firstStep ?? 1}"`;
   document.body.innerHTML = `
-    <div data-lesson data-first-step="${o.firstStep ?? 1}">
+    <div data-lesson${first}>
       <button type="button" data-go="back">Back</button>
       <button type="button" data-go="next">Next</button>
       <div data-tracker>${Array.from({ length: TOTAL }, (_, i) => `<button type="button" data-step-dot="${i + 1}"></button>`).join("")}</div>
@@ -51,6 +52,14 @@ describe("createController", () => {
     expect(ctl.current()).toBe(2);
     expect(calls).toEqual(NAMES.map((card) => ({ card, n: 2, change: { from: 2, animate: false, first: true } })));
     expect(location.hash).toBe("#step-2");
+  });
+
+  test("the first render writes data-first-step and data-chrome, so the first-paint CSS guards always lift", () => {
+    // The inline scripts set both; a markup change that broke them must not leave the steps or Next's label hidden.
+    history.replaceState(null, "", "/#step-4");
+    const { root } = setup({ firstStep: null });
+    expect(root.getAttribute("data-first-step")).toBe("4");
+    expect(root.hasAttribute("data-chrome")).toBe(true);
   });
 
   test("a step hash wins over the page's first step", () => {
