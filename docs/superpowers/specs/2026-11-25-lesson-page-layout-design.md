@@ -115,15 +115,19 @@ Single column, in this order (CSS `order`, no DOM duplication where avoidable):
 - The phone header does not stay fixed; the stage takes the top once it scrolls away.
 - **The card grows and the page scrolls; a step change brings the new card under the stage.** Back and Next never
   move (fixed bar on phones, pinned under the stage on tablets), so the card needs no fixed height. When a step
-  changes while the reader is scrolled into a long step (its top under the pinned stage, and at least 64px of it,
-  `--sp-64`, still below the stage), the page jumps at once, no smooth scroll, so the new card's top sits 8px under
-  the pinned stage (and the tablet bar). A reader at the top of a step, or one who has scrolled past the card to the
-  code panel, sees no page move, even with a sliver of the card (under 64px) still showing under the stage.
+  changes while the reader is scrolled into a long step (its top under the pinned stage, and at least 64px of its
+  text, `--sp-64`, still below the stage), the page jumps at once, no smooth scroll, so the new card's top sits 8px
+  under the pinned stage (and the tablet bar; in the landscape layout, the window's top). A reader at the top of a
+  step, or one who has scrolled past the step to the code panel, sees no page move, even with a sliver of the step
+  (under 64px) still showing under the stage. The 64px are measured on the outgoing step's text, not the card's box:
+  every step shares one cell, so a short step leaves the card partly empty below its last line (amended 2026-11-27).
 - **Landscape phones (520px tall or less, on its side, and under 900px wide or on a touch screen): two columns.**
   The touch case covers large phones wider than 900px on their side (a 6.7-inch iPhone is about 932x430, Androids
   about 915x412), which would otherwise get the desktop shell; a short fine-pointer desktop window keeps the shell.
-  Query: `(max-height: 520px) and (orientation: landscape) and ((max-width: 899.98px) or (pointer: coarse))`, written
-  as a comma list in lesson.css, global.css and lesson.ts (RAIL_LAYOUT is its complement from 900px). The stage on
+  Query: `LANDSCAPE_LAYOUT` in `src/client/layout-queries.ts` (one source; `RAIL_LAYOUT` is its complement from
+  900px), a comma list of `and` terms, copied into lesson.css, global.css and ProjectBar.astro and pinned there by
+  `tests/unit/layout-queries.test.ts`. The build rewrites queries into range syntax, so the browser baseline is
+  range-syntax support (Safari 16.4+) (amended 2026-11-27). The stage on
   the left (about 58%), sticky 8px from the top, `100dvh` less the 48px project bar and 16px of padding, fully in view at every scroll
   position; on the right the head, the step card, Back/Next (sticky to the bottom of the window), the tracker and the
   rest. One page scroller; one set of Back/Next.
@@ -237,9 +241,11 @@ page" below 900px) was superseded on 2026-11-26 by the foundation-grade plan, Ta
 
 ### Brand in the bar *(builder's call, recorded)*
 
-- A text word mark from `site.name` ("Kubestronaut Learn", pending the legal review of the name, so it stays a single
-  string) next to a small neutral glyph drawn in the scene style (an isometric block), no third-party mark. The word
-  mark hides below 380px. No new image asset.
+- ~~A text word mark from `site.name` next to a small neutral glyph drawn in the scene style (an isometric block).~~
+  Amended 2026-11-27 (foundation-grade Task 13): the bar carries the kubestronaut-sim mark (inline SVG in
+  `ProjectBar.astro`; `public/favicon.svg` is a byte copy of the sim's) and the word mark "kubestronaut-learn" in the
+  `brand` type role, the "-learn" tail in `--accent`; the link keeps `site.name` as its accessible name. The word mark
+  hides below 380px. Change the mark in kubestronaut-sim first.
 
 ### Course sidebar (1260px and up) and drawer (below 1260px)
 

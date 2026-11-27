@@ -12,8 +12,7 @@
  * list (the CSS shows only the current chapter's lessons).
  */
 import { paintDone, readDone, safeStore } from "./progress";
-
-const WIDE = "(min-width: 1260px)";
+import { SIDEBAR_LAYOUT as WIDE } from "./layout-queries";
 
 const all = <T extends Element>(root: ParentNode, sel: string) => [...root.querySelectorAll<T>(sel)];
 

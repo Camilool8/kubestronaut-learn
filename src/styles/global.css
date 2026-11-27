@@ -24,7 +24,8 @@
   --bar-block-size: 3.5rem;
   scrollbar-gutter: stable;
 }
-/* A phone on its side (lesson.css's two-column landscape layout, same query): a 48px bar leaves the stage more room. */
+/* A phone on its side (lesson.css's two-column landscape layout; LANDSCAPE_LAYOUT in src/client/layout-queries.ts,
+   pinned by tests/unit/layout-queries.test.ts): a 48px bar leaves the stage more room. */
 @media (max-width: 899.98px) and (max-height: 520px) and (orientation: landscape),
   (pointer: coarse) and (max-height: 520px) and (orientation: landscape) {
   :root {
@@ -141,11 +142,15 @@ body {
   outline-offset: var(--focus-offset);
 }
 
+/* A control like the others: 40px on a fine pointer, 44px on touch (--control-h), its label centred. */
 .skip-link {
   position: absolute;
   left: var(--sp-8);
   top: calc(-1 * var(--sp-64));
-  padding: var(--sp-8) var(--sp-12);
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--control-h);
+  padding: 0 var(--sp-12);
   background: var(--surface);
   color: var(--text);
   border: var(--border-w) solid var(--border-strong);
@@ -177,8 +182,12 @@ body {
   max-inline-size: 60ch;
 }
 
-/* Inline links: vertical padding is part of an inline box, so a wrapped line of link is still 24px or more (--target-min). */
-.page a:not(.btn) {
+/*
+ * Inline links: vertical padding is part of an inline box, so a wrapped line of link is still 24px or more
+ * (--target-min). :where keeps the rule at (0,1,1), so a component's own scoped rule for its links (`a` alone is
+ * (0,1,1) once scoped, and comes later) sets its padding and colour instead of these.
+ */
+:where(.page) a:not(.btn) {
   padding-block: var(--sp-4);
   color: var(--accent-strong);
 }

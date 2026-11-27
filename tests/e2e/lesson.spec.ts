@@ -522,21 +522,19 @@ test.describe("controls and stage at in-between sizes", () => {
 
   /*
    * 1440x900 and 1024x768 are one screen. A window under 760px tall is the 760px shell (foundation-grade spec,
-   * "Layout": one screen at every height) and scrolls by the difference, so there the three fit together at the
-   * maximum scroll; 1280x720 is covered by layout.spec.ts "desktop is one 760px shell at every height".
+   * "Layout": one screen at every height) and scrolls by the difference; those sizes (1366x650, 1280x720) are covered
+   * at the maximum scroll by layout.spec.ts "desktop is one 760px shell at every height".
    */
   for (const size of [
     { width: 1024, height: 768 },
     { width: 1440, height: 900 },
   ]) {
-    const where = size.height < 760 ? "at the maximum scroll" : "on the first screen";
-    test(`${size.width}x${size.height}: scene, facts summary and Next fit together ${where} on step 1 and cycle-3`, async ({ page }) => {
+    test(`${size.width}x${size.height}: scene, facts summary and Next fit together on the first screen on step 1 and cycle-3`, async ({ page }) => {
       await page.setViewportSize(size);
       for (const step of [1, CYCLE3]) {
         await page.goto(`${URL}#step-${step}`);
         await page.reload();
         await settled(page);
-        if (size.height < 760) await page.evaluate(() => scrollTo(0, document.scrollingElement!.scrollHeight));
         const inView = await page.evaluate(() => {
           const within = (sel: string) => {
             const r = document.querySelector(sel)!.getBoundingClientRect();
@@ -965,6 +963,25 @@ test.describe("code panel, facts, sources and practise", () => {
     await expect(fits).not.toHaveAttribute("aria-labelledby", /./);
   });
 
+  test("a window narrowed out of the rail layout drops the step's own scroll box: no tab stop, fades or label", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${URL}#step-${RETIRE}`);
+    await settled(page);
+    const step = page.locator('li[data-step-id="ready-retire"]');
+    await expect(step).toHaveAttribute("tabindex", "0");
+    await expect(step).toHaveAttribute("data-scrolls", "");
+    await expect(step).toHaveAttribute("aria-labelledby", /./);
+    // Below 900px the card grows with its step and the page scrolls (lesson.ts stepScroll on the layout's change).
+    await page.setViewportSize({ width: 800, height: 900 });
+    await expect(step).toHaveAttribute("tabindex", "-1");
+    for (const attr of ["data-scrolls", "aria-labelledby", "data-at-start", "data-at-end"]) await expect(step).not.toHaveAttribute(attr, /.*/);
+    expect(await step.evaluate((li) => li.scrollHeight <= li.clientHeight + 1)).toBe(true);
+    // And back: the rail layout gives it its scroll box again.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(step).toHaveAttribute("tabindex", "0");
+    await expect(step).toHaveAttribute("data-scrolls", "");
+  });
+
   test("390x844 phone: the browser toolbar showing or hiding (a height change) leaves the code panel where the reader scrolled it", async ({
     browser,
     baseURL,
@@ -994,27 +1011,53 @@ test.describe("code panel, facts, sources and practise", () => {
       scrollBy(0, document.querySelector("[data-code]")!.getBoundingClientRect().top - stage.bottom - 8);
     });
 
+  /**
+   * Scrolls the page so the current step's text (its last line, not the card: every step shares the card's cell, so a
+   * short step leaves empty card below its text) ends `px` under the pinned stage, and reads the edges as lesson.ts
+   * measures them for the step-change rule.
+   */
+  const sliverUnderStage = async (page: Page, px: number) => {
+    const read = () =>
+      page.evaluate(() => {
+        const li = document.querySelector("ol[data-steps] > li:not([hidden])")!;
+        const kids = [...li.children].filter((c) => c.getClientRects().length);
+        return {
+          y: scrollY,
+          top: document.querySelector("[data-steps]")!.getBoundingClientRect().top,
+          card: document.querySelector("[data-steps]")!.getBoundingClientRect().bottom,
+          text: Math.max(...kids.map((c) => c.getBoundingClientRect().bottom)),
+          edge: document.querySelector("[data-stage]")!.getBoundingClientRect().bottom,
+        };
+      });
+    // Twice: the stage pins only once the head has scrolled away, so the first move changes the edge it aimed at.
+    for (let i = 0; i < 2; i++) {
+      const at = await read();
+      await page.evaluate((by) => scrollBy(0, by), at.text - at.edge - px);
+    }
+    return read();
+  };
+
   /*
-   * One test per step, stepped onto from the step before with the page already scrolled to the code panel, as the
-   * walk did from step 1 on. A reader scrolled to the code panel is never pulled back: the bring-up leaves only a
-   * sliver of the card under the pinned stage (about 6px), under the CARD_MIN_SHOWN (64px) a step change needs to
-   * move the page (steps.ts cardJumps).
+   * One test per step, stepped onto from the step before with the page scrolled past the card towards the code panel,
+   * as the walk did from step 1 on. A reader who has read past the step is never pulled back: the step's text shows
+   * only a sliver under the pinned stage (32px), under the CARD_MIN_SHOWN (64px) a step change needs to move the page
+   * (steps.ts cardJumps), with its title out of sight above the edge. The card itself may reach further down (a short
+   * step in the tallest step's cell); that empty space is not what the reader was on and does not count.
    */
   for (let n = 1; n <= TOTAL; n++) {
     test(`390x844 step ${n}: the live lines are scrolled into the code panel's view`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       await openBefore(page, n);
       if (n > 1) {
-        await bringUpCode(page);
-        const y = await page.evaluate(() => scrollY);
+        const before = await sliverUnderStage(page, 32);
+        // The case the 64px rule decides: the title is under the stage and some, but under 64px, of the text shows.
+        expect(before.top, JSON.stringify(before)).toBeLessThan(before.edge);
+        expect(before.text - before.edge, JSON.stringify(before)).toBeGreaterThan(0);
+        expect(before.text - before.edge, JSON.stringify(before)).toBeLessThan(64);
         await next(page);
         await settled(page);
-        const after = await page.evaluate(() => ({
-          y: scrollY,
-          card: document.querySelector("[data-steps]")!.getBoundingClientRect().bottom,
-          stage: document.querySelector("[data-stage]")!.getBoundingClientRect().bottom,
-        }));
-        expect(Math.abs(after.y - y), JSON.stringify({ before: y, ...after })).toBeLessThanOrEqual(1);
+        const after = await page.evaluate(() => scrollY);
+        expect(Math.abs(after - before.y), JSON.stringify({ before, after })).toBeLessThanOrEqual(1);
       }
       await settled(page);
       // Bring the panel up under the pinned stage again: the incoming card can be a different height.
@@ -1333,12 +1376,12 @@ test.describe("finishing the lesson", () => {
   test("a deep link to the last step that falls back does not mark the lesson done", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await watchDone(page);
-    // Start-up fails once the live scene is built (fitLabels' last write), so the page falls back.
+    // Start-up fails once the live scene is built (labelsFor's last write), so the page falls back.
     await page.addInitScript(() => {
       const set = CSSStyleDeclaration.prototype.setProperty;
       CSSStyleDeclaration.prototype.setProperty = function (this: CSSStyleDeclaration, name: string, ...rest: [string, string?]) {
         set.call(this, name, ...rest);
-        if (name === "--stamp-boost") throw new Error("injected: after fitLabels");
+        if (name === "--stamp-boost") throw new Error("injected: after labelsFor");
       };
     });
     await page.goto(`${URL}#step-${TOTAL}`);
@@ -1387,13 +1430,13 @@ test.describe("start-up failure after the lesson module has wired the controls",
 
   test("a throw after the live scene is built falls back to the build-time last-step scene", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    // Throw only once fitLabels has run to its end (its last write is --stamp-boost), so the live scene has left
+    // Throw only once labelsFor has run to its end (its last write is --stamp-boost), so the live scene has left
     // its label scale, label mode, stamp boost and edge-fade defs behind for the fallback to clear.
     await page.addInitScript(() => {
       const set = CSSStyleDeclaration.prototype.setProperty;
       CSSStyleDeclaration.prototype.setProperty = function (this: CSSStyleDeclaration, name: string, ...rest: [string, string?]) {
         set.call(this, name, ...rest);
-        if (name === "--stamp-boost") throw new Error("injected: after fitLabels");
+        if (name === "--stamp-boost") throw new Error("injected: after labelsFor");
       };
     });
     await page.goto(`${URL}#step-2`);

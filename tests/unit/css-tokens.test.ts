@@ -5,141 +5,185 @@ import { cssSources, declarations } from "./helpers/css-source";
 const EXEMPT = ["src/styles/tokens.css", "src/styles/learn.css", "src/styles/scene.css"];
 
 /**
- * Spacing that is geometry tied to a computed height, not a rhythm step. Every entry says why.
- * `value` is the exact declaration value.
+ * Raw values the rules let through, each with its reason: spacing and sizes that are geometry tied to a computed height
+ * or a component's own shape (not a rhythm step), and type faces outside a role. An entry matches one declaration:
+ * `file`, `selector` (the innermost prelude, whitespace collapsed), `prop` and the exact `value`.
  */
-const ALLOW: { file: string; prop: string; value: string; why: string }[] = [
+const ALLOW: { file: string; selector: string; prop: string; value: string; why: string }[] = [
   {
     file: "src/styles/global.css",
     prop: "--bar-block-size",
     value: "3.5rem",
+    selector: ":root",
     why: "the bar's height without its 1px border; the sidebar and toast offsets follow it, and it scales with root font size",
   },
   {
     file: "src/styles/global.css",
     prop: "--bar-block-size",
     value: "3rem",
+    selector: ":root",
     why: "the bar's height on a landscape phone (48px), as above; lesson.css's two-column layout takes the rest",
   },
   {
     file: "src/styles/global.css",
     prop: "margin",
     value: "-1px",
+    selector: ".visually-hidden",
     why: "visually-hidden clip geometry (1px box pulled back by its own size), not rhythm",
   },
   {
     file: "src/styles/lesson.css",
     prop: "--dot",
     value: "30px",
+    selector: ".tracker",
     why: "tracker dot diameter, a component size, not spacing",
   },
   {
     file: "src/styles/lesson.css",
     prop: "--step-shift",
     value: "-30px",
+    selector: ".steps > li[data-leaving=\"forward\"], .steps > li[data-entering=\"back\"]",
     why: "step slide travel, motion geometry",
   },
   {
     file: "src/styles/lesson.css",
     prop: "--step-shift",
     value: "30px",
+    selector: ".steps > li[data-leaving=\"back\"], .steps > li[data-entering=\"forward\"]",
     why: "step slide travel, motion geometry",
   },
   {
     file: "src/components/CodePanel.astro",
     prop: "max-block-size",
     value: "22rem",
+    selector: ".code",
     why: "code box scroll cap, component geometry",
   },
   {
     file: "src/components/CourseNav.astro",
     prop: "block-size",
     value: "6px",
+    selector: ".meter",
     why: "progress meter thickness, component geometry",
   },
   {
     file: "src/components/MaturityBadge.astro",
     prop: "min-block-size",
     value: "1.75rem",
+    selector: ".badge",
     why: "badge pill height, component geometry",
   },
   {
     file: "src/components/MaturityBadge.astro",
     prop: "inline-size",
     value: "0.5rem",
+    selector: ".badge::before",
     why: "badge status dot, component geometry",
   },
   {
     file: "src/components/MaturityBadge.astro",
     prop: "block-size",
     value: "0.5rem",
+    selector: ".badge::before",
     why: "badge status dot, component geometry",
   },
   {
     file: "src/pages/practice.astro",
     prop: "min-inline-size",
     value: "7.5rem",
+    selector: "button",
     why: "copy button minimum width, component geometry",
   },
   {
     file: "src/styles/global.css",
     prop: "max-inline-size",
     value: "56rem",
+    selector: ".page",
     why: "page measure, layout geometry",
   },
   {
     file: "src/styles/lesson.css",
     prop: "min-block-size",
     value: "1.75rem",
+    selector: ".verified",
     why: "verified pill height, component geometry",
   },
   {
     file: "src/styles/lesson.css",
     prop: "inline-size",
     value: "0.5rem",
+    selector: ":is(.lesson-about > summary, .sources-toggle:not(:disabled))::after",
     why: "disclosure chevron box, component geometry",
   },
   {
     file: "src/styles/lesson.css",
     prop: "block-size",
     value: "0.5rem",
+    selector: ":is(.lesson-about > summary, .sources-toggle:not(:disabled))::after",
     why: "disclosure chevron box, component geometry",
   },
   {
     file: "src/styles/lesson.css",
     prop: "block-size",
     value: "10px",
+    selector: ".ks-js .stage::before",
     why: "stage edge fade, component geometry",
   },
   {
     file: "src/styles/lesson.css",
     prop: "block-size",
     value: "2.5rem",
+    selector: ".ks-js .steps > li[data-scrolls]::before, .ks-js .steps > li[data-scrolls]::after",
     why: "scroll fade height, component geometry",
   },
   {
     file: "src/styles/lesson.css",
     prop: "inline-size",
     value: "28px",
+    selector: ".tracker-page > span",
     why: "tracker page glyph disc, component geometry",
   },
   {
     file: "src/styles/lesson.css",
     prop: "block-size",
     value: "28px",
+    selector: ".tracker-page > span",
     why: "tracker page glyph disc, component geometry",
   },
   {
     file: "src/styles/lesson.css",
     prop: "inline-size",
     value: "1.5rem",
+    selector: ".caption-num",
     why: "caption number disc, component geometry",
   },
   {
     file: "src/styles/lesson.css",
     prop: "block-size",
     value: "1.5rem",
+    selector: ".caption-num",
     why: "caption number disc, component geometry",
+  },
+  {
+    file: "src/styles/lesson.css",
+    selector: ".caption-sub",
+    prop: "font-family",
+    value: "var(--font-mono)",
+    why: "a machine value (an address) in the caption's 13/400: the code role's face and size, so the census reads it as code",
+  },
+  {
+    file: "src/styles/lesson.css",
+    selector: ".scene .caption-marker text",
+    prop: "font-family",
+    value: "var(--font-mono)",
+    why: "the marker's numeral is SVG text in scene units (scene.css's own type), outside the HTML roles",
+  },
+  {
+    file: "src/components/Sources.astro",
+    selector: "li::marker",
+    prop: "font-family",
+    value: "var(--font-mono)",
+    why: "the list's entry numbers, a ::marker in the entry's own size; markers carry no text node for the census",
   },
 ];
 
@@ -152,14 +196,42 @@ const sources = cssSources().filter((s) => !EXEMPT.includes(s.file));
 const TOKEN_FILES = ["src/styles/tokens.css", "src/styles/learn.css"];
 const ruled = cssSources()
   .filter((s) => !TOKEN_FILES.includes(s.file))
-  .flatMap((s) => declarations(s.css).map((d) => ({ ...d, file: s.file })));
-const allowed = (d: { file: string; prop: string; value: string }): boolean =>
-  ALLOW.some((a) => a.file === d.file && a.prop === d.prop && a.value === d.value);
+  .flatMap((s) => declarations(s.css, s.file).map((d) => ({ ...d, file: s.file })));
+const allowed = (d: { file: string; selector: string; prop: string; value: string }): boolean =>
+  ALLOW.some((a) => a.file === d.file && a.selector === d.selector && a.prop === d.prop && a.value === d.value);
 const all = sources.flatMap((s) =>
-  declarations(s.css).map((d) => ({ ...d, file: s.file })),
+  declarations(s.css, s.file).map((d) => ({ ...d, file: s.file })),
 );
 const where = (d: { file: string; line: number; selector: string; prop: string; value: string }): string =>
   `${d.file}:${d.line} ${d.selector} { ${d.prop}: ${d.value} }`;
+
+describe("css source parser", () => {
+  // The guard is only as good as its parser: a source it cannot read must fail the run, not go silent.
+  test("a stray ) throws instead of hiding every later declaration", () => {
+    expect(() => declarations("a { padding: calc(1px)); } b { margin: 3px; }", "x.css")).toThrow(/x\.css:1: a \) with no \(/);
+  });
+  test("an unclosed (, string or block throws", () => {
+    expect(() => declarations("a { padding: calc(1px; }", "x.css")).toThrow(/never closed/);
+    expect(() => declarations('a { content: "abc; }', "x.css")).toThrow(/never closes/);
+    expect(() => declarations("a { padding: 0;", "x.css")).toThrow(/block\(s\) never closed/);
+    expect(() => declarations("a { padding: 0; } }", "x.css")).toThrow(/no block open/);
+  });
+  test("an escaped quote stays inside its string", () => {
+    const d = declarations('a { content: "\\""; margin: 3px; } b { padding: 5px; }');
+    expect(d.map((x) => [x.selector, x.prop, x.value])).toEqual([
+      ["a", "content", '"\\""'],
+      ["a", "margin", "3px"],
+      ["b", "padding", "5px"],
+    ]);
+  });
+  test("every source parses with its declarations intact", () => {
+    // Per file, not only in total: a file that went silent would pass a global count.
+    for (const s of cssSources()) {
+      const hasDecl = /[\w-]\s*:\s*[^;{}]+;/.test(s.css);
+      if (hasDecl) expect(declarations(s.css, s.file).length, s.file).toBeGreaterThan(0);
+    }
+  });
+});
 
 describe("css source guard", () => {
   test("finds the sources", () => {
@@ -172,7 +244,7 @@ describe("css source guard", () => {
       (d) =>
         (SPACING.test(d.prop.toLowerCase()) || d.prop.startsWith("--")) &&
         (d.value.match(LENGTH) ?? []).length > 0 &&
-        !ALLOW.some((a) => a.file === d.file && a.prop === d.prop && a.value === d.value),
+        !allowed(d),
     );
     expect(bad.map(where)).toEqual([]);
   });
@@ -196,6 +268,24 @@ describe("css source guard", () => {
     expect(bad.map(where)).toEqual([]);
   });
 
+  test("type faces come from the roles", () => {
+    // A role is a face as well as a size and weight (--font-R carries the family): a family set on its own makes a
+    // pair the census cannot see, such as Mono at a Sans role's size.
+    const bad = ruled.filter((d) => d.prop === "font-family" && !allowed(d));
+    expect(bad.map(where)).toEqual([]);
+  });
+
+  test("Mono is set only at the weights that load, 400 and 600", () => {
+    // global.css loads Plex Mono 400 and 600 (font-synthesis: none), so any other weight renders as one of them and a
+    // font string read from the computed style (canvas text widths) would name a face that is not drawn.
+    const bad = ruled.filter((d) => {
+      if (!d.value.includes("--font-mono")) return false;
+      const w = /^(\d{3})\s/.exec(d.value)?.[1];
+      return d.prop === "font" && w !== undefined && w !== "400" && w !== "600";
+    });
+    expect(bad.map(where)).toEqual([]);
+  });
+
   test("no raw scale tokens in type", () => {
     const bad = all.filter((d) => d.value.includes("var(--text-") && !/^(color|border|background|fill|stroke|outline)/.test(d.prop) && !d.prop.startsWith("--"));
     const track = all.filter((d) => d.value.includes("var(--tracking-"));
@@ -208,7 +298,7 @@ describe("css source guard", () => {
       (d) =>
         SIZING.test(d.prop) &&
         (d.value.match(LENGTH) ?? []).some((t) => !/^1px$/.test(t)) &&
-        !ALLOW.some((a) => a.file === d.file && a.prop === d.prop && a.value === d.value),
+        !allowed(d),
     );
     expect(bad.map(where)).toEqual([]);
   });
@@ -302,7 +392,7 @@ describe("css source guard", () => {
 
   test("every ALLOW entry is still needed", () => {
     const stale = ALLOW.filter(
-      (a) => !ruled.some((d) => d.file === a.file && d.prop === a.prop && d.value === a.value),
+      (a) => !ruled.some((d) => d.file === a.file && d.selector === a.selector && d.prop === a.prop && d.value === a.value),
     );
     expect(stale).toEqual([]);
   });
@@ -355,7 +445,7 @@ describe("css source guard", () => {
       ["code-meta", 12, 400, 1.4, "0", 12],
       ["counter", 13, 600, 1, "0", 13],
       ["stat", 20, 600, 1.1, "0", 20],
-      ["brand", 18, 700, 1.2, "-0.02em", 18],
+      ["brand", 15, 600, 1.55, "0", 16],
     ];
     const rem = (px: number): string => `${px / 16}rem`;
     for (const [role, px, fw, lh, ls, phonePx] of table) {

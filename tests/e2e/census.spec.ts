@@ -5,7 +5,7 @@ import { roleSet, targets, textNodes } from "./helpers/census";
 
 /*
  * Text census (spec "Type roles"): on every kind of page, at a fine-pointer desktop and a touch phone, every visible
- * text is at least 12px and every (size, weight) pair is a named role.
+ * text is at least 12px and every (size, weight, face) is a named role.
  */
 const chapter = chapters.find((c) => c.id === "04")!;
 const LESSON = lessonPath(chapter, chapter.lessons.find((l) => l.id === "4.4")!);
@@ -45,10 +45,10 @@ for (const vp of VIEWPORTS) {
           expect(small.map((t) => `${t.selector} ${t.size}px "${t.text}"`)).toEqual([]);
         });
 
-        test("every text size is a role", async ({ page }) => {
+        test("every text size, weight and face is a role", async ({ page }) => {
           const roles = await roleSet(page);
           const nodes = await textNodes(page);
-          // code-inline is 0.9em of its parent, so a 0.9 x (body, small-body or lead size) pair at weight 400 passes.
+          // code-inline is 0.9em of its parent, so Mono 400 at 0.9 x (body, small-body or lead size) passes.
           const inlineBases = await page.evaluate(() =>
             ["body", "small-body", "lead"].map((role) => {
               const probe = document.createElement("span");
@@ -60,14 +60,23 @@ for (const vp of VIEWPORTS) {
             }),
           );
           const bad = nodes.filter((t) => {
-            if (roles.has(`${t.size}/${t.weight}`)) return false;
-            return !(t.weight === 400 && inlineBases.some((b) => Math.abs(b * 0.9 - t.size) < 0.01));
+            if (roles.has(`${t.size}/${t.weight}/${t.face}`)) return false;
+            return !(t.weight === 400 && t.face === "ibm plex mono" && inlineBases.some((b) => Math.abs(b * 0.9 - t.size) < 0.01));
           });
-          expect(bad.map((t) => `${t.selector} ${t.size}/${t.weight} "${t.text}"`)).toEqual([]);
+          expect(bad.map((t) => `${t.selector} ${t.size}/${t.weight}/${t.face} "${t.text}"`)).toEqual([]);
         });
 
         test("every link fragment is at least 24px tall", async ({ page }) => {
-          const short = (await targets(page, "a")).filter((t) => t.fragments.some((f) => f < 24) || t.h < 24);
+          // Sources expanded, so its entry and credit links are measured too (collapsed, they are display: none).
+          if (p.lesson) {
+            const toggle = page.locator("[data-sources-toggle]");
+            if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+            await expect(page.locator("[data-sources] li a").first()).toBeVisible();
+          }
+          const links = await targets(page, "a");
+          // The skip link is measured where it sits (off screen until focused): it is one of the links.
+          expect(links.some((t) => t.selector.startsWith("a.skip-link"))).toBe(true);
+          const short = links.filter((t) => t.fragments.some((f) => f < 24) || t.h < 24);
           expect(short.map((t) => `${t.selector} ${t.h}px [${t.fragments.join(",")}]`)).toEqual([]);
         });
 
@@ -82,7 +91,7 @@ for (const vp of VIEWPORTS) {
       const want = vp.phone ? 44 : 40;
       const CONTROLS = [
         ".btn", ".places a", ".theme-control button", ".menu-button", ".sources-toggle", ".lesson-about > summary",
-        ".code-head", ".foot-places a",
+        ".code-head", ".foot-places a", ".skip-link",
       ].join(", ");
       for (const p of PAGES) {
         await open(page, p.url, p.lesson);
@@ -138,18 +147,27 @@ for (const vp of VIEWPORTS) {
         const rows = [...document.querySelectorAll<HTMLElement>("[data-nav-chapter]")].filter((li) => !li.classList.contains("is-open"));
         const one = (el: Element | null | undefined): boolean => {
           const t = el?.querySelector<HTMLElement>(".ch-title, .lesson-title");
-          return !t || t.getBoundingClientRect().height / parseFloat(getComputedStyle(t).lineHeight) < 1.5;
+          if (!t) return true;
+          const lh = parseFloat(getComputedStyle(t).lineHeight);
+          if (!Number.isFinite(lh)) throw new Error(`row title line-height is not a number: ${getComputedStyle(t).lineHeight}`);
+          return t.getBoundingClientRect().height / lh < 1.5;
         };
+        // A collapsed chapter is its row alone: its lesson list takes no height at all (no padding left behind).
+        const closed = rows.map((li) => li.querySelector<HTMLElement>("[data-nav-lessons]")).filter((el): el is HTMLElement => !!el);
+        const closedLists = closed.map((el) => el.getBoundingClientRect().height);
+        // Every pair of neighbouring collapsed chapters (the open one breaks the run), one row apart.
         const gaps: number[] = [];
         for (let i = 0; i + 1 < rows.length; i++) {
-          if (rows[i + 1].getBoundingClientRect().top - rows[i].getBoundingClientRect().bottom > 40) continue;
-          if (one(rows[i].querySelector(".ch-row:not([hidden])"))) gaps.push(rows[i + 1].getBoundingClientRect().top - rows[i].getBoundingClientRect().top);
+          if (rows[i]!.nextElementSibling !== rows[i + 1]) continue;
+          if (one(rows[i]!.querySelector(".ch-row:not([hidden])"))) gaps.push(rows[i + 1]!.getBoundingClientRect().top - rows[i]!.getBoundingClientRect().top);
         }
         const open = [...document.querySelectorAll<HTMLElement>(".is-open .lesson-row")].filter((a) => a.getBoundingClientRect().height > 0);
         const lg: number[] = [];
-        for (let i = 0; i + 1 < open.length; i++) if (one(open[i]) && one(open[i + 1])) lg.push(open[i + 1].getBoundingClientRect().top - open[i].getBoundingClientRect().top);
-        return { gaps, lg };
+        for (let i = 0; i + 1 < open.length; i++) if (one(open[i]) && one(open[i + 1])) lg.push(open[i + 1]!.getBoundingClientRect().top - open[i]!.getBoundingClientRect().top);
+        return { gaps, lg, closedLists };
       });
+      expect(r.closedLists.length, JSON.stringify(r)).toBeGreaterThan(2);
+      for (const h of r.closedLists) expect(h, JSON.stringify(r)).toBe(0);
       expect(r.gaps.length, JSON.stringify(r)).toBeGreaterThan(2);
       for (const g of r.gaps) expect(g).toBeLessThanOrEqual(44);
       expect(r.lg.length, JSON.stringify(r)).toBeGreaterThan(1);
@@ -200,9 +218,12 @@ for (const vp of VIEWPORTS) {
       const r = await page.evaluate(() => ({
         sw: document.documentElement.scrollWidth,
         iw: innerWidth,
+        // Inside in both directions: a label may end in an ellipsis (its box clips), but the button never grows a
+        // scrollable overflow, and its text box (the label span, or the button) stays within the button's width.
         clipped: [...document.querySelectorAll<HTMLElement>(".btn")]
-          .filter((b) => b.scrollHeight > b.clientHeight + 1)
-          .map((b) => b.textContent?.trim()),
+          .filter((b) => b.getClientRects().length)
+          .filter((b) => b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1)
+          .map((b) => `${b.textContent?.trim()} ${b.scrollWidth}x${b.scrollHeight} in ${b.clientWidth}x${b.clientHeight}`),
       }));
       expect(r.sw).toBeLessThanOrEqual(r.iw);
       expect(r.clipped).toEqual([]);
