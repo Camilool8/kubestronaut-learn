@@ -82,18 +82,6 @@ const ALLOW: { file: string; prop: string; value: string; why: string }[] = [
     why: "badge status dot, component geometry",
   },
   {
-    file: "src/components/ProjectBar.astro",
-    prop: "inline-size",
-    value: "1.75rem",
-    why: "brand glyph size, component geometry",
-  },
-  {
-    file: "src/components/ProjectBar.astro",
-    prop: "block-size",
-    value: "1.75rem",
-    why: "brand glyph size, component geometry",
-  },
-  {
     file: "src/pages/practice.astro",
     prop: "min-inline-size",
     value: "7.5rem",

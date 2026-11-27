@@ -407,6 +407,13 @@ test("932x430 large phone in landscape (touch, wider than 900px): the two-column
     expect(await inViewport(page, '.lesson-bar [data-go="next"]'), `${at}: Next`).toBe(true);
     expect(await inViewport(page, '.lesson-bar [data-go="back"]'), `${at}: Back`).toBe(true);
   };
+  // The stage formula subtracts --bar-block-size and the bar's 1px border: the bar must be exactly that tall here.
+  const bar = await page.evaluate(() => ({
+    header: document.querySelector("header.project-bar")!.getBoundingClientRect().height,
+    token: parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--bar-block-size")) *
+      parseFloat(getComputedStyle(document.documentElement).fontSize),
+  }));
+  expect(bar.header, JSON.stringify(bar)).toBe(bar.token + 1);
   expect(await page.evaluate(() => scrollY)).toBe(0);
   await check("scrollY 0");
   const stage = await box(page, "[data-stage]");
