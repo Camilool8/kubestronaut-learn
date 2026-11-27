@@ -13,6 +13,7 @@ export default defineConfig({
   webServer: {
     command: `pnpm build && pnpm preview --port ${port} --ignore-lock`,
     url,
-    timeout: 120_000,
+    // Build plus preview can take minutes when several worktrees run suites at once.
+    timeout: 300_000,
   },
 });
