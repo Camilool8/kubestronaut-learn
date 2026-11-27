@@ -13,16 +13,28 @@ declare const process: { cwd(): string };
  */
 const DIR = `${process.cwd()}/src/engine`;
 
-function valueImports(file: string): string[] {
-  const src = readFileSync(`${DIR}/${file}`, "utf8") as string;
+/** The sibling modules `src` loads at run time: `import … from` and `export … from` lines, not their `type` forms. */
+function valueImports(src: string): string[] {
   const out: string[] = [];
-  for (const m of src.matchAll(/^import\s+(type\s+)?[^;]*?from\s+"\.\/([\w-]+)"/gm)) if (!m[1]) out.push(`${m[2]}.ts`);
+  for (const m of src.matchAll(/^(?:import|export)\s+(type\s+)?[^;]*?from\s+"\.\/([\w-]+)"/gm)) if (!m[1]) out.push(`${m[2]}.ts`);
   return out;
 }
 
+test("a re-export counts as a value import; type-only imports and re-exports do not", () => {
+  const src = [
+    'import { a } from "./a";',
+    'import type { B } from "./b";',
+    'export { c } from "./c";',
+    'export * from "./d";',
+    'export type { E } from "./e";',
+    'import {\n  f,\n  type G,\n} from "./f";',
+  ].join("\n");
+  expect(valueImports(src)).toEqual(["a.ts", "c.ts", "d.ts", "f.ts"]);
+});
+
 test("the engine's value imports have no cycle", () => {
   const files = (readdirSync(DIR) as string[]).filter((f) => f.endsWith(".ts"));
-  const graph = new Map(files.map((f) => [f, valueImports(f).filter((d) => files.includes(d))]));
+  const graph = new Map(files.map((f) => [f, valueImports(readFileSync(`${DIR}/${f}`, "utf8") as string).filter((d) => files.includes(d))]));
   const cycles: string[] = [];
   const walk = (f: string, path: string[]) => {
     if (path.includes(f)) {
