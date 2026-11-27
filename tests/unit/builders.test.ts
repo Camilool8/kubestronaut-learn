@@ -7,7 +7,7 @@ import { fillList, floor, flow, listSticker, ownerLink, padLines, pod, POD_OPACI
 import { geometryOf, rectOf, stickerHeight, union } from "../../src/engine/bounds";
 import { cornerRadius, faceMatrix, iso, plate } from "../../src/engine/iso";
 import { TERMINATING_OPACITY } from "../../src/engine/motion";
-import { SHADOW_LAYERS } from "../../src/engine/shapes";
+import { ICON_IDS, SHADOW_LAYERS } from "../../src/engine/shapes";
 import { createLoop, type Segment } from "../../src/engine/tween";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -364,6 +364,23 @@ describe("spot", () => {
       expect(el.getAttribute("transform") ?? "").not.toContain("scale");
     }
     expect(mm).not.toHaveBeenCalled();
+  });
+});
+
+describe("pod with a sticker", () => {
+  test("draws and declares the sticker it is given, like resource", () => {
+    const g = pod(group(), { kind: "pod-new", at: { x: 1, y: 0, z: 0 }, sticker: { title: "web-1", sub: ["10.1.0.1"], offset: [20, -20] } });
+    expect(g.querySelector(".sticker .sticker-title")!.textContent).toBe("web-1");
+    expect(geometryOf(g).sticker?.title).toBe("web-1");
+  });
+});
+
+describe("icons", () => {
+  test("every ICON_IDS entry has its symbol in iconSymbols()", async () => {
+    const { iconSymbols } = await import("../../src/engine/icons");
+    const symbols = iconSymbols();
+    for (const id of ICON_IDS) expect(symbols, id).toContain(`<symbol id="k8s-${id}"`);
+    expect([...symbols.matchAll(/<symbol id="k8s-/g)]).toHaveLength(ICON_IDS.length);
   });
 });
 

@@ -19,7 +19,7 @@ import { cornerRadius, faceMatrix, iso, plate, type Pt } from "./iso";
 import { declare, rectOf } from "./bounds";
 import { TERMINATING_OPACITY } from "./motion";
 import { report } from "./scene";
-import { drawBox, drawDecal, drawLink, drawOutline, drawShadow, drawSticker, drawTopIcon, svgEl, type IconId } from "./shapes";
+import { drawBox, drawDecal, drawLink, drawOutline, drawShadow, drawSticker, drawTopIcon, svgEl, type BoxKind, type IconId } from "./shapes";
 import { EASE, type Loop, type Pt3, type Segment } from "./tween";
 
 type At = { x: number; y: number; z: number };
@@ -29,8 +29,8 @@ type Size = { w: number; d: number; h: number };
 const ICON_FRAC = 0.66;
 
 export interface ResourceOptions {
-  /** The box kind (scene.css colours it by `box--<kind>`): "deploy", "rs", "pod-old", "svc"... */
-  kind: string;
+  /** The box kind (shapes.ts BOX_KINDS; scene.css colours it by `box--<kind>`). */
+  kind: BoxKind;
   /** The group's class (scene.css and the page may select on it); the kind when left out. */
   cls?: string;
   at: At;
@@ -134,16 +134,16 @@ export const POD_OPACITY: Record<PodStatus, number> = { absent: 0, starting: 1, 
 /**
  * A Pod: a `resource` with the Pod icon and its status face, a group of its own (class `cls`, "pod" by default) that is
  * usually the actor. Stand it in a slot (`slots(...).at(i)`). `kind` colours it ("pod-old", "pod-new"); `mark` draws a
- * marker under it (a Service's traffic marker); `id` is written as `data-pod`. The face lies on the front (left) face,
+ * marker under it (a Service's traffic marker); `sticker` labels it, as `resource`'s does; `id` is written as `data-pod`. The face lies on the front (left) face,
  * inside its edges: the status ring, the status light (which pops about its own centre, scene.css) and the strike.
  * Declares what `resource` declares (the face lies inside the box). Set its state with `podStatus`.
  */
 export function pod(
   parent: SVGGElement,
-  o: { kind: string; at: At; cls?: string; size?: Size; mark?: { pad: number; cls: string }; id?: string },
+  o: { kind: BoxKind; at: At; cls?: string; size?: Size; mark?: { pad: number; cls: string }; id?: string; sticker?: ResourceOptions["sticker"] },
 ): SVGGElement {
   const { at, size = POD_SIZE } = o;
-  const g = resource(parent, { kind: o.kind, cls: o.cls ?? "pod", at, size, icon: "pod", mark: o.mark });
+  const g = resource(parent, { kind: o.kind, cls: o.cls ?? "pod", at, size, icon: "pod", mark: o.mark, sticker: o.sticker });
   // Face units run along +x and up from the face's bottom-left corner.
   const face = svgEl(g, "g", { class: "pod-face", transform: `matrix(${faceMatrix(at.x, at.y, at.z, size.d).map(r2).join(" ")})` });
   const [cx, cy] = [r2(size.w / 2), r2(size.h / 2)];

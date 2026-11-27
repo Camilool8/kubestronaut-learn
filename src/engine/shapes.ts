@@ -48,6 +48,14 @@ export function sceneDefs(): string {
 }
 
 /**
+ * The box kinds scene.css colours (`.box--<kind>` face rules over `--face-<kind>-*` tokens, held to 3:1 ink by
+ * tests/unit/scene-contrast.test.ts); `ghost` is an outline only (an empty slot). Add a kind here and in scene.css
+ * together (README "Add a box kind or an icon").
+ */
+export const BOX_KINDS = ["deploy", "rs", "pod-old", "pod-new", "svc", "ghost"] as const;
+export type BoxKind = (typeof BOX_KINDS)[number];
+
+/**
  * A block, rounded in plan by its own corner radius (`cornerRadius`: Pods sharp, slabs rounded; see `prism`). Paint
  * order: left, right, the shade over both sides, top, the sheen over the top, the front edge (sharp blocks only), then
  * the outline (silhouette and top rim). Faces are fills only; the ink is in the edges and the outline. A rounded
@@ -55,7 +63,7 @@ export function sceneDefs(): string {
  * antialiased edge then blends into the left colour, never into the ground (no hairline seam). Colours and ink come
  * from scene.css by class. Declares (bounds.ts) the bounds of the rings it draws: plate() at its base and its top.
  */
-export function drawBox(parent: SVGGElement, b: BoxSpec): SVGGElement {
+export function drawBox(parent: SVGGElement, b: BoxSpec & { kind: BoxKind }): SVGGElement {
   const radius = cornerRadius(b.w, b.d);
   const p = prism(b, radius);
   declare(parent, { object: rectOf([...plate(b, radius), ...plate({ ...b, z: b.z + b.h }, radius)]) });
@@ -98,7 +106,13 @@ export function drawShadow(parent: SVGGElement, r: { x: number; y: number; z: nu
   return g;
 }
 
-export type IconId = "pod" | "rs" | "deploy" | "svc";
+/**
+ * The resource icons a scene can draw: Kubernetes community icons vendored in public/icons/k8s/<id>.svg and inlined by
+ * icons.ts (which must hold one for every id). Add an id here and its artwork there together (README "Add a box kind or
+ * an icon").
+ */
+export const ICON_IDS = ["pod", "rs", "deploy", "svc"] as const;
+export type IconId = (typeof ICON_IDS)[number];
 
 /**
  * A resource icon centred on a box's top face, as a square `frac` of the face's shorter side, so it keeps its
