@@ -10,12 +10,6 @@ const EXEMPT = ["src/styles/tokens.css", "src/styles/learn.css", "src/styles/sce
  */
 const ALLOW: { file: string; prop: string; value: string; why: string }[] = [
   {
-    file: "src/styles/lesson.css",
-    prop: "scroll-margin-block",
-    value: "calc(clamp(230px, 44dvh, 400px) + var(--sp-16)) calc(var(--phone-bar) + var(--sp-16))",
-    why: "the clamp is the phone stage's height, so the anchor lands just under the pinned stage; Task 4 replaces it with --stage-phone",
-  },
-  {
     file: "src/styles/global.css",
     prop: "--bar-block-size",
     value: "3.5rem",
@@ -23,39 +17,15 @@ const ALLOW: { file: string; prop: string; value: string; why: string }[] = [
   },
   {
     file: "src/styles/global.css",
+    prop: "--bar-block-size",
+    value: "3rem",
+    why: "the bar's height on a landscape phone (48px), as above; lesson.css's two-column layout takes the rest",
+  },
+  {
+    file: "src/styles/global.css",
     prop: "margin",
     value: "-1px",
     why: "visually-hidden clip geometry (1px box pulled back by its own size), not rhythm",
-  },
-  {
-    file: "src/styles/lesson.css",
-    prop: "--phone-bar",
-    value: "calc(84px + env(safe-area-inset-bottom))",
-    why: "phone bottom bar height, a computed component height; Task 4 replaces it with layout tokens",
-  },
-  {
-    file: "src/styles/lesson.css",
-    prop: "--tablet-stage",
-    value: "clamp(260px, 48dvh, 540px)",
-    why: "tablet stage height clamp, layout geometry; Task 4 replaces it with layout tokens",
-  },
-  {
-    file: "src/styles/lesson.css",
-    prop: "--card-max",
-    value: "max(16rem, (100dvh - var(--bar-block-size) - 1px) * 0.55)",
-    why: "the 1px is the bar's border, subtracted from the viewport to match --bar-block-size; Task 4 removes the layout",
-  },
-  {
-    file: "src/styles/lesson.css",
-    prop: "--card-max",
-    value: "calc((100dvh - var(--bar-block-size) - 1px) * 0.55)",
-    why: "the 1px is the bar's border, as above; Task 4 removes the layout",
-  },
-  {
-    file: "src/styles/lesson.css",
-    prop: "--card-max",
-    value: "calc(100dvh - clamp(230px, 44dvh, 400px) - var(--phone-bar) - var(--sp-16))",
-    why: "the clamp is the phone stage height the card must clear; Task 4 replaces it with --stage-phone",
   },
   {
     file: "src/styles/lesson.css",
@@ -82,18 +52,6 @@ const ALLOW: { file: string; prop: string; value: string; why: string }[] = [
     why: "step slide travel, motion geometry",
   },
   {
-    file: "src/styles/lesson.css",
-    prop: "--rail",
-    value: "clamp(340px, 37vw, 430px)",
-    why: "rail column width, layout geometry; Task 4 replaces it with layout tokens",
-  },
-  {
-    file: "src/styles/lesson.css",
-    prop: "--rail",
-    value: "clamp(400px, 31vw, 440px)",
-    why: "rail column width, layout geometry; Task 4 replaces it with layout tokens",
-  },
-  {
     file: "src/components/CodePanel.astro",
     prop: "max-block-size",
     value: "22rem",
@@ -104,12 +62,6 @@ const ALLOW: { file: string; prop: string; value: string; why: string }[] = [
     prop: "block-size",
     value: "6px",
     why: "progress meter thickness, component geometry",
-  },
-  {
-    file: "src/components/CourseNav.astro",
-    prop: "inline-size",
-    value: "calc(min(330px, 88vw) + env(safe-area-inset-left))",
-    why: "drawer width, layout geometry, Task 4",
   },
   {
     file: "src/components/MaturityBadge.astro",
@@ -170,12 +122,6 @@ const ALLOW: { file: string; prop: string; value: string; why: string }[] = [
     prop: "block-size",
     value: "0.5rem",
     why: "disclosure chevron box, component geometry",
-  },
-  {
-    file: "src/styles/lesson.css",
-    prop: "block-size",
-    value: "clamp(230px, 44dvh, 400px)",
-    why: "phone stage height, layout geometry, Task 4",
   },
   {
     file: "src/styles/lesson.css",
