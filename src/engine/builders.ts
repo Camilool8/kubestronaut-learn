@@ -7,7 +7,7 @@
  * - `slots`: a row of places on a slab (a ReplicaSet's Pods), with the dashed ghosts that mark the empty ones;
  * - `stamp`: a tilted label stamped on a slab (a rollout revision); `stampText` fills it in;
  * - `listSticker`: a sticker that lists up to N lines (a Service's addresses); `fillList` writes them and fits it;
- * - `ownerLink`: the dashed link from an owner to what it owns;
+ * - `ownerLink`: the dashed link from an owner to what it owns, in its own group (usually the actor);
  * - `floor`: the ground grid;
  * - `flow` and `spot`: runtime effects on the scene's tween loop (SceneHandle.loop), so they stop with the scene:
  *   beads that travel a route (traffic, a watch stream) and a transient highlight plate.
@@ -86,10 +86,16 @@ export function slots(
   return { at, ghosts };
 }
 
-/** An owner link from `from` to `to` (tiles), through `via` when given, straight otherwise. Declares its points. */
-export function ownerLink(parent: SVGGElement, from: Pt3, to: Pt3, via?: Pt3): SVGPathElement {
-  const bend = via ?? ([0, 1, 2].map((k) => (from[k]! + to[k]!) / 2) as Pt3);
-  return drawLink(parent, iso(...from), iso(...bend), iso(...to));
+/**
+ * An owner link from `from` to `to` (tiles), through `via` when given, straight otherwise: an `owner-link` path in a
+ * group of its own (class `cls`, "link" by default) appended to `parent`, which is usually the actor. Declares its
+ * points.
+ */
+export function ownerLink(parent: SVGGElement, from: Pt3, to: Pt3, o: { via?: Pt3; cls?: string } = {}): SVGGElement {
+  const g = svgEl(parent, "g", { class: o.cls ?? "link" });
+  const bend = o.via ?? ([0, 1, 2].map((k) => (from[k]! + to[k]!) / 2) as Pt3);
+  drawLink(g, iso(...from), iso(...bend), iso(...to));
+  return g;
 }
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -231,7 +237,9 @@ const BEAD_FADE = 0.15;
 /**
  * Beads along `route` (tiles), one every `every` ms, at `speed` tiles per second, each a `.bead` circle in `parent`
  * that leaves at the route's end. Runs on the scene's loop, so the beads stop with the scene (a destroyed loop ends
- * them); `stop()` ends them earlier. Nothing is sent under reduced motion (`reduced` is read before every bead).
+ * them); `stop()` ends them earlier. Each bead leaves the loop when it leaves the route (Loop.forget), so a flow that
+ * runs for an hour holds only the beads on screen. Nothing is sent under reduced motion (`reduced` is read before
+ * every bead).
  */
 export function flow(
   loop: Loop,
@@ -251,6 +259,7 @@ export function flow(
     loop.snap(bead, { x: first![0], y: first![1], z: first![2], o: 0 });
     const trip: Segment = { to: { x: last![0], y: last![1], z: last![2], o: 1 }, ms, ease: EASE.linear, path: rest.slice(0, -1), opaqueBy: BEAD_FADE };
     void loop.run(bead, [trip]).then(() => {
+      loop.forget(bead);
       beads.delete(bead);
       bead.remove();
     });
@@ -264,15 +273,16 @@ export function flow(
     loop.snap(clock, { x: 0 });
     void loop.run(clock, [{ to: { x: 1 }, ms: o.every, ease: EASE.linear }]).then(() => {
       if (loop.props(clock).x === 1) tick();
+      else loop.forget(clock);
     });
   };
   tick();
   return {
     stop() {
       stopped = true;
-      loop.halt(clock);
+      loop.forget(clock);
       for (const bead of beads) {
-        loop.halt(bead);
+        loop.forget(bead);
         bead.remove();
       }
       beads.clear();
@@ -289,15 +299,18 @@ function reducedMotion(): boolean {
 const SPOT_PAD = 0.18;
 
 /**
- * A transient highlight plate under the rectangle x..x+w, y..y+d on the plane z (0 when left out): a `.spot` path
- * appended to `parent` that fades in (growing from 0.92 about its centre), holds, and fades out over `ms`, then is
- * removed. Under reduced motion it only fades. Runs on the scene's loop; resolves when it ends, is halted or the loop
- * is destroyed.
+ * A transient highlight plate under the rectangle x..x+w, y..y+d on the plane z (0 when left out): a `.spot` path that
+ * fades in (growing from 0.92 about its centre), holds, and fades out over `ms`, then is removed. It goes under
+ * everything `parent` holds: right after its floor (a `.ground` child) when it has one, else first; so pass the
+ * scene's root (the group `build` draws into) to light the ground under the actors. Under reduced motion it only
+ * fades. Runs on the scene's loop and leaves it when done; resolves when it ends, is halted or the loop is destroyed.
  */
 export function spot(loop: Loop, parent: SVGGElement, r: { x: number; y: number; w: number; d: number; z?: number }, ms = 900): Promise<void> {
   const z = r.z ?? 0;
   const ring = plate({ x: r.x - SPOT_PAD, y: r.y - SPOT_PAD, z, w: r.w + 2 * SPOT_PAD, d: r.d + 2 * SPOT_PAD }, cornerRadius(r.w, r.d) + SPOT_PAD);
   const el = svgEl(parent, "path", { class: "spot", d: `M${ring.map((p) => `${r2(p[0])} ${r2(p[1])}`).join("L")}Z` });
+  const ground = parent.querySelector(":scope > .ground");
+  parent.insertBefore(el, ground ? ground.nextSibling : parent.firstChild);
   const reduced = reducedMotion();
   loop.add(el, iso(r.x + r.w / 2, r.y + r.d / 2, z));
   loop.snap(el, { o: 0, s: reduced ? 1 : 0.92 });
@@ -307,5 +320,8 @@ export function spot(loop: Loop, parent: SVGGElement, r: { x: number; y: number;
       { to: { o: 1 }, ms: ms * 0.3 },
       { to: { o: 0 }, ms: ms * 0.4, ease: EASE.inOut },
     ])
-    .then(() => el.remove());
+    .then(() => {
+      loop.forget(el);
+      el.remove();
+    });
 }

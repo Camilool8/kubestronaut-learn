@@ -88,10 +88,10 @@ For example lesson 4.4 lives in `src/lessons/04-workloads/4-4-replicasets-deploy
   - `resource(parent, { kind, cls, at, size, icon, mark, sticker })` draws one object (contact shadow, optional marker under it, box, icon, sticker) in a group of its own, which is usually the actor.
   - `pod(parent, { kind, at, cls, mark, id })` draws a Pod (`POD_SIZE`) with its status face. In `render`, call `podStatus(el, state)` with `"absent"`, `"starting"` (amber light, dashed ring), `"ready"` (green light, solid ring) or `"terminating"` (empty light, dotted ring, struck through, muted), and `setOpacity(el, POD_OPACITY[state])`.
   - `slots(slab, { on, count, size, pitch })` lays out a row of places on a slab, draws a ghost in each and returns `at(i)` for the Pods that fill them.
-  - `ownerLink(parent, from, to, via)` draws an owner link, and `floor(root, extent)` the ground grid.
+  - `ownerLink(parent, from, to, { via, cls })` draws an owner link in a group of its own (the actor), and `floor(root, extent)` the ground grid.
   - `stamp(parent, { at, text, template })` draws a tilted stamp sized for `text` (the widest it will show); `stampText(el, { n: 3 })` fills its template in `render`.
   - `listSticker(parent, { anchor, offset, title, lines, widest, cls })` draws a sticker with room for `lines` sub lines (a Service's addresses); in `render`, `fillList(sticker, lines)` writes them and fits the box, and `view` reports them as `sub: padLines(lines, n)`.
-  - `flow` (beads along a route) and `spot` (a short highlight plate) are runtime effects: they take the scene's loop (`SceneHandle.loop`), stop with the scene, and send nothing or only fade under reduced motion.
+  - `flow(loop, parent, { route, every, speed, reduced })` (beads along a route) and `spot(loop, root, rect, ms)` (a short highlight plate) are runtime effects: they take the scene's loop (`SceneHandle.loop`), stop with the scene, leave the loop when done, and send nothing or only fade under reduced motion. A spot goes under everything its parent holds (right after the floor), so pass the scene's root to light the ground under the actors.
   - For anything the builders do not cover, use `svgEl` and the primitives in `src/engine/shapes.ts`, and `declare` (`src/engine/bounds.ts`) the bounds of what you draw.
 
   A `build` is builder calls and layout constants. A ReplicaSet slab with three Pod slots and a Service, for example:

@@ -98,3 +98,28 @@ test("ink reaches 3:1 on every face token in both themes, flat and under the pea
   }
   expect(low).toEqual([]);
 });
+
+/** A `var(--name)` colour of scene.css in one theme, from its `--name-l` / `--name-d` token. */
+const themed = (value: string, theme: "l" | "d"): RGB => {
+  const name = /^var\(--([\w-]+)\)$/.exec(value)?.[1];
+  const hex = name && tokens.get(`${name}-${theme}`);
+  if (!hex) throw new Error(`${value} is not a themed scene.css colour`);
+  return rgb(hex);
+};
+const rule = (selector: string) =>
+  Object.fromEntries(declarations(sceneCss, "src/styles/scene.css").filter((d) => d.selector === selector).map((d) => [d.prop, d.value]));
+
+test("the runtime effects (builders.ts flow and spot) read on the ground: their rim reaches 3:1 in both themes", () => {
+  // A spot's meaning is where its plate ends: the rim against the ground around it, and the plate against the ground.
+  // A bead is a small dot: its ink against the ground, and its fill against its ink.
+  const spot = rule(".scene .spot");
+  const bead = rule(".scene .bead");
+  for (const theme of ["l", "d"] as const) {
+    const ground = rgb(tokens.get(`scene-ground-${theme}`)!);
+    expect(contrast(themed(spot.stroke!, theme), ground), `spot rim on ground (${theme})`).toBeGreaterThanOrEqual(3);
+    expect(contrast(themed(bead.stroke!, theme), ground), `bead ink on ground (${theme})`).toBeGreaterThanOrEqual(3);
+    expect(contrast(themed(bead.fill!, theme), ground), `bead fill on ground (${theme})`).toBeGreaterThanOrEqual(3);
+  }
+  // Neither may hide what is under it with a filter or a mask (the scene rule).
+  for (const r of [spot, bead]) expect(Object.keys(r).filter((p) => p === "filter" || p === "mask")).toEqual([]);
+});

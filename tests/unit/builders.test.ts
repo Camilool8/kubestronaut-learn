@@ -122,16 +122,20 @@ describe("slots", () => {
   });
 });
 
-test("ownerLink draws an owner-link through `via` in tiles, and declares its points; without via it runs straight", () => {
+test("ownerLink draws an owner-link through `via` in tiles in a group of its own, and declares its points; without via it runs straight", () => {
   const parent = group();
-  const path = ownerLink(parent, [2.8, 1.9, 0.7], [4.6, 0.65, 0.45], [3.7, 0.65, 0.7]);
+  const g = ownerLink(parent, [2.8, 1.9, 0.7], [4.6, 0.65, 0.45], { via: [3.7, 0.65, 0.7], cls: "link link--a" });
+  expect(g.parentNode).toBe(parent);
+  expect(g.getAttribute("class")).toBe("link link--a");
+  const path = g.querySelector("path")!;
   const pts = [iso(2.8, 1.9, 0.7), iso(3.7, 0.65, 0.7), iso(4.6, 0.65, 0.45)];
   const r = (n: number) => Math.round(n * 100) / 100;
   expect(path.getAttribute("class")).toBe("owner-link");
   expect(path.getAttribute("d")).toBe(`M${pts.map(([x, y]) => `${r(x)} ${r(y)}`).join("L")}`);
-  expect(geometryOf(parent).object).toEqual(rectOf(pts));
+  expect(geometryOf(g).object).toEqual(rectOf(pts));
   const straight = ownerLink(group(), [0, 0, 0], [2, 0, 0]);
-  const [, mid] = straight.getAttribute("d")!.split("L");
+  expect(straight.getAttribute("class")).toBe("link");
+  const [, mid] = straight.querySelector("path")!.getAttribute("d")!.split("L");
   expect(mid).toBe(`${r(iso(1, 0, 0)[0])} ${r(iso(1, 0, 0)[1])}`);
 });
 
@@ -188,6 +192,25 @@ describe("flow", () => {
     expect(parent.querySelectorAll(".bead")).toHaveLength(0);
   });
 
+  test("leaves nothing in the loop: its node count stays bounded over many intervals, and stop empties it", async () => {
+    const c = clock();
+    const loop = createLoop(c);
+    const parent = group();
+    // One bead every 300ms, each on the route for one second: at most 4 on screen, plus the emitter.
+    const f = flow(loop, parent, { route, every: 300, speed: 4, reduced: () => false });
+    let most = 0;
+    for (let t = 0; t < 30_000; t += 100) {
+      c.advance(100);
+      await flush();
+      most = Math.max(most, loop.size());
+      expect(loop.size()).toBe(parent.querySelectorAll(".bead").length + 1);
+    }
+    expect(most).toBeLessThanOrEqual(6);
+    f.stop();
+    await flush();
+    expect(loop.size()).toBe(0);
+  });
+
   test("stops with its loop: a destroyed loop sends no more beads", async () => {
     const c = clock();
     const loop = createLoop(c);
@@ -221,6 +244,26 @@ describe("spot", () => {
     await flush();
     expect(done).toBe(true);
     expect(plateEl.isConnected).toBe(false);
+  });
+
+  test("goes under the actors (right after the floor, else first) and leaves the loop when done", async () => {
+    const c = clock();
+    const loop = createLoop(c);
+    const root = group();
+    floor(root, { x0: 0, y0: 0, x1: 2, y1: 2 });
+    const actor = resource(root, { kind: "deploy", at: { x: 0, y: 0, z: 0 }, size: { w: 2, d: 2, h: 0.5 } });
+    const done = spot(loop, root, { x: 0, y: 0, w: 2, d: 2 }, 300);
+    expect([...root.children].map((el) => el.getAttribute("class"))).toEqual(["ground", "spot", "deploy"]);
+    expect(actor.previousElementSibling!.getAttribute("class")).toBe("spot");
+    const bare = group();
+    resource(bare, { kind: "deploy", at: { x: 0, y: 0, z: 0 }, size: { w: 2, d: 2, h: 0.5 } });
+    void spot(loop, bare, { x: 0, y: 0, w: 2, d: 2 }, 300);
+    expect(bare.firstElementChild!.getAttribute("class")).toBe("spot");
+    expect(loop.size()).toBe(2);
+    c.advance(300);
+    await done;
+    await flush();
+    expect(loop.size()).toBe(0);
   });
 
   test("defaults to 900ms", async () => {

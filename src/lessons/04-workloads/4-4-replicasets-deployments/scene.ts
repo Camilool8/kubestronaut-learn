@@ -1,5 +1,5 @@
 import { iso, type Pt } from "../../../engine/iso";
-import { fitViewBox, svgEl } from "../../../engine/shapes";
+import { fitViewBox } from "../../../engine/shapes";
 import { fillList, floor, listSticker, ownerLink, padLines, pod, POD_OPACITY, POD_SIZE, podStatus, resource, slots, stamp, stampText } from "../../../engine/builders";
 import { directed } from "../../../engine/plan";
 import { ACTION_MS, BEAT_GAP_MS } from "../../../engine/motion";
@@ -376,9 +376,8 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
     b: [[D.x + D.w / 2, D.y + D.d, D.h], [SLAB.b.x, SLAB.b.y + SLAB.b.d / 2, SLAB.b.h], [1.2, 4.85, D.h]],
   };
   for (const rs of RS) {
-    const g = svgEl(root, "g", { class: `link link--${rs}` });
-    ownerLink(g, ...ends[rs]);
-    actors.set(`link-${rs}`, g);
+    const [from, to, via] = ends[rs];
+    actors.set(`link-${rs}`, ownerLink(root, from, to, { via, cls: `link link--${rs}` }));
   }
 
   const deploySticker = { title: L("deploy"), sub: [L("deploySub")], offset: [-36, -40] as Pt, anchor: [D.x, D.y + D.d / 2, D.h] as Pt3 };

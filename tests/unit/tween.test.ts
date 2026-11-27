@@ -267,3 +267,25 @@ test("resting values default to REST and merge per call", () => {
   setResting(el, { x: 2 });
   expect(restingOf(el)).toEqual({ ...REST, o: 0, x: 2 });
 });
+
+describe("forgetting a node", () => {
+  test("forget ends the node's run (its promise resolves) and drops it; its attributes stay", async () => {
+    const { c, loop, el } = setup();
+    let done = false;
+    void loop.run(el, [{ to: { x: 1 }, ms: 400 }]).then(() => (done = true));
+    c.advance(200);
+    const transform = el.getAttribute("transform");
+    expect(loop.size()).toBe(1);
+    loop.forget(el);
+    await Promise.resolve();
+    expect(done).toBe(true);
+    expect(loop.size()).toBe(0);
+    expect(loop.idle()).toBe(true);
+    expect(el.getAttribute("transform")).toBe(transform);
+    c.advance(400);
+    expect(el.getAttribute("transform")).toBe(transform);
+    expect(loop.props(el)).toEqual(REST);
+    loop.forget(el); // forgetting an unknown node does nothing
+    expect(loop.size()).toBe(0);
+  });
+});
