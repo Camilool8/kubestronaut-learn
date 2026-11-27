@@ -75,16 +75,17 @@ export function nextLabel(
 export const stepDirection = (from: number, to: number): "forward" | "back" => (to > from ? "forward" : "back");
 
 /**
- * How much of the incoming card must still show below the pinned edge for a step change to move the page (px, matches
- * --sp-64: two to three body lines). Less than that is a sliver: the reader has scrolled past the card to the code
- * panel, and the page stays.
+ * How much of what the reader was on (the outgoing step's text) must still show below the pinned edge for a step
+ * change to move the page (px, matches --sp-64: two to three body lines). Less than that is a sliver: the reader has
+ * scrolled past the step to the code panel, and the page stays.
  */
 export const CARD_MIN_SHOWN = 64;
 
 /**
  * Below 900px, after a step change: whether the page jumps to bring the card under the pinned edge (lesson.ts
- * cardIntoView). True when the card's top is under the edge (`top < edge`) and at least CARD_MIN_SHOWN px of it still
- * reach below the edge. `top`, `bottom` and `edge` are viewport y coordinates.
+ * cardIntoView). True when the card's top is under the edge (`top < edge`) and at least CARD_MIN_SHOWN px of the
+ * outgoing step's text still reach below the edge (`bottom` is that text's last line, not the card's box, which a short
+ * step leaves partly empty). `top`, `bottom` and `edge` are viewport y coordinates.
  */
 export const cardJumps = (top: number, bottom: number, edge: number): boolean => top < edge && bottom - edge >= CARD_MIN_SHOWN;
 

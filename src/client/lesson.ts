@@ -480,18 +480,27 @@ async function init(root: LessonRoot): Promise<void> {
 
   /**
    * Below 900px, after a step change: when the reader was scrolled into a long step, the new card's top is above the
-   * pinned edge (out of sight under the stage) while at least CARD_MIN_SHOWN px (--sp-64) of the card still reach below
-   * it (steps.ts cardJumps). The page then jumps at once, no smooth scroll, to put the top CARD_UNDER_STAGE px under
-   * that edge; otherwise the page does not move, so a reader who scrolled past the card to watch the code panel keeps
-   * that view, even with a sliver of the card still showing under the stage. The edge is the bottom of what is pinned
+   * pinned edge (out of sight under the stage) while at least CARD_MIN_SHOWN px (--sp-64) of what the reader was on
+   * still reach below it (steps.ts cardJumps). The page then jumps at once, no smooth scroll, to put the top
+   * CARD_UNDER_STAGE px under that edge; otherwise the page does not move, so a reader who scrolled past the step to
+   * watch the code panel keeps that view, even with a sliver of the step still showing under the stage. What the reader
+   * was on is the outgoing step's text (readTo, measured before the change), not the card: every step shares the
+   * card's cell, so a short step leaves empty card below its last line. The edge is the bottom of what is pinned
    * above the card (the stage, and on tablets the bar under it); in the landscape layout the stage sits in the other
    * column and the edge is the window's top. Spec: foundation-grade design, "Layout".
    */
   const pinnedAbove = [root.querySelector<HTMLElement>("[data-stage]"), root.querySelector<HTMLElement>('[data-region="bar"]')];
   const cardList = root.querySelector<HTMLElement>("[data-steps]")!;
-  function cardIntoView(): void {
+  /** The bottom of a step's last line on screen (its lowest laid-out child), read before the step changes. */
+  function readTo(li: HTMLElement): number {
+    let bottom = -Infinity;
+    for (const c of li.children) if (c.getClientRects().length) bottom = Math.max(bottom, c.getBoundingClientRect().bottom);
+    return bottom;
+  }
+  function cardIntoView(read: number): void {
     if (railLayout) return;
-    // The list, not the step: every step shares its cell, and the incoming one is shifted sideways while it slides in.
+    // The list's top, not the step's: every step shares its cell, and the incoming one is shifted sideways while it
+    // slides in. The slide moves cards only sideways, so `read` (taken before the change) still holds.
     const card = cardList.getBoundingClientRect();
     let edge = 0;
     for (const el of pinnedAbove) {
@@ -502,7 +511,7 @@ async function init(root: LessonRoot): Promise<void> {
       if (r.right <= card.left || r.left >= card.right) continue;
       edge = Math.max(edge, r.bottom);
     }
-    if (!cardJumps(card.top, card.bottom, edge)) return;
+    if (!cardJumps(card.top, read, edge)) return;
     scrollTo({ top: scrollY + card.top - edge - CARD_UNDER_STAGE, behavior: "instant" });
   }
 
@@ -675,11 +684,13 @@ async function init(root: LessonRoot): Promise<void> {
     const from = cur;
     // Focus inside the outgoing step (a source link, or the step itself) moves to the incoming step.
     const stepFocus = items[from - 1]!.contains(document.activeElement);
+    // Below 900px, where the reader's text ends, for the step-change scroll (one read, before any write).
+    const read = railLayout ? 0 : readTo(items[from - 1]!);
     cur = r.to;
     chrome(cur);
     swap(from, cur);
     stepScroll();
-    cardIntoView();
+    cardIntoView(read);
     if (stepFocus) items[cur - 1]!.focus({ preventScroll: true });
     live.textContent = announcement(tpl.announce, {
       n: cur,
