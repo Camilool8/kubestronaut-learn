@@ -167,6 +167,7 @@ export function createLabels(
   let camera: Camera | null = null;
   function frame(f: Framing): Rect | null {
     framed = f;
+    if (whole.stale()) remeasure(); // the OS's reduced-motion setting changed mid-lesson
     const m = f.motion ? { all: f.motion, objects: f.motion } : null;
     // The boost depends on the frame's zoom and the frame on the boosted stamp: settled together (stamp.ts), so
     // labelsFor writes the boost the frame was made with.
@@ -203,25 +204,31 @@ export function createLabels(
     slides.changed(labelFrame, scale, labels);
   }
 
-  function refit(): void {
-    if (!camera || fellBack(ctx.root)) return;
+  /** The stage and the whole scene measured again; true when the bound changed (the label mode is then decided again). */
+  function remeasure(): boolean {
     measureStage();
     scaleLabels();
     const was = full;
     full = bound();
-    if (!was || !full || !same(was, full)) modeKey = ""; // the label mode is decided again for the new bound
+    const changed = !was || !full || !same(was, full);
+    if (changed) modeKey = "";
+    return changed;
+  }
+
+  function refit(): void {
+    if (!camera || fellBack(ctx.root)) return;
+    remeasure();
     setCamera(camera, framed ? frame(framed) : null);
   }
 
   // Late web fonts: the stickers' boxes and the whole-scene bound are measured again, the slides and the label mode
   // decided again, and the camera refits, when any of it changed.
   onLateFonts(ctx, () => {
-    const [was, resized] = [full, refitStickers(actors, o.fonts)];
-    full = bound();
-    if (!resized && was && full && same(was, full)) return;
+    const resized = refitStickers(actors, o.fonts);
+    if (!remeasure() && !resized) return;
     slides.clear();
     modeKey = "";
-    refit();
+    if (camera) setCamera(camera, framed ? frame(framed) : null);
   });
 
   const api = { measureStage, motionOf: whole.motionOf, frame, moveCamera, setCamera, markersAt, slideChanged, refit };

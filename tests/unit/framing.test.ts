@@ -102,7 +102,7 @@ test("a sticker slides again when its actor's place changes, though its text did
 test("the whole scene holds what every play moves, except under reduced motion, where nothing travels", () => {
   // A play from 0 to 1 that hops the box over a 4-tile arc on its way: only full motion draws that arc.
   const hopping: SceneScript<number> = { ...script, plan: (a, b) => (a === 0 && b === 1 ? [{ at: 0, actor: "box", action: "move", duration: 820, to: { x: 1, y: 0, z: 0 }, arc: 4 }] : []) };
-  const fullWith = (reduced: boolean) => {
+  const fullWith = (reduced: boolean | (() => boolean)) => {
     document.body.innerHTML = '<div data-lesson><svg data-scene viewBox="0 0 100 100"></svg></div>';
     const root = document.querySelector<LessonRoot>("[data-lesson]")!;
     const svg = root.querySelector<SVGSVGElement>("svg")!;
@@ -113,13 +113,24 @@ test("the whole scene holds what every play moves, except under reduced motion, 
     for (const [id, el] of map) el.setAttribute("data-actor", id);
     hopping.render(map, 0);
     const def = { id: "t.1", scene: hopping, steps: [{ state: 0 }, { state: 1 }] } as unknown as LessonDef<unknown>;
-    const ctx = { root, def, signal: lessonSignal(), reduceMotion: () => reduced } as unknown as LessonCtx;
+    const ctx = { root, def, signal: lessonSignal(), reduceMotion: typeof reduced === "function" ? reduced : () => reduced } as unknown as LessonCtx;
     const captions = { mode() {}, hold() {} } as unknown as CaptionsCard;
-    return createLabels(ctx, svg, actors, { captions, fonts: STICKER_FONTS, current: () => null }).full()!;
+    return createLabels(ctx, svg, actors, { captions, fonts: STICKER_FONTS, current: () => null });
   };
-  const moving = fullWith(false);
-  const still = fullWith(true);
+  const moving = fullWith(false).full()!;
+  const still = fullWith(true).full()!;
   // The arc lifts the box 4 tiles (160 units) above where either step shows it.
   expect(still.y - moving.y).toBeGreaterThan(100);
   expect(still.h).toBeLessThan(moving.h - 100);
+
+  // The OS setting changes mid-lesson: the next frame asked for measures the whole scene again, both ways.
+  let reduced = false;
+  const labels = fullWith(() => reduced);
+  expect(labels.full()).toEqual(moving);
+  reduced = true;
+  labels.frame({ states: [0] });
+  expect(labels.full()).toEqual(still);
+  reduced = false;
+  labels.frame({ states: [1] });
+  expect(labels.full()).toEqual(moving);
 });

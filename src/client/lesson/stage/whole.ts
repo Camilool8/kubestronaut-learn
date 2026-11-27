@@ -27,6 +27,8 @@ export interface Whole {
   motionOf(from: unknown, to: unknown): Rect | null;
   /** The whole scene for a stage of `aspect` (null: no stage yet, the stamp at rest), or null. */
   bound(aspect: number | null): Rect | null;
+  /** Whether the reduced-motion setting changed since the last bound (it decides whether plays' moves count). */
+  stale(): boolean;
 }
 
 export function createWhole(ctx: LessonCtx, byId: Map<string, SVGGElement>, o: { fonts: StickerFonts; stamp: Stamp }): Whole {
@@ -35,9 +37,12 @@ export function createWhole(ctx: LessonCtx, byId: Map<string, SVGGElement>, o: {
     guarded(() => motionBounds(byId, def.scene.plan(from, to), def.scene.view(from)));
   /** What every play moves, worked out once, the first time it is needed (it plans every neighbouring pair). */
   let moves: { r: Rect | null } | null = null;
-  const motion = () => (ctx.reduceMotion() ? null : (moves ??= { r: playsMove(def.steps, motionOf) }).r);
+  /** The reduced-motion setting the last bound was made with. */
+  let builtReduced: boolean | null = null;
+  const motion = () => ((builtReduced = ctx.reduceMotion()) ? null : (moves ??= { r: playsMove(def.steps, motionOf) }).r);
   return {
     motionOf,
+    stale: () => builtReduced !== null && ctx.reduceMotion() !== builtReduced,
     bound: (aspect) =>
       guarded(() => {
         const [views, m] = [def.steps.map((st) => def.scene.view(st.state)), motion()];
