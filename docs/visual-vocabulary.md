@@ -96,21 +96,44 @@ from it that every scene inherits:
 
 ## Motion
 
-Steps play at a calm, readable pace in a fixed order. The values live in `src/engine/motion.ts` (`ACTION_MS`, the
-keyframes and curves) and `src/engine/camera.ts` (`CAMERA`, `CAMERA_SETTLE_MS`); lesson plans place beats with
-`ACTION_MS` and `BEAT_GAP_MS`.
+Steps play at a calm, readable pace in a fixed order. The values live in `src/engine/motion.ts` (`ACTION_MS` and
+`PRESETS`, the segments of each action), `src/engine/tween.ts` (`EASE`, the curves) and `src/engine/camera.ts`
+(`CAMERA`, `CAMERA_SETTLE_MS`); lesson plans place beats with `ACTION_MS` and `BEAT_GAP_MS`.
+
+The engine is one `requestAnimationFrame` tween loop (`src/engine/tween.ts`). Each actor carries offsets in tiles
+(x, y, z), an opacity and a scale; on every frame the loop writes one `transform` attribute (a translate, then a scale
+about the actor's base centre, or the centre of a stamp or status light) and one `opacity` attribute for each actor
+that is moving, and it stops when nothing moves. It runs on the main thread, like any SVG animation in WebKit. A
+scene's `render` never writes these attributes: it records where each actor rests (`setOpacity`, `place`), and the
+engine moves the actor there. Distances below are in tiles of 40px at scale 1.
 
 | Action | ms | Motion |
 |---|---|---|
-| `enter` | 940 | Drops 40px over the first 480ms on a gravity curve, `cubic-bezier(.55,0,1,.45)`, fully visible by 192ms (40% of the drop); then a damped squash over 460ms: `scale(1.08, .88)` on landing, `scale(.97, 1.04)`, `scale(1.01, .99)`, rest, each on `cubic-bezier(.2,.8,.2,1)`. |
+| `enter` | 940 | Drops one tile (40px) over the first 480ms on a gravity curve, `cubic-bezier(.55,0,1,.45)`, fully visible by 192ms (40% of the drop); then a damped squash over 460ms on its base: `scale(1.08, .88)`, `scale(.97, 1.04)`, `scale(1.01, .99)`, rest (80, 120, 130 and 130ms), each on `cubic-bezier(.2,.8,.2,1)`. |
 | `stamp` | 400 | From `scale(.3)` and transparent to rest on `cubic-bezier(.34,1.56,.64,1)` (an overshoot); fully visible by 40%. |
-| `show` | 560 | Fades in and rises 6px on `cubic-bezier(.65,0,.35,1)`; fully visible by 40%. An actor already in view only fades up from its current opacity, without the rise; there the cubic in-out curve applies to the whole effect, so it reaches full opacity at about 46% of the phase (260ms), not 40%. |
+| `show` | 560 | Fades in and rises 0.15 tile (6px) on `cubic-bezier(.65,0,.35,1)`; fully visible by 40%. An actor already in view only fades up from its current opacity, without the rise, also full by 40%. |
 | `hide` | 420 | Fades out, `cubic-bezier(.65,0,.35,1)`. |
 | `dim`, `undim` | 420 | Opacity to 0.4 or back to 1, `cubic-bezier(.65,0,.35,1)`. |
 | `pulse` | 560 | `scale(1.06)` at 45%, back to rest, cubic in-out. |
 | `ready` | 520 | The status light pops to `scale(1.45)` at 40%, back to rest, ease-out. |
 | `terminate` | 560 | Fades to 0.55 (`TERMINATING_OPACITY`), cubic in-out. |
-| `remove` | 560 | Lifts 18px and fades out, cubic in-out. |
+| `remove` | 560 | Lifts 0.45 tile (18px) and fades out, cubic in-out. |
+| `move` | 820 | Travels to the phase's `to` (tiles from where the actor was drawn), cubic in-out; through the phase's `path` points at an even speed along the line, or lifted `arc` tiles at the middle (`arc × sin(πt)`). The script's render then `place`s the actor there. |
+| `shake` | 480 | Six swings on x, the first 0.08 tile, each smaller, the last back to rest; each swing cubic in-out. |
+| `hop` | 420 | Rises 0.4 tile and lands where it started (`0.4 × sin(πt)`). |
+
+Rising opacity reaches its target at 40% of a segment that sets `opaqueBy` (enter, stamp, show), linearly in time;
+every other opacity change follows the segment's curve. A phase that starts on an actor already on screen carries on
+from where the actor is: an entrance only places an actor at its start (one tile up for `enter`) while it is hidden.
+
+**Interrupts continue from what is on screen.** When Next (or Back) arrives while a step plays, every actor stops
+where it is, then eases over 180ms (`REST_MS`, linear) to where the new step starts while that step's phases begin.
+The same ease covers Next pressed twice before the first step's play began, when the page plays from a step the scene
+never showed. A phase takes its actor over from its current values and carries every value it does not animate (a
+pulse's opacity, a dim's place) to rest over its own length, so nothing is held and snapped at its end. In the
+interrupt tests (`tests/e2e/interrupt.spec.ts`) no frame changes an actor's opacity by more than 0.15 or moves it more
+than 12px beyond the camera's own move. A jump of several steps is the exception: it stops everything and shows the
+target at once.
 
 Order within a step:
 
@@ -125,9 +148,10 @@ Order within a step:
 
 A jump of several steps (a tracker click, an edited hash) frames the target in one camera move and then shows it
 without motion. A step's plan runs at most 8000ms (`MAX_STEP_MS`); the camera's moves come on top. Under reduced
-motion every action is a 150ms opacity change (`REDUCED_MS`), the camera cuts, and nothing waits for it. The runner
-also scales every phase's start by one factor, `min(1, (1200 - 150) / last start)`, so a step keeps its order and
-spacing and ends within 1200ms (`REDUCED_STEP_MS`): Roll back ends by 1.2s instead of about 7.6s.
+motion every action is a 150ms opacity change (`REDUCED_MS`; a `move` fades out, jumps while transparent and fades
+back), the camera cuts, and nothing waits for it. The runner also scales every phase's start by one factor,
+`min(1, (1200 - 150) / last start)`, so a step keeps its order and spacing and ends within 1200ms
+(`REDUCED_STEP_MS`): Roll back ends by 1.2s instead of about 7.6s.
 
 ## Brand mark
 

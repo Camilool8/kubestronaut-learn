@@ -1,16 +1,20 @@
 import type { Animator } from "./scene";
 import { MAX_STEP_MS, type Phase, type PhaseAction } from "./timeline";
+import { createLoop, EASE, REST, restingOf, type Loop, type Props, type Segment } from "./tween";
 
 /*
- * Web Animations keyframes for each phase action. Only `transform` and `opacity` are animated, so every
- * phase stays on the compositor. Actor groups pivot on their base (`transform-box: fill-box;
- * transform-origin: center bottom` in scene.css), so they must not carry a `transform` attribute of
- * their own: a CSS transform from an animation replaces it. Position children instead (the primitives
- * in shapes.ts already draw in absolute coordinates).
+ * What each phase action does, as tween segments (tween.ts), and the animator that plays them on the scene's loop.
+ * The loop writes each moving actor's `transform` and `opacity` attributes from a requestAnimationFrame callback:
+ * main-thread work, one attribute pair per moving actor per frame. Actor groups carry no transform of their own (the
+ * scene contract), so the loop's transform is the only one; shapes draw in absolute coordinates.
  *
- * Fills hold the end of a phase only until the runner releases the actor (`finish`), which it does in the
- * same task as `render(actors, state)`: after a phase, the script's render is the source of truth.
- * Opacity targets that render must match (so release causes no jump) are exported below.
+ * Positions are in tiles. A preset's x, y, z are offsets from the actor's resting place (`place` in render, usually
+ * where build drew it); a `move`'s `to` and `path` are offsets from where build drew it. A preset that starts with a
+ * 0ms segment places a hidden actor where its entrance begins; an actor already on screen skips it and carries on from
+ * where it is, so a phase never snaps a visible actor.
+ *
+ * After a phase the runner renders the reduced state and rests the actor on what render recorded, so each preset ends
+ * on the values render records for its action (the opacities below are shared with lesson renders).
  */
 
 /** Opacity of a dimmed actor and of a terminating Pod. Use the same values in render / scene.css. */
@@ -18,8 +22,8 @@ export const DIM_OPACITY = 0.4;
 export const TERMINATING_OPACITY = 0.55;
 
 /**
- * Each action's `duration` in scene scripts' plans: a calm default of 560ms, short pop-ins, and a Pod's 940ms fall
- * (480ms drop, 460ms squash). Values and curves are tabled in docs/visual-vocabulary.md ("Motion").
+ * Each action's `duration` in scene scripts' plans: a calm default of 560ms, short pop-ins, a Pod's 940ms fall (480ms
+ * drop, 460ms squash) and an 820ms move. Values and curves are tabled in docs/visual-vocabulary.md ("Motion").
  */
 export const ACTION_MS: Record<PhaseAction, number> = {
   enter: 940,
@@ -32,6 +36,9 @@ export const ACTION_MS: Record<PhaseAction, number> = {
   dim: 420,
   undim: 420,
   stamp: 400,
+  move: 820,
+  shake: 480,
+  hop: 420,
 };
 
 /** Sequential beats in a plan start this long after the previous beat ends, so each reads on its own. */
@@ -44,146 +51,188 @@ export const BEAT_GAP_MS = 120;
 export const REDUCED_MS = 150;
 export const REDUCED_STEP_MS = 1200;
 
-/** Falling: slow at the top, fastest on landing. */
-const GRAVITY = "cubic-bezier(.55,0,1,.45)";
-/** Settling after an impact or into place. */
-const EASE_OUT = "cubic-bezier(.2,.8,.2,1)";
-/** The default tween: cubic in-out. */
-const IN_OUT = "cubic-bezier(.65,0,.35,1)";
-const OVERSHOOT = "cubic-bezier(.34,1.56,.64,1)";
-
-/*
- * A Pod's fall, as fractions of the enter phase: the drop lands at 480ms of 940, opacity is full within the first 40%
- * of the drop, and the squash (stretch, a smaller squash, rest) takes the remaining 460ms in shrinking swings.
- */
-const ENTER = { land: 480 / 940, opaque: (0.4 * 480) / 940, stretch: 630 / 940, rebound: 790 / 940 };
 /** Opacity is full by this fraction of a pop-in or a reveal, so the eye has the object before it settles. */
 const OPAQUE_BY = 0.4;
+/** Below this an actor counts as not on screen: an entrance may place it before it starts. */
+const UNSEEN = 0.01;
 
 /*
- * Keyframes that carry their own `easing` (one curve per segment, Web Animations) run under a linear effect easing;
- * the others use the effect easing given beside them. Opacity and transform keyframes at the same offset are written
- * separately where they need different curves: each property interpolates only between keyframes that set it.
- *
- * Single-keyframe lists, and opacity lists without an offset 0, use an implicit "from": the animation starts at the
- * actor's current value, so a phase never snaps an actor to a guessed start before moving it.
+ * A Pod's fall, in ms of the 940ms table value (scaled to the phase's duration): it drops one tile to land at 480, then
+ * a damped squash (squash, stretch, a smaller squash, rest) takes the remaining 460 in shrinking swings.
  */
-const FULL: Record<PhaseAction, { keyframes: Keyframe[]; easing: string }> = {
-  // Fall in from above on a gravity curve, then a damped squash on landing.
-  enter: {
-    keyframes: [
-      { offset: 0, opacity: 0, easing: "linear" },
-      { offset: 0, transform: "translateY(-40px) scale(1, 1)", easing: GRAVITY },
-      { offset: ENTER.opaque, opacity: 1 },
-      // Two keyframes at the landing: the Pod keeps its shape all the way down and squashes on impact.
-      { offset: ENTER.land, transform: "translateY(0) scale(1, 1)" },
-      { offset: ENTER.land, transform: "translateY(0) scale(1.08, 0.88)", easing: EASE_OUT },
-      { offset: ENTER.stretch, transform: "translateY(0) scale(0.97, 1.04)", easing: EASE_OUT },
-      { offset: ENTER.rebound, transform: "translateY(0) scale(1.01, 0.99)", easing: EASE_OUT },
-      { offset: 1, opacity: 1, transform: "translateY(0) scale(1, 1)" },
-    ],
-    easing: "linear",
+const ENTER_DROP = 480;
+const ENTER_SQUASH: [sx: number, sy: number, ms: number][] = [
+  [1.08, 0.88, 80],
+  [0.97, 1.04, 120],
+  [1.01, 0.99, 130],
+  [1, 1, 130],
+];
+/** The rise of a reveal (6px) and the lift of a removal (18px), in tiles of 40px. */
+const SHOW_RISE = 0.15;
+const REMOVE_LIFT = 0.45;
+/** Shake: six swings on x, the first this wide (tiles), each smaller, the last back to rest. Hop: arc height. */
+const SHAKE = 0.08;
+const HOP = 0.4;
+
+const span = (p: Phase) => Math.min(Math.max(p.duration, 0), MAX_STEP_MS);
+
+/** The full-motion segments of each action, for a phase (its duration, and a move's `to`, `path` and `arc`). */
+export const PRESETS: Record<PhaseAction, (phase: Phase) => Segment[]> = {
+  enter(p) {
+    const k = span(p) / ACTION_MS.enter;
+    return [
+      { to: { z: 1, o: 0, s: 1, sx: 1, sy: 1 }, ms: 0 },
+      { to: { z: 0, o: 1 }, ms: ENTER_DROP * k, ease: EASE.gravity, opaqueBy: OPAQUE_BY },
+      ...ENTER_SQUASH.map(([sx, sy, ms]): Segment => ({ to: { sx, sy }, ms: ms * k, ease: EASE.out })),
+    ];
   },
-  // Pop on the status light (the light turns green through render; the ring is drawn by the script).
-  ready: {
-    keyframes: [{ transform: "scale(1)" }, { transform: "scale(1.45)", offset: 0.4 }, { transform: "scale(1)" }],
-    easing: EASE_OUT,
+  stamp: (p) => [
+    { to: { s: 0.3, o: 0 }, ms: 0 },
+    { to: { s: 1, o: 1 }, ms: span(p), ease: EASE.overshoot, opaqueBy: OPAQUE_BY },
+  ],
+  show: (p) => [
+    { to: { z: -SHOW_RISE, o: 0 }, ms: 0 },
+    { to: { z: 0, o: 1 }, ms: span(p), ease: EASE.inOut, opaqueBy: OPAQUE_BY },
+  ],
+  hide: (p) => [{ to: { o: 0 }, ms: span(p), ease: EASE.inOut }],
+  dim: (p) => [{ to: { o: DIM_OPACITY }, ms: span(p), ease: EASE.inOut }],
+  undim: (p) => [{ to: { o: 1 }, ms: span(p), ease: EASE.inOut }],
+  terminate: (p) => [{ to: { o: TERMINATING_OPACITY }, ms: span(p), ease: EASE.inOut }],
+  remove: (p) => [{ to: { o: 0, z: REMOVE_LIFT }, ms: span(p), ease: EASE.inOut }],
+  pulse: (p) => [
+    { to: { s: 1.06 }, ms: 0.45 * span(p), ease: EASE.inOut },
+    { to: { s: 1 }, ms: 0.55 * span(p), ease: EASE.inOut },
+  ],
+  // On the status light (the light turns green through render; the ring is drawn by the script).
+  ready: (p) => [
+    { to: { s: 1.45 }, ms: 0.4 * span(p), ease: EASE.out },
+    { to: { s: 1 }, ms: 0.6 * span(p), ease: EASE.out },
+  ],
+  move: (p) => [{ to: { ...p.to }, ms: span(p), ease: EASE.inOut, path: p.path, arc: p.arc }],
+  shake(p) {
+    const ms = span(p) / 6;
+    return [1, 2, 3, 4, 5, 6].map((i): Segment => {
+      const x = i === 6 ? 0 : (i % 2 ? 1 : -1) * SHAKE * (1 - (i - 1) / 5);
+      return { to: { x: Math.round(x * 1e4) / 1e4 }, ms, ease: EASE.inOut };
+    });
   },
-  // Fade towards the terminating look; the class change comes from render after the phase.
-  terminate: { keyframes: [{ opacity: TERMINATING_OPACITY }], easing: IN_OUT },
-  // Lift and fade.
-  remove: { keyframes: [{ opacity: 0, transform: "translateY(-18px)" }], easing: IN_OUT },
-  // Brief scale on the owner link while the controller acts.
-  pulse: {
-    keyframes: [{ transform: "scale(1)" }, { transform: "scale(1.06)", offset: 0.45 }, { transform: "scale(1)" }],
-    easing: IN_OUT,
-  },
-  // A reveal of a hidden actor: fade in early and rise 6px into place. (One already in view: SHOW_IN_VIEW.)
-  show: {
-    keyframes: [
-      { offset: 0, opacity: 0, transform: "translateY(6px)", easing: IN_OUT },
-      { offset: OPAQUE_BY, opacity: 1 },
-      { offset: 1, opacity: 1, transform: "translateY(0)" },
-    ],
-    easing: "linear",
-  },
-  hide: { keyframes: [{ opacity: 0 }], easing: IN_OUT },
-  dim: { keyframes: [{ opacity: DIM_OPACITY }], easing: IN_OUT },
-  undim: { keyframes: [{ opacity: 1 }], easing: IN_OUT },
-  // Pop in from 30% with an overshoot, like a rubber stamp; fully visible early.
-  stamp: {
-    keyframes: [
-      { offset: 0, opacity: 0, easing: "linear" },
-      { offset: 0, transform: "scale(0.3)", easing: OVERSHOOT },
-      { offset: OPAQUE_BY, opacity: 1 },
-      { offset: 1, opacity: 1, transform: "scale(1)" },
-    ],
-    easing: "linear",
-  },
+  hop: (p) => [{ to: {}, ms: span(p), ease: EASE.linear, arc: HOP }],
 };
 
 /**
- * `show` on an actor that is already in view (a terminating Pod coming back, the Deployment's template restored on a
- * rewind): the rise would first drop it 6px, so it only brings the opacity up from where it is. The fade starts at the
- * actor's current opacity (an implicit "from"), so its curve is the effect easing, cubic in-out.
+ * Reduced motion: no travel, scaling or rise, the same beat as an opacity change of REDUCED_MS, so order stays visible.
+ * A move fades out, jumps while transparent, and fades back.
  */
-const SHOW_IN_VIEW: Keyframe[] = [
-  { offset: OPAQUE_BY, opacity: 1 },
-  { offset: 1, opacity: 1 },
-];
-
-/** No translation or scaling: the same beat as a short opacity change, so order stays visible. */
-const REDUCED: Record<PhaseAction, Keyframe[]> = {
-  enter: [{ opacity: 0 }, { opacity: 1 }],
-  ready: [{ opacity: 0.35 }, { opacity: 1 }],
-  terminate: [{ opacity: TERMINATING_OPACITY }],
-  remove: [{ opacity: 0 }],
-  pulse: [{ opacity: 1 }, { opacity: 0.55, offset: 0.5 }, { opacity: 1 }],
-  show: [{ opacity: 1 }],
-  hide: [{ opacity: 0 }],
-  dim: [{ opacity: DIM_OPACITY }],
-  undim: [{ opacity: 1 }],
-  stamp: [{ opacity: 0 }, { opacity: 1 }],
+const REDUCED: Record<PhaseAction, (p: Phase, now: Props) => Segment[]> = {
+  enter: () => [{ to: { o: 0 }, ms: 0 }, { to: { o: 1 }, ms: REDUCED_MS, ease: EASE.linear }],
+  stamp: () => [{ to: { o: 0 }, ms: 0 }, { to: { o: 1 }, ms: REDUCED_MS, ease: EASE.linear }],
+  ready: () => [
+    { to: { o: 0.35 }, ms: REDUCED_MS / 3, ease: EASE.linear },
+    { to: { o: 1 }, ms: (2 * REDUCED_MS) / 3, ease: EASE.linear },
+  ],
+  terminate: () => [{ to: { o: TERMINATING_OPACITY }, ms: REDUCED_MS, ease: EASE.linear }],
+  remove: () => [{ to: { o: 0 }, ms: REDUCED_MS, ease: EASE.linear }],
+  show: () => [{ to: { o: 1 }, ms: REDUCED_MS, ease: EASE.linear }],
+  hide: () => [{ to: { o: 0 }, ms: REDUCED_MS, ease: EASE.linear }],
+  dim: () => [{ to: { o: DIM_OPACITY }, ms: REDUCED_MS, ease: EASE.linear }],
+  undim: () => [{ to: { o: 1 }, ms: REDUCED_MS, ease: EASE.linear }],
+  pulse: (_p, now) => dip(now),
+  shake: (_p, now) => dip(now),
+  hop: (_p, now) => dip(now),
+  move: (p, now) => [
+    { to: { o: 0 }, ms: REDUCED_MS / 2, ease: EASE.linear },
+    { to: { ...p.to }, ms: 0 },
+    { to: { o: now.o }, ms: REDUCED_MS / 2, ease: EASE.linear },
+  ],
 };
 
-/** Animations started per actor (including those on its status light), until the actor is released. */
-const running = new WeakMap<SVGGElement, Set<Animation>>();
-
-function target(el: SVGGElement, phase: Phase): Element {
-  if (phase.action === "ready") return el.querySelector(".status-light") ?? el;
-  return el;
+function dip(now: Props): Segment[] {
+  return [
+    { to: { o: 0.55 * now.o }, ms: REDUCED_MS / 2, ease: EASE.linear },
+    { to: { o: now.o }, ms: REDUCED_MS / 2, ease: EASE.linear },
+  ];
 }
 
-export const waapiAnimator: Animator = {
-  play(el, phase, reduced) {
-    const node = target(el, phase);
-    if (typeof node.animate !== "function") return null;
-    const inView = phase.action === "show" && !el.hasAttribute("data-hidden");
-    const keyframes = reduced ? REDUCED[phase.action] : inView ? SHOW_IN_VIEW : FULL[phase.action].keyframes;
-    const duration = reduced ? REDUCED_MS : Math.min(Math.max(phase.duration, 0), MAX_STEP_MS);
-    const anim = node.animate(keyframes, {
-      duration,
-      easing: reduced ? "linear" : inView ? IN_OUT : FULL[phase.action].easing,
-      fill: "forwards",
-    });
-    let set = running.get(el);
-    if (!set) running.set(el, (set = new Set()));
-    set.add(anim);
-    return anim;
-  },
+const PROPS = ["x", "y", "z", "o", "s", "sx", "sy"] as const;
 
-  /** Jumps every animation of the actor to its end and drops the fills. Render the settled state right after. */
-  finish(el) {
-    const set = running.get(el);
-    if (!set) return;
-    running.delete(el);
-    for (const anim of set) {
-      try {
-        anim.finish();
-      } catch {
-        // finish() throws only for infinite or zero-rate animations; cancel below still drops it.
+/**
+ * Every leg of a phase aims at all props, so a phase converges on rest by itself. A prop no leg names goes from where
+ * it is (`now`) to its resting value, spread over the whole phase in proportion to time; a named one follows the preset
+ * and holds its last value. Without this, a phase that starts while its actor is still easing after an interrupt would
+ * hold the props it does not name where the interrupt left them, and the runner would snap them at the phase's end.
+ * A preset's x, y, z are offsets from the resting place (`shift`); a move's are not.
+ */
+function settleOn(segs: Segment[], now: Props, rest: Props, shift: boolean): Segment[] {
+  const named = new Set(segs.flatMap((seg) => Object.keys(seg.to)));
+  const total = segs.reduce((n, seg) => n + seg.ms, 0);
+  let elapsed = 0;
+  let at: Props = { ...now };
+  return segs.map((seg) => {
+    elapsed += seg.ms;
+    const k = total > 0 ? elapsed / total : 1;
+    const to = { ...seg.to };
+    if (shift) for (const p of ["x", "y", "z"] as const) if (to[p] !== undefined) to[p] += rest[p];
+    for (const p of PROPS) if (!named.has(p)) to[p] = now[p] + (rest[p] - now[p]) * k;
+    at = { ...at, ...to };
+    return { ...seg, to: { ...at } };
+  });
+}
+
+const same = (a: Props, b: Props) =>
+  a.x === b.x && a.y === b.y && a.z === b.z && a.o === b.o && a.s === b.s && a.sx === b.sx && a.sy === b.sy;
+
+/**
+ * The point a node scales about, in its own user units: the base centre of an actor (a Pod squashes on its base), the
+ * centre of a stamp or a status light. Null where nothing can be measured (jsdom, or a node not laid out yet).
+ */
+export function pivotOf(node: Element): [number, number] | null {
+  const g = node as SVGGraphicsElement;
+  if (typeof g.getBBox !== "function") return null;
+  let b: DOMRect;
+  try {
+    b = g.getBBox();
+  } catch {
+    return null;
+  }
+  if (!(b.width > 0 || b.height > 0)) return null;
+  const centred = node.matches(".stamp, .status-light");
+  return [b.x + b.width / 2, centred ? b.y + b.height / 2 : b.y + b.height];
+}
+
+/** createScene's default animator, one per scene, on its own loop (shared with the scene's runtime effects). */
+export function createTweenAnimator(loop: Loop = createLoop()): Animator & { loop: Loop } {
+  const lights = new WeakMap<SVGGElement, SVGGraphicsElement | null>();
+  const light = (el: SVGGElement) => {
+    if (!lights.has(el)) lights.set(el, el.querySelector<SVGGraphicsElement>(".status-light"));
+    return lights.get(el)!;
+  };
+
+  return {
+    loop,
+    play(el, phase, reduced) {
+      const node = phase.action === "ready" ? (light(el) ?? el) : el;
+      const now = loop.props(node);
+      let segs = reduced ? REDUCED[phase.action](phase, now) : PRESETS[phase.action](phase);
+      if (segs[0]?.ms === 0 && now.o > UNSEEN && phase.action !== "move") segs = segs.slice(1);
+      const rest = node === el ? restingOf(el) : REST;
+      return loop.run(node, settleOn(segs, now, rest, !reduced && phase.action !== "move"));
+    },
+    halt(el) {
+      loop.halt(el);
+      const l = light(el);
+      if (l) loop.halt(l);
+    },
+    rest(el, ms) {
+      const runs: Promise<void>[] = [];
+      for (const [node, target] of [
+        [el, restingOf(el)],
+        [light(el), REST],
+      ] as const) {
+        if (!node) continue;
+        if (ms <= 0) loop.snap(node, target);
+        else if (!same(loop.props(node), target)) runs.push(loop.run(node, [{ to: target, ms, ease: EASE.linear }]));
       }
-      anim.cancel();
-    }
-  },
-};
+      return Promise.all(runs).then(() => undefined);
+    },
+  };
+}

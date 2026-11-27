@@ -1,7 +1,10 @@
 import { describe, expect, test } from "vitest";
 import { cssSources, declarations } from "./helpers/css-source";
 
-/** Files outside the token rules: tokens.css is vendored, learn.css defines the scale, scene.css is scene geometry. */
+/**
+ * Files outside the spacing, sizing and type rules: tokens.css is vendored, learn.css defines the scale, scene.css is
+ * scene geometry. scene.css still takes its durations and curves from tokens (that rule reads `ruled`, below).
+ */
 const EXEMPT = ["src/styles/tokens.css", "src/styles/learn.css", "src/styles/scene.css"];
 
 /**
@@ -249,8 +252,8 @@ describe("css source guard", () => {
     expect(bad.map(where)).toEqual([]);
   });
 
-  test("durations and curves come from tokens", () => {
-    const bad = all.filter(
+  test("durations and curves come from tokens (scene.css included)", () => {
+    const bad = ruled.filter(
       (d) =>
         (d.value.match(TIME) ?? []).some((t) => !/^-?0*\.?0+m?s$/.test(t)) || d.value.includes("cubic-bezier("),
     );

@@ -79,28 +79,75 @@ const near = (a: Rect, b: Rect, tol: number) =>
 type Sample = { t: number; vb: string; moving: number; frame: number };
 
 /**
- * Samples, on every animation frame, the scene's viewBox and the running phase animations on its actors
- * (document.getAnimations(), script animations targeting `.scene-actors [data-actor]` or inside one; CSS transitions,
- * such as the Service outline's fade, are not phases), until stop() is called.
+ * The scene's motion, seen the way a reader sees it: the engine (src/engine/tween.ts) moves an actor by writing its
+ * `transform` and `opacity` attributes, and a status light's, once per animation frame. `read` takes those attributes
+ * for every such node, in document order; `diff` lists the nodes whose attributes differ between two reads. Installed
+ * before the page's scripts on every page of this file (test.beforeEach below), so each probe can use it.
+ */
+type MotionProbe = { nodes(): Element[]; read(nodes: Element[]): string[]; diff(a: string[], b: string[]): number[] };
+
+function installProbe() {
+  (window as unknown as { __motion: MotionProbe }).__motion = {
+    nodes() {
+      const svg = document.querySelector("svg[data-scene]");
+      return svg ? [...svg.querySelectorAll(":scope > .scene-actors [data-actor], :scope > .scene-actors .status-light")] : [];
+    },
+    read(nodes) {
+      return nodes.map((n) => `${n.getAttribute("transform") ?? ""}|${n.getAttribute("opacity") ?? ""}`);
+    },
+    diff(a, b) {
+      const out: number[] = [];
+      for (let i = 0; i < b.length; i++) if (a[i] !== b[i]) out.push(i);
+      return out;
+    },
+  };
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(installProbe);
+});
+
+/**
+ * How many scene nodes are moving now: changed between one animation frame and the next, and again on the frame after.
+ * A node that changed once and then held still was set (a jump renders without motion), not moved.
+ */
+const movingNow = (page: Page) =>
+  page.evaluate(async () => {
+    const m = (window as unknown as { __motion: MotionProbe }).__motion;
+    const frame = () => new Promise((r) => requestAnimationFrame(r));
+    const nodes = m.nodes();
+    await frame();
+    const a = m.read(nodes);
+    await frame();
+    const b = m.read(nodes);
+    await frame();
+    const c = m.read(nodes);
+    const first = m.diff(a, b);
+    return m.diff(b, c).filter((i) => first.includes(i)).length;
+  });
+
+/**
+ * Samples, on every animation frame, the scene's viewBox and which engine-moved nodes changed since the frame before
+ * (the motion probe above), until stop() is called. A node counts as moving on a frame when it changed on that frame
+ * and on the frame before or after: motion runs over frames, while a jump sets values once. (CSS transitions, such as
+ * the Service outline's fade, write no attribute and are not phases.)
  */
 async function record(page: Page): Promise<{ stop: () => Promise<{ samples: Sample[]; t0: number }> }> {
   await page.evaluate(() => {
     const svg = document.querySelector("svg[data-scene]")!;
-    const w = window as unknown as { __rec: { samples: Sample[]; t0: number; on: boolean } };
-    w.__rec = { samples: [], t0: performance.now(), on: true };
+    const m = (window as unknown as { __motion: MotionProbe }).__motion;
+    type Raw = { t: number; vb: string; changed: number[]; frame: number };
+    const w = window as unknown as { __rec: { raw: Raw[]; t0: number; on: boolean } };
+    w.__rec = { raw: [], t0: performance.now(), on: true };
+    const nodes = m.nodes();
+    let prev = m.read(nodes);
     let frame = 0;
-    const moving = () =>
-      document.getAnimations().filter((a) => {
-        if (a instanceof CSSTransition || a instanceof CSSAnimation) return false; // a phase is a script animation
-        const el = (a.effect as KeyframeEffect | null)?.target as Element | null;
-        return a.playState === "running" && !!el?.closest("svg[data-scene] > .scene-actors [data-actor]");
-      }).length;
     const tick = () => {
       if (!w.__rec.on) return;
       frame++;
-      const s = { t: performance.now(), vb: svg.getAttribute("viewBox")!, moving: moving(), frame };
-      const last = w.__rec.samples.at(-1);
-      if (!last || last.vb !== s.vb || last.moving !== s.moving) w.__rec.samples.push(s);
+      const cur = m.read(nodes);
+      w.__rec.raw.push({ t: performance.now(), vb: svg.getAttribute("viewBox")!, changed: m.diff(prev, cur), frame });
+      prev = cur;
       requestAnimationFrame(tick);
     };
     tick();
@@ -108,9 +155,18 @@ async function record(page: Page): Promise<{ stop: () => Promise<{ samples: Samp
   return {
     stop: () =>
       page.evaluate(() => {
-        const w = window as unknown as { __rec: { samples: Sample[]; t0: number; on: boolean } };
+        type Raw = { t: number; vb: string; changed: number[]; frame: number };
+        const w = window as unknown as { __rec: { raw: Raw[]; t0: number; on: boolean } };
         w.__rec.on = false;
-        return { samples: w.__rec.samples, t0: w.__rec.t0 };
+        const raw = w.__rec.raw;
+        const samples: Sample[] = [];
+        raw.forEach((r, i) => {
+          const near = new Set([...(raw[i - 1]?.changed ?? []), ...(raw[i + 1]?.changed ?? [])]);
+          const s = { t: r.t, vb: r.vb, moving: r.changed.filter((n) => near.has(n)).length, frame: r.frame };
+          const last = samples.at(-1);
+          if (!last || last.vb !== s.vb || last.moving !== s.moving) samples.push(s);
+        });
+        return { samples, t0: w.__rec.t0 };
       }),
   };
 }
@@ -119,7 +175,7 @@ async function record(page: Page): Promise<{ stop: () => Promise<{ samples: Samp
 function timeline(samples: Sample[]) {
   const changes = samples.filter((s, i) => i > 0 && s.vb !== samples[i - 1]!.vb);
   const moving = samples.filter((s) => s.moving > 0);
-  // The last frame with a running actor animation is followed by the sample where the count drops to 0.
+  // The last frame with a moving actor is followed by the sample where the count drops to 0.
   const lastMoving = moving.at(-1);
   const stillAfter = lastMoving ? samples.find((s) => s.t > lastMoving.t && s.moving === 0) : undefined;
   return { changes, firstMove: moving[0], lastMove: lastMoving, movesEnd: stillAfter };
@@ -171,8 +227,11 @@ test.describe("automatic camera", () => {
         const rsB = svg.querySelector<SVGGElement>(`:scope > .scene-actors [data-actor="${actor}"]`)!;
         const w = window as unknown as { __first: string | null };
         w.__first = null;
+        // Its first motion is the engine's first write to it (it starts transparent, at rest).
+        const start = `${rsB.getAttribute("transform")}|${rsB.getAttribute("opacity")}`;
+        const moved = () => `${rsB.getAttribute("transform")}|${rsB.getAttribute("opacity")}` !== start;
         const seen = () => {
-          if (w.__first === null && (!rsB.hasAttribute("data-hidden") || rsB.getAnimations().length > 0)) w.__first = svg.getAttribute("viewBox");
+          if (w.__first === null && (!rsB.hasAttribute("data-hidden") || moved())) w.__first = svg.getAttribute("viewBox");
         };
         new MutationObserver(seen).observe(rsB, { attributes: true });
         const tick = () => {
@@ -390,10 +449,12 @@ test.describe("automatic camera", () => {
           const svg = document.querySelector("svg[data-scene]")!;
           const root = document.querySelector("[data-lesson]")!;
           const svc = svg.querySelector<SVGGElement>(':scope > .scene-actors [data-actor="svc"]')!;
+          const still = `${svc.getAttribute("transform")}|${svc.getAttribute("opacity")}`;
           const opacities: number[] = [];
           let svcMoved = false;
           let backAt = -1;
           let frame = 0;
+          let quiet = -1;
           // Back on the first frame of the widen: the camera is moving and the scene has not started.
           const mo = new MutationObserver(() => {
             mo.disconnect();
@@ -405,8 +466,11 @@ test.describe("automatic camera", () => {
           const tick = () => {
             frame++;
             opacities.push(Number(getComputedStyle(svc).opacity));
-            if (svc.getAnimations().some((a) => !(a instanceof CSSTransition))) svcMoved = true;
-            if (backAt >= 0 && !root.hasAttribute("data-busy")) {
+            if (`${svc.getAttribute("transform")}|${svc.getAttribute("opacity")}` !== still) svcMoved = true;
+            // Watched until three frames after the page settles: the engine writes on its own frames, so motion that
+            // starts at the settle shows up a frame or two later.
+            if (backAt >= 0 && !root.hasAttribute("data-busy") && quiet < 0) quiet = frame + 3;
+            if (quiet >= 0 && frame >= quiet) {
               mo.disconnect();
               return resolve({ backAt, opacities, maxOpacity: Math.max(...opacities), svcMoved });
             }
@@ -456,18 +520,7 @@ test.describe("automatic camera", () => {
     expect(nextDuringJump, "the jump moved the camera").toBe(true);
     await settled(page);
     // [data-busy] alone is not enough here: the bug left the surge playing after the page called it settled.
-    await expect
-      .poll(() =>
-        page.evaluate(
-          () =>
-            document.getAnimations().filter((a) => {
-              if (a instanceof CSSTransition || a instanceof CSSAnimation) return false;
-              const el = (a.effect as KeyframeEffect | null)?.target as Element | null;
-              return a.playState === "running" && !!el?.closest("svg[data-scene] > .scene-actors [data-actor]");
-            }).length,
-        ),
-      )
-      .toBe(0);
+    expect(await movingNow(page), "an actor still moves after the page settled").toBe(0);
     expect(await current(page)).toBe(NEW_TEMPLATE);
     const facts = await page.locator("[data-facts] [data-fact-id]").evaluateAll((els) =>
       Object.fromEntries(els.map((el) => [el.getAttribute("data-fact-id"), Number(el.querySelector("[data-value]")!.textContent)])),
@@ -490,21 +543,23 @@ test.describe("automatic camera", () => {
       await page.reload();
       await settled(page);
       const start = await viewBox(page);
-      // Next (new-template -> surge); once an actor animates, the tracker's target; then count the actor animations
-      // still running on the frame after the click's frame.
+      // Next (new-template -> surge); once an actor moves (changed on two frames in a row), the tracker's target; then
+      // count the actors still moving between the frame after the click's frame and the next one.
       const counts = await page.evaluate((dot) => {
-        const moving = () =>
-          document.getAnimations().filter((a) => {
-            if (a instanceof CSSTransition || a instanceof CSSAnimation) return false;
-            const el = (a.effect as KeyframeEffect | null)?.target as Element | null;
-            return a.playState === "running" && !!el?.closest("svg[data-scene] > .scene-actors [data-actor]");
-          }).length;
+        const m = (window as unknown as { __motion: MotionProbe }).__motion;
+        const nodes = m.nodes();
         const frame = () => new Promise((r) => requestAnimationFrame(r));
         return new Promise<{ before: number; after: number } | null>((resolve) => {
           (document.querySelector('[data-controls] button[data-go="next"]') as HTMLButtonElement).click();
           const t0 = performance.now();
+          let prev = m.read(nodes);
+          let last: number[] = [];
           const wait = async () => {
-            const before = moving();
+            const cur = m.read(nodes);
+            const changed = m.diff(prev, cur);
+            prev = cur;
+            const before = changed.filter((i) => last.includes(i)).length;
+            last = changed;
             if (before === 0) {
               if (performance.now() - t0 > 4000) resolve(null);
               else requestAnimationFrame(wait);
@@ -512,15 +567,16 @@ test.describe("automatic camera", () => {
             }
             (document.querySelector(`[data-tracker] button[data-step-dot="${dot}"]`) as HTMLButtonElement).click();
             await frame(); // the click's frame
+            const a = m.read(nodes);
             await frame(); // plus one
-            resolve({ before, after: moving() });
+            resolve({ before, after: m.diff(a, m.read(nodes)).length });
           };
           requestAnimationFrame(wait);
         });
       }, target);
       expect(counts, "the surge started playing").not.toBeNull();
       expect(counts!.before).toBeGreaterThan(0);
-      expect(counts!.after, "no actor animation runs after the jump").toBe(0);
+      expect(counts!.after, "no actor moves after the jump").toBe(0);
       await settled(page);
       expect(await current(page)).toBe(target);
       if (target === CYCLE3) expect(near(await viewBox(page), start, 0.001)).toBe(true);

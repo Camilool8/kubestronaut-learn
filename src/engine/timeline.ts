@@ -1,4 +1,6 @@
-/** What a phase does to its actor. The motion for each lives in motion.ts. */
+import type { Pt3 } from "./tween";
+
+/** What a phase does to its actor. The motion for each lives in motion.ts (PRESETS). */
 export type PhaseAction =
   | "enter"
   | "ready"
@@ -9,14 +11,24 @@ export type PhaseAction =
   | "hide"
   | "dim"
   | "undim"
-  | "stamp";
+  | "stamp"
+  | "move"
+  | "shake"
+  | "hop";
 
-/** One beat of a step: `actor` starts `action` at `at` ms after the step starts and runs for `duration` ms. */
+/**
+ * One beat of a step: `actor` starts `action` at `at` ms after the step starts and runs for `duration` ms. A `move`
+ * travels to `to` (tiles, offsets from where `build` drew the actor), through `path` or lifted by `arc` on the way;
+ * the script's render then `place`s the actor there.
+ */
 export interface Phase {
   at: number;
   actor: string;
   action: PhaseAction;
   duration: number;
+  to?: { x: number; y: number; z: number };
+  path?: Pt3[];
+  arc?: number;
 }
 
 export type Timeline = Phase[];

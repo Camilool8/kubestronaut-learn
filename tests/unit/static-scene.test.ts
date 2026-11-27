@@ -14,6 +14,15 @@ test("renders a lesson's scene at a state without a browser, and leaves no globa
   // Six Pod slots, three ready in the last step (ReplicaSet web-7d9c4 back at three Pods).
   expect(out.markup.match(/data-pod="/g)).toHaveLength(6);
   expect(out.markup.match(/data-state="ready"/g)).toHaveLength(3);
+  // Every actor carries its resting opacity as an attribute (the build-time scene matches the live one at rest):
+  // hidden ones at 0, and no inline style.
+  const actors = [...out.markup.matchAll(/<g [^>]*data-actor="[^"]+"[^>]*>/g)].map((m) => m[0]);
+  expect(actors.length).toBeGreaterThan(10);
+  for (const tag of actors) {
+    expect(tag, tag).toMatch(/ opacity="(0|0\.55|1)"/);
+    expect(tag.includes(" data-hidden")).toBe(tag.includes(' opacity="0"'));
+    expect(tag).not.toMatch(/style="[^"]*opacity/);
+  }
   // Labels come from the lesson text, and the stamp shows the revision.
   expect(out.markup).toContain("Deployment web");
   expect(out.markup).toContain("rev 2");

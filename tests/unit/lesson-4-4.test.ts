@@ -10,6 +10,7 @@ import {
 } from "../../src/lessons/04-workloads/4-4-replicasets-deployments/scene";
 import type { Phase } from "../../src/engine/timeline";
 import { ACTION_MS, BEAT_GAP_MS, TERMINATING_OPACITY } from "../../src/engine/motion";
+import { restingOf } from "../../src/engine/scene";
 import type { LessonDef, LessonText } from "../../src/lessons/define";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -318,7 +319,7 @@ describe("rendered scene", () => {
 
   const pods = (actors: Map<string, SVGGElement>) =>
     [...actors.entries()].filter(([id]) => id.startsWith("pod-")).map(([, el]) => el);
-  const opacity = (el: Element) => (el as SVGGElement).style.opacity;
+  const opacity = (el: Element) => String(restingOf(el).o);
 
   test("every Pod has a status light and ring", () => {
     const { actors } = mount();

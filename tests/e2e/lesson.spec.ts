@@ -354,7 +354,8 @@ test.describe("lesson 4.4 at 1440x900", () => {
       await page.locator('[data-controls] button[data-go="next"]').click();
       await settled(page);
       const scene = await page.locator("svg[data-scene] > .scene-actors [data-actor]").evaluateAll((els) =>
-        els.map((el) => `${el.getAttribute("data-actor")}|${el.getAttribute("class")}|${el.getAttribute("data-state") ?? ""}|${(el as SVGGElement).style.opacity}`),
+        // The opacity the engine wrote (an actor it never faded carries none: it is at 1).
+        els.map((el) => `${el.getAttribute("data-actor")}|${el.getAttribute("class")}|${el.getAttribute("data-state") ?? ""}|${el.getAttribute("opacity") ?? "1"}`),
       );
       const code = await page.locator("[data-code] li[data-line]").evaluateAll((els) => els.map((el) => `${el.className}|${el.textContent}`));
       return { facts: await facts(page), scene, code };

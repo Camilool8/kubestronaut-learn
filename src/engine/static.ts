@@ -1,11 +1,15 @@
 import { JSDOM } from "jsdom";
-import { createScene, type SceneScript } from "./scene";
+import { createScene, restingOf, type SceneScript } from "./scene";
 import { stickerSub } from "./shapes";
+import { transformAttr } from "./tween";
 
 export interface StaticScene {
   /** The fallback viewBox the script set (jsdom cannot measure, so fitViewBox leaves it). */
   viewBox: string;
-  /** Outer HTML of the `<g class="scene-actors">` group the runner built and painted at `state`. */
+  /**
+   * Outer HTML of the `<g class="scene-actors">` group the runner built and painted at `state`, each actor carrying its
+   * resting `opacity` (and `transform`, when render placed it elsewhere) as attributes, as the live engine draws it.
+   */
   markup: string;
   /** The scene's stickers in drawing order, with the actor each rides on (for the HTML caption list). `sub` joins
    * a sticker's sub lines. */
@@ -31,6 +35,14 @@ export function staticScene<S>(script: SceneScript<S>, state: S, labels: Record<
 
   const root = svg.querySelector(".scene-actors");
   if (!root) throw new Error("staticScene: the runner built no actors group");
+  // Render only records where actors rest; write it, so the page without JavaScript shows the same scene.
+  for (const el of root.querySelectorAll("[data-actor]")) {
+    const rest = restingOf(el);
+    el.setAttribute("opacity", String(rest.o));
+    const transform = transformAttr({ ...rest, s: 1, sx: 1, sy: 1 }, [0, 0]);
+    if (transform) el.setAttribute("transform", transform);
+    else el.removeAttribute("transform");
+  }
   const stickers = [...root.querySelectorAll(".sticker")].map((s) => ({
     actor: s.closest("[data-actor]")?.getAttribute("data-actor") ?? "",
     title: s.querySelector(".sticker-title")?.textContent ?? "",
