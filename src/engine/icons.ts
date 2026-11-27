@@ -47,11 +47,20 @@ export function iconSymbols(ids: Iterable<IconId> = ICON_IDS): string {
     .join("\n");
 }
 
+/** Every distinct icon id the markup references (`#k8s-<id>`, as drawDecal's <use> writes it), known or not. */
+export function iconRefs(svgMarkup: string): string[] {
+  return [...new Set([...svgMarkup.matchAll(/#k8s-([a-z0-9-]+)/g)].map((m) => m[1]!))];
+}
+
 /**
- * Every icon the markup references (`#k8s-<id>`, as drawDecal's <use> writes it), in ICON_IDS order. A scene builds
- * all its actors once (hidden ones at opacity 0), so the build-time markup names every icon the live scene draws.
+ * Every icon the markup references, in ICON_IDS order. Throws on a reference to an id that is not in ICON_IDS, so a
+ * mistyped icon fails the build instead of drawing an empty decal. A scene builds all its actors once (hidden ones at
+ * opacity 0), so the build-time markup names every icon the live scene draws; tests/unit/icons.test.ts steps every
+ * lesson's live scene through its states to hold that.
  */
 export function usedIcons(svgMarkup: string): IconId[] {
-  const found = new Set([...svgMarkup.matchAll(/#k8s-([a-z]+)\b/g)].map((m) => m[1]));
+  const found = new Set(iconRefs(svgMarkup));
+  const unknown = [...found].filter((id) => !(ICON_IDS as readonly string[]).includes(id));
+  if (unknown.length) throw new Error(`Unknown icon id(s) ${unknown.map((id) => `"${id}"`).join(", ")}; known: ${ICON_IDS.join(", ")}`);
   return ICON_IDS.filter((id) => found.has(id));
 }

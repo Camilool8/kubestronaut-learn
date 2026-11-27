@@ -1,8 +1,11 @@
 // @vitest-environment node
-import { iconSymbols, usedIcons } from "../../src/engine/icons";
-import { ICON_IDS, type IconId } from "../../src/engine/shapes";
+import { JSDOM } from "jsdom";
+import { resource } from "../../src/engine/builders";
+import { iconRefs, iconSymbols, usedIcons } from "../../src/engine/icons";
+import { createScene, setOpacity, type SceneScript } from "../../src/engine/scene";
+import { drawDecal, ICON_IDS, type IconId } from "../../src/engine/shapes";
 import { staticScene } from "../../src/engine/static";
-import { loadLesson } from "../../src/lessons/registry";
+import { loadLesson, registry } from "../../src/lessons/registry";
 
 /**
  * Upstream: kubernetes/community at a620d469b204a55912856084eae1f92a299b4852 (2026-11-18), the unlabeled variants in
@@ -102,9 +105,72 @@ test("a page inlines only the icons it draws", () => {
   expect([...iconSymbols(["svc", "pod"]).matchAll(/<symbol id="k8s-([a-z]+)"/g)].map((m) => m[1])).toEqual(["pod", "svc"]);
   expect(iconSymbols([])).toBe("");
   expect(usedIcons('<use href="#k8s-rs"/><use href="#k8s-pod"/>')).toEqual(["pod", "rs"]);
-  // A job is not a cronjob, a pv not a pvc; a reference repeated counts once; an unknown id is ignored.
-  expect(usedIcons('<use href="#k8s-cronjob"/><use href="#k8s-pvc"/><use href="#k8s-pvc"/><use href="#k8s-nope"/>')).toEqual(["cronjob", "pvc"]);
+  // A job is not a cronjob, a pv not a pvc; a reference repeated counts once.
+  expect(usedIcons('<use href="#k8s-cronjob"/><use href="#k8s-pvc"/><use href="#k8s-pvc"/>')).toEqual(["cronjob", "pvc"]);
   expect(usedIcons("<g></g>")).toEqual([]);
+});
+
+test("an unknown icon id fails the build instead of drawing an empty decal", () => {
+  expect(iconRefs('<use href="#k8s-pod"/><use href="#k8s-pods"/><use href="#k8s-pod"/>')).toEqual(["pod", "pods"]);
+  expect(() => usedIcons('<use href="#k8s-pod"/><use href="#k8s-pods"/>')).toThrow(/Unknown icon id\(s\) "pods"/);
+});
+
+/**
+ * What a lesson page would get wrong about its icons: `missing`, icons the live scene draws at some state that the
+ * page does not inline (usedIcons of the build-time scene, as LessonStage.astro passes it); `unknown`, references to
+ * ids that are not in ICON_IDS. The live scene is the real runner in a DOM of its own, jumped through every step's
+ * state forwards and then backwards, collecting every `use` that points at an icon.
+ */
+async function iconGaps<S>(script: SceneScript<S>, states: readonly S[], labels: Record<string, string>) {
+  const page = staticScene(script, states[states.length - 1]!, labels, states).markup;
+  const inlined = new Set(iconRefs(page));
+  const dom = new JSDOM("<!doctype html><body></body>");
+  const svg = dom.window.document.createElementNS("http://www.w3.org/2000/svg", "svg") as unknown as SVGSVGElement;
+  dom.window.document.body.appendChild(svg);
+  const scene = createScene(svg, script, { labels, reducedMotion: () => true, effects: false });
+  const drawn = new Set<string>();
+  for (const state of [...states, ...[...states].reverse()]) {
+    await scene.show(state, { animate: false });
+    for (const use of svg.querySelectorAll('use[href^="#k8s-"]')) drawn.add(use.getAttribute("href")!.slice("#k8s-".length));
+  }
+  scene.destroy();
+  dom.window.close();
+  const known = new Set<string>(ICON_IDS);
+  return {
+    missing: [...drawn].filter((id) => !inlined.has(id)).sort(),
+    unknown: [...new Set([...drawn, ...inlined])].filter((id) => !known.has(id)).sort(),
+  };
+}
+
+test("every lesson page inlines every icon its live scene draws, at every step", async () => {
+  const ids = Object.keys(registry);
+  expect(ids.length).toBeGreaterThan(0);
+  for (const id of ids) {
+    const { def, text } = await loadLesson(id);
+    const gaps = await iconGaps(def.scene, def.steps.map((s) => s.state), text.sceneLabels);
+    expect(gaps, id).toEqual({ missing: [], unknown: [] });
+  }
+});
+
+test("the icon guard fails for a scene that draws an icon only in render, or an unknown id", async () => {
+  const box = { x: 0, y: 0, z: 0, w: 2, d: 2, h: 0.5 };
+  // Built with the Pod icon; at state 1 render adds a ConfigMap decal and a mistyped reference, neither in build.
+  const late: SceneScript<number> = {
+    labelKeys: [],
+    build: (root) => new Map([["a", resource(root, { kind: "pod", at: box, size: box, icon: "pod" })]]),
+    view: () => ({ a: { o: 1 } }),
+    render(actors, n) {
+      const a = actors.get("a")!;
+      setOpacity(a, 1);
+      if (n === 1 && !a.querySelector(".decal--cm")) {
+        drawDecal(a, "cm", 0, 0, 0.5, 1, 1);
+        drawDecal(a, "nope" as IconId, 1, 1, 0.5, 1, 1);
+      }
+    },
+    plan: () => [],
+    reduce: (s) => s,
+  };
+  expect(await iconGaps(late, [0, 1, 2], {})).toEqual({ missing: ["cm", "nope"], unknown: ["nope"] });
 });
 
 test("THIRD_PARTY_NOTICES lists every vendored icon", async () => {

@@ -9,7 +9,7 @@ Copyright IBM Corp., with Reserved Font Name "Plex". Licensed under the SIL Open
 
 ## Kubernetes community icons
 
-- Work: sixteen Kubernetes community icons, unlabeled variants. Resource icons: Pod, ReplicaSet, Deployment, Service, DaemonSet, StatefulSet, Job, CronJob, ConfigMap, Secret, PersistentVolumeClaim, PersistentVolume, StorageClass, Ingress and Namespace. Infrastructure component icon: Node.
+- Work: Kubernetes community icons, unlabeled variants. Resource icons: Pod, ReplicaSet, Deployment, Service, DaemonSet, StatefulSet, Job, CronJob, ConfigMap, Secret, PersistentVolumeClaim, PersistentVolume, StorageClass, Ingress and Namespace. Infrastructure component icon: Node.
 - Author: The Kubernetes Authors.
 - Source: https://github.com/kubernetes/community at commit `a620d469b204a55912856084eae1f92a299b4852` (2026-11-18), from two folders: `icons/svg/resources/unlabeled/` (the resource icons) and `icons/svg/infrastructure_components/unlabeled/` (Node).
 - Licence used here: Apache-2.0. The upstream repository's `LICENSE` at that commit is the Apache License, Version 2.0, and its `icons/README.md` offers the icon set under a choice of Apache-2.0 or CC-BY-4.0; this project uses Apache-2.0. The upstream repository has no `NOTICE` file. The licence text is in `LICENSE`.
