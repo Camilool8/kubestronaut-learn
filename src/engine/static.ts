@@ -1,5 +1,6 @@
 import { JSDOM } from "jsdom";
 import { sceneBounds } from "./bounds";
+import { num2 } from "./num";
 import { createScene, restingOf, type SceneScript } from "./scene";
 import { stickerSub } from "./shapes";
 import { currentStickerFonts } from "./text";
@@ -43,7 +44,6 @@ export function staticScene<S>(script: SceneScript<S>, state: S, labels: Record<
   if (!root) throw new Error("staticScene: the runner built no actors group");
   const actors = new Map([...root.querySelectorAll<SVGGElement>("[data-actor]")].map((el) => [el.getAttribute("data-actor")!, el]));
   const full = sceneBounds(actors, steps.map((s) => script.view(s)), { fonts: currentStickerFonts() });
-  const num = (n: number) => String(Math.round(n * 100) / 100);
   // Render only records where actors rest; write it, so the page without JavaScript shows the same scene.
   for (const el of root.querySelectorAll("[data-actor]")) {
     const rest = restingOf(el);
@@ -57,7 +57,7 @@ export function staticScene<S>(script: SceneScript<S>, state: S, labels: Record<
     title: s.querySelector(".sticker-title")?.textContent ?? "",
     sub: stickerSub(s),
   }));
-  const viewBox = full ? [full.x, full.y, full.w, full.h].map(num).join(" ") : "0 0 100 100";
+  const viewBox = full ? [full.x, full.y, full.w, full.h].map(num2).join(" ") : "0 0 100 100";
   const out = { viewBox, markup: root.outerHTML, stickers };
   dom.window.close();
   return out;

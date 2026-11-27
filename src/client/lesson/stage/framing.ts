@@ -12,13 +12,13 @@
 import { slideSticker, stickerSub } from "../../../engine/shapes";
 import { contentOf as declaredContent, motionBounds, sceneBounds } from "../../../engine/bounds";
 import type { StickerFonts } from "../../../engine/text";
+import { r2 } from "../../../engine/num";
 import { fitFrame, labelScale, moveFor, type createCamera, type Rect } from "../../../engine/camera";
 import { all, fellBack, type LessonCtx } from "../context";
 import type { CaptionsCard } from "../cards/captions";
 import { addMarkers, frameContent, guarded, joinAll, MIN_LABEL_PX, placeOf, playsMove, same, sizeMarkers, smallestText, stampBoostAt, valid } from "./geometry";
 import type { Content, Framing } from "./geometry";
 import { onLateFonts, refitStickers } from "./fonts";
-
 /** Stickers keep this far (screen px) from the stage's edges: they slide in rather than being cut off. */
 const LABEL_INSET_PX = 6;
 
@@ -86,7 +86,7 @@ export function createLabels(
   let labels = 1;
   function scaleLabels(): void {
     if (!stage) return;
-    labels = Math.round(labelScale(stage.w) * 100) / 100;
+    labels = r2(labelScale(stage.w));
     svg.style.setProperty("--label-scale", String(labels));
   }
   measureStage();

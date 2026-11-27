@@ -6,6 +6,7 @@
 import { svgEl } from "../../../engine/shapes";
 import { CAMERA, fitFrame, union, type Rect } from "../../../engine/camera";
 import { iso } from "../../../engine/iso";
+import { num2 } from "../../../engine/num";
 import { restingOf } from "../../../engine/scene";
 
 /**
@@ -34,10 +35,10 @@ export function edgeFade(svg: SVGSVGElement, actors: SVGGElement): (r: Rect) => 
     const cx = r.x + r.w / 2;
     const cy = r.y + r.h / 2;
     // A circle of the frame's half-width, squashed to its half-height: radius 1 lands on each edge's midpoint.
-    grad.setAttribute("cx", num(cx));
-    grad.setAttribute("cy", num(cy));
-    grad.setAttribute("r", num(r.w / 2));
-    grad.setAttribute("gradientTransform", `translate(0 ${num(cy)}) scale(1 ${num(r.h / r.w)}) translate(0 ${num(-cy)})`);
+    grad.setAttribute("cx", num2(cx));
+    grad.setAttribute("cy", num2(cy));
+    grad.setAttribute("r", num2(r.w / 2));
+    grad.setAttribute("gradientTransform", `translate(0 ${num2(cy)}) scale(1 ${num2(r.h / r.w)}) translate(0 ${num2(-cy)})`);
   };
 }
 
@@ -62,7 +63,7 @@ export type Framing = { states: unknown[]; motion?: Rect | null };
  * The camera's frame for `content`: everything, stickers included, when that frame still leaves sticker text 12px or
  * more (no wider than `readW` units). Otherwise as wide as readable labels allow around the objects, leaning towards
  * the stickers, and the stickers slide in from the edges (slideSticker). If the objects alone need more than that, the
- * objects' frame: labels are then too small and the markers take over (labels.ts labelsFor).
+ * objects' frame: labels are then too small and the markers take over (framing.ts labelsFor).
  * That middle frame is kept inside the whole scene's fit only along an axis where everything (with its margins) does
  * not fit it. Along an axis where it does, the frame stays centred on everything: on a tall stage (a phone) the frame
  * is taller than what it shows, and keeping it inside the fit would push it to one end and leave the spare room as
@@ -88,8 +89,6 @@ export function frameContent(content: Content, full: Rect, aspect: number, readW
   if (content.all.h + top + bottom > h) y = clamp(y, fullFit.y, fullFit.y + fullFit.h - h);
   return { x, y, w, h };
 }
-
-const num = (n: number) => String(Math.round(n * 100) / 100);
 
 /**
  * Where `place` put the actor that carries `el` (and any actor around it), in scene units: the engine translates the

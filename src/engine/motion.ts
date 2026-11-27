@@ -1,4 +1,5 @@
 import { report, type Animator } from "./scene";
+import { r2 } from "./num";
 import { MAX_STEP_MS, type Phase, type PhaseAction } from "./timeline";
 import { createLoop, EASE, REST, restingOf, type Loop, type Props, type Segment } from "./tween";
 
@@ -205,7 +206,7 @@ interface End {
 function checkEnd({ node, phase, end }: End, target: Props): void {
   const off = PROPS.filter((p) => end[p] !== undefined && !near(end[p]!, target[p]) && (p === "o" || target.o > 0));
   if (off.length === 0) return;
-  const at = (v: Partial<Props>) => off.map((p) => `${p} ${Math.round(v[p]! * 100) / 100}`).join(", ");
+  const at = (v: Partial<Props>) => off.map((p) => `${p} ${r2(v[p]!)}`).join(", ");
   report(new Error(`scene: "${phase.actor}" ends its ${phase.action}${node.matches(".status-light") ? " (status light)" : ""} at ${at(end)}, but render rests it at ${at(target)}`));
 }
 

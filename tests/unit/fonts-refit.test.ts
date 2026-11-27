@@ -6,7 +6,7 @@
  * the same step's frame, as a resize does.
  */
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { createLabels } from "../../src/client/lesson/stage/labels";
+import { createLabels } from "../../src/client/lesson/stage/framing";
 import { endLesson, lessonSignal, type LessonCtx, type LessonRoot } from "../../src/client/lesson/context";
 import type { CaptionsCard } from "../../src/client/lesson/cards/captions";
 import { resource } from "../../src/engine/builders";

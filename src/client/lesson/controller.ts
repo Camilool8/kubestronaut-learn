@@ -6,7 +6,7 @@
  * card, then aborts it.
  */
 import { firstStep, parseStepHash, request, stepHash } from "../steps";
-import { clearStep, readResume, safeStore, saveStep } from "../store";
+import { clearStep, readResume, safeStore, saveStep } from "../../lib/store";
 import { all, endLesson, fellBack, type Card, type LessonCtx, type StepChange } from "./context";
 
 export interface Controller {

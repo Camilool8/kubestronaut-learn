@@ -1,4 +1,5 @@
 import { cornerRadius, decalMatrix, plate, prism, type BoxSpec, type Pt } from "./iso";
+import { num2, ringPath } from "./num";
 import { declare, rectOf, STICKER, stickerFace, stickerHeight, stickerWidth } from "./bounds";
 import { currentStickerFonts } from "./text";
 import type { LinkStyle } from "./builders";
@@ -23,9 +24,6 @@ export function svgEl<K extends keyof SVGElementTagNameMap>(
 const el = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>, parent: Element) =>
   svgEl(parent, tag, attrs);
 
-const num = (n: number) => String(Math.round(n * 100) / 100);
-/** A closed polyline through screen points, two decimals. */
-const ringPath = (pts: Pt[]) => `M${pts.map((p) => `${num(p[0])} ${num(p[1])}`).join("L")}Z`;
 
 /**
  * Shared paint for the scene, inlined once per page inside the SAME `<svg class="scene">` that contains the boxes,
@@ -140,7 +138,7 @@ export function drawDecal(
 ): SVGGElement {
   const g = el(
     "g",
-    { class: `decal decal--${iconId}`, transform: `matrix(${decalMatrix(x, y, z, w, d).map(num).join(" ")})` },
+    { class: `decal decal--${iconId}`, transform: `matrix(${decalMatrix(x, y, z, w, d).map(num2).join(" ")})` },
     parent,
   ) as SVGGElement;
   el("use", { href: `#k8s-${iconId}`, width: 1, height: 1 }, g);
@@ -169,7 +167,7 @@ export function drawSticker(
   const [ax, ay] = anchor;
   // On narrow stages scene.css scales stickers by --label-scale about their anchor dot, so the leader still starts
   // at the object. Under the default transform-box (view-box) these lengths are user units.
-  const g = el("g", { class: "sticker", style: `transform-origin: ${num(ax)}px ${num(ay)}px` }, parent) as SVGGElement;
+  const g = el("g", { class: "sticker", style: `transform-origin: ${num2(ax)}px ${num2(ay)}px` }, parent) as SVGGElement;
   const tx = ax + offset[0];
   const ty = ay + offset[1];
   const height = stickerHeight(subs.length);
@@ -188,17 +186,17 @@ export function drawSticker(
   const width = stickerWidth(title, subs, currentStickerFonts());
   const { x: x0, y: y0 } = stickerFace(anchor, offset, width, subs.length);
   declare(parent, { sticker: { anchor: [ax, ay], offset: [offset[0], offset[1]], title, lines: subs.length, sub: [...subs] } });
-  face.setAttribute("x", num(x0));
-  face.setAttribute("y", num(y0));
-  face.setAttribute("width", num(width));
-  shadow.setAttribute("x", num(x0 + SHADOW));
-  shadow.setAttribute("y", num(y0 + SHADOW));
-  shadow.setAttribute("width", num(width));
-  t.setAttribute("x", num(x0 + PAD));
-  t.setAttribute("y", num(y0 + (lines.length ? 18 : 20)));
+  face.setAttribute("x", num2(x0));
+  face.setAttribute("y", num2(y0));
+  face.setAttribute("width", num2(width));
+  shadow.setAttribute("x", num2(x0 + SHADOW));
+  shadow.setAttribute("y", num2(y0 + SHADOW));
+  shadow.setAttribute("width", num2(width));
+  t.setAttribute("x", num2(x0 + PAD));
+  t.setAttribute("y", num2(y0 + (lines.length ? 18 : 20)));
   lines.forEach((s, k) => {
-    s.setAttribute("x", num(x0 + PAD));
-    s.setAttribute("y", num(y0 + 35 + k * LINE));
+    s.setAttribute("x", num2(x0 + PAD));
+    s.setAttribute("y", num2(y0 + 35 + k * LINE));
   });
   return g;
 }
@@ -243,7 +241,7 @@ export function slideSticker(sticker: SVGGElement, frame: { x: number; y: number
   const dy = sy / scale;
   const moved = Math.abs(dx) > 0.01 || Math.abs(dy) > 0.01;
 
-  const transform = moved ? `translate(${num(dx)} ${num(dy)})` : null;
+  const transform = moved ? `translate(${num2(dx)} ${num2(dy)})` : null;
   for (const part of sticker.children) {
     if (part === line || part === dot) continue;
     if (transform) part.setAttribute("transform", transform);
@@ -264,8 +262,8 @@ export function slideSticker(sticker: SVGGElement, frame: { x: number; y: number
   const spans = ax >= bx && ax <= bx + fw;
   const x2 = spans ? clampTo(ax, bx + r, bx + fw - r) : ax < bx ? bx : bx + fw;
   const y2 = spans ? (ay < by + fh / 2 ? by : by + fh) : clampTo(ay, by + r, by + fh - r);
-  line.setAttribute("x2", num(x2));
-  line.setAttribute("y2", num(y2));
+  line.setAttribute("x2", num2(x2));
+  line.setAttribute("y2", num2(y2));
 }
 
 /**
@@ -299,6 +297,6 @@ export function stickerSub(sticker: Element): string {
  */
 export function drawLink(parent: SVGGElement, from: Pt, via: Pt, to: Pt, style: LinkStyle = "owner"): SVGPathElement {
   declare(parent, { object: rectOf([from, via, to]) });
-  const d = `M${num(from[0])} ${num(from[1])}L${num(via[0])} ${num(via[1])}L${num(to[0])} ${num(to[1])}`;
+  const d = `M${num2(from[0])} ${num2(from[1])}L${num2(via[0])} ${num2(via[1])}L${num2(to[0])} ${num2(to[1])}`;
   return el("path", { class: `${style}-link`, d }, parent);
 }

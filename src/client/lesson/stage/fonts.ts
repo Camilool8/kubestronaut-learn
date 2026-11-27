@@ -2,11 +2,12 @@
  * Web fonts that arrive late. The lesson waits for them only so long (boot.ts fontsSettled) before it builds the live
  * scene, and a sticker is sized by canvas text widths (engine/text.ts) in whatever font the canvas had then: on a slow
  * connection, the fallback. When a font finishes loading (document.fonts `loadingdone`), the widths are measured again:
- * the text-width cache is cleared, every sticker's drawn box takes its new width, and the stage refits (labels.ts),
+ * the text-width cache is cleared, every sticker's drawn box takes its new width, and the stage refits (framing.ts),
  * as a resize does.
  */
 import { geometryOf, STICKER, stickerFace, stickerWidth } from "../../../engine/bounds";
 import { clearTextWidths, type StickerFonts } from "../../../engine/text";
+import { num2 } from "../../../engine/num";
 import { all, fellBack, type LessonCtx } from "../context";
 
 /**
@@ -25,8 +26,6 @@ export function onLateFonts(ctx: LessonCtx, refit: () => void): void {
     { signal: ctx.signal },
   );
 }
-
-const num = (n: number) => String(Math.round(n * 100) / 100);
 
 /**
  * Sizes every sticker's drawn box again from its declared layout (bounds.ts, as shapes.ts drawSticker sized it), in
@@ -47,8 +46,8 @@ export function refitStickers(actors: SVGGElement, fonts: StickerFonts): boolean
     const x = stickerFace(s.anchor, s.offset, width, s.lines).x;
     const set = (sel: string, at: number, w?: number) => {
       for (const el of all(st, sel)) {
-        el.setAttribute("x", num(at));
-        if (w !== undefined) el.setAttribute("width", num(w));
+        el.setAttribute("x", num2(at));
+        if (w !== undefined) el.setAttribute("width", num2(w));
       }
     };
     set(".sticker-face", x, width);

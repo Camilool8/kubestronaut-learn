@@ -1,11 +1,11 @@
 /*
  * Small stages for tests/e2e/moved-sticker.spec.ts, bundled by the spec and run in a blank page, framed and labelled by
- * the lesson page's own stage code (stage/labels.ts) and the real tween loop. `run`: one actor with a sticker that a
+ * the lesson page's own stage code (stage/framing.ts) and the real tween loop. `run`: one actor with a sticker that a
  * played `move` carries six tiles along x. `arc`: one block that a `move` lifts on a 1.5-tile arc
  * through a corner. Exposes
  * `window.harness`.
  */
-import { createLabels } from "../../../src/client/lesson/stage/labels";
+import { createLabels } from "../../../src/client/lesson/stage/framing";
 import { lessonSignal, type LessonCtx, type LessonRoot } from "../../../src/client/lesson/context";
 import type { CaptionsCard } from "../../../src/client/lesson/cards/captions";
 import { resource } from "../../../src/engine/builders";

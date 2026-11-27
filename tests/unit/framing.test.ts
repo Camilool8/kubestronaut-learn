@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 /*
- * The stage's sticker slides (src/client/lesson/stage/labels.ts) for an actor that `place` moved: the sticker is drawn
+ * The stage's sticker slides (src/client/lesson/stage/framing.ts) for an actor that `place` moved: the sticker is drawn
  * in the actor's own coordinates, and the engine translates the actor by iso(at), so the slide must compare the
  * sticker with the frame in those coordinates (phase 2 final review, I2).
  */
-import { createLabels } from "../../src/client/lesson/stage/labels";
+import { createLabels } from "../../src/client/lesson/stage/framing";
 import { lessonSignal, type LessonCtx, type LessonRoot } from "../../src/client/lesson/context";
 import type { CaptionsCard } from "../../src/client/lesson/cards/captions";
 import { resource } from "../../src/engine/builders";

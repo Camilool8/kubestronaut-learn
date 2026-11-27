@@ -1,4 +1,6 @@
 /** Isometric projection helpers. Pure functions, no DOM. */
+import { num2, r2, ringPath } from "./num";
+
 export type Pt = [number, number];
 
 export const TILE = 40;
@@ -89,7 +91,6 @@ function footprint(x: number, y: number, w: number, d: number, r: number) {
   };
 }
 
-const r2 = (n: number) => Math.round(n * 100) / 100;
 /** Drops each point equal (to the path's two decimals) to the one before it, and a last point equal to the first. */
 function dedupe(pts: Pt[], closed: boolean): Pt[] {
   const out = pts.filter((p, i) => i === 0 || r2(p[0]) !== r2(pts[i - 1]![0]) || r2(p[1]) !== r2(pts[i - 1]![1]));
@@ -100,7 +101,7 @@ function dedupe(pts: Pt[], closed: boolean): Pt[] {
 /** A polyline path through `pts` (two decimals), closed with Z when `closed`. */
 const poly = (pts: Pt[], closed: boolean) => {
   const ring = dedupe(pts, closed);
-  return `M${ring.map((p) => `${r2(p[0])} ${r2(p[1])}`).join("L")}${closed ? "Z" : ""}`;
+  return closed ? ringPath(ring) : `M${ring.map((p) => `${num2(p[0])} ${num2(p[1])}`).join("L")}`;
 };
 const lift = (pts: [number, number][], z: number): Pt[] => pts.map(([px, py]) => iso(px, py, z));
 

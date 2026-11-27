@@ -2,6 +2,7 @@
  * The automatic camera: pure frame maths plus a small driver that animates an svg's viewBox. No DOM reads beyond the
  * svg passed in, so it runs under jsdom.
  */
+import { num2 } from "./num";
 
 export type Rect = { x: number; y: number; w: number; h: number };
 
@@ -22,7 +23,6 @@ export const CAMERA = {
 export const CAMERA_SETTLE_MS = 120;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-const num = (n: number) => String(Math.round(n * 100) / 100);
 
 /** Grow `r` to the aspect (w/h) around its centre; never shrinks either side. */
 function grow(r: Rect, aspect: number): Rect {
@@ -120,7 +120,7 @@ export function createCamera(
 
   const apply = (r: Rect) => {
     cur = r;
-    svg.setAttribute("viewBox", `${num(r.x)} ${num(r.y)} ${num(r.w)} ${num(r.h)}`);
+    svg.setAttribute("viewBox", `${num2(r.x)} ${num2(r.y)} ${num2(r.w)} ${num2(r.h)}`);
     opts.onChange(r);
   };
   /** Stop any move in flight and resolve its promise. */

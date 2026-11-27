@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createController } from "../../src/client/lesson/controller";
 import { endLesson, lessonSignal, untilEnd, type Card, type LessonCtx, type LessonRoot, type StepChange } from "../../src/client/lesson/context";
 import type { LessonDef } from "../../src/lessons/define";
-import { RESUME_KEY } from "../../src/client/store";
+import { RESUME_KEY } from "../../src/lib/store";
 import { factsCard } from "../../src/client/lesson/cards/facts";
 
 /*

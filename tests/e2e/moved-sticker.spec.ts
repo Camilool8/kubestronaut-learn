@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 /*
  * A played `move` of an actor that carries a sticker, end to end in a real browser: the scene runner and tween loop
- * move the actor, the stage's labels (stage/labels.ts) frame the target and slide the sticker, and the sticker's box
+ * move the actor, the stage's labels (stage/framing.ts) frame the target and slide the sticker, and the sticker's box
  * as the browser lays it out must lie inside the stage (phase 2 final review, I2). No lesson moves a labelled actor
  * yet, so this runs a small stage of its own (tests/e2e/fixtures/moved-sticker.ts), bundled here with the vite that
  * Astro builds the site with.
