@@ -76,7 +76,9 @@ Every block is drawn by `drawBox` and follows the same rules, so the scene reads
 
 ## On the stage
 
-The page's camera (`src/engine/camera.ts`, driven from `src/client/lesson.ts`) frames each step. Three things follow
+The page's camera (`src/engine/camera.ts`, driven from `src/client/lesson/stage/director.ts`) frames each step, from
+where each actor rests at that step (its declared geometry and the scene's `view`), inside the whole scene (every
+step's content, padded 24: `sceneBounds`). Three things follow
 from it that every scene inherits:
 
 - **Labels grow on narrow stages.** Stickers scale by 780px (`CAMERA.labelRef`) divided by the stage width, at least
@@ -118,7 +120,7 @@ engine moves the actor there. Distances below are in tiles of 40px at scale 1.
 | `ready` | 520 | The status light pops to `scale(1.45)` at 40%, back to rest, ease-out. |
 | `terminate` | 560 | Fades to 0.55 (`TERMINATING_OPACITY`), cubic in-out. |
 | `remove` | 560 | Lifts 0.45 tile (18px) and fades out, cubic in-out. |
-| `move` | 820 | Travels to the phase's `to` (tiles from where the actor was drawn), cubic in-out; through the phase's `path` points at an even speed along the line, or lifted `arc` tiles at the middle (`arc × sin(πt)`). The script's render then `place`s the actor there. |
+| `move` | 820 | Travels to the phase's `to` (tiles from where the actor was drawn), cubic in-out; through the phase's `path` points at an even speed along the line, or lifted `arc` tiles at the middle (`arc × sin(πt)`). The script's render then `place`s the actor there, and its sticker slides against the frame where it lands. The camera frames resting places only: a `path`, an `arc` (and a `hop` or `shake`) may cross the frame's edge while it plays. |
 | `shake` | 480 | Six swings on x, the first 0.08 tile, each smaller, the last back to rest; each swing cubic in-out. |
 | `hop` | 420 | Rises 0.4 tile and lands where it started (`0.4 × sin(πt)`). |
 
@@ -133,7 +135,8 @@ never showed. A phase takes its actor over from its current values and carries e
 pulse's opacity, a dim's place) to rest over its own length, so nothing is held and snapped at its end. In the
 interrupt tests (`tests/e2e/interrupt.spec.ts`) no frame changes an actor's opacity by more than 0.15 or moves it more
 than 12px beyond the camera's own move. A jump of several steps is the exception: it stops everything and shows the
-target at once.
+target at once. Runtime effects (a `flow` of beads, a `spot` highlight, started from the scene's `effects` hook) keep
+running through a played step and stop at a jump.
 
 Order within a step:
 
@@ -149,7 +152,8 @@ Order within a step:
 A jump of several steps (a tracker click, an edited hash) frames the target in one camera move and then shows it
 without motion. A step's plan runs at most 8000ms (`MAX_STEP_MS`); the camera's moves come on top. Under reduced
 motion every action is a 150ms opacity change (`REDUCED_MS`; a `move` fades out, jumps while transparent and fades
-back), the camera cuts, and nothing waits for it. The runner also scales every phase's start by one factor,
+back), the camera cuts, and nothing waits for it. After an interrupt the 180ms ease is the opacity's only: places and
+sizes snap. The runner also scales every phase's start by one factor,
 `min(1, (1200 - 150) / last start)`, so a step keeps its order and spacing and ends within 1200ms
 (`REDUCED_STEP_MS`): Roll back ends by 1.2s instead of about 7.6s.
 
