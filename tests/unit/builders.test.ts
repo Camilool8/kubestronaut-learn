@@ -7,7 +7,7 @@ import { fillList, floor, flow, link, LINK_STYLES, listSticker, ownerLink, padLi
 import { geometryOf, rectOf, stickerHeight, union } from "../../src/engine/bounds";
 import { cornerRadius, faceMatrix, iso, plate } from "../../src/engine/iso";
 import { TERMINATING_OPACITY } from "../../src/engine/motion";
-import { ICON_IDS, SHADOW_LAYERS } from "../../src/engine/shapes";
+import { BOX_KINDS, ICON_IDS, SHADOW_LAYERS } from "../../src/engine/shapes";
 import { createLoop, type Segment } from "../../src/engine/tween";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -96,6 +96,37 @@ describe("resource", () => {
     const decal = g.querySelector(".decal--rs")!;
     const [ox, oy] = iso(at.x + 0.3, at.y + 1.2, 0.45);
     expect(decal.getAttribute("transform")).toContain(`${Math.round(ox * 100) / 100} ${Math.round(oy * 100) / 100})`);
+  });
+});
+
+describe("scene.css hides only what it means to", () => {
+  /** Every selector of a scene.css rule that sets `opacity: 0` or `display: none` (each selector of a comma list). */
+  const hiders = async () => {
+    const mod = "node:fs";
+    const fs = (await import(/* @vite-ignore */ mod)) as { readFileSync(p: string, enc: string): string };
+    const { declarations } = await import("./helpers/css-source");
+    const css = fs.readFileSync("src/styles/scene.css", "utf8");
+    return declarations(css, "src/styles/scene.css")
+      .filter((d) => ((d.prop === "opacity" && d.value === "0") || (d.prop === "display" && d.value === "none")) && !d.selector.startsWith("@"))
+      .flatMap((d) => d.selector.split(",").map((s) => s.trim()));
+  };
+
+  test("a resource of every kind, its group class left to the kind, is not hidden by a scene.css rule", async () => {
+    const selectors = await hiders();
+    expect(selectors.length).toBeGreaterThan(0);
+    const svg = document.body.appendChild(document.createElementNS(NS, "svg"));
+    svg.setAttribute("class", "scene");
+    const root = svg.appendChild(document.createElementNS(NS, "g")) as SVGGElement;
+    const hidden: string[] = [];
+    for (const kind of BOX_KINDS) {
+      const g = resource(root, { kind, at: { x: 0, y: 0, z: 0 }, size: { w: 2, d: 2, h: 0.5 } });
+      for (const sel of selectors) if (g.matches(sel)) hidden.push(`${kind} by ${sel}`);
+    }
+    expect(hidden).toEqual([]);
+    // The rule it once collided with still hides an empty slot's ghost.
+    const slab = resource(root, { kind: "set", at: { x: 0, y: 0, z: 0 }, size: { w: 5.6, d: 2.5, h: 0.45 } });
+    const ghost = slots(slab, { on: { x: 2, y: 0.6, z: 0.45, w: 3, d: 1.1 }, count: 1, size: POD_SIZE, pitch: 1.15 }).ghosts[0]!;
+    expect(selectors.some((sel) => ghost.matches(sel))).toBe(true);
   });
 });
 
@@ -443,13 +474,18 @@ describe("pod", () => {
     expect([...face.children].map((c) => `${c.tagName} ${c.getAttribute("class")}`)).toEqual([
       "circle status-ring",
       "circle status-light",
+      "line strike-casing",
+      "line strike-back-casing",
       "line strike",
       "line strike-back",
     ]);
-    // The two strikes cross corner to corner, 0.12 in from the face's edges: one rising, one falling (an X).
+    // The two strikes cross corner to corner, 0.12 in from the face's edges: one rising, one falling (an X). Each lies
+    // on a casing along the same line, both casings under both strikes so the X reads as one mark.
     const ends = (sel: string) => ["x1", "y1", "x2", "y2"].map((k) => Number(face.querySelector(sel)!.getAttribute(k)));
     expect(ends(".strike")).toEqual([0.12, r(POD_SIZE.h - 0.12), r(POD_SIZE.w - 0.12), 0.12]);
     expect(ends(".strike-back")).toEqual([0.12, 0.12, r(POD_SIZE.w - 0.12), r(POD_SIZE.h - 0.12)]);
+    expect(ends(".strike-casing")).toEqual(ends(".strike"));
+    expect(ends(".strike-back-casing")).toEqual(ends(".strike-back"));
     // The face lies inside the front face's edges (face units: x along the Pod's width, y up its height).
     const light = face.querySelector(".status-light")!;
     expect(Number(light.getAttribute("cx"))).toBe(r(POD_SIZE.w / 2));

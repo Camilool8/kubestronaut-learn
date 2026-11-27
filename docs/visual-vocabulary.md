@@ -71,6 +71,7 @@ a colour. Add a kind only for a new role.
 | `node` | a machine: a wide low plate Pods stand on | stone | Node |
 | `storage` | holds data beyond a Pod's life | teal | PersistentVolume, PersistentVolumeClaim, StorageClass |
 | `config` | settings a Pod reads | mint | ConfigMap, Secret |
+| `container` | a container inside its Pod | rose | a Pod's containers (app, sidecar, init) |
 | `ghost` | an empty slot: outline only, dashed | none | a retired ReplicaSet's places (4.4) |
 
 Every kind's top is lighter than its left face, and the ink keeps 3:1 on every face, flat and under its shade or
@@ -91,6 +92,10 @@ says which is which in a sticker or the step text (4.4: the ReplicaSet stickers 
   | `terminating` | hollow | dotted `1 3` | muted | struck through; faded (`TERMINATING_OPACITY`) |
   | `succeeded` | a solid ink dot | solid | muted | none |
   | `failed` | red (`--status-failed`) | solid | as drawn | crossed out (`.strike` and `.strike-back`) |
+
+  Each strike lies on a casing in the ground colour, a hair wider on each side (`--stroke-strike-casing`), so it reads
+  at 3:1 whatever face it crosses, even faded with a terminating Pod (3.73:1 at worst, where the ink against the
+  muted face alone would be about 2.3:1).
 
   `absent` hides the Pod. The light's edge reads at 3:1: in the light theme its fill against the ink around it (red
   `#c42b1c` 3.16:1), in the dark theme against the Pod's front face (green `#5cd387` 3.04:1 and red `#ffa599` 3.03:1
@@ -205,8 +210,8 @@ first, then copy it here.
 
 Agreed now so the first lesson that needs each one uses the same look.
 
-- **Container**: a cube inside its Pod (the Basics tutorial draws it teal). Its colour is chosen with the first
-  lesson that draws one: teal now means `storage`.
+- **Container**: a cube of the `container` kind (rose) inside its Pod. The Basics tutorial draws it teal; teal here
+  means `storage`, and rose is the one hue family no other kind uses.
 - **Volume**: drawn with the `storage` kind (teal) and its resource's icon. It is not purple, as in the Basics
   tutorial, because purple already means `pod-alt` in our Pod boxes.
 - **Pod IP**: shown where traffic is the point (a Service sticker, a caption), not as tiny labels on every Pod.

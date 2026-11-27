@@ -79,6 +79,8 @@
   --shade-peak-d: rgba(0,0,0,.2);
   --sheen-peak-l: rgba(255,255,255,.22);
   --sheen-peak-d: rgba(255,255,255,.06);
+  /* A strike's casing: the strike's width plus a hair on each side (the strike reads against it, see .strike-casing). */
+  --stroke-strike-casing: calc(var(--stroke-strike) + 2 * var(--stroke-hair));
   --face-network-top-l: #ffe3cf;
   --face-network-top-d: #9a3d12;
   --face-network-left-l: #fdba8c;
@@ -103,6 +105,12 @@
   --face-config-left-d: #2b734f;
   --face-config-right-l: #81cfa8;
   --face-config-right-d: #22593d;
+  --face-container-top-l: #fde0e8;
+  --face-container-top-d: #a33a5c;
+  --face-container-left-l: #f5a8bd;
+  --face-container-left-d: #933452;
+  --face-container-right-l: #e97c9b;
+  --face-container-right-d: #722840;
   --ink: light-dark(var(--ink-l), var(--ink-d));
   --scene-ground: light-dark(var(--scene-ground-l), var(--scene-ground-d));
   --scene-grid: light-dark(var(--scene-grid-l), var(--scene-grid-d));
@@ -146,6 +154,9 @@
   --face-config-top: light-dark(var(--face-config-top-l), var(--face-config-top-d));
   --face-config-left: light-dark(var(--face-config-left-l), var(--face-config-left-d));
   --face-config-right: light-dark(var(--face-config-right-l), var(--face-config-right-d));
+  --face-container-top: light-dark(var(--face-container-top-l), var(--face-container-top-d));
+  --face-container-left: light-dark(var(--face-container-left-l), var(--face-container-left-d));
+  --face-container-right: light-dark(var(--face-container-right-l), var(--face-container-right-d));
 }
 
 @supports not (color: light-dark(#000, #fff)) {
@@ -193,6 +204,9 @@
     --face-config-top: var(--face-config-top-l);
     --face-config-left: var(--face-config-left-l);
     --face-config-right: var(--face-config-right-l);
+    --face-container-top: var(--face-container-top-l);
+    --face-container-left: var(--face-container-left-l);
+    --face-container-right: var(--face-container-right-l);
   }
   :root[data-theme="dark"] .scene {
     --ink: var(--ink-d);
@@ -238,6 +252,9 @@
     --face-config-top: var(--face-config-top-d);
     --face-config-left: var(--face-config-left-d);
     --face-config-right: var(--face-config-right-d);
+    --face-container-top: var(--face-container-top-d);
+    --face-container-left: var(--face-container-left-d);
+    --face-container-right: var(--face-container-right-d);
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]):not([data-theme="dark"]) .scene {
@@ -284,6 +301,9 @@
       --face-config-top: var(--face-config-top-d);
       --face-config-left: var(--face-config-left-d);
       --face-config-right: var(--face-config-right-d);
+      --face-container-top: var(--face-container-top-d);
+      --face-container-left: var(--face-container-left-d);
+      --face-container-right: var(--face-container-right-d);
     }
   }
 }
@@ -356,6 +376,9 @@
 .scene .box--config .face-top { fill: var(--face-config-top); }
 .scene .box--config .face-left { fill: var(--face-config-left); }
 .scene .box--config .face-right { fill: var(--face-config-right); }
+.scene .box--container .face-top { fill: var(--face-container-top); }
+.scene .box--container .face-left { fill: var(--face-container-left); }
+.scene .box--container .face-right { fill: var(--face-container-right); }
 
 .scene .ground-grid {
   stroke: var(--scene-grid);
@@ -482,6 +505,11 @@
  * no filter; the two dark tops are also a little darker, so ink keeps 3:1 on them). A terminating Pod is struck
  * through (`.strike`) and its light goes hollow; the actor's own opacity (TERMINATING_OPACITY in motion.ts, written by
  * the engine's tween loop) fades it. A failed Pod keeps its colours and is crossed out (`.strike` and `.strike-back`).
+ * Each strike lies on a casing in the ground colour, a hair wider on each side, so it reads at 3:1 whatever face it
+ * crosses, even faded with a terminating Pod (3.73:1 at worst; tests/unit/scene-contrast.test.ts), where the ink
+ * against the muted face alone falls to about 2.3:1. A casing is left out of rendering (display), not made transparent,
+ * until its strike shows: its wider stroke would otherwise grow the Pod's painted bounds and move every Pod by a
+ * subpixel when the browser rasterizes it.
  */
 .scene .strike,
 .scene .strike-back {
@@ -490,10 +518,22 @@
   stroke-linecap: round;
   opacity: 0;
 }
+.scene .strike-casing,
+.scene .strike-back-casing {
+  stroke: var(--scene-ground);
+  stroke-width: var(--stroke-strike-casing);
+  stroke-linecap: round;
+  display: none;
+}
 .scene .is-terminating .strike,
 .scene .is-failed .strike,
 .scene .is-failed .strike-back {
   opacity: 1;
+}
+.scene .is-terminating .strike-casing,
+.scene .is-failed .strike-casing,
+.scene .is-failed .strike-back-casing {
+  display: inline;
 }
 .scene .is-terminating .box--pod-alt .face-top,
 .scene .is-done .box--pod-alt .face-top { fill: var(--face-pod-alt-top-muted); }
@@ -516,10 +556,10 @@
   stroke-dasharray: 3 3;
   stroke-width: var(--stroke-label);
 }
-.scene .ghost {
+.scene .box.ghost {
   opacity: 0;
 }
-.scene .is-retired .ghost {
+.scene .is-retired .box.ghost {
   opacity: 1;
 }
 

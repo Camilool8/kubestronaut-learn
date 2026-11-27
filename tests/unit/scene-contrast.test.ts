@@ -9,6 +9,7 @@
  * top's back corner. So each face is held to 3:1 at both ends of its overlay: flat, and composited with the peak.
  */
 import { LINK_STYLES } from "../../src/engine/builders";
+import { TERMINATING_OPACITY } from "../../src/engine/motion";
 import { BOX_KINDS, sceneDefs } from "../../src/engine/shapes";
 import { declarations } from "./helpers/css-source";
 
@@ -116,7 +117,7 @@ test("each overlay runs from nothing to the peak scene.css sets per theme", () =
 
 test("ink reaches 3:1 on every face token in both themes, flat and under the peak of its overlay", () => {
   const faces = [...tokens].filter(([name]) => /^face-.+-[ld]$/.test(name));
-  expect(faces.length).toBeGreaterThanOrEqual(60);
+  expect(faces.length).toBeGreaterThanOrEqual(66);
   const low: string[] = [];
   for (const [name, hex] of faces) {
     const theme = name.slice(-1);
@@ -205,4 +206,45 @@ test("each link style has its own dash", () => {
   expect(ruleFor(".scene .mount-link")["stroke-width"]).toBe("var(--stroke-mark)");
   expect(ruleFor(".scene .mount-link")["stroke-linecap"]).toBe("round");
   expect(ruleFor(".scene .mount-link")["stroke-linejoin"]).toBe("round");
+});
+
+test("a strike reads against its casing at 3:1, faded with a terminating Pod and at full strength on a failed one", () => {
+  // Each strike lies on a casing a hair wider on each side, in the ground colour, so it reads whatever face it crosses.
+  // A terminating Pod fades as a whole (TERMINATING_OPACITY on the actor), so strike and casing are both composited
+  // over what lies behind the Pod: the ground, a ReplicaSet slab's top, a Node's top.
+  const casing = ruleFor(".scene .strike-casing");
+  expect(ruleFor(".scene .strike-back-casing")).toEqual(casing);
+  expect(casing.stroke).toBe("var(--scene-ground)");
+  expect(casing["stroke-width"]).toBe("var(--stroke-strike-casing)");
+  expect(casing["stroke-linecap"]).toBe("round");
+  // Left out of rendering until shown (not transparent): a hidden casing must not grow the Pod's painted bounds.
+  expect(casing.display).toBe("none");
+  expect(casing.opacity).toBeUndefined();
+  const width = declarations(sceneCss, "src/styles/scene.css").find((d) => d.prop === "--stroke-strike-casing")?.value;
+  expect(width).toBe("calc(var(--stroke-strike) + 2 * var(--stroke-hair))");
+  expect(ruleFor(".scene .strike").stroke).toBe("var(--ink)");
+  // Each casing shows exactly when its strike does.
+  for (const [strike, shown] of [
+    [".scene .is-terminating .strike", true],
+    [".scene .is-failed .strike", true],
+    [".scene .is-failed .strike-back", true],
+    [".scene .is-terminating .strike-back", false],
+  ] as const) {
+    expect(ruleFor(strike).opacity, strike).toBe(shown ? "1" : undefined);
+    expect(ruleFor(`${strike}-casing`).display, `${strike}-casing`).toBe(shown ? "inline" : undefined);
+  }
+  const mix = (top: RGB, under: RGB, a: number): RGB => over(under, [...top, a] as [number, number, number, number]);
+  const low: string[] = [];
+  for (const theme of ["l", "d"] as const) {
+    const ink = rgb(tokens.get(`ink-${theme}`)!);
+    const ground = rgb(tokens.get(`scene-ground-${theme}`)!);
+    for (const behind of ["scene-ground", "face-set-top", "face-node-top"]) {
+      const bg = rgb(tokens.get(`${behind}-${theme}`)!);
+      for (const a of [TERMINATING_OPACITY, 1]) {
+        const c = contrast(mix(ink, bg, a), mix(ground, bg, a));
+        if (c < 3) low.push(`${theme} over ${behind} at ${a}: ${c.toFixed(2)}`);
+      }
+    }
+  }
+  expect(low).toEqual([]);
 });

@@ -162,7 +162,8 @@ export const POD_OPACITY: Record<PodStatus, number> = {
  * differs from its neighbours, such as an older template); `mark` draws a marker under it (a Service's traffic marker);
  * `sticker` labels it, as `resource`'s does; `id` is written as `data-pod`. The face lies on the front (left) face,
  * inside its edges: the status ring, the status light (which pops about its own centre, scene.css) and the two strikes
- * (`strike` rising, `strike-back` falling: one strikes a terminating Pod through, both cross a failed one out).
+ * (`strike` rising, `strike-back` falling: one strikes a terminating Pod through, both cross a failed one out), each
+ * on a casing (`strike-casing`, `strike-back-casing`; both casings under both strikes, so an X reads as one mark).
  * Declares what `resource` declares (the face lies inside the box). Set its state with `podStatus`.
  */
 export function pod(
@@ -176,8 +177,12 @@ export function pod(
   const [cx, cy] = [r2(size.w / 2), r2(size.h / 2)];
   svgEl(face, "circle", { class: "status-ring", cx, cy, r: 0.21 });
   svgEl(face, "circle", { class: "status-light", cx, cy, r: 0.12 });
-  svgEl(face, "line", { class: "strike", x1: 0.12, y1: r2(size.h - 0.12), x2: r2(size.w - 0.12), y2: 0.12 });
-  svgEl(face, "line", { class: "strike-back", x1: 0.12, y1: 0.12, x2: r2(size.w - 0.12), y2: r2(size.h - 0.12) });
+  const rising = { x1: 0.12, y1: r2(size.h - 0.12), x2: r2(size.w - 0.12), y2: 0.12 };
+  const falling = { x1: 0.12, y1: 0.12, x2: r2(size.w - 0.12), y2: r2(size.h - 0.12) };
+  svgEl(face, "line", { class: "strike-casing", ...rising });
+  svgEl(face, "line", { class: "strike-back-casing", ...falling });
+  svgEl(face, "line", { class: "strike", ...rising });
+  svgEl(face, "line", { class: "strike-back", ...falling });
   if (o.id !== undefined) g.dataset.pod = o.id;
   return g;
 }
