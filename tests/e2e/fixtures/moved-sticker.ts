@@ -67,7 +67,7 @@ const ARC_VIA: [number, number, number] = [0, -3, 0];
 const arcScript: SceneScript<number> = {
   labelKeys: [],
   build(root) {
-    return new Map([["box", resource(root, { kind: "deploy", at: BOX, size: BOX })]]);
+    return new Map([["box", resource(root, { kind: "controller", at: BOX, size: BOX })]]);
   },
   view: (s): Record<string, ActorView> => ({ box: { o: 1, ...(s ? { at: ARC_TO } : {}) } }),
   render(actors, s) {
