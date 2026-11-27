@@ -117,6 +117,25 @@ describe.each(lessons.map((l) => [l.def.id, l] as const))("lesson %s", (_id, { d
     }
   });
 
+  test("view and render agree at every folded state", () => {
+    // view(state) is what the camera frames and the caption list describes without the DOM: every actor's resting
+    // opacity (data-hidden exactly when o is 0), its place, and a sticker's sub lines.
+    const { actors } = mount();
+    for (const { move, s } of allFolded()) {
+      scene.render(actors, s);
+      const view = scene.view(s);
+      expect(Object.keys(view).sort(), move).toEqual([...actors.keys()].sort());
+      for (const [id, el] of actors) {
+        const v = view[id]!;
+        const rest = restingOf(el);
+        expect(rest.o, `${move}: ${id} opacity`).toBe(v.o);
+        expect(el.hasAttribute("data-hidden"), `${move}: ${id} data-hidden`).toBe(v.o === 0);
+        expect({ x: rest.x, y: rest.y, z: rest.z }, `${move}: ${id} place`).toEqual(v.at ?? { x: 0, y: 0, z: 0 });
+        if (v.sub) expect([...el.querySelectorAll(".sticker-sub")].map((t) => t.textContent), `${move}: ${id} sub`).toEqual(v.sub);
+      }
+    }
+  });
+
   test("render sets every actor's resting opacity and marks exactly the hidden ones data-hidden", () => {
     const { actors } = mount();
     for (const { move, s } of allFolded()) {

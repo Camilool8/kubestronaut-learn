@@ -5,7 +5,7 @@
  * the stage beside it nor moves the page.
  */
 import { sortTimeline } from "../../../engine/timeline";
-import { stickerSub } from "../../../engine/shapes";
+import type { ActorView } from "../../../engine/scene";
 import { all, type Card, type LessonCtx } from "../context";
 
 /** After a resize, the caption list's full measurement waits this long for the resizing to settle. */
@@ -14,10 +14,10 @@ const CAPTION_SETTLE_MS = 200;
 export type CaptionSize = { width: number; height: number } | null;
 
 export interface CaptionsCard extends Card {
-  /** Wires the live actors and the camera's measuring copy (renderCopy renders it at a state and returns it). */
-  attach(actors: SVGGElement, renderCopy: (state: unknown) => SVGGElement | null): void;
-  /** The list as the live actors describe it now. */
-  paint(): void;
+  /** The live scene starts on `state`: the list follows the scene's states from now on. */
+  attach(state: unknown): void;
+  /** The list as the scene describes `state` (its view). */
+  paint(state: unknown): void;
   /** Shows the list (markers mode) or hides it (stickers mode). */
   mode(small: boolean): void;
   /** The list's laid-out size, or null while it is not shown. */
@@ -30,20 +30,21 @@ export function captionsCard(ctx: LessonCtx): CaptionsCard {
   const { root, def } = ctx;
   const captions = root.querySelector<HTMLElement>("[data-captions]");
   const captionItems = all<HTMLLIElement>(root, "[data-captions] li[data-caption-actor]");
-  let actors: SVGGElement | null = null;
-  let renderCopy: ((state: unknown) => SVGGElement | null) | null = null;
+  let attached = false;
+  /** The state the list last painted (the scene's clock). */
+  let shown: unknown = undefined;
 
-  /** The caption list as the actors in `group` (the live scene, or the camera's measuring copy) describe it. */
-  function writeCaptions(group: SVGGElement): void {
-    const stickers = all<SVGGElement>(group, ".sticker");
-    captionItems.forEach((li, k) => {
-      const actor = group.querySelector<SVGGElement>(`[data-actor="${li.dataset.captionActor}"]`);
-      li.hidden = actor?.hasAttribute("data-hidden") ?? false; // the scene contract: render marks hidden actors
-      // A sticker's sub lines can follow the state (4.4's Service lists the addresses it sends traffic to).
+  /** The caption list as the scene's view of a state describes it (the scene contract: view agrees with render). */
+  function writeCaptions(view: Record<string, ActorView>): void {
+    for (const li of captionItems) {
+      const v = view[li.dataset.captionActor ?? ""];
+      li.hidden = v ? v.o === 0 : false;
+      // A sticker's sub lines can follow the state (4.4's Service lists the addresses it sends traffic to); joined as
+      // the build-time list joins them (shapes.ts stickerSub).
       const sub = li.querySelector(".caption-sub");
-      const want = stickers[k] ? stickerSub(stickers[k]) : null;
+      const want = v?.sub ? v.sub.map((t) => t.trim()).filter(Boolean).join(", ") : null;
       if (sub && want !== null && sub.textContent !== want) sub.textContent = want;
-    });
+    }
   }
 
   /** Every state the steps pass through, both ways between neighbours: the settled ones and each phase's. */
@@ -70,8 +71,8 @@ export function captionsCard(ctx: LessonCtx): CaptionsCard {
   /**
    * Keeps the caption list one height while it shows (markers mode), so its text changing from state to state never
    * resizes the stage beside it (from 900px; that would refit the camera mid-step) nor moves the page: it holds the
-   * tallest height the list takes at any state the lesson's steps pass through (the measuring copy, settled and
-   * mid-step) as its minimum. That measurement renders the copy some thirty times, so it runs once at start-up and,
+   * tallest height the list takes at any state the lesson's steps pass through (settled and mid-step, from the scene's
+   * view) as its minimum. That measurement lays the list out some thirty times, so it runs once at start-up and,
    * after a width change, once the resizing has settled; meanwhile the list only ever grows to what it shows.
    * It runs from the phase flush (with the size read before the flush writes), at start-up and on a resize; never from
    * a camera frame.
@@ -80,21 +81,19 @@ export function captionsCard(ctx: LessonCtx): CaptionsCard {
   let heldHeight = 0;
   let holdTimer = 0;
   function measureCaptions(): void {
-    if (!captions || captions.hidden || !renderCopy || !actors) return;
+    if (!captions || captions.hidden || !attached) return;
     captions.style.removeProperty("min-block-size");
     heldHeight = 0;
     for (const state of captionStates()) {
-      const group = renderCopy(state);
-      if (!group) continue;
-      writeCaptions(group);
+      writeCaptions(def.scene.view(state));
       heldHeight = Math.max(heldHeight, captions.offsetHeight);
     }
-    writeCaptions(actors);
+    writeCaptions(def.scene.view(shown));
     heldHeight = Math.max(heldHeight, captions.offsetHeight);
     captions.style.minBlockSize = `${heldHeight}px`;
   }
   function captionSize(): CaptionSize {
-    if (!captions || captions.hidden || !renderCopy) return null;
+    if (!captions || captions.hidden || !attached) return null;
     const width = captions.clientWidth;
     return width ? { width, height: captions.offsetHeight } : null;
   }
@@ -119,12 +118,13 @@ export function captionsCard(ctx: LessonCtx): CaptionsCard {
   return {
     el: captions ?? undefined,
     update() {},
-    attach(live, render) {
-      actors = live;
-      renderCopy = render;
+    attach(state) {
+      attached = true;
+      shown = state;
     },
-    paint() {
-      if (actors) writeCaptions(actors);
+    paint(state) {
+      shown = state;
+      if (attached) writeCaptions(def.scene.view(state));
     },
     mode(small) {
       if (!captions) return;

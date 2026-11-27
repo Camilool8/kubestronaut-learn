@@ -23,6 +23,18 @@ const idle = (page: Page) =>
 
 test.use({ viewport: { width: 390, height: 844 } });
 
+test("the scene has no measuring copy", async ({ page }) => {
+  // The camera frames a step from declared geometry (src/engine/bounds.ts): the scene holds only the live actors.
+  await page.goto(`${URL}#step-1`);
+  await expect(page.locator("[data-lesson][data-ready]")).toBeAttached();
+  const scene = await page.locator("svg[data-scene]").evaluate((svg) => ({
+    measure: svg.querySelectorAll(".scene-measure").length,
+    nodes: svg.querySelectorAll("*").length,
+  }));
+  expect(scene.measure).toBe(0);
+  expect(scene.nodes, JSON.stringify(scene)).toBeLessThan(400);
+});
+
 test("390x844: a camera move does no layout reads", async ({ page }) => {
   // Every layout read a camera frame could make counts; each viewBox change is logged with the count at that moment.
   await page.addInitScript(() => {

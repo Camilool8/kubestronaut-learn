@@ -44,24 +44,45 @@ const stageAspect = (page: Page) =>
 
 /**
  * The whole-scene fit, measured independently: every actor's box (shown or not, stickers at their drawn size), padded
- * 24 as the build's fitViewBox does, grown to the stage aspect. Read on the camera's measuring copy, whose stickers
- * never slide.
+ * 24 as the build's fitViewBox does, grown to the stage aspect. Read on the live actors with the stickers as drawn: at
+ * label scale 1, shown, and their slides (a transform on the box, the leader's end) undone for the read.
  */
 const wholeFit = (page: Page) =>
   page.locator("svg[data-scene]").evaluate((svg: SVGSVGElement) => {
     const scale = svg.style.getPropertyValue("--label-scale");
+    const small = svg.hasAttribute("data-small-labels");
     svg.style.setProperty("--label-scale", "1");
+    svg.removeAttribute("data-small-labels");
+    const undo: [Element, string, string | null][] = [];
+    const set = (el: Element, k: string, v: string | null) => {
+      undo.push([el, k, el.getAttribute(k)]);
+      if (v === null) el.removeAttribute(k);
+      else el.setAttribute(k, v);
+    };
+    for (const st of svg.querySelectorAll<SVGGElement>(":scope > .scene-actors .sticker")) {
+      for (const part of st.children) if (part.hasAttribute("transform")) set(part, "transform", null);
+      const line = st.querySelector<SVGLineElement>("line");
+      if (line?.dataset.x2 !== undefined) {
+        set(line, "x2", line.dataset.x2);
+        set(line, "y2", line.dataset.y2 ?? null);
+      }
+    }
     let x0 = Infinity;
     let y0 = Infinity;
     let x1 = -Infinity;
     let y1 = -Infinity;
-    for (const a of svg.querySelectorAll<SVGGElement>(":scope > .scene-measure [data-actor]")) {
+    for (const a of svg.querySelectorAll<SVGGElement>(":scope > .scene-actors [data-actor]")) {
       const b = a.getBBox();
       x0 = Math.min(x0, b.x);
       y0 = Math.min(y0, b.y);
       x1 = Math.max(x1, b.x + b.width);
       y1 = Math.max(y1, b.y + b.height);
     }
+    for (const [el, k, v] of undo.reverse()) {
+      if (v === null) el.removeAttribute(k);
+      else el.setAttribute(k, v);
+    }
+    svg.toggleAttribute("data-small-labels", small);
     svg.style.setProperty("--label-scale", scale);
     const w = x1 - x0 + 48;
     const h = y1 - y0 + 48;
@@ -637,8 +658,11 @@ test.describe("automatic camera", () => {
     const log = JSON.stringify(samples);
     expect(changes.length, log).toBe(1); // one cut out to take in the Service
     expect(firstMove, log).toBeDefined();
-    // The cut and the first actor animation land on the same frame or the next one.
-    expect(firstMove!.frame - changes[0]!.frame, log).toBeLessThanOrEqual(1);
+    // The cut and the first actor animation land together: no settle pause. The probe counts a node as moving only
+    // once it has changed on two frames running, so it sees a move a frame late, and a loaded machine drops a frame
+    // more: at most 2 probe frames and 50ms after the cut (a settle pause would add CAMERA_SETTLE_MS, 120ms).
+    expect(firstMove!.frame - changes[0]!.frame, log).toBeLessThanOrEqual(2);
+    expect(firstMove!.t - changes[0]!.t, log).toBeLessThanOrEqual(50);
     expect(firstMove!.frame - changes[0]!.frame, log).toBeGreaterThanOrEqual(0);
   });
 

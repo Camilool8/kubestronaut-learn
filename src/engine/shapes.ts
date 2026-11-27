@@ -1,4 +1,6 @@
 import { cornerRadius, decalMatrix, plate, prism, type BoxSpec, type Pt } from "./iso";
+import { declare, rectOf, STICKER, stickerFace, stickerHeight, stickerWidth } from "./bounds";
+import { currentStickerFonts } from "./text";
 
 const NS = "http://www.w3.org/2000/svg";
 
@@ -51,10 +53,12 @@ export function sceneDefs(): string {
  * the outline (silhouette and top rim). Faces are fills only; the ink is in the edges and the outline. A rounded
  * block's two sides meet with no ink between them, so the left fill also runs under the right face: the right face's
  * antialiased edge then blends into the left colour, never into the ground (no hairline seam). Colours and ink come
- * from scene.css by class.
+ * from scene.css by class. Declares (bounds.ts) the bounds of the rings it draws: plate() at its base and its top.
  */
 export function drawBox(parent: SVGGElement, b: BoxSpec): SVGGElement {
-  const p = prism(b, cornerRadius(b.w, b.d));
+  const radius = cornerRadius(b.w, b.d);
+  const p = prism(b, radius);
+  declare(parent, { object: rectOf([...plate(b, radius), ...plate({ ...b, z: b.z + b.h }, radius)]) });
   const g = el("g", { class: `box box--${b.kind}` }, parent) as SVGGElement;
   el("path", { class: "face-left", d: p.left + p.right }, g);
   el("path", { class: "face-right", d: p.right }, g);
@@ -71,7 +75,7 @@ export function drawBox(parent: SVGGElement, b: BoxSpec): SVGGElement {
  * that grow and thin out, so the edge feathers without a blur filter. Each is rounded in plan by the footprint's
  * corner radius plus its growth (a true offset, so a sharp Pod's shadow softens by its growth only). Draw it before
  * the box it belongs to. Each layer's fill-opacity multiplies --scene-shadow (scene.css), so the core is about as dark
- * as the old blurred shadow and the outer ring is a faint halo.
+ * as the old blurred shadow and the outer ring is a faint halo. Declares the union of its plates.
  */
 export const SHADOW_LAYERS = [
   { grow: 0.15, opacity: 0.25 },
@@ -83,10 +87,14 @@ export function drawShadow(parent: SVGGElement, r: { x: number; y: number; z: nu
   const shift = 0.1;
   const radius = cornerRadius(r.w, r.d);
   const g = el("g", { class: "ground-shadow" }, parent) as SVGGElement;
+  const drawn: Pt[] = [];
   for (const { grow, opacity } of SHADOW_LAYERS) {
     const layer = { x: r.x - grow + shift, y: r.y - grow + shift, z: r.z, w: r.w + 2 * grow, d: r.d + 2 * grow };
-    el("path", { d: ringPath(plate(layer, radius + grow)), "fill-opacity": opacity }, g);
+    const ring = plate(layer, radius + grow);
+    drawn.push(...ring);
+    el("path", { d: ringPath(ring), "fill-opacity": opacity }, g);
   }
+  declare(parent, { object: rectOf(drawn) });
   return g;
 }
 
@@ -120,29 +128,7 @@ export function drawDecal(
   return g;
 }
 
-const FONT = 13;
-const SUB_FONT = 12;
-const PAD = 11;
-// Average advance of IBM Plex Sans bold / Plex Mono as a fraction of the font size.
-const TITLE_FACTOR = 0.58;
-const SUB_FACTOR = 0.6;
-
-/** Real text length where the browser can measure it, a character-count estimate otherwise (jsdom). */
-function measure(t: SVGTextElement, size: number, factor: number): number {
-  try {
-    const len = typeof t.getComputedTextLength === "function" ? t.getComputedTextLength() : 0;
-    if (len > 0) return len;
-  } catch {
-    // not rendered yet; fall through to the estimate
-  }
-  return (t.textContent ?? "").length * size * factor;
-}
-
-const LINE = 15;
-/** The sticker face's corner radius. */
-const STICKER_RADIUS = 9;
-/** The sticker's hard shadow sits this far right of and below its face. */
-const SHADOW = 3;
+const { pad: PAD, line: LINE, radius: STICKER_RADIUS, shadow: SHADOW } = STICKER;
 /** The floor's edges on screen rise or fall 1 unit for every tan 30° across (the isometric projection, iso.ts). */
 const ISO_SLOPE = Math.tan(Math.PI / 6);
 
@@ -150,6 +136,8 @@ const ISO_SLOPE = Math.tan(Math.PI / 6);
  * A sticker label: leader line from the anchor, rounded box with a hard offset shadow, title and optional sub
  * lines (one string, or several lines as an array; the box grows 15px per extra line).
  * `offset` is where the box's anchor-side corner sits relative to the anchor: negative x puts the box to the left.
+ * Its width is its widest text by canvas measurement (text.ts textWidth, in the page's sticker fonts), so drawing it
+ * reads no layout. Declares its layout (bounds.ts), which the camera sizes the same way.
  */
 export function drawSticker(
   parent: SVGGElement,
@@ -165,7 +153,7 @@ export function drawSticker(
   const g = el("g", { class: "sticker", style: `transform-origin: ${num(ax)}px ${num(ay)}px` }, parent) as SVGGElement;
   const tx = ax + offset[0];
   const ty = ay + offset[1];
-  const height = subs.length ? 44 + (subs.length - 1) * LINE : 30;
+  const height = stickerHeight(subs.length);
   el("line", { x1: ax, y1: ay, x2: tx, y2: ty }, g);
   const shadow = el("rect", { class: "sticker-shadow", rx: STICKER_RADIUS, height }, g);
   const face = el("rect", { class: "sticker-face", rx: STICKER_RADIUS, height }, g);
@@ -176,11 +164,11 @@ export function drawSticker(
     s.textContent = line;
     return s;
   });
-  el("circle", { class: "sticker-dot", cx: ax, cy: ay, r: 3.5 }, g);
+  el("circle", { class: "sticker-dot", cx: ax, cy: ay, r: STICKER.dot }, g);
 
-  const width = Math.max(measure(t, FONT, TITLE_FACTOR), ...lines.map((s) => measure(s, SUB_FONT, SUB_FACTOR))) + PAD * 2;
-  const x0 = offset[0] < 0 ? tx - width : tx;
-  const y0 = ty - height / 2;
+  const width = stickerWidth(title, subs, currentStickerFonts());
+  const { x: x0, y: y0 } = stickerFace(anchor, offset, width, subs.length);
+  declare(parent, { sticker: { anchor: [ax, ay], offset: [offset[0], offset[1]], title, lines: subs.length, sub: [...subs] } });
   face.setAttribute("x", num(x0));
   face.setAttribute("y", num(y0));
   face.setAttribute("width", num(width));
@@ -264,7 +252,7 @@ export function slideSticker(sticker: SVGGElement, frame: { x: number; y: number
 /**
  * A flat outline on the plane z, around the rectangle x..x+w, y..y+d grown by `pad` on every side and rounded in plan
  * by the rectangle's corner radius plus `pad` (a true offset of the object's footprint). Used for markers that sit
- * under an object, such as "a Service sends traffic here". Styled in scene.css by `cls`.
+ * under an object, such as "a Service sends traffic here". Styled in scene.css by `cls`. Declares its plate.
  */
 export function drawOutline(
   parent: SVGGElement,
@@ -273,7 +261,9 @@ export function drawOutline(
   cls: string,
 ): SVGPathElement {
   const grown = { x: r.x - pad, y: r.y - pad, z: r.z, w: r.w + 2 * pad, d: r.d + 2 * pad };
-  return el("path", { class: cls, d: ringPath(plate(grown, cornerRadius(r.w, r.d) + pad)) }, parent);
+  const ring = plate(grown, cornerRadius(r.w, r.d) + pad);
+  declare(parent, { object: rectOf(ring) });
+  return el("path", { class: cls, d: ringPath(ring) }, parent);
 }
 
 /** A sticker's sub lines as one caption line, comma-separated (a sticker may stack several; empty ones are skipped). */
@@ -284,8 +274,9 @@ export function stickerSub(sticker: Element): string {
     .join(", ");
 }
 
-/** Owner link: a polyline that passes through `via`. Dashes and flow are styled in scene.css. */
+/** Owner link: a polyline that passes through `via`. Dashes and flow are styled in scene.css. Declares its points. */
 export function drawLink(parent: SVGGElement, from: Pt, via: Pt, to: Pt): SVGPathElement {
+  declare(parent, { object: rectOf([from, via, to]) });
   const d = `M${num(from[0])} ${num(from[1])}L${num(via[0])} ${num(via[1])}L${num(to[0])} ${num(to[1])}`;
   return el("path", { class: "owner-link", d }, parent);
 }

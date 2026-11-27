@@ -32,6 +32,7 @@ function counterScript(opts: { ghost?: number; throwOnRender?: number; throwOnPl
       }
       return t;
     },
+    view: () => ({}),
     reduce(s) {
       return s + 1;
     },
@@ -109,6 +110,7 @@ test("build receives the labels passed to createScene, and an empty map by defau
     },
     render() {},
     plan: () => [],
+    view: () => ({}),
     reduce: (s) => s,
   };
   const svg = () => document.body.appendChild(document.createElementNS(NS, "svg")) as SVGSVGElement;
@@ -125,6 +127,7 @@ test("a declared label key with no label is reported, and the scene still builds
     build: () => new Map(),
     render() {},
     plan: () => [],
+    view: () => ({}),
     reduce: (s) => s,
   };
   const svg = document.body.appendChild(document.createElementNS(NS, "svg")) as SVGSVGElement;
@@ -414,6 +417,7 @@ function longPlan(reduced: boolean) {
     },
     render() {},
     plan: () => ats.map((at, i) => ({ at, actor: `pod${i + 1}`, action: "enter", duration: 900 })),
+    view: () => ({}),
     reduce: (s) => s + 1,
   };
   const t0 = Date.now();
@@ -669,6 +673,7 @@ function oneActor(second: "pulse" | "dim" | "hop" | "shake" | "terminate") {
       if (from === 1 && to === 2) return [{ at: 0, actor: "a", action: second, duration: 560 }];
       return [];
     },
+    view: () => ({}),
     reduce: (s) => s + 1,
   };
   const scene = createScene(svg, script, { animator: createTweenAnimator(loop), reducedMotion: () => false });
