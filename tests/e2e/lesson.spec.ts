@@ -63,7 +63,7 @@ const expected = (i: number) => Object.fromEntries(lesson.facts(lesson.steps[i]!
 
 /** Pods the scene shows, by state (only Pods drawn at full or terminating opacity). */
 async function scenePods(page: Page) {
-  // The live actors only: the camera's measuring copy (g.scene-measure) carries the same marks.
+  // The live actors only (the build-time copy sits in its own [data-static] group until the scene starts).
   return page.locator("svg[data-scene] > .scene-actors [data-pod]").evaluateAll((els) => {
     const out = { running: 0, terminating: 0, hiddenNonAbsent: 0, visibleAbsent: 0 };
     for (const el of els) {
@@ -999,7 +999,7 @@ test.describe("code panel, facts, sources and practise", () => {
     await expect(step).toHaveAttribute("tabindex", "0");
     await expect(step).toHaveAttribute("data-scrolls", "");
     await expect(step).toHaveAttribute("aria-labelledby", /./);
-    // Below 900px the card grows with its step and the page scrolls (lesson.ts stepScroll on the layout's change).
+    // Below 900px the card grows with its step and the page scrolls (the steps card's stepScroll on the layout's change).
     await page.setViewportSize({ width: 800, height: 900 });
     await expect(step).toHaveAttribute("tabindex", "-1");
     for (const attr of ["data-scrolls", "aria-labelledby", "data-at-start", "data-at-end"]) await expect(step).not.toHaveAttribute(attr, /.*/);
@@ -1019,7 +1019,7 @@ test.describe("code panel, facts, sources and practise", () => {
     await page.goto(URL);
     await settled(page);
     const code = page.locator("[data-code]");
-    // Away from the live lines: to the other end of the box from where lesson.ts put it.
+    // Away from the live lines: to the other end of the box from where the code card put it.
     const at = await code.evaluate((el) => {
       el.scrollTop = el.scrollTop > 40 ? 0 : el.scrollHeight;
       return el.scrollTop;
@@ -1041,7 +1041,7 @@ test.describe("code panel, facts, sources and practise", () => {
 
   /**
    * Scrolls the page so the current step's text (its last line, not the card: every step shares the card's cell, so a
-   * short step leaves empty card below its text) ends `px` under the pinned stage, and reads the edges as lesson.ts
+   * short step leaves empty card below its text) ends `px` under the pinned stage, and reads the edges as the steps card
    * measures them for the step-change rule.
    */
   const sliverUnderStage = async (page: Page, px: number) => {
