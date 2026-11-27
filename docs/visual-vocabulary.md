@@ -44,29 +44,68 @@ Every block is drawn by `drawBox` and follows the same rules, so the scene reads
   (`drawTopIcon`); status lights, rings and the strike lie on the Pod's front face (`faceMatrix`), inside its edges.
   Check icons in screen space too: a point projects to x - y, so an icon near a slab's back can overlap the next
   object even when both fit their own faces.
-- **Muted, not filtered.** A terminating Pod's faces switch to precomputed colours at half their HSL saturation
-  (`--face-pod-{old,new}-{top,left,right}-muted`, light and dark), not a `filter: saturate()`. The two dark tops are
+- **Muted, not filtered.** A terminating or succeeded Pod's faces switch to precomputed colours at half their HSL
+  saturation (`--face-pod{,-alt}-{top,left,right}-muted`, light and dark), not a `filter: saturate()`. The two dark tops are
   also a little darker (same hue and saturation, lower lightness) so ink keeps at least 3:1 on every face, flat and
   where the shade or sheen peaks under it; `tests/unit/scene-contrast.test.ts` checks every face token in both themes
-  at both ends of its overlay.
+  at both ends of its overlay, and that every kind's top is lighter than its left face (light from above). The ink
+  outline is each block's boundary against the floor, so the ink also keeps 3:1 on the ground (15.8:1 light, 10.2:1
+  dark).
 - **Antialiased always.** `.scene` sets `shape-rendering` and `text-rendering` to `geometricPrecision`. Every stroke
   but block ink keeps its width when the scene scales (`vector-effect: non-scaling-stroke`).
 
-## Objects in use (lesson 4.4)
+## Kinds: a role, and the icon names the resource
 
-| Object | Shape | Colour | Icon |
+A box kind (`BOX_KINDS` in `src/engine/shapes.ts`) is the object's role in the story, coloured by `--face-<kind>-*`
+in `scene.css`. The Kubernetes community icon on its top face says which resource it is. So a DaemonSet and a
+Deployment share the amber of a controller and differ by icon, and a lesson that needs a new resource adds an icon, not
+a colour. Add a kind only for a new role.
+
+| Kind | Role | Colour | Resources drawn with it |
 |---|---|---|---|
-| Deployment | slab | amber (`--face-deploy-*`) | Kubernetes community `deploy` icon on the top face |
-| ReplicaSet | long low slab that holds its Pods | white / slate (`--face-rs-*`) | `rs` icon |
-| Pod | box standing on its ReplicaSet | by version: purple = old template, blue = new template (`--face-pod-old-*`, `--face-pod-new-*`) | `pod` icon |
-| Service | slab | orange (`--face-svc-*`) | `svc` icon |
+| `controller` | keeps Pods running to a spec | amber | Deployment (4.4), DaemonSet, StatefulSet, Job, CronJob |
+| `set` | a long low slab that holds its Pods | white / slate | ReplicaSet (4.4) |
+| `pod` | a Pod | blue | Pod (4.4: the new template) |
+| `pod-alt` | a Pod that differs from its neighbours | purple | Pod (4.4: the old template) |
+| `network` | sends traffic to Pods | orange | Service (4.4), Ingress |
+| `node` | a machine: a wide low plate Pods stand on | stone | Node |
+| `storage` | holds data beyond a Pod's life | teal | PersistentVolume, PersistentVolumeClaim, StorageClass |
+| `config` | settings a Pod reads | mint | ConfigMap, Secret |
+| `container` | a container inside its Pod | rose | a Pod's containers (app, sidecar, init) |
+| `ghost` | an empty slot: outline only, dashed | none | a retired ReplicaSet's places (4.4) |
+
+Every kind's top is lighter than its left face, and the ink keeps 3:1 on every face, flat and under its shade or
+sheen, in both themes. The closest new faces are the dark tops of `storage` (`#277d86`: 3.42:1 flat, 3.06:1 under the
+sheen) and `config` (`#308058`: 3.43:1, 3.07:1). `pod` and `pod-alt` differ by hue, so a lesson that uses both also
+says which is which in a sticker or the step text (4.4: the ReplicaSet stickers name each template's image).
 
 ## State markers
 
-- **Pod status**: a light plus a ring, never hue alone. Ready = green light, solid ring. Starting = amber light,
-  dashed ring. Terminating = dark light, dotted ring, struck through and faded (`TERMINATING_OPACITY`).
+- **Pod status** (`podStatus` in `src/engine/builders.ts`): a light plus a ring, and for the ends of a Pod's life its
+  faces and strikes, never hue alone.
+
+  | State | Light | Ring | Faces | Marks |
+  |---|---|---|---|---|
+  | `pending` | hollow (the ground) | dashed `3 3` | as drawn | none |
+  | `starting` | amber (`--status-starting`) | dashed `3 3` | as drawn | none |
+  | `ready` | green (`--status-ready`) | solid | as drawn | none |
+  | `terminating` | hollow | dotted `1 3` | muted | struck through; faded (`TERMINATING_OPACITY`) |
+  | `succeeded` | a solid ink dot | solid | muted | none |
+  | `failed` | red (`--status-failed`) | solid | as drawn | crossed out (`.strike` and `.strike-back`) |
+
+  Each strike lies on a casing in the ground colour, a hair wider on each side (`--stroke-strike-casing`), so it reads
+  at 3:1 whatever face it crosses, even faded with a terminating Pod (3.73:1 at worst, where the ink against the
+  muted face alone would be about 2.3:1).
+
+  `absent` hides the Pod. The light's edge reads at 3:1: in the light theme its fill against the ink around it (red
+  `#c42b1c` 3.16:1), in the dark theme against the Pod's front face (green `#5cd387` 3.04:1 and red `#ffa599` 3.03:1
+  on the blue Pod, 3.31:1 and 3.30:1 on the purple one).
 - **Retired ReplicaSet**: dashed outlines where its Pods were, and a rotated `rev N` stamp.
-- **Owner link**: dotted ink line from owner to owned object; it pulses while the controller acts.
+- **Links** (`link` in `src/engine/builders.ts`, `LINK_STYLES`), told apart by line, not colour, all in ink:
+  - **owner**: dotted (`1 7`, 2px), from owner to owned object; it pulses while the controller acts (4.4).
+  - **selector**: dashed (`6 3`, 1.25px, flat ends), from a selector (a Service's, a controller's) to what it
+    matches.
+  - **mount**: solid (2px, round ends), from a volume, claim, ConfigMap or Secret to the Pod that mounts it.
 - **Service traffic** (from the Basics tutorial's orange ring): a dashed orange outline (`.svc-mark`) under the
   Service and under every Pod it sends traffic to, that is every ready Pod its selector matches. The outline is
   rounded and padded just enough that neighbouring Pods' outlines never touch. A starting or
@@ -171,14 +210,16 @@ first, then copy it here.
 
 Agreed now so the first lesson that needs each one uses the same look.
 
-- **Container**: a teal cube inside its Pod (from the Basics tutorial). Teal is not used for anything else.
-- **Volume**: a cylinder. The shape carries the meaning. It is not purple, as in the Basics tutorial, because
-  purple already means "old template" in our Pod boxes.
+- **Container**: a cube of the `container` kind (rose) inside its Pod. The Basics tutorial draws it teal; teal here
+  means `storage`, and rose is the one hue family no other kind uses.
+- **Volume**: drawn with the `storage` kind (teal) and its resource's icon. It is not purple, as in the Basics
+  tutorial, because purple already means `pod-alt` in our Pod boxes.
 - **Pod IP**: shown where traffic is the point (a Service sticker, a caption), not as tiny labels on every Pod.
 - **Labels and selectors** (from Basics module 4): a label chip such as `app: web` on each Pod, the selector
   chip on the Service, matching Pods lit, and one Pod with another label left out on purpose.
-- **Node**: a large plate that holds Pods, with a band along its front edge naming what runs on every node: the
-  kubelet and the container runtime (containerd or CRI-O). Never "Docker": dockershim was removed in Kubernetes 1.24.
+- **Node**: a large plate of the `node` kind that holds Pods, with a band along its front edge naming what runs on
+  every node: the kubelet and the container runtime (containerd or CRI-O). Never "Docker": dockershim was removed in
+  Kubernetes 1.24.
 - **Control plane components**: the API server in the middle and every arrow going through it (from the
   [components diagram](https://kubernetes.io/docs/concepts/overview/components/)). Nodes and controllers never
   talk to etcd directly.

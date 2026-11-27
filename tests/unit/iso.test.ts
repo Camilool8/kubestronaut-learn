@@ -18,7 +18,7 @@ test("iso honours an explicit scale", () => {
 });
 
 test("box faces share edges", () => {
-  const f = boxFaces({ x: 0, y: 0, z: 0, w: 2, d: 1, h: 1, kind: "rs" });
+  const f = boxFaces({ x: 0, y: 0, z: 0, w: 2, d: 1, h: 1, kind: "set" });
   for (const [face, p] of [
     [f.top, iso(2, 1, 1)],
     [f.right, iso(2, 0, 0)],
@@ -68,7 +68,7 @@ const verticals = (ring: number[][]) => {
 };
 
 test("prism, radius 0: a sharp six-corner silhouette with straight vertical sides, the top rim and the front edge", () => {
-  const b = { x: 1, y: 2, z: 0.5, w: 2, d: 1, h: 1, kind: "pod-new" };
+  const b = { x: 1, y: 2, z: 0.5, w: 2, d: 1, h: 1, kind: "pod" };
   const p = prism(b, 0);
   for (const d of [p.top, p.left, p.right, p.outline, p.edges]) expect(d).not.toMatch(/[QqAaCcSsTt]/);
   const [ring, rim] = subpaths(p.outline);
@@ -91,7 +91,7 @@ test("prism, radius 0: a sharp six-corner silhouette with straight vertical side
 });
 
 test("prism, radius 0.3: rounded in plan, four arcs on the top ring, vertical sides still vertical, no inner edges", () => {
-  const b = { x: 0, y: 0, z: 0, w: 5.6, d: 2.5, h: 0.45, kind: "rs" };
+  const b = { x: 0, y: 0, z: 0, w: 5.6, d: 2.5, h: 0.45, kind: "set" };
   const p = prism(b, 0.3);
   for (const d of [p.top, p.left, p.right, p.outline]) expect(d).not.toMatch(/[QqAaCcSsTt]/);
   expect(p.edges).toBe("");
@@ -164,7 +164,7 @@ test("plate equals prism's top ring at z + h and its base ring at z", () => {
     { x: 3, y: -1, z: 0.2, w: 2.4, d: 1.7, h: 0.5 }, // the Service: r 0.17
   ]) {
     const r = cornerRadius(b.w, b.d);
-    const p = prism({ ...b, kind: "pod-new" } as Parameters<typeof prism>[0], r);
+    const p = prism({ ...b, kind: "pod" } as Parameters<typeof prism>[0], r);
     expect(pts(p.top), JSON.stringify(b)).toEqual(plate({ ...b, z: b.z + b.h }, r).map(key));
     // The silhouette's closed ring is the back of the top, then the base's left and right runs: every base point of
     // it is on plate(z), in order, and plate(z) adds only the hidden back run.

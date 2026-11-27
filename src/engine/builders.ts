@@ -2,12 +2,14 @@
  * Builders for Kubernetes scenes: what a lesson's `build` is made of. Each draws with the shape primitives
  * (shapes.ts), so it declares the geometry it draws (bounds.ts) and the camera frames it without reading the DOM:
  * - `resource`: one object (a Deployment, a ReplicaSet slab, a Service...): shadow, optional marker, box, icon and
- *   sticker, in its own group, which is usually the actor;
+ *   sticker, in its own group, which is usually the actor; its kind names the object's role (shapes.ts BOX_KINDS), its
+ *   icon the resource;
  * - `pod`: a Pod block with its status face; `podStatus` shows its lifecycle state (render calls it);
  * - `slots`: a row of places on a slab (a ReplicaSet's Pods), with the dashed ghosts that mark the empty ones;
  * - `stamp`: a tilted label stamped on a slab (a rollout revision); `stampText` fills it in;
  * - `listSticker`: a sticker that lists up to N lines (a Service's addresses); `fillList` writes them and fits it;
- * - `ownerLink`: the dashed link from an owner to what it owns, in its own group (usually the actor);
+ * - `link`: a line between two objects in one of the LINK_STYLES (an owner to what it owns, a selector to what it
+ *   matches, a volume to where it is mounted), in its own group (usually the actor); `ownerLink` is its owner style;
  * - `floor`: the ground grid;
  * - `flow` and `spot`: runtime effects, started from a lesson's `effects` hook (scene.ts SceneEffects) on the scene's
  *   tween loop, so they stop with the scene and at a jump: beads that travel a route (traffic, a watch stream) and a
@@ -89,15 +91,27 @@ export function slots(
 }
 
 /**
- * An owner link from `from` to `to` (tiles), through `via` when given, straight otherwise: an `owner-link` path in a
- * group of its own (class `cls`, "link" by default) appended to `parent`, which is usually the actor. Declares its
- * points.
+ * How a link reads, each its own line in scene.css: `owner` (an owner to what it owns: dotted ink), `selector` (a
+ * selector to what it matches: dashed, thinner), `mount` (a volume or config to the Pod that mounts it: solid).
  */
-export function ownerLink(parent: SVGGElement, from: Pt3, to: Pt3, o: { via?: Pt3; cls?: string } = {}): SVGGElement {
+export const LINK_STYLES = ["owner", "selector", "mount"] as const;
+export type LinkStyle = (typeof LINK_STYLES)[number];
+
+/**
+ * A link from `from` to `to` (tiles), through `via` when given, straight otherwise: a `<style>-link` path (`owner` when
+ * left out) in a group of its own (class `cls`, "link" by default) appended to `parent`, which is usually the actor.
+ * Declares its points.
+ */
+export function link(parent: SVGGElement, from: Pt3, to: Pt3, o: { style?: LinkStyle; via?: Pt3; cls?: string } = {}): SVGGElement {
   const g = svgEl(parent, "g", { class: o.cls ?? "link" });
   const bend = o.via ?? ([0, 1, 2].map((k) => (from[k]! + to[k]!) / 2) as Pt3);
-  drawLink(g, iso(...from), iso(...bend), iso(...to));
+  drawLink(g, iso(...from), iso(...bend), iso(...to), o.style ?? "owner");
   return g;
+}
+
+/** An owner link (`link` in the `owner` style): from an owner to what it owns. */
+export function ownerLink(parent: SVGGElement, from: Pt3, to: Pt3, o: { via?: Pt3; cls?: string } = {}): SVGGElement {
+  return link(parent, from, to, { ...o, style: "owner" });
 }
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -121,21 +135,35 @@ export function floor(parent: SVGGElement, e: { x0: number; y0: number; x1: numb
 export const POD_SIZE = { w: 0.88, d: 0.88 * 1.2, h: 0.86 };
 
 /**
- * The lifecycle states a Pod's status face shows. `absent` is a Pod that does not exist (render hides it: opacity 0);
- * `starting` is created but not ready (amber light, dashed ring); `ready` passes its readiness probe (green light,
- * solid ring); `terminating` is shutting down (empty light, dotted ring, struck through, muted faces). Colours and ink
- * are scene.css's, keyed on `data-status` and `.is-terminating`.
+ * The lifecycle states a Pod's status face shows, each by its light and its ring, never hue alone. `absent` is a Pod
+ * that does not exist (render hides it: opacity 0); `pending` is accepted but not yet placed or started (hollow light,
+ * dashed ring); `starting` is created but not ready (amber light, dashed ring); `ready` passes its readiness probe
+ * (green light, solid ring); `terminating` is shutting down (hollow light, dotted ring, struck through, muted faces);
+ * `succeeded` ran to completion (a solid ink dot, solid ring, muted faces); `failed` ended in error (red light, solid
+ * ring, crossed out with both strikes). Colours and ink are scene.css's, keyed on `data-status` and the Pod's
+ * `.is-terminating`, `.is-done` and `.is-failed`.
  */
-export type PodStatus = "absent" | "starting" | "ready" | "terminating";
+export type PodStatus = "absent" | "pending" | "starting" | "ready" | "terminating" | "succeeded" | "failed";
 
 /** A Pod's resting opacity in each state, for a lesson's `view` and `render` (a terminating Pod fades back). */
-export const POD_OPACITY: Record<PodStatus, number> = { absent: 0, starting: 1, ready: 1, terminating: TERMINATING_OPACITY };
+export const POD_OPACITY: Record<PodStatus, number> = {
+  absent: 0,
+  pending: 1,
+  starting: 1,
+  ready: 1,
+  terminating: TERMINATING_OPACITY,
+  succeeded: 1,
+  failed: 1,
+};
 
 /**
  * A Pod: a `resource` with the Pod icon and its status face, a group of its own (class `cls`, "pod" by default) that is
- * usually the actor. Stand it in a slot (`slots(...).at(i)`). `kind` colours it ("pod-old", "pod-new"); `mark` draws a
- * marker under it (a Service's traffic marker); `sticker` labels it, as `resource`'s does; `id` is written as `data-pod`. The face lies on the front (left) face,
- * inside its edges: the status ring, the status light (which pops about its own centre, scene.css) and the strike.
+ * usually the actor. Stand it in a slot (`slots(...).at(i)`). `kind` colours it ("pod", or "pod-alt" for one that
+ * differs from its neighbours, such as an older template); `mark` draws a marker under it (a Service's traffic marker);
+ * `sticker` labels it, as `resource`'s does; `id` is written as `data-pod`. The face lies on the front (left) face,
+ * inside its edges: the status ring, the status light (which pops about its own centre, scene.css) and the two strikes
+ * (`strike` rising, `strike-back` falling: one strikes a terminating Pod through, both cross a failed one out), each
+ * on a casing (`strike-casing`, `strike-back-casing`; both casings under both strikes, so an X reads as one mark).
  * Declares what `resource` declares (the face lies inside the box). Set its state with `podStatus`.
  */
 export function pod(
@@ -149,15 +177,25 @@ export function pod(
   const [cx, cy] = [r2(size.w / 2), r2(size.h / 2)];
   svgEl(face, "circle", { class: "status-ring", cx, cy, r: 0.21 });
   svgEl(face, "circle", { class: "status-light", cx, cy, r: 0.12 });
-  svgEl(face, "line", { class: "strike", x1: 0.12, y1: r2(size.h - 0.12), x2: r2(size.w - 0.12), y2: 0.12 });
+  const rising = { x1: 0.12, y1: r2(size.h - 0.12), x2: r2(size.w - 0.12), y2: 0.12 };
+  const falling = { x1: 0.12, y1: 0.12, x2: r2(size.w - 0.12), y2: r2(size.h - 0.12) };
+  svgEl(face, "line", { class: "strike-casing", ...rising });
+  svgEl(face, "line", { class: "strike-back-casing", ...falling });
+  svgEl(face, "line", { class: "strike", ...rising });
+  svgEl(face, "line", { class: "strike-back", ...falling });
   if (o.id !== undefined) g.dataset.pod = o.id;
   return g;
 }
 
-/** Shows a Pod's state (render calls it, with the opacity from POD_OPACITY): `data-state`, `.is-terminating` and the face's `data-status`. */
+/**
+ * Shows a Pod's state (render calls it, with the opacity from POD_OPACITY): `data-state`, the face's `data-status`, and
+ * `.is-terminating`, `.is-done` (succeeded) or `.is-failed` while the Pod is in that state.
+ */
 export function podStatus(el: SVGGElement, state: PodStatus): void {
   el.dataset.state = state;
   el.classList.toggle("is-terminating", state === "terminating");
+  el.classList.toggle("is-done", state === "succeeded");
+  el.classList.toggle("is-failed", state === "failed");
   for (const part of el.querySelectorAll(".status-light, .status-ring")) part.setAttribute("data-status", state);
 }
 
@@ -312,8 +350,9 @@ const SPOT_PAD = 0.18;
 /**
  * A transient highlight plate under the rectangle x..x+w, y..y+d on the plane z (0 when left out): a `.spot` path that
  * fades in (growing from 0.92 about its centre), holds, and fades out over `ms` (900 by default), then is removed. It
- * goes under everything `parent` holds: right after its floor (a `.ground` child) when it has one, else first; so pass
- * the scene's root (`fx.root` in a lesson's `effects` hook) to light the ground under the actors. Under reduced motion
+ * goes under everything `parent` holds but the spots already lit: after the last `.spot` child, else right after its
+ * floor (a `.ground` child) when it has one, else first; so a second spot paints over the first, and passing the
+ * scene's root (`fx.root` in a lesson's `effects` hook) lights the ground under the actors. Under reduced motion
  * (`reduced`, as the hook's `fx.reduced`) it only fades. Runs on the scene's loop and leaves it when done; resolves
  * when it ends, is halted, a jump ends it or the loop is destroyed.
  */
@@ -327,8 +366,8 @@ export function spot(
   const z = r.z ?? 0;
   const ring = plate({ x: r.x - SPOT_PAD, y: r.y - SPOT_PAD, z, w: r.w + 2 * SPOT_PAD, d: r.d + 2 * SPOT_PAD }, cornerRadius(r.w, r.d) + SPOT_PAD);
   const el = svgEl(parent, "path", { class: "spot", d: `M${ring.map((p) => `${r2(p[0])} ${r2(p[1])}`).join("L")}Z` });
-  const ground = parent.querySelector(":scope > .ground");
-  parent.insertBefore(el, ground ? ground.nextSibling : parent.firstChild);
+  const under = [...parent.querySelectorAll(":scope > .spot")].filter((s) => s !== el).at(-1) ?? parent.querySelector(":scope > .ground");
+  parent.insertBefore(el, under ? under.nextSibling : parent.firstChild);
   const reduced = o.reduced();
   loop.add(el, iso(r.x + r.w / 2, r.y + r.d / 2, z));
   loop.snap(el, { o: 0, s: reduced ? 1 : 0.92 });

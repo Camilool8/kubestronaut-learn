@@ -1,6 +1,7 @@
 import { cornerRadius, decalMatrix, plate, prism, type BoxSpec, type Pt } from "./iso";
 import { declare, rectOf, STICKER, stickerFace, stickerHeight, stickerWidth } from "./bounds";
 import { currentStickerFonts } from "./text";
+import type { LinkStyle } from "./builders";
 
 const NS = "http://www.w3.org/2000/svg";
 
@@ -49,10 +50,14 @@ export function sceneDefs(): string {
 
 /**
  * The box kinds scene.css colours (`.box--<kind>` face rules over `--face-<kind>-*` tokens, held to 3:1 ink by
- * tests/unit/scene-contrast.test.ts); `ghost` is an outline only (an empty slot). Add a kind here and in scene.css
- * together (README "Add a box kind or an icon").
+ * tests/unit/scene-contrast.test.ts). A kind names a role, the icon names the resource: `controller` (Deployment,
+ * DaemonSet, StatefulSet, Job, CronJob), `set` (ReplicaSet: the slab that holds its Pods), `pod` and `pod-alt` (a Pod,
+ * and one that differs from its neighbours, such as an older template), `network` (Service, Ingress), `node` (a
+ * machine: a wide low plate Pods stand on), `storage` (PersistentVolume, claim, StorageClass), `config` (ConfigMap,
+ * Secret), `container` (a container inside its Pod); `ghost` is an outline only (an empty slot). Add a kind only for
+ * a new role, here and in scene.css together (README "Add a box kind or an icon").
  */
-export const BOX_KINDS = ["deploy", "rs", "pod-old", "pod-new", "svc", "ghost"] as const;
+export const BOX_KINDS = ["controller", "set", "pod", "pod-alt", "network", "node", "storage", "config", "container", "ghost"] as const;
 export type BoxKind = (typeof BOX_KINDS)[number];
 
 /**
@@ -288,9 +293,12 @@ export function stickerSub(sticker: Element): string {
     .join(", ");
 }
 
-/** Owner link: a polyline that passes through `via`. Dashes and flow are styled in scene.css. Declares its points. */
-export function drawLink(parent: SVGGElement, from: Pt, via: Pt, to: Pt): SVGPathElement {
+/**
+ * A link: a polyline that passes through `via`, a `<style>-link` path (builders.ts LINK_STYLES: an owner's dotted line
+ * by default, a selector's dashes, a mount's solid line). Dashes and flow are styled in scene.css. Declares its points.
+ */
+export function drawLink(parent: SVGGElement, from: Pt, via: Pt, to: Pt, style: LinkStyle = "owner"): SVGPathElement {
   declare(parent, { object: rectOf([from, via, to]) });
   const d = `M${num(from[0])} ${num(from[1])}L${num(via[0])} ${num(via[1])}L${num(to[0])} ${num(to[1])}`;
-  return el("path", { class: "owner-link", d }, parent);
+  return el("path", { class: `${style}-link`, d }, parent);
 }

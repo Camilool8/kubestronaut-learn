@@ -14,9 +14,9 @@ const ringPath = (pts: [number, number][]) =>
 
 test("drawBox paints prism fills, then shade, sheen, inner edges and the outline", () => {
   const parent = group();
-  const b = { x: 0, y: 0, z: 0, w: 5.6, d: 2.5, h: 0.45, kind: "rs" as const };
+  const b = { x: 0, y: 0, z: 0, w: 5.6, d: 2.5, h: 0.45, kind: "set" as const };
   const g = drawBox(parent, b);
-  expect(g.getAttribute("class")).toBe("box box--rs");
+  expect(g.getAttribute("class")).toBe("box box--set");
   const parts = Array.from(g.children);
   expect(parts.map((p) => p.tagName)).toEqual(["path", "path", "path", "path", "path", "path", "path"]);
   expect(parts.map((p) => p.getAttribute("class"))).toEqual(["face-left", "face-right", "shade", "face-top", "sheen", "edges", "outline"]);
@@ -34,7 +34,7 @@ test("drawBox paints prism fills, then shade, sheen, inner edges and the outline
 });
 
 test("a Pod-sized drawBox is sharp: straight lines only, and it keeps its front edge", () => {
-  const g = drawBox(group(), { x: 0, y: 0, z: 0, w: 0.88, d: 1.056, h: 0.86, kind: "pod-new" });
+  const g = drawBox(group(), { x: 0, y: 0, z: 0, w: 0.88, d: 1.056, h: 0.86, kind: "pod" });
   for (const cls of ["face-left", "face-right", "face-top", "outline", "edges"]) {
     expect(g.querySelector(`.${cls}`)!.getAttribute("d")).not.toMatch(/[QqAaCcSsTt]/);
   }
@@ -66,7 +66,7 @@ test("drawShadow feathers the footprint with stacked plate layers, rounded in pl
 });
 
 test("drawTopIcon centres a square icon on the top face", () => {
-  const g = drawTopIcon(group(), "pod", { x: 1, y: 2, z: 0, w: 0.8, d: 1.2, h: 0.5, kind: "pod-new" }, 0.5);
+  const g = drawTopIcon(group(), "pod", { x: 1, y: 2, z: 0, w: 0.8, d: 1.2, h: 0.5, kind: "pod" }, 0.5);
   const [a, b, c, d, e, f] = g.getAttribute("transform")!.replace(/^matrix\(|\)$/g, "").split(" ").map(Number);
   const map = (u: number, v: number) => [a! * u + c! * v + e!, b! * u + d! * v + f!];
   // A 0.4 x 0.4 square centred on the 0.8 x 1.2 top face at z = 0.5.
@@ -133,7 +133,7 @@ const expectRect = (got: { x: number; y: number; w: number; h: number } | null, 
 describe("what the primitives declare (the camera's geometry: the points they draw)", () => {
   test("drawBox declares the bounds of plate() at its base and top, at its corner radius", () => {
     const parent = group();
-    const b = { x: -0.4, y: 0.3, z: 0, w: 3.2, d: 3.2, h: 0.7, kind: "deploy" as const }; // the Deployment
+    const b = { x: -0.4, y: 0.3, z: 0, w: 3.2, d: 3.2, h: 0.7, kind: "controller" as const }; // the Deployment
     drawBox(parent, b);
     const r = cornerRadius(b.w, b.d);
     expect(r).toBe(0.3);
@@ -152,7 +152,7 @@ describe("what the primitives declare (the camera's geometry: the points they dr
 
   test("a sharp drawBox declares its projected corners", () => {
     const parent = group();
-    const b = { x: 1, y: 2, z: 0.45, w: 0.88, d: 1.056, h: 0.86, kind: "pod-new" as const };
+    const b = { x: 1, y: 2, z: 0.45, w: 0.88, d: 1.056, h: 0.86, kind: "pod" as const };
     drawBox(parent, b);
     const f = boxFaces(b);
     expectRect(geometryOf(parent).object, rectOf([...f.top, ...f.left, ...f.right]));
@@ -181,8 +181,8 @@ describe("what the primitives declare (the camera's geometry: the points they dr
   test("geometryOf unions what an actor's primitives declare, its sub-groups included", () => {
     const actor = group();
     const inner = actor.appendChild(group());
-    drawBox(actor, { x: 0, y: 0, z: 0, w: 1, d: 1, h: 1, kind: "pod-new" });
-    drawBox(inner, { x: 3, y: 0, z: 0, w: 1, d: 1, h: 1, kind: "pod-new" });
+    drawBox(actor, { x: 0, y: 0, z: 0, w: 1, d: 1, h: 1, kind: "pod" });
+    drawBox(inner, { x: 3, y: 0, z: 0, w: 1, d: 1, h: 1, kind: "pod" });
     const a = geometryOf(actor).object!;
     const one = boxFaces({ x: 0, y: 0, z: 0, w: 1, d: 1, h: 1, kind: "" });
     const two = boxFaces({ x: 3, y: 0, z: 0, w: 1, d: 1, h: 1, kind: "" });

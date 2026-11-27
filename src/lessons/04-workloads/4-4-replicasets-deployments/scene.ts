@@ -380,7 +380,7 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   }
 
   const deploySticker = { title: L("deploy"), sub: [L("deploySub")], offset: [-36, -40] as Pt, anchor: [D.x, D.y + D.d / 2, D.h] as Pt3 };
-  actors.set("deploy", resource(root, { kind: "deploy", cls: "deployment", at: D, size: D, icon: "deploy", sticker: deploySticker }));
+  actors.set("deploy", resource(root, { kind: "controller", cls: "deployment", at: D, size: D, icon: "deploy", sticker: deploySticker }));
 
   // A slab's icon sits at its front-left corner. On screen a point sits at (x - y); the icon's rightmost point (x + 1.3
   // - y - 1.2 = 0.1) stays left of the first Pod's leftmost (2.05 - 1.66 = 0.39), so the two never overlap, and it
@@ -392,20 +392,20 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   };
   const slotAt = RS.map((rs) => {
     const icon = { id: "rs" as const, at: { x: 0.3, y: 1.2 }, size: 1 };
-    const g = resource(root, { kind: "rs", cls: `replicaset replicaset--${rs}`, at: SLAB[rs], size: SLAB[rs], icon, sticker: stickers[rs] });
+    const g = resource(root, { kind: "set", cls: `replicaset replicaset--${rs}`, at: SLAB[rs], size: SLAB[rs], icon, sticker: stickers[rs] });
     actors.set(`rs-${rs}`, g);
     return slots(g, { on: lane(SLAB[rs]), count: REPLICAS, size: POD_SIZE, pitch: PITCH }).at;
   });
   // Under each Pod the Service's traffic marker, shown while the Pod is in service (render sets data-in-service).
   RS.forEach((rs, k) => {
     for (let i = 0; i < REPLICAS; i++) {
-      const kind = rs === "a" ? "pod-old" : "pod-new";
+      const kind = rs === "a" ? "pod-alt" : "pod";
       const mark = { pad: POD_MARK_PAD, cls: "svc-mark" };
       actors.set(`pod-${rs}-${i}`, pod(root, { kind, cls: `pod pod--${rs}`, at: slotAt[k]!(i), mark, id: `${rs}-${i}` }));
     }
   });
 
-  const svc = resource(root, { kind: "svc", cls: "service", at: SVC, size: SVC, icon: "svc", mark: { pad: MARK_PAD, cls: "svc-mark" } });
+  const svc = resource(root, { kind: "network", cls: "service", at: SVC, size: SVC, icon: "svc", mark: { pad: MARK_PAD, cls: "svc-mark" } });
   const ips = { anchor: [SVC.x + SVC.w / 2, SVC.y + SVC.d, SVC.h / 2] as Pt3, offset: [0, 96] as Pt, title: L("svc") };
   listSticker(svc, { ...ips, lines: IP_LINES, widest: "10.1.0.33", cls: "sticker--svc" });
   actors.set("svc", svc);
