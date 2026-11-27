@@ -148,3 +148,30 @@ test("faceMatrix maps face units onto the box's left face plane", () => {
   near(map(1, 0), iso(2, 5, 0.5));
   near(map(0, 1), iso(1, 5, 1.5));
 });
+
+/*
+ * plate() is the ring prism() draws: its top ring at z + h, and at z the base ring whose visible part is the
+ * silhouette's bottom. Task 9 declares a block's bounds from plate() (the points actually drawn, inset from the
+ * projected corners when the block is rounded), so the two must not drift apart.
+ */
+test("plate equals prism's top ring at z + h and its base ring at z", () => {
+  const pts = (path: string): string[] => [...path.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => `${m[1]} ${m[2]}`);
+  const key = (p: Pt) => `${Math.round(p[0] * 100) / 100} ${Math.round(p[1] * 100) / 100}`;
+  for (const b of [
+    { x: 0, y: 0, z: 0, w: 0.88, d: 1.056, h: 1 }, // a Pod: sharp
+    { x: 1, y: 2, z: 0.5, w: 3.2, d: 3.2, h: 0.6 }, // the Deployment: r 0.3
+    { x: -2, y: 1, z: 0, w: 5.6, d: 2.5, h: 0.4 }, // a ReplicaSet slab: r 0.25
+    { x: 3, y: -1, z: 0.2, w: 2.4, d: 1.7, h: 0.5 }, // the Service: r 0.17
+  ]) {
+    const r = cornerRadius(b.w, b.d);
+    const p = prism({ ...b, kind: "pod-new" } as Parameters<typeof prism>[0], r);
+    expect(pts(p.top), JSON.stringify(b)).toEqual(plate({ ...b, z: b.z + b.h }, r).map(key));
+    // The silhouette's closed ring is the back of the top, then the base's left and right runs: every base point of
+    // it is on plate(z), in order, and plate(z) adds only the hidden back run.
+    const base = plate(b, r).map(key);
+    const silhouette = pts(p.outline.split("Z")[0]!);
+    const drawnBase = silhouette.filter((q) => base.includes(q));
+    expect(drawnBase.length, JSON.stringify(b)).toBeGreaterThan(1);
+    expect(drawnBase, JSON.stringify(b)).toEqual(base.slice(0, drawnBase.length));
+  }
+});
