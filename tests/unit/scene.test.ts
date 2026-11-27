@@ -44,7 +44,7 @@ function counterScript(opts: { ghost?: number; throwOnRender?: number; throwOnPl
 function fakeAnimator() {
   const started: { el: SVGGElement; phase: Phase; reduced: boolean; resolve: () => void }[] = [];
   const halted: SVGGElement[] = [];
-  const rests: { el: SVGGElement; ms: number }[] = [];
+  const rests: { el: SVGGElement; ms: number; reduced?: boolean }[] = [];
   const animator: Animator = {
     play(el, phase, reduced) {
       let resolve!: () => void;
@@ -55,8 +55,8 @@ function fakeAnimator() {
     halt(el) {
       halted.push(el);
     },
-    rest(el, ms) {
-      rests.push({ el, ms });
+    rest(el, ms, reduced) {
+      rests.push(reduced ? { el, ms, reduced } : { el, ms });
       return Promise.resolve();
     },
   };
@@ -223,6 +223,20 @@ test("an interrupt keeps on-screen values and still emits `(null, from)` before 
   await drive();
   await p2;
   expect(events).toEqual([1, "settled 3", 4, 5, "settled 5"]);
+});
+
+test("under reduced motion the rests after an interrupt are reduced ones (place and scale snap, opacity eases)", async () => {
+  const { scene, fa, drive } = setup(undefined, true);
+  scene.show(3, { from: 0 });
+  fa.resolveAll();
+  await vi.advanceTimersByTimeAsync(0);
+  const restsBefore = fa.rests.length;
+  const p2 = scene.show(5, { from: 3 });
+  const after = fa.rests.slice(restsBefore);
+  expect(after.length).toBeGreaterThan(0);
+  expect(after.every((r) => r.ms === REST_MS && r.reduced === true)).toBe(true);
+  await drive();
+  await p2;
 });
 
 test("a show without a run in progress does not emit a start event", async () => {

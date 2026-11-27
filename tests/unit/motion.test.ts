@@ -262,6 +262,41 @@ describe("createTweenAnimator", () => {
     expect(g.getAttribute("opacity")).toBe("0");
   });
 
+  test("under reduced motion, rest snaps position and scale and eases only the opacity", async () => {
+    const { loop, animator, advance, actor } = rig();
+    const g = actor(true);
+    const light = g.firstElementChild as SVGGraphicsElement;
+    loop.snap(g, { o: 0.2, z: 0.5, x: 0.3, s: 1.2 });
+    loop.snap(light, { s: 1.3 });
+    setOpacity(g, 1);
+    const done = animator.rest(g, 180, true);
+    // Position and scale are at rest at once (no slide, no shrink): only the opacity is still on its way.
+    expect(loop.props(g)).toMatchObject({ x: 0, y: 0, z: 0, s: 1, sx: 1, sy: 1 });
+    expect(loop.props(light)).toEqual(REST);
+    expect(loop.props(g).o).toBe(0.2);
+    advance(90);
+    expect(loop.props(g).o).toBeGreaterThan(0.2);
+    expect(loop.props(g).o).toBeLessThan(1);
+    advance(90);
+    await done;
+    expect(loop.props(g)).toEqual(REST);
+  });
+
+  test.each(["pulse", "shake", "hop", "move"] as const)(
+    "reduced %s after an interrupt ends at the resting opacity, not where the interrupt left it",
+    async (action) => {
+      const { loop, runs, animator, advance, actor } = rig();
+      const g = actor();
+      setOpacity(g, 1);
+      loop.snap(g, { o: 0.4 }); // left part-way by an interrupt
+      const done = animator.play(g, phase(action, 560, { to: { x: 1, y: 0, z: 0 } }), true)!;
+      expect(runs[0]!.segs.at(-1)!.to.o).toBe(1);
+      advance(REDUCED_MS);
+      await done;
+      expect(loop.props(g).o).toBe(1);
+    },
+  );
+
   test("halt stops the actor and its light where they are", () => {
     const { loop, animator, advance, actor } = rig();
     const g = actor(true);

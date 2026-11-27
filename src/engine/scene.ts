@@ -61,8 +61,11 @@ export interface Animator {
   play(el: SVGGElement, phase: Phase, reduced: boolean): Promise<void> | null;
   /** Stops the actor's motion where it is (its values stay on screen). */
   halt(el: SVGGElement): void;
-  /** Moves the actor to the resting values render recorded, over `ms` (0 snaps). */
-  rest(el: SVGGElement, ms: number): Promise<void>;
+  /**
+   * Moves the actor to the resting values render recorded, over `ms` (0 snaps). `reduced`: place and scale snap, and
+   * only the opacity eases.
+   */
+  rest(el: SVGGElement, ms: number, reduced?: boolean): Promise<void>;
 }
 
 export type PhaseListener<S> = (phase: Phase | null, state: S) => void;
@@ -118,8 +121,13 @@ interface Run {
   timers: Set<ReturnType<typeof setTimeout>>;
   /** Phases each actor is still owed (not yet emitted): an actor owing none rests on what render recorded. */
   owes: Map<SVGGElement, number>;
-  /** Actors easing to rest after an interrupt, with the resting values they are heading for. */
+  /**
+   * Actors easing to rest, with the resting values they are heading for: every actor from the start of a play (a no-op
+   * ease when it is already there) until a phase takes it over.
+   */
   easing: Map<SVGGElement, Props>;
+  /** Reduced motion, read once per play: the rests snap place and scale and ease only the opacity. */
+  reduced: boolean;
   resolve: () => void;
 }
 
@@ -188,7 +196,7 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
 
   const paint = (state: S) => guard(() => script.render(actors, state));
   const halt = (el: SVGGElement) => guard(() => animator.halt(el));
-  const rest = (el: SVGGElement, ms: number) => guard(() => animator.rest(el, ms));
+  const rest = (el: SVGGElement, ms: number, reduced = false) => guard(() => animator.rest(el, ms, reduced));
   const haltAll = () => actors.forEach(halt);
   /** A jump: everything stops and shows `to` at once. */
   const jump = (to: S, resolve: () => void) => {
@@ -199,8 +207,10 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
     resolve();
   };
   /**
-   * After a render inside a play: actors that owe no more phases rest on what render recorded, at once; one still
-   * easing after an interrupt keeps easing, re-aimed if render moved its resting values.
+   * After a render inside a play, for every actor that owes no more phases: one that no phase has taken over yet (still
+   * in `easing`, which every actor enters when the play starts) keeps easing over REST_MS, re-aimed if render moved its
+   * resting values, so even an actor that never moves in the step eases rather than snaps; any other rests on what
+   * render recorded, at once.
    */
   const settleIdle = (r: Run) => {
     for (const el of actors.values()) {
@@ -213,7 +223,7 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
       const now = restingOf(el);
       if (!sameProps(heading, now)) {
         r.easing.set(el, now);
-        void rest(el, REST_MS);
+        void rest(el, REST_MS, r.reduced);
       }
     }
   };
@@ -241,7 +251,7 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
   function play(from: S, to: S, resolve: () => void, interrupted: boolean): void {
     const my = gen;
     const live = () => gen === my;
-    const r: Run = { timers: new Set(), owes: new Map(), easing: new Map(), resolve };
+    const r: Run = { timers: new Set(), owes: new Map(), easing: new Map(), reduced: false, resolve };
     run = r;
     const fail = (err: unknown) => {
       report(err);
@@ -266,9 +276,10 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
       // Ease from what is on screen to `from`: after an interrupt, or when the page plays from a step the scene never
       // showed (Next pressed again before the last step's play began). When the scene already shows `from`, every
       // actor is at its resting values and this does nothing.
+      r.reduced = reduced;
       for (const el of actors.values()) {
         r.easing.set(el, restingOf(el));
-        void rest(el, REST_MS);
+        void rest(el, REST_MS, reduced);
       }
       if (interrupted) {
         emit(null, from);
