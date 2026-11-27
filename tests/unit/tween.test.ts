@@ -117,6 +117,25 @@ describe("the loop", () => {
     expect(loop.props(el)).toMatchObject({ x: 1, z: 0 });
   });
 
+  test("props in `named` follow `ease`, the others `restEase` (and `ease` when there is none)", () => {
+    const { c, loop, el } = setup();
+    const lin = (t: number) => t;
+    const half = (t: number) => (t < 0.5 ? 0 : 1);
+    void loop.run(el, [{ to: { s: 2, x: 1, o: 0 }, ms: 1000, ease: lin, named: ["s"], restEase: half }]);
+    c.advance(400);
+    expect(loop.props(el).s).toBeCloseTo(1.4, 6);
+    expect(loop.props(el).x).toBe(0);
+    expect(loop.props(el).o).toBe(1);
+    c.advance(200);
+    expect(loop.props(el).s).toBeCloseTo(1.6, 6);
+    expect(loop.props(el).x).toBe(1);
+    expect(loop.props(el).o).toBe(0);
+    // Without `restEase`, every prop follows `ease`.
+    void loop.run(el, [{ to: { x: 0 }, ms: 1000, ease: lin, named: ["s"] }]);
+    c.advance(400);
+    expect(loop.props(el).x).toBeCloseTo(0.6, 6);
+  });
+
   test("segments run in order, each from where the last ended, and run resolves when the last one ends", async () => {
     const { c, loop, el } = setup();
     let done = false;

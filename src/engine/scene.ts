@@ -1,6 +1,6 @@
 import { createTweenAnimator, pivotOf, REDUCED_MS, REDUCED_STEP_MS } from "./motion";
 import { MAX_STEP_MS, sortTimeline, timelineEnd, type Phase, type Timeline } from "./timeline";
-import { createLoop, restingOf, setResting, type Loop, type Props } from "./tween";
+import { createLoop, REST, restingOf, setResting, type Loop, type Props } from "./tween";
 
 export { restingOf };
 
@@ -141,6 +141,10 @@ function effectsLoop(loop: Loop): Loop & { stop(): void } {
     run: (el, segs) => (nodes.add(el), loop.run(el, segs)),
     snap: (el, p) => (nodes.add(el), loop.snap(el, p)),
     forget: (el) => (nodes.delete(el), loop.forget(el)),
+    // The loop is the scene's: an effect ends what it started (forget), never the loop under every actor.
+    destroy() {
+      if (import.meta.env.DEV) report(new Error("effects may not destroy the scene's loop"));
+    },
     stop() {
       for (const el of [...nodes]) loop.forget(el);
       nodes.clear();
@@ -162,14 +166,19 @@ interface Run {
   /** Phases each actor is still owed (not yet emitted): an actor owing none rests on what render recorded. */
   owes: Map<SVGGElement, number>;
   /**
-   * Actors easing to rest, with the resting values they are heading for: every actor from the start of a play (a no-op
-   * ease when it is already there) until a phase takes it over.
+   * Actors easing to rest, with the resting values they are heading for: from the start of a play, every actor whose
+   * rest started a tween (it was off its resting values on screen), until a phase takes it over. An actor already at
+   * rest is not in it.
    */
   easing: Map<SVGGElement, Props>;
+  /** The rests the play started (and re-aimed): the play settles only after they end. */
+  rests: Promise<unknown>[];
   /** Reduced motion, read once per play: the rests snap place and scale and ease only the opacity. */
   reduced: boolean;
   resolve: () => void;
 }
+
+const PROPS = ["x", "y", "z", "o", "s", "sx", "sy"] as const;
 
 const sameProps = (a: Props, b: Props) =>
   a.x === b.x && a.y === b.y && a.z === b.z && a.o === b.o && a.s === b.s && a.sx === b.sx && a.sy === b.sy;
@@ -226,6 +235,11 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
       if (!unmeasured.delete(node)) continue;
       const p = pivotOf(node);
       if (p) loop.add(node as SVGGraphicsElement, p);
+      // Still empty with a box to read (not jsdom): it keeps scaling about [0, 0], far from its base. Once per node.
+      else if (import.meta.env.DEV && typeof (node as SVGGraphicsElement).getBBox === "function") {
+        const what = node === el ? "" : " status light";
+        report(new Error(`scene: actor "${el.getAttribute("data-actor")}"${what} has an empty box at its first phase; it scales about [0, 0]`));
+      }
     }
   };
 
@@ -242,6 +256,15 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
   const halt = (el: SVGGElement) => guard(() => animator.halt(el));
   const rest = (el: SVGGElement, ms: number, reduced = false) => guard(() => animator.rest(el, ms, reduced));
   const haltAll = () => actors.forEach(halt);
+  /**
+   * Whether the actor (or its status light) is off its resting values on screen, within the loop's 0.01 rounding: a
+   * rest to them starts a tween. Under reduced motion a rest eases only the opacity.
+   */
+  const offRest = (el: SVGGElement, reduced: boolean) =>
+    nodesOf(el).some((node) => {
+      const [p, q] = [loop.props(node as SVGGraphicsElement), node === el ? restingOf(el) : REST];
+      return (reduced ? (["o"] as const) : PROPS).some((k) => Math.abs(p[k] - q[k]) > 0.01);
+    });
   /** A jump: everything stops (the effects too) and shows `to` at once. */
   const jump = (to: S, resolve: () => void) => {
     fxLoop.stop();
@@ -252,10 +275,10 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
     resolve();
   };
   /**
-   * After a render inside a play, for every actor that owes no more phases: one that no phase has taken over yet (still
-   * in `easing`, which every actor enters when the play starts) keeps easing over REST_MS, re-aimed if render moved its
-   * resting values, so even an actor that never moves in the step eases rather than snaps; any other rests on what
-   * render recorded, at once.
+   * After a render inside a play, for every actor that owes no more phases: one still easing from the play's start (in
+   * `easing`: it was off its resting values then, and no phase has taken it over) keeps easing over REST_MS, re-aimed if
+   * render moved its resting values, so an interrupted actor eases rather than snaps; any other (one a phase played, or
+   * one already at rest when the play started) rests on what render recorded, at once.
    */
   const settleIdle = (r: Run) => {
     for (const el of actors.values()) {
@@ -268,7 +291,8 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
       const now = restingOf(el);
       if (!sameProps(heading, now)) {
         r.easing.set(el, now);
-        void rest(el, REST_MS, r.reduced);
+        const p = rest(el, REST_MS, r.reduced);
+        if (p) r.rests.push(p);
       }
     }
   };
@@ -297,7 +321,7 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
   function play(from: S, to: S, resolve: () => void, interrupted: boolean): void {
     const my = gen;
     const live = () => gen === my;
-    const r: Run = { timers: new Set(), owes: new Map(), easing: new Map(), reduced: false, resolve };
+    const r: Run = { timers: new Set(), owes: new Map(), easing: new Map(), rests: [], reduced: false, resolve };
     run = r;
     const fail = (err: unknown) => {
       report(err);
@@ -321,11 +345,12 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
       paint(from);
       // Ease from what is on screen to `from`: after an interrupt, or when the page plays from a step the scene never
       // showed (Next pressed again before the last step's play began). When the scene already shows `from`, every
-      // actor is at its resting values and this does nothing.
+      // actor is at its resting values and this does nothing. Only an actor this starts a tween on is easing.
       r.reduced = reduced;
       for (const el of actors.values()) {
-        r.easing.set(el, restingOf(el));
-        void rest(el, REST_MS, reduced);
+        if (offRest(el, reduced)) r.easing.set(el, restingOf(el));
+        const p = rest(el, REST_MS, reduced);
+        if (p) r.rests.push(p);
       }
       if (interrupted) {
         emit(null, from);
@@ -367,7 +392,10 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
             emit(phase, state);
           });
       }
+      // The step settles when its last phase has been emitted and the rests the play started have ended (a step can
+      // end inside REST_MS after an interrupt).
       chain
+        .then(() => Promise.allSettled(r.rests))
         .then(() => {
           if (!live()) return;
           run = null;

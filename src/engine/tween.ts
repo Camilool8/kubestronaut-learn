@@ -72,7 +72,9 @@ export const EASE = {
 /**
  * One leg of a run: from the node's props when the leg starts to `to` (props left out keep their value) over `ms`.
  * `path` adds waypoints, sampled at equal arc length; `arc` lifts z by `arc * sin(PI * eased)`; `opaqueBy` makes a
- * rising opacity reach its target at that fraction of the leg (linear in time; a falling opacity follows `ease`).
+ * rising opacity reach its target at that fraction of the leg (linear in time; a falling opacity follows its curve).
+ * With `named`, only those props follow `ease` (and `path` and `arc`); the others follow `restEase` (else `ease`), so
+ * a prop a phase only carries back to rest never takes on the phase's overshoot. Without `named`, every prop is named.
  */
 export interface Segment {
   to: Partial<Props>;
@@ -81,6 +83,8 @@ export interface Segment {
   path?: Pt3[];
   arc?: number;
   opaqueBy?: number;
+  named?: readonly (keyof Props)[];
+  restEase?: Ease;
 }
 
 export interface Loop {
@@ -183,12 +187,14 @@ interface Node {
 function sample(l: Live, t: number): Props {
   const { seg, from, to } = l;
   const e = (seg.ease ?? EASE.inOut)(t);
+  const r = seg.named && seg.restEase ? seg.restEase(t) : e;
+  const curve = (k: keyof Props) => (!seg.named || seg.named.includes(k) ? e : r);
   const p = { ...to };
-  for (const k of keys) if (k !== "o") p[k] = lerp(from[k], to[k], e);
+  for (const k of keys) if (k !== "o") p[k] = lerp(from[k], to[k], curve(k));
   if (l.line) [p.x, p.y, p.z] = l.line(e);
   if (seg.arc) p.z += seg.arc * Math.sin(Math.PI * clamp01(e));
   const rising = seg.opaqueBy !== undefined && seg.opaqueBy > 0 && to.o > from.o;
-  p.o = clamp01(lerp(from.o, to.o, rising ? Math.min(1, t / seg.opaqueBy!) : e));
+  p.o = clamp01(lerp(from.o, to.o, rising ? Math.min(1, t / seg.opaqueBy!) : curve("o")));
   return p;
 }
 

@@ -90,6 +90,25 @@ describe("planDiff", () => {
   });
 });
 
+test("dev: planDiff reports when no action folds onto the target", () => {
+  const reported = vi.fn();
+  vi.stubGlobal("reportError", reported);
+  try {
+    const from: Toy = { a: "off", b: "on", c: "on" };
+    const to: Toy = { a: "on", b: "dim", c: "off" };
+    // A reduce that never changes c: no action brings it to its target view.
+    const stuck = { view: toy.view, reduce: (s: Toy, p: Phase) => (p.actor === "c" ? s : toy.reduce(s, p)) };
+    expect(planDiff(stuck, from, to).map((p) => `${p.actor} ${p.action}`)).toEqual(["a show", "b dim", "c hide"]);
+    expect(reported).toHaveBeenCalledTimes(1);
+    expect(String(reported.mock.calls[0]![0])).toContain('"c"');
+    reported.mockClear();
+    planDiff(toy, from, to);
+    expect(reported).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 describe("directed", () => {
   const steps: Toy[] = [
     { a: "on", b: "off", c: "off" },

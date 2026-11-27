@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createScene, REST_MS, setOpacity, type Animator, type SceneEffects, type SceneScript } from "../../src/engine/scene";
+import { createScene, place, REST_MS, setOpacity, type Animator, type SceneEffects, type SceneScript } from "../../src/engine/scene";
 import { createTweenAnimator, REDUCED_MS, REDUCED_STEP_MS } from "../../src/engine/motion";
 import { MAX_STEP_MS, type Phase } from "../../src/engine/timeline";
 import { createLoop, REST } from "../../src/engine/tween";
@@ -8,7 +8,9 @@ import { flow, spot } from "../../src/engine/builders";
 const NS = "http://www.w3.org/2000/svg";
 
 /** Counter scene: plan(a, b) is one "enter" per increment, 100ms apart; reduce adds 1. */
-function counterScript(opts: { ghost?: number; throwOnRender?: number; throwOnPlan?: boolean } = {}) {
+function counterScript(
+  opts: { ghost?: number; throwOnRender?: number; throwOnPlan?: boolean; duration?: number; effects?: SceneScript<number>["effects"] } = {},
+) {
   const renders: number[] = [];
   const script: SceneScript<number> = {
     labelKeys: [],
@@ -29,7 +31,7 @@ function counterScript(opts: { ghost?: number; throwOnRender?: number; throwOnPl
       if (opts.throwOnPlan) throw new Error("plan failed");
       const t: Phase[] = [];
       for (let i = a + 1; i <= b; i++) {
-        t.push({ at: (i - a - 1) * 100, actor: i === opts.ghost ? "ghost" : `pod${i}`, action: "enter", duration: 100 });
+        t.push({ at: (i - a - 1) * 100, actor: i === opts.ghost ? "ghost" : `pod${i}`, action: "enter", duration: opts.duration ?? 100 });
       }
       return t;
     },
@@ -37,6 +39,7 @@ function counterScript(opts: { ghost?: number; throwOnRender?: number; throwOnPl
     reduce(s) {
       return s + 1;
     },
+    ...(opts.effects ? { effects: opts.effects } : {}),
   };
   return { script, renders };
 }
@@ -565,13 +568,16 @@ test("the handle exposes the scene's loop: the animator's own, else one of the s
 });
 
 /** A real tween animator on a hand-driven frame clock (setTimeout stays on vitest's fake timers). */
-function tweenSetup(bbox?: (el: Element) => { x: number; y: number; width: number; height: number }) {
+function tweenSetup(
+  bbox?: (el: Element) => { x: number; y: number; width: number; height: number },
+  scriptOpts?: Parameters<typeof counterScript>[0],
+) {
   let t = 0;
   const frames: FrameRequestCallback[] = [];
   const loop = createLoop({ now: () => t, frame: (cb) => frames.push(cb), cancel: () => {} });
   const svg = document.createElementNS(NS, "svg") as SVGSVGElement;
   document.body.appendChild(svg);
-  const { script } = counterScript();
+  const { script } = counterScript(scriptOpts);
   const reads: Element[] = [];
   const build = script.build;
   script.build = (root, labels) => {
@@ -762,6 +768,101 @@ test("with the tween loop, a play from a step the scene never showed eases there
   await advance(REST_MS);
   expect(loop.props(pod(1))).toEqual(REST);
   expect(loop.props(pod(2))).toEqual(REST);
+});
+
+test("a play that ends before the interrupt's rest tweens settles after them", async () => {
+  const { scene, loop, pod, advance } = tweenSetup(undefined, { duration: 60 });
+  await scene.show(0, { animate: false });
+  void scene.show(3, { from: 0 });
+  await advance(32); // pod1 part-way through its entrance; pod2 and pod3 not yet shown
+  let settled = false;
+  // 3 -> 4 is one 60ms phase on pod4: its timeline ends well inside REST_MS.
+  void scene.show(4, { from: 3 }).then(() => (settled = true));
+  await advance(REST_MS - 4);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(settled).toBe(false);
+  await advance(64);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(settled).toBe(true);
+  for (const i of [1, 2, 3, 4]) expect(loop.props(pod(i))).toEqual(REST);
+  expect(loop.idle()).toBe(true);
+});
+
+test("an actor already at rest when a play starts is not held easing", async () => {
+  let t = 0;
+  const frames: FrameRequestCallback[] = [];
+  const loop = createLoop({ now: () => t, frame: (cb) => frames.push(cb), cancel: () => {} });
+  const svg = document.body.appendChild(document.createElementNS(NS, "svg")) as SVGSVGElement;
+  const script: SceneScript<number> = {
+    labelKeys: [],
+    build(root) {
+      const m = new Map<string, SVGGElement>();
+      for (const id of ["a", "b"]) m.set(id, root.appendChild(document.createElementNS(NS, "g")) as SVGGElement);
+      return m;
+    },
+    // b never plays a phase, but render moves it once the step's phase has run.
+    render(actors, s) {
+      setOpacity(actors.get("a")!, 1);
+      setOpacity(actors.get("b")!, 1);
+      place(actors.get("b")!, { x: s >= 1 ? 1 : 0, y: 0, z: 0 });
+    },
+    plan: (from, to) => (from === 0 && to === 1 ? [{ at: 0, actor: "a", action: "pulse", duration: 100 }] : []),
+    view: () => ({}),
+    reduce: (s) => s + 1,
+  };
+  const scene = createScene(svg, script, { animator: createTweenAnimator(loop), reducedMotion: () => false });
+  const b = svg.querySelector<SVGGElement>('[data-actor="b"]')!;
+  await scene.show(0, { animate: false });
+  const afterPhase: { x: number; idle: boolean }[] = [];
+  scene.onPhase((phase) => {
+    if (phase) afterPhase.push({ x: loop.props(b).x, idle: loop.idle() });
+  });
+  void scene.show(1, { from: 0 });
+  for (let i = 0; i < 10; i++) {
+    t += 16;
+    await vi.advanceTimersByTimeAsync(16);
+    for (const cb of frames.splice(0)) cb(t);
+  }
+  await vi.advanceTimersByTimeAsync(0);
+  // b was at rest when the play began, so it rests on the new place at once: nothing eases it there.
+  expect(afterPhase).toEqual([{ x: 1, idle: true }]);
+});
+
+test("dev: an actor with an empty box reports its pivot", async () => {
+  const reported = vi.fn();
+  vi.stubGlobal("reportError", reported);
+  const { scene, loop, pod, advance } = tweenSetup(() => ({ x: 0, y: 0, width: 0, height: 0 }));
+  await scene.show(0, { animate: false });
+  expect(reported).not.toHaveBeenCalled();
+  void scene.show(1, { from: 0 });
+  expect(reported).toHaveBeenCalledTimes(1);
+  expect(String(reported.mock.calls[0]![0])).toContain('"pod1"');
+  await advance(1000);
+  void scene.show(1, { from: 0 }); // pod1's next phase does not report again
+  await advance(1000);
+  expect(reported).toHaveBeenCalledTimes(1);
+  loop.snap(pod(1), { s: 2 });
+  expect(pod(1).getAttribute("transform")).toBe("translate(0 0) translate(0 0) scale(2 2) translate(0 0)");
+});
+
+test("effects cannot destroy the scene's loop", async () => {
+  const reported = vi.fn();
+  vi.stubGlobal("reportError", reported);
+  const { scene, loop, pod, advance } = tweenSetup(undefined, {
+    effects(fx, phase) {
+      if (phase === null) fx.loop.destroy();
+    },
+  });
+  await scene.show(0, { animate: false });
+  expect(reported).toHaveBeenCalledTimes(1);
+  expect(String(reported.mock.calls[0]![0])).toContain("effects may not destroy the scene's loop");
+  void scene.show(1, { from: 0 });
+  await advance(32);
+  // The step still animates: pod1 is part-way through its entrance's drop.
+  expect(loop.props(pod(1)).z).toBeGreaterThan(0.1);
+  expect(loop.props(pod(1)).z).toBeLessThan(1);
+  await advance(1000);
+  expect(loop.props(pod(1))).toEqual(REST);
 });
 
 describe("effects", () => {
