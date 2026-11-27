@@ -28,12 +28,16 @@ Every block is drawn by `drawBox` and follows the same rules, so the scene reads
   status ring 1.25px, its light 1px; the traffic outline 2px, dashed `6 4`. Dark theme keeps light ink (`#d3dae6`).
 - **Stroke widths are tokens.** `scene.css` takes every `stroke-width` from `learn.css`: `--stroke-box` 1.5px (block
   ink and edges, the stamp's inner ring), `--stroke-label` 1.25px (sticker face, leader and dot, status ring, ghosts),
-  `--stroke-hair` 1px (floor grid, status light), `--stroke-mark` 2px (traffic outline, caption markers),
-  `--stroke-stamp` 2.5px, `--stroke-strike` 3px. `css-tokens.test.ts` fails on a raw `stroke-width` anywhere else, as
+  `--stroke-hair` 1px (floor grid, status light), `--stroke-mark` 2px (traffic outline, owner links, caption
+  markers), `--stroke-stamp` 2.5px, `--stroke-strike` 3px. Outside the scene, `--stroke-line` (1.5px) is the step
+  tracker's connecting line. `css-tokens.test.ts` fails on a raw `stroke-width` anywhere else, as
   it does on a raw border, outline, radius or ink-shadow length; the page chrome uses `--border-w`, `--focus-w`,
   the `--r-*` radius roles and `--ink-shadow-*` from the same file.
 - **Soft light from above.** A gradient darkens the side faces towards the ground (`ks-shade`) and a faint sheen
-  crosses the top face (`ks-sheen`). No hatching: stripes alias at small sizes.
+  crosses the top face (`ks-sheen`). No hatching: stripes alias at small sizes. Each gradient peaks on the face's
+  edge, under the ink, so its peak is set per theme in `scene.css` (`--shade-peak`, `--sheen-peak`): the shade is
+  lighter in the light theme (it darkens towards the dark ink) and the sheen fainter in the dark theme (it lightens
+  towards the light ink).
 - **Grounded.** Each block casts a soft contact shadow on the surface it stands on (`drawShadow`): three stacked
   footprints (`plate`) that grow and thin out, so the edge feathers.
 - **Everything inside its face.** Icons are centred squares on the top face with margin past any rounded corners
@@ -42,8 +46,9 @@ Every block is drawn by `drawBox` and follows the same rules, so the scene reads
   object even when both fit their own faces.
 - **Muted, not filtered.** A terminating Pod's faces switch to precomputed colours at half their HSL saturation
   (`--face-pod-{old,new}-{top,left,right}-muted`, light and dark), not a `filter: saturate()`. The two dark tops are
-  also a little darker (same hue and saturation, lower lightness) so ink keeps at least 3:1 on every face;
-  `tests/unit/scene-contrast.test.ts` checks every face token in both themes.
+  also a little darker (same hue and saturation, lower lightness) so ink keeps at least 3:1 on every face, flat and
+  where the shade or sheen peaks under it; `tests/unit/scene-contrast.test.ts` checks every face token in both themes
+  at both ends of its overlay.
 - **Antialiased always.** `.scene` sets `shape-rendering` and `text-rendering` to `geometricPrecision`. Every stroke
   but block ink keeps its width when the scene scales (`vector-effect: non-scaling-stroke`).
 
@@ -124,13 +129,15 @@ motion every action is a 150ms opacity change (`REDUCED_MS`), the camera cuts, a
 also scales every phase's start by one factor, `min(1, (1200 - 150) / last start)`, so a step keeps its order and
 spacing and ends within 1200ms (`REDUCED_STEP_MS`): Roll back ends by 1.2s instead of about 7.6s.
 
-## Brand glyph
+## Brand mark
 
-The site's mark in the project bar is one isometric block drawn at build time by the same `drawBox` the scenes use
-(`src/engine/glyph.ts`, `brandGlyph`), without the shade and sheen layers, so the brand matches the diagrams with no
-image asset. Its colours are not scene tokens: they come from `.brand-glyph .face-top`, `.face-left`, `.face-right`,
-`.edges` and `.outline` in `src/styles/global.css`, which read the `--brand-*` properties defined just above them.
-Change the mark there, not in `scene.css`.
+The project bar carries the kubestronaut-sim mark, not a mark of its own: a dark rounded tile with a ring and two
+dots, inline SVG in `src/components/ProjectBar.astro` (24px, `aria-hidden`; the link is named by its `aria-label`).
+`public/favicon.svg` is a byte copy of the sim's favicon, and the inline mark draws the same shapes. Beside it, the word
+mark "kubestronaut-learn" is set in the `brand` type role (Plex Sans 600, 15px, 16px on phones), the "-learn" tail in
+`--accent`; below 380px only the mark shows. The mark's colours are brand artwork, not scene or page tokens (its
+`stroke-width="1.6"` is an SVG attribute the CSS guard does not see, on purpose). Change the mark in kubestronaut-sim
+first, then copy it here.
 
 ## Reserved for later scenes
 

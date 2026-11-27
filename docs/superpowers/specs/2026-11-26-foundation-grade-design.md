@@ -35,8 +35,9 @@ lessons are written, so every later lesson inherits it.
 
 - Search and command palette (deferred: one lesson exists).
 - A "Continue" link on the home page or lesson list (the resume record is built; surfacing it is a later change).
-- Tokenising borders, outlines, radii and ink shadows (audit 1 A12), the hover lift on `.btn` (A7), one focus token
-  (A8) and the `light-dark()` consolidation of dark tokens (A10). Each is a small follow-up; none blocks a lesson.
+- The hover lift on `.btn` (A7) and the `light-dark()` consolidation of dark tokens (A10). Each is a small follow-up;
+  none blocks a lesson. (Amended 2026-11-27: tokenising borders, outlines, radii and ink shadows (A12) and one focus
+  token (A8) were non-goals here; the owner added them as Task 14, which shipped them; see "Enforcement".)
 - Font fallback metric overrides (`size-adjust`); the CLS budget in `perf.spec.ts` stays the guard.
 - Layout helpers `nodeRow`, `ownership`, `pipeline` (no second lesson needs them yet).
 - Anything audits rejected: SPA or hash router, Astro `ClientRouter`, film grain, Inter features or negative body
@@ -86,7 +87,11 @@ block in `learn.css`. IBM Plex Sans 400/500/600/700 and Plex Mono 400/600 only; 
 | code-meta | 12 / 400 / 1.4 / 0, Mono | same | line numbers, file name, `.line-note` |
 | counter | 13 / 600 / 1 / 0, Mono, tabular-nums | same | tracker numbers, caption numbers, lesson numbers |
 | stat | 20 / 600 / 1.1 / 0, tabular-nums | same | facts values |
-| brand | 18 / 700 / 1.2 / -0.02em | same | wordmark |
+| brand | 15 / 600 / 1.55 / 0 | 16 / 600 / 1.55 / 0 | the bar's word mark (kubestronaut-sim's Plex Sans 600, on body-strong's values) |
+
+Amended 2026-11-27: the brand role was 18/700, which nothing used once the word mark (Task 13) took the simulator's
+15px Plex Sans 600; the role is now the word mark's own values and `.word-mark` uses it. A role is also a face (Sans
+or Mono, through `--font-<role>`): a `font-family` set apart from a role is no role.
 
 The phone page title is 24, not the audit's 26: measured on 4.4, "ReplicaSets and Deployments" is 336px wide at 24px
 and 364px at 26px, in a 358px column, so 26 wraps and breaks the first-screen budget below. `body` gets
@@ -114,6 +119,13 @@ sizing property outside a named allowlist. A browser census on the lesson, home,
 1440x900 (fine pointer) and 390x844 (touch) fails on visible text under 12px, a (size, weight) pair that is not a role,
 `line-height: normal`, a control off its height, or a link fragment under 24px.
 
+Amended 2026-11-27 (Task 14 and the Phase 1 review): the unit test also fails, in every stylesheet but the two token
+files (`scene.css` included), on a raw border, outline or column-rule width, radius, box or text shadow length, a
+`stroke-width` that is not a token, a `font-family` set apart from a role, and Plex Mono at a weight other than 400 or
+600 (the faces that load). Allowlist entries name file, selector, property and value, each with a reason, and the test
+fails on an entry no declaration needs any more; its CSS parser throws on unbalanced input instead of skipping the rest
+of a file. The census keys a role by size, weight and face, and measures the skip link and the expanded Sources list.
+
 ### Block form
 
 - Round in plan, not on screen: `prism(b, r)` in `iso.ts` rounds the footprint rectangle in grid units and lifts it
@@ -129,7 +141,11 @@ sizing property outside a named allowlist. A browser census on the lesson, home,
 - Dark theme keeps light ink (`#d3dae6`).
 - The last scene filter goes: terminating Pods use precomputed muted face colours (50% saturation, both themes)
   instead of `filter: saturate(0.5)`. A test turns "no filters, no masks" into an assertion.
-- The brand glyph follows the rule (a 1x1 block, so sharp) and is checked at 16px.
+- ~~The brand glyph follows the rule (a 1x1 block, so sharp) and is checked at 16px.~~ Amended 2026-11-27: the glyph
+  is gone (Task 13); the bar carries the kubestronaut-sim mark, an inline SVG that `public/favicon.svg` copies byte for
+  byte, outside the scene's block form.
+- Ink keeps at least 3:1 on every face, flat and where the face's shade or sheen peaks under it (the peaks lie on the
+  face edges, so they are set per theme: `--shade-peak`, `--sheen-peak` in `scene.css`). Added 2026-11-27.
 
 ### Layout
 
@@ -147,16 +163,22 @@ sizing property outside a named allowlist. A browser census on the lesson, home,
 - **Below 900px the step card grows; nothing but the code panel scrolls inside itself.** The page scrolls under the
   pinned stage (and, on phones, over the fixed bottom bar). Back and Next never move (fixed bar on phones, pinned under
   the stage on tablets), so the card needs no fixed height. When a step changes while the reader is scrolled into a
-  long step (the card's top under the pinned stage and its bottom still below it), the page scrolls at once (no
-  smooth scroll) so the new card's top sits just under the pinned stage; a reader scrolled past the card to the code
-  panel is not pulled back. This
+  long step (the card's top under the pinned stage and at least 64px, `--sp-64`, of the outgoing step's text still
+  below it), the page scrolls at once (no smooth scroll) so the new card's top sits 8px under the pinned edge: the stage
+  on phones, the bar pinned under it on tablets, the window's top in the landscape layout. A reader scrolled past the
+  step to the code panel is not pulled back, even with a sliver of the step (under 64px) still showing. (Amended
+  2026-11-27: the 64px rule, measured on the step's text, not the card's box, which a short step leaves partly empty.) This
   replaces the 2026-11-26 decision that accepted the card under the bar on arrival, and the rule "stepping never
   scrolls the page" below 900px.
 - **Landscape phones (520px tall or less, on its side, and under 900px wide or on a touch screen): two columns.**
   The touch case covers large phones wider than 900px on their side (a 6.7-inch iPhone is about 932x430, Androids
   about 915x412), which would otherwise get the desktop shell; a short fine-pointer desktop window keeps the shell.
-  Query: `(max-height: 520px) and (orientation: landscape) and ((max-width: 899.98px) or (pointer: coarse))`, written
-  as a comma list in lesson.css, global.css and lesson.ts (RAIL_LAYOUT is its complement from 900px). Stage
+  Query: `LANDSCAPE_LAYOUT` in `src/client/layout-queries.ts`, the one source: `(max-width: 899.98px) and
+  (max-height: 520px) and (orientation: landscape), (pointer: coarse) and (max-height: 520px) and
+  (orientation: landscape)`; `RAIL_LAYOUT` is its complement from 900px. The stylesheets' copies (lesson.css,
+  global.css, ProjectBar.astro) are pinned to it by `tests/unit/layout-queries.test.ts`. The build rewrites every
+  query into range syntax, so the browser baseline is range-syntax support (Safari 16.4+), whatever the source's form.
+  (Amended 2026-11-27.) Stage
   left (about 58%, sticky, height `100dvh` less the project bar and padding, fully in view at every scroll position), head, step card, Back/Next
   (sticky to the column's bottom), tracker and the rest on the right; one page scroller; the project bar is 48px here.
 - **Tablets (640–899px, taller than 520px):** stage `--stage-tablet`, Algo Lab's tablet sizing; the pinned stage
@@ -192,7 +214,8 @@ In this order:
 - `src/client/lesson.ts` becomes controllers under `src/client/lesson/` with the contract
   `{ el?, update(n, change), destroy() }`, one `AbortController` per lesson for every listener and observer, and a
   controller whose `go()` stays the only writer of the current step. No file under `src/client/lesson/` passes 250
-  lines.
+  lines. The layout queries come from `src/client/layout-queries.ts` through the lesson context (one `matchMedia`
+  per lesson), never written inline in a card (amended 2026-11-27).
 - One storage module (`src/client/store.ts`) behind progress, theme and resume. Keys stay `ks-progress` and
   `ks-theme` (the pre-paint theme script reads `ks-theme`); new `ks-resume` holds
   `{ [lessonId]: { step, at } }`, at most 50 entries. A `#step-N` hash wins over a stored step; reaching the last step
