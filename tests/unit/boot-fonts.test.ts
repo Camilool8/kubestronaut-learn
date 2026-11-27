@@ -36,10 +36,11 @@ test("true after `ms` when the fonts never get ready", async () => {
   expect(done).toBe(true);
 });
 
-test("true with no font API at all, after `ms`", async () => {
-  const got = fontsSettled(root, new AbortController().signal, undefined, MS);
-  await vi.advanceTimersByTimeAsync(MS);
-  await expect(got).resolves.toBe(true);
+test("true at once with no font API at all: there is nothing to wait for", async () => {
+  let done: boolean | undefined;
+  void fontsSettled(root, new AbortController().signal, undefined, MS).then((v) => (done = v));
+  await vi.advanceTimersByTimeAsync(0); // microtasks only: the timer has not run
+  expect(done).toBe(true);
 });
 
 test("false when the lesson ends during the wait", async () => {
