@@ -347,3 +347,119 @@ test("1440x900: the code box refits after the card changes height", async ({ bro
   expect(after.bottom, JSON.stringify({ before, after })).toBeLessThanOrEqual(after.rail - CODE_TAIL + 0.5);
   await context.close();
 });
+
+/*
+ * The reader's place (controller ruling, 2026-11-27): browser scroll anchoring is off, and the steps card keeps the
+ * reader still itself. A reader on the card (the card's top in view, or at least 64px of the outgoing step's text below
+ * the pinned edge, the step-change rule's own case) keeps scrollY while the card's height eases; a reader past the card
+ * (less than 64px of it below the edge: reading the code panel, the facts or the sources) keeps what they look at still:
+ * the card takes its new height at once and the page (or, from 900px, the rail) scrolls by the change in the same frame.
+ */
+type Place = { y: number; rail: number; top: number; text: number; edge: number; code: number; h: number };
+
+/** Where the reader is: scroll offsets, the card's top and text bottom, the pinned edge, the code panel's top. */
+const place = (page: Page) =>
+  page.evaluate((): Place => {
+    const list = document.querySelector("[data-steps]")!;
+    const li = list.querySelector(":scope > li:not([hidden])")!;
+    const card = list.getBoundingClientRect();
+    const rail = document.querySelector<HTMLElement>('[data-region="rail"]')!;
+    const railed = getComputedStyle(rail).overflowY === "auto";
+    let edge = railed ? rail.getBoundingClientRect().top : 0;
+    if (!railed)
+      for (const el of [document.querySelector("[data-stage]"), document.querySelector('[data-region="bar"]')]) {
+        const s = el && getComputedStyle(el);
+        if (!el || s!.position !== "sticky" || s!.top === "auto") continue;
+        const r = el.getBoundingClientRect();
+        if (r.right > card.left && r.left < card.right) edge = Math.max(edge, r.bottom);
+      }
+    const kids = [...li.children].filter((c) => c.getClientRects().length);
+    return {
+      y: scrollY,
+      rail: rail.scrollTop,
+      top: card.top,
+      // In the rail a long step scrolls inside the card: what shows ends at the card's bottom.
+      text: Math.min(card.bottom, Math.max(...kids.map((c) => c.getBoundingClientRect().bottom))),
+      edge,
+      code: document.querySelector("[data-code]")!.getBoundingClientRect().top,
+      h: card.height,
+    };
+  });
+
+/** Scrolls the page (or the rail) so the current step's text ends `px` under the pinned edge. */
+async function scrollPast(page: Page, px: number, railed: boolean) {
+  for (let i = 0; i < 3; i++) {
+    const at = await place(page);
+    const by = at.text - at.edge - px;
+    if (Math.abs(by) < 1) break;
+    await page.evaluate(
+      ({ by, railed }) => (railed ? document.querySelector('[data-region="rail"]')!.scrollBy(0, by) : scrollBy(0, by)),
+      { by, railed },
+    );
+  }
+}
+
+/** Presses Back or Next and samples the reader's place on every animation frame until SAMPLE_MS. */
+const sampleStep = (page: Page, go: "next" | "back") =>
+  page.evaluate(
+    ({ go, ms }) =>
+      new Promise<{ t: number; y: number; rail: number; code: number; h: number }[]>((done) => {
+        const list = document.querySelector("[data-steps]")!;
+        const rail = document.querySelector<HTMLElement>('[data-region="rail"]')!;
+        const code = document.querySelector("[data-code]")!;
+        const frames: { t: number; y: number; rail: number; code: number; h: number }[] = [];
+        document.querySelector<HTMLButtonElement>(`[data-controls] button[data-go="${go}"]`)!.click();
+        const t0 = performance.now();
+        const tick = () => {
+          frames.push({ t: performance.now() - t0, y: scrollY, rail: rail.scrollTop, code: code.getBoundingClientRect().top, h: list.getBoundingClientRect().height });
+          if (performance.now() - t0 < ms) requestAnimationFrame(tick);
+          else done(frames);
+        };
+        requestAnimationFrame(tick);
+      }),
+    { go, ms: SAMPLE_MS },
+  );
+
+for (const [name, opts, railed] of [["390x844", PHONE, false], ["768x1024", TABLET, false], ["1440x900", DESKTOP, true]] as const) {
+  for (const motion of ["no-preference", "reduce"] as const) {
+    test(`${name}${motion === "reduce" ? ", reduced motion" : ""}: a reader past the card keeps the code panel still while the card changes height`, async ({ browser, baseURL }) => {
+      const { context, page } = await newPage(browser, baseURL, opts, motion);
+      await open(page, TALL);
+      for (const go of ["next", "back"] as const) {
+        await scrollPast(page, 32, railed);
+        const before = await place(page);
+        // The precondition: past the card (its top above the edge, under 64px of its text below it).
+        expect(before.top, JSON.stringify(before)).toBeLessThan(before.edge);
+        expect(before.text - before.edge, JSON.stringify(before)).toBeLessThan(64);
+        const frames = await sampleStep(page, go);
+        await ready(page);
+        const after = await place(page);
+        const log = JSON.stringify({ go, before, after, frames });
+        expect(Math.abs(after.h - before.h), log).toBeGreaterThan(50);
+        for (const f of frames) expect(Math.abs(f.code - before.code), log).toBeLessThanOrEqual(1);
+        expect(Math.abs(after.code - before.code), log).toBeLessThanOrEqual(1);
+        const scrolled = railed ? after.rail - before.rail : after.y - before.y;
+        expect(Math.abs(scrolled - (after.h - before.h)), log).toBeLessThanOrEqual(1);
+      }
+      await context.close();
+    });
+  }
+
+  test(`${name}: a reader on the card keeps scrollY while its height eases`, async ({ browser, baseURL }) => {
+    const { context, page } = await newPage(browser, baseURL, opts, "no-preference");
+    await open(page, TALL);
+    for (const go of ["next", "back"] as const) {
+      const before = await place(page);
+      expect(before.top, JSON.stringify(before)).toBeGreaterThanOrEqual(before.edge);
+      const frames = await sampleStep(page, go);
+      await ready(page);
+      const after = await place(page);
+      const log = JSON.stringify({ go, before, after, frames });
+      expect(Math.abs(after.h - before.h), log).toBeGreaterThan(50);
+      for (const f of frames) expect(f.y === before.y && f.rail === before.rail, log).toBe(true);
+      const between = new Set(frames.filter((f) => f.h > Math.min(before.h, after.h) + 1 && f.h < Math.max(before.h, after.h) - 1).map((f) => Math.round(f.h)));
+      expect(between.size, log).toBeGreaterThanOrEqual(3);
+    }
+    await context.close();
+  });
+}

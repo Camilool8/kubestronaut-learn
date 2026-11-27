@@ -419,7 +419,7 @@ test("Review Focus 2, 390x844: Next from deep in a long step brings the new titl
 });
 
 /*
- * The step-change scroll below the rail layout (cards/steps.ts cardIntoView) on the two layouts whose pinned edge is not the
+ * The step-change scroll below the rail layout (cards/steps.ts place) on the two layouts whose pinned edge is not the
  * phone's stage: on a tablet the edge is the bar pinned under the stage; in the landscape layout the stage sits in the
  * other column, so the edge is the window's top. From inside a long step (its title out of sight above the edge, well
  * over 64px of its text below it), Next puts the new card's top just under the edge.

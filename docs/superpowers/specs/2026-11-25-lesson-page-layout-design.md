@@ -121,7 +121,8 @@ Single column, in this order (CSS `order`, no DOM duplication where avoidable):
   text, `--sp-64`, still below the stage), the page jumps at once, no smooth scroll, so the new card's top sits 8px
   under the pinned stage (and the tablet bar; in the landscape layout, the window's top). A reader at the top of a
   step, or one who has scrolled past the step to the code panel, sees no page move, even with a sliver of the step
-  (under 64px) still showing under the stage. The 64px are measured on the outgoing step's text, not the card's box
+  (under 64px) still showing under the stage. (Amended 2026-11-27, controller ruling: with the card as tall as its step, the reader past the step keeps the
+  code panel still, the page scrolling by the card's height change; see "Step card and step transitions".) The 64px are measured on the outgoing step's text, not the card's box
   (amended 2026-11-27): ~~every step shares one cell, so a short step leaves the card partly empty below its last
   line~~ the card ends after the step's bottom padding (amended again 2026-11-27, the card as tall as its step).
 - **Landscape phones (520px tall or less, on its side, and under 900px wide or on a touch screen): two columns.**
@@ -166,7 +167,7 @@ page" below 900px) was superseded on 2026-11-26 by the foundation-grade plan, Ta
   command, as today.
 - **All steps are rendered in the same grid cell**, only the current one visible, ~~so the card is as tall as its
   longest step and never changes height while stepping (no layout shift below it)~~.
-  Amended 2026-11-27 (owner request): the card is as tall as its current step (capped from 900px); its height eases over the swap (`SWAP_MS`, 430ms), the outgoing step held at the card's top; reduced motion snaps. Scroll anchoring is off on the lesson page, so what lies below the card moves with it and a step change scrolls the page only to bring the card into view. Only the current step is in flow; the others sit at the card's top, out of flow, at the card's width.
+  Amended 2026-11-27 (owner request): the card is as tall as its current step (capped from 900px); its height eases over the swap (`SWAP_MS`, 430ms), the outgoing step held at the card's top; reduced motion snaps. Browser scroll anchoring is off on the lesson page; the steps card anchors by the step-change rule instead (controller ruling 2026-11-27): a reader on the card (its top in view, or at least 64px of the outgoing step's text below the pinned edge) keeps scrollY, the card's height eases and what lies below it moves, and the 64px jump applies as before; a reader past the card (under 64px of it below the edge: reading the code panel, facts or sources) keeps what they look at still: the card takes its new height at once and the page, or from 900px the rail, scrolls by the change in the same frame. Reduced motion: the same, instant. Only the current step is in flow; the others sit at the card's top, out of flow, at the card's width.
 - Direction-aware change: the outgoing step slides 30px and fades over 150ms ease-in; the incoming one slides in from
   the other side over 320ms ease-out after a 110ms delay. Reduced motion: a 150ms cross-fade.
 - The step number and chip rise 5px when they change.

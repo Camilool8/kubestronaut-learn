@@ -4,7 +4,7 @@
  * own scroll box from 900px, the page's jump below 900px when the reader was deep in a long step, the focus that
  * follows the step, and the live region.
  */
-import { announcement, cardJumps, stepDirection } from "../../steps";
+import { announcement, cardJumps, readerPast, stepDirection } from "../../steps";
 import { all, untilEnd, type Card, type LessonCtx, type StepChange } from "../context";
 
 /**
@@ -93,11 +93,11 @@ export function stepsCard(ctx: LessonCtx): StepsCard {
    * The outgoing step slides out and the incoming one slides in from the other side (lesson.css); under reduced
    * motion the two cross-fade. Stepping again before the change ends cuts it short. The card is as tall as its step:
    * its height eases from `h0` (on screen) to `h1` (the incoming step's) over the swap, the outgoing step held at the
-   * card's top (lesson.css), and snaps under reduced motion. While it eases, [data-resizing] tells the card's own
-   * observer and the code card's to wait for RESIZED. From 900px the incoming step's own scroll box goes back to its
-   * top, and below 900px the page may bring the card into view (cardIntoView).
+   * card's top (lesson.css), and snaps under reduced motion or when the reader is past the card (`snap`, see place).
+   * While it eases, [data-resizing] tells the card's own observer and the code card's to wait for RESIZED. From 900px
+   * the incoming step's own scroll box goes back to its top.
    */
-  function swap(from: number, to: number, h0: number, h1: number): void {
+  function swap(from: number, to: number, h0: number, h1: number, snap: boolean): void {
     const out = items[from - 1]!;
     const inc = items[to - 1]!;
     // A step that was still coming in (maybe still at opacity 0) is cut, not faded out from full opacity.
@@ -114,7 +114,7 @@ export function stepsCard(ctx: LessonCtx): StepsCard {
       inc.dataset.entering = dir;
       swapTimer = window.setTimeout(endSlide, SWAP_MS);
     }
-    if (ctx.reduceMotion() || Math.abs(h1 - h0) <= 1) return endResize();
+    if (ctx.reduceMotion() || snap || Math.abs(h1 - h0) <= 1) return endResize();
     // A height change under way is replaced, from the height on screen (h0); one with none to follow ends above.
     resize?.cancel();
     cardList.setAttribute("data-resizing", "");
@@ -161,31 +161,31 @@ export function stepsCard(ctx: LessonCtx): StepsCard {
   });
 
   /**
-   * Below 900px, after a step change: when the reader was scrolled into a long step, the new card's top is above the
-   * pinned edge (out of sight under the stage) while at least CARD_MIN_SHOWN px (--sp-64) of what the reader was on
-   * still reach below it (steps.ts cardJumps). The page then jumps at once, no smooth scroll, to put the top
-   * CARD_UNDER_STAGE px under that edge; otherwise the page does not move, so a reader who scrolled past the step to
-   * watch the code panel keeps that view, even with a sliver of the step still showing under the stage. What the reader
-   * was on is the outgoing step's text (readTo, measured before the change), not the card: the card is as tall as its
-   * step, but its bottom padding is not text. The edge is the bottom of what is pinned
-   * above the card (the stage, and on tablets the bar under it); in the landscape layout the stage sits in the other
-   * column and the edge is the window's top. Spec: foundation-grade design, "Layout".
+   * The reader's place at a step change, read before it (spec: foundation-grade design, "Layout"; controller ruling
+   * 2026-11-27). Returns how far the page (or, from 900px, the rail) scrolls with the change:
+   * - Below 900px, when the reader was scrolled into a long step (the card's top above the pinned edge, and at least
+   *   CARD_MIN_SHOWN px (--sp-64) of what they were on below it, steps.ts cardJumps): the page jumps at once, no smooth
+   *   scroll, to put the card's top CARD_UNDER_STAGE px under the edge.
+   * - When the reader is past the card (less than that below the edge, steps.ts readerPast: reading the code panel, the
+   *   facts or the sources): by the card's height change, which then snaps, so what they look at stays still. Browser
+   *   scroll anchoring is off (lesson.css), so this is the only anchoring.
+   * - Otherwise (the card in view) nothing: the card's height eases and what lies below it moves.
+   * What the reader was on is the outgoing step's text below 900px (readTo: the card's bottom padding is not text) and
+   * the card's bottom in the rail (a long step scrolls inside the card). The edge is the bottom of what is pinned above
+   * the card (the stage, and on tablets the bar under it; the window's top in the landscape layout), or the rail's top.
+   * The card's top is the list's: every step sits at it, in its cell or held there while it leaves.
    */
   const pinnedAbove = [root.querySelector<HTMLElement>("[data-stage]"), root.querySelector<HTMLElement>('[data-region="bar"]')];
+  const rail = root.querySelector<HTMLElement>('[data-region="rail"]');
   /** The bottom of a step's last line on screen (its lowest laid-out child), read before the step changes. */
   function readTo(li: HTMLElement): number {
     let bottom = -Infinity;
     for (const c of li.children) if (c.getClientRects().length) bottom = Math.max(bottom, c.getBoundingClientRect().bottom);
     return bottom;
   }
-  function cardIntoView(read: number): void {
-    if (railLayout) return;
-    // The list's top, not the step's: the list's top is the card's top (every step sits at it, in its cell or held there
-    // while it leaves), and the incoming one is shifted sideways while it slides in. The slide moves steps only
-    // sideways and the height change moves only the card's bottom, so `read` (taken before the change) still holds.
-    const card = cardList.getBoundingClientRect();
-    let edge = 0;
-    for (const el of pinnedAbove) {
+  function place(out: HTMLElement, card: DOMRect, dh: number): { by: number; past: boolean } {
+    let edge = railLayout ? (rail?.getBoundingClientRect().top ?? 0) : 0;
+    for (const el of railLayout ? [] : pinnedAbove) {
       if (!el) continue;
       const s = getComputedStyle(el);
       if (s.position !== "sticky" || s.top === "auto") continue;
@@ -193,8 +193,9 @@ export function stepsCard(ctx: LessonCtx): StepsCard {
       if (r.right <= card.left || r.left >= card.right) continue;
       edge = Math.max(edge, r.bottom);
     }
-    if (!cardJumps(card.top, read, edge)) return;
-    scrollTo({ top: scrollY + card.top - edge - CARD_UNDER_STAGE, behavior: "instant" });
+    const read = railLayout ? card.bottom : readTo(out);
+    if (readerPast(card.top, read, edge)) return { by: dh, past: true };
+    return { by: !railLayout && cardJumps(card.top, read, edge) ? card.top - edge - CARD_UNDER_STAGE : 0, past: false };
   }
 
   return {
@@ -210,17 +211,17 @@ export function stepsCard(ctx: LessonCtx): StepsCard {
       // Focus inside the outgoing step (a source link, or the step itself) moves to the incoming step.
       const stepFocus = out.contains(document.activeElement);
       const inc = items[n - 1]!;
-      // Below 900px, where the reader's text ends, for the step-change scroll; the card's height on screen and the
-      // incoming step's (out of flow at the card's width, so already its final height, capped from 900px). All read
-      // before any write.
-      const read = railLayout ? 0 : readTo(out);
-      const h0 = cardList.getBoundingClientRect().height;
+      // The card on screen, the incoming step's height (out of flow at the card's width, so already its final height,
+      // capped from 900px) and the reader's place: all read before any write.
+      const card = cardList.getBoundingClientRect();
       const h1 = inc.offsetHeight;
+      const { by, past } = place(out, card, h1 - card.height);
       at = n;
       chrome(n);
-      swap(change.from, n, h0, h1);
+      swap(change.from, n, card.height, h1, past);
       stepScroll();
-      cardIntoView(read);
+      // In the same frame as the new height (a past reader) or the new step (a jump).
+      if (by) (railLayout && rail ? rail : window).scrollBy({ top: by, behavior: "instant" });
       if (stepFocus) inc.focus({ preventScroll: true });
       live.textContent = announcement(ctx.tpl.announce, {
         n,

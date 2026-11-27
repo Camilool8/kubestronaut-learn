@@ -1085,8 +1085,11 @@ test.describe("code panel, facts, sources and practise", () => {
    * One test per step, stepped onto from the step before with the page scrolled past the card towards the code panel,
    * as the walk did from step 1 on. A reader who has read past the step is never pulled back: the step's text shows
    * only a sliver under the pinned stage (32px), under the CARD_MIN_SHOWN (64px) a step change needs to move the page
-   * (steps.ts cardJumps), with its title out of sight above the edge. The card itself reaches a little further down (the
-   * step's bottom padding); that is not what the reader was on and does not count.
+   * to the card (steps.ts cardJumps), with its title out of sight above the edge. The card itself reaches a little
+   * further down (the step's bottom padding); that is not what the reader was on and does not count. Amended
+   * 2026-11-27 (controller ruling): the card is as tall as its step, so this reader, past the card (steps.ts
+   * readerPast), keeps the code panel still and the page scrolls by the card's height change (it used to keep scrollY,
+   * when the card never changed height).
    */
   for (let n = 1; n <= TOTAL; n++) {
     test(`390x844 step ${n}: the live lines are scrolled into the code panel's view`, async ({ page }) => {
@@ -1098,14 +1101,19 @@ test.describe("code panel, facts, sources and practise", () => {
         expect(before.top, JSON.stringify(before)).toBeLessThan(before.edge);
         expect(before.text - before.edge, JSON.stringify(before)).toBeGreaterThan(0);
         expect(before.text - before.edge, JSON.stringify(before)).toBeLessThan(64);
+        const panel = () =>
+          page.evaluate(() => ({
+            y: scrollY,
+            code: document.querySelector("[data-code]")!.getBoundingClientRect().top,
+            card: document.querySelector("[data-steps]")!.getBoundingClientRect().height,
+          }));
+        const was = await panel();
         await next(page);
         await settled(page);
-        // Precondition: the page can still hold the reader's place after the change (the card is as tall as its step,
-        // so a step that shrinks it shortens the page). If it cannot, scrollY was clamped, not moved by the step change.
-        const room = await page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight);
-        expect(room, `the page is now too short to hold scrollY ${before.y}`).toBeGreaterThanOrEqual(before.y - 1);
-        const after = await page.evaluate(() => scrollY);
-        expect(Math.abs(after - before.y), JSON.stringify({ before, after })).toBeLessThanOrEqual(1);
+        const now = await panel();
+        const log = JSON.stringify({ before, was, now });
+        expect(Math.abs(now.code - was.code), log).toBeLessThanOrEqual(1);
+        expect(Math.abs(now.y - was.y - (now.card - was.card)), log).toBeLessThanOrEqual(1);
       }
       await settled(page);
       // Bring the panel up under the pinned stage again: the incoming card can be a different height.

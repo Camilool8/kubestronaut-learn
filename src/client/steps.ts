@@ -88,18 +88,26 @@ export const stepDirection = (from: number, to: number): "forward" | "back" => (
 
 /**
  * How much of what the reader was on (the outgoing step's text) must still show below the pinned edge for a step
- * change to move the page (px, matches --sp-64: two to three body lines). Less than that is a sliver: the reader has
- * scrolled past the step to the code panel, and the page stays.
+ * change to move the page to it (px, matches --sp-64: two to three body lines). Less than that is a sliver: the reader
+ * has scrolled past the step to the code panel, and what they look at stays still (readerPast).
  */
 export const CARD_MIN_SHOWN = 64;
 
 /**
  * Below 900px, after a step change: whether the page jumps to bring the card under the pinned edge (src/client/lesson/cards/steps.ts
- * cardIntoView). True when the card's top is under the edge (`top < edge`) and at least CARD_MIN_SHOWN px of the
- * outgoing step's text still reach below the edge (`bottom` is that text's last line, not the card's box, which a short
- * step leaves partly empty). `top`, `bottom` and `edge` are viewport y coordinates.
+ * place). True when the card's top is under the edge (`top < edge`) and at least CARD_MIN_SHOWN px of the
+ * outgoing step's text still reach below the edge (`bottom` is that text's last line, not the card's box, which ends
+ * after the step's bottom padding). `top`, `bottom` and `edge` are viewport y coordinates.
  */
 export const cardJumps = (top: number, bottom: number, edge: number): boolean => top < edge && bottom - edge >= CARD_MIN_SHOWN;
+
+/**
+ * Whether the reader is past the card at a step change (controller ruling, 2026-11-27): its top above the pinned edge
+ * and less than CARD_MIN_SHOWN px of what the reader was on below it, so they are reading what comes after it (the code
+ * panel, the facts, the sources). The steps card then keeps that still: the card takes its new height at once and the
+ * page (or the rail) scrolls by the change in the same frame. Never true together with cardJumps.
+ */
+export const readerPast = (top: number, bottom: number, edge: number): boolean => top < edge && bottom - edge < CARD_MIN_SHOWN;
 
 /**
  * Room above the first live code line when the code panel scrolls to it, in px (spec "Code panel"). codeScrollTop

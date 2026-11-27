@@ -701,8 +701,10 @@ test.describe("automatic camera", () => {
 
   /**
    * Plays Next onto step `n` (from a page opened on the step before; step 1 is only opened) with the code panel
-   * scrolled into view, and checks: the label mode, the caption list, and that neither the code panel nor the page
-   * moved. One test per step: one test that played every step at two sizes spent about 37s of real-time motion, and a
+   * scrolled into view, and checks: the label mode, the caption list, and the reader's place. Amended 2026-11-27
+   * (controller ruling; the card is now as tall as its step): a reader past the card (steps.ts readerPast) keeps the
+   * code panel still and the page scrolls by the card's height change; a reader on the card keeps scrollY. It used to
+   * check that neither the code panel nor the page moved, which held only while the card never changed height. One test per step: one test that played every step at two sizes spent about 37s of real-time motion, and a
    * loaded machine pushed it past its timeout while settled() waited (the report then blamed [data-busy], which was
    * still clearing normally).
    */
@@ -712,7 +714,23 @@ test.describe("automatic camera", () => {
     await settled(page);
     const code = page.locator("[data-code]");
     await code.evaluate((el) => el.scrollIntoView({ block: "end" }));
-    const where = () => page.evaluate(() => ({ y: scrollY, code: Math.round(document.querySelector("[data-code]")!.getBoundingClientRect().top) }));
+    const where = () =>
+      page.evaluate(() => {
+        const list = document.querySelector("[data-steps]")!;
+        const card = list.getBoundingClientRect();
+        const li = list.querySelector(":scope > li:not([hidden])")!;
+        const text = Math.max(...[...li.children].filter((c) => c.getClientRects().length).map((c) => c.getBoundingClientRect().bottom));
+        let edge = 0;
+        for (const el of [document.querySelector("[data-stage]"), document.querySelector('[data-region="bar"]')]) {
+          const st = el && getComputedStyle(el);
+          if (!el || st!.position !== "sticky" || st!.top === "auto") continue;
+          const r = el.getBoundingClientRect();
+          if (r.right > card.left && r.left < card.right) edge = Math.max(edge, r.bottom);
+        }
+        // Past the card: its top above the pinned edge and under 64px (CARD_MIN_SHOWN) of its text below it.
+        const past = card.top < edge && text - edge < 64;
+        return { y: scrollY, code: document.querySelector("[data-code]")!.getBoundingClientRect().top, card: card.height, past };
+      });
     const start = await where();
     const svg = page.locator("svg[data-scene]");
     const captions = page.locator("[data-captions]");
@@ -737,7 +755,12 @@ test.describe("automatic camera", () => {
       );
       expect(smallest).toBeGreaterThanOrEqual(12);
     }
-    expect(await where()).toEqual(start);
+    const end = await where();
+    const log = JSON.stringify({ start, end });
+    if (start.past) {
+      expect(Math.abs(end.code - start.code), log).toBeLessThanOrEqual(1);
+      expect(Math.abs(end.y - start.y - (end.card - start.card)), log).toBeLessThanOrEqual(1);
+    } else expect(end.y, log).toBe(start.y);
   }
 
   for (const size of [
