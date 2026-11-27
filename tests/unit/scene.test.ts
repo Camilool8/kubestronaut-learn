@@ -788,6 +788,25 @@ test("a play that ends before the interrupt's rest tweens settles after them", a
   expect(loop.idle()).toBe(true);
 });
 
+for (const how of ["a jump", "a played step", "destroy"] as const) {
+  test(`${how} arriving while a play waits on its rests resolves the waiting show`, async () => {
+    const { scene, advance } = tweenSetup(undefined, { duration: 60 });
+    await scene.show(0, { animate: false });
+    void scene.show(3, { from: 0 });
+    await advance(32); // pod1 part-way through its entrance
+    let settled = false;
+    void scene.show(4, { from: 3 }).then(() => (settled = true));
+    await advance(REST_MS - 60); // pod4's phase has ended; the interrupt's rests still run
+    await vi.advanceTimersByTimeAsync(0);
+    expect(settled).toBe(false);
+    if (how === "a jump") void scene.show(2, { animate: false });
+    else if (how === "a played step") void scene.show(5, { from: 4 });
+    else scene.destroy();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(settled).toBe(true);
+  });
+}
+
 test("an actor already at rest when a play starts is not held easing", async () => {
   let t = 0;
   const frames: FrameRequestCallback[] = [];
