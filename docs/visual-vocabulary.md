@@ -26,6 +26,12 @@ Every block is drawn by `drawBox` and follows the same rules, so the scene reads
   shows between them.
 - **Label ink stays constant and thinner.** Sticker face, leader and dot are 1.25px on screen at every zoom; the Pod's
   status ring 1.25px, its light 1px; the traffic outline 2px, dashed `6 4`. Dark theme keeps light ink (`#d3dae6`).
+- **Stroke widths are tokens.** `scene.css` takes every `stroke-width` from `learn.css`: `--stroke-box` 1.5px (block
+  ink and edges, the stamp's inner ring), `--stroke-label` 1.25px (sticker face, leader and dot, status ring, ghosts),
+  `--stroke-hair` 1px (floor grid, status light), `--stroke-mark` 2px (traffic outline, caption markers),
+  `--stroke-stamp` 2.5px, `--stroke-strike` 3px. `css-tokens.test.ts` fails on a raw `stroke-width` anywhere else, as
+  it does on a raw border, outline, radius or ink-shadow length; the page chrome uses `--border-w`, `--focus-w`,
+  the `--r-*` radius roles and `--ink-shadow-*` from the same file.
 - **Soft light from above.** A gradient darkens the side faces towards the ground (`ks-shade`) and a faint sheen
   crosses the top face (`ks-sheen`). No hatching: stripes alias at small sizes.
 - **Grounded.** Each block casts a soft contact shadow on the surface it stands on (`drawShadow`): three stacked

@@ -35,12 +35,6 @@ const ALLOW: { file: string; prop: string; value: string; why: string }[] = [
   },
   {
     file: "src/styles/lesson.css",
-    prop: "--line",
-    value: "1.5px",
-    why: "tracker connector stroke width, not spacing",
-  },
-  {
-    file: "src/styles/lesson.css",
     prop: "--step-shift",
     value: "-30px",
     why: "step slide travel, motion geometry",
@@ -154,6 +148,13 @@ const LENGTH = /(?<![\w.])-?\d*\.?\d+(px|rem|em)\b/g;
 const TIME = /(?<![\w.])-?\d*\.?\d+m?s\b/g;
 
 const sources = cssSources().filter((s) => !EXEMPT.includes(s.file));
+/** Border, outline, radius, shadow and stroke rules also cover scene.css: only the two token files may hold raw values. */
+const TOKEN_FILES = ["src/styles/tokens.css", "src/styles/learn.css"];
+const ruled = cssSources()
+  .filter((s) => !TOKEN_FILES.includes(s.file))
+  .flatMap((s) => declarations(s.css).map((d) => ({ ...d, file: s.file })));
+const allowed = (d: { file: string; prop: string; value: string }): boolean =>
+  ALLOW.some((a) => a.file === d.file && a.prop === d.prop && a.value === d.value);
 const all = sources.flatMap((s) =>
   declarations(s.css).map((d) => ({ ...d, file: s.file })),
 );
@@ -239,9 +240,69 @@ describe("css source guard", () => {
     expect([last["--control-h"], last["--row-h"], last["--row-h-nested"]]).toEqual(["44px", "44px", "44px"]);
   });
 
+  test("border and outline widths use tokens", () => {
+    const BORDER = /^(border(-(top|right|bottom|left|block|inline)(-(start|end))?)?(-width)?|outline(-width|-offset)?|column-rule(-width)?)$/;
+    const bad = ruled.filter((d) => BORDER.test(d.prop) && (d.value.match(LENGTH) ?? []).length > 0 && !allowed(d));
+    expect(bad.map(where)).toEqual([]);
+  });
+
+  test("radii use tokens", () => {
+    const bad = ruled.filter(
+      (d) => (/radius$/.test(d.prop) || /^(rx|ry)$/.test(d.prop)) && (d.value.match(LENGTH) ?? []).length > 0 && !allowed(d),
+    );
+    expect(bad.map(where)).toEqual([]);
+  });
+
+  test("shadows use tokens", () => {
+    const bad = ruled.filter(
+      (d) => /^(box-shadow|text-shadow)$/.test(d.prop) && (d.value.match(LENGTH) ?? []).length > 0 && !allowed(d),
+    );
+    expect(bad.map(where)).toEqual([]);
+  });
+
+  test("stroke widths use tokens", () => {
+    const bad = ruled.filter(
+      (d) => d.prop === "stroke-width" && !/^(var\(--[\w-]+\)|inherit|0)$/.test(d.value) && !allowed(d),
+    );
+    expect(bad.map(where)).toEqual([]);
+  });
+
+  test("learn.css defines the border, focus, radius, ink and stroke tokens", () => {
+    const learn = cssSources().find((s) => s.file === "src/styles/learn.css");
+    const got = Object.fromEntries(declarations(learn?.css ?? "").map((d) => [d.prop, d.value]));
+    expect(got).toMatchObject({
+      "--border-w": "1px",
+      "--border-w-strong": "2px",
+      "--border-w-mark": "3px",
+      "--focus-w": "3px",
+      "--focus-offset": "2px",
+      "--focus-offset-inset": "-3px",
+      "--r-chip": "var(--radius-s)",
+      "--r-ctl": "var(--radius-m)",
+      "--r-card": "var(--radius-xl)",
+      "--r-pill": "var(--radius-pill)",
+      "--ink-shadow-l": "4px 4px 0 var(--stage-ink)",
+      "--ink-shadow-m": "3px 3px 0 var(--stage-ink)",
+      "--ink-shadow-s": "2px 2px 0 var(--stage-ink)",
+      "--ink-shadow-xs": "1px 1px 0 var(--stage-ink)",
+      "--ink-shadow-edge": "4px 0 0 var(--stage-ink)",
+      "--ink-halo": "0 0 0 3px var(--accent-soft)",
+      "--ink-drop": "0 12px 16px -14px var(--stage-shade)",
+      "--stroke-box": "1.5px",
+      "--stroke-label": "1.25px",
+      "--stroke-hair": "1px",
+      "--stroke-mark": "2px",
+      "--stroke-strike": "3px",
+      "--stroke-stamp": "2.5px",
+      "--stroke-line": "1.5px",
+      "--icon-stroke": "1.75",
+      "--icon-stroke-bold": "2.25",
+    });
+  });
+
   test("every ALLOW entry is still needed", () => {
     const stale = ALLOW.filter(
-      (a) => !all.some((d) => d.file === a.file && d.prop === a.prop && d.value === a.value),
+      (a) => !ruled.some((d) => d.file === a.file && d.prop === a.prop && d.value === a.value),
     );
     expect(stale).toEqual([]);
   });
