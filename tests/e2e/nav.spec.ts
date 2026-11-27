@@ -71,11 +71,11 @@ test.describe("1440: the course sidebar", () => {
     const head = (await page.locator('[data-region="head"]').boundingBox())!;
     expect(head.x).toBeGreaterThanOrEqual(box.x + box.width);
     await expect(menu(page)).toBeHidden();
-    // Rows are at least 40px tall.
+    // Rows are at least 36px tall: lesson rows are 36 on a fine pointer, the documented exception (census.spec.ts pins each row kind).
     const heights = await sidebar
       .locator("[data-ch-toggle]:visible, [data-nav-lessons] a:visible, [data-progress-id] > span:visible")
       .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
-    expect(Math.min(...heights)).toBeGreaterThanOrEqual(40);
+    expect(Math.min(...heights)).toBeGreaterThanOrEqual(36);
   });
 
   test("one chapter open at a time", async ({ page }) => {

@@ -58,3 +58,30 @@ export async function textNodes(page: Page, root = "body"): Promise<TextNode[]> 
     return out;
   }, root);
 }
+
+export type Target = { selector: string; h: number; w: number; fragments: number[] };
+
+/**
+ * Visible elements matching `selector` (outside `svg`) with their box size. `fragments` is the height of each
+ * `getClientRects()` entry, which is what a wrapped inline link is measured by.
+ */
+export async function targets(page: Page, selector = "a"): Promise<Target[]> {
+  return page.evaluate((sel) => {
+    const out: Target[] = [];
+    for (const el of document.querySelectorAll(sel)) {
+      if (el.closest("svg, [hidden], [inert], .visually-hidden, template")) continue;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === "hidden" || cs.display === "none") continue;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      const cls = [...el.classList].slice(0, 2).map((c) => `.${c}`).join("");
+      out.push({
+        selector: `${el.tagName.toLowerCase()}${cls} "${(el.textContent ?? "").trim().slice(0, 24)}"`,
+        h: r.height,
+        w: r.width,
+        fragments: [...el.getClientRects()].map((q) => q.height),
+      });
+    }
+    return out;
+  }, selector);
+}
