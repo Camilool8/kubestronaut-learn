@@ -1,11 +1,13 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Browser, type Page } from "@playwright/test";
 import { chapters } from "../../src/curriculum/chapters";
 import { lessonPath } from "../../src/curriculum/urls";
 import lesson from "../../src/lessons/04-workloads/4-4-replicasets-deployments/lesson";
 
 /*
- * The lesson page shell (spec "1. Lesson page"): one screen on a tall desktop, page scroll on a short one, and a
- * single column with a pinned stage below 900px. Geometry only; what goes inside the regions has its own tests.
+ * The lesson page shell (spec "1. Lesson page", foundation-grade "Layout"): from 900px one screen at every height (an
+ * 760px shell, so a shorter window scrolls by the difference only); below 900px a single column under a pinned stage,
+ * the step card growing and the page scrolling; two columns on a landscape phone. Geometry only; what goes inside the
+ * regions has its own tests.
  */
 const chapter = chapters.find((c) => c.id === "04")!;
 const URL = lessonPath(chapter, chapter.lessons.find((l) => l.id === "4.4")!);
@@ -52,29 +54,6 @@ test("1440x900: one screen, no page scroll; stage, step card, code and controls 
   expect(rail.width).toBeLessThanOrEqual(440);
   expect(stage.height).toBeGreaterThan(480);
 });
-
-for (const size of [
-  { width: 1280, height: 800 },
-  { width: 1024, height: 768 },
-]) {
-  test(`${size.width}x${size.height}: falls back to page scroll, stage and step card in the first screen`, async ({ page }) => {
-    await page.setViewportSize(size);
-    await openLesson(page, 5);
-    // Short screen: the rail no longer scrolls on its own, the page does.
-    expect(await page.locator('[data-region="rail"]').evaluate((el) => getComputedStyle(el).overflowY)).toBe("visible");
-    expect(await pageOverflow(page)).toBeGreaterThan(0);
-    expect(await inViewport(page, "[data-stage]"), "stage").toBe(true);
-    expect(await inViewport(page, '[data-go="next"]'), "Next").toBe(true);
-    const card = await box(page, CARD);
-    expect(card.top).toBeGreaterThanOrEqual(0);
-    expect(card.top).toBeLessThan(size.height / 2);
-    const rail = await box(page, '[data-region="rail"]');
-    if (size.width < 1260) {
-      expect(rail.width).toBeGreaterThanOrEqual(340);
-      expect(rail.width).toBeLessThanOrEqual(430);
-    }
-  });
-}
 
 test("390x844: compact head, stage pinned edge to edge at 230-400px, step card right under it", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -125,15 +104,6 @@ test("390x844: Back and Next are a fixed bottom bar; content is padded clear of 
     return Math.max(...[...rail.children].filter((el) => el.getClientRects().length).map((el) => el.getBoundingClientRect().bottom));
   });
   expect(lastBottom).toBeLessThanOrEqual(barBox.top);
-});
-
-test("844x390 landscape: stage not pinned", async ({ page }) => {
-  await page.setViewportSize({ width: 844, height: 390 });
-  await openLesson(page, 1);
-  expect(await page.locator("[data-stage]").evaluate((el) => getComputedStyle(el).position)).not.toBe("sticky");
-  const stage = await box(page, "[data-stage]");
-  expect(stage.height).toBeGreaterThan(390 * 0.7);
-  expect(stage.height).toBeLessThanOrEqual(390 * 0.78 + 1);
 });
 
 test("no horizontal scroll at 320, 390, 900, 1259, 1260, 1440", async ({ page }) => {
@@ -203,25 +173,18 @@ const cardMax = (page: Page) =>
     return px;
   });
 
-/** The step whose card is tallest: the one that scrolls inside its cap. */
-async function longestStep(page: Page) {
-  let best = 1;
-  let tallest = 0;
-  for (let n = 1; n <= TOTAL; n++) {
-    // A fresh load per step: a hash change alone would play each step (seconds each since the calmer motion).
-    await page.goto(`${URL}#step-${n}`);
-    await page.reload();
-    await expect(page.locator("[data-lesson][data-busy]")).toHaveCount(0, {
-      timeout: 8000,
+/**
+ * The step with the tallest text, measured on one load: every step sits in the same grid cell (so each item is as tall
+ * as the card), so this reads each step's own content, from its first child's top to its last child's bottom.
+ */
+const longestStep = (page: Page) =>
+  page.locator("ol[data-steps] > li[data-step-id]").evaluateAll((items) => {
+    const heights = items.map((li) => {
+      const kids = [...li.children].filter((c) => c.getClientRects().length);
+      return Math.max(...kids.map((c) => c.getBoundingClientRect().bottom)) - kids[0]!.getBoundingClientRect().top;
     });
-    const h = await page
-      .locator(CARD)
-      .first()
-      .evaluate((el) => el.scrollHeight);
-    if (h > tallest) [best, tallest] = [n, h];
-  }
-  return best;
-}
+    return heights.indexOf(Math.max(...heights)) + 1;
+  });
 
 test("--card-max resolves to a real length through the probe", async ({
   page,
@@ -231,34 +194,8 @@ test("--card-max resolves to a real length through the probe", async ({
   expect(await cardMax(page)).toBeGreaterThan(100);
 });
 
-test("390x844 and 320x640: once the stage pins, the step card's cap is the pinned --card-max", async ({ page }) => {
-  for (const size of [
-    { width: 390, height: 844 },
-    { width: 320, height: 640 },
-  ]) {
-    await page.setViewportSize(size);
-    await openLesson(page, await longestStep(page));
-    await page.evaluate(() => scrollTo(0, 400));
-    expect((await box(page, "[data-stage]")).top).toBe(0);
-    const cap = await page.locator(CARD).first().evaluate((el) => parseFloat(getComputedStyle(el).maxBlockSize));
-    expect(cap, `${size.width}x${size.height}`).toBeCloseTo(await cardMax(page), 0);
-  }
-});
-
-test("768x1024 tablet: once the stage pins, stage, step card and bar are in view and the card takes the pinned cap", async ({ page }) => {
-  await page.setViewportSize({ width: 768, height: 1024 });
-  await openLesson(page, await longestStep(page));
-  // Scroll exactly until the stage pins (8px from the top): the card then sits right under the stage and the bar.
-  await page.evaluate(() => scrollTo(0, document.querySelector("[data-stage]")!.getBoundingClientRect().top + scrollY - 8));
-  expect((await box(page, "[data-stage]")).top).toBeCloseTo(8, 0);
-  for (const sel of ["[data-stage]", CARD, '[data-region="bar"]', '.lesson-bar [data-go="next"]', '.lesson-bar [data-go="back"]'])
-    await expect.poll(() => inViewport(page, sel), { message: sel, timeout: 3000 }).toBe(true); // polled: a step slides in for ~430ms
-  const cap = await page.locator(CARD).first().evaluate((el) => parseFloat(getComputedStyle(el).maxBlockSize));
-  expect(cap).toBeCloseTo(await cardMax(page), 0);
-});
-
-for (const height of [859, 861]) {
-  test(`1440x${height} (either side of the 860px boundary): regions lay out without overlap`, async ({
+for (const height of [759, 761]) {
+  test(`1440x${height} (either side of the 760px shell): regions lay out without overlap`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height });
@@ -281,44 +218,6 @@ for (const height of [859, 861]) {
   });
 }
 
-for (const height of [520, 500, 440])
-  test(`1280x${height} short wide window: the step text and Back/Next are reached without scrolling past the stage`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1280, height });
-    await openLesson(page, await longestStep(page));
-    await page.evaluate(() => scrollTo(0, 0));
-    // The first line of the step text is on the first screen.
-    const firstLine = await page
-      .locator(`${CARD} p:not(.step-meta)`)
-      .first()
-      .evaluate((el) => {
-        const r = el.getBoundingClientRect();
-        return { top: r.top, bottom: r.bottom };
-      });
-    expect(firstLine.top).toBeGreaterThanOrEqual(0);
-    expect(firstLine.top).toBeLessThan(height);
-    // Bring Back/Next into view: the page may scroll, but the stage stays at least partly on screen.
-    await page.evaluate(() => {
-      // The least scroll that brings the bar's controls on screen (scrollIntoView would centre them).
-      const r = document
-        .querySelector('.lesson-bar [data-go="next"]')!
-        .getBoundingClientRect();
-      scrollBy(0, Math.max(0, r.bottom - innerHeight));
-    });
-    expect(await inViewport(page, '.lesson-bar [data-go="next"]')).toBe(true);
-    expect(await inViewport(page, '.lesson-bar [data-go="back"]')).toBe(true);
-    const stage = await box(page, "[data-stage]");
-    // Not scrolled past it: over half of the stage is still on screen (the code panel floor can cost a few px).
-    expect(stage.bottom, "the page has not scrolled past the stage").toBeGreaterThan(stage.height / 2);
-    // The card never takes more than its cap, so the step text does not push the controls further down.
-    expect((await box(page, CARD)).height).toBeLessThanOrEqual(
-      (await cardMax(page)) + 1,
-    );
-    // Under 520px tall the 16rem (256px) floor is gone: the cap is the 55% share of the window, however small.
-    if (height <= 520) expect(await cardMax(page)).toBeLessThan(256);
-  });
-
 test("1440x900: the stage's ink shadow is not clipped by the stage region", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openLesson(page, 1);
@@ -334,16 +233,225 @@ test("1440x900: the stage's ink shadow is not clipped by the stage region", asyn
   expect(m.margin, JSON.stringify(m)).toBeGreaterThanOrEqual(Math.max(m.x, m.y));
 });
 
-for (const height of [500, 440])
-  test(`1280x${height}: the step card and the code box with its live lines fit the first screen`, async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height });
-    await openLesson(page, 1);
+/* ------------------------------------------------------------------ foundation-grade layout */
+
+/** A fresh load on step n (a hash change alone would play the step). */
+async function reopen(page: Page, n: number) {
+  await page.goto(`${URL}#step-${n}`);
+  await page.reload();
+  await expect(page.locator("[data-lesson][data-ready]")).toBeAttached();
+  await expect(page.locator("[data-lesson][data-busy]")).toHaveCount(0, { timeout: 8000 });
+}
+
+/** A phone or tablet that reports touch, so the controls take their 44px touch size. */
+const touchPage = async (browser: Browser, baseURL: string | undefined, size: { width: number; height: number }) => {
+  const context = await browser.newContext({ baseURL, viewport: size, isMobile: true, hasTouch: true });
+  return { context, page: await context.newPage() };
+};
+
+/*
+ * Review Focus 3. The shell is 760px (--shell-min): Back/Next sit under the stage, so at 860 they fell below the most
+ * common laptop window (1440x780). Windows 760px tall or more are one screen with Back/Next in view at scrollY 0;
+ * shorter ones scroll by the difference only, with the stage at 360px or more.
+ */
+for (const size of [
+  { width: 1440, height: 780 },
+  { width: 1280, height: 800 },
+  { width: 1366, height: 650 },
+  { width: 1280, height: 720 },
+]) {
+  test(`Review Focus 3, ${size.width}x${size.height}: desktop is one 760px shell at every height`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await openLesson(page, 5);
+    const scrollHeight = await page.evaluate(() => document.scrollingElement!.scrollHeight);
+    expect((await box(page, "[data-stage]")).height).toBeGreaterThanOrEqual(360);
+    if (size.height >= 760) {
+      // One screen: no page scroll, the stage and Back/Next in view at once.
+      expect(scrollHeight).toBeLessThanOrEqual(size.height + 1);
+      expect(await inViewport(page, "[data-stage]"), "stage at scrollY 0").toBe(true);
+      expect(await inViewport(page, '[data-region="bar"]'), "Back/Next at scrollY 0").toBe(true);
+    } else {
+      // The page scrolls by the shell's difference only; at the end Back/Next show with most of the stage.
+      expect(scrollHeight - size.height).toBeLessThanOrEqual(760 - size.height + 1);
+      await page.evaluate(() => scrollTo(0, document.scrollingElement!.scrollHeight));
+      expect(await inViewport(page, '[data-region="bar"]'), "Back/Next at the maximum scroll").toBe(true);
+      const stage = await box(page, "[data-stage]");
+      expect(Math.min(stage.bottom, size.height) - Math.max(stage.top, 0), "stage px in view").toBeGreaterThanOrEqual(300);
+    }
+    // The rail scrolls on its own: a wheel over it (in its own padding, clear of the card and code boxes) moves the
+    // rail and never the page.
     await page.evaluate(() => scrollTo(0, 0));
-    const code = await box(page, "[data-code]");
-    expect(code.bottom, "the code box ends inside the first screen").toBeLessThanOrEqual(height + 0.5);
-    expect(await inViewport(page, CARD)).toBe(true);
-    // The first live line shows inside the code box.
-    const line = await box(page, "[data-code] li.is-hl");
-    expect(line.top).toBeGreaterThanOrEqual(code.top - 0.5);
-    expect(line.top).toBeLessThan(code.bottom);
+    const rail = page.locator('[data-region="rail"]');
+    expect(await rail.evaluate((el) => getComputedStyle(el).overflowY)).toBe("auto");
+    const r = await box(page, '[data-region="rail"]');
+    await page.mouse.move(r.right - 18, r.top + 120);
+    await page.mouse.wheel(0, 400);
+    await expect.poll(() => rail.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
   });
+}
+
+for (const size of [
+  { width: 390, height: 844 },
+  { width: 360, height: 740 },
+]) {
+  test(`${size.width}x${size.height} first screen: one-line title and trail, stage, and the step title with four lines above the bar`, async ({
+    browser,
+    baseURL,
+  }) => {
+    const { context, page } = await touchPage(browser, baseURL, size);
+    await openLesson(page, 1);
+    const m = await page.evaluate(() => {
+      const rect = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+      const lh = (el: Element) => parseFloat(getComputedStyle(el).lineHeight);
+      const h1 = document.querySelector("h1")!;
+      const where = document.querySelector(".lesson-where")!;
+      const li = document.querySelector("ol[data-steps] > li:not([hidden])")!;
+      return {
+        y: scrollY,
+        h1: h1.getBoundingClientRect().height / lh(h1),
+        where: where.getBoundingClientRect().height / lh(where),
+        stage: rect("[data-stage]").top,
+        card: li.getBoundingClientRect().top,
+        h2: li.querySelector("h2")!.getBoundingClientRect().bottom,
+        line: lh(li.querySelector("p:not(.step-meta)")!),
+        bar: rect('[data-region="bar"]').top,
+      };
+    });
+    expect(m.y).toBe(0);
+    if (size.width === 390) expect(m.h1, "title lines").toBeLessThan(1.5);
+    expect(m.where, "trail lines").toBeLessThan(1.5);
+    expect(m.stage, JSON.stringify(m)).toBeLessThanOrEqual(140);
+    expect(m.card, JSON.stringify(m)).toBeLessThanOrEqual(520);
+    expect(m.h2 + 4 * m.line, JSON.stringify(m)).toBeLessThanOrEqual(m.bar);
+    await context.close();
+  });
+}
+
+for (const size of [
+  { width: 390, height: 844 },
+  { width: 768, height: 1024 },
+]) {
+  test(`${size.width}x${size.height}: below 900px only the code panel scrolls inside itself`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await openLesson(page, 1);
+    await reopen(page, await longestStep(page));
+    const scrollers = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>(".lesson-grid *")]
+        .filter((el) => !el.closest("[data-code], .tracker-row"))
+        .filter((el) => /(auto|scroll)/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1)
+        .map((el) => `${el.tagName.toLowerCase()}.${el.className}`),
+    );
+    expect(scrollers).toEqual([]);
+  });
+}
+
+test("Review Focus 2, 390x844: Next from deep in a long step brings the new title under the stage", async ({ browser, baseURL }) => {
+  test.setTimeout(60_000);
+  const { context, page } = await touchPage(browser, baseURL, { width: 390, height: 844 });
+  await openLesson(page, 1);
+  const next = page.locator('.lesson-bar button[data-go="next"]');
+  // At the top of a short step the page does not jump.
+  await next.click();
+  await expect(page.locator("[data-lesson][data-busy]")).toHaveCount(0, { timeout: 15_000 });
+  expect(await page.evaluate(() => scrollY), "Next from step 1 at the top").toBe(0);
+  // The longest step that has a Next, read until its last line is just above the bar.
+  const longest = await page.locator("ol[data-steps] > li[data-step-id]").evaluateAll((items) => {
+    const heights = items.slice(0, -1).map((li) => {
+      const kids = [...li.children].filter((c) => c.getClientRects().length);
+      return Math.max(...kids.map((c) => c.getBoundingClientRect().bottom)) - kids[0]!.getBoundingClientRect().top;
+    });
+    return heights.indexOf(Math.max(...heights)) + 1;
+  });
+  await reopen(page, longest);
+  const edges = () =>
+    page.evaluate(() => {
+      const li = document.querySelector("ol[data-steps] > li:not([hidden])")!;
+      const kids = [...li.children].filter((c) => c.getClientRects().length);
+      return {
+        card: li.getBoundingClientRect().top,
+        last: Math.max(...kids.map((c) => c.getBoundingClientRect().bottom)),
+        stage: document.querySelector("[data-stage]")!.getBoundingClientRect().bottom,
+        bar: document.querySelector('[data-region="bar"]')!.getBoundingClientRect().top,
+        y: scrollY,
+      };
+    });
+  const start = await edges();
+  await page.evaluate((by) => scrollBy(0, by), Math.max(0, start.last - start.bar + 8));
+  const deep = await edges();
+  expect(deep.last, JSON.stringify(deep)).toBeLessThanOrEqual(deep.bar);
+  // The precondition: the step's top (and its title) has scrolled up under the pinned stage.
+  expect(deep.card, JSON.stringify(deep)).toBeLessThan(deep.stage);
+  await next.click();
+  const after = await edges();
+  expect(after.card, JSON.stringify({ deep, after })).toBeGreaterThanOrEqual(after.stage - 0.5);
+  expect(after.card, JSON.stringify({ deep, after })).toBeLessThanOrEqual(after.stage + 24);
+  // Nothing moves it again while the step plays.
+  await expect(page.locator("[data-lesson][data-busy]")).toHaveCount(0, { timeout: 15_000 });
+  expect((await edges()).y).toBe(after.y);
+  await context.close();
+});
+
+test("932x430 large phone in landscape (touch, wider than 900px): the two-column layout, not the desktop shell", async ({
+  browser,
+  baseURL,
+}) => {
+  const { context, page } = await touchPage(browser, baseURL, { width: 932, height: 430 });
+  await openLesson(page, 1);
+  const stageEl = page.locator("[data-stage]");
+  expect(await stageEl.evaluate((el) => getComputedStyle(el).position)).toBe("sticky");
+  // One set of Back/Next: the sticky bar; the step card's own controls stay hidden.
+  await expect(page.locator("[data-panel-controls]")).toBeHidden();
+  const check = async (at: string) => {
+    expect(await inViewport(page, "[data-stage]"), `${at}: stage`).toBe(true);
+    expect(await inViewport(page, '.lesson-bar [data-go="next"]'), `${at}: Next`).toBe(true);
+    expect(await inViewport(page, '.lesson-bar [data-go="back"]'), `${at}: Back`).toBe(true);
+  };
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await check("scrollY 0");
+  const stage = await box(page, "[data-stage]");
+  const h2 = await box(page, `${CARD} h2`);
+  expect(h2.left).toBeGreaterThanOrEqual(stage.right);
+  expect(h2.bottom > 0 && h2.top < 430, JSON.stringify(h2)).toBe(true);
+  await page.evaluate(() => scrollBy(0, 200));
+  expect(await page.evaluate(() => scrollY)).toBe(200);
+  await check("scrollY 200");
+  await context.close();
+});
+
+test("844x390 landscape: diagram, step and controls together", async ({ browser, baseURL }) => {
+  const { context, page } = await touchPage(browser, baseURL, { width: 844, height: 390 });
+  await openLesson(page, 1);
+  const check = async (at: string) => {
+    expect(await inViewport(page, "[data-stage]"), `${at}: stage`).toBe(true);
+    expect(await inViewport(page, '.lesson-bar [data-go="next"]'), `${at}: Next`).toBe(true);
+    expect(await inViewport(page, '.lesson-bar [data-go="back"]'), `${at}: Back`).toBe(true);
+  };
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await check("scrollY 0");
+  // Two columns: the step beside the stage, its title on the first screen.
+  const stage = await box(page, "[data-stage]");
+  const h2 = await box(page, `${CARD} h2`);
+  expect(h2.left).toBeGreaterThanOrEqual(stage.right);
+  expect(h2.bottom > 0 && h2.top < 390, JSON.stringify(h2)).toBe(true);
+  await page.evaluate(() => scrollBy(0, 200));
+  expect(await page.evaluate(() => scrollY)).toBe(200);
+  await check("scrollY 200");
+  await context.close();
+});
+
+for (const size of [
+  { width: 768, height: 1024 },
+  { width: 820, height: 1180 },
+]) {
+  // At most 55%, not half: the tablet stage is tall enough for 12px stickers (camera.spec), which half would not allow.
+  test(`${size.width}x${size.height}: the tablet's pinned stage and bar take at most 55% of the window`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await openLesson(page, 1);
+    await page.evaluate(() => scrollTo(0, 400));
+    const stage = await box(page, "[data-stage]");
+    const bar = await box(page, '[data-region="bar"]');
+    expect(stage.top).toBeCloseTo(8, 0);
+    expect(bar.bottom - stage.top, JSON.stringify({ stage, bar })).toBeLessThanOrEqual(size.height * 0.55);
+  });
+}

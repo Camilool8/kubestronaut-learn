@@ -63,17 +63,19 @@ const CAPTION_SETTLE_MS = 200;
 /** Stickers keep this far (screen px) from the stage's edges: they slide in rather than being cut off. */
 const LABEL_INSET_PX = 6;
 /**
- * From 900px the code panel's scroll box ends where the rail's view (or, when the page scrolls, the first screen)
- * ends, so its live lines show beside the step text. With room for fewer lines than this the box keeps the
- * stylesheet's own height and the rail (or the page) scrolls to it instead. The step card is capped at 55% of the
- * rail from 900px (lesson.css), which leaves about 13 lines at 1440x900. Short wide windows (SHORT_WIDE) have no
- * floor: there the box takes whatever the first screen leaves, as lesson.css drops the card's 16rem floor.
+ * From 900px the code panel's scroll box ends where the rail's view (or the first screen) ends, so its live lines
+ * show beside the step text. With room for fewer lines than this the box keeps the stylesheet's own height and the
+ * rail scrolls to it instead. The step card is capped at 55% of the rail from 900px (lesson.css), which leaves about 13 lines at
+ * 1440x900; a shorter window is the 760px shell, so the rail is never shorter than at 760.
  */
 const CODE_MIN_LINES = 5;
-/** lesson.css's short wide window, where neither the step card nor the code box keeps a floor. */
-const SHORT_WIDE = "(min-width: 900px) and (max-height: 520px)";
-/** Even without a floor the code box keeps room for one line (and its padding). */
-const CODE_LAST_LINES = 1;
+/**
+ * The rail layout (lesson.css): 900px and wider, except a short touch window on its side (a large phone in landscape),
+ * which takes the two-column landscape layout instead. A comma list, so every browser reads it.
+ */
+const RAIL_LAYOUT =
+  "(min-width: 900px) and (min-height: 520.02px), (min-width: 900px) and (orientation: portrait), " +
+  "(min-width: 900px) and (pointer: fine), (min-width: 900px) and (pointer: none)";
 /** Kept clear under the code box: the panel's bottom border and a little air above the window's edge. */
 const CODE_TAIL = 13;
 /** A fact's pop (lesson.css runs 320ms); the mark is cleared after this even if no animation ran. */
@@ -82,6 +84,8 @@ const POP_MS = 400;
 const SWAP_MS = 110 + 320;
 /** Reduced motion: a cross-fade. */
 const FADE_MS = 150;
+/** Below 900px a step change that finds the card's top under the pinned stage puts it this far under it (--sp-8). */
+const CARD_UNDER_STAGE = 8;
 /** Width of the tracker's edge fades: an item closer than this to an edge counts as out of view. */
 const TRACKER_EDGE = 30;
 
@@ -366,24 +370,24 @@ async function init(root: LessonRoot): Promise<void> {
   }
 
   /**
-   * From 900px, caps the code panel's scroll box at the room left below the step card, down to the rail's (or, when
-   * the page scrolls, the first screen's) bottom edge, so the step text and the live lines show together without
-   * scrolling the rail; never above the stylesheet's own cap. With room for fewer than CODE_MIN_LINES (a short
-   * window, where the page scrolls to the code anyway), and below 900px, the stylesheet's cap alone applies; in a
-   * short wide window (SHORT_WIDE) the box takes the room down to one line, so it still ends on the first screen.
+   * From 900px, caps the code panel's scroll box at the room left below the step card, down to the rail's bottom
+   * edge (or the first screen's, in a window shorter than the 760px shell), so the step text and the live lines show
+   * together without scrolling the rail or the page; never above the stylesheet's own cap. With room for fewer than
+   * CODE_MIN_LINES, and below 900px, the stylesheet's cap alone applies.
    */
   const rail = root.querySelector<HTMLElement>('[data-region="rail"]')!;
+  /** The rail layout (RAIL_LAYOUT), read by fitCode, stepScroll and the step-change scroll; never per frame. */
+  const wide = matchMedia(RAIL_LAYOUT);
   function fitCode(): void {
     code.style.removeProperty("max-block-size");
-    if (!matchMedia("(min-width: 900px)").matches || !codeItems[0]) return;
-    const scrolls = getComputedStyle(rail).overflowY !== "visible";
-    // Both edges as they lie with nothing scrolled (the rail's own scroll and the page's).
-    const top = code.getBoundingClientRect().top + (scrolls ? rail.scrollTop : 0) + scrollY;
-    const bottom = scrolls ? rail.getBoundingClientRect().bottom + scrollY : innerHeight;
+    if (!wide.matches || !codeItems[0]) return;
+    // Both edges as they lie with nothing scrolled (the rail's own scroll and the page's). The rail ends with the
+    // 760px shell; in a shorter window the first screen ends first, and the box ends there.
+    const top = code.getBoundingClientRect().top + rail.scrollTop + scrollY;
+    const bottom = Math.min(rail.getBoundingClientRect().bottom + scrollY, innerHeight);
     const s = getComputedStyle(code);
     const pad = parseFloat(s.paddingTop) + parseFloat(s.paddingBottom);
-    const lines = matchMedia(SHORT_WIDE).matches ? CODE_LAST_LINES : CODE_MIN_LINES;
-    const floor = lines * parseFloat(getComputedStyle(codeItems[0]).lineHeight) + pad;
+    const floor = CODE_MIN_LINES * parseFloat(getComputedStyle(codeItems[0]).lineHeight) + pad;
     const room = bottom - top - CODE_TAIL;
     if (room < floor) return;
     code.style.maxBlockSize = `${Math.floor(Math.min(parseFloat(s.maxBlockSize), room))}px`;
@@ -394,6 +398,15 @@ async function init(root: LessonRoot): Promise<void> {
   };
   new ResizeObserver(refit).observe(rail);
   new ResizeObserver(refit).observe(root.querySelector("[data-steps]")!);
+  // Under the 760px shell the rail keeps its size while the window's height changes, and the first screen's edge moves.
+  // Only in the rail layout: below it a phone's toolbar showing or hiding changes the height too, and the reader's own
+  // scroll of the code panel must stay where it is.
+  let fitHeight = innerHeight;
+  addEventListener("resize", () => {
+    if (!wide.matches || innerHeight === fitHeight) return;
+    fitHeight = innerHeight;
+    refit();
+  });
 
   /* ------------------------------------------------------------ the step card's change */
 
@@ -410,9 +423,9 @@ async function init(root: LessonRoot): Promise<void> {
 
   /**
    * The outgoing step slides out and the incoming one slides in from the other side (lesson.css); under reduced
-   * motion the two cross-fade. Stepping again before the change ends cuts it short. The page never scrolls: the card
-   * keeps one height (every step sits in the same grid cell); only the incoming step's own scroll box, where the
-   * card has one (pinned layouts), goes back to its top.
+   * motion the two cross-fade. Stepping again before the change ends cuts it short. The card keeps one height (every
+   * step sits in the same grid cell); from 900px the incoming step's own scroll box goes back to its top, and below
+   * 900px the page may bring the card into view (cardIntoView).
    */
   function swap(from: number, to: number): void {
     const out = items[from - 1]!;
@@ -434,19 +447,25 @@ async function init(root: LessonRoot): Promise<void> {
   }
 
   /**
-   * Where the card has its own scroll box (under a pinned stage), a step longer than the card scrolls inside it:
-   * [data-scrolls] with [data-at-start]/[data-at-end] drive the edge fades (lesson.css), and the step takes a tab stop
-   * (named by its title) so a keyboard can scroll it. Every other step stays at tabindex -1 (a focus target only).
+   * From 900px the card has its own scroll box (the rail's cap, lesson.css): a step longer than the card scrolls inside
+   * it. [data-scrolls] with [data-at-start]/[data-at-end] drive the edge fades, and the step takes a tab stop (named by
+   * its title) so a keyboard can scroll it. Every other step stays at tabindex -1 (a focus target only). Below 900px
+   * (and in the landscape layout) the card grows with its step and the page scrolls, so no step scrolls on its own.
+   * The layout is read once and on change, never per call.
    */
+  let railLayout = wide.matches;
   function stepScroll(): void {
     const li = items[cur - 1];
     if (!li) return;
     for (const x of items) {
-      if (x === li) continue;
+      if (x === li && railLayout) continue;
       x.tabIndex = -1;
       x.removeAttribute("data-scrolls");
       x.removeAttribute("aria-labelledby");
+      x.removeAttribute("data-at-start");
+      x.removeAttribute("data-at-end");
     }
+    if (!railLayout) return;
     const max = li.scrollHeight - li.clientHeight;
     const scrolls = max > 1;
     li.tabIndex = scrolls ? 0 : -1;
@@ -459,6 +478,37 @@ async function init(root: LessonRoot): Promise<void> {
   }
   for (const li of items) li.addEventListener("scroll", () => li === items[cur - 1] && stepScroll(), { passive: true });
   new ResizeObserver(stepScroll).observe(root.querySelector("[data-steps]")!);
+  wide.addEventListener("change", () => {
+    railLayout = wide.matches;
+    stepScroll();
+  });
+
+  /**
+   * Below 900px, after a step change: when the reader was scrolled into a long step, the new card's top is above the
+   * pinned edge (out of sight under the stage) while the card still reaches below it. The page then jumps at once, no
+   * smooth scroll, to put the top CARD_UNDER_STAGE px under that edge; otherwise the page does not move, so a reader
+   * who scrolled past the card to watch the code panel keeps that view. The edge is the bottom of what is pinned above
+   * the card (the stage, and on tablets the bar under it); in the landscape layout the stage sits in the other column
+   * and the edge is the window's top. Spec: foundation-grade design, "Layout".
+   */
+  const pinnedAbove = [root.querySelector<HTMLElement>("[data-stage]"), root.querySelector<HTMLElement>('[data-region="bar"]')];
+  const cardList = root.querySelector<HTMLElement>("[data-steps]")!;
+  function cardIntoView(): void {
+    if (railLayout) return;
+    // The list, not the step: every step shares its cell, and the incoming one is shifted sideways while it slides in.
+    const card = cardList.getBoundingClientRect();
+    let edge = 0;
+    for (const el of pinnedAbove) {
+      if (!el) continue;
+      const s = getComputedStyle(el);
+      if (s.position !== "sticky" || s.top === "auto") continue;
+      const r = el.getBoundingClientRect();
+      if (r.right <= card.left || r.left >= card.right) continue;
+      edge = Math.max(edge, r.bottom);
+    }
+    if (card.top >= edge || card.bottom <= edge) return;
+    scrollTo({ top: scrollY + card.top - edge - CARD_UNDER_STAGE, behavior: "instant" });
+  }
 
   /* ------------------------------------------------------------ the tracker */
 
@@ -633,6 +683,7 @@ async function init(root: LessonRoot): Promise<void> {
     chrome(cur);
     swap(from, cur);
     stepScroll();
+    cardIntoView();
     if (stepFocus) items[cur - 1]!.focus({ preventScroll: true });
     live.textContent = announcement(tpl.announce, {
       n: cur,
