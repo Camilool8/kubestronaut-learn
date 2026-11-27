@@ -57,7 +57,7 @@ rollout timeline) before lesson two, and search (useful once more lessons exist)
 
 ## 1. Lesson page
 
-### Desktop, 1260px wide and up: one screen
+### Desktop, 1260px wide and up: one screen at every height
 
 ```
 ┌ bar 64px: brand · Learn Simulator Docs GitHub · theme ─────────────────────────────────────┐
@@ -71,9 +71,14 @@ rollout timeline) before lesson two, and search (useful once more lessons exist)
 └───────────┴─────────────────────────────────────────────────────────────────────────────┴──────────────────┘
 ```
 
-- The page is a full-height grid (`100dvh`) with no page scroll at 1440x900. The rail scrolls on its own (thin
-  scrollbar). Below about 860px of height, or when the content cannot fit, the page falls back to normal scrolling
-  rather than clipping anything.
+- **One screen at every height.** The page is `max(100dvh, 860px)` tall (`--shell-min`), with no page scroll at
+  1440x900. Below 860px of window height the page scrolls by the difference only (80px at 1440x780, 210px at
+  1366x650), never more: the stage keeps at least 360px (`--stage-min`), and at the maximum scroll Back/Next and at
+  least 300px of the stage are in view together. The rail always scrolls on its own (thin scrollbar,
+  `overscroll-behavior: contain`, so a wheel over it never moves the page); the step card keeps its cap (55% of the
+  shell under the bar, at least 16rem) and its own scroll. The code box ends at the rail's bottom or the first
+  screen's, whichever comes first. The short-window (520px tall or less) desktop variants are gone; under 480px tall
+  the step card shows its own Back/Next, since the bar sits at the foot of the shell.
 - **Centre column:** a title row (title, chapter, "lesson N of M", the maturity and verified badges; the summary is
   the page description and moves into an "About this lesson" disclosure in the rail), the stage filling the
   remaining height, then the step tracker, then a row with the facts and the controls.
@@ -85,28 +90,41 @@ rollout timeline) before lesson two, and search (useful once more lessons exist)
 
 Single column, in this order (CSS `order`, no DOM duplication where avoidable):
 
-1. Compact lesson header: title (about 27–30px) and one chapter line. Badges and summary move below the step card.
+1. Compact lesson header: title (the 24px page-title role on phones, one line where it fits), the "Chapter · Lesson"
+   trail on one line with an ellipsis, 8px head padding. Badges and summary move below the step card.
 2. **Stage, pinned at the top**, edge to edge (no border or radius, negative side margins), height
-   `clamp(230px, 44dvh, 400px)`, a soft shadow under its bottom edge. Tablets (640–899px): `clamp(260px, 48dvh,
-   540px)`, pinned 8px from the top, keeps its card border. Short landscape (height up to 520px): not pinned,
-   `78dvh`, in flow. The scene is letterboxed inside the stage at fit; the camera frames each step.
-3. **Step card**, directly under the stage.
+   `--stage-phone: clamp(230px, 44dvh, 400px)`, a soft shadow under its bottom edge. Tablets (640–899px, taller than
+   520px): `--stage-tablet: clamp(240px, 40dvh, 440px)`, pinned 8px from the top with the bar pinned under it and
+   joined to its frame, keeps its card border; the pinned stage plus its bar take at most half the window. The scene
+   is letterboxed inside the stage at fit; the camera frames each step.
+3. **Step card**, directly under the stage. It grows with its step (as tall as the longest step, so stepping never
+   changes its height); below 900px nothing but the code panel scrolls inside itself.
 4. Step tracker.
 5. Code panel, then facts, then Sources and Practise, then "About this lesson" (summary, badges).
 
 - **Phone bar (up to 639.98px):** Back and Next lift out into a bar fixed to the bottom of the viewport: page colour
   at 88% opacity, 10px backdrop blur, hairline top border, safe-area inset. Back is compact; Next is wide and names
-  its target. Content gets bottom padding of 84px plus the safe-area inset.
-- **640–899px:** the controls stay inside the pinned stage, as today (the course is ahead here: always one tap away).
+  its target. The bar is the 44px touch control plus 4px above and below (`--phone-bar`, plus the safe-area inset);
+  content gets that much bottom padding and 16px more.
+- **Phone first-screen budget.** At 390x844 the stage starts by 140px (measured 131) and the step card by 520px
+  (measured 514); at scrollY 0 the step's title and four body lines sit above the bar (360x740 too). The column keeps
+  12px from the trail to the stage and from the stage to the card, and phones use the rail's tighter card (12px
+  padding, 4px above the title).
+- **640–899px:** Back and Next sit in a bar pinned under the stage and joined to its frame.
 - The phone header does not stay fixed; the stage takes the top once it scrolls away.
-- No gestures. Stepping is by the controls, the tracker and arrow keys, and stepping never scrolls the page.
+- **The card grows and the page scrolls; a step change brings the new card under the stage.** Back and Next never
+  move (fixed bar on phones, pinned under the stage on tablets), so the card needs no fixed height. When a step
+  changes while the reader is scrolled into a long step (its top under the pinned stage, the rest of it below), the
+  page jumps at once, no smooth scroll, so the new card's top sits 8px under the pinned stage (and the tablet bar).
+  A reader at the top of a step, or one who has scrolled past the card to the code panel, sees no page move.
+- **Landscape phones (under 900px wide, 520px tall or less): two columns.** The stage on the left (about 58%),
+  sticky 8px from the top, `100dvh` less the 48px project bar and 16px of padding, fully in view at every scroll
+  position; on the right the head, the step card, Back/Next (sticky to the bottom of the window), the tracker and the
+  rest. One page scroller; one set of Back/Next.
+- No gestures. Stepping is by the controls, the tracker and arrow keys.
 
-**Decision (2026-11-26): the phone card may sit under the bar on arrival.** At 390x844 on step 1 at scrollY 0, the
-step card's lower part sits under the fixed bottom bar until the stage pins: the card ends at 932px against the bar's
-top at 793px, and at 532px once the stage is pinned. The card's own scroll chains to the page, so a swipe on it scrolls
-the page and the card clears the bar. Two alternatives were tried and rejected: shrinking the card's cap (it costs
-about 176px of pinned card on every step) and growing the card with the page's scroll (the content below it stands
-still while the card grows). Not fixed; recorded as accepted.
+The 2026-11-26 decision that let the phone card sit under the bar on arrival (and the rule "stepping never scrolls the
+page" below 900px) was superseded on 2026-11-26 by the foundation-grade plan, Task 4.
 
 ### Automatic camera (all widths)
 
