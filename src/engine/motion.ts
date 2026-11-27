@@ -153,13 +153,28 @@ function dip(now: Props): Segment[] {
   ];
 }
 
-/** A preset's positions moved onto the actor's resting place. */
-function fromRest(segs: Segment[], at: Props): Segment[] {
-  if (at.x === 0 && at.y === 0 && at.z === 0) return segs;
-  return segs.map((s) => {
-    const to = { ...s.to };
-    for (const k of ["x", "y", "z"] as const) to[k] = (to[k] ?? 0) + at[k];
-    return { ...s, to };
+const PROPS = ["x", "y", "z", "o", "s", "sx", "sy"] as const;
+
+/**
+ * Every leg of a phase aims at all props, so a phase converges on rest by itself. A prop no leg names goes from where
+ * it is (`now`) to its resting value, spread over the whole phase in proportion to time; a named one follows the preset
+ * and holds its last value. Without this, a phase that starts while its actor is still easing after an interrupt would
+ * hold the props it does not name where the interrupt left them, and the runner would snap them at the phase's end.
+ * A preset's x, y, z are offsets from the resting place (`shift`); a move's are not.
+ */
+function settleOn(segs: Segment[], now: Props, rest: Props, shift: boolean): Segment[] {
+  const named = new Set(segs.flatMap((seg) => Object.keys(seg.to)));
+  const total = segs.reduce((n, seg) => n + seg.ms, 0);
+  let elapsed = 0;
+  let at: Props = { ...now };
+  return segs.map((seg) => {
+    elapsed += seg.ms;
+    const k = total > 0 ? elapsed / total : 1;
+    const to = { ...seg.to };
+    if (shift) for (const p of ["x", "y", "z"] as const) if (to[p] !== undefined) to[p] += rest[p];
+    for (const p of PROPS) if (!named.has(p)) to[p] = now[p] + (rest[p] - now[p]) * k;
+    at = { ...at, ...to };
+    return { ...seg, to: { ...at } };
   });
 }
 
@@ -198,9 +213,9 @@ export function createTweenAnimator(loop: Loop = createLoop()): Animator & { loo
       const node = phase.action === "ready" ? (light(el) ?? el) : el;
       const now = loop.props(node);
       let segs = reduced ? REDUCED[phase.action](phase, now) : PRESETS[phase.action](phase);
-      if (!reduced && node === el && phase.action !== "move") segs = fromRest(segs, restingOf(el));
       if (segs[0]?.ms === 0 && now.o > UNSEEN && phase.action !== "move") segs = segs.slice(1);
-      return loop.run(node, segs);
+      const rest = node === el ? restingOf(el) : REST;
+      return loop.run(node, settleOn(segs, now, rest, !reduced && phase.action !== "move"));
     },
     halt(el) {
       loop.halt(el);

@@ -122,7 +122,8 @@ const sameProps = (a: Props, b: Props) =>
  * target and snaps to it. A played step after an interrupt renders `from` and eases every actor from what is on screen
  * to `from`'s resting values over REST_MS, while its phases start (a phase takes its actor over from where it is); it
  * emits `(null, from)` synchronously so the facts and highlight never contradict the scene. A played step with
- * nothing to interrupt renders `from` and snaps to it (the scene already shows it).
+ * nothing to interrupt eases the same way: a no-op when the scene already shows `from`, and no snap when the page
+ * plays from a step the scene never showed (Next pressed twice before the first step's play began).
  * No `show` promise rejects: a script error is reported and the scene jumps to the target. A plan longer than
  * MAX_STEP_MS is reported the same way and still plays.
  *
@@ -132,7 +133,8 @@ const sameProps = (a: Props, b: Props) =>
  */
 export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts: SceneOptions = {}): SceneHandle<S> {
   const animator = opts.animator ?? createTweenAnimator();
-  const ownLoop = !animator.loop;
+  // The scene owns (and destroys) its loop unless the caller passed an animator that brings one.
+  const ownLoop = !opts.animator?.loop;
   const loop = animator.loop ?? createLoop();
   const reducedMotion = opts.reducedMotion ?? prefersReducedMotion;
   const root = svg.ownerDocument.createElementNS(NS, "g") as SVGGElement;
@@ -246,15 +248,16 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
       }
       haltAll();
       paint(from);
+      // Ease from what is on screen to `from`: after an interrupt, or when the page plays from a step the scene never
+      // showed (Next pressed again before the last step's play began). When the scene already shows `from`, every
+      // actor is at its resting values and this does nothing.
+      for (const el of actors.values()) {
+        r.easing.set(el, restingOf(el));
+        void rest(el, REST_MS);
+      }
       if (interrupted) {
-        for (const el of actors.values()) {
-          r.easing.set(el, restingOf(el));
-          void rest(el, REST_MS);
-        }
         emit(null, from);
         if (!live()) return; // a listener started another show
-      } else {
-        for (const el of actors.values()) rest(el, 0);
       }
       let state = from;
       let chain: Promise<void> = Promise.resolve();

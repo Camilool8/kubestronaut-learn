@@ -642,3 +642,104 @@ test("a pivot that measures empty at createScene (a hidden svg) is measured once
   loop.snap(pod(1), { s: 2 });
   expect(pod(1).getAttribute("transform")).toBe("translate(0 0) translate(5 10) scale(2 2) translate(-5 -10)");
 });
+
+/**
+ * One actor `a`, shown from state 1. 0 -> 1 shows it; 1 -> 2 plays `second` on it at 0, so after Next pressed during
+ * the show the phase starts while `a` is still easing to rest.
+ */
+function oneActor(second: "pulse" | "dim" | "hop" | "shake" | "terminate") {
+  let t = 0;
+  const frames: FrameRequestCallback[] = [];
+  const loop = createLoop({ now: () => t, frame: (cb) => frames.push(cb), cancel: () => {} });
+  const svg = document.createElementNS(NS, "svg") as SVGSVGElement;
+  document.body.appendChild(svg);
+  const after = { pulse: 1, dim: 0.4, hop: 1, shake: 1, terminate: 0.55 }[second];
+  const script: SceneScript<number> = {
+    labelKeys: [],
+    build(root) {
+      const g = document.createElementNS(NS, "g") as SVGGElement;
+      root.appendChild(g);
+      return new Map([["a", g]]);
+    },
+    render(actors, s) {
+      setOpacity(actors.get("a")!, s >= 2 ? after : s >= 1 ? 1 : 0);
+    },
+    plan(from, to) {
+      if (from === 0 && to === 1) return [{ at: 0, actor: "a", action: "show", duration: 560 }];
+      if (from === 1 && to === 2) return [{ at: 0, actor: "a", action: second, duration: 560 }];
+      return [];
+    },
+    reduce: (s) => s + 1,
+  };
+  const scene = createScene(svg, script, { animator: createTweenAnimator(loop), reducedMotion: () => false });
+  const a = svg.querySelector<SVGGElement>("[data-actor]")!;
+  const tick = async () => {
+    t += 16;
+    await vi.advanceTimersByTimeAsync(16);
+    for (const cb of frames.splice(0)) cb(t);
+  };
+  return { scene, loop, a, tick };
+}
+
+test.each(["pulse", "dim", "hop", "shake", "terminate"] as const)(
+  "Next during a show, then a %s on the same actor at 0: the phase carries the actor to rest, nothing freezes or snaps",
+  async (second) => {
+    const { scene, loop, a, tick } = oneActor(second);
+    await scene.show(0, { animate: false });
+    void scene.show(1, { from: 0 });
+    for (let i = 0; i < 6; i++) await tick(); // 96ms into the show: half transparent, still below its place
+    const start = loop.props(a);
+    expect(start.o).toBeLessThan(0.9);
+    expect(start.z).toBeLessThan(-0.01);
+    void scene.show(2, { from: 1 });
+    let prev = start;
+    let worstO = 0;
+    let worstZ = 0;
+    for (let i = 0; i < 60; i++) {
+      await tick();
+      const p = loop.props(a);
+      worstO = Math.max(worstO, Math.abs(p.o - prev.o));
+      worstZ = Math.max(worstZ, Math.abs(p.z - prev.z));
+      prev = p;
+    }
+    expect(worstO, `${second}: worst opacity step`).toBeLessThanOrEqual(0.15);
+    // 0.05 tile is 2px at scale 1; a hop's own arc moves about 0.05 tile per frame at its fastest.
+    expect(worstZ, `${second}: worst z step`).toBeLessThanOrEqual(0.06);
+    expect(loop.props(a)).toMatchObject({ o: { pulse: 1, dim: 0.4, hop: 1, shake: 1, terminate: 0.55 }[second], z: 0, x: 0 });
+  },
+);
+
+test("destroy ends the scene's own loop: nothing it ran keeps going", async () => {
+  const svg = document.createElementNS(NS, "svg") as SVGSVGElement;
+  const { script } = counterScript();
+  const scene = createScene(svg, script);
+  const effect = document.createElementNS(NS, "circle") as unknown as SVGGraphicsElement;
+  let ended = false;
+  void scene.loop.run(effect, [{ to: { x: 1 }, ms: 10_000 }]).then(() => (ended = true));
+  expect(scene.loop.idle()).toBe(false);
+  scene.destroy();
+  await Promise.resolve();
+  expect(ended).toBe(true);
+  expect(scene.loop.idle()).toBe(true);
+  // A loop the caller passed in (with its animator) stays the caller's.
+  const own = createTweenAnimator(createLoop());
+  const other = createScene(document.createElementNS(NS, "svg") as SVGSVGElement, counterScript().script, { animator: own });
+  void own.loop.run(effect, [{ to: { x: 1 }, ms: 10_000 }]);
+  other.destroy();
+  expect(own.loop.idle()).toBe(false);
+  own.loop.destroy();
+});
+
+test("with the tween loop, a play from a step the scene never showed eases there instead of snapping", async () => {
+  const { scene, loop, pod, advance } = tweenSetup();
+  await scene.show(0, { animate: false });
+  // The page plays 2 -> 3 while the scene still shows 0 (Next pressed twice before the first play began).
+  void scene.show(3, { from: 2 });
+  expect(loop.props(pod(1)).o).toBe(0);
+  await advance(16);
+  expect(loop.props(pod(1)).o).toBeGreaterThan(0);
+  expect(loop.props(pod(1)).o).toBeLessThan(0.15);
+  await advance(REST_MS);
+  expect(loop.props(pod(1))).toEqual(REST);
+  expect(loop.props(pod(2))).toEqual(REST);
+});

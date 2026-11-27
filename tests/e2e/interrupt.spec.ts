@@ -160,21 +160,63 @@ const SIZES = [
 
 test.describe("Review Focus 1: an interrupt carries on from what is on screen", () => {
   for (const size of SIZES) {
-    for (const from of [N("new-template"), N("ready-retire")]) {
-      test(`${size.width}x${size.height}: Next on ${from} -> ${from + 1}, Next again 250ms in`, async ({ page }) => {
+    test(`${size.width}x${size.height}: Next on 2 -> 3 just after ReplicaSet b's link starts to show; 3 -> 4 pulses it at once`, async ({ page }) => {
+      // The phase on the link (a pulse, which names only its scale) starts while the link is still easing from the
+      // interrupt: it must carry the link's opacity and place to rest itself, not hold them and snap at its end.
+      const from = N("service");
+      await open(page, size, from);
+      const rec = await record(page);
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            const next = document.querySelector('[data-controls] button[data-go="next"]') as HTMLButtonElement;
+            const link = document.querySelector('svg[data-scene] > .scene-actors [data-actor="link-b"]')!;
+            next.click();
+            const wait = () => {
+              const o = link.getAttribute("opacity");
+              if (o !== null && o !== "0") {
+                setTimeout(() => {
+                  next.click();
+                  resolve();
+                }, 96);
+                return;
+              }
+              requestAnimationFrame(wait);
+            };
+            requestAnimationFrame(wait);
+          }),
+      );
+      await settled(page);
+      await page.evaluate(() => new Promise((r) => setTimeout(r, 300)));
+      const frames = await rec.stop();
+      expect(await current(page)).toBe(from + 2);
+      expect(await facts(page)).toEqual(expected(from + 2));
+      check(frames, `${size.width}x${size.height} ${from}->${from + 1}->${from + 2}, link-b part-shown`);
+    });
+
+    // 2 -> 3 at 250ms: the second Next comes during the camera's widen, before 2 -> 3 plays, so the page plays 3 -> 4
+    // from a step the scene never showed. 5 -> 6 at 500ms interrupts later in the step.
+    for (const [from, after] of [
+      [N("service"), 250],
+      [N("new-template"), 250],
+      [N("ready-retire"), 250],
+      [N("ready-retire"), 500],
+    ] as const) {
+      test(`${size.width}x${size.height}: Next on ${from} -> ${from + 1}, Next again ${after}ms in`, async ({ page }) => {
         await open(page, size, from);
         const rec = await record(page);
         const next = page.locator('[data-controls] button[data-go="next"]');
         await page.evaluate(
-          () =>
+          (ms) =>
             new Promise<void>((resolve) => {
               const next = document.querySelector('[data-controls] button[data-go="next"]') as HTMLButtonElement;
               next.click();
               setTimeout(() => {
                 next.click();
                 resolve();
-              }, 250);
+              }, ms);
             }),
+          after,
         );
         await settled(page);
         // A few still frames after the settle: nothing may jump once [data-busy] clears either.
@@ -183,7 +225,7 @@ test.describe("Review Focus 1: an interrupt carries on from what is on screen", 
         expect(await current(page)).toBe(from + 2);
         expect(await facts(page)).toEqual(expected(from + 2));
         await expect(next).toBeVisible();
-        check(frames, `${size.width}x${size.height} ${from}->${from + 1}->${from + 2}`);
+        check(frames, `${size.width}x${size.height} ${from}->${from + 1}->${from + 2} at ${after}ms`);
       });
     }
 

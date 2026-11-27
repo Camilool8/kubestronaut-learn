@@ -196,9 +196,25 @@ describe("createTweenAnimator", () => {
     const g = actor();
     place(g, { x: 2, y: 1, z: 0.5 });
     void animator.play(g, phase("remove"), false);
-    expect(runs[0]!.segs[0]!.to).toEqual({ o: 0, x: 2, y: 1, z: 0.95 });
+    expect(runs[0]!.segs[0]!.to).toEqual({ o: 0, x: 2, y: 1, z: 0.95, s: 1, sx: 1, sy: 1 });
     void animator.play(g, phase("move", 820, { to: { x: 4, y: 0, z: 0 } }), false);
-    expect(runs[1]!.segs[0]!.to).toEqual({ x: 4, y: 0, z: 0 });
+    expect(runs[1]!.segs[0]!.to).toEqual({ x: 4, y: 0, z: 0, o: 1, s: 1, sx: 1, sy: 1 });
+  });
+
+  test("a prop the preset leaves out goes from where it is to its resting value over the whole phase", () => {
+    const { loop, runs, animator, actor } = rig();
+    const g = actor();
+    loop.snap(g, { o: 0.4, z: -0.1 }); // left part-way by an interrupt
+    void animator.play(g, phase("pulse"), false);
+    const [up, down] = runs[0]!.segs;
+    expect(up!.to.s).toBe(1.06);
+    expect(up!.to.o).toBeCloseTo(0.4 + 0.6 * 0.45, 9);
+    expect(up!.to.z).toBeCloseTo(-0.1 * 0.55, 9);
+    expect(down!.to).toEqual({ ...REST });
+    // A named prop keeps its preset values: dim ends at 0.4 whatever render says the actor rests at.
+    setOpacity(g, 1);
+    void animator.play(g, phase("dim"), false);
+    expect(runs[1]!.segs.at(-1)!.to.o).toBe(DIM_OPACITY);
   });
 
   test.each(ACTIONS)("reduced %s changes opacity only, within REDUCED_MS", async (action) => {
@@ -207,9 +223,16 @@ describe("createTweenAnimator", () => {
     const done = animator.play(g, phase(action, 900, { to: { x: 1, y: 0, z: 0 } }), true)!;
     const { segs, el } = runs[0]!;
     expect(total(segs)).toBeCloseTo(REDUCED_MS, 6);
+    // An actor at rest keeps its place and size through every timed leg: only the opacity changes. (Only a move's
+    // own jump to its new place sets a position, and only at once: a 0ms leg, while transparent.)
+    let place: [number, number, number] = [0, 0, 0];
     for (const s of segs) {
-      // Only a move's own jump to its new place may set a position, and only at once (0ms, while transparent).
-      if (s.ms > 0) expect(Object.keys(s.to)).toEqual(["o"]);
+      const xyz: [number, number, number] = [s.to.x!, s.to.y!, s.to.z!];
+      if (s.ms > 0) {
+        expect(xyz).toEqual(place);
+        expect([s.to.s, s.to.sx, s.to.sy]).toEqual([1, 1, 1]);
+      }
+      place = xyz;
       expect(s.arc ?? 0).toBe(0);
     }
     advance(REDUCED_MS);

@@ -127,10 +127,13 @@ every other opacity change follows the segment's curve. A phase that starts on a
 from where the actor is: an entrance only places an actor at its start (one tile up for `enter`) while it is hidden.
 
 **Interrupts continue from what is on screen.** When Next (or Back) arrives while a step plays, every actor stops
-where it is, then eases over 180ms (`REST_MS`, linear) to where the new step starts while that step's phases begin;
-a phase takes its actor over from its current values. Nothing snaps: on any frame an actor's opacity changes by at
-most 0.15 and it moves at most 12px beyond the camera's own move (`tests/e2e/interrupt.spec.ts`). A jump of several
-steps is the exception: it stops everything and shows the target at once.
+where it is, then eases over 180ms (`REST_MS`, linear) to where the new step starts while that step's phases begin.
+The same ease covers Next pressed twice before the first step's play began, when the page plays from a step the scene
+never showed. A phase takes its actor over from its current values and carries every value it does not animate (a
+pulse's opacity, a dim's place) to rest over its own length, so nothing is held and snapped at its end. In the
+interrupt tests (`tests/e2e/interrupt.spec.ts`) no frame changes an actor's opacity by more than 0.15 or moves it more
+than 12px beyond the camera's own move. A jump of several steps is the exception: it stops everything and shows the
+target at once.
 
 Order within a step:
 
