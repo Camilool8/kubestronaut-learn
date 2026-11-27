@@ -1,6 +1,7 @@
 /*
  * The stage's pure geometry: what a state shows (Content), the camera's frame for it (frameContent), the floor's edge
- * fade, and small rectangle helpers. No state of their own; the camera director and the labels read them.
+ * fade, the caption markers, and small rectangle helpers. No state of their own; the camera director and the labels
+ * read them.
  */
 import { svgEl } from "../../../engine/shapes";
 import { CAMERA, fitFrame, union, type Rect } from "../../../engine/camera";
@@ -50,6 +51,12 @@ const EDGE_FADE_FROM = 0.8;
 export type Content = { all: Rect; objects: Rect };
 
 export const joinContent = (a: Content, b: Content): Content => ({ all: union(a.all, b.all), objects: union(a.objects, b.objects) });
+/** Every content given joined; null when none is. */
+export const joinAll = (list: (Content | null)[]): Content | null =>
+  list.reduce<Content | null>((a, b) => (a && b ? joinContent(a, b) : (a ?? b)), null);
+
+/** What the camera frames: what `states` show, and what a play between them moves (`motion`: motionBounds). */
+export type Framing = { states: unknown[]; motion?: Rect | null };
 
 /**
  * The camera's frame for `content`: everything, stickers included, when that frame still leaves sticker text 12px or
@@ -106,3 +113,58 @@ export function same(a: Rect, b: Rect): boolean {
 
 /** A valid frame (finite, with a size), or null. */
 export const valid = (r: Rect): Rect | null => ([r.x, r.y, r.w, r.h].every(Number.isFinite) && r.w > 0 && r.h > 0 ? r : null);
+
+/** A lesson's `view` or `plan` throwing is reported, and the camera then has nothing to frame. */
+export function guarded<T>(fn: () => T | null): T | null {
+  try {
+    return fn();
+  } catch (err) {
+    reportError(err);
+    return null;
+  }
+}
+
+/** No visible text under this size on screen, in px: sticker, marker and stamp text. */
+export const MIN_LABEL_PX = 12;
+
+/** The smallest sticker text in `actors`, in scene units (before the label scale); at most 12. Reads styles. */
+export const smallestText = (actors: SVGGElement): number =>
+  Math.min(...[...actors.querySelectorAll(".sticker text")].map((t) => parseFloat(getComputedStyle(t).fontSize)).filter((n) => n > 0), MIN_LABEL_PX);
+
+/** How much the stamp grows at `scale` (screen px per unit) so its `font` (units) stays 12px; rounded up, never under. */
+export const stampBoostAt = (font: number, scale: number): number =>
+  font > 0 && scale > 0 ? Math.max(1, Math.ceil((MIN_LABEL_PX / (font * scale)) * 100) / 100) : 1;
+
+/** What every play between neighbouring steps moves, both ways (`motionOf`, the labels' motionBounds of a plan). */
+export function playsMove(steps: readonly { state: unknown }[], motionOf: (from: unknown, to: unknown) => Rect | null): Rect | null {
+  let out: Rect | null = null;
+  steps.forEach((st, i) => {
+    const next = steps[i + 1];
+    if (next) for (const m of [motionOf(st.state, next.state), motionOf(next.state, st.state)]) if (m) out = out ? union(out, m) : m;
+  });
+  return out;
+}
+
+/** A numbered marker at each sticker's anchor, shown instead of the sticker when labels would be too small. */
+export function addMarkers(actors: SVGGElement): { circle: SVGCircleElement; text: SVGTextElement }[] {
+  return [...actors.querySelectorAll<SVGGElement>(".sticker")].map((sticker, i) => {
+    const dot = sticker.querySelector(".sticker-dot");
+    const x = dot?.getAttribute("cx") ?? "0";
+    const y = dot?.getAttribute("cy") ?? "0";
+    const g = svgEl(sticker.parentNode as Element, "g", { class: "caption-marker", "aria-hidden": "true" });
+    sticker.after(g);
+    const circle = svgEl(g, "circle", { cx: x, cy: y });
+    const text = svgEl(g, "text", { x, y, "text-anchor": "middle", "dominant-baseline": "central" });
+    text.textContent = String(i + 1);
+    return { circle, text };
+  });
+}
+
+/** The markers' size for `scale` screen px per unit: a constant size on screen, whatever the zoom. Writes only. */
+export function sizeMarkers(markers: { circle: SVGCircleElement; text: SVGTextElement }[], scale: number): void {
+  if (!(scale > 0)) return;
+  for (const m of markers) {
+    m.circle.setAttribute("r", String(11 / scale));
+    m.text.setAttribute("font-size", String(MIN_LABEL_PX / scale));
+  }
+}

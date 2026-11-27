@@ -4,6 +4,7 @@ import { createController } from "../../src/client/lesson/controller";
 import { endLesson, lessonSignal, untilEnd, type Card, type LessonCtx, type LessonRoot, type StepChange } from "../../src/client/lesson/context";
 import type { LessonDef } from "../../src/lessons/define";
 import { RESUME_KEY } from "../../src/client/store";
+import { factsCard } from "../../src/client/lesson/cards/facts";
 
 /*
  * The lesson controller's contract (foundation-grade Task 11): go() is the only writer of the current step and calls
@@ -195,6 +196,63 @@ describe("createController", () => {
     const foreign = new AbortController().signal;
     const { ctl } = setupWith({ ...ctx, signal: foreign });
     expect(() => ctl.destroy()).toThrow(/lessonSignal/);
+  });
+
+  test("destroy ends every card even when the signal is foreign", () => {
+    const { ctx } = setup();
+    const { ctl, destroyed } = setupWith({ ...ctx, signal: new AbortController().signal });
+    expect(() => ctl.destroy()).toThrow(/lessonSignal/);
+    expect(destroyed).toEqual(Object.fromEntries(NAMES.map((n) => [n, 1])));
+  });
+
+  test("destroy ends every card and the lesson even when a card's destroy throws", () => {
+    const { ctx } = setup();
+    const ended: string[] = [];
+    const cards: Card[] = NAMES.map((card) => ({
+      update() {},
+      destroy() {
+        ended.push(card);
+        if (card === "code") throw new Error("code card");
+      },
+    }));
+    const ctl = createController(ctx, cards);
+    expect(() => ctl.destroy()).toThrow(/code card/);
+    expect(ended).toEqual([...NAMES]);
+    expect(ctx.signal.aborted).toBe(true);
+  });
+});
+
+describe("the facts card", () => {
+  /** A stand-in for a running CSS animation (jsdom has none). */
+  class FakeAnimation {
+    currentTime = 120;
+    play = vi.fn();
+    constructor(public animationName: string) {}
+  }
+
+  test("pop() restarts only the fact's fact-pop animation", () => {
+    vi.stubGlobal("CSSAnimation", FakeAnimation);
+    try {
+      document.body.innerHTML = '<div data-lesson><ul data-facts><li data-fact-id="running"><b data-value>1</b></li></ul></div>';
+      const root = document.querySelector<LessonRoot>("[data-lesson]")!;
+      const def = { id: "t.1", steps: [], facts: (n: number) => [{ id: "running", value: n }] } as unknown as LessonDef<unknown>;
+      const ctx = { root, def, tpl: { announce: "", limit: "", floor: "", item: "", sep: "" }, reduceMotion: () => false } as unknown as LessonCtx;
+      const facts = factsCard(ctx);
+      const fact = root.querySelector<HTMLElement>("[data-fact-id]")!;
+      const pop = new FakeAnimation("fact-pop");
+      const other = new FakeAnimation("status-blink");
+      fact.getAnimations = () => [pop, other] as unknown as Animation[];
+      facts.paint(2); // changed: marked
+      expect(fact.hasAttribute("data-changed")).toBe(true);
+      facts.paint(3); // changed again while marked: the pop restarts
+      expect(pop.currentTime).toBe(0);
+      expect(pop.play).toHaveBeenCalledTimes(1);
+      expect(other.currentTime).toBe(120);
+      expect(other.play).not.toHaveBeenCalled();
+      facts.destroy();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

@@ -21,6 +21,55 @@ const idle = (page: Page) =>
     timeout: 20_000,
   });
 
+/**
+ * Counts every layout read the page makes (w.__probe.reads); each viewBox change is logged with the count at that
+ * moment. Installed before the page's scripts.
+ */
+function readProbe() {
+  const w = window as unknown as { __probe: Probe };
+  w.__probe = { reads: 0, vb: [], long: [] };
+  const wrap = (proto: object, name: string) => {
+    const d = Object.getOwnPropertyDescriptor(proto, name)!;
+    if (d.get) {
+      const get = d.get;
+      Object.defineProperty(proto, name, {
+        ...d,
+        get(this: unknown) {
+          w.__probe.reads++;
+          return get.call(this);
+        },
+      });
+    } else {
+      const fn = d.value as (...a: unknown[]) => unknown;
+      Object.defineProperty(proto, name, {
+        ...d,
+        value(this: unknown, ...a: unknown[]) {
+          w.__probe.reads++;
+          return fn.apply(this, a);
+        },
+      });
+    }
+  };
+  wrap(SVGGraphicsElement.prototype, "getScreenCTM");
+  wrap(SVGGraphicsElement.prototype, "getBBox");
+  wrap(Element.prototype, "getBoundingClientRect");
+  wrap(Element.prototype, "clientWidth");
+  wrap(Element.prototype, "clientHeight");
+  wrap(HTMLElement.prototype, "offsetWidth");
+  wrap(HTMLElement.prototype, "offsetHeight");
+  const gcs = window.getComputedStyle;
+  window.getComputedStyle = function (...a: Parameters<typeof gcs>) {
+    w.__probe.reads++;
+    return gcs.apply(window, a);
+  };
+  document.addEventListener("DOMContentLoaded", () => {
+    const svg = document.querySelector("svg[data-scene]")!;
+    new MutationObserver((records) => {
+      for (const _ of records) w.__probe.vb.push({ reads: w.__probe.reads, t: performance.now(), vb: svg.getAttribute("viewBox")! });
+    }).observe(svg, { attributes: true, attributeFilter: ["viewBox"] });
+  });
+}
+
 test.use({ viewport: { width: 390, height: 844 } });
 
 test("the scene has no measuring copy", async ({ page }) => {
@@ -37,50 +86,7 @@ test("the scene has no measuring copy", async ({ page }) => {
 
 test("390x844: a camera move does no layout reads", async ({ page }) => {
   // Every layout read a camera frame could make counts; each viewBox change is logged with the count at that moment.
-  await page.addInitScript(() => {
-    const w = window as unknown as { __probe: Probe };
-    w.__probe = { reads: 0, vb: [], long: [] };
-    const wrap = (proto: object, name: string) => {
-      const d = Object.getOwnPropertyDescriptor(proto, name)!;
-      if (d.get) {
-        const get = d.get;
-        Object.defineProperty(proto, name, {
-          ...d,
-          get(this: unknown) {
-            w.__probe.reads++;
-            return get.call(this);
-          },
-        });
-      } else {
-        const fn = d.value as (...a: unknown[]) => unknown;
-        Object.defineProperty(proto, name, {
-          ...d,
-          value(this: unknown, ...a: unknown[]) {
-            w.__probe.reads++;
-            return fn.apply(this, a);
-          },
-        });
-      }
-    };
-    wrap(SVGGraphicsElement.prototype, "getScreenCTM");
-    wrap(SVGGraphicsElement.prototype, "getBBox");
-    wrap(Element.prototype, "getBoundingClientRect");
-    wrap(Element.prototype, "clientWidth");
-    wrap(Element.prototype, "clientHeight");
-    wrap(HTMLElement.prototype, "offsetWidth");
-    wrap(HTMLElement.prototype, "offsetHeight");
-    const gcs = window.getComputedStyle;
-    window.getComputedStyle = function (...a: Parameters<typeof gcs>) {
-      w.__probe.reads++;
-      return gcs.apply(window, a);
-    };
-    document.addEventListener("DOMContentLoaded", () => {
-      const svg = document.querySelector("svg[data-scene]")!;
-      new MutationObserver((records) => {
-        for (const _ of records) w.__probe.vb.push({ reads: w.__probe.reads, t: performance.now(), vb: svg.getAttribute("viewBox")! });
-      }).observe(svg, { attributes: true, attributeFilter: ["viewBox"] });
-    });
-  });
+  await page.addInitScript(readProbe);
   // Forward and back over the pairs where the camera moves. A step that plays can make two moves, the widen before it
   // and the tighten after it (when something left); the phase flush, which reads, runs between them while the scene
   // plays, so the log is cut into moves at each pause and every move is checked on its own. (In lesson 4.4 every move
@@ -106,6 +112,62 @@ test("390x844: a camera move does no layout reads", async ({ page }) => {
   const log = JSON.stringify(moves);
   expect(moves.filter((m) => m.frames >= 3).length, log).toBeGreaterThanOrEqual(4); // the camera moved, over several frames
   for (const m of moves) expect(m.reads, log).toBe(0);
+});
+
+/**
+ * Counts the layout reads of each phase flush (stage/director.ts flush): a requestAnimationFrame callback that writes
+ * the facts strip or the caption list. Mutations made outside a callback are dropped before it runs, so only the
+ * callback's own writes mark it. Installed after readProbe.
+ */
+function flushProbe() {
+  const w = window as unknown as { __probe: Probe; __flushes: number[] };
+  w.__flushes = [];
+  let mo: MutationObserver | null = null;
+  document.addEventListener("DOMContentLoaded", () => {
+    mo = new MutationObserver(() => {});
+    for (const el of document.querySelectorAll("[data-facts], [data-captions]")) {
+      mo.observe(el, { subtree: true, childList: true, characterData: true, attributes: true });
+    }
+  });
+  const raf = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = (cb: FrameRequestCallback) =>
+    raf((t) => {
+      mo?.takeRecords();
+      const before = w.__probe.reads;
+      try {
+        cb(t);
+      } finally {
+        if (mo?.takeRecords().length) w.__flushes.push(w.__probe.reads - before);
+      }
+    });
+}
+
+test.describe("markers mode", () => {
+  test.use({ viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true });
+
+  test("320x640 (markers mode): a phase flush does no layout reads", async ({ page }) => {
+    await page.addInitScript(readProbe);
+    await page.addInitScript(flushProbe);
+    await page.goto(`${URL}#step-2`);
+    await idle(page);
+    await expect(page.locator("svg[data-scene]")).toHaveAttribute("data-small-labels", "");
+    await expect(page.locator("[data-captions]")).toBeVisible();
+    const flushes: Record<string, number[]> = {};
+    const next = page.locator('[data-controls] button[data-go="next"]');
+    for (const [pair, measured] of [["2->3", true], ["3->4", false], ["4->5", true]] as const) {
+      await page.evaluate(() => {
+        (window as unknown as { __flushes: number[] }).__flushes = [];
+      });
+      await next.click();
+      await idle(page);
+      if (measured) flushes[pair] = await page.evaluate(() => (window as unknown as { __flushes: number[] }).__flushes);
+    }
+    const log = JSON.stringify(flushes);
+    for (const reads of Object.values(flushes)) {
+      expect(reads.length, log).toBeGreaterThan(0); // the step's phases were flushed
+      for (const n of reads) expect(n, log).toBe(0);
+    }
+  });
 });
 
 // Load-sensitive (a busy machine makes its own long tasks): tagged @quiet, so it runs in playwright.config.ts's "quiet"
