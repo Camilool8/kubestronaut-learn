@@ -1,9 +1,10 @@
 /*
  * The code panel: the step's live lines (highlighted on request, def.steps[i].lines), scrolled into the panel's view;
- * the lines' text as the scene's state has it (def.codeLines, painted on the scene clock); and from 900px the box's
- * height fitted to the room left in the rail or the first screen.
+ * the lines' text as the scene's state has it (def.codeLines, painted on the scene clock, coloured by token by yaml.ts);
+ * and from 900px the box's height fitted to the room left in the rail or the first screen.
  */
 import { codeScrollTop } from "../../steps";
+import { tokensFor, writeTokens, type Token } from "../../yaml";
 import { all, untilEnd, type Card, type LessonCtx, type StepChange } from "../context";
 import { RESIZED } from "./steps";
 
@@ -17,8 +18,31 @@ const CODE_MIN_LINES = 5;
 /** Kept clear under the code box: the panel's bottom border and a little air above the window's edge. */
 const CODE_TAIL = 13;
 
+/** Whether `el` already shows these tokens: its text nodes and `tok-` spans, in order. */
+function shows(el: Element, tokens: readonly Token[]): boolean {
+  const nodes = [...el.childNodes];
+  return (
+    nodes.length === tokens.length &&
+    tokens.every((t, i) => {
+      const n = nodes[i]!;
+      return n.textContent === t.text && (n instanceof Element ? n.className === `tok-${t.tok}` : !t.tok);
+    })
+  );
+}
+
+/**
+ * Shows `want` (one string per line) in the lines' text elements. Nothing is tokenized while every line's text already
+ * matches. Otherwise the whole manifest is tokenized again, since a rewrite can open or close a block scalar and so
+ * recolour the lines below it, and each line whose tokens changed is rewritten.
+ */
+export function paintLines(texts: readonly Element[], language: string, want: readonly string[]): void {
+  if (texts.every((text, i) => text.textContent === want[i])) return;
+  const tokens = tokensFor(language, want);
+  texts.forEach((text, i) => shows(text, tokens[i]!) || writeTokens(text, tokens[i]!));
+}
+
 export interface CodeCard extends Card {
-  /** The code lines' text at a scene state (def.codeLines over the lesson's own lines). */
+  /** The code lines' text at a scene state (def.codeLines over the lesson's own lines), coloured by token. */
   paint(state: unknown): void;
   /** Fits the box again and shows the live lines at once (the web fonts can change the room). */
   refit(): void;
@@ -28,6 +52,7 @@ export function codeCard(ctx: LessonCtx): CodeCard {
   const { root, def, signal } = ctx;
   const code = root.querySelector<HTMLElement>("[data-code]")!;
   const codeItems = all<HTMLLIElement>(code, "li[data-line]");
+  const texts = codeItems.map((li) => li.querySelector<HTMLElement>("[data-text]")!);
   const rail = root.querySelector<HTMLElement>('[data-region="rail"]')!;
 
   /**
@@ -111,11 +136,7 @@ export function codeCard(ctx: LessonCtx): CodeCard {
     },
     paint(state: unknown): void {
       const overrides = def.codeLines?.(state) ?? {};
-      codeItems.forEach((li, i) => {
-        const text = li.querySelector("[data-text]")!;
-        const want = overrides[i + 1] ?? def.code.lines[i]!;
-        if (text.textContent !== want) text.textContent = want;
-      });
+      paintLines(texts, def.code.language, def.code.lines.map((line, i) => overrides[i + 1] ?? line));
     },
     refit,
     destroy() {},

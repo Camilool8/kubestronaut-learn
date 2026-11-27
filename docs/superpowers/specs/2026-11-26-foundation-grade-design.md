@@ -111,6 +111,16 @@ Layout tokens: `--shell-min: 760px`, `--stage-min: 360px`, `--stage-phone: clamp
 `--stage-tablet: clamp(260px, 48dvh, 540px)` (amended 2026-11-27 from 860px and `clamp(240px, 40dvh, 440px)`; reasons
 under "Layout").
 
+Code syntax tokens (added 2026-11-27, owner request): the code panel colours YAML by token (lesson-page layout spec,
+"Code panel"). The panel is dark in both themes, so the colours are one set in `learn.css`, not the theme-switching
+`--syntax-*` of `tokens.css`: `--code-key #79c0ff` (mapping keys, a sky blue), `--code-string #a3dc96` (plain and
+quoted scalars), `--code-literal #f3c068` (numbers, booleans, null), `--code-comment #7ec8c8` (comments, a cyan-grey),
+`--code-dash #f6b8af` (sequence dashes), `--code-doc #f6b8af` (`---`, `...`), `--code-anchor #e0b9fb` (anchors,
+aliases, tags). Each reads at 4.5:1 or better on `--machine-surface`, on the live line's tint over it and at the dimmed
+lines' 0.7 opacity (`tests/unit/code-contrast.test.ts`, which reads the tint and the opacity from `CodePanel.astro`).
+Keys and comments are held well apart in hue from the grey-blue plain text, so a dimmed key-only line still reads as
+coloured (same day, Task 2 review: the first keys, `#aac9fd`, and comments, `#b4cfd2`, at a 0.6 dim, did not).
+
 Enforcement: a unit test reads every `.css` file under `src/styles` (except `tokens.css`, `learn.css`, and
 `scene.css` geometry) and every `<style>` block in `src/**/*.astro`, and fails on: a length literal in a spacing
 property; a duration literal or `cubic-bezier(` anywhere; a font-size, font, line-height or letter-spacing not taken

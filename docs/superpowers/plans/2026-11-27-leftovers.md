@@ -119,6 +119,8 @@ Colours (new tokens in `learn.css`; the panel is dark in both themes, so `tokens
 
 Plain text (`:`, `[`, `]`, `{`, `}`, `,`, `|`, `>`, whitespace) keeps `--machine-text` (4.79 dimmed). A comment cannot be dimmer than the text and still pass 4.5:1 on a dimmed line, so it is told apart by hue (a grey-cyan) instead.
 
+Amended 2026-11-27 (Task 2 review, controller ruling "Option B"): at 0.6 the keys (`#aac9fd`, the plain text's hue) read as grey on a dimmed key-only line. Dimmed lines go to 0.7 opacity; `--code-key` is `#79c0ff` (surface 9.55, live tint 7.46, dimmed 0.7 5.22) and `--code-comment` `#7ec8c8` (9.71, 7.59, 5.29); the other five keep their values (dimmed 0.7: string 6.21, literal 5.91, dash and doc 5.85, anchor 5.91; plain text 6.11). The table above is the first round's.
+
 **Files:**
 - Create: `src/client/yaml.ts`, `tests/unit/yaml.test.ts`, `tests/unit/code-contrast.test.ts`, `tests/e2e/code-highlight.spec.ts`
 - Modify: `src/components/CodePanel.astro`, `src/components/FirstPaint.astro`, `src/client/lesson/cards/code.ts`, `src/styles/learn.css`, `src/pages/[chapter]/[lesson].astro` (the `<CodePanel ...>` line only: pass `language={def.code.language}`), `docs/superpowers/specs/2026-11-25-lesson-page-layout-design.md` ("Code panel": dated line), `docs/superpowers/specs/2026-11-26-foundation-grade-design.md` (dated line)
@@ -568,7 +570,7 @@ Binding; the plan above already reflects them.
 1. The step card follows the current step's height (Task 1 amends both specs).
 2. Kinds are renamed by role: `controller`, `set`, `pod`, `pod-alt`, `network`, plus `node`, `storage`, `config` (Task 5).
 3. Colours as listed in Task 5: node stone, storage teal, config mint, failed `#c42b1c` / `#ffa599`, `--status-ready-d` `#5cd387`.
-4. YAML palette as listed in Task 2, with the grey-cyan comment `#b4cfd2` at the 0.6 dim.
+4. YAML palette as listed in Task 2, with the grey-cyan comment `#b4cfd2` at the 0.6 dim. Superseded 2026-11-27 (Task 2 review, Option B): dim 0.7, key `#79c0ff`, comment `#7ec8c8`.
 5. Closing accepted for: duration feel, CrashLoopBackOff, the Namespace plate, the spot plate fill (items 1, 8, 9 and 7 above). The visual order below 900px is not closed: Task 13.
 6. The 272px sidebar stays; Task 9 replaces the density claim with measured numbers.
 7. History: the controller strips the existing `Co-Authored-By` / `Claude-Session` trailers from every commit before the first push; no task does it, and no task adds them (Global Constraints).
