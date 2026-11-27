@@ -54,6 +54,7 @@ import {
   summaryItems,
 } from "./steps";
 import { completeLesson } from "./progress";
+import { RAIL_LAYOUT } from "./layout-queries";
 
 const lessons = import.meta.glob<{ default: LessonDef<unknown> }>("../lessons/*/*/lesson.ts");
 
@@ -70,13 +71,6 @@ const LABEL_INSET_PX = 6;
  * 1440x900; a shorter window is the 760px shell, so the rail is never shorter than at 760.
  */
 const CODE_MIN_LINES = 5;
-/**
- * The rail layout (lesson.css): 900px and wider, except a short touch window on its side (a large phone in landscape),
- * which takes the two-column landscape layout instead. A comma list, so every browser reads it.
- */
-const RAIL_LAYOUT =
-  "(min-width: 900px) and (min-height: 520.02px), (min-width: 900px) and (orientation: portrait), " +
-  "(min-width: 900px) and (pointer: fine), (min-width: 900px) and (pointer: none)";
 /** Kept clear under the code box: the panel's bottom border and a little air above the window's edge. */
 const CODE_TAIL = 13;
 /** A fact's pop (lesson.css runs 320ms); the mark is cleared after this even if no animation ran. */
