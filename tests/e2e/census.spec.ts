@@ -118,6 +118,7 @@ for (const vp of VIEWPORTS) {
           .map((el) => {
             const title = el.querySelector<HTMLElement>(".ch-title, .lesson-title");
             const lines = title ? title.getBoundingClientRect().height / parseFloat(getComputedStyle(title).lineHeight) : 1;
+            if (!Number.isFinite(lines)) throw new Error(`row title line-height is not a number: ${getComputedStyle(title!).lineHeight}`);
             return { kind: el.classList.contains("ch-row") ? "chapter" : "lesson", h: el.getBoundingClientRect().height, one: lines < 1.5, text: (el.textContent ?? "").trim().slice(0, 24) };
           }),
       );
@@ -128,6 +129,31 @@ for (const vp of VIEWPORTS) {
         expect(r.h, `${r.kind} "${r.text}"`).toBeGreaterThanOrEqual(want[r.kind as "chapter" | "lesson"] - 0.5);
         if (r.one) expect(r.h, `${r.kind} "${r.text}"`).toBeLessThanOrEqual(want[r.kind as "chapter" | "lesson"] + 0.5);
       }
+    });
+
+    test("sidebar density: collapsed chapters sit one row apart, open lessons one row apart", async ({ page }) => {
+      test.skip(vp.phone, "pitch is pinned on a fine pointer");
+      await open(page, `${LESSON}#step-2`, true);
+      const r = await page.evaluate(() => {
+        const rows = [...document.querySelectorAll<HTMLElement>("[data-nav-chapter]")].filter((li) => !li.classList.contains("is-open"));
+        const one = (el: Element | null | undefined): boolean => {
+          const t = el?.querySelector<HTMLElement>(".ch-title, .lesson-title");
+          return !t || t.getBoundingClientRect().height / parseFloat(getComputedStyle(t).lineHeight) < 1.5;
+        };
+        const gaps: number[] = [];
+        for (let i = 0; i + 1 < rows.length; i++) {
+          if (rows[i + 1].getBoundingClientRect().top - rows[i].getBoundingClientRect().bottom > 40) continue;
+          if (one(rows[i].querySelector(".ch-row:not([hidden])"))) gaps.push(rows[i + 1].getBoundingClientRect().top - rows[i].getBoundingClientRect().top);
+        }
+        const open = [...document.querySelectorAll<HTMLElement>(".is-open .lesson-row")].filter((a) => a.getBoundingClientRect().height > 0);
+        const lg: number[] = [];
+        for (let i = 0; i + 1 < open.length; i++) if (one(open[i]) && one(open[i + 1])) lg.push(open[i + 1].getBoundingClientRect().top - open[i].getBoundingClientRect().top);
+        return { gaps, lg };
+      });
+      expect(r.gaps.length, JSON.stringify(r)).toBeGreaterThan(2);
+      for (const g of r.gaps) expect(g).toBeLessThanOrEqual(44);
+      expect(r.lg.length, JSON.stringify(r)).toBeGreaterThan(1);
+      for (const g of r.lg) expect(g).toBeLessThanOrEqual(36.5);
     });
 
     test("the toast is at least 40px tall", async ({ page }) => {
