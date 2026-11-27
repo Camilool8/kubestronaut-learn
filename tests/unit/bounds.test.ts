@@ -10,7 +10,10 @@
  */
 import frames from "./fixtures/4-4-frames.json";
 import measured from "./fixtures/4-4-measure.json";
-import { contentOf, sceneBounds } from "../../src/engine/bounds";
+import { contentOf, declare, geometryOf, motionBounds, sceneBounds, union } from "../../src/engine/bounds";
+import { stamp } from "../../src/engine/builders";
+import { iso } from "../../src/engine/iso";
+import type { Phase } from "../../src/engine/timeline";
 import { setStickerFonts, textWidth } from "../../src/engine/text";
 import { loadLesson } from "../../src/lessons/registry";
 
@@ -124,4 +127,86 @@ test("textWidth is cached per font: a second call does not measure again", () =>
   expect(seen).toEqual(["400 12px Probe"]);
   expect(ctx.measureText).toHaveBeenCalledTimes(2);
   expect(getContext.mock.calls.length).toBe(canvases); // one canvas for the page, made by the first measurement
+});
+
+/* ------------------------------------------------------------------ what a step moves (motionBounds) */
+
+/** One actor that declares a 10 x 10 object at the origin; `at` is where it stands (view). */
+function oneBox() {
+  const g = document.createElementNS(NS, "g") as SVGGElement;
+  declare(g, { object: { x: 0, y: 0, w: 10, h: 10 } });
+  return new Map([["a", g]]);
+}
+const BOX10 = { x: 0, y: 0, w: 10, h: 10 };
+const at = (x: number, y: number, z: number): Rect => {
+  const [sx, sy] = iso(x, y, z);
+  return { x: BOX10.x + sx, y: BOX10.y + sy, w: BOX10.w, h: BOX10.h };
+};
+const covers = (outer: Rect, inner: Rect) =>
+  outer.x <= inner.x + 1e-9 && outer.y <= inner.y + 1e-9 && outer.x + outer.w >= inner.x + inner.w - 1e-9 && outer.y + outer.h >= inner.y + inner.h - 1e-9;
+const phase = (p: Partial<Phase>): Phase => ({ at: 0, actor: "a", action: "move", duration: 820, ...p });
+
+test("motionBounds covers a move's path points, its end and its arc's peak", () => {
+  const actors = oneBox();
+  // From (0,0,0) through (0,4,0) to (4,4,0): eight tiles long, so halfway is the path point, lifted by the arc there.
+  const move = phase({ to: { x: 4, y: 4, z: 0 }, path: [[0, 4, 0]], arc: 1 });
+  const got = motionBounds(actors, [move], { a: { o: 1 } })!;
+  expect(got).not.toBeNull();
+  for (const [what, r] of [
+    ["path point", at(0, 4, 0)],
+    ["end", at(4, 4, 0)],
+    ["peak", at(0, 4, 1)],
+  ] as const) {
+    expect(covers(got, r), `${what}: ${JSON.stringify({ got, r })}`).toBe(true);
+  }
+  // Without a path, the peak is halfway along the straight line, from where the view places the actor.
+  const straight = motionBounds(actors, [phase({ to: { x: 3, y: -3, z: 0 }, arc: 1.5 })], { a: { o: 1, at: { x: 1, y: 1, z: 0 } } })!;
+  expect(covers(straight, at(2, -1, 1.5)), JSON.stringify(straight)).toBe(true);
+  expect(straight.y).toBeCloseTo(at(2, -1, 1.5).y, 6); // nothing above the peak
+});
+
+test("motionBounds: a hop lifts the object 0.4 tile where it stands; a shake widens it 0.08 tile along x", () => {
+  const actors = oneBox();
+  const view = { a: { o: 1, at: { x: 1, y: 0, z: 0 } } };
+  const hop = motionBounds(actors, [phase({ action: "hop", duration: 420 })], view)!;
+  expect(hop).toEqual(union(at(1, 0, 0), at(1, 0, 0.4)));
+  // The shake's swings (motion.ts): 0.08 tile along +x first, then each smaller; the widest towards -x is the second,
+  // 0.064 tile.
+  const shake = motionBounds(actors, [phase({ action: "shake", duration: 480 })], view)!;
+  const want = union(at(1.08, 0, 0), at(1 - 0.064, 0, 0));
+  for (const k of ["x", "y", "w", "h"] as const) expect(shake[k], k).toBeCloseTo(want[k], 6);
+});
+
+test("motionBounds is null for a plan that moves nothing", () => {
+  const actors = oneBox();
+  const plan = [phase({ action: "show", duration: 560 }), phase({ action: "hide", duration: 420, at: 600 })];
+  expect(motionBounds(actors, plan, { a: { o: 1 } })).toBeNull();
+  expect(motionBounds(actors, [], { a: { o: 1 } })).toBeNull();
+});
+
+test("contentOf with stampBoost scales a stamp about its left-centre: wider to the right only", () => {
+  const svg = document.body.appendChild(document.createElementNS(NS, "svg")) as SVGSVGElement;
+  const root = svg.appendChild(document.createElementNS(NS, "g")) as SVGGElement;
+  const actors = new Map([["s", stamp(root, { at: [0, 0, 0], text: "rev 1" })]]);
+  const view = { s: { o: 1 } };
+  const one = contentOf(actors, view, { labelScale: 1, fonts })!.objects;
+  const two = contentOf(actors, view, { labelScale: 1, fonts, stampBoost: 2 })!.objects;
+  expect(two.x).toBeCloseTo(one.x, 6);
+  expect(two.w).toBeCloseTo(2 * one.w, 6);
+  expect(two.h).toBeCloseTo(2 * one.h, 6);
+  expect(two.y + two.h / 2).toBeCloseTo(one.y + one.h / 2, 6);
+  // A boost of 1 (or none) leaves the stamp as declared.
+  expect(contentOf(actors, view, { labelScale: 1, fonts, stampBoost: 1 })!.objects).toEqual(one);
+});
+
+test("geometryOf is memoised per element until a declare() inside it", () => {
+  const actor = document.createElementNS(NS, "g") as SVGGElement;
+  const inner = actor.appendChild(document.createElementNS(NS, "g")) as SVGGElement;
+  declare(inner, { object: { x: 0, y: 0, w: 5, h: 5 } });
+  const first = geometryOf(actor);
+  expect(geometryOf(actor)).toBe(first);
+  declare(inner, { object: { x: 10, y: 0, w: 5, h: 5 } });
+  const second = geometryOf(actor);
+  expect(second).not.toBe(first);
+  expect(second.object).toEqual({ x: 0, y: 0, w: 15, h: 5 });
 });

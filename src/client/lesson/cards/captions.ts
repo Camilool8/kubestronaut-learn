@@ -6,7 +6,7 @@
  */
 import { sortTimeline } from "../../../engine/timeline";
 import type { ActorView } from "../../../engine/scene";
-import { all, type Card, type LessonCtx } from "../context";
+import { all, untilEnd, type Card, type LessonCtx } from "../context";
 
 /** After a resize, the caption list's full measurement waits this long for the resizing to settle. */
 const CAPTION_SETTLE_MS = 200;
@@ -20,9 +20,12 @@ export interface CaptionsCard extends Card {
   paint(state: unknown): void;
   /** Shows the list (markers mode) or hides it (stickers mode). */
   mode(small: boolean): void;
-  /** The list's laid-out size, or null while it is not shown. */
+  /**
+   * The list's laid-out size as its ResizeObserver last reported it (border box), or null while it is not shown or
+   * before it is attached. Reads no layout: the phase flush asks for it on every phase.
+   */
   size(): CaptionSize;
-  /** Holds the list's height at the tallest it has taken (see below); `size` read before the last write. */
+  /** Holds the list's height at the tallest it has taken (see below); `size` as last laid out, else read now. */
   hold(size?: CaptionSize): void;
 }
 
@@ -92,12 +95,30 @@ export function captionsCard(ctx: LessonCtx): CaptionsCard {
     heldHeight = Math.max(heldHeight, captions.offsetHeight);
     captions.style.minBlockSize = `${heldHeight}px`;
   }
-  function captionSize(): CaptionSize {
-    if (!captions || captions.hidden || !attached) return null;
-    const width = captions.clientWidth;
-    return width ? { width, height: captions.offsetHeight } : null;
+  /**
+   * The list's border box as the browser last laid it out, from a ResizeObserver: delivered after layout, so the phase
+   * flush knows the size without forcing one. Its width keys the hold, so a fresh read (start-up, a resize) measures the
+   * same box: getBoundingClientRect, as the list carries no transform.
+   */
+  let laidOut: CaptionSize = null;
+  if (captions && typeof ResizeObserver === "function") {
+    untilEnd(
+      ctx.signal,
+      new ResizeObserver(([entry]) => {
+        const box = entry?.borderBoxSize?.[0];
+        laidOut = box && box.inlineSize > 0 ? { width: box.inlineSize, height: box.blockSize } : null;
+      }),
+    ).observe(captions);
   }
-  function holdCaptions(size = captionSize()): void {
+  const shows = () => !!captions && !captions.hidden && attached;
+  const captionSize = (): CaptionSize => (shows() ? laidOut : null);
+  /** A fresh read, for start-up and resizes (the camera's setCamera) only. */
+  function measureNow(): CaptionSize {
+    if (!captions || !shows()) return null;
+    const r = captions.getBoundingClientRect();
+    return r.width ? { width: r.width, height: r.height } : null;
+  }
+  function holdCaptions(size = measureNow()): void {
     if (!captions || !size) return;
     let height = size.height;
     if (size.width !== heldWidth) {
@@ -109,7 +130,7 @@ export function captionsCard(ctx: LessonCtx): CaptionsCard {
       clearTimeout(holdTimer);
       if (first) return measureCaptions();
       holdTimer = window.setTimeout(measureCaptions, CAPTION_SETTLE_MS);
-      height = captions.offsetHeight;
+      height = captions.getBoundingClientRect().height;
     }
     heldHeight = Math.max(heldHeight, height);
     captions.style.minBlockSize = `${heldHeight}px`;

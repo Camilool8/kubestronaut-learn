@@ -10,6 +10,9 @@ import { iso, type Pt } from "./iso";
 import { textWidth, type StickerFonts } from "./text";
 import type { Rect } from "./camera";
 import type { ActorView } from "./scene";
+import type { Phase } from "./timeline";
+import type { Pt3 } from "./tween";
+import { PRESETS } from "./motion";
 
 export type StickerGeometry = {
   anchor: Pt;
@@ -73,6 +76,9 @@ export function rectOf(pts: readonly Pt[]): Rect {
 }
 
 const declared = new WeakMap<Element, ActorGeometry>();
+/** Bumped by every declare(): a memoised geometryOf from an older generation is stale. */
+let generation = 0;
+const memo = new WeakMap<Element, { generation: number; geometry: ActorGeometry }>();
 
 /**
  * Adds to what `el` draws: an object rect joins the union; a sticker replaces any sticker declared on `el` before (the
@@ -83,15 +89,23 @@ const declared = new WeakMap<Element, ActorGeometry>();
 export function declare(el: SVGGElement, g: Partial<ActorGeometry>): void {
   const was = declared.get(el) ?? { object: null, sticker: null };
   declared.set(el, { object: join(was.object, g.object ?? null), sticker: g.sticker ?? was.sticker });
+  generation++;
 }
 
-/** What `el` and every group inside it declared. */
+/**
+ * What `el` and every group inside it declared. Memoised per element until the next declare() anywhere (the camera
+ * asks for every actor on every frame decision; a scene declares only while it is built). Nodes are never removed
+ * from a live scene (the scene contract), so a declare() is the only change that can make an answer stale.
+ */
 export function geometryOf(el: SVGGElement): ActorGeometry {
+  const m = memo.get(el);
+  if (m && m.generation === generation) return m.geometry;
   let out: ActorGeometry = declared.get(el) ?? { object: null, sticker: null };
   for (const g of el.querySelectorAll("g")) {
     const d = declared.get(g);
     if (d) out = { object: join(out.object, d.object), sticker: out.sticker ?? d.sticker };
   }
+  memo.set(el, { generation, geometry: out });
   return out;
 }
 
@@ -107,16 +121,21 @@ function stickerBounds(s: StickerGeometry, shown: readonly string[] | undefined,
 
 const shift = (r: Rect, [dx, dy]: Pt): Rect => ({ x: r.x + dx, y: r.y + dy, w: r.w, h: r.h });
 
+/** `r` scaled by `k` about its left-centre: a stamp's boost (lesson.css `.stamp-body`, transform-origin left center). */
+const fromLeft = (r: Rect, k: number): Rect => ({ x: r.x, y: r.y + (r.h * (1 - k)) / 2, w: r.w * k, h: r.h * k });
+
 /**
  * What a state shows, from the actors' declared geometry and the scene's view of the state: `objects` is the union of
  * the shown actors' objects (opacity over 0), `all` adds their stickers at `labelScale`. A shown actor moved by
- * `place` is moved by its `at`. Null when no shown actor declares an object.
+ * `place` is moved by its `at`. A stamp (an actor `.stamp`) counts at `stampBoost` (default 1), the scale its text
+ * keeps 12px with on a small stage. Null when no shown actor declares an object.
  */
 export function contentOf(
   actors: Map<string, SVGGElement>,
   view: Record<string, ActorView>,
-  o: { labelScale: number; fonts: StickerFonts },
+  o: { labelScale: number; fonts: StickerFonts; stampBoost?: number },
 ): { all: Rect; objects: Rect } | null {
+  const boost = o.stampBoost ?? 1;
   let objects: Rect | null = null;
   let stickers: Rect | null = null;
   for (const [id, v] of Object.entries(view)) {
@@ -124,10 +143,70 @@ export function contentOf(
     if (!el || !(v.o > 0)) continue;
     const g = geometryOf(el);
     const by = v.at ? iso(v.at.x, v.at.y, v.at.z) : ([0, 0] as Pt);
-    if (g.object) objects = join(objects, shift(g.object, by));
+    const object = g.object && boost !== 1 && el.classList.contains("stamp") ? fromLeft(g.object, boost) : g.object;
+    if (object) objects = join(objects, shift(object, by));
     if (g.sticker) stickers = join(stickers, shift(stickerBounds(g.sticker, v.sub, o.labelScale, o.fonts), by));
   }
   return objects ? { all: join(objects, stickers)!, objects } : null;
+}
+
+type Tiles = { x: number; y: number; z: number };
+const ORIGIN: Tiles = { x: 0, y: 0, z: 0 };
+const tiles = ([x, y, z]: Pt3): Tiles => ({ x, y, z });
+
+/** Where a polyline is at the fraction `u` of its length (tween.ts samples a move's path the same way). */
+function along(points: Tiles[], u: number): Tiles {
+  const lens = points.slice(1).map((b, i) => Math.hypot(b.x - points[i]!.x, b.y - points[i]!.y, b.z - points[i]!.z));
+  let d = u * lens.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < lens.length; i++) {
+    const [a, b, len] = [points[i]!, points[i + 1]!, lens[i]!];
+    if (d <= len || i === lens.length - 1) {
+      const k = len > 0 ? Math.min(d / len, 1) : 1;
+      return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k };
+    }
+    d -= len;
+  }
+  return points.at(-1)!;
+}
+
+/**
+ * Where a step's motion takes its actors (motion.ts PRESETS, in tiles), for the camera to keep in frame while the
+ * step plays: for a `move` its end, every path point and its arc's peak (halfway along, lifted by the arc); for a
+ * `hop` the object lifted by its arc; for a `shake` the object at its widest swing either side along x. Each is the
+ * actor's declared object rect moved there. `view` is the state the plan starts from: a move starts where it places
+ * the actor (its `at`), and each move hands its end to the actor's next phase. Shows and hides, pulses and the like
+ * move nothing; null when no phase moves anything.
+ */
+export function motionBounds(actors: Map<string, SVGGElement>, phases: readonly Phase[], view: Record<string, ActorView>): Rect | null {
+  const where = new Map<string, Tiles>();
+  let out: Rect | null = null;
+  for (const phase of [...phases].sort((a, b) => a.at - b.at)) {
+    if (phase.action !== "move" && phase.action !== "hop" && phase.action !== "shake") continue;
+    const el = actors.get(phase.actor);
+    const object = el && geometryOf(el).object;
+    if (!object) continue;
+    const from = where.get(phase.actor) ?? view[phase.actor]?.at ?? ORIGIN;
+    const reach: Tiles[] = [];
+    for (const seg of PRESETS[phase.action](phase)) {
+      if (phase.action === "move") {
+        const to = { ...from, ...seg.to };
+        const line = [from, ...(seg.path ?? []).map(tiles), to];
+        reach.push(...line.slice(1));
+        if (seg.arc) {
+          const mid = along(line, 0.5);
+          reach.push({ ...mid, z: mid.z + seg.arc });
+        }
+        where.set(phase.actor, to);
+      } else {
+        // A preset's x, y, z are offsets from the resting place; a hop's arc lifts it on the way.
+        const at = { x: from.x + (seg.to.x ?? 0), y: from.y + (seg.to.y ?? 0), z: from.z + (seg.to.z ?? 0) };
+        reach.push(at);
+        if (seg.arc) reach.push({ ...at, z: at.z + seg.arc });
+      }
+    }
+    for (const p of reach) out = join(out, shift(object, iso(p.x, p.y, p.z)));
+  }
+  return out;
 }
 
 /** How far the whole-scene bound reaches past what the steps show, in scene units. */
@@ -136,17 +215,19 @@ export const SCENE_PAD = 24;
 /**
  * The whole scene: the union of what every view shows (contentOf, stickers at label scale 1), padded SCENE_PAD. The
  * camera never shows more than this (its `full`) and zooms in at most 2x on it, and the page without JavaScript shows
- * it as the svg's viewBox. Pass every step's view, so an actor that `place` moves is bounded where each step puts it.
+ * it as the svg's viewBox. Pass every step's view, so an actor that `place` moves is bounded where each step puts it,
+ * and (for the camera) `motion`, what the steps' plays move (motionBounds), so it can frame a move's whole arc.
  * Pure (declared geometry and text widths), so it runs at build time as in the browser. Null when no view shows an
  * object.
  */
 export function sceneBounds(
   actors: Map<string, SVGGElement>,
   views: readonly Record<string, ActorView>[],
-  o: { fonts: StickerFonts; pad?: number },
+  o: { fonts: StickerFonts; pad?: number; motion?: Rect | null },
 ): Rect | null {
   let all: Rect | null = null;
   for (const v of views) all = join(all, contentOf(actors, v, { labelScale: 1, fonts: o.fonts })?.all ?? null);
+  if (all) all = join(all, o.motion ?? null);
   const pad = o.pad ?? SCENE_PAD;
   return all && { x: all.x - pad, y: all.y - pad, w: all.w + 2 * pad, h: all.h + 2 * pad };
 }

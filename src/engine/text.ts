@@ -53,6 +53,14 @@ export function textWidth(text: string, font: string): number {
   return w;
 }
 
+/**
+ * Forgets every measured width: the next textWidth measures again. For web fonts that load after the stage measured
+ * its stickers (client/lesson/stage/fonts.ts), whose canvas widths were taken in a fallback font.
+ */
+export function clearTextWidths(): void {
+  cache.clear();
+}
+
 /** A canvas font from an element's computed style, or null when it has none (no stylesheet, as under jsdom). */
 function fontOf(el: Element | null): string | null {
   if (!el) return null;

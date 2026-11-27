@@ -6,8 +6,10 @@ import type { FactValue } from "../../../lessons/define";
 import { changedFacts, factBound, summaryItems } from "../../steps";
 import { all, type Card, type LessonCtx } from "../context";
 
-/** A fact's pop (lesson.css runs 320ms); the mark is cleared after this even if no animation ran. */
+/** A fact's pop (FactsStrip.astro runs 320ms); the mark is cleared after this even if no animation ran. */
 const POP_MS = 400;
+/** The pop's keyframes (FactsStrip.astro): the one animation pop() restarts. */
+const POP_ANIMATION = "fact-pop";
 
 export interface FactsCard extends Card {
   /** The facts, bounds and summaries at a scene state; a changed value pops (not under reduced motion). */
@@ -22,15 +24,18 @@ export function factsCard(ctx: LessonCtx): FactsCard {
   const popTimers = new Map<HTMLElement, number>();
 
   /**
-   * Marks a fact whose value just changed for one pop of its number (lesson.css); a new change restarts it: the running
-   * animation goes back to its start (no forced reflow). A mark whose animation has already ended is cleared now and
-   * set again on the next frame, so the style sees a fresh one.
+   * Marks a fact whose value just changed for one pop of its number (FactsStrip.astro, `fact-pop`); a new change
+   * restarts it: the running pop goes back to its start (no forced reflow), and no other animation in the fact is
+   * touched. A mark whose pop has already ended is cleared now and set again on the next frame, so the style sees a
+   * fresh one.
    */
   function pop(el: HTMLElement): void {
     clearTimeout(popTimers.get(el));
     if (!el.hasAttribute("data-changed")) el.setAttribute("data-changed", "");
     else {
-      const running = el.getAnimations({ subtree: true }).filter((a) => a instanceof CSSAnimation);
+      const running = el
+        .getAnimations({ subtree: true })
+        .filter((a): a is CSSAnimation => a instanceof CSSAnimation && a.animationName === POP_ANIMATION);
       for (const a of running) {
         a.currentTime = 0;
         a.play();

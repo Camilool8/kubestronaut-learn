@@ -80,6 +80,27 @@ function wireSourceLinks(root: HTMLElement): void {
   });
 }
 
+/**
+ * The wait for the web fonts before the live scene is built: until `ready` settles, or `ms` at most, or the lesson
+ * ends (`signal` aborts). False when the lesson should not go on: it ended during the wait, or the page has fallen back
+ * to the no-JavaScript reading. Fonts that load after it are measured again then (stage/fonts.ts).
+ */
+export async function fontsSettled(root: HTMLElement, signal: AbortSignal, ready: Promise<unknown> | undefined, ms: number): Promise<boolean> {
+  let timer = 0;
+  const waited = new AbortController(); // drops the abort listener once the wait is over
+  await Promise.race([
+    ready?.catch(() => undefined),
+    new Promise((r) => (timer = window.setTimeout(r, ms))),
+    new Promise<void>((r) => {
+      if (signal.aborted) r();
+      else signal.addEventListener("abort", () => r(), { once: true, signal: waited.signal });
+    }),
+  ]);
+  clearTimeout(timer);
+  waited.abort();
+  return !fellBack(root) && !signal.aborted;
+}
+
 /** Start-up failed: drop any half-built live scene and read the page as without JavaScript. */
 function fallBack(root: LessonRoot, viewBox: string | null): void {
   const svg = root.querySelector<SVGSVGElement>("svg[data-scene]");
@@ -151,8 +172,7 @@ async function init(root: LessonRoot): Promise<void> {
 
   /* ------------------------------------------------------------ the live scene, once the fonts are in */
 
-  await Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, FONT_WAIT_MS))]);
-  if (fellBack(root) || signal.aborted) return; // fallen back, or the lesson ended during the wait
+  if (!(await fontsSettled(root, signal, document.fonts?.ready, FONT_WAIT_MS))) return; // fallen back, or ended
   steps.refresh(); // the web fonts can change how long the step is
   code.refit();
   // From here to `ready` runs in one task, so the scene starts on the step the controller is on.

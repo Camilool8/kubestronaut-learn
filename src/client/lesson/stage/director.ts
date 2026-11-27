@@ -5,9 +5,9 @@
  * description and the code highlight. The scene's timeline owns what describes a state: facts, summary, code line
  * text and captions; paint() runs on every runner event (in one animation frame, flush), so a counter changes when its
  * Pod enters or leaves. Camera first: before a step plays the camera frames what stays and what comes and holds still
- * a moment, after it settles it tightens if something left; a jump frames its target in one move; a resize refits at
- * once. [data-busy] covers the camera's moves too, and is cleared only once the step's last state has been drawn
- * (whenFlushed): in a hidden tab, where the browser runs no frames, it stays until the tab is shown again.
+ * a moment, after it settles it tightens if something left; a jump frames its target in one move; a resize (or a late
+ * web font) refits at once. [data-busy] covers the camera's moves too, and is cleared only once the step's last state
+ * has been drawn (whenFlushed): in a hidden tab, where the browser runs no frames, it stays until the tab is shown again.
  */
 import { createScene, type SceneHandle } from "../../../engine/scene";
 import { setStickerFonts, stickerFonts } from "../../../engine/text";
@@ -17,7 +17,7 @@ import type { CaptionsCard } from "../cards/captions";
 import type { CodeCard } from "../cards/code";
 import type { FactsCard } from "../cards/facts";
 import { createLabels, type Camera, type Labels } from "./labels";
-import { edgeFade, joinContent, type Content } from "./geometry";
+import { edgeFade } from "./geometry";
 
 export interface StageCard extends Card {
   /** Swaps the build-time scene for the live one on step `n` (after the web fonts); throws to fall back. */
@@ -34,8 +34,6 @@ export function stageCard(ctx: LessonCtx, { facts, code, captions }: { facts: Fa
   let scene: SceneHandle<unknown> | null = null;
   let labels: Labels | null = null;
   let camera: Camera | null = null;
-  /** The states whose actors the camera keeps in frame: the target, plus the one it leaves while a step plays. */
-  let framing: unknown[] = [];
   /** The last state the runner painted or settled on (its onPhase events): what the scene shows while it is at rest. */
   let shown: unknown = null;
   /** A request is still moving or settling the camera: its scene has not started yet. */
@@ -51,10 +49,11 @@ export function stageCard(ctx: LessonCtx, { facts, code, captions }: { facts: Fa
     if (scene) captions.paint(state);
   }
 
-  const contentOf = (state: unknown): Content | null => labels?.contentOf(state) ?? null;
-  const contentFor = (states: unknown[]): Content | null =>
-    states.map((s) => contentOf(s)).reduce<Content | null>((a, b) => (a && b ? joinContent(a, b) : (a ?? b)), null);
-  const frameFor = (content: Content | null): Rect | null => labels?.frameFor(content) ?? null;
+  /**
+   * The frame for what `states` show and, for a play, what it moves (labels.ts frame); the camera keeps framing them
+   * (a resize refits to them): the target, plus the state it leaves and the moves between while a step plays.
+   */
+  const frame = (states: unknown[], motion: Rect | null = null): Rect | null => labels?.frame({ states, motion }) ?? null;
 
   /** Moves the camera to `to` (labels.ts moveCamera); false when it stays (no camera or frame yet, or under 1.5%). */
   const moveCamera = (to: Rect | null): Promise<boolean> =>
@@ -94,8 +93,7 @@ export function stageCard(ctx: LessonCtx, { facts, code, captions }: { facts: Fa
           playing = null;
           void sc.show(shown, { animate: false });
         }
-        framing = [to];
-        await moveCamera(frameFor(contentOf(to)));
+        await moveCamera(frame([to]));
         if (mine !== token) return;
         waiting = false;
         await sc.show(to, { animate: false });
@@ -105,12 +103,12 @@ export function stageCard(ctx: LessonCtx, { facts, code, captions }: { facts: Fa
         // The scene rests on the target already: nothing to play (the render below is a no-op), only the frame to fix.
         waiting = false;
         await sc.show(to, { animate: false });
-        framing = [to];
-        await moveCamera(frameFor(contentOf(to)));
+        await moveCamera(frame([to]));
         return;
       }
-      framing = [from, to];
-      const moved = await moveCamera(frameFor(contentFor(framing)));
+      // What the play moves (a move's path and arc, a hop, a shake) is framed with both states; not under reduced
+      // motion, where nothing travels.
+      const moved = await moveCamera(frame([from, to], ctx.reduceMotion() ? null : (labels?.motionOf(from, to) ?? null)));
       if (mine !== token) return;
       if (moved && !ctx.reduceMotion()) {
         await new Promise((r) => setTimeout(r, CAMERA_SETTLE_MS));
@@ -127,10 +125,9 @@ export function stageCard(ctx: LessonCtx, { facts, code, captions }: { facts: Fa
       if (mine !== token) return;
       // Settled: frame what the step shows (a step that only added things is framed already). Hysteresis: when the
       // objects barely moved and the new frame is not much narrower, the camera stays (keepFrame).
-      framing = [to];
-      const after = contentOf(to);
-      const target = frameFor(after);
-      const before = contentOf(from);
+      const target = frame([to]);
+      const after = labels?.contentOf(to);
+      const before = labels?.contentOf(from);
       if (camera && target && after && before && keepFrame(camera.current(), target, before.objects, after.objects)) return;
       await moveCamera(target);
     };
@@ -186,7 +183,8 @@ export function stageCard(ctx: LessonCtx, { facts, code, captions }: { facts: Fa
     const startState = def.steps[n - 1]!.state;
     captions.attach(startState);
     const fade = edgeFade(svg, actors);
-    if (lb.full) fade(lb.full); // until the camera's first frame
+    const full = lb.full();
+    if (full) fade(full); // until the camera's first frame
     const cam = createCamera(svg, {
       reducedMotion: ctx.reduceMotion,
       // A camera frame: no layout reads.
@@ -206,12 +204,11 @@ export function stageCard(ctx: LessonCtx, { facts, code, captions }: { facts: Fa
       flushFrame ||= requestAnimationFrame(flush);
     });
     void handle.show(startState, { animate: false });
-    framing = [startState];
     // Twice: the first pass decides between stickers and the caption list, which can change the stage's size (from
     // 900px the list sits under the stage); the second frames the stage as it then is, before anything is painted.
     for (let pass = 0; pass < 2; pass++) {
       lb.measureStage();
-      lb.setCamera(cam, lb.frameFor(lb.contentOf(startState)));
+      lb.setCamera(cam, lb.frame({ states: [startState] }));
     }
     // The build-time copy goes only now that the live scene is complete: if anything above threw, the fallback
     // drops the live actors and keeps this copy (the last step's scene).
@@ -219,14 +216,8 @@ export function stageCard(ctx: LessonCtx, { facts, code, captions }: { facts: Fa
     paint(startState); // the captions follow the live scene only once it is the page's (paint skips them before)
     captions.hold();
     svg.querySelector("[data-static]")?.remove();
-    // A resize refits at once (no animation), to whatever the camera is framing now.
-    const refitCamera = () => {
-      if (fellBack(root)) return;
-      lb.measureStage();
-      lb.scaleLabels();
-      lb.setCamera(cam, lb.frameFor(contentFor(framing)));
-    };
-    untilEnd(signal, new ResizeObserver(refitCamera)).observe(svg);
+    // A resize refits at once (no animation), to whatever the camera is framing now (labels.ts refit).
+    untilEnd(signal, new ResizeObserver(() => lb.refit())).observe(svg);
   }
 
   return {

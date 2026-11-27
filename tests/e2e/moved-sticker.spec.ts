@@ -37,3 +37,15 @@ test("a moved actor's sticker is framed and slid where the actor stands", async 
   expect(got.inside).toBe(true);
   expect(got.slid).toBeNull();
 });
+
+test("a move on a 1.5-tile arc stays inside the stage on every frame (the camera frames what the step moves)", async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.setContent("<!doctype html><html><body style='margin:0'></body></html>");
+  await page.addScriptTag({ content: bundle });
+  type Box = { left: number; top: number; right: number; bottom: number };
+  const got = await page.evaluate(() =>
+    (window as unknown as { harness: { arc(): Promise<{ frames: number; outside: { box: Box; stage: Box }[]; peak: number; top: number }> } }).harness.arc(),
+  );
+  expect(got.frames, JSON.stringify(got)).toBeGreaterThan(10); // the play was sampled frame by frame
+  expect(got.outside, JSON.stringify(got)).toEqual([]);
+});

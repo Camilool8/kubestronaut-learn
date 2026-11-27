@@ -835,6 +835,38 @@ test.describe("phone framing", () => {
     expect(m.floor, JSON.stringify(m)).toBeLessThanOrEqual(0.25);
   });
 
+  test("390x844: the boosted stamp stays inside the stage", async ({ page }) => {
+    // On a phone the revision stamp grows (--stamp-boost) so its text stays 12px or more; it grows rightwards from its
+    // left edge, and the camera frames it at that size.
+    await page.setViewportSize({ width: 390, height: 844 });
+    const seen: { step: number; boost: string; face: Rect; stage: Rect }[] = [];
+    for (let n = 1; n <= TOTAL; n++) {
+      await page.goto(`${URL}#step-${n}`);
+      await page.reload();
+      await settled(page);
+      const got = await page.evaluate(() => {
+        const svg = document.querySelector<SVGSVGElement>("svg[data-scene]")!;
+        const box = (r: DOMRect) => ({ x: r.left, y: r.top, w: r.width, h: r.height });
+        const faces = [...svg.querySelectorAll(":scope > .scene-actors .stamp:not([data-hidden]) .stamp-face")];
+        return {
+          boost: svg.style.getPropertyValue("--stamp-boost"),
+          stage: box(svg.getBoundingClientRect()),
+          faces: faces.map((f) => box(f.getBoundingClientRect())),
+        };
+      });
+      for (const face of got.faces) seen.push({ step: n, boost: got.boost, face, stage: got.stage });
+    }
+    const log = JSON.stringify(seen);
+    expect(seen.length, log).toBeGreaterThan(0);
+    expect(Number(seen[0]!.boost), log).toBeGreaterThan(1); // the stamp is boosted at this width
+    for (const { face, stage } of seen) {
+      expect(face.x, log).toBeGreaterThanOrEqual(stage.x - 0.5);
+      expect(face.y, log).toBeGreaterThanOrEqual(stage.y - 0.5);
+      expect(face.x + face.w, log).toBeLessThanOrEqual(stage.x + stage.w + 0.5);
+      expect(face.y + face.h, log).toBeLessThanOrEqual(stage.y + stage.h + 0.5);
+    }
+  });
+
   // One test per step: the Service's first step is opened; each later one is played onto (a hash change) from the
   // step before, as a walk through them did.
   for (let n = SERVICE; n <= TOTAL; n++) {

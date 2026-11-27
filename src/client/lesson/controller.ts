@@ -2,8 +2,8 @@
  * The lesson's one step writer. go() is the only place the current step changes: it clamps the request (steps.ts
  * request), then calls every card's update once, in the order the cards were given (steps, tracker, code, facts,
  * captions, stage), writes the #step-N hash and tells the page (onChange). Back, Next, the tracker's items and keys,
- * the document's arrow keys and the hash all come through it. Every listener goes with ctx.signal; destroy() aborts it
- * and ends every card.
+ * the document's arrow keys and the hash all come through it. Every listener goes with ctx.signal; destroy() ends every
+ * card, then aborts it.
  */
 import { firstStep, parseStepHash, request, stepHash } from "../steps";
 import { clearStep, readResume, safeStore, saveStep } from "../store";
@@ -125,12 +125,27 @@ export function createController(ctx: LessonCtx, cards: Card[], o: { onChange?(n
   return {
     go,
     current: () => cur,
+    /**
+     * Ends every card, each even when one before it throws, then the lesson (its signal), even when a card threw; the
+     * first error is thrown after. endLesson throws on a signal lessonSignal() did not make: the cards have ended by then.
+     */
     destroy() {
       if (ended) return;
       ended = true;
       flush();
-      endLesson(signal);
-      for (const card of cards) card.destroy();
+      const failed: unknown[] = [];
+      try {
+        for (const card of cards) {
+          try {
+            card.destroy();
+          } catch (err) {
+            failed.push(err);
+          }
+        }
+      } finally {
+        endLesson(signal);
+      }
+      if (failed.length) throw failed[0];
     },
   };
 }
