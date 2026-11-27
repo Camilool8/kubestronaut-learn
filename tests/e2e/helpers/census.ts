@@ -6,26 +6,29 @@ export const ROLES = [
 ] as const;
 
 /**
- * The `"<px>/<weight>"` pair of every role at the current viewport, read by probing an element styled
- * `font: var(--font-<role>)`. code-inline is `0.9em`, so its pair depends on the parent and the census checks it apart.
+ * The `"<px>/<weight>/<face>"` key of every role at the current viewport, read by probing an element styled
+ * `font: var(--font-<role>)`. The face (the first family of the computed font-family, unquoted, lower case) counts: a
+ * role is Sans or Mono, so Mono at a Sans role's size is no role.
+ * code-inline is `0.9em`, so its key depends on the parent and the census checks it apart.
  */
 export async function roleSet(page: Page): Promise<Set<string>> {
-  const pairs = await page.evaluate((roles) => {
+  const keys = await page.evaluate((roles) => {
     const out: string[] = [];
     for (const role of roles) {
       const probe = document.createElement("span");
       probe.style.font = `var(--font-${role})`;
       document.body.append(probe);
       const cs = getComputedStyle(probe);
-      out.push(`${parseFloat(cs.fontSize)}/${cs.fontWeight}`);
+      const face = cs.fontFamily.split(",")[0]!.trim().replace(/^["']|["']$/g, "").toLowerCase();
+      out.push(`${parseFloat(cs.fontSize)}/${cs.fontWeight}/${face}`);
       probe.remove();
     }
     return out;
   }, [...ROLES]);
-  return new Set(pairs);
+  return new Set(keys);
 }
 
-export type TextNode = { text: string; size: number; weight: number; lineHeight: string; selector: string };
+export type TextNode = { text: string; size: number; weight: number; face: string; lineHeight: string; selector: string };
 
 /** Visible, non-empty text nodes under `root` (default `body`), outside `svg`. */
 export async function textNodes(page: Page, root = "body"): Promise<TextNode[]> {
@@ -51,6 +54,7 @@ export async function textNodes(page: Page, root = "body"): Promise<TextNode[]> 
         text: text.slice(0, 40),
         size: parseFloat(cs.fontSize),
         weight: Number(cs.fontWeight),
+        face: cs.fontFamily.split(",")[0]!.trim().replace(/^["']|["']$/g, "").toLowerCase(),
         lineHeight: cs.lineHeight,
         selector: describe(el),
       });

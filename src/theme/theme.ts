@@ -52,7 +52,7 @@ type ViewTransitionDoc = Document & {
 let fades = 0;
 
 /**
- * Run `apply` inside a same-document view transition (a ~250ms cross-fade of the page, styled in global.css), or
+ * Run `apply` inside a same-document view transition (a 220ms cross-fade of the page, --dur-2, styled in global.css), or
  * straight away when the API is missing or the reader prefers reduced motion. The attribute scopes the fade to
  * this transition so cross-document lesson navigation keeps its own timing. A second switch before the first
  * finishes keeps the attribute: the first transition's end must not strip it from the one still running.
