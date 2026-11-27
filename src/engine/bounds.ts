@@ -24,7 +24,8 @@ export type StickerGeometry = {
   sub: string[];
 };
 
-export type ActorGeometry = { object: Rect | null; sticker: StickerGeometry | null };
+/** What an actor draws: the union of its objects, and every sticker drawn into it (its own first, in drawing order). */
+export type ActorGeometry = { object: Rect | null; stickers: readonly StickerGeometry[] };
 
 /** drawSticker's layout, in scene units before the label scale. */
 export const STICKER = {
@@ -81,21 +82,16 @@ let generation = 0;
 const memo = new WeakMap<Element, { generation: number; geometry: ActorGeometry }>();
 
 /**
- * Adds to what `el` draws: an object rect joins the union; a sticker replaces any sticker declared on `el` before (the
- * last one drawn into the same group wins). An actor carries one sticker: geometryOf takes the actor's own, else the
- * first a group inside it declared. The shape primitives call it on the group they draw into; a lesson calls it for a
- * shape it draws itself.
+ * Adds to what `el` draws: an object rect joins the union; a sticker joins the group's stickers (a group can hold
+ * several). The shape primitives call it on the group they draw into; a lesson calls it for a shape it draws itself.
  */
-export function declare(el: SVGGElement, g: Partial<ActorGeometry>): void {
-  const was = declared.get(el) ?? { object: null, sticker: null };
-  declared.set(el, { object: join(was.object, g.object ?? null), sticker: g.sticker ?? was.sticker });
+export function declare(el: SVGGElement, g: { object?: Rect | null; sticker?: StickerGeometry }): void {
+  const was = declared.get(el) ?? { object: null, stickers: [] };
+  declared.set(el, { object: join(was.object, g.object ?? null), stickers: g.sticker ? [...was.stickers, g.sticker] : was.stickers });
   generation++;
 }
 
-/**
- * Each drawn sticker's own layout, keyed by its `.sticker` group: what declare() keeps per group is only the last
- * sticker drawn into it, and a late web font must resize every sticker (client/lesson/stage/fonts.ts).
- */
+/** Each drawn sticker's own layout, keyed by its `.sticker` group: a late web font resizes each one (stage/fonts.ts). */
 const layouts = new WeakMap<Element, StickerGeometry>();
 export const keepStickerLayout = (sticker: Element, s: StickerGeometry): void => void layouts.set(sticker, s);
 /** The layout drawSticker drew `sticker` with, or null for a group it did not draw. */
@@ -109,10 +105,10 @@ export const stickerLayoutOf = (sticker: Element): StickerGeometry | null => lay
 export function geometryOf(el: SVGGElement): ActorGeometry {
   const m = memo.get(el);
   if (m && m.generation === generation) return m.geometry;
-  let out: ActorGeometry = declared.get(el) ?? { object: null, sticker: null };
+  let out: ActorGeometry = declared.get(el) ?? { object: null, stickers: [] };
   for (const g of el.querySelectorAll("g")) {
     const d = declared.get(g);
-    if (d) out = { object: join(out.object, d.object), sticker: out.sticker ?? d.sticker };
+    if (d) out = { object: join(out.object, d.object), stickers: [...out.stickers, ...d.stickers] };
   }
   memo.set(el, { generation, geometry: out });
   return out;
@@ -154,7 +150,8 @@ export function contentOf(
     const by = v.at ? iso(v.at.x, v.at.y, v.at.z) : ([0, 0] as Pt);
     const object = g.object && boost !== 1 && el.classList.contains("stamp") ? fromLeft(g.object, boost) : g.object;
     if (object) objects = join(objects, shift(object, by));
-    if (g.sticker) stickers = join(stickers, shift(stickerBounds(g.sticker, v.sub, o.labelScale, o.fonts), by));
+    // The view's `sub` speaks for the actor's own sticker (the first); any other keeps the lines it was drawn with.
+    g.stickers.forEach((s, k) => (stickers = join(stickers, shift(stickerBounds(s, k === 0 ? v.sub : undefined, o.labelScale, o.fonts), by))));
   }
   return objects ? { all: join(objects, stickers)!, objects } : null;
 }

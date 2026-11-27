@@ -137,9 +137,9 @@ describe("what the primitives declare (the camera's geometry: the points they dr
     drawBox(parent, b);
     const r = cornerRadius(b.w, b.d);
     expect(r).toBe(0.3);
-    const { object, sticker } = geometryOf(parent);
+    const { object, stickers } = geometryOf(parent);
     expectRect(object, rectOf([...plate(b, r), ...plate({ ...b, z: b.z + b.h }, r)]));
-    expect(sticker).toBeNull();
+    expect(stickers).toEqual([]);
     // Rounded in plan, the drawn rings sit inside the projected corners: 2r(1 - 1/sqrt 2) cos30 x 40 on x (20.3 r)
     // and 2r(1 - 1/sqrt 2) x 20 on y (11.7 r).
     const f = boxFaces(b);
@@ -187,7 +187,7 @@ describe("what the primitives declare (the camera's geometry: the points they dr
     const one = boxFaces({ x: 0, y: 0, z: 0, w: 1, d: 1, h: 1, kind: "" });
     const two = boxFaces({ x: 3, y: 0, z: 0, w: 1, d: 1, h: 1, kind: "" });
     expectRect(a, rectOf([...one.top, ...one.left, ...one.right, ...two.top, ...two.left, ...two.right]));
-    expect(geometryOf(group())).toEqual({ object: null, sticker: null });
+    expect(geometryOf(group())).toEqual({ object: null, stickers: [] });
   });
 
   test("drawSticker declares its anchor, offset, title and sub lines, and adds no object", () => {
@@ -195,8 +195,17 @@ describe("what the primitives declare (the camera's geometry: the points they dr
     drawSticker(parent, [5, 6], [-36, -40], "Deployment web", "replicas: 3");
     expect(geometryOf(parent)).toEqual({
       object: null,
-      sticker: { anchor: [5, 6], offset: [-36, -40], title: "Deployment web", lines: 1, sub: ["replicas: 3"] },
+      stickers: [{ anchor: [5, 6], offset: [-36, -40], title: "Deployment web", lines: 1, sub: ["replicas: 3"] }],
     });
+  });
+
+  test("a group keeps every sticker drawn into it, in drawing order; an actor lists its own, then its groups'", () => {
+    const actor = group();
+    const inner = actor.appendChild(group());
+    drawSticker(inner, [0, 0], [10, -20], "inner", "a");
+    drawSticker(actor, [1, 1], [10, -20], "first");
+    drawSticker(actor, [2, 2], [-60, 20], "second", ["b", "c"]);
+    expect(geometryOf(actor).stickers.map((s) => s.title)).toEqual(["first", "second", "inner"]);
   });
 });
 

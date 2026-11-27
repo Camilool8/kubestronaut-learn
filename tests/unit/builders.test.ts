@@ -86,9 +86,9 @@ describe("resource", () => {
 
   test("a sticker anchors at the top face's centre by default, or at its own anchor (tiles)", () => {
     const top = resource(group(), { kind: "controller", at, size, sticker: { title: "web", offset: [-36, -40] } });
-    expect(geometryOf(top).sticker!.anchor).toEqual(iso(at.x + size.w / 2, at.y + size.d / 2, at.z + size.h));
+    expect(geometryOf(top).stickers[0]!.anchor).toEqual(iso(at.x + size.w / 2, at.y + size.d / 2, at.z + size.h));
     const side = resource(group(), { kind: "controller", at, size, sticker: { title: "web", offset: [-36, -40], anchor: [1, 2.85, 0.5] } });
-    expect(geometryOf(side).sticker).toMatchObject({ anchor: iso(1, 2.85, 0.5), offset: [-36, -40], title: "web", lines: 0 });
+    expect(geometryOf(side).stickers[0]).toMatchObject({ anchor: iso(1, 2.85, 0.5), offset: [-36, -40], title: "web", lines: 0 });
   });
 
   test("an icon placed in a corner sits on the top face at its offset and size", () => {
@@ -445,7 +445,7 @@ describe("pod with a sticker", () => {
   test("draws and declares the sticker it is given, like resource", () => {
     const g = pod(group(), { kind: "pod", at: { x: 1, y: 0, z: 0 }, sticker: { title: "web-1", sub: ["10.1.0.1"], offset: [20, -20] } });
     expect(g.querySelector(".sticker .sticker-title")!.textContent).toBe("web-1");
-    expect(geometryOf(g).sticker?.title).toBe("web-1");
+    expect(geometryOf(g).stickers[0]?.title).toBe("web-1");
   });
 });
 
@@ -556,7 +556,7 @@ describe("listSticker", () => {
     const room = g.querySelector(".sticker-room")!;
     expect(room.getAttribute("visibility")).toBe("hidden");
     expect(Number(room.getAttribute("height"))).toBe(stickerHeight(4) + 3); // face plus its 3-unit hard shadow
-    expect(geometryOf(parent).sticker).toMatchObject({ anchor: iso(...o.anchor), offset: o.offset, title: o.title, lines: 4, sub: padLines([], 4).fill("10.1.0.33") });
+    expect(geometryOf(parent).stickers[0]).toMatchObject({ anchor: iso(...o.anchor), offset: o.offset, title: o.title, lines: 4, sub: padLines([], 4).fill("10.1.0.33") });
   });
 
   test("fillList writes the lines and fits the box to those in use, one at least; idempotent", () => {

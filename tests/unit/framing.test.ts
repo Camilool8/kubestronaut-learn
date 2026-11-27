@@ -10,6 +10,7 @@ import type { CaptionsCard } from "../../src/client/lesson/cards/captions";
 import { resource } from "../../src/engine/builders";
 import { createCamera, type Rect } from "../../src/engine/camera";
 import { iso } from "../../src/engine/iso";
+import { drawSticker } from "../../src/engine/shapes";
 import { place, setOpacity, type ActorView, type SceneScript } from "../../src/engine/scene";
 import { STICKER_FONTS } from "../../src/engine/text";
 import type { LessonDef } from "../../src/lessons/define";
@@ -133,4 +134,38 @@ test("the whole scene holds what every play moves, except under reduced motion, 
   reduced = false;
   labels.frame({ states: [1] });
   expect(labels.full()).toEqual(moving);
+});
+
+test("a group with two stickers is framed with both: neither has to slide in", () => {
+  // The Deployment's sticker to its right, a second sticker drawn into the same group far to its left.
+  const two: SceneScript<number> = {
+    ...script,
+    build(root) {
+      const g = resource(root, { kind: "controller", at: BOX, size: BOX, sticker: { title: "Deployment web", sub: ["replicas: 3"], offset: [30, -30] } });
+      drawSticker(g, iso(0, 2, 0), [-260, 40], "ReplicaSet web-7f", ["pods: 3"]);
+      return new Map([["box", g]]);
+    },
+  };
+  document.body.innerHTML = '<div data-lesson><svg data-scene viewBox="0 0 100 100"></svg></div>';
+  const root = document.querySelector<LessonRoot>("[data-lesson]")!;
+  const svg = root.querySelector<SVGSVGElement>("svg")!;
+  Object.defineProperty(svg, "clientWidth", { value: 1000 });
+  Object.defineProperty(svg, "clientHeight", { value: 1000 });
+  const actors = svg.appendChild(document.createElementNS(NS, "g")) as SVGGElement;
+  const map = two.build(actors, {});
+  for (const [id, el] of map) el.setAttribute("data-actor", id);
+  two.render(map, 0);
+  const def = { id: "t.1", scene: two, steps: [{ state: 0 }] } as unknown as LessonDef<unknown>;
+  const ctx = { root, def, signal: lessonSignal(), reduceMotion: () => false } as unknown as LessonCtx;
+  const captions = { mode() {}, hold() {} } as unknown as CaptionsCard;
+  const cam = createCamera(svg, { reducedMotion: () => true, onChange() {} });
+  const labels = createLabels(ctx, svg, actors, { captions, fonts: STICKER_FONTS, current: () => cam.current() });
+  const frame = labels.frame({ states: [0] })!;
+  labels.setCamera(cam, frame);
+  const stickers = [...actors.querySelectorAll<SVGGElement>(".sticker")];
+  expect(stickers).toHaveLength(2);
+  for (const st of stickers) {
+    expect(st.querySelector(".sticker-face")!.hasAttribute("transform")).toBe(false);
+    expect(inside(faceOnScreen(st, 0), frame)).toBe(true);
+  }
 });
