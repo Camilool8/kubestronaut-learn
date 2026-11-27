@@ -658,8 +658,11 @@ test.describe("automatic camera", () => {
     const log = JSON.stringify(samples);
     expect(changes.length, log).toBe(1); // one cut out to take in the Service
     expect(firstMove, log).toBeDefined();
-    // The cut and the first actor animation land on the same frame or the next one.
-    expect(firstMove!.frame - changes[0]!.frame, log).toBeLessThanOrEqual(1);
+    // The cut and the first actor animation land together: no settle pause. The probe counts a node as moving only
+    // once it has changed on two frames running, so it sees a move a frame late, and a loaded machine drops a frame
+    // more: at most 2 probe frames and 50ms after the cut (a settle pause would add CAMERA_SETTLE_MS, 120ms).
+    expect(firstMove!.frame - changes[0]!.frame, log).toBeLessThanOrEqual(2);
+    expect(firstMove!.t - changes[0]!.t, log).toBeLessThanOrEqual(50);
     expect(firstMove!.frame - changes[0]!.frame, log).toBeGreaterThanOrEqual(0);
   });
 
