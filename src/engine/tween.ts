@@ -101,6 +101,7 @@ export interface Loop {
   /** How many nodes the loop holds (a probe for tests: nodes made per run must be forgotten). */
   size(): number;
   idle(): boolean;
+  /** Ends every run and drops every node; afterwards `run` resolves at once and `add` and `snap` do nothing. */
   destroy(): void;
 }
 
@@ -279,6 +280,9 @@ export function createLoop(
     if (!n.live) end(n);
   }
 
+  /** Destroyed: no node is added, moved or written again, so a late effect cannot restart the frame chain. */
+  let dead = false;
+
   function tick(): void {
     pending = 0;
     const t = now();
@@ -292,9 +296,11 @@ export function createLoop(
 
   return {
     add(el, pivot) {
+      if (dead) return;
       node(el).pivot = pivot;
     },
     run(el, segments) {
+      if (dead) return Promise.resolve();
       const n = node(el);
       end(n);
       return new Promise<void>((resolve) => {
@@ -312,6 +318,7 @@ export function createLoop(
       if (n) end(n);
     },
     snap(el, p) {
+      if (dead) return;
       const n = node(el);
       end(n);
       n.props = { ...n.props, ...p };
@@ -333,6 +340,7 @@ export function createLoop(
       return active.size === 0;
     },
     destroy() {
+      dead = true;
       for (const n of nodes.values()) end(n);
       nodes.clear();
       if (pending) cancel(pending);

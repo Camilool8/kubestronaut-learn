@@ -211,6 +211,21 @@ describe("the loop", () => {
     expect(loop.idle()).toBe(true);
   });
 
+  test("a destroyed loop stays dead: run resolves at once and requests no frame; add and snap do nothing", async () => {
+    const { c, loop, el } = setup();
+    loop.destroy();
+    const asked = c.requested();
+    const late = document.createElementNS(NS, "g") as SVGGElement;
+    loop.add(late, [0, 0]);
+    loop.snap(late, { o: 0.5 });
+    await loop.run(el, [{ to: { x: 1 }, ms: 1000 }]);
+    expect(c.requested()).toBe(asked);
+    expect(c.pending()).toBe(0);
+    expect(loop.size()).toBe(0);
+    expect(late.hasAttribute("opacity")).toBe(false);
+    expect(el.hasAttribute("transform")).toBe(false);
+  });
+
   test("writes one transform (translate to iso(x, y, z), then scale about the pivot) and opacity, rounded to 0.01", () => {
     const { loop, el } = setup();
     loop.add(el, [10.004, 20.555]);
