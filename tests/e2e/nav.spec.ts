@@ -109,12 +109,30 @@ test.describe("1440: the course sidebar", () => {
 test.describe("390: the bar and the drawer", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("the bar shows the brand glyph, the word mark and the menu button; the word mark hides at 379px", async ({ page }) => {
+  test("the bar shows the kubestronaut-sim mark and the kubestronaut-learn word mark", async ({ page }) => {
     await openLesson(page);
     const bar = page.locator("header.project-bar");
-    await expect(bar.locator("[data-brand] svg")).toBeVisible();
-    await expect(bar.locator("[data-word-mark]")).toHaveText("Kubestronaut Learn");
-    await expect(bar.locator("[data-word-mark]")).toBeVisible();
+    const mark = bar.locator("[data-brand] svg");
+    await expect(mark).toBeVisible();
+    const m = await mark.boundingBox();
+    expect([m!.width, m!.height]).toEqual([24, 24]);
+    await expect(mark.locator("rect")).toHaveCount(1);
+    await expect(mark.locator('circle:not([fill="none"])')).toHaveCount(2);
+    await expect(mark.locator('circle[fill="none"][stroke]')).toHaveCount(1);
+    const word = bar.locator("[data-word-mark]");
+    await expect(word).toHaveText("kubestronaut-learn");
+    await expect(word).toBeVisible();
+    const colours = await page.evaluate(() => {
+      const tail = document.querySelector("[data-word-mark] .word-mark-tail")!;
+      const probe = document.createElement("i");
+      probe.style.color = "var(--accent)";
+      document.body.append(probe);
+      const accent = getComputedStyle(probe).color;
+      probe.remove();
+      return { tail: getComputedStyle(tail).color, accent, text: tail.textContent };
+    });
+    expect(colours.text).toBe("-learn");
+    expect(colours.tail).toBe(colours.accent);
     await expect(bar.getByRole("link", { name: "Kubestronaut Learn" })).toHaveAttribute("href", BASE);
     await expect(menu(page)).toBeVisible();
     await expect(menu(page)).toHaveAccessibleName("Course menu");
@@ -123,9 +141,20 @@ test.describe("390: the bar and the drawer", () => {
     // Below 900px the site links and the theme live in the drawer's foot, not the bar.
     await expect(bar.locator("[data-place]:visible")).toHaveCount(0);
     await page.setViewportSize({ width: 379, height: 844 });
-    await expect(bar.locator("[data-word-mark]")).toBeHidden();
-    await expect(bar.locator("[data-brand] svg")).toBeVisible();
+    await expect(word).toBeHidden();
+    await expect(mark).toBeVisible();
     await expect(bar.getByRole("link", { name: "Kubestronaut Learn" })).toBeVisible();
+  });
+
+  test("the favicon is the sim's mark", async ({ page, request }) => {
+    await openLesson(page);
+    const href = await page.locator("link[rel=icon]").getAttribute("href");
+    expect(href).toBe(`${BASE}favicon.svg`);
+    const res = await request.get(href!);
+    expect(res.ok()).toBe(true);
+    const mod = "node:fs"; // variable specifier: no @types/node in this repo
+    const fs = (await import(/* @vite-ignore */ mod)) as { readFileSync(p: string, enc: string): string };
+    expect(await res.text()).toBe(fs.readFileSync("public/favicon.svg", "utf8"));
   });
 
   test("the closed drawer is inert and hidden", async ({ page }) => {
