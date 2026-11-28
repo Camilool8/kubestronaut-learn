@@ -20,11 +20,34 @@ export function trackerCard(ctx: LessonCtx): Card {
    */
   let trackerMax = 0;
   /** Marks whether the row overflows and which ends are scrolled away (edge fades and paging buttons follow). */
+  /**
+   * A column that is not a multiple of a step's width would show a sliced circle and a cut label. Clip that remainder
+   * off the end that still has more steps, so only whole steps stay in view. The 30px fade stays inside that window.
+   */
+  function trackerClip(): void {
+    const item = trackerScroll.querySelector<HTMLElement>(".tracker-list > li");
+    const itemW = item?.getBoundingClientRect().width ?? 0;
+    const view = trackerScroll.clientWidth;
+    const max = trackerMax;
+    if (!(itemW > 1) || view <= itemW || max <= 1) {
+      trackerScroll.style.clipPath = "";
+      return;
+    }
+    const atStart = trackerScroll.scrollLeft <= 1;
+    const atEnd = trackerScroll.scrollLeft >= max - 1;
+    const into = (trackerScroll.scrollLeft + view) % itemW;
+    const fromLeft = trackerScroll.scrollLeft % itemW;
+    const right = atEnd || into <= 1 ? 0 : into;
+    const left = atStart || fromLeft <= 1 ? 0 : fromLeft;
+    trackerScroll.style.clipPath = right || left ? `inset(0px ${right}px 0px ${left}px)` : "";
+  }
+
   function trackerEdges(): void {
     const max = trackerMax;
     tracker.toggleAttribute("data-overflow", max > 1);
     tracker.toggleAttribute("data-at-start", trackerScroll.scrollLeft <= 1);
     tracker.toggleAttribute("data-at-end", trackerScroll.scrollLeft >= max - 1);
+    trackerClip();
   }
 
   /** Scrolls the tracker row (never the page) so the current item sits clear of the edge fades. */

@@ -59,16 +59,16 @@ describe("request", () => {
     expect(request(4, 3, 8)).toEqual({ to: 3, animate: true });
   });
 
-  test("a jump renders the target directly", () => {
-    expect(request(1, 5, 8)).toEqual({ to: 5, animate: false });
-    expect(request(8, 1, 8)).toEqual({ to: 1, animate: false });
+  test("a jump of several steps still plays the timeline", () => {
+    expect(request(1, 5, 8)).toEqual({ to: 5, animate: true });
+    expect(request(8, 1, 8)).toEqual({ to: 1, animate: true });
   });
 
   test("out-of-range requests clamp, and asking for the current step does nothing", () => {
     expect(request(1, 0, 8)).toBeNull();
     expect(request(8, 9, 8)).toBeNull();
     expect(request(2, -5, 8)).toEqual({ to: 1, animate: true });
-    expect(request(1, 50, 8)).toEqual({ to: 8, animate: false });
+    expect(request(1, 50, 8)).toEqual({ to: 8, animate: true });
     expect(request(4, 4, 8)).toBeNull();
     expect(request(4, Number.NaN, 8)).toBeNull();
   });

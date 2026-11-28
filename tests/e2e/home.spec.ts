@@ -31,11 +31,14 @@ test("home spotlights the ready interactive lesson with a build-time isometric S
   await expect(setup).toBeVisible();
   await expect(setup).toHaveAttribute("href", "/kubestronaut-learn/practice/");
 
-  const stage = page.locator("a.hero-stage");
+  const stage = page.locator("a.hero-stage-link");
   await expect(stage).toBeVisible();
   await expect(stage).toHaveAttribute("href", LESSON_4_4_HREF);
-  await expect(stage.locator("svg.scene [data-actor]").first()).toBeAttached();
-  await expect(stage.locator("svg.scene defs symbol#k8s-deploy")).toBeAttached();
+  await expect(stage).toHaveAccessibleName(/Preview Lesson 4\.4: ReplicaSets and Deployments/);
+  await expect(stage).toHaveAccessibleName(/Interactive isometric diagram/);
+  const frame = page.locator(".hero-stage");
+  await expect(frame.locator("svg.scene [data-actor]").first()).toBeAttached();
+  await expect(frame.locator("svg.scene defs symbol#k8s-deploy")).toBeAttached();
   expect(readyLessons(chapters).length).toBeGreaterThanOrEqual(1);
 });
 

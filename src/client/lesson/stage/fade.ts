@@ -10,8 +10,11 @@ import { svgEl } from "../../../engine/shapes";
 import { num2 } from "../../../engine/num";
 import type { Rect } from "../../../engine/camera";
 
-/** Where the floor fade starts, as a fraction of the way from the frame's centre to its edge. */
-const EDGE_FADE_FROM = 0.8;
+/**
+ * Where the floor fade starts, as a fraction of the way from the frame's centre to its edge. The grid is drawn
+ * far past the objects, and this dissolves it across the outer half of the frame, so the ground reads as going on.
+ */
+const EDGE_FADE_FROM = 0.5;
 
 /** Adds the floor's fade to `svg`; returns the update to run on every camera change (writes only). */
 export function edgeFade(svg: SVGSVGElement, actors: SVGGElement): (r: Rect) => void {

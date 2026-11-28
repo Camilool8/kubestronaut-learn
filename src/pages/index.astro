@@ -24,65 +24,7 @@ const stepCount = loaded.def.steps.length;
 const previewStep = loaded.def.steps[Math.floor(stepCount / 2)] ?? loaded.def.steps[0]!;
 const preview = staticScene(loaded.def.scene, previewStep.state, loaded.text.sceneLabels, [previewStep.state]);
 const stageCaption = tn("home.heroStageCaption", stepCount);
-const stageLabel = `${t("home.heroStageLabel", { id: featured.lesson.id, title: featuredTitle })} ${visibleSceneText(preview.markup)}${stageCaption}`;
-
-/**
- * Painted preview text in DOM order. Actors with opacity 0 or data-hidden are omitted (axe walks ancestors
- * and drops them). Adjacent text nodes stay concatenated, which is the string axe treats as visible.
- */
-function visibleSceneText(markup: string): string {
-  const parts: string[] = [];
-  let hidden = 0;
-  const stack: boolean[] = [];
-  let i = 0;
-  while (i < markup.length) {
-    if (markup[i] !== "<") {
-      const next = markup.indexOf("<", i);
-      const end = next === -1 ? markup.length : next;
-      if (hidden === 0) parts.push(markup.slice(i, end));
-      i = end;
-      continue;
-    }
-    if (markup.startsWith("<!--", i)) {
-      const end = markup.indexOf("-->", i);
-      i = end === -1 ? markup.length : end + 3;
-      continue;
-    }
-    const closing = markup[i + 1] === "/";
-    const nameAt = i + (closing ? 2 : 1);
-    let j = nameAt;
-    while (j < markup.length && /[A-Za-z0-9:-]/.test(markup[j]!)) j++;
-    let quote = "";
-    let selfClosing = false;
-    const attrAt = j;
-    while (j < markup.length) {
-      const c = markup[j]!;
-      if (quote) {
-        if (c === quote) quote = "";
-      } else if (c === '"' || c === "'") quote = c;
-      else if (c === ">") {
-        selfClosing = markup[j - 1] === "/";
-        break;
-      }
-      j++;
-    }
-    const attrs = markup.slice(attrAt, j);
-    i = j + 1;
-    if (closing) {
-      if (stack.pop()) hidden--;
-      continue;
-    }
-    const concealed =
-      /\sopacity\s*=\s*(?:"0(?:\.0*)?"|'0(?:\.0*)?')/i.test(attrs) ||
-      /\sdata-hidden\b/.test(attrs) ||
-      /\svisibility\s*=\s*(?:"hidden"|'hidden')/i.test(attrs);
-    if (!selfClosing) {
-      stack.push(concealed);
-      if (concealed) hidden++;
-    }
-  }
-  return parts.join("").replace(/\s+/g, " ").trim();
-}
+const stageLabel = t("home.heroStageLabel", { id: featured.lesson.id, title: featuredTitle });
 ---
 
 <Base title={t("home.title")} description={t("home.description")}>
@@ -114,15 +56,10 @@ function visibleSceneText(markup: string): string {
         </div>
       </div>
 
-      <a
-        class="hero-stage"
-        href={featuredHref}
-        aria-label={stageLabel}
-      >
-        <div class="hero-scene-box">
+      <div class="hero-stage">
+        <div class="hero-scene-box" aria-hidden="true">
           <svg
             class="scene"
-            aria-hidden="true"
             focusable="false"
             viewBox={preview.viewBox}
             preserveAspectRatio="xMidYMid meet"
@@ -132,8 +69,11 @@ function visibleSceneText(markup: string): string {
             <g set:html={preview.markup} />
           </svg>
         </div>
-        <span class="hero-stage-caption">{stageCaption}</span>
-      </a>
+        <a class="hero-stage-link" href={featuredHref}>
+          <span class="visually-hidden">{stageLabel} </span>
+          <span class="hero-stage-caption">{stageCaption}</span>
+        </a>
+      </div>
     </section>
 
     <h2 id="curriculum-heading" class="chapters-heading">{t("home.chapters")}</h2>
@@ -217,7 +157,7 @@ function visibleSceneText(markup: string): string {
     justify-content: center;
     min-block-size: var(--control-h);
     padding: var(--sp-8) var(--sp-16);
-    border: var(--border-w-strong) solid var(--stage-ink);
+    border: var(--border-w) solid var(--stage-ink);
     border-radius: var(--r-ctl);
     background: var(--accent);
     color: var(--accent-contrast);
@@ -248,26 +188,35 @@ function visibleSceneText(markup: string): string {
   }
 
   .hero-stage {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--sp-8);
     min-inline-size: 0;
     padding: var(--sp-8);
     background: radial-gradient(farthest-corner at 50% 45%, var(--surface) 45%, var(--stage-edge));
-    border: var(--border-w-strong) solid var(--stage-ink);
+    border: var(--border-w) solid var(--stage-ink);
     border-radius: var(--r-card);
     box-shadow: var(--ink-shadow-l);
     color: var(--text);
-    text-decoration: none;
     transition:
       translate var(--dur-1) ease-out,
       box-shadow var(--dur-1) ease-out;
+  }
+  .hero-stage-link {
+    color: inherit;
+    text-decoration: none;
+  }
+  .hero-stage-link::before {
+    content: "";
+    position: absolute;
+    inset: 0;
   }
   .hero-stage:hover .hero-stage-caption {
     color: var(--accent-strong);
     text-decoration: underline;
   }
-  .hero-stage:active {
+  .hero-stage:has(.hero-stage-link:active) {
     translate: var(--sp-2) var(--sp-2);
     box-shadow: var(--ink-shadow-s);
   }

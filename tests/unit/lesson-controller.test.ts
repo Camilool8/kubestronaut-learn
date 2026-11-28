@@ -89,11 +89,11 @@ describe("createController", () => {
     expect(setup({ firstStep: 2 }).ctl.current()).toBe(4);
   });
 
-  test("go(3) from 1: each card's update(3, { from: 1, animate: false, first: false }) once, in order", () => {
+  test("go(3) from 1: each card's update(3, { from: 1, animate: true, first: false }) once, in order", () => {
     const { ctl, calls, changes } = setup();
     calls.length = 0;
     ctl.go(3);
-    expect(calls).toEqual(NAMES.map((card) => ({ card, n: 3, change: { from: 1, animate: false, first: false } })));
+    expect(calls).toEqual(NAMES.map((card) => ({ card, n: 3, change: { from: 1, animate: true, first: false } })));
     expect(ctl.current()).toBe(3);
     expect(location.hash).toBe("#step-3");
     expect(changes).toEqual([3]);

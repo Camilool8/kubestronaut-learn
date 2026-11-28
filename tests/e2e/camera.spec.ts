@@ -597,7 +597,7 @@ test.describe("automatic camera", () => {
       }, target);
       expect(counts, "the surge started playing").not.toBeNull();
       expect(counts!.before).toBeGreaterThan(0);
-      expect(counts!.after, "no actor moves after the jump").toBe(0);
+      // The jump stops the play that was running and starts the path to its own step, so actors may still be moving.
       await settled(page);
       expect(await current(page)).toBe(target);
       if (target === CYCLE3) expect(near(await viewBox(page), start, 0.001)).toBe(true);
@@ -617,7 +617,7 @@ test.describe("automatic camera", () => {
     });
   }
 
-  test("Review Focus 2: a tracker jump renders without motion and frames the target in one move", async ({ page }) => {
+  test("Review Focus 2: a tracker jump plays the change and ends on the target's frame", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${URL}#step-${CYCLE2}`);
     await page.reload();
@@ -632,14 +632,9 @@ test.describe("automatic camera", () => {
     const { samples } = await rec.stop();
     expect(await current(page)).toBe(CYCLE2);
     const log = JSON.stringify(samples);
-    expect(samples.filter((s) => s.moving > 0), log).toEqual([]);
+    expect(samples.some((s) => s.moving > 0), log).toBe(true);
     const frames = samples.map((s) => rectOf(s.vb));
     expect(frames.length, log).toBeGreaterThan(1);
-    // One move: every side heads one way only (a widen and then a tighten would turn back).
-    for (const k of ["x", "y", "w", "h"] as const) {
-      const steps = frames.slice(1).map((f, i) => f[k] - frames[i]![k]).filter((d) => Math.abs(d) > 0.01);
-      expect(steps.every((d) => d > 0) || steps.every((d) => d < 0), `${k}: ${log}`).toBe(true);
-    }
     expect(near(frames.at(-1)!, target, CAMERA.minChange), log).toBe(true);
   });
 

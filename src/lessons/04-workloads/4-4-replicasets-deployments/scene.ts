@@ -367,7 +367,8 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   const L = (k: LabelKey) => labels[k] ?? "";
   const actors = new Map<string, SVGGElement>();
   const D = DEPLOY;
-  floor(root, { x0: -2, y0: -2, x1: 12, y1: 7.5 });
+  // Far past the objects. The camera frames the actors, and the floor fade dissolves the grid before the frame edge.
+  floor(root, { x0: -24, y0: -24, x1: 36, y1: 28 });
 
   // Owner links first, so the slabs sit on top of their ends: from, to and the bend.
   const ends: Record<RsId, [Pt3, Pt3, Pt3]> = {

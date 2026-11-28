@@ -189,7 +189,7 @@ for (const vp of VIEWPORTS) {
 
     test("step text reads at 15/1.55 on desktop and 16 on phones", async ({ page }) => {
       await open(page, `${LESSON}#step-2`, true);
-      const p = page.locator(".steps > li:not([hidden]) > p:not(.step-meta)").first();
+      const p = page.locator(".steps > li:not([hidden]) .step-face > p:not(.step-meta)").first();
       const [size, lh] = await p.evaluate((el) => {
         const cs = getComputedStyle(el);
         return [cs.fontSize, cs.lineHeight];

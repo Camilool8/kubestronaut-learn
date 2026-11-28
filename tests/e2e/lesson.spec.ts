@@ -442,7 +442,7 @@ test.describe("narrow screens", () => {
       }));
       expect(stage.position).toBe("sticky");
       expect(stage.height).toBeLessThanOrEqual(844 * 0.6 + 1);
-      await expect(page.locator("[data-stage] [data-facts-summary]")).toBeVisible();
+      await expect(page.locator("[data-stage] [data-facts-summary]")).toBeHidden();
     });
   }
 
@@ -530,7 +530,7 @@ test.describe("controls and stage at in-between sizes", () => {
     { width: 1024, height: 768 },
     { width: 1440, height: 900 },
   ]) {
-    test(`${size.width}x${size.height}: scene, facts summary and Next fit together on the first screen on step 1 and cycle-3`, async ({ page }) => {
+    test(`${size.width}x${size.height}: scene and Next fit together on the first screen on step 1 and cycle-3`, async ({ page }) => {
       await page.setViewportSize(size);
       for (const step of [1, CYCLE3]) {
         await page.goto(`${URL}#step-${step}`);
@@ -543,11 +543,10 @@ test.describe("controls and stage at in-between sizes", () => {
           };
           return {
             scene: within("svg[data-scene]"),
-            facts: within('[data-region="bar"] [data-facts-summary]'),
             next: within('[data-controls] button[data-go="next"]'),
           };
         });
-        expect(inView, `step ${step}`).toEqual({ scene: true, facts: true, next: true });
+        expect(inView, `step ${step}`).toEqual({ scene: true, next: true });
       }
     });
   }
@@ -1120,43 +1119,19 @@ test.describe("code panel, facts, sources and practise", () => {
     });
   }
 
-  /**
-   * The summary breaks between items, never inside one: each count stays with its bound on one line, and a line never
-   * starts with a separator (it ends the item before). The text reads as the plain one-liner.
-   */
-  async function expectWholeItems(summary: Locator) {
-    const r = await summary.evaluate((el) => {
-      const items = [...el.querySelectorAll<HTMLElement>(".summary-item")];
-      return {
-        text: el.textContent,
-        items: items.map((i) => ({ text: i.textContent!, lines: new Set([...i.getClientRects()].map((x) => Math.round(x.top))).size })),
-        lines: new Set(items.map((i) => Math.round(i.getBoundingClientRect().top))).size,
-      };
-    });
-    const facts = lesson.facts(lesson.steps[0]!.state);
-    expect(r.items.length).toBe(facts.length);
-    expect(r.items.every((i) => i.lines === 1), JSON.stringify(r)).toBe(true);
-    expect(r.items.slice(0, -1).every((i) => i.text.endsWith("·")), JSON.stringify(r)).toBe(true);
-    expect(r.items.every((i) => !i.text.startsWith("·"))).toBe(true);
-    expect(r.text).toBe(r.items.map((i) => i.text).join(" "));
-    expect(r.text).toMatch(/^3 running · limit 4 · 3 available · 0 terminating · /);
-  }
-
-  test("the facts summary sits in the bar at 1440 and in the stage below 900px; the full facts card sits in the rail, after the code", async ({ page }) => {
+  test("the status chips stay off the diagram; the full facts card sits in the rail, after the code", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(URL);
     await settled(page);
-    await expect(page.locator('[data-region="bar"] [data-facts-summary]')).toBeVisible();
+    await expect(page.locator('[data-region="bar"] [data-facts-summary]')).toBeHidden();
     await expect(page.locator("[data-stage] [data-facts-summary]")).toBeHidden();
-    await expectWholeItems(page.locator('[data-region="bar"] [data-facts-summary]'));
     const card = page.locator('[data-region="rail"] [data-facts]');
     await expect(card).toBeVisible();
     await expect(card.locator("[data-fact-id]")).toHaveCount(lesson.facts(lesson.steps[0]!.state).length);
     await expect(card.locator(".fact-formula").first()).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(page.locator("[data-stage] [data-facts-summary]")).toBeVisible();
+    await expect(page.locator("[data-stage] [data-facts-summary]")).toBeHidden();
     await expect(page.locator('[data-region="bar"] [data-facts-summary]')).toBeHidden();
-    await expectWholeItems(page.locator("[data-stage] [data-facts-summary]"));
     const [code, facts] = await Promise.all(
       ["[data-code]", "[data-facts]"].map((s) => page.locator(s).evaluate((el) => el.getBoundingClientRect().top + scrollY)),
     );

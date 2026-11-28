@@ -202,7 +202,7 @@
   min-inline-size: 0;
   padding: var(--sp-8);
   background: radial-gradient(farthest-corner at 50% 45%, var(--surface) 45%, var(--stage-edge));
-  border: var(--border-w-strong) solid var(--stage-ink);
+  border: var(--border-w) solid var(--stage-ink);
   border-radius: var(--r-card);
   box-shadow: var(--ink-shadow-l);
 }
@@ -257,7 +257,8 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-/* One summary line per layout: inside the pinned stage below 900px, beside the controls from 900px. */
+/* Status counts live in the facts card, not as chips under the diagram. */
+.stage .facts-summary,
 .lesson-bar .facts-summary {
   display: none;
 }
@@ -315,7 +316,7 @@
     margin-block-start: calc(-1 * var(--sp-16));
     padding: var(--sp-8) var(--sp-12);
     background: var(--surface);
-    border: var(--border-w-strong) solid var(--stage-ink);
+    border: var(--border-w) solid var(--stage-ink);
     border-block-start: 0;
     border-radius: 0 0 var(--r-card) var(--r-card);
     box-shadow: var(--ink-shadow-l);
@@ -347,6 +348,8 @@
     --card-max: max(var(--card-floor), var(--lesson-block) * 0.55);
   }
   .ks-js .steps > li:not([hidden]) {
+    position: relative;
+    z-index: 1;
     max-block-size: var(--card-max);
     overflow-y: auto;
     scrollbar-width: thin;
@@ -499,7 +502,7 @@
     block-size: calc(100dvh - var(--bar-block-size) - 1px - 2 * var(--sp-8));
     margin-inline: 0;
     padding: var(--sp-8);
-    border: var(--border-w-strong) solid var(--stage-ink);
+    border: var(--border-w) solid var(--stage-ink);
     border-radius: var(--r-card);
     box-shadow: var(--ink-shadow-l);
   }
@@ -550,7 +553,7 @@ html:not(.ks-js) .lesson-bar {
   gap: var(--sp-8);
   min-block-size: var(--control-h);
   padding: 0 var(--sp-16);
-  border: var(--border-w-strong) solid var(--stage-ink);
+  border: var(--border-w) solid var(--stage-ink);
   border-radius: var(--r-ctl);
   background: var(--surface);
   color: var(--text);
@@ -943,7 +946,14 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
   padding: 0;
   list-style: none;
 }
+/*
+ * The card chrome lives on .step-face, not the li. A hidden="until-found" li still paints its own background and
+ * border, and the later steps sit in the same grid cell, so that paint covered the current step and left a blank card.
+ */
 .steps > li {
+  min-inline-size: 0;
+}
+.step-face {
   padding: var(--sp-16) var(--sp-24);
   background: var(--surface);
   border: var(--border-w) solid var(--border);
@@ -1119,7 +1129,7 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
 .steps p {
   margin: 0 0 var(--sp-12);
 }
-.steps > li > p:not(.step-meta) {
+.step-face > p:not(.step-meta) {
   font: var(--font-body);
   color: var(--text-body);
 }
@@ -1274,7 +1284,7 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
  * 900px-tall window, and on phones, so the step's title and its first lines make the first screen (spec "Layout").
  */
 @media (max-width: 639.98px), (min-width: 900px) {
-  .steps > li {
+  .step-face {
     padding: var(--sp-12) var(--sp-16);
   }
   .steps h2 {
@@ -1372,6 +1382,7 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
   }
   .lesson-tracker {
     grid-area: tracker;
+    padding-block-start: var(--sp-20);
   }
   .lesson-bar {
     grid-area: bar;
@@ -1381,10 +1392,9 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
     gap: var(--sp-8) var(--sp-16);
     padding-block: var(--sp-12);
   }
+  /* The status counts live in the rail's facts card, not as a second strip under the diagram. */
   .lesson-bar .facts-summary {
-    display: block;
-    flex: 1 1 14rem;
-    text-align: start;
+    display: none;
   }
   .lesson-bar .controls {
     flex: 0 1 25rem;

@@ -35,14 +35,15 @@ export function firstStep(hash: string, total: number, resumed: number | null): 
 export const stepHash = (n: number): string => `#step-${n}`;
 
 /**
- * What going from step `cur` to `want` does: one step either way plays the timeline (`animate: true`); a longer
- * jump renders the target directly. `want` is clamped to 1..total; null when nothing changes.
+ * What going from step `cur` to `want` does. Every change plays the timeline, including a jump of several steps
+ * (step 1 to 6, or back): the scene's plan walks the difference instead of cutting to the target. `want` is
+ * clamped to 1..total; null when nothing changes.
  */
 export function request(cur: number, want: number, total: number): { to: number; animate: boolean } | null {
   if (!Number.isFinite(want)) return null;
   const to = Math.min(Math.max(Math.trunc(want), 1), total);
   if (to === cur) return null;
-  return { to, animate: Math.abs(to - cur) === 1 };
+  return { to, animate: true };
 }
 
 /** Fills `{name}` placeholders in one pass (a value containing braces is not expanded again). */
