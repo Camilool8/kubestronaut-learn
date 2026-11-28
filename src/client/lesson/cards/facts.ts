@@ -79,11 +79,16 @@ function renderSummary(el: HTMLElement, items: string[], sep: string): void {
   const end = sep.trimEnd();
   const texts = items.map((item, i) => (i < items.length - 1 ? item + end : item));
   if (el.textContent === texts.join(" ")) return;
+  // An item whose text differs from the one in its place changed with this state: it is marked for one tint
+  // (lesson.css summary-mark). Nothing is marked on the first render of a list of another length.
+  const before = [...el.querySelectorAll(".summary-item")].map((s) => s.textContent);
+  const comparable = before.length === texts.length;
   el.replaceChildren(
     ...texts.flatMap((text, i) => {
       const span = document.createElement("span");
       span.className = "summary-item";
       span.textContent = text;
+      if (comparable && before[i] !== text) span.setAttribute("data-changed", "");
       return i < texts.length - 1 ? [span, " "] : [span];
     }),
   );

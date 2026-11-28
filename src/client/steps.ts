@@ -147,7 +147,7 @@ export function codeScrollTop(first: number, last: number, view: number, headroo
 }
 
 /**
- * The facts summary ("4 running · limit 4 · 3 available · 0 terminating") as its items, each a count with its bound
+ * The facts summary ("4 running · limit 4 · 3 available · floor 3 · 0 terminating") as its items, each a count with its bound
  * ("4 running · limit 4"), so a line breaks between items and never inside one. Only facts with a short label.
  */
 export function summaryItems(
@@ -161,6 +161,7 @@ export function summaryItems(
     if (!label) continue;
     const parts = [fill(t.item, { value: f.value, label })];
     if (f.max !== undefined) parts.push(fill(t.limit, { n: f.max }));
+    if (f.floor !== undefined) parts.push(fill(t.floor, { n: f.floor }));
     items.push(parts.join(t.sep));
   }
   return items;

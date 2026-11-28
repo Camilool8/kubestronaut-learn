@@ -42,20 +42,6 @@ const ALLOW: { file: string; selector: string; prop: string; value: string; why:
     why: "tracker dot diameter, a component size, not spacing",
   },
   {
-    file: "src/styles/lesson.css",
-    prop: "--step-shift",
-    value: "-30px",
-    selector: ".steps > li[data-leaving=\"forward\"], .steps > li[data-entering=\"back\"]",
-    why: "step slide travel, motion geometry",
-  },
-  {
-    file: "src/styles/lesson.css",
-    prop: "--step-shift",
-    value: "30px",
-    selector: ".steps > li[data-leaving=\"back\"], .steps > li[data-entering=\"forward\"]",
-    why: "step slide travel, motion geometry",
-  },
-  {
     file: "src/components/CodePanel.astro",
     prop: "max-block-size",
     value: "22rem",
@@ -117,13 +103,6 @@ const ALLOW: { file: string; selector: string; prop: string; value: string; why:
     value: "10px",
     selector: ".ks-js .stage::before",
     why: "stage edge fade, component geometry",
-  },
-  {
-    file: "src/styles/lesson.css",
-    prop: "block-size",
-    value: "2.5rem",
-    selector: ".ks-js .steps > li[data-scrolls]::before, .ks-js .steps > li[data-scrolls]::after",
-    why: "scroll fade height, component geometry",
   },
   {
     file: "src/styles/lesson.css",

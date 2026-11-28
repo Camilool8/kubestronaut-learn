@@ -2,7 +2,7 @@
  * The one place the site touches browser storage. Every read and write is guarded: blocked storage (a throwing
  * `window.localStorage`), a full quota, unparsable text or data of the wrong shape all read as the caller's fallback
  * and never throw, so a page works the same without storage, only without memory.
- * Keys: `ks-progress` (progress.ts), `ks-theme` (theme.ts), `ks-resume` (below).
+ * Keys: `ks-progress` (progress.ts), `ks-theme` (theme.ts), `ks-nav` (client/nav.ts), `ks-resume` (below).
  * StepPanel.astro's inline script reads `ks-resume` by hand before the first paint; tests/unit/inline-scripts.test.ts
  * runs it against the rules here.
  */

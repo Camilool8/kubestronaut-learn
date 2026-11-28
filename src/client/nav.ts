@@ -5,6 +5,8 @@
  * - Drawer (below 1260px): the menu button opens #course-drawer with role="dialog" and aria-modal="true". While open
  *   the page behind (bar, skip link, main) is inert and the document does not scroll, and Tab stays in the drawer.
  *   It closes on Escape, the scrim, the close button, swiping left > 60px, choosing a link, and crossing to 1260px.
+ * - Fold (1260px and up, lesson pages only): the same button folds the sidebar away and brings it back; a lesson
+ *   opens with it folded ([lesson].astro sets data-nav-fold before the first paint) and the choice is stored.
  * - Progress: paints the done marks from storage (progress.ts) and keeps live/ready lesson progress synced.
  *
  * Without this module the bar shows a link to the course home instead of the button, and the nav stays a plain
@@ -13,6 +15,10 @@
 import { paintDone, readDone, safeStore } from "./progress";
 import { fill } from "./steps";
 import { SIDEBAR_LAYOUT as WIDE } from "./layout-queries";
+import { writeJSON } from "../lib/store";
+
+/** The lesson sidebar's fold, "open" or "closed" ([lesson].astro reads it by hand before the first paint). */
+export const NAV_KEY = "ks-nav";
 
 const all = <T extends Element>(root: ParentNode, sel: string) => [...root.querySelectorAll<T>(sel)];
 const SWIPE_DISMISS_PX = 60;
@@ -177,7 +183,28 @@ export function initNav(): void {
     if (restore) button!.focus();
   }
 
-  button.addEventListener("click", () => (isOpen ? closeDrawer(true) : openDrawer()));
+  /* The sidebar's fold on a lesson page, 1260px and up: not a dialog, the column simply leaves or returns. */
+  const folds = root.hasAttribute("data-nav-fold");
+  const folded = () => root.getAttribute("data-nav-fold") === "closed";
+  const syncFold = () => {
+    if (!folds) return;
+    if (wide.matches) button.setAttribute("aria-expanded", String(!folded()));
+    nav.inert = wide.matches ? folded() : !isOpen;
+  };
+  function toggleFold(): void {
+    const open = folded();
+    root.setAttribute("data-nav-fold", open ? "open" : "closed");
+    writeJSON(safeStore(), NAV_KEY, open ? "open" : "closed");
+    syncFold();
+    if (open) target()?.focus({ preventScroll: true });
+  }
+  syncFold();
+
+  button.addEventListener("click", () => {
+    if (folds && wide.matches) toggleFold();
+    else if (isOpen) closeDrawer(true);
+    else openDrawer();
+  });
   close?.addEventListener("click", () => closeDrawer(true));
   scrim?.addEventListener("click", () => closeDrawer(true));
   nav.addEventListener("click", (e) => {
@@ -195,6 +222,8 @@ export function initNav(): void {
   wide.addEventListener("change", () => {
     if (isOpen) closeDrawer(false);
     else nav.inert = !wide.matches;
+    if (!wide.matches) button.setAttribute("aria-expanded", "false");
+    syncFold();
   });
 
   /* ------------------------------------------------------------ swipe-left dismissal */

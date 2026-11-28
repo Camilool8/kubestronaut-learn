@@ -151,8 +151,8 @@ describe("short labels", () => {
     expect(() => parseLessonText("x", textWith({ short: "x".repeat(25) }))).toThrow(/step "a" short must be at most 24 characters/);
     expect(() => parseLessonText("x", textWith({ short: "x".repeat(24) }))).not.toThrow();
   });
-  test("fact short is required", () => {
-    expect(() => parseLessonText("x", factWithout("short"))).toThrow(/fact "f" short must be a non-empty string/);
+  test("fact short is optional: a fact without one is facts-card detail, off the stage line", () => {
+    expect(() => parseLessonText("x", factWithout("short"))).not.toThrow();
   });
 });
 

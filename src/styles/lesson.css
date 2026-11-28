@@ -105,7 +105,7 @@
   font: var(--font-caption);
   color: var(--text-secondary);
 }
-/* Badges: in the head row from 900px, in "About this lesson" below. */
+/* Badges live in "About this lesson" at every width: the head is the title and the way back, nothing else. */
 .lesson-head .lesson-meta {
   display: none;
 }
@@ -241,7 +241,13 @@
 }
 /* The build-time [data-static] scene stays visible until the live scene replaces it (no first-paint blank). */
 
+/*
+ * The counts that prove the step, on the stage with the scene they describe ("4 running · limit 4 · 3 available"):
+ * one quiet line under the diagram at every width. The facts card in the rail keeps the formulas and the
+ * per-ReplicaSet rows.
+ */
 .facts-summary {
+  flex: none;
   margin: 0;
   font: var(--font-caption);
   font-variant-numeric: tabular-nums;
@@ -249,19 +255,25 @@
   text-align: center;
   text-wrap: balance;
 }
-/* Each item (a count with its bound) is a quiet chip; lines break between items (FactsSummary.astro). */
+/* Each item (a count with its bound) keeps together; lines break between items (FactsSummary.astro). */
 .summary-item {
   display: inline-block;
-  margin: var(--sp-2);
-  padding: var(--sp-2) var(--sp-8);
-  border: var(--border-w) solid var(--border);
+  padding: var(--sp-2) var(--sp-6);
   border-radius: var(--r-chip);
-  background: var(--surface-raised);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-/* Status counts live in the facts card, not as chips under the diagram. */
-.stage .facts-summary,
+/* A count the scene just changed is tinted, then settles: in place, so only the scene travels (facts.ts). */
+.summary-item[data-changed] {
+  animation: summary-mark var(--dur-4) var(--ease-out-quart);
+}
+@keyframes summary-mark {
+  from {
+    background-color: var(--accent-soft);
+    color: var(--accent-strong);
+  }
+}
+/* The bar's copy stays off: one strip, on the stage. */
 .lesson-bar .facts-summary {
   display: none;
 }
@@ -337,65 +349,40 @@
  * panel scrolls inside itself. When the step changes while the reader is scrolled into a long step, the steps card brings
  * the new card's top back to just under the pinned stage (spec: foundation-grade design, "Layout").
  *
- * From 900px the card is capped at 55% of the rail (the shell under the project bar), at least --card-floor, so the
- * code panel's live lines fit below it (the code card, src/client/lesson/cards/code.ts, gives the code box the rest). The
- * card is as tall as its current step, up to the cap: a step longer than the cap scrolls inside the card, keeps its own
- * scroll box and starts at its top (src/client/lesson/cards/steps.ts). A step change eases the card's height, and the
- * code card refits the code box once it ends.
+ * From 900px the card is as tall as its step too, and the rail is the one scroll box in the column: the step text
+ * is never cut by a box of its own. The code panel under it opens on the step's lines only (CodePanel.astro), so
+ * the text and those lines still share the first screen on most steps.
  */
 @media (min-width: 900px) and (height > 520px), (min-width: 900px) and (orientation: portrait),
   (min-width: 900px) and (pointer: fine), (min-width: 900px) and (pointer: none) {
-  .ks-js .lesson-grid {
-    --card-max: max(var(--card-floor), var(--lesson-block) * 0.55);
-  }
   .ks-js .steps > li:not([hidden]) {
     position: relative;
     z-index: 1;
-    max-block-size: var(--card-max);
-    overflow-y: auto;
-    scrollbar-width: thin;
-  }
-  /*
-   * A step that scrolls inside the card fades into the card at the edge where more text waits (the steps card sets
-   * [data-scrolls], [data-at-start] and [data-at-end]). Sticky, so each fade stays at its edge while the text moves;
-   * the rail's card is padded var(--sp-12) at the top and bottom, so the fades sit flush with its edges.
-   */
-  .ks-js .steps > li[data-scrolls]::before,
-  .ks-js .steps > li[data-scrolls]::after {
-    content: "";
-    position: sticky;
-    z-index: 1;
-    display: block;
-    block-size: 2.5rem;
-    pointer-events: none;
-  }
-  .ks-js .steps > li[data-scrolls]::before {
-    inset-block-start: calc(-1 * var(--sp-12));
-    margin-block-end: calc(-1 * var(--sp-40));
-    background: linear-gradient(var(--surface), transparent);
-  }
-  .ks-js .steps > li[data-scrolls]::after {
-    inset-block-end: calc(-1 * var(--sp-12));
-    margin-block-start: calc(-1 * var(--sp-40));
-    background: linear-gradient(transparent, var(--surface));
-  }
-  .ks-js .steps > li[data-at-start]::before,
-  .ks-js .steps > li[data-at-end]::after {
-    display: none;
   }
 }
 /*
- * A source entry a step's link scrolls to (src/client/lesson/boot.ts) stops clear of the pinned stage above it and, on phones, of the
- * bar below it.
+ * Whatever the browser scrolls into view (a source entry a step links to, a focused link, a find-in-page hit) stops
+ * clear of the pinned stage above and the phone bar below, never under them (WCAG 2.4.11). The lengths are the
+ * pinned stage's and the bars' own (--phone-bar and --tablet-bar on .lesson-grid, spelled out here for the root).
  */
 @media (max-width: 639.98px) and (height > 520px) {
-  .ks-js .sources li {
-    scroll-margin-block: calc(var(--stage-phone) + var(--sp-16)) calc(var(--phone-bar) + var(--sp-16));
+  .ks-js:has([data-lesson]) {
+    scroll-padding-block: calc(var(--stage-phone) + var(--sp-16))
+      calc(var(--control-h-touch) + 2 * var(--sp-4) + env(safe-area-inset-bottom) + var(--sp-16));
   }
 }
 @media (min-width: 640px) and (max-width: 899.98px) and (height > 520px) {
-  .ks-js .sources li {
-    scroll-margin-block-start: calc(var(--sp-8) + var(--stage-tablet) + var(--tablet-bar) + var(--sp-16));
+  .ks-js:has([data-lesson]) {
+    scroll-padding-block-start: calc(var(--sp-8) + var(--stage-tablet) + var(--control-h) + 2 * var(--sp-8) + var(--sp-2) + var(--sp-16));
+  }
+}
+/*
+ * Below 900px the pinned stage takes the top of the window, so the project bar scrolls away with the page instead
+ * of staying pinned underneath it, where its menu button could take focus unseen.
+ */
+@media (max-width: 899.98px) and (height > 520px) {
+  .ks-js:has([data-lesson]) .project-bar {
+    position: static;
   }
 }
 
@@ -816,16 +803,24 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
   opacity: 0.4;
   cursor: default;
 }
+/*
+ * The arrow-key hint shows only while the keyboard is on the tracker or on Back and Next: the moment it is useful.
+ * It lies over the empty start of the bar row below, so showing it never resizes the stage.
+ */
+.tracker {
+  position: relative;
+}
 .key-hint {
   display: none;
+  position: absolute;
+  inset-block-start: calc(100% + var(--sp-12));
+  inset-inline-start: 0;
   margin: 0;
   font: var(--font-caption);
   color: var(--text-secondary);
-  text-align: center;
 }
-/* The arrow-key hint: wide screens with a pointer that hovers only. */
-@media (min-width: 900px) and (hover: hover) {
-  .key-hint {
+@media (min-width: 900px) {
+  .lesson:has(:is([data-tracker], [data-controls]) :focus-visible) .key-hint {
     display: block;
   }
 }
@@ -1018,24 +1013,15 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
 .ks-js [data-lesson]:not([data-chrome]) button[data-go="back"] {
   visibility: hidden;
 }
-/* While a step changes, the outgoing one slides; reduced motion cross-fades (the rules above keep it visible). */
+/*
+ * While a step changes, the text changes in place: the old step fades, the new one fades in after it. Nothing here
+ * travels, so the scene is the only thing on the page that moves.
+ */
 .steps > li[data-leaving] {
   animation: step-out var(--dur-1) ease-in both;
 }
 .steps > li[data-entering] {
   animation: step-in var(--dur-3) ease-out var(--delay-swap) both;
-}
-.steps > li[data-leaving="forward"],
-.steps > li[data-entering="back"] {
-  --step-shift: -30px;
-}
-.steps > li[data-leaving="back"],
-.steps > li[data-entering="forward"] {
-  --step-shift: 30px;
-}
-/* The step number and the kind chip rise 5px as they change. */
-.steps > li[data-entering] .step-meta {
-  animation: step-rise var(--dur-3) ease-out var(--delay-swap) both;
 }
 .steps > li[data-fade="out"] {
   animation: step-fade-out var(--dur-1) linear both;
@@ -1046,18 +1032,11 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
 @keyframes step-out {
   to {
     opacity: 0;
-    translate: var(--step-shift) 0;
   }
 }
 @keyframes step-in {
   from {
     opacity: 0;
-    translate: var(--step-shift) 0;
-  }
-}
-@keyframes step-rise {
-  from {
-    translate: 0 5px;
   }
 }
 @keyframes step-fade-out {
@@ -1325,12 +1304,6 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
   .lesson-head h1 {
     flex-basis: auto;
   }
-  .lesson-head .lesson-meta {
-    display: flex;
-  }
-  .lesson-about .lesson-meta {
-    display: none;
-  }
   /* Sized by the row, never by the scene's own aspect ratio (contain: size), so the stage takes what is left. */
   .lesson-stage-region {
     grid-area: stage;
@@ -1369,9 +1342,6 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
     min-block-size: 0;
     padding: var(--sp-8);
   }
-  .stage .facts-summary {
-    display: none;
-  }
   .lesson-tracker {
     grid-area: tracker;
     padding-block-start: var(--sp-20);
@@ -1383,10 +1353,6 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
     align-items: center;
     gap: var(--sp-8) var(--sp-16);
     padding-block: var(--sp-12);
-  }
-  /* The status counts live in the rail's facts card, not as a second strip under the diagram. */
-  .lesson-bar .facts-summary {
-    display: none;
   }
   .lesson-bar .controls {
     flex: 0 1 25rem;

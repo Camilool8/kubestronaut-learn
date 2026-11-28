@@ -79,8 +79,8 @@ test("short labels for the tracker and the facts summary", () => {
     "Roll back",
     "Recap",
   ]);
-  expect(text.facts.rsA!.short).toBe("web-7d9c4");
-  expect(text.facts.rsB!.short).toBe("web-5f6b8");
+  // The stage line keeps to the three counts the rule is about; the per-ReplicaSet rows are facts-card detail.
+  expect(Object.entries(text.facts).filter(([, f]) => f.short).map(([id]) => id)).toEqual(["running", "available", "terminating"]);
 });
 
 test("each step cites the sources its text rests on", () => {

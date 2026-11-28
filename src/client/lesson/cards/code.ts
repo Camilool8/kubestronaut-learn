@@ -92,6 +92,18 @@ export function codeCard(ctx: LessonCtx): CodeCard {
     fitCode();
     revealCode(true);
   };
+  // The panel opens on the step's lines (data-compact, CodePanel.astro); the toggle shows the whole file and back.
+  const toggle = root.querySelector<HTMLButtonElement>("[data-code-toggle]");
+  toggle?.addEventListener(
+    "click",
+    () => {
+      const full = code.toggleAttribute("data-compact") === false;
+      toggle.setAttribute("aria-expanded", String(full));
+      toggle.textContent = (full ? toggle.dataset.tLess : toggle.dataset.tMore) ?? "";
+      refit();
+    },
+    { signal },
+  );
   untilEnd(signal, new ResizeObserver(refit)).observe(rail);
   // The step card's height eases between steps (cards/steps.ts): the box refits once that ends (RESIZED), not on every
   // frame of it, and once per card height (the observer's report of the same final height is skipped). Below the rail
