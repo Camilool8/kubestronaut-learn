@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { course } from "../../course.config";
 import { chapters } from "../../src/curriculum/chapters";
 import { chapterPath, lessonPath } from "../../src/curriculum/urls";
 
@@ -10,6 +11,7 @@ const LESSON_4_4 = lessonPath(chapter4, chapter4.lessons.find((l) => l.id === "4
 const SETUP = "/kubestronaut-learn/practice/";
 const COMMANDS = ["git clone https://github.com/Camilool8/kubestronaut-sim.git", "cd kubestronaut-sim", "./sim doctor", "./sim up"];
 const DRILL = "http://localhost:8080/#/exams/ckad-mock-01/mode?domain=Application%20Deployment";
+const CKA_DRILL = "http://localhost:8080/#/exams/cka-mock-01/mode?domain=Troubleshooting";
 
 const checkpoint = (page: Page) => page.locator("section#checkpoint[data-checkpoint]");
 const cert = (page: Page, name: string) => checkpoint(page).locator(`[data-cert="${name}"]`);
@@ -26,7 +28,7 @@ test.describe("chapter checkpoint (desktop)", () => {
     await expect(cert(page, "CKAD").getByRole("link", { name: "Rehearse Application Deployment in Training mode" })).toHaveAttribute("href", DRILL);
     await expect(cert(page, "CKA").getByRole("link", { name: "Rehearse Troubleshooting in Training mode" })).toHaveAttribute(
       "href",
-      "http://localhost:8080/#/exams/cka-mock-01/mode?domain=Troubleshooting",
+      CKA_DRILL,
     );
     await expect(cert(page, "KCNA").getByRole("link", { name: "Rehearse Kubernetes Fundamentals in Training mode" })).toHaveAttribute(
       "href",
@@ -36,6 +38,10 @@ test.describe("chapter checkpoint (desktop)", () => {
     await expect(cert(page, "CKA").locator("[data-req]")).toContainText("12GB");
     await expect(cert(page, "KCNA").locator("[data-req]")).toContainText("no cluster");
     await expect(cp.getByRole("link", { name: "Set up the simulator" })).toHaveAttribute("href", SETUP);
+    await expect(cp.getByRole("link", { name: "About the mock exams" })).toHaveAttribute(
+      "href",
+      `${course.landing}${course.landingAnchors.examCka}`,
+    );
     await expect(cp.locator("[data-touch-note]")).toBeHidden();
   });
 
@@ -45,6 +51,65 @@ test.describe("chapter checkpoint (desktop)", () => {
     await expect(cp).toContainText("No exam in the simulator covers this chapter yet.");
     await expect(cp.getByRole("link")).toHaveCount(0);
   });
+
+  test("unreachable localhost:8080 opens the preflight dialog with bank command, copy, Escape and backdrop dismiss", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.route("http://localhost:8080/**", (route) => route.abort("connectionrefused"));
+    await page.goto(CH4);
+
+    const ckadLink = cert(page, "CKAD").getByRole("link", { name: "Rehearse Application Deployment in Training mode" });
+    await ckadLink.click();
+
+    const modal = page.locator("dialog.sim-preflight");
+    await expect(modal).toBeVisible();
+    await expect(modal).toHaveAttribute("open", "");
+    await expect(modal.getByRole("heading", { name: "Start the local simulator first" })).toBeVisible();
+    await expect(modal.locator("[data-preflight-cmd]")).toHaveText("./sim up ckad-mock-01");
+    await expect(modal.getByRole("link", { name: "Set up the simulator" })).toHaveAttribute("href", SETUP);
+    await expect(modal.getByRole("link", { name: "Open localhost:8080 anyway →" })).toHaveAttribute("href", DRILL);
+
+    const copyBtn = modal.locator("[data-preflight-copy]");
+    await copyBtn.click();
+    await expect(copyBtn).toHaveText("Copied");
+    await expect(modal.locator("[data-preflight-status]")).toContainText("copied");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("./sim up ckad-mock-01");
+
+    // Escape dismisses the modal and restores focus to the drill link.
+    await page.keyboard.press("Escape");
+    await expect(modal).toBeHidden();
+    await expect(ckadLink).toBeFocused();
+
+    // Clicking a CKA drill updates the bank command and backdrop click light-dismisses.
+    const ckaLink = cert(page, "CKA").getByRole("link", { name: "Rehearse Troubleshooting in Training mode" });
+    await ckaLink.click();
+    await expect(modal).toBeVisible();
+    await expect(modal.locator("[data-preflight-cmd]")).toHaveText("./sim up cka-mock-01");
+    await expect(modal.getByRole("link", { name: "Open localhost:8080 anyway →" })).toHaveAttribute("href", CKA_DRILL);
+    await page.mouse.click(8, 8);
+    await expect(modal).toBeHidden();
+  });
+
+  test("reachable localhost:8080 navigates straight to the drill URL without opening preflight", async ({ page }) => {
+    await page.route("http://localhost:8080/**", (route) =>
+      route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>Simulator</title>" }),
+    );
+    await page.goto(CH4);
+    await cert(page, "CKAD").getByRole("link", { name: "Rehearse Application Deployment in Training mode" }).click();
+    await expect(page).toHaveURL(DRILL);
+  });
+
+  for (const theme of ["light", "dark"] as const) {
+    test(`axe: open simulator preflight dialog has no serious violations (${theme})`, async ({ page }) => {
+      await pin(page, theme);
+      await page.route("http://localhost:8080/**", (route) => route.abort("connectionrefused"));
+      await page.goto(CH4);
+      await cert(page, "CKAD").getByRole("link", { name: "Rehearse Application Deployment in Training mode" }).click();
+      await expect(page.locator("dialog.sim-preflight")).toBeVisible();
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      const bad = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+      expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+    });
+  }
 });
 
 test.describe("chapter checkpoint (phone, touch)", () => {
@@ -100,7 +165,10 @@ test.describe("setup page", () => {
     await expect(modes.locator("tbody tr").first()).toContainText("Training");
     await expect(modes.locator('tr[data-recommended]')).toContainText("Training");
     await expect(page.getByRole("link", { name: "Install guide" })).toHaveAttribute("href", /docs\/install\.md$/);
-    await expect(page.getByRole("link", { name: "How the simulator grades" })).toHaveAttribute("href", /#exams$/);
+    await expect(page.getByRole("link", { name: "How the simulator grades" })).toHaveAttribute(
+      "href",
+      `${course.landing}${course.landingAnchors.grading}`,
+    );
   });
 
   test("copy succeeds: label says Copied, live region announces, clipboard has the commands", async ({ page, context }) => {

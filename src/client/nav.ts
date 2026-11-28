@@ -1,37 +1,72 @@
 /*
  * The course nav (CourseNav.astro) and the bar's menu button (ProjectBar.astro), spec "2. Navigation shell".
  *
- * - Chapters: the build-time chapter links become toggles; one chapter is open at a time.
- * - Drawer (below 1260px): the menu button opens #course-drawer. While open the page behind (bar, skip link, main)
- *   is inert and the document does not scroll, and Tab stays in the drawer. It closes on Escape, the scrim, the
- *   close button, choosing a link, and crossing to 1260px (where the same nav is the sidebar). Focus goes to the
- *   current page's row on open and back to the menu button on close. Closed, the drawer is inert.
- * - Progress: paints the done marks from storage (progress.ts), again when another tab changes them.
+ * - Chapters: the build-time chapter links become toggles; one chapter is open at a time, with closed chapters inert.
+ * - Drawer (below 1260px): the menu button opens #course-drawer with role="dialog" and aria-modal="true". While open
+ *   the page behind (bar, skip link, main) is inert and the document does not scroll, and Tab stays in the drawer.
+ *   It closes on Escape, the scrim, the close button, swiping left > 60px, choosing a link, and crossing to 1260px.
+ * - Progress: paints the done marks from storage (progress.ts) and keeps live/ready lesson progress synced.
  *
  * Without this module the bar shows a link to the course home instead of the button, and the nav stays a plain
  * list (the CSS shows only the current chapter's lessons).
  */
 import { paintDone, readDone, safeStore } from "./progress";
+import { fill } from "./steps";
 import { SIDEBAR_LAYOUT as WIDE } from "./layout-queries";
 
 const all = <T extends Element>(root: ParentNode, sel: string) => [...root.querySelectorAll<T>(sel)];
+const SWIPE_DISMISS_PX = 60;
+const SWIPE_LOCK_PX = 8;
 
-/** Can take focus right now: rendered, not hidden by visibility, not inside an inert subtree. */
-function focusable(el: HTMLElement): boolean {
-  if (el.closest("[inert]") || el.hidden || !el.getClientRects().length) return false;
-  return getComputedStyle(el).visibility !== "hidden";
+function paintLiveProgress(nav: HTMLElement): void {
+  const tpl = nav.dataset.tLiveProgress;
+  if (!tpl) return;
+  const ready = all<HTMLElement>(nav, "[data-ready-lesson]");
+  const doneReady = ready.filter((el) => el.hasAttribute("data-done")).length;
+  const totalReady = ready.length;
+  const next = fill(tpl, { done: doneReady });
+  const text = nav.querySelector("[data-progress-text]");
+  if (text && text.textContent !== next) text.textContent = next;
+  const ratio = totalReady ? doneReady / totalReady : 0;
+  const bar = nav.querySelector<HTMLElement>("[data-progress-bar]");
+  const have = bar?.style.getPropertyValue("--done").trim() ?? "";
+  // Numeric compare: paintDone writes done/all (1/148). Reading a custom property back can
+  // round-trip with a different spelling of the same number, which must not retrigger the observer.
+  if (bar && Math.abs(Number(have) - ratio) > 1e-9) {
+    bar.style.setProperty("--done", String(ratio));
+  }
+}
+
+/**
+ * progress.ts paintDone rewrites [data-progress-text] and --done from every lesson, and it does that even when
+ * no [data-done] attribute changes (blocked storage, already-unmarked lessons). Re-apply the ready ratio after
+ * those writes. Equality checks keep the observer from looping on its own assignments.
+ */
+function watchLiveProgress(nav: HTMLElement): void {
+  const sync = () => paintLiveProgress(nav);
+  const observer = new MutationObserver(sync);
+  observer.observe(nav, { subtree: true, attributes: true, attributeFilter: ["data-done"] });
+  const text = nav.querySelector("[data-progress-text]");
+  if (text) observer.observe(text, { childList: true, characterData: true, subtree: true });
+  const bar = nav.querySelector("[data-progress-bar]");
+  if (bar) observer.observe(bar, { attributes: true, attributeFilter: ["style"] });
 }
 
 export function initNav(): void {
-  const paint = () => paintDone(document, readDone(safeStore()));
+  const nav = document.querySelector<HTMLElement>("[data-course-nav]");
+  const paint = () => {
+    paintDone(document, readDone(safeStore()));
+    if (nav) paintLiveProgress(nav);
+  };
   paint();
   addEventListener("storage", paint);
   addEventListener("pageshow", (e) => {
     if (e.persisted) paint();
   });
 
-  const nav = document.querySelector<HTMLElement>("[data-course-nav]");
   if (!nav) return;
+  watchLiveProgress(nav);
+
   const chapters = all<HTMLElement>(nav, "[data-nav-chapter]");
   chapters.forEach(wireChapter);
 
@@ -40,11 +75,15 @@ export function initNav(): void {
   function setOpen(ch: HTMLElement, open: boolean): void {
     ch.classList.toggle("is-open", open);
     ch.querySelector("[data-ch-toggle]")?.setAttribute("aria-expanded", String(open));
+    const group = ch.querySelector<HTMLElement>("[data-nav-lessons]");
+    if (group) group.inert = !open;
   }
 
   function wireChapter(ch: HTMLElement): void {
     const link = ch.querySelector<HTMLElement>("[data-ch-link]");
     const toggle = ch.querySelector<HTMLButtonElement>("[data-ch-toggle]");
+    const group = ch.querySelector<HTMLElement>("[data-nav-lessons]");
+    if (group) group.inert = !ch.classList.contains("is-open");
     if (!link || !toggle) return;
     // Keep focus on the row if it was on the link (the module can load after the reader starts tabbing).
     const hadFocus = document.activeElement === link;
@@ -85,13 +124,9 @@ export function initNav(): void {
     const ch = current?.closest<HTMLElement>("[data-nav-chapter]");
     if (current && ch) {
       if (!ch.classList.contains("is-open")) {
+        nav!.setAttribute("data-instant", "");
         for (const other of chapters) setOpen(other, other === ch);
-        // Skip the fold so the row is where it will stay before it is centred.
-        ch.querySelector<HTMLElement>("[data-nav-lessons]")?.style.setProperty("transition", "none");
-        ch.querySelector<HTMLElement>("[data-nav-lessons] > *")?.style.setProperty("transition", "none");
-        ch.offsetHeight; // apply the open state now
-        ch.querySelector<HTMLElement>("[data-nav-lessons]")?.style.removeProperty("transition");
-        ch.querySelector<HTMLElement>("[data-nav-lessons] > *")?.style.removeProperty("transition");
+        requestAnimationFrame(() => nav!.removeAttribute("data-instant"));
       }
       return current;
     }
@@ -113,6 +148,8 @@ export function initNav(): void {
     if (isOpen || wide.matches) return;
     isOpen = true;
     nav!.inert = false;
+    nav!.setAttribute("role", "dialog");
+    nav!.setAttribute("aria-modal", "true");
     nav!.setAttribute("data-open", "");
     scrim?.setAttribute("data-open", "");
     button!.setAttribute("aria-expanded", "true");
@@ -130,6 +167,8 @@ export function initNav(): void {
     if (!isOpen) return;
     isOpen = false;
     nav!.removeAttribute("data-open");
+    nav!.removeAttribute("role");
+    nav!.removeAttribute("aria-modal");
     scrim?.removeAttribute("data-open");
     button!.setAttribute("aria-expanded", "false");
     for (const el of behind()) el.inert = false;
@@ -150,7 +189,7 @@ export function initNav(): void {
       e.preventDefault();
       closeDrawer(true);
     } else if (e.key === "Tab") {
-      trap(e);
+      wrapFocus(e);
     }
   });
   wide.addEventListener("change", () => {
@@ -158,12 +197,50 @@ export function initNav(): void {
     else nav.inert = !wide.matches;
   });
 
-  /** Tab and Shift+Tab wrap around inside the open drawer. */
-  function trap(e: KeyboardEvent): void {
-    const items = all<HTMLElement>(nav!, "a[href], button").filter(focusable);
-    if (!items.length) return;
-    const first = items[0]!;
-    const last = items[items.length - 1]!;
+  /* ------------------------------------------------------------ swipe-left dismissal */
+
+  let swipe: { id: number; startX: number; startY: number; dx: number; locked: "x" | "y" | null } | null = null;
+
+  nav.addEventListener("pointerdown", (e) => {
+    if (!isOpen || (e.pointerType === "mouse" && e.button !== 0)) return;
+    swipe = { id: e.pointerId, startX: e.clientX, startY: e.clientY, dx: 0, locked: null };
+  });
+
+  document.addEventListener("pointermove", (e) => {
+    if (!swipe || e.pointerId !== swipe.id || !isOpen) return;
+    const dx = e.clientX - swipe.startX;
+    const dy = e.clientY - swipe.startY;
+    if (!swipe.locked) {
+      if (Math.abs(dx) < SWIPE_LOCK_PX && Math.abs(dy) < SWIPE_LOCK_PX) return;
+      swipe.locked = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+    }
+    if (swipe.locked !== "x") return;
+    swipe.dx = Math.min(0, dx);
+    nav.style.setProperty("transition", "none");
+    nav.style.setProperty("translate", `${swipe.dx}px 0`);
+  });
+
+  const endSwipe = (e: PointerEvent, cancelled: boolean) => {
+    if (!swipe || e.pointerId !== swipe.id) return;
+    const { locked, dx } = swipe;
+    swipe = null;
+    nav.style.removeProperty("transition");
+    nav.style.removeProperty("translate");
+    if (!cancelled && locked === "x" && dx < -SWIPE_DISMISS_PX) {
+      closeDrawer(true);
+    }
+  };
+  document.addEventListener("pointerup", (e) => endSwipe(e, false));
+  document.addEventListener("pointercancel", (e) => endSwipe(e, true));
+
+  /** Keep Tab and Shift+Tab wrapping at the drawer boundaries while siblings and closed chapters are inert. */
+  function wrapFocus(e: KeyboardEvent): void {
+    const candidates = all<HTMLElement>(nav!, "a[href]:not([hidden]), button:not([hidden]):not(:disabled)").filter(
+      (el) => !el.closest("[inert]") && el.checkVisibility(),
+    );
+    if (!candidates.length) return;
+    const first = candidates[0]!;
+    const last = candidates[candidates.length - 1]!;
     const active = document.activeElement as HTMLElement | null;
     const inside = !!active && nav!.contains(active);
     if (e.shiftKey && (!inside || active === first)) {

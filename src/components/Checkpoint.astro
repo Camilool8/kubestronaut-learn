@@ -3,7 +3,8 @@
  * A chapter's checkpoint: per exam the chapter covers, a requirement line and one "Rehearse <domain>" link into the
  * simulator's mode screen. The drill links point at localhost:8080, which only the computer running the simulator can
  * reach, so on a narrow touch-first screen (coarse pointer, under 900px) they give way to "open this page on the
- * computer where the simulator runs" and the setup link. That swap is CSS, so it works without JavaScript.
+ * computer where the simulator runs" and the setup link. On desktop, src/client/checkpoint.ts probes localhost:8080
+ * and opens a graceful native <dialog class="sim-preflight"> when the simulator is not running yet.
  */
 import { t } from "../i18n/t";
 import { c } from "../curriculum/text";
@@ -37,7 +38,13 @@ const first = chapter.checkpoint[0];
                   const domain = c(`exams.${e.cert}.domains.${d}`);
                   return (
                     <li>
-                      <a href={course.drill(course.banks[e.cert], domain)}>{t("practice.rehearse", { domain })}</a>
+                      <a
+                        href={course.drill(course.banks[e.cert], domain)}
+                        data-drill-link
+                        data-bank={course.banks[e.cert]}
+                      >
+                        {t("practice.rehearse", { domain })}
+                      </a>
                     </li>
                   );
                 })}
@@ -56,10 +63,56 @@ const first = chapter.checkpoint[0];
           <p>{t("practice.touchNote")}</p>
           <p class="links"><a href={setup}>{t("practice.setupLink")}</a></p>
         </div>
+
+        <dialog class="sim-preflight" data-sim-preflight closedby="any" aria-labelledby="sim-preflight-title">
+          <div class="preflight-panel" data-preflight-panel>
+            <div class="preflight-head">
+              <h2 id="sim-preflight-title" class="preflight-title">{t("practice.preflightTitle")}</h2>
+              <button type="button" class="preflight-icon-close" data-preflight-close>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" /></svg>
+                <span class="visually-hidden">{t("practice.preflightClose")}</span>
+              </button>
+            </div>
+            <p class="preflight-lead">{t("practice.preflightBody")}</p>
+            <div class="preflight-code">
+              <div class="preflight-code-head">
+                <span id="preflight-cmd-label">{t("practice.preflightCmdLabel")}</span>
+                <button
+                  type="button"
+                  class="preflight-copy"
+                  data-preflight-copy
+                  data-t-copy={t("practice.preflightCopy")}
+                  data-t-copied={t("practice.copied")}
+                  data-t-failed={t("practice.copyFailed")}
+                  data-t-announce-copied={t("practice.preflightAnnounceCopied")}
+                  data-t-announce-failed={t("practice.announceFailed")}
+                >
+                  {t("practice.preflightCopy")}
+                </button>
+              </div>
+              <pre tabindex="0" role="region" aria-labelledby="preflight-cmd-label"><code data-preflight-cmd></code></pre>
+              <p class="visually-hidden" role="status" data-preflight-status></p>
+            </div>
+            <div class="preflight-actions">
+              <a class="preflight-setup" href={setup}>{t("practice.setupLink")}</a>
+              <a class="preflight-anyway" data-preflight-anyway href="http://localhost:8080/">{t("practice.preflightAnyway")}</a>
+              <button type="button" class="preflight-close" data-preflight-close>{t("practice.preflightClose")}</button>
+            </div>
+          </div>
+        </dialog>
       </>
     )
   }
 </section>
+
+{
+  first && (
+    <script>
+      import { initCheckpoint } from "../client/checkpoint";
+      initCheckpoint();
+    </script>
+  )
+}
 
 <style>
   section {
@@ -129,6 +182,138 @@ const first = chapter.checkpoint[0];
     }
     [data-touch-note] {
       display: block;
+    }
+  }
+
+  /* ------------------------------------------------------------ preflight modal */
+
+  .sim-preflight {
+    inline-size: min(92vw, 52ch);
+    max-inline-size: none;
+    padding: 0;
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    color: var(--text-body);
+    box-shadow: var(--shadow-3);
+  }
+  .sim-preflight:modal {
+    overscroll-behavior: contain;
+  }
+  .sim-preflight::backdrop {
+    background: var(--overlay);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+  .preflight-panel {
+    display: grid;
+    gap: var(--sp-16);
+    padding: var(--sp-20);
+  }
+  .preflight-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-12);
+  }
+  .preflight-title {
+    margin: 0;
+  }
+  .preflight-icon-close {
+    flex-shrink: 0;
+    display: inline-grid;
+    place-items: center;
+    inline-size: var(--control-h-touch);
+    block-size: var(--control-h-touch);
+    padding: 0;
+    border: var(--border-w) solid transparent;
+    border-radius: var(--r-chip);
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    transition: background-color var(--dur-1) ease-out;
+  }
+  .preflight-icon-close:hover {
+    background: var(--surface-hover);
+  }
+  .preflight-icon-close svg {
+    inline-size: var(--icon-m);
+    block-size: var(--icon-m);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--icon-stroke);
+    stroke-linecap: round;
+  }
+  .preflight-lead {
+    margin: 0;
+    color: var(--text-secondary);
+  }
+  .preflight-code {
+    display: grid;
+    gap: var(--sp-8);
+    min-inline-size: 0;
+  }
+  .preflight-code-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-8);
+    font: var(--font-caption);
+    color: var(--text-secondary);
+  }
+  .preflight-code pre {
+    margin: 0;
+    padding: var(--sp-12);
+    overflow-x: auto;
+    background: var(--surface-raised);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--r-ctl);
+    color: var(--text);
+    font: var(--font-code);
+  }
+  .preflight-code pre code {
+    font: inherit;
+  }
+  .preflight-code pre code::before {
+    content: "$ " / "";
+    color: var(--text-secondary);
+    user-select: none;
+  }
+  .preflight-copy,
+  .preflight-close {
+    min-block-size: var(--control-h);
+    padding: 0 var(--sp-12);
+    border: var(--border-w) solid var(--border-strong);
+    border-radius: var(--r-chip);
+    background: var(--surface);
+    color: var(--text);
+    font: var(--font-label);
+    cursor: pointer;
+    transition: background-color var(--dur-1) ease-out;
+  }
+  .preflight-copy:hover,
+  .preflight-close:hover {
+    background: var(--surface-hover);
+  }
+  .preflight-copy[data-state="copied"] {
+    border-color: var(--accent-strong);
+    color: var(--accent-strong);
+  }
+  .preflight-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-8) var(--sp-16);
+  }
+  .preflight-close {
+    margin-inline-start: auto;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .preflight-icon-close,
+    .preflight-copy,
+    .preflight-close {
+      transition: none;
     }
   }
 </style>

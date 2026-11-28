@@ -6,6 +6,7 @@ import CourseNav from "../../components/CourseNav.astro";
 import { t } from "../../i18n/t";
 import { c } from "../../curriculum/text";
 import { chapters, type ChapterDef } from "../../curriculum/chapters";
+import { trackForChapter } from "../../curriculum/tracks";
 import { chapterPath } from "../../curriculum/urls";
 
 export function getStaticPaths() {
@@ -20,14 +21,23 @@ interface Props {
 }
 const { chapter } = Astro.props;
 const title = c(`chapters.${chapter.id}.title`);
+const track = trackForChapter(chapter.id);
 ---
 
 <Base title={`${title} | ${t("site.name")}`} description={c(`chapters.${chapter.id}.purpose`)} sidebar>
   <CourseNav slot="sidebar" current={{ chapter: chapter.id }} />
   <div class="page">
     <p class="back"><a href={import.meta.env.BASE_URL}>{t("chapter.back")}</a></p>
-    <p class="eyebrow">{t("home.chapterLabel", { number: Number(chapter.id) })}</p>
     <h1>{title}</h1>
+    <p class="chapter-where">
+      <span>{t("home.chapterLabel", { number: Number(chapter.id) })}</span>
+      {track && (
+        <>
+          <span aria-hidden="true">·</span>
+          <span>{t(`tracks.${track.id}.title`)}</span>
+        </>
+      )}
+    </p>
     <p class="lead">{c(`chapters.${chapter.id}.purpose`)}</p>
 
     <section aria-labelledby="lessons">
@@ -40,14 +50,21 @@ const title = c(`chapters.${chapter.id}.title`);
 </Base>
 
 <style>
-  .back,
-  .eyebrow {
+  .back {
     margin: 0 0 var(--sp-8);
   }
-  .eyebrow {
-    font: var(--font-eyebrow);
-    letter-spacing: var(--ls-eyebrow);
-    text-transform: uppercase;
+  .back a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--control-h);
+    font: var(--font-label);
+  }
+  .chapter-where {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--sp-8);
+    margin: 0 0 var(--sp-8);
+    font: var(--font-small-body);
     color: var(--text-secondary);
   }
   section {

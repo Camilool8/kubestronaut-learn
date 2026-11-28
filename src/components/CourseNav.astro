@@ -1,5 +1,5 @@
 ---
-import { t, template } from "../i18n/t";
+import { t, tn, template } from "../i18n/t";
 import { c } from "../curriculum/text";
 import { chapters } from "../curriculum/chapters";
 import { chapterPath, lessonPath } from "../curriculum/urls";
@@ -14,6 +14,10 @@ interface Props {
 const { current } = Astro.props;
 const base = import.meta.env.BASE_URL;
 const total = chapters.reduce((n, ch) => n + ch.lessons.length, 0);
+const totalReady = chapters.reduce((n, ch) => n + ch.lessons.filter((l) => l.status === "ready").length, 0);
+// Only `{done}` is left for progress.ts to fill. `{live}` and `{total}` are baked in so that fill
+// cannot turn the sentence back into "N of 148 lessons done".
+const liveProgressTpl = tn("nav.liveProgress", totalReady, { done: "{done}", live: totalReady, total });
 ---
 
 {/*
@@ -29,7 +33,8 @@ const total = chapters.reduce((n, ch) => n + ch.lessons.length, 0);
   data-course-nav
   aria-labelledby="course-nav-title"
   data-t-count={template("nav.chapterDone", "done", "total")}
-  data-t-progress={template("nav.progress", "done", "total")}
+  data-t-progress={liveProgressTpl}
+  data-t-live-progress={liveProgressTpl}
 >
   <div class="nav-head">
     <h2 id="course-nav-title" class="nav-title">{t("nav.label")}</h2>
@@ -45,18 +50,22 @@ const total = chapters.reduce((n, ch) => n + ch.lessons.length, 0);
       {
         chapters.map((ch) => {
           const open = current?.chapter === ch.id;
+          const readyInCh = ch.lessons.filter((l) => l.status === "ready").length;
           const href = `${base}${chapterPath(ch)}`;
           const row = (
             <>
               <span class="ch-num">{ch.id}</span>
               <span class="ch-title">{c(`chapters.${ch.id}.title`)}</span>
-              <span class="ch-count" data-chapter-count>
-                {t("nav.chapterDone", { done: 0, total: ch.lessons.length })}
+              <span class="ch-meta">
+                {readyInCh > 0 && <span class="ch-live" data-ch-live>{t("nav.liveBadge", { n: readyInCh })}</span>}
+                <span class="ch-count" data-chapter-count>
+                  {t("nav.chapterDone", { done: 0, total: ch.lessons.length })}
+                </span>
               </span>
             </>
           );
           return (
-            <li class:list={["chapter", { "is-open": open }]} data-nav-chapter={ch.id}>
+            <li class:list={["chapter", { "is-open": open, "has-live": readyInCh > 0 }]} data-nav-chapter={ch.id}>
               <a class="ch-row" data-ch-link href={href}>
                 {row}
               </a>
@@ -86,7 +95,7 @@ const total = chapters.reduce((n, ch) => n + ch.lessons.length, 0);
                   </li>
                   {ch.lessons.map((l) =>
                     l.status === "ready" ? (
-                      <li data-progress-id={l.id}>
+                      <li data-progress-id={l.id} data-ready-lesson>
                         <a
                           class="lesson-row"
                           href={`${base}${lessonPath(ch, l)}`}
@@ -121,7 +130,9 @@ const total = chapters.reduce((n, ch) => n + ch.lessons.length, 0);
 
   <div class="nav-progress">
     <div class="meter" data-progress-bar aria-hidden="true"><span></span></div>
-    <p class="meter-text" data-progress-text>{t("nav.progress", { done: 0, total })}</p>
+    <p class="meter-text" data-progress-text>
+      {tn("nav.liveProgress", totalReady, { done: 0, live: totalReady, total })}
+    </p>
   </div>
 
   <div class="nav-foot" data-nav-foot>
@@ -195,12 +206,18 @@ const total = chapters.reduce((n, ch) => n + ch.lessons.length, 0);
     background: transparent;
     color: var(--text);
     cursor: pointer;
+    transition:
+      background-color var(--dur-1) ease-out,
+      color var(--dur-1) ease-out;
   }
   .nav-close[hidden] {
     display: none;
   }
   .nav-close:hover {
     background: var(--surface-hover);
+  }
+  .nav-close:active {
+    background: var(--raised-hover);
   }
   .nav-close svg {
     inline-size: var(--icon-m);
@@ -245,12 +262,18 @@ const total = chapters.reduce((n, ch) => n + ch.lessons.length, 0);
     text-align: start;
     text-decoration: none;
     cursor: pointer;
+    transition:
+      background-color var(--dur-1) ease-out,
+      color var(--dur-1) ease-out;
   }
   .ch-row[hidden] {
     display: none;
   }
   .ch-row:hover {
     background: var(--surface-hover);
+  }
+  .ch-row:active {
+    background: var(--raised-hover);
   }
   .ch-num,
   .lesson-num {
@@ -261,6 +284,20 @@ const total = chapters.reduce((n, ch) => n + ch.lessons.length, 0);
   .ch-title {
     min-inline-size: 0;
     overflow-wrap: anywhere;
+  }
+  .ch-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-6);
+  }
+  .ch-live {
+    padding: 0 var(--sp-6);
+    border-radius: var(--r-pill);
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    font: var(--font-caption-strong);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
   .ch-count {
     font: var(--font-caption);
@@ -312,6 +349,11 @@ const total = chapters.reduce((n, ch) => n + ch.lessons.length, 0);
     opacity: 1;
     transition: opacity var(--dur-2) ease-out var(--delay-1);
   }
+  .course-nav[data-instant] .ch-group,
+  .course-nav[data-instant] .ch-group > .lessons,
+  .course-nav[data-instant] .ch-chevron {
+    transition: none;
+  }
   /* Lessons hang off a thin guide line under the chapter number. */
   .lessons {
     position: relative;
@@ -338,6 +380,11 @@ const total = chapters.reduce((n, ch) => n + ch.lessons.length, 0);
     font: var(--font-row);
     text-decoration: none;
   }
+  a.lesson-row {
+    transition:
+      background-color var(--dur-1) ease-out,
+      color var(--dur-1) ease-out;
+  }
   .lesson-row.overview {
     grid-template-columns: minmax(0, 1fr);
     color: var(--text-secondary);
@@ -346,6 +393,9 @@ const total = chapters.reduce((n, ch) => n + ch.lessons.length, 0);
     background: var(--surface-hover);
     color: var(--text);
     text-decoration: underline;
+  }
+  a.lesson-row:active {
+    background: var(--raised-hover);
   }
   .lesson-row[aria-current="page"] {
     background: var(--accent-soft);
@@ -391,6 +441,7 @@ const total = chapters.reduce((n, ch) => n + ch.lessons.length, 0);
   .meter-text {
     margin: var(--sp-8) 0 0;
     font: var(--font-caption);
+    font-variant-numeric: tabular-nums;
     color: var(--text-secondary);
   }
   .nav-foot {
@@ -420,10 +471,16 @@ const total = chapters.reduce((n, ch) => n + ch.lessons.length, 0);
     color: var(--text);
     text-decoration: none;
     font: var(--font-label);
+    transition:
+      background-color var(--dur-1) ease-out,
+      color var(--dur-1) ease-out;
   }
   .foot-places a:hover {
     background: var(--surface-hover);
     text-decoration: underline;
+  }
+  .foot-places a:active {
+    background: var(--raised-hover);
   }
   .foot-places a[aria-current="page"] {
     background: var(--accent-soft);
@@ -467,6 +524,7 @@ const total = chapters.reduce((n, ch) => n + ch.lessons.length, 0);
       padding-block-start: env(safe-area-inset-top);
       border-inline-end: var(--border-w) solid var(--border);
       box-shadow: var(--shadow-3);
+      touch-action: pan-y;
       translate: -104% 0;
       visibility: hidden;
       transition:
@@ -528,7 +586,11 @@ const total = chapters.reduce((n, ch) => n + ch.lessons.length, 0);
     .ch-group > .lessons,
     .is-open > .ch-group > .lessons,
     .ch-chevron,
-    .meter span {
+    .meter span,
+    .nav-close,
+    .ch-row,
+    a.lesson-row,
+    .foot-places a {
       transition: none;
     }
   }
