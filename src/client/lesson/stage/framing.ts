@@ -59,7 +59,7 @@ export function createLabels(
   o: { captions: CaptionsCard; fonts: StickerFonts; current(): Rect | null },
 ): Labels {
   const { def } = ctx;
-  const markers = addMarkers(actors);
+  addMarkers(actors);
   /** The live actors by id: what they declared when drawn is what the camera frames. */
   const byId = new Map(all<SVGGElement>(actors, "[data-actor]").map((el) => [el.dataset.actor!, el]));
 
@@ -140,7 +140,7 @@ export function createLabels(
   let labelFrame: Rect | null = null;
 
   function markersAt(r: Rect): void {
-    if (small) sizeMarkers(markers, scaleAt(r));
+    if (small) sizeMarkers(svg, scaleAt(r));
   }
 
   /**

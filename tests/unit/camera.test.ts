@@ -10,6 +10,10 @@ import {
   union,
   type Rect,
 } from "../../src/engine/camera";
+import { floor, resource } from "../../src/engine/builders";
+import { edgeFade } from "../../src/client/lesson/stage/fade";
+import { addMarkers, sizeMarkers } from "../../src/client/lesson/stage/markers";
+import { declarations } from "./helpers/css-source";
 
 const NS = "http://www.w3.org/2000/svg";
 const makeSvg = (viewBox: string) => {
@@ -118,5 +122,117 @@ describe("keepFrame", () => {
     const small = { x: 0, y: 0, w: 100, h: 50 };
     const obj = { x: 20, y: 10, w: 60, h: 30 };
     expect(keepFrame(small, small, obj, { ...obj, x: obj.x + 3, w: obj.w - 3 })).toBe(true);
+  });
+});
+
+describe("camera frame rendering optimizations", () => {
+  test("createCamera toggles data-cam-moving only while a multi-frame move is running, and clears it on settle or cancel", async () => {
+    vi.useFakeTimers();
+    try {
+      const svg = makeSvg("0 0 1000 500");
+      let movingDuringFrame = false;
+      const cam = createCamera(svg, {
+        reducedMotion: () => false,
+        onChange: () => {
+          if (cam.current().w > 500 && cam.current().w < 1000) movingDuringFrame = svg.hasAttribute("data-cam-moving");
+        },
+      });
+      // Skipped move (< 1.5%): never sets data-cam-moving.
+      await cam.moveTo({ x: 4, y: 0, w: 1000, h: 500 });
+      expect(svg.hasAttribute("data-cam-moving")).toBe(false);
+
+      // Active rAF move: sets data-cam-moving immediately, keeps it through frames, clears it on settle.
+      const move = cam.moveTo({ x: 0, y: 0, w: 500, h: 250 });
+      expect(svg.hasAttribute("data-cam-moving")).toBe(true);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(movingDuringFrame).toBe(true);
+      expect(svg.hasAttribute("data-cam-moving")).toBe(true);
+      await vi.advanceTimersByTimeAsync(CAMERA.zoomInMs + 100);
+      await move;
+      expect(svg.hasAttribute("data-cam-moving")).toBe(false);
+
+      // Cancel clears data-cam-moving immediately.
+      const cancelled = cam.moveTo({ x: 0, y: 0, w: 1000, h: 500 });
+      expect(svg.hasAttribute("data-cam-moving")).toBe(true);
+      cam.cancel();
+      await cancelled;
+      expect(svg.hasAttribute("data-cam-moving")).toBe(false);
+
+      // Reduced motion cut: never sets data-cam-moving.
+      const reducedSvg = makeSvg("0 0 1000 500");
+      const reducedCam = createCamera(reducedSvg, { reducedMotion: () => true, onChange: () => {} });
+      await reducedCam.moveTo({ x: 0, y: 0, w: 500, h: 250 });
+      expect(reducedSvg.hasAttribute("data-cam-moving")).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("edgeFade skips DOM setAttribute writes when (cx, cy, r, aspect) stay within 0.25 units", () => {
+    const svg = makeSvg("0 0 400 200");
+    const actors = svg.appendChild(document.createElementNS(NS, "g")) as SVGGElement;
+    floor(actors, { x0: 0, y0: 0, x1: 4, y1: 4 });
+    const fade = edgeFade(svg, actors);
+    const grad = svg.querySelector("#ks-fade")!;
+    const spy = vi.spyOn(grad, "setAttribute");
+
+    fade({ x: 0, y: 0, w: 400, h: 200 });
+    expect(spy).toHaveBeenCalledTimes(4);
+    spy.mockClear();
+
+    // Sub-0.25 unit shifts do not invalidate the paint server.
+    fade({ x: 0.1, y: -0.1, w: 400.2, h: 200.1 });
+    fade({ x: 0.2, y: 0.15, w: 400, h: 200 });
+    expect(spy).not.toHaveBeenCalled();
+
+    // A >= 0.25 unit shift writes again.
+    fade({ x: 2, y: 0, w: 400, h: 200 });
+    expect(spy).toHaveBeenCalledWith("cx", "202");
+  });
+
+  test("sizeMarkers sets --marker-scale once on svg (skipping changes < 0.005) instead of mutating circle r or text font-size", () => {
+    const svg = makeSvg("0 0 400 200");
+    const actors = svg.appendChild(document.createElementNS(NS, "g")) as SVGGElement;
+    resource(actors, { kind: "controller", at: { x: 0, y: 0, z: 0 }, size: { w: 2, d: 2, h: 0.5 }, sticker: { title: "a", offset: [20, -20] } });
+    resource(actors, { kind: "pod", at: { x: 3, y: 0, z: 0 }, size: { w: 1, d: 1, h: 1 }, sticker: { title: "b", offset: [20, -20] } });
+    const markers = addMarkers(actors);
+    expect(markers).toHaveLength(2);
+    for (const m of markers) {
+      expect(m.circle.getAttribute("r")).toBe("11");
+      expect(m.text.hasAttribute("font-size")).toBe(false);
+    }
+
+    const circleSpy = vi.spyOn(markers[0]!.circle, "setAttribute");
+    const textSpy = vi.spyOn(markers[0]!.text, "setAttribute");
+    const propSpy = vi.spyOn(svg.style, "setProperty");
+
+    sizeMarkers(svg, 0.8); // 1 / 0.8 = 1.25
+    expect(svg.style.getPropertyValue("--marker-scale")).toBe("1.25");
+    expect(propSpy).toHaveBeenCalledTimes(1);
+
+    // Unchanged within 0.005 (1 / 0.798 = 1.2531...): skipped.
+    sizeMarkers(svg, 0.798);
+    expect(propSpy).toHaveBeenCalledTimes(1);
+
+    // Changed by >= 0.005 (1 / 0.5 = 2): written.
+    sizeMarkers(svg, 0.5);
+    expect(svg.style.getPropertyValue("--marker-scale")).toBe("2");
+    expect(propSpy).toHaveBeenCalledTimes(2);
+    expect(circleSpy).not.toHaveBeenCalled();
+    expect(textSpy).not.toHaveBeenCalled();
+  });
+
+  test("scene.css defines optimizeSpeed during camera motion and CSS scale for .caption-marker", async () => {
+    const fsMod = "node:fs";
+    const fs = (await import(/* @vite-ignore */ fsMod)) as { readFileSync(p: string, enc: string): string };
+    const css = fs.readFileSync("src/styles/scene.css", "utf8");
+    const rule = (sel: string) =>
+      Object.fromEntries(declarations(css, "src/styles/scene.css").filter((d) => d.selector === sel).map((d) => [d.prop, d.value]));
+    expect(rule(".scene[data-cam-moving] text")).toEqual({ "text-rendering": "optimizeSpeed" });
+    expect(rule(".scene .caption-marker")).toEqual({
+      "transform-box": "fill-box",
+      "transform-origin": "center",
+      scale: "var(--marker-scale, 1)",
+    });
   });
 });

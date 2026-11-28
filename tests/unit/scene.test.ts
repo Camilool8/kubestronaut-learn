@@ -864,17 +864,21 @@ test("dev: an actor with an empty box reports its pivot", async () => {
   expect(pod(1).getAttribute("transform")).toBe("translate(0 0) translate(0 0) scale(2 2) translate(0 0)");
 });
 
-test("effects cannot destroy the scene's loop", async () => {
+test("effects cannot destroy or pause the scene's loop", async () => {
   const reported = vi.fn();
   vi.stubGlobal("reportError", reported);
   const { scene, loop, pod, advance } = tweenSetup(undefined, {
     effects(fx, phase) {
-      if (phase === null) fx.loop.destroy();
+      if (phase === null) {
+        fx.loop.destroy();
+        fx.loop.setPaused(true);
+      }
     },
   });
   await scene.show(0, { animate: false });
-  expect(reported).toHaveBeenCalledTimes(1);
+  expect(reported).toHaveBeenCalledTimes(2);
   expect(String(reported.mock.calls[0]![0])).toContain("effects may not destroy the scene's loop");
+  expect(String(reported.mock.calls[1]![0])).toContain("effects may not pause the scene's loop");
   void scene.show(1, { from: 0 });
   await advance(32);
   // The step still animates: pod1 is part-way through its entrance's drop.
@@ -987,5 +991,125 @@ describe("effects", () => {
     await Promise.resolve();
     expect(ended).toBe(true);
     expect(loop.size()).toBe(10); // the ten actors the caller's loop holds; the effect's node is gone
+  });
+});
+
+describe("stageCard off-screen and hidden-tab loop pausing", () => {
+  test("pauses the scene loop on document.hidden or off-screen [data-stage], resumes on return, and cleans up on signal abort", async () => {
+    const { stageCard } = await import("../../src/client/lesson/stage/director");
+    const { resource } = await import("../../src/engine/builders");
+    const ac = new AbortController();
+
+    const root = document.createElement("div");
+    root.setAttribute("data-lesson", "");
+    const stage = document.createElement("div");
+    stage.setAttribute("data-stage", "");
+    const svg = document.createElementNS(NS, "svg") as SVGSVGElement;
+    svg.setAttribute("data-scene", "");
+    svg.setAttribute("viewBox", "0 0 400 200");
+    Object.defineProperty(svg, "clientWidth", { value: 800 });
+    Object.defineProperty(svg, "clientHeight", { value: 400 });
+    stage.appendChild(svg);
+    root.appendChild(stage);
+    const alt = document.createElement("p");
+    alt.id = "scene-alt";
+    root.appendChild(alt);
+    const steps = document.createElement("ol");
+    steps.setAttribute("data-steps", "");
+    const li = document.createElement("li");
+    li.setAttribute("data-step-id", "s1");
+    steps.appendChild(li);
+    root.appendChild(steps);
+    document.body.appendChild(root);
+
+    let frames = 0;
+    const realRaf = globalThis.requestAnimationFrame;
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
+      frames++;
+      return realRaf(cb);
+    });
+    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+    let ioCb: ((es: { isIntersecting: boolean }[]) => void) | null = null;
+    let ioDisconnected = false;
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(cb: (es: { isIntersecting: boolean }[]) => void) {
+          ioCb = cb;
+        }
+        observe() {}
+        disconnect() {
+          ioDisconnected = true;
+        }
+      },
+    );
+
+    let flowHandle: ReturnType<typeof flow> | null = null;
+    const script: SceneScript<number> = {
+      labelKeys: [],
+      build(r) {
+        return new Map([["box", resource(r, { kind: "controller", at: { x: 0, y: 0, z: 0 }, size: { w: 2, d: 2, h: 0.5 } })]]);
+      },
+      render(actors) {
+        setOpacity(actors.get("box")!, 1);
+      },
+      view: () => ({ box: { o: 1 } }),
+      plan: () => [],
+      reduce: (s) => s,
+      effects(fx, phase) {
+        if (phase === null && !flowHandle) {
+          flowHandle = flow(fx.loop, fx.root, { route: [[0, 0, 0], [3, 0, 0]], every: 200, speed: 2, reduced: fx.reduced });
+        }
+      },
+    };
+
+    const card = stageCard(
+      {
+        root: root as never,
+        def: { id: "t.1", scene: script, steps: [{ id: "s1", state: 0 }] } as never,
+        signal: ac.signal,
+        reduceMotion: () => false,
+      } as never,
+      {
+        facts: { paint() {} } as never,
+        code: { paint() {} } as never,
+        captions: { attach() {}, paint() {}, mode() {}, hold() {}, size: () => 0 } as never,
+      },
+    );
+
+    card.start(1);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(frames).toBeGreaterThan(0);
+
+    // Off-screen via IntersectionObserver: freezes loop (0 new rAF calls over 2s).
+    ioCb!([{ isIntersecting: false }]);
+    const pausedFrames = frames;
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(frames).toBe(pausedFrames);
+
+    // Back in view: resumes rAF.
+    ioCb!([{ isIntersecting: true }]);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(frames).toBeGreaterThan(pausedFrames);
+
+    // Hidden tab via visibilitychange: freezes loop again.
+    let hidden = true;
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+    document.dispatchEvent(new Event("visibilitychange"));
+    const hiddenFrames = frames;
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(frames).toBe(hiddenFrames);
+
+    // Tab visible again: resumes.
+    hidden = false;
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.advanceTimersByTimeAsync(200);
+    expect(frames).toBeGreaterThan(hiddenFrames);
+
+    // Signal abort disconnects IntersectionObserver.
+    ac.abort();
+    expect(ioDisconnected).toBe(true);
+    card.destroy();
+    Reflect.deleteProperty(document, "hidden");
   });
 });

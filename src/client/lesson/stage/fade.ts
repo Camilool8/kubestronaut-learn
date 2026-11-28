@@ -28,13 +28,34 @@ export function edgeFade(svg: SVGSVGElement, actors: SVGGElement): (r: Rect) => 
     svgEl(grad, "stop", { offset, "stop-opacity": opacity });
   }
   ground.setAttribute("data-fade", "");
+  let last: { cx: number; cy: number; r: number; ry: number; aspect: number } | null = null;
+  const attrs: Record<string, string> = {};
+  const setAttr = (k: string, v: string) => {
+    if (attrs[k] === v) return;
+    attrs[k] = v;
+    grad.setAttribute(k, v);
+  };
   return (r) => {
     const cx = r.x + r.w / 2;
     const cy = r.y + r.h / 2;
+    const rad = r.w / 2;
+    const ry = r.h / 2;
+    const aspect = r.w > 0 ? r.h / r.w : 1;
+    if (
+      last &&
+      Math.abs(cx - last.cx) < 0.25 &&
+      Math.abs(cy - last.cy) < 0.25 &&
+      Math.abs(rad - last.r) < 0.25 &&
+      Math.abs(ry - last.ry) < 0.25 &&
+      Math.abs(aspect - last.aspect) < 0.005
+    ) {
+      return;
+    }
+    last = { cx, cy, r: rad, ry, aspect };
     // A circle of the frame's half-width, squashed to its half-height: radius 1 lands on each edge's midpoint.
-    grad.setAttribute("cx", num2(cx));
-    grad.setAttribute("cy", num2(cy));
-    grad.setAttribute("r", num2(r.w / 2));
-    grad.setAttribute("gradientTransform", `translate(0 ${num2(cy)}) scale(1 ${num2(r.h / r.w)}) translate(0 ${num2(-cy)})`);
+    setAttr("cx", num2(cx));
+    setAttr("cy", num2(cy));
+    setAttr("r", num2(rad));
+    setAttr("gradientTransform", `translate(0 ${num2(cy)}) scale(1 ${num2(aspect)}) translate(0 ${num2(-cy)})`);
   };
 }

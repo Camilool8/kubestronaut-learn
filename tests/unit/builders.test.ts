@@ -305,31 +305,46 @@ describe("flow", () => {
     expect(reported).toHaveLength(3);
   });
 
-  test("requests no frame while reduced motion is on, polls the setting, and sends again once it is off", async () => {
+  test("requests no frame or polling timer while reduced motion is on, listens for media change, and cleans up on stop", async () => {
     vi.useFakeTimers();
     let frames = 0;
     const c = clock();
     const loop = createLoop({ ...c, frame: (cb) => (frames++, c.frame(cb)) });
     const parent = group();
     let reduced = true;
+    const listeners = new Set<() => void>();
+    vi.stubGlobal("matchMedia", (q: string) => ({
+      matches: q === "(prefers-reduced-motion: reduce)" && reduced,
+      addEventListener: (_e: string, cb: () => void) => listeners.add(cb),
+      removeEventListener: (_e: string, cb: () => void) => listeners.delete(cb),
+    }));
     const f = flow(loop, parent, { route, every: 300, speed: 4, reduced: () => reduced });
+    expect(vi.getTimerCount()).toBe(0);
+    expect(listeners.size).toBe(1);
     await vi.advanceTimersByTimeAsync(3000);
     c.advance(3000);
     expect(frames).toBe(0);
     expect(parent.querySelectorAll(".bead")).toHaveLength(0);
     expect(f.live()).toBe(true);
     reduced = false;
-    await vi.advanceTimersByTimeAsync(300);
+    for (const cb of [...listeners]) cb();
+    expect(listeners.size).toBe(0);
     expect(parent.querySelectorAll(".bead")).toHaveLength(1);
     expect(frames).toBeGreaterThan(0);
     f.stop();
     expect(f.live()).toBe(false);
-    // A loop destroyed while reduced motion is on ends the polling too.
+    // Stopping while reduced removes the media listener; destroying the loop leaves it non-live and quiet.
     reduced = true;
     const g = flow(loop, parent, { route, every: 300, speed: 4, reduced: () => reduced });
+    expect(listeners.size).toBe(1);
+    g.stop();
+    expect(listeners.size).toBe(0);
+    const h = flow(loop, parent, { route, every: 300, speed: 4, reduced: () => reduced });
     loop.destroy();
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(g.live()).toBe(false);
+    expect(h.live()).toBe(false);
+    reduced = false;
+    for (const cb of [...listeners]) cb();
+    expect(parent.querySelectorAll(".bead")).toHaveLength(0);
     expect(vi.getTimerCount()).toBe(0);
   });
 
@@ -517,19 +532,22 @@ describe("pod", () => {
 });
 
 describe("stamp", () => {
-  test("draws a tilted face, inner rule and text, keeps its template, and declares the tilted face's corners", () => {
+  test("draws a tilted face, inner rule and text inside .stamp-tilt under an untransformed .stamp-body, and declares the tilted face's corners", () => {
     const g = stamp(group(), { at: [7.8, 0.65, 0.45], text: "rev 10", template: "rev {n}" });
     expect(g.getAttribute("class")).toBe("stamp");
     expect(g.dataset.template).toBe("rev {n}");
     const body = g.querySelector(".stamp-body")!;
+    expect(body.hasAttribute("transform")).toBe(false);
+    expect([...body.children].map((c) => c.getAttribute("class"))).toEqual(["stamp-tilt"]);
+    const tilt = body.querySelector(".stamp-tilt")!;
     const [cx, cy] = iso(7.8, 0.65, 0.45);
     const r = (n: number) => Math.round(n * 100) / 100;
-    expect(body.getAttribute("transform")).toBe(`rotate(-8 ${r(cx)} ${r(cy)})`);
-    expect([...body.children].map((c) => c.getAttribute("class"))).toEqual(["stamp-face", "stamp-inner", "stamp-text"]);
-    expect(body.querySelector(".stamp-text")!.textContent).toBe("rev 10");
+    expect(tilt.getAttribute("transform")).toBe(`rotate(-8 ${r(cx)} ${r(cy)})`);
+    expect([...tilt.children].map((c) => c.getAttribute("class"))).toEqual(["stamp-face", "stamp-inner", "stamp-text"]);
+    expect(tilt.querySelector(".stamp-text")!.textContent).toBe("rev 10");
     // Width fits the text at 16px (0.62 em per character) plus 24, at least 72; the face is 34 tall.
     const width = Math.max("rev 10".length * 16 * 0.62 + 24, 72);
-    expect(Number(body.querySelector(".stamp-face")!.getAttribute("width"))).toBe(r(width));
+    expect(Number(tilt.querySelector(".stamp-face")!.getAttribute("width"))).toBe(r(width));
     const a = (-8 * Math.PI) / 180;
     const turn = (x: number, y: number): [number, number] => [cx + x * Math.cos(a) - y * Math.sin(a), cy + x * Math.sin(a) + y * Math.cos(a)];
     const hw = r(width) / 2;

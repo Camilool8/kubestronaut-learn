@@ -1,6 +1,6 @@
 /*
  * The revision stamp on a small stage. Its text must read 12px or more on screen, so the stamp grows (--stamp-boost,
- * about its left centre: lesson.css .stamp-body) as the camera zooms out. Growing it widens what the camera frames,
+ * about its left centre: scene.css .stamp-body) as the camera zooms out. Growing it widens what the camera frames,
  * which zooms out a little more and asks for a larger boost: the frame and the boost are settled together, so the
  * stamp is drawn at the boost its frame was made with (a fixed point), and the whole scene holds the stamp at the boost
  * its own fit gives it. Reads the stamp's font size once (styles), at start-up.

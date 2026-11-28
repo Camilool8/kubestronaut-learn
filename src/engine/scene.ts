@@ -140,6 +140,9 @@ function effectsLoop(loop: Loop): Loop & { stop(): void } {
     snap: (el, p) => (nodes.add(el), loop.snap(el, p)),
     forget: (el) => (nodes.delete(el), loop.forget(el)),
     // The loop is the scene's: an effect ends what it started (forget), never the loop under every actor.
+    setPaused() {
+      if (import.meta.env.DEV) report(new Error("effects may not pause the scene's loop"));
+    },
     destroy() {
       if (import.meta.env.DEV) report(new Error("effects may not destroy the scene's loop"));
     },

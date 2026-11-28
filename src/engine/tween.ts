@@ -67,7 +67,8 @@ export const EASE = {
   out: bezier(0.2, 0.8, 0.2, 1),
   /** Falling: slow at the top, fastest on landing. */
   gravity: bezier(0.55, 0, 1, 0.45),
-  overshoot: bezier(0.34, 1.56, 0.64, 1),
+  /** Subtle tactile settle (> 1) for a stamp, without a tacky bounce. */
+  overshoot: bezier(0.22, 1.18, 0.36, 1),
 };
 
 /**
@@ -108,6 +109,8 @@ export interface Loop {
   /** Whether the loop holds `el`: added (or run, or snapped) and not forgotten since, nor the loop destroyed. */
   has(el: SVGGraphicsElement): boolean;
   idle(): boolean;
+  /** Freezes active runs with no pending frame while `paused`; shifts start times on resume so nothing jumps. */
+  setPaused(paused: boolean): void;
   /** Ends every run and drops every node; afterwards `run` resolves at once and `add` and `snap` do nothing. */
   destroy(): void;
 }
@@ -289,6 +292,7 @@ export function createLoop(
 
   /** Destroyed: no node is added, moved or written again, so a late effect cannot restart the frame chain. */
   let dead = false;
+  let pausedAt: number | null = null;
 
   function tick(): void {
     pending = 0;
@@ -298,7 +302,7 @@ export function createLoop(
   }
 
   function request(): void {
-    if (!pending && active.size > 0) pending = frame(tick);
+    if (!pending && !dead && pausedAt === null && active.size > 0) pending = frame(tick);
   }
 
   return {
@@ -314,7 +318,7 @@ export function createLoop(
         n.done = resolve;
         n.queue = [...segments];
         active.add(n);
-        const t = now();
+        const t = pausedAt ?? now();
         begin(n, t);
         step(n, t);
         request();
@@ -349,8 +353,24 @@ export function createLoop(
     idle() {
       return active.size === 0;
     },
+    setPaused(paused) {
+      if (dead) return;
+      if (paused) {
+        if (pausedAt !== null) return;
+        pausedAt = now();
+        if (pending) cancel(pending);
+        pending = 0;
+        return;
+      }
+      if (pausedAt === null) return;
+      const dt = Math.max(0, now() - pausedAt);
+      pausedAt = null;
+      for (const n of active) if (n.live) n.live.start += dt;
+      request();
+    },
     destroy() {
       dead = true;
+      pausedAt = null;
       for (const n of nodes.values()) end(n);
       nodes.clear();
       if (pending) cancel(pending);

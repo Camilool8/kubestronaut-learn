@@ -83,3 +83,26 @@ for (const [where, far, font] of [
     expect(font * boost * scale).toBeGreaterThanOrEqual(12 - 1e-6);
   });
 }
+
+test("stamp separates .stamp-body CSS scale from .stamp-tilt SVG rotation so left-center boost never shifts the rotation pivot", async () => {
+  const { stampEl } = mount({ x: -14, y: 14 }, 4);
+  const body = stampEl.querySelector(".stamp-body")!;
+  const tilt = body.querySelector(".stamp-tilt")!;
+  expect(body.hasAttribute("transform")).toBe(false);
+  expect(tilt.getAttribute("transform")).toMatch(/^rotate\(-8 /);
+
+  const fsMod = "node:fs";
+  const fs = (await import(/* @vite-ignore */ fsMod)) as { readFileSync(p: string, enc: string): string };
+  const { declarations } = await import("./helpers/css-source");
+  const css = fs.readFileSync("src/styles/scene.css", "utf8");
+  const rule = Object.fromEntries(
+    declarations(css, "src/styles/scene.css")
+      .filter((d) => d.selector === ".scene .stamp-body")
+      .map((d) => [d.prop, d.value]),
+  );
+  expect(rule).toEqual({
+    "transform-box": "fill-box",
+    "transform-origin": "left center",
+    scale: "var(--stamp-boost, 1)",
+  });
+});

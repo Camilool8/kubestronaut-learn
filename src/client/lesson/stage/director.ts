@@ -40,6 +40,7 @@ export function stageCard(ctx: LessonCtx, { facts, code, captions }: { facts: Fa
   let waiting = false;
   /** The scene play in flight (a token object), or null when the scene is at rest on `shown`. */
   let playing: object | null = null;
+  let syncPause: (() => void) | null = null;
   let token = 0;
 
   /** The scene clock's DOM: facts, code line text, and (once the live scene is the page's) captions. */
@@ -49,15 +50,11 @@ export function stageCard(ctx: LessonCtx, { facts, code, captions }: { facts: Fa
     if (scene) captions.paint(state);
   }
 
-  /**
-   * The frame for what `states` show and, for a play, what it moves (framing.ts frame); the camera keeps framing them
-   * (a resize refits to them): the target, plus the state it leaves and the moves between while a step plays.
-   */
+  /** The frame for what `states` show and, for a play, what it moves (framing.ts frame). */
   const frame = (states: unknown[], motion: Rect | null = null): Rect | null => labels?.frame({ states, motion }) ?? null;
 
   /** Moves the camera to `to` (framing.ts moveCamera); false when it stays (no camera or frame yet, or under 1.5%). */
-  const moveCamera = (to: Rect | null): Promise<boolean> =>
-    camera && labels && to ? labels.moveCamera(camera, to) : Promise.resolve(false);
+  const moveCamera = (to: Rect | null): Promise<boolean> => (camera && labels && to ? labels.moveCamera(camera, to) : Promise.resolve(false));
 
   /**
    * Before the scene exists the facts and code follow the request directly; after, the runner's events do.
@@ -91,6 +88,7 @@ export function stageCard(ctx: LessonCtx, { facts, code, captions }: { facts: Fa
           // A play still running stops now, not when the camera move ends: the tracker and text already show the
           // target. The scene settles on what it shows (the runner's last painted state), so nothing jumps back.
           playing = null;
+          syncPause?.();
           void sc.show(shown, { animate: false });
         }
         await moveCamera(frame([to]));
@@ -115,12 +113,15 @@ export function stageCard(ctx: LessonCtx, { facts, code, captions }: { facts: Fa
         if (mine !== token) return;
       }
       waiting = false;
-      const play = {};
-      playing = play;
+      const play = (playing = {});
+      syncPause?.();
       try {
         await sc.show(to, { from, animate: true });
       } finally {
-        if (playing === play) playing = null; // ended, failed or interrupted by a jump; a newer play replaced it otherwise
+        if (playing === play) {
+          playing = null; // ended, failed or interrupted by a jump; a newer play replaced it otherwise
+          syncPause?.();
+        }
       }
       if (mine !== token) return;
       // Settled: frame what the step shows (a step that only added things is framed already). Hysteresis: when the
@@ -218,6 +219,14 @@ export function stageCard(ctx: LessonCtx, { facts, code, captions }: { facts: Fa
     svg.querySelector("[data-static]")?.remove();
     // A resize refits at once (no animation), to whatever the camera is framing now (framing.ts refit).
     untilEnd(signal, new ResizeObserver(() => lb.refit())).observe(svg);
+    let stageIntersecting = true;
+    syncPause = () => handle.loop.setPaused(document.hidden || (!stageIntersecting && playing === null));
+    document.addEventListener("visibilitychange", syncPause, { signal });
+    const stageEl = root.querySelector("[data-stage]");
+    if (stageEl && typeof IntersectionObserver !== "undefined") {
+      untilEnd(signal, new IntersectionObserver((es) => ((stageIntersecting = es.at(-1)?.isIntersecting ?? stageIntersecting), syncPause!()))).observe(stageEl);
+    }
+    syncPause();
   }
 
   return {

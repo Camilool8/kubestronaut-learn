@@ -126,7 +126,7 @@ function stickerBounds(s: StickerGeometry, shown: readonly string[] | undefined,
 
 const shift = (r: Rect, [dx, dy]: Pt): Rect => ({ x: r.x + dx, y: r.y + dy, w: r.w, h: r.h });
 
-/** `r` scaled by `k` about its left-centre: a stamp's boost (lesson.css `.stamp-body`, transform-origin left center). */
+/** `r` scaled by `k` about its left-centre: a stamp's boost (scene.css `.stamp-body`, transform-origin left center). */
 const fromLeft = (r: Rect, k: number): Rect => ({ x: r.x, y: r.y + (r.h * (1 - k)) / 2, w: r.w * k, h: r.h * k });
 
 /**

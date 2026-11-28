@@ -127,6 +127,7 @@ export function createCamera(
   const cancel = () => {
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
+    svg.toggleAttribute("data-cam-moving", false);
     const done = pending;
     pending = null;
     done?.();
@@ -147,6 +148,7 @@ export function createCamera(
         apply(to);
         return Promise.resolve();
       }
+      svg.toggleAttribute("data-cam-moving", true);
       return new Promise<void>((resolve) => {
         pending = resolve;
         const start = performance.now();
@@ -155,6 +157,7 @@ export function createCamera(
           if (t >= 1) {
             frame = 0;
             pending = null;
+            svg.toggleAttribute("data-cam-moving", false);
             apply(to);
             resolve();
             return;
@@ -166,7 +169,7 @@ export function createCamera(
             w: from.w + (to.w - from.w) * k,
             h: from.h + (to.h - from.h) * k,
           });
-          frame = requestAnimationFrame(tick);
+          if (pending === resolve) frame = requestAnimationFrame(tick);
         };
         frame = requestAnimationFrame(tick);
       });

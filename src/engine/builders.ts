@@ -211,7 +211,8 @@ export function stamp(parent: SVGGElement, o: { at: Pt3; text: string; template?
   const g = svgEl(parent, "g", { class: "stamp" });
   const [cx, cy] = iso(...o.at);
   const width = Math.max(o.text.length * 16 * 0.62 + 24, 72);
-  const inner = svgEl(g, "g", { class: "stamp-body", transform: `rotate(${tilt} ${r2(cx)} ${r2(cy)})` });
+  const body = svgEl(g, "g", { class: "stamp-body" });
+  const inner = svgEl(body, "g", { class: "stamp-tilt", transform: `rotate(${tilt} ${r2(cx)} ${r2(cy)})` });
   const a = (tilt * Math.PI) / 180;
   const turn = ([x, y]: Pt): Pt => [cx + x * Math.cos(a) - y * Math.sin(a), cy + x * Math.sin(a) + y * Math.cos(a)];
   const [hw, hh] = [r2(width) / 2, 17];
@@ -282,8 +283,8 @@ const MIN_EVERY = 16;
  * hook passes `fx.loop`), so the beads stop with the scene, and a jump ends them; `stop()` ends them earlier. Each bead
  * leaves the loop when it leaves the route (Loop.forget), so a flow that runs for an hour holds only the beads on
  * screen. Under reduced motion (`reduced`, read before every bead) nothing is sent and no frame is requested: the
- * emitter polls the setting with a timer instead. `live()` is false once it has stopped, by `stop()`, by its loop's
- * end or by a jump.
+ * emitter listens for a `prefers-reduced-motion` change instead of polling. `live()` is false once it has stopped, by
+ * `stop()`, by its loop's end or by a jump.
  */
 export function flow(
   loop: Loop,
@@ -312,12 +313,13 @@ export function flow(
     });
   };
   // The emitter is a node of its own on the loop, never drawn: each run is one interval. A run that did not reach its
-  // end (halted, forgotten by a jump, or its loop destroyed) sends no more. Under reduced motion it waits on a timer.
+  // end (halted, forgotten by a jump, or its loop destroyed) sends no more. Under reduced motion it sleeps on a media listener.
   const clock = parent.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "g") as SVGGElement;
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let unlisten: (() => void) | null = null;
   const end = () => {
     stopped = true;
-    clearTimeout(timer);
+    unlisten?.();
+    unlisten = null;
     loop.forget(clock);
     for (const bead of beads) {
       loop.forget(bead);
@@ -328,7 +330,18 @@ export function flow(
   const tick = () => {
     if (stopped || !loop.has(clock)) return end();
     if (o.reduced()) {
-      timer = setTimeout(tick, every);
+      if (!unlisten && typeof globalThis.matchMedia === "function") {
+        const mql = globalThis.matchMedia("(prefers-reduced-motion: reduce)");
+        if (typeof mql?.addEventListener === "function") {
+          const onChange = () => {
+            unlisten?.();
+            unlisten = null;
+            tick();
+          };
+          mql.addEventListener("change", onChange);
+          unlisten = () => mql.removeEventListener("change", onChange);
+        }
+      }
       return;
     }
     send();

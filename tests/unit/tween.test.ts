@@ -53,10 +53,14 @@ describe("easings", () => {
     expect(EASE.gravity(0.5)).toBeLessThan(0.5);
   });
 
-  test("the cubic in-out is symmetric and the overshoot passes 1", () => {
+  test("the cubic in-out is symmetric and the overshoot passes 1 without a tacky bounce", () => {
     expect(EASE.inOut(0.5)).toBeCloseTo(0.5, 5);
     expect(EASE.inOut(0.25) + EASE.inOut(0.75)).toBeCloseTo(1, 5);
-    expect(Math.max(...[0.6, 0.7, 0.8, 0.9].map(EASE.overshoot))).toBeGreaterThan(1);
+    const ref = bezier(0.22, 1.18, 0.36, 1);
+    for (const t of [0.2, 0.4, 0.6, 0.8]) expect(EASE.overshoot(t)).toBeCloseTo(ref(t), 9);
+    const peak = Math.max(...[0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.9].map(EASE.overshoot));
+    expect(peak).toBeGreaterThan(1);
+    expect(peak).toBeLessThan(1.05);
   });
 
   test("bezier solves x for t: a curve on the diagonal is linear", () => {
@@ -321,5 +325,78 @@ describe("forgetting a node", () => {
     expect(loop.props(el)).toEqual(REST);
     loop.forget(el); // forgetting an unknown node does nothing
     expect(loop.size()).toBe(0);
+  });
+});
+
+describe("pausing the loop", () => {
+  test("setPaused(true) cancels pending rAF, freezes props at 0 frames, and resumes seamlessly without jumping", async () => {
+    const { c, loop, el } = setup();
+    let done = false;
+    const p = loop.run(el, [{ to: { x: 2 }, ms: 1000, ease: EASE.linear }]);
+    void p.then(() => (done = true));
+    c.advance(250);
+    expect(loop.props(el).x).toBeCloseTo(0.5, 6);
+    expect(c.pending()).toBe(1);
+
+    loop.setPaused(true);
+    expect(c.pending()).toBe(0);
+    const asked = c.requested();
+    c.advance(2000);
+    loop.setPaused(true); // idempotent while already paused: keeps original pausedAt
+    c.advance(1000);
+    expect(c.requested()).toBe(asked);
+    expect(loop.props(el).x).toBeCloseTo(0.5, 6);
+    expect(done).toBe(false);
+
+    loop.setPaused(false);
+    expect(c.pending()).toBe(1);
+    loop.setPaused(false); // idempotent while unpaused
+    c.advance(250);
+    expect(loop.props(el).x).toBeCloseTo(1, 6);
+    c.advance(500);
+    await p;
+    expect(done).toBe(true);
+    expect(loop.props(el).x).toBe(2);
+    expect(c.pending()).toBe(0);
+  });
+
+  test("a run started while paused requests no frame until resumed, then plays its full duration", async () => {
+    const { c, loop, el } = setup();
+    loop.setPaused(true);
+    c.advance(500);
+    const asked = c.requested();
+    const p = loop.run(el, [
+      { to: { o: 0 }, ms: 0 },
+      { to: { x: 1, o: 1 }, ms: 400, ease: EASE.linear },
+    ]);
+    expect(loop.props(el)).toMatchObject({ x: 0, o: 0 });
+    expect(c.pending()).toBe(0);
+    c.advance(1000);
+    expect(c.requested()).toBe(asked);
+    expect(loop.props(el)).toMatchObject({ x: 0, o: 0 });
+
+    loop.setPaused(false);
+    expect(c.pending()).toBe(1);
+    c.advance(200);
+    expect(loop.props(el).x).toBeCloseTo(0.5, 6);
+    c.advance(200);
+    await p;
+    expect(loop.props(el)).toMatchObject({ x: 1, o: 1 });
+  });
+
+  test("resuming when idle or after destroy requests no frame", () => {
+    const { c, loop, el } = setup();
+    loop.setPaused(true);
+    c.advance(100);
+    loop.setPaused(false);
+    expect(c.requested()).toBe(0);
+
+    void loop.run(el, [{ to: { x: 1 }, ms: 500 }]);
+    loop.setPaused(true);
+    loop.destroy();
+    const asked = c.requested();
+    loop.setPaused(false);
+    expect(c.requested()).toBe(asked);
+    expect(c.pending()).toBe(0);
   });
 });
