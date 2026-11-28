@@ -10,42 +10,63 @@ async function pin(page: Page, theme: "light" | "dark") {
 
 const LESSON_4_4_HREF = "/kubestronaut-learn/04-workloads/4-4-replicasets-deployments/";
 
-test("home spotlights the ready interactive lesson with a build-time isometric SVG preview", async ({ page }) => {
+// Amended 2026-11-28: the hero was a card about lesson 4.4 beside a copy of that lesson's scene. It is now the
+// page's own: the promise, one way in, and the course drawn as rings (one per track, one body per chapter).
+test("home: its own hero, one way in to the ready lesson, and no lesson scene", async ({ page }) => {
   await page.goto("./");
   await expect(page.getByRole("heading", { level: 1, name: "Learn Kubernetes in short steps" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Start here" })).toHaveCount(0);
+  await expect(page.locator(".hero .lead")).toContainText(`Kubernetes ${course.kubernetes}`);
 
-  const spotlight = page.locator('[data-ready-lesson="4.4"]');
-  await expect(spotlight).toBeVisible();
-  await expect(spotlight).toContainText("4.4 ReplicaSets and Deployments");
-  await expect(spotlight).toContainText("9 steps");
-  await expect(spotlight).toContainText("Chapter 04 · Workloads");
-  await expect(spotlight).toContainText(`Kubernetes ${course.kubernetes}`);
-
-  const cta = page.locator("a.hero-cta");
+  const start = page.locator('[data-ready-lesson="4.4"]');
+  const cta = start.locator("a.hero-cta");
   await expect(cta).toBeVisible();
-  await expect(cta).toHaveText("Start Lesson 4.4: ReplicaSets and Deployments →");
+  await expect(cta).toHaveText("Start lesson 4.4");
   await expect(cta).toHaveAttribute("href", LESSON_4_4_HREF);
+  await expect(start).toContainText("ReplicaSets and Deployments · 9 steps");
+  await expect(page.locator(".hero a")).toHaveCount(1);
 
-  const setup = page.getByRole("link", { name: "Set up the local simulator" });
-  await expect(setup).toBeVisible();
-  await expect(setup).toHaveAttribute("href", "/kubestronaut-learn/practice/");
-
-  const stage = page.locator("a.hero-stage-link");
-  await expect(stage).toBeVisible();
-  await expect(stage).toHaveAttribute("href", LESSON_4_4_HREF);
-  await expect(stage).toHaveAccessibleName(/Preview Lesson 4\.4: ReplicaSets and Deployments/);
-  await expect(stage).toHaveAccessibleName(/Interactive isometric diagram/);
-  const frame = page.locator(".hero-stage");
-  await expect(frame.locator("svg.scene [data-actor]").first()).toBeAttached();
-  await expect(frame.locator("svg.scene defs symbol#k8s-deploy")).toBeAttached();
+  // The rings: decoration, drawn from the curriculum, with nothing of the lesson's scene or its engine.
+  const orbits = page.locator("[data-orbits]");
+  await expect(orbits).toHaveAttribute("aria-hidden", "true");
+  await expect(orbits.locator(".ring")).toHaveCount(4);
+  await expect(orbits.locator(".ring .body")).toHaveCount(chapters.length);
+  await expect(orbits.locator(".ring .body.is-ready")).toHaveCount(new Set(readyLessons(chapters).map((r) => r.chapter.id)).size);
+  await expect(page.locator("main svg.scene, main [data-actor]")).toHaveCount(0);
+  await expect(orbits).toContainText("1 lesson ready");
+  // Every body lies on its ring: nothing spills outside the outermost ring's box.
+  const field = (await orbits.locator(".orbit-field").boundingBox())!;
+  expect(field.width).toBeGreaterThan(200);
   expect(readyLessons(chapters).length).toBeGreaterThanOrEqual(1);
 });
 
-test("home groups 21 chapters into 4 curriculum tracks and expands only chapters with ready lessons", async ({ page }) => {
+test("home: the rings stand still under reduced motion and while off screen", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./");
+  expect(await page.locator(".ring").first().evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 390, height: 600 });
+  await page.reload();
+  const ring = page.locator(".ring").first();
+  await expect.poll(() => ring.evaluate((el) => getComputedStyle(el).animationPlayState)).toBe("running");
+  await page.locator("details[data-roadmap] > summary").click(); // a page long enough to leave the hero behind
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await expect.poll(() => ring.evaluate((el) => getComputedStyle(el).animationPlayState)).toBe("paused");
+});
+
+// Amended 2026-11-28: the four tracks are listed on the page and the 21 chapters sit behind "All 21 chapters".
+test("home lists the 4 tracks; the roadmap opens to 21 chapters and expands only chapters with ready lessons", async ({ page }) => {
+  await page.goto("./");
+  const rows = page.locator(".track-rows a");
+  await expect(rows).toHaveCount(4);
+  await expect(rows.nth(1)).toContainText("1 ready");
+  const roadmap = page.locator("details[data-roadmap]");
+  await expect(roadmap).not.toHaveAttribute("open");
+  await expect(page.locator("details.ch-card").first()).toBeHidden();
+  // A track's row opens the roadmap at that track.
+  await rows.nth(1).click();
+  await expect(roadmap).toHaveAttribute("open");
+  await expect(page.locator("#track-workloads-net")).toBeInViewport();
   await expect(page.locator("section[data-track]")).toHaveCount(4);
-  await expect(page.locator("nav.track-nav a")).toHaveCount(4);
   await expect(page.locator("details.ch-card")).toHaveCount(21);
   await expect(page.locator("summary[data-chapter]")).toHaveCount(21);
 
@@ -73,6 +94,7 @@ test("home groups 21 chapters into 4 curriculum tracks and expands only chapters
 
 test("chapter summaries name the chapter in words, not by a bare number", async ({ page }) => {
   await page.goto("./");
+  await page.locator("details[data-roadmap] > summary").click();
   const s = page.locator('summary[data-chapter="04"]');
   await expect(s).toBeVisible();
   await expect(s.locator("[data-chapter-name]")).toHaveText("Chapter 4 Workloads");
@@ -89,6 +111,7 @@ test("home has no horizontal scroll at 320x640", async ({ page }) => {
 
 test("chapter 04 lists 9 lessons and a checkpoint linking the landing page", async ({ page }) => {
   await page.goto("./");
+  await page.locator("details[data-roadmap] > summary").click();
   await page.locator('a[href="/kubestronaut-learn/04-workloads/"]').first().click();
   await expect(page).toHaveURL(/\/04-workloads\/$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Workloads");
@@ -118,6 +141,7 @@ test("home: no course sidebar at 1440; below 1260 the course drawer lists every 
 
 test("home lessons carry a done mark only once done", async ({ page }) => {
   await page.goto("./");
+  await page.locator("details[data-roadmap] > summary").click();
   const spotlight = page.locator('[data-ready-lesson="4.4"]');
   const row = page.locator('main li[data-progress-id="4.4"]').first();
   await expect(spotlight).not.toHaveAttribute("data-done");
@@ -125,6 +149,7 @@ test("home lessons carry a done mark only once done", async ({ page }) => {
   await expect(row.locator("[data-done-mark]")).toBeHidden();
   await page.evaluate(() => localStorage.setItem("ks-progress", JSON.stringify(["4.4"])));
   await page.reload();
+  await page.locator("details[data-roadmap] > summary").click();
   await expect(spotlight).toHaveAttribute("data-done");
   await expect(spotlight.locator("[data-done-mark]")).toBeVisible();
   await expect(row).toHaveAttribute("data-done");

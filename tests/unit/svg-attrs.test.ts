@@ -2,12 +2,12 @@
 /*
  * SVG stroke-width attribute guard: every `stroke-width` attribute (`stroke-width="..."` or `"stroke-width": ...`)
  * across `src/**\/*.{ts,astro}` must use a `var(--stroke-...)` token, except for the `kubestronaut-sim` brand mark in
- * `src/components/ProjectBar.astro` (`stroke-width="1.6"`).
+ * `src/components/BrandMark.astro` (`stroke-width="1.6"`).
  */
 type DirEntry = { name: string; isDirectory(): boolean; isFile(): boolean };
 type Fs = { readdirSync(p: string, o: { withFileTypes: true }): DirEntry[]; readFileSync(p: string, enc: string): string };
 
-const ALLOWED_BRAND_FILE = "src/components/ProjectBar.astro";
+const ALLOWED_BRAND_FILE = "src/components/BrandMark.astro";
 const ALLOWED_BRAND_VALUE = "1.6";
 const TOKEN_RE = /^var\(--stroke-[\w-]+\)$/;
 
@@ -67,17 +67,17 @@ beforeAll(async () => {
     .map((file) => ({ file, raw: fs.readFileSync(file, "utf8") }));
 });
 
-test("every stroke-width attribute in src/**/*.{ts,astro} uses a var(--stroke-...) token (except the ProjectBar brand mark)", () => {
+test("every stroke-width attribute in src/**/*.{ts,astro} uses a var(--stroke-...) token (except the brand mark)", () => {
   expect(files.length).toBeGreaterThan(0);
   const offenders = files.flatMap(({ file, raw }) => findOffenders(file, raw));
   expect(offenders).toEqual([]);
 });
 
-test("guard catches raw stroke-width attributes and allows var(--stroke-...) tokens and the ProjectBar brand mark", () => {
+test("guard catches raw stroke-width attributes and allows var(--stroke-...) tokens and the brand mark", () => {
   expect(findOffenders("src/engine/shapes.ts", `svgEl(g, "path", { "stroke-width": 2 });`)).toHaveLength(1);
   expect(findOffenders("src/components/Foo.astro", `<svg><path stroke-width="1.6" /></svg>`)).toHaveLength(1);
   expect(findOffenders("src/engine/shapes.ts", `el.setAttribute("stroke-width", "1.5");`)).toHaveLength(1);
-  expect(findOffenders("src/components/ProjectBar.astro", `<svg stroke-width="1.6"></svg>`)).toEqual([]);
+  expect(findOffenders("src/components/BrandMark.astro", `<svg stroke-width="1.6"></svg>`)).toEqual([]);
   expect(findOffenders("src/engine/icons.ts", `<path stroke-width="var(--stroke-icon)" />`)).toEqual([]);
   expect(findOffenders("src/engine/shapes.ts", `svgEl(g, "path", { "stroke-width": "var(--stroke-box)" });`)).toEqual([]);
   expect(findOffenders("src/components/Foo.astro", `<style>path { stroke-width: var(--stroke-hair); }</style>`)).toEqual([]);

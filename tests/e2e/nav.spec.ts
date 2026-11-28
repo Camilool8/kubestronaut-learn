@@ -439,6 +439,7 @@ test("reaching 4.4's last step shows the toast once, fills live progress to 100%
   await expect(nav(page).locator('[data-progress-id="4.4"]')).toHaveAttribute("data-done");
 
   await page.goto("./");
+  await page.locator("details[data-roadmap] > summary").click(); // the chapters sit behind "All 21 chapters"
   const home = page.locator('main li[data-progress-id="4.4"]');
   await expect(home.first()).toHaveAttribute("data-done");
   await expect(home.first().locator("[data-done-mark]")).toBeVisible();

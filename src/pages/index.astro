@@ -2,18 +2,23 @@
 import Base from "../layouts/Base.astro";
 import ChapterList from "../components/ChapterList.astro";
 import DoneMark from "../components/DoneMark.astro";
+import BrandMark from "../components/BrandMark.astro";
 import { t, tn } from "../i18n/t";
 import { c } from "../curriculum/text";
 import { chapters } from "../curriculum/chapters";
 import { lessonPath } from "../curriculum/urls";
 import { readyLessons } from "../curriculum/progress";
+import { groupChaptersByTrack } from "../curriculum/tracks";
 import { loadLesson } from "../lessons/registry";
-import { staticScene } from "../engine/static";
-import { iconSymbols, usedIcons } from "../engine/icons";
-import { sceneDefs } from "../engine/shapes";
 import { course } from "../../course.config";
-import "../styles/scene.css";
 
+/*
+ * The home page. Its hero is its own drawing, not a lesson's scene: the project's mark is a ring with a body on it,
+ * and here that ring becomes the course. One ring per track, inner to outer in reading order, one body per chapter,
+ * and a chapter with a ready lesson lit. The rings turn slowly (learn.css --orbit-N), each the other way from its
+ * neighbour; they stand still under reduced motion and while the hero is off screen. It is decoration: the tracks
+ * are listed in words right under it, and the whole roadmap opens below.
+ */
 const base = import.meta.env.BASE_URL;
 const ready = readyLessons(chapters);
 const featured = ready[0]!;
@@ -21,16 +26,19 @@ const loaded = await loadLesson(featured.lesson.id);
 const featuredTitle = c(`lessons.${featured.lesson.id}.title`);
 const featuredHref = `${base}${lessonPath(featured.chapter, featured.lesson)}`;
 const stepCount = loaded.def.steps.length;
-const previewStep = loaded.def.steps[Math.floor(stepCount / 2)] ?? loaded.def.steps[0]!;
-const preview = staticScene(loaded.def.scene, previewStep.state, loaded.text.sceneLabels, [previewStep.state]);
-const [vx, vy, vw, vh] = preview.viewBox.split(/[\s,]+/).map(Number);
-const floorCx = vx + vw / 2;
-const floorCy = vy + vh / 2;
-const floorR = vw / 2;
-const floorAspect = vw > 0 ? vh / vw : 1;
-const floorTransform = `translate(0 ${floorCy}) scale(1 ${floorAspect}) translate(0 ${-floorCy})`;
-const stageCaption = tn("home.heroStageCaption", stepCount);
-const stageLabel = t("home.heroStageLabel", { id: featured.lesson.id, title: featuredTitle });
+
+const tracks = groupChaptersByTrack(chapters);
+const lessonCount = chapters.reduce((sum, ch) => sum + ch.lessons.length, 0);
+/** Each ring starts a little further round than the one inside it, so the bodies never line up on one spoke. */
+const rings = tracks.map((track, i) => ({
+  id: track.id,
+  n: i + 1,
+  bodies: track.chapters.map((ch, k) => ({
+    id: ch.id,
+    angle: Math.round((360 * k) / track.chapters.length + i * 37),
+    ready: ch.lessons.some((l) => l.status === "ready"),
+  })),
+}));
 ---
 
 <Base title={t("home.title")} description={t("home.description")}>
@@ -39,232 +47,393 @@ const stageLabel = t("home.heroStageLabel", { id: featured.lesson.id, title: fea
       <div class="hero-copy">
         <h1 id="hero-heading">{t("home.heading")}</h1>
         <p class="lead">{t("home.heroSummary", { version: course.kubernetes })}</p>
-
-        <div class="spotlight" data-ready-lesson={featured.lesson.id} data-progress-id={featured.lesson.id}>
-          <h2 class="spotlight-title">
-            <span>{featured.lesson.id} {featuredTitle}</span>
+        <div class="hero-start" data-ready-lesson={featured.lesson.id} data-progress-id={featured.lesson.id}>
+          <a class="hero-cta" href={featuredHref}>
+            <span>{t("home.startLesson", { id: featured.lesson.id })}</span>
+            <svg class="hero-cta-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
+          </a>
+          <p class="hero-note">
+            <span>{t("home.startLessonNote", { title: featuredTitle, steps: tn("home.stepsCount", stepCount) })}</span>
             <DoneMark />
-          </h2>
-          <p class="spotlight-summary">{loaded.text.summary}</p>
-          <ul class="spotlight-meta">
-            <li>{tn("home.stepsCount", stepCount)}</li>
-            <li>{t("home.chapterContext", { id: featured.chapter.id, title: c(`chapters.${featured.chapter.id}.title`) })}</li>
-            <li>{t("home.k8sVersion", { version: loaded.def.verifiedAgainst ?? course.kubernetes })}</li>
-          </ul>
-          <div class="hero-actions">
-            <a class="hero-cta" href={featuredHref}>
-              {t("home.startLesson", { id: featured.lesson.id, title: featuredTitle })}
-            </a>
-            <a class="hero-secondary" href={`${base}practice/`}>
-              {t("home.setupSim")}
-            </a>
-          </div>
+          </p>
         </div>
       </div>
 
-      <div class="hero-stage">
-        <div class="hero-scene-box" aria-hidden="true">
-          <svg
-            class="scene"
-            focusable="false"
-            viewBox={preview.viewBox}
-            preserveAspectRatio="xMidYMid meet"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <defs set:html={iconSymbols(usedIcons(preview.markup)) + sceneDefs()} />
-            <defs>
-              <radialGradient id="hero-floor-lines" gradientUnits="userSpaceOnUse" cx={floorCx} cy={floorCy} r={floorR} gradientTransform={floorTransform}>
-                <stop offset="0" stop-opacity="1" />
-                <stop offset="0.18" stop-opacity="0.9" />
-                <stop offset="0.48" stop-opacity="0.2" />
-                <stop offset="0.74" stop-opacity="0" />
-              </radialGradient>
-              <radialGradient id="hero-floor-wash" gradientUnits="userSpaceOnUse" cx={floorCx} cy={floorCy} r={floorR} gradientTransform={floorTransform}>
-                <stop offset="0" stop-opacity="1" />
-                <stop offset="0.32" stop-opacity="0.92" />
-                <stop offset="0.68" stop-opacity="0.28" />
-                <stop offset="1" stop-opacity="0" />
-              </radialGradient>
-            </defs>
-            <rect x={vx} y={vy} width={vw} height={vh} fill="url(#hero-floor-wash)" />
-            <g set:html={preview.markup} />
-          </svg>
+      <div class="orbits" data-orbits aria-hidden="true">
+        <div class="orbit-field">
+          {
+            rings.map((ring) => (
+              <div class={`ring ring-${ring.n}`}>
+                {ring.bodies.map((b) => (
+                  <span class:list={["body", { "is-ready": b.ready }]} style={`--at: ${b.angle}deg`} />
+                ))}
+              </div>
+            ))
+          }
+          {/* The project's mark at the centre, as in the bar. */}
+          <BrandMark class="core" />
         </div>
-        <a class="hero-stage-link" href={featuredHref}>
-          <span class="visually-hidden">{stageLabel} </span>
-          <span class="hero-stage-caption">{stageCaption}</span>
-        </a>
+        <p class="orbit-key">
+          <span class="key-item"><span class="body is-ready"></span>{tn("home.orbitReady", ready.length)}</span>
+          <span class="key-item"><span class="body"></span>{t("home.orbitRoadmap", { count: lessonCount - ready.length })}</span>
+        </p>
       </div>
     </section>
 
-    <h2 id="curriculum-heading" class="chapters-heading">{t("home.chapters")}</h2>
-    <ChapterList chapters={chapters} />
+    <section class="course" aria-labelledby="course-heading">
+      <h2 id="course-heading">{t("home.courseHeading")}</h2>
+      <nav aria-label={t("home.tracksNav")}>
+        <ol class="track-rows">
+          {
+            tracks.map((track) => (
+              <li>
+                <a href={`#track-${track.id}`} data-track-link>
+                  <span class="range">
+                    {track.firstChapterId}–{track.lastChapterId}
+                  </span>
+                  <span class="track-row-title">{t(`tracks.${track.id}.title`)}</span>
+                  <span class="track-row-count">
+                    {track.readyCount > 0 && <span class="track-row-ready">{t("tracks.readyCount", { count: track.readyCount })}</span>}
+                    {tn("tracks.lessonsCount", track.lessonCount)}
+                  </span>
+                </a>
+              </li>
+            ))
+          }
+        </ol>
+      </nav>
+
+      {/* The whole roadmap, a click away. Open without JavaScript is not needed: <details> works on its own, and a
+          track link above opens it (the script below; browsers that expand a closed <details> for a fragment do it
+          themselves). */}
+      <details class="roadmap" data-roadmap>
+        <summary>
+          <span>{t("home.roadmap", { chapters: chapters.length })}</span>
+          <svg class="roadmap-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
+        </summary>
+        <div class="roadmap-body">
+          <ChapterList chapters={chapters} />
+        </div>
+      </details>
+      <p class="course-foot"><a href={`${base}practice/`}>{t("home.setupSim")}</a></p>
+    </section>
   </div>
 </Base>
 
+<script>
+  // A track link opens the roadmap before the browser goes to its heading; so does arriving with such a fragment.
+  const roadmap = document.querySelector<HTMLDetailsElement>("[data-roadmap]");
+  const open = (hash: string) => {
+    if (!roadmap || !/^#(track|ch)-/.test(hash)) return;
+    roadmap.open = true;
+    document.getElementById(hash.slice(1))?.scrollIntoView();
+  };
+  for (const a of document.querySelectorAll<HTMLAnchorElement>("[data-track-link]")) a.addEventListener("click", () => (roadmap!.open = true));
+  addEventListener("hashchange", () => open(location.hash));
+  open(location.hash);
+
+  // The rings turn only while the hero is in view.
+  const orbits = document.querySelector<HTMLElement>("[data-orbits]");
+  if (orbits) new IntersectionObserver(([e]) => orbits.toggleAttribute("data-paused", !e!.isIntersecting)).observe(orbits);
+</script>
+
 <style>
   .hero {
-    --stage-ink: light-dark(#101728, #c8d1de);
-    --stage-edge: light-dark(#edf1f8, #131a2b);
-    --stage-floor: light-dark(#eef1f6, #212a40);
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--sp-24);
+    gap: var(--sp-32);
     align-items: center;
-    margin-block-end: var(--sp-32);
+    margin-block: var(--sp-16) var(--sp-48);
   }
   @media (min-width: 900px) {
     .hero {
-      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: var(--sp-48);
+      margin-block: var(--sp-40) var(--sp-64);
     }
   }
-
   .hero-copy {
     min-inline-size: 0;
   }
-
-  .spotlight {
-    display: grid;
-    gap: var(--sp-12);
-    margin-block-start: var(--sp-20);
-    padding: var(--sp-16);
-    background: var(--surface);
-    border: var(--border-w) solid var(--border);
-    border-radius: var(--r-card);
-    box-shadow: var(--shadow-1);
-    min-inline-size: 0;
+  /* The one page with a display heading: the course's promise, larger than a page title. */
+  .hero h1 {
+    margin-block-end: var(--sp-16);
+    font: var(--font-display);
+    letter-spacing: var(--ls-display);
+    text-wrap: balance;
   }
-  .spotlight-title {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--sp-8);
-    margin: 0;
-    font: var(--font-card-title);
-    letter-spacing: var(--ls-card-title);
-    color: var(--text);
+  .hero .lead {
+    max-inline-size: var(--hero-measure);
+    text-wrap: pretty;
   }
-  .spotlight-summary {
-    margin: 0;
-    font: var(--font-small-body);
-    color: var(--text-secondary);
-  }
-  .spotlight-meta {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--sp-8);
-  }
-  .spotlight-meta li {
-    padding: var(--sp-2) var(--sp-8);
-    border: var(--border-w) solid var(--border-strong);
-    border-radius: var(--r-pill);
-    background: var(--surface-raised);
-    color: var(--text-secondary);
-    font: var(--font-caption-strong);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .hero-actions {
+  .hero-start {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--sp-12) var(--sp-16);
+    margin-block-start: var(--sp-24);
   }
   .hero-cta {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
+    gap: var(--sp-12);
     min-block-size: var(--control-h);
-    padding: var(--sp-8) var(--sp-16);
-    border: var(--border-w) solid transparent;
+    padding: var(--sp-8) var(--sp-20);
     border-radius: var(--r-ctl);
     background: var(--accent);
     color: var(--accent-contrast);
     font: var(--font-label);
     text-decoration: none;
-    overflow-wrap: anywhere;
     transition: background-color var(--dur-1) ease-out;
   }
   .hero-cta:hover {
     background: var(--accent-strong);
     color: var(--accent-contrast);
   }
-  .hero-secondary {
-    display: inline-flex;
+  .hero-cta-arrow {
+    inline-size: var(--icon-s);
+    block-size: var(--icon-s);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--icon-stroke);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: translate var(--dur-2) var(--ease-out-quart);
+  }
+  .hero-cta:hover .hero-cta-arrow {
+    translate: var(--sp-2) 0;
+  }
+  .hero-note {
+    display: flex;
     align-items: center;
-    min-block-size: var(--control-h);
-    padding-block: var(--sp-4);
-    color: var(--accent-strong);
-    font: var(--font-label);
+    gap: var(--sp-8);
+    margin: 0;
+    font: var(--font-small-body);
+    color: var(--text-secondary);
   }
 
-  .hero-stage {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp-8);
+  /* ---------------------------------------------------------------- the rings */
+
+  .orbits {
+    display: grid;
+    justify-items: center;
+    gap: var(--sp-16);
     min-inline-size: 0;
-    padding: var(--sp-8);
-    background:
-      radial-gradient(ellipse 70% 56% at 50% 44%, var(--stage-floor) 0%, transparent 70%),
-      linear-gradient(180deg, color-mix(in srgb, var(--stage-floor) 30%, var(--bg)) 0%, var(--stage-floor) 34%, var(--bg) 100%);
-    border: var(--border-w) solid var(--border);
-    border-radius: var(--r-card);
-    color: var(--text);
   }
-  .hero-stage-link {
-    color: inherit;
-    text-decoration: none;
+  .orbit-field {
+    position: relative;
+    inline-size: min(100%, var(--orbit-field));
+    aspect-ratio: 1;
   }
-  .hero-stage-link::before {
-    content: "";
+  .ring {
     position: absolute;
-    inset: 0;
+    inset: calc((100% - var(--d)) / 2);
+    border: var(--border-w) solid var(--border-strong);
+    border-radius: 50%;
+    /* A size container, so a body can be pushed out by exactly this ring's radius (50cqi). */
+    container-type: size;
+    animation: orbit var(--turn) linear infinite;
   }
-  .hero-stage:hover .hero-stage-caption {
-    color: var(--accent-strong);
-    text-decoration: underline;
+  .ring-1 {
+    --d: 40%;
+    --turn: var(--orbit-1);
   }
-  .hero-scene-box {
-    aspect-ratio: 4 / 3;
-    border-radius: var(--r-ctl);
-    overflow: hidden;
+  .ring-2 {
+    --d: 60%;
+    --turn: var(--orbit-2);
+    animation-direction: reverse;
   }
-  .hero-scene-box svg {
+  .ring-3 {
+    --d: 80%;
+    --turn: var(--orbit-3);
+  }
+  .ring-4 {
+    --d: 100%;
+    --turn: var(--orbit-4);
+    animation-direction: reverse;
+  }
+  @keyframes orbit {
+    to {
+      rotate: 1turn;
+    }
+  }
+  /* A body sits on its ring: at the centre, turned to its place, its disc then pushed out by the ring's radius. */
+  .ring .body {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    margin: calc(var(--body) / -2);
+    rotate: var(--at);
+    transform-origin: 50% 50%;
+  }
+  .ring .body::before {
+    translate: 0 -50cqi;
+  }
+  .body {
+    --body: var(--sp-12);
+    display: inline-block;
+    flex: none;
+    inline-size: var(--body);
+    block-size: var(--body);
+  }
+  .body::before {
+    content: "";
     display: block;
     inline-size: 100%;
     block-size: 100%;
+    border: var(--border-w-strong) solid var(--text-secondary);
+    border-radius: 50%;
+    background: var(--bg);
   }
-  .hero-scene-box .ground-grid {
-    stroke: url(#hero-floor-lines);
+  .body.is-ready::before {
+    border-color: var(--success-strong);
+    background: var(--success);
+    outline: var(--border-w-strong) solid var(--success);
+    outline-offset: var(--sp-2);
   }
-  #hero-floor-lines stop {
-    stop-color: var(--scene-grid);
+  .core {
+    position: absolute;
+    inset: 43%;
+    inline-size: 14%;
+    block-size: 14%;
   }
-  #hero-floor-wash stop {
-    stop-color: var(--scene-ground);
+  .orbits[data-paused] .ring {
+    animation-play-state: paused;
   }
-  .hero-stage-caption {
-    padding-inline: var(--sp-4);
-    font: var(--font-caption-strong);
+  .orbit-key {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--sp-8) var(--sp-20);
+    margin: 0;
+    font: var(--font-caption);
     font-variant-numeric: tabular-nums;
     color: var(--text-secondary);
-    text-align: center;
+  }
+  .key-item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-8);
   }
 
-  .chapters-heading {
-    margin: var(--sp-32) 0 var(--sp-16);
+  /* ---------------------------------------------------------------- the course */
+
+  .course h2 {
+    margin: 0 0 var(--sp-16);
     font: var(--font-section-title);
     letter-spacing: var(--ls-section-title);
     color: var(--text);
   }
+  .track-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-block-start: var(--border-w) solid var(--border);
+  }
+  .track-rows a {
+    display: grid;
+    grid-template-columns: 4rem minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: var(--sp-4) var(--sp-16);
+    padding: var(--sp-12) var(--sp-8);
+    border-block-end: var(--border-w) solid var(--border);
+    color: var(--text);
+    text-decoration: none;
+    transition: background-color var(--dur-1) ease-out;
+  }
+  .track-rows a:hover {
+    background: var(--surface-hover);
+  }
+  .track-rows .range {
+    font: var(--font-counter);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+  }
+  .track-row-title {
+    font: var(--font-body-strong);
+    text-wrap: balance;
+  }
+  .track-row-count {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--sp-12);
+    font: var(--font-caption);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+  .track-row-ready {
+    color: var(--success-strong);
+    font-weight: var(--fw-caption-strong);
+  }
+  @media (max-width: 639.98px) {
+    .track-rows a {
+      grid-template-columns: 3.5rem minmax(0, 1fr);
+    }
+    .track-row-count {
+      grid-column: 2;
+    }
+  }
+
+  .roadmap {
+    margin-block-start: var(--sp-24);
+  }
+  .roadmap > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-8);
+    min-block-size: var(--control-h);
+    padding: var(--sp-4) var(--sp-16);
+    border: var(--border-w) solid var(--border-strong);
+    border-radius: var(--r-ctl);
+    background: var(--surface);
+    color: var(--text);
+    font: var(--font-label);
+    cursor: pointer;
+    list-style: none;
+    transition: background-color var(--dur-1) ease-out;
+  }
+  .roadmap > summary::-webkit-details-marker {
+    display: none;
+  }
+  .roadmap > summary:hover {
+    background: var(--surface-hover);
+  }
+  .roadmap-chevron {
+    inline-size: var(--icon-s);
+    block-size: var(--icon-s);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--icon-stroke);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: rotate var(--dur-2) var(--ease-settle);
+  }
+  .roadmap[open] .roadmap-chevron {
+    rotate: 180deg;
+  }
+  .roadmap-body {
+    margin-block-start: var(--sp-32);
+  }
+  .course-foot {
+    margin: var(--sp-24) 0 0;
+    font: var(--font-small-body);
+  }
+  .course-foot a {
+    display: inline-block;
+    padding-block: var(--sp-4);
+    color: var(--accent-strong);
+  }
 
   @media (prefers-reduced-motion: reduce) {
+    .ring {
+      animation: none;
+    }
     .hero-cta,
-    .hero-stage {
+    .hero-cta-arrow,
+    .track-rows a,
+    .roadmap > summary,
+    .roadmap-chevron {
       transition: none;
     }
   }
