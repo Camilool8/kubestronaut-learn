@@ -211,14 +211,63 @@ describe("createTweenAnimator", () => {
     void animator.play(g, phase("pulse"), false);
     const [up, down] = runs[0]!.segs;
     expect(up!.to.s).toBe(1.06);
-    expect(up!.to.o).toBeCloseTo(0.4 + 0.6 * 0.45, 9);
-    expect(up!.to.z).toBeCloseTo(-0.1 * 0.55, 9);
+    // On one cubic in-out over the whole phase: at the first leg's end (45% of the phase), inOut(0.45) of the way.
+    expect(up!.to.o).toBeCloseTo(0.4 + 0.6 * EASE.inOut(0.45), 9);
+    expect(up!.to.z).toBeCloseTo(-0.1 * (1 - EASE.inOut(0.45)), 9);
     expect(down!.to).toEqual({ ...REST });
     // A named prop keeps its preset values: dim ends at 0.4 whatever render says the actor rests at.
     setOpacity(g, 1);
     void animator.play(g, phase("dim"), false);
     expect(runs[1]!.segs.at(-1)!.to.o).toBe(DIM_OPACITY);
   });
+
+  // A multi-leg preset carries a prop it does not name on one in-out curve over the whole phase, each leg following
+  // its own slice of that curve (motion.ts settleOn, slice): it never stops at a leg's boundary (an in-out per leg
+  // would bring it to rest at each one), never turns back and never passes rest.
+  for (const [action, left] of [
+    ["shake", { o: 0.4, z: -0.2 }],
+    ["enter", { o: 0.5, x: 0.6 }],
+  ] as const) {
+    test(`${action}: a prop the preset does not name moves on through every leg boundary, monotone, to rest`, async () => {
+      const { loop, runs, animator, advance, actor } = rig();
+      const g = actor();
+      loop.snap(g, left); // left part-way by an interrupt (on screen: the entrance skips its 0ms start)
+      const done = animator.play(g, phase(action), false)!;
+      const legs = runs[0]!.segs;
+      expect(legs.length).toBeGreaterThan(2);
+      const prop = (Object.keys(left) as (keyof typeof left)[]).find((p) => !legs[0]!.named!.includes(p as never))!;
+      const start = left[prop as keyof typeof left] as number;
+      const goal = REST[prop as keyof typeof REST];
+      const at: number[] = [start];
+      const ms = total(legs);
+      for (let t = 0; t < ms; t += 16) {
+        advance(16);
+        at.push(loop.props(g)[prop as keyof typeof REST]);
+      }
+      await done;
+      const dir = Math.sign(goal - start);
+      for (let i = 1; i < at.length; i++) {
+        expect((at[i]! - at[i - 1]!) * dir).toBeGreaterThanOrEqual(-1e-9);
+        expect((at[i]! - goal) * dir).toBeLessThanOrEqual(1e-9);
+      }
+      expect(at.at(-1)).toBeCloseTo(goal, 9);
+      // One cubic in-out over the whole phase.
+      at.forEach((v, i) => expect(v).toBeCloseTo(start + (goal - start) * EASE.inOut(Math.min(1, (16 * i) / ms)), 6));
+      // At each boundary inside the phase, the frame before it and the one after it move at least half the leg's own
+      // average per frame: no stop.
+      let edge = 0;
+      for (const [i, leg] of legs.entries()) {
+        const next = legs[i + 1];
+        edge += leg.ms;
+        if (!next || leg.ms < 32 || next.ms < 32 || edge % 16 !== 0) continue;
+        const k = edge / 16;
+        const legMove = Math.abs((leg.to[prop as keyof typeof REST] ?? 0) - (i ? legs[i - 1]!.to[prop as keyof typeof REST]! : start));
+        const nextMove = Math.abs(next.to[prop as keyof typeof REST]! - leg.to[prop as keyof typeof REST]!);
+        expect(Math.abs(at[k]! - at[k - 1]!)).toBeGreaterThanOrEqual((0.5 * legMove * 16) / leg.ms);
+        expect(Math.abs(at[k + 1]! - at[k]!)).toBeGreaterThanOrEqual((0.5 * nextMove * 16) / next.ms);
+      }
+    });
+  }
 
   test("after an interrupt, props a phase does not name never overshoot", async () => {
     const { loop, animator, advance, actor } = rig();

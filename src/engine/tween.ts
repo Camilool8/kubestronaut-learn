@@ -1,4 +1,5 @@
 import { iso } from "./iso";
+import { num2 } from "./num";
 
 /*
  * One requestAnimationFrame loop for every moving scene node. Each node carries props (offsets in tiles from where
@@ -113,8 +114,6 @@ export interface Loop {
 
 const keys = ["x", "y", "z", "o", "s", "sx", "sy"] as const;
 
-/** Rounded to 0.01 symmetrically (so -p mirrors p), with no negative zero. */
-const num = (n: number) => String((Math.sign(n) * Math.round(Math.abs(n) * 100)) / 100 || 0);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp01 = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t);
 
@@ -124,13 +123,13 @@ const clamp01 = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t);
  */
 export function transformAttr(p: Props, pivot: [number, number]): string | null {
   const [tx, ty] = iso(p.x, p.y, p.z);
-  const a = num(p.sx * p.s);
-  const b = num(p.sy * p.s);
+  const a = num2(p.sx * p.s);
+  const b = num2(p.sy * p.s);
   const scaled = a !== "1" || b !== "1";
-  const t = `translate(${num(tx)} ${num(ty)})`;
+  const t = `translate(${num2(tx)} ${num2(ty)})`;
   if (!scaled) return t === "translate(0 0)" ? null : t;
   const [px, py] = pivot;
-  return `${t} translate(${num(px)} ${num(py)}) scale(${a} ${b}) translate(${num(-px)} ${num(-py)})`;
+  return `${t} translate(${num2(px)} ${num2(py)}) scale(${a} ${b}) translate(${num2(-px)} ${num2(-py)})`;
 }
 
 /** Resting values the scene's render recorded (scene.ts `setOpacity`, `place`), per actor. */
@@ -242,7 +241,7 @@ export function createLoop(
       else n.el.setAttribute("transform", t);
       n.transform = t;
     }
-    const o = num(clamp01(n.props.o));
+    const o = num2(clamp01(n.props.o));
     if (o !== n.opacity) {
       n.el.setAttribute("opacity", o);
       n.opacity = o;

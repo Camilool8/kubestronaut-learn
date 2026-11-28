@@ -1,6 +1,8 @@
-import { report, type Animator } from "./scene";
+import { report } from "./report";
+import type { Animator } from "./scene";
+import { r2 } from "./num";
 import { MAX_STEP_MS, type Phase, type PhaseAction } from "./timeline";
-import { createLoop, EASE, REST, restingOf, type Loop, type Props, type Segment } from "./tween";
+import { createLoop, EASE, REST, restingOf, type Ease, type Loop, type Props, type Segment } from "./tween";
 
 /*
  * What each phase action does, as tween segments (tween.ts), and the animator that plays them on the scene's loop.
@@ -158,9 +160,10 @@ const PROPS = ["x", "y", "z", "o", "s", "sx", "sy"] as const;
 
 /**
  * Every leg of a phase aims at all props, so a phase converges on rest by itself. A prop no leg names goes from where
- * it is (`now`) to its resting value, spread over the whole phase in proportion to time, on the cubic in-out within
- * each leg (`restEase`), so the phase's own curve (an overshoot, a fall) never carries it past rest; a named one follows
- * the preset and holds its last value. Without this, a phase that starts while its actor is still easing after an
+ * it is (`now`) to its resting value on one cubic in-out over the whole phase: each leg aims it at the curve's value at
+ * the leg's end and carries it there on the curve's own slice (`restEase`, slice), so it never stops at a leg's
+ * boundary, never turns back, and the phase's own curve (an overshoot, a fall) never carries it past rest; a named one
+ * follows the preset and holds its last value. Without this, a phase that starts while its actor is still easing after an
  * interrupt would hold the props it does not name where the interrupt left them, and the runner would snap them at the
  * phase's end. An entrance that keeps its 0ms leg (its actor is not on screen) puts the props it does not name at rest
  * in that leg, while the actor is invisible. A preset's x, y, z are offsets from the resting place (`shift`); a
@@ -174,14 +177,25 @@ function settleOn(segs: Segment[], now: Props, rest: Props, shift: boolean): Seg
   let elapsed = 0;
   let at: Props = { ...now };
   return segs.map((seg) => {
+    const k0 = total > 0 ? elapsed / total : 1;
     elapsed += seg.ms;
     const k = total > 0 ? elapsed / total : 1;
     const to = { ...seg.to };
     if (shift) for (const p of ["x", "y", "z"] as const) if (to[p] !== undefined) to[p] += rest[p];
-    for (const p of PROPS) if (!named.includes(p)) to[p] = from[p] + (rest[p] - from[p]) * k;
+    for (const p of PROPS) if (!named.includes(p)) to[p] = from[p] + (rest[p] - from[p]) * EASE.inOut(k);
     at = { ...at, ...to };
-    return { ...seg, to: { ...at }, named, restEase: EASE.inOut };
+    return { ...seg, to: { ...at }, named, restEase: slice(k0, k) };
   });
+}
+
+/**
+ * The part of the whole phase's cubic in-out between `k0` and `k1` (fractions of the phase), as a leg's own 0..1 ease:
+ * one leg gives the cubic in-out itself; several follow it across their boundaries without a stop.
+ */
+function slice(k0: number, k1: number): Ease {
+  const [e0, e1] = [EASE.inOut(k0), EASE.inOut(k1)];
+  if (!(e1 > e0)) return EASE.linear;
+  return (t) => (EASE.inOut(k0 + (k1 - k0) * t) - e0) / (e1 - e0);
 }
 
 const same = (a: Props, b: Props) =>
@@ -205,7 +219,7 @@ interface End {
 function checkEnd({ node, phase, end }: End, target: Props): void {
   const off = PROPS.filter((p) => end[p] !== undefined && !near(end[p]!, target[p]) && (p === "o" || target.o > 0));
   if (off.length === 0) return;
-  const at = (v: Partial<Props>) => off.map((p) => `${p} ${Math.round(v[p]! * 100) / 100}`).join(", ");
+  const at = (v: Partial<Props>) => off.map((p) => `${p} ${r2(v[p]!)}`).join(", ");
   report(new Error(`scene: "${phase.actor}" ends its ${phase.action}${node.matches(".status-light") ? " (status light)" : ""} at ${at(end)}, but render rests it at ${at(target)}`));
 }
 

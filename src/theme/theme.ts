@@ -1,4 +1,4 @@
-import { readText, writeText } from "../client/store";
+import { readText, writeText } from "../lib/store";
 
 export type ThemePref = "system" | "light" | "dark";
 export const THEME_KEY = "ks-theme";

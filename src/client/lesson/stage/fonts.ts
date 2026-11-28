@@ -2,11 +2,12 @@
  * Web fonts that arrive late. The lesson waits for them only so long (boot.ts fontsSettled) before it builds the live
  * scene, and a sticker is sized by canvas text widths (engine/text.ts) in whatever font the canvas had then: on a slow
  * connection, the fallback. When a font finishes loading (document.fonts `loadingdone`), the widths are measured again:
- * the text-width cache is cleared, every sticker's drawn box takes its new width, and the stage refits (labels.ts),
+ * the text-width cache is cleared, every sticker's drawn box takes its new width, and the stage refits (framing.ts),
  * as a resize does.
  */
-import { geometryOf, STICKER, stickerFace, stickerWidth } from "../../../engine/bounds";
+import { STICKER, stickerFace, stickerLayoutOf, stickerWidth } from "../../../engine/bounds";
 import { clearTextWidths, type StickerFonts } from "../../../engine/text";
+import { num2 } from "../../../engine/num";
 import { all, fellBack, type LessonCtx } from "../context";
 
 /**
@@ -26,29 +27,26 @@ export function onLateFonts(ctx: LessonCtx, refit: () => void): void {
   );
 }
 
-const num = (n: number) => String(Math.round(n * 100) / 100);
-
 /**
- * Sizes every sticker's drawn box again from its declared layout (bounds.ts, as shapes.ts drawSticker sized it), in
+ * Sizes every sticker's drawn box again from its own layout (bounds.ts, as shapes.ts drawSticker sized it), in
  * `fonts` as the canvas measures them now: the face, the shadow and a list sticker's kept room take the new width,
  * and a box drawn left of its anchor keeps its anchor-side edge. True when any box changed. Attribute reads only.
  */
 export function refitStickers(actors: SVGGElement, fonts: StickerFonts): boolean {
   let changed = false;
   for (const st of all<SVGGElement>(actors, ".sticker")) {
-    const owner = st.parentElement as SVGGElement | null;
-    const s = owner ? geometryOf(owner).sticker : null;
+    // The layout drawSticker drew this sticker with (every sticker keeps its own, also two in one group).
+    const s = stickerLayoutOf(st);
     const face = st.querySelector(".sticker-face");
-    // The declared sticker of the group it was drawn into; a group holding two stickers declares only the last.
-    if (!s || !face || st.querySelector(".sticker-title")?.textContent !== s.title) continue;
+    if (!s || !face) continue;
     const width = stickerWidth(s.title, s.sub, fonts);
     if (Math.abs(width - Number(face.getAttribute("width"))) < 0.01) continue;
     changed = true;
     const x = stickerFace(s.anchor, s.offset, width, s.lines).x;
     const set = (sel: string, at: number, w?: number) => {
       for (const el of all(st, sel)) {
-        el.setAttribute("x", num(at));
-        if (w !== undefined) el.setAttribute("width", num(w));
+        el.setAttribute("x", num2(at));
+        if (w !== undefined) el.setAttribute("width", num2(w));
       }
     };
     set(".sticker-face", x, width);

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createController } from "../../src/client/lesson/controller";
 import { endLesson, lessonSignal, untilEnd, type Card, type LessonCtx, type LessonRoot, type StepChange } from "../../src/client/lesson/context";
 import type { LessonDef } from "../../src/lessons/define";
-import { RESUME_KEY } from "../../src/client/store";
+import { RESUME_KEY } from "../../src/lib/store";
 import { factsCard } from "../../src/client/lesson/cards/facts";
 
 /*
@@ -219,6 +219,25 @@ describe("createController", () => {
     expect(() => ctl.destroy()).toThrow(/code card/);
     expect(ended).toEqual([...NAMES]);
     expect(ctx.signal.aborted).toBe(true);
+  });
+});
+
+describe("destroy when the last save throws", () => {
+  test("every card still ends, then the lesson, and the save's error is thrown after", () => {
+    const { ctx } = setup();
+    const signal = lessonSignal();
+    const { ctl, destroyed } = setupWith({ ...ctx, signal });
+    ctl.go(2); // a save is pending: destroy() flushes it
+    const now = vi.spyOn(Date, "now").mockImplementation(() => {
+      throw new Error("clock");
+    });
+    try {
+      expect(() => ctl.destroy()).toThrow(/clock/);
+    } finally {
+      now.mockRestore();
+    }
+    expect(destroyed).toEqual(Object.fromEntries(NAMES.map((n) => [n, 1])));
+    expect(signal.aborted).toBe(true);
   });
 });
 

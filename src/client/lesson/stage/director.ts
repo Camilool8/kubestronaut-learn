@@ -16,8 +16,8 @@ import { fellBack, untilEnd, type Card, type LessonCtx, type StepChange } from "
 import type { CaptionsCard } from "../cards/captions";
 import type { CodeCard } from "../cards/code";
 import type { FactsCard } from "../cards/facts";
-import { createLabels, type Camera, type Labels } from "./labels";
-import { edgeFade } from "./geometry";
+import { createLabels, type Camera, type Labels } from "./framing";
+import { edgeFade } from "./fade";
 
 export interface StageCard extends Card {
   /** Swaps the build-time scene for the live one on step `n` (after the web fonts); throws to fall back. */
@@ -50,12 +50,12 @@ export function stageCard(ctx: LessonCtx, { facts, code, captions }: { facts: Fa
   }
 
   /**
-   * The frame for what `states` show and, for a play, what it moves (labels.ts frame); the camera keeps framing them
+   * The frame for what `states` show and, for a play, what it moves (framing.ts frame); the camera keeps framing them
    * (a resize refits to them): the target, plus the state it leaves and the moves between while a step plays.
    */
   const frame = (states: unknown[], motion: Rect | null = null): Rect | null => labels?.frame({ states, motion }) ?? null;
 
-  /** Moves the camera to `to` (labels.ts moveCamera); false when it stays (no camera or frame yet, or under 1.5%). */
+  /** Moves the camera to `to` (framing.ts moveCamera); false when it stays (no camera or frame yet, or under 1.5%). */
   const moveCamera = (to: Rect | null): Promise<boolean> =>
     camera && labels && to ? labels.moveCamera(camera, to) : Promise.resolve(false);
 
@@ -216,7 +216,7 @@ export function stageCard(ctx: LessonCtx, { facts, code, captions }: { facts: Fa
     paint(startState); // the captions follow the live scene only once it is the page's (paint skips them before)
     captions.hold();
     svg.querySelector("[data-static]")?.remove();
-    // A resize refits at once (no animation), to whatever the camera is framing now (labels.ts refit).
+    // A resize refits at once (no animation), to whatever the camera is framing now (framing.ts refit).
     untilEnd(signal, new ResizeObserver(() => lb.refit())).observe(svg);
   }
 

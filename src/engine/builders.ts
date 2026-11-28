@@ -20,7 +20,8 @@
 import { cornerRadius, faceMatrix, iso, plate, type Pt } from "./iso";
 import { declare, rectOf } from "./bounds";
 import { TERMINATING_OPACITY } from "./motion";
-import { report } from "./scene";
+import { r2, ringPath } from "./num";
+import { report } from "./report";
 import { drawBox, drawDecal, drawLink, drawOutline, drawShadow, drawSticker, drawTopIcon, svgEl, type BoxKind, type IconId } from "./shapes";
 import { EASE, type Loop, type Pt3, type Segment } from "./tween";
 
@@ -114,12 +115,10 @@ export function ownerLink(parent: SVGGElement, from: Pt3, to: Pt3, o: { via?: Pt
   return link(parent, from, to, { ...o, style: "owner" });
 }
 
-const r2 = (n: number) => Math.round(n * 100) / 100;
-
 /**
  * The ground grid on z 0: a line along y at every whole x from x0 to x1, and one along x at every whole step from y0
  * up to y1, each running the extent's full length. Lines (not a pattern), so the stage's edge fade strokes them
- * (client/lesson/stage/geometry.ts edgeFade). Declares nothing: the camera frames the objects, not the floor.
+ * (client/lesson/stage/fade.ts edgeFade). Declares nothing: the camera frames the objects, not the floor.
  */
 export function floor(parent: SVGGElement, e: { x0: number; y0: number; x1: number; y1: number }): SVGGElement {
   const g = svgEl(parent, "g", { class: "ground" });
@@ -365,7 +364,7 @@ export function spot(
   const { ms = 900 } = o;
   const z = r.z ?? 0;
   const ring = plate({ x: r.x - SPOT_PAD, y: r.y - SPOT_PAD, z, w: r.w + 2 * SPOT_PAD, d: r.d + 2 * SPOT_PAD }, cornerRadius(r.w, r.d) + SPOT_PAD);
-  const el = svgEl(parent, "path", { class: "spot", d: `M${ring.map((p) => `${r2(p[0])} ${r2(p[1])}`).join("L")}Z` });
+  const el = svgEl(parent, "path", { class: "spot", d: ringPath(ring) });
   const under = [...parent.querySelectorAll(":scope > .spot")].filter((s) => s !== el).at(-1) ?? parent.querySelector(":scope > .ground");
   parent.insertBefore(el, under ? under.nextSibling : parent.firstChild);
   const reduced = o.reduced();

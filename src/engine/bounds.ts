@@ -24,7 +24,8 @@ export type StickerGeometry = {
   sub: string[];
 };
 
-export type ActorGeometry = { object: Rect | null; sticker: StickerGeometry | null };
+/** What an actor draws: the union of its objects, and every sticker drawn into it (its own first, in drawing order). */
+export type ActorGeometry = { object: Rect | null; stickers: readonly StickerGeometry[] };
 
 /** drawSticker's layout, in scene units before the label scale. */
 export const STICKER = {
@@ -81,16 +82,20 @@ let generation = 0;
 const memo = new WeakMap<Element, { generation: number; geometry: ActorGeometry }>();
 
 /**
- * Adds to what `el` draws: an object rect joins the union; a sticker replaces any sticker declared on `el` before (the
- * last one drawn into the same group wins). An actor carries one sticker: geometryOf takes the actor's own, else the
- * first a group inside it declared. The shape primitives call it on the group they draw into; a lesson calls it for a
- * shape it draws itself.
+ * Adds to what `el` draws: an object rect joins the union; a sticker joins the group's stickers (a group can hold
+ * several). The shape primitives call it on the group they draw into; a lesson calls it for a shape it draws itself.
  */
-export function declare(el: SVGGElement, g: Partial<ActorGeometry>): void {
-  const was = declared.get(el) ?? { object: null, sticker: null };
-  declared.set(el, { object: join(was.object, g.object ?? null), sticker: g.sticker ?? was.sticker });
+export function declare(el: SVGGElement, g: { object?: Rect | null; sticker?: StickerGeometry }): void {
+  const was = declared.get(el) ?? { object: null, stickers: [] };
+  declared.set(el, { object: join(was.object, g.object ?? null), stickers: g.sticker ? [...was.stickers, g.sticker] : was.stickers });
   generation++;
 }
+
+/** Each drawn sticker's own layout, keyed by its `.sticker` group: a late web font resizes each one (stage/fonts.ts). */
+const layouts = new WeakMap<Element, StickerGeometry>();
+export const keepStickerLayout = (sticker: Element, s: StickerGeometry): void => void layouts.set(sticker, s);
+/** The layout drawSticker drew `sticker` with, or null for a group it did not draw. */
+export const stickerLayoutOf = (sticker: Element): StickerGeometry | null => layouts.get(sticker) ?? null;
 
 /**
  * What `el` and every group inside it declared. Memoised per element until the next declare() anywhere (the camera
@@ -100,10 +105,10 @@ export function declare(el: SVGGElement, g: Partial<ActorGeometry>): void {
 export function geometryOf(el: SVGGElement): ActorGeometry {
   const m = memo.get(el);
   if (m && m.generation === generation) return m.geometry;
-  let out: ActorGeometry = declared.get(el) ?? { object: null, sticker: null };
+  let out: ActorGeometry = declared.get(el) ?? { object: null, stickers: [] };
   for (const g of el.querySelectorAll("g")) {
     const d = declared.get(g);
-    if (d) out = { object: join(out.object, d.object), sticker: out.sticker ?? d.sticker };
+    if (d) out = { object: join(out.object, d.object), stickers: [...out.stickers, ...d.stickers] };
   }
   memo.set(el, { generation, geometry: out });
   return out;
@@ -145,7 +150,8 @@ export function contentOf(
     const by = v.at ? iso(v.at.x, v.at.y, v.at.z) : ([0, 0] as Pt);
     const object = g.object && boost !== 1 && el.classList.contains("stamp") ? fromLeft(g.object, boost) : g.object;
     if (object) objects = join(objects, shift(object, by));
-    if (g.sticker) stickers = join(stickers, shift(stickerBounds(g.sticker, v.sub, o.labelScale, o.fonts), by));
+    // The view's `sub` speaks for the actor's own sticker (the first); any other keeps the lines it was drawn with.
+    g.stickers.forEach((s, k) => (stickers = join(stickers, shift(stickerBounds(s, k === 0 ? v.sub : undefined, o.labelScale, o.fonts), by))));
   }
   return objects ? { all: join(objects, stickers)!, objects } : null;
 }
@@ -216,17 +222,17 @@ export const SCENE_PAD = 24;
  * The whole scene: the union of what every view shows (contentOf, stickers at label scale 1), padded SCENE_PAD. The
  * camera never shows more than this (its `full`) and zooms in at most 2x on it, and the page without JavaScript shows
  * it as the svg's viewBox. Pass every step's view, so an actor that `place` moves is bounded where each step puts it,
- * and (for the camera) `motion`, what the steps' plays move (motionBounds), so it can frame a move's whole arc.
- * Pure (declared geometry and text widths), so it runs at build time as in the browser. Null when no view shows an
- * object.
+ * and (for the camera) `motion`, what the steps' plays move (motionBounds), so it can frame a move's whole arc, and
+ * `stampBoost`, the boost a stamp has on the stage (default 1, as the page without JavaScript draws it). Pure
+ * (declared geometry and text widths), so it runs at build time as in the browser. Null when no view shows an object.
  */
 export function sceneBounds(
   actors: Map<string, SVGGElement>,
   views: readonly Record<string, ActorView>[],
-  o: { fonts: StickerFonts; pad?: number; motion?: Rect | null },
+  o: { fonts: StickerFonts; pad?: number; motion?: Rect | null; stampBoost?: number },
 ): Rect | null {
   let all: Rect | null = null;
-  for (const v of views) all = join(all, contentOf(actors, v, { labelScale: 1, fonts: o.fonts })?.all ?? null);
+  for (const v of views) all = join(all, contentOf(actors, v, { labelScale: 1, fonts: o.fonts, stampBoost: o.stampBoost })?.all ?? null);
   if (all) all = join(all, o.motion ?? null);
   const pad = o.pad ?? SCENE_PAD;
   return all && { x: all.x - pad, y: all.y - pad, w: all.w + 2 * pad, h: all.h + 2 * pad };

@@ -2,7 +2,7 @@
 import stepPanel from "../../src/components/StepPanel.astro?raw";
 import firstPaint from "../../src/components/FirstPaint.astro?raw";
 import { CODE_HEADROOM, codeScrollTop, firstStep } from "../../src/client/steps";
-import { readResume, RESUME_KEY } from "../../src/client/store";
+import { readResume, RESUME_KEY } from "../../src/lib/store";
 
 /*
  * The first paint runs hand-written copies of steps.ts rules before any module loads. These tests run those copies

@@ -9,7 +9,7 @@
  * [data-progress-text] / [data-progress-bar] show the whole course.
  */
 import { fill } from "./steps";
-import { readJSON, safeStore, writeJSON } from "./store";
+import { readJSON, safeStore, writeJSON } from "../lib/store";
 import { showToast } from "./toast";
 
 export const PROGRESS_KEY = "ks-progress";

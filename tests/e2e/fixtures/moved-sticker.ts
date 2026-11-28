@@ -1,11 +1,10 @@
 /*
  * Small stages for tests/e2e/moved-sticker.spec.ts, bundled by the spec and run in a blank page, framed and labelled by
- * the lesson page's own stage code (stage/labels.ts) and the real tween loop. `run`: one actor with a sticker that a
- * played `move` carries six tiles along x. `arc`: one block that a `move` lifts on a 1.5-tile arc
- * through a corner. Exposes
- * `window.harness`.
+ * the lesson page's own stage code (stage/framing.ts) and the real tween loop. `run`: one actor with a sticker that a
+ * played `move` carries six tiles along x. `arc`: one block that a `move` lifts on a 1.5-tile arc through a corner.
+ * Exposes `window.harness`.
  */
-import { createLabels } from "../../../src/client/lesson/stage/labels";
+import { createLabels } from "../../../src/client/lesson/stage/framing";
 import { lessonSignal, type LessonCtx, type LessonRoot } from "../../../src/client/lesson/context";
 import type { CaptionsCard } from "../../../src/client/lesson/cards/captions";
 import { resource } from "../../../src/engine/builders";
@@ -38,7 +37,7 @@ export async function run(): Promise<{ moved: string | null; inside: boolean; fa
   const root = document.querySelector<LessonRoot>("[data-lesson]")!;
   const svg = root.querySelector<SVGSVGElement>("svg")!;
   const def = { id: "fixture", scene: script, steps: [{ state: 0 }, { state: 6 }] } as unknown as LessonDef<unknown>;
-  const ctx = { root, def, signal: lessonSignal() } as unknown as LessonCtx;
+  const ctx = { root, def, signal: lessonSignal(), reduceMotion: () => false } as unknown as LessonCtx;
   const scene = createScene(svg, script, { reducedMotion: () => false });
   const actors = svg.querySelector<SVGGElement>(":scope > .scene-actors")!;
   const captions = { mode() {}, hold() {} } as unknown as CaptionsCard;
@@ -90,7 +89,7 @@ export async function arc(): Promise<{ frames: number; outside: { box: Box; stag
   const root = document.querySelector<LessonRoot>("[data-lesson]")!;
   const svg = root.querySelector<SVGSVGElement>("svg")!;
   const def = { id: "fixture-arc", scene: arcScript, steps: [{ state: 0 }, { state: 1 }] } as unknown as LessonDef<unknown>;
-  const ctx = { root, def, signal: lessonSignal() } as unknown as LessonCtx;
+  const ctx = { root, def, signal: lessonSignal(), reduceMotion: () => false } as unknown as LessonCtx;
   const scene = createScene(svg, arcScript, { reducedMotion: () => false });
   const actors = svg.querySelector<SVGGElement>(":scope > .scene-actors")!;
   const captions = { mode() {}, hold() {} } as unknown as CaptionsCard;

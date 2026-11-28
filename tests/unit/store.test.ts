@@ -1,4 +1,4 @@
-import { clearStep, readJSON, readResume, RESUME_KEY, saveStep, writeJSON } from "../../src/client/store";
+import { clearStep, readJSON, readResume, RESUME_KEY, saveStep, writeJSON } from "../../src/lib/store";
 
 const isNum = (v: unknown): v is number => typeof v === "number";
 const memory = () => {
