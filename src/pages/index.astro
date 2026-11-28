@@ -23,6 +23,12 @@ const featuredHref = `${base}${lessonPath(featured.chapter, featured.lesson)}`;
 const stepCount = loaded.def.steps.length;
 const previewStep = loaded.def.steps[Math.floor(stepCount / 2)] ?? loaded.def.steps[0]!;
 const preview = staticScene(loaded.def.scene, previewStep.state, loaded.text.sceneLabels, [previewStep.state]);
+const [vx, vy, vw, vh] = preview.viewBox.split(/[\s,]+/).map(Number);
+const floorCx = vx + vw / 2;
+const floorCy = vy + vh / 2;
+const floorR = vw / 2;
+const floorAspect = vw > 0 ? vh / vw : 1;
+const floorTransform = `translate(0 ${floorCy}) scale(1 ${floorAspect}) translate(0 ${-floorCy})`;
 const stageCaption = tn("home.heroStageCaption", stepCount);
 const stageLabel = t("home.heroStageLabel", { id: featured.lesson.id, title: featuredTitle });
 ---
@@ -66,6 +72,21 @@ const stageLabel = t("home.heroStageLabel", { id: featured.lesson.id, title: fea
             xmlns="http://www.w3.org/2000/svg"
           >
             <defs set:html={iconSymbols(usedIcons(preview.markup)) + sceneDefs()} />
+            <defs>
+              <radialGradient id="hero-floor-lines" gradientUnits="userSpaceOnUse" cx={floorCx} cy={floorCy} r={floorR} gradientTransform={floorTransform}>
+                <stop offset="0" stop-opacity="1" />
+                <stop offset="0.18" stop-opacity="0.9" />
+                <stop offset="0.48" stop-opacity="0.2" />
+                <stop offset="0.74" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient id="hero-floor-wash" gradientUnits="userSpaceOnUse" cx={floorCx} cy={floorCy} r={floorR} gradientTransform={floorTransform}>
+                <stop offset="0" stop-opacity="1" />
+                <stop offset="0.32" stop-opacity="0.92" />
+                <stop offset="0.68" stop-opacity="0.28" />
+                <stop offset="1" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+            <rect x={vx} y={vy} width={vw} height={vh} fill="url(#hero-floor-wash)" />
             <g set:html={preview.markup} />
           </svg>
         </div>
@@ -85,6 +106,7 @@ const stageLabel = t("home.heroStageLabel", { id: featured.lesson.id, title: fea
   .hero {
     --stage-ink: light-dark(#101728, #c8d1de);
     --stage-edge: light-dark(#edf1f8, #131a2b);
+    --stage-floor: light-dark(#eef1f6, #212a40);
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--sp-24);
@@ -157,26 +179,18 @@ const stageLabel = t("home.heroStageLabel", { id: featured.lesson.id, title: fea
     justify-content: center;
     min-block-size: var(--control-h);
     padding: var(--sp-8) var(--sp-16);
-    border: var(--border-w) solid var(--stage-ink);
+    border: var(--border-w) solid transparent;
     border-radius: var(--r-ctl);
     background: var(--accent);
     color: var(--accent-contrast);
     font: var(--font-label);
     text-decoration: none;
-    box-shadow: var(--ink-shadow-m);
     overflow-wrap: anywhere;
-    transition:
-      background-color var(--dur-1) ease-out,
-      translate var(--dur-1) ease-out,
-      box-shadow var(--dur-1) ease-out;
+    transition: background-color var(--dur-1) ease-out;
   }
   .hero-cta:hover {
     background: var(--accent-strong);
     color: var(--accent-contrast);
-  }
-  .hero-cta:active {
-    translate: var(--sp-2) var(--sp-2);
-    box-shadow: var(--ink-shadow-xs);
   }
   .hero-secondary {
     display: inline-flex;
@@ -194,14 +208,12 @@ const stageLabel = t("home.heroStageLabel", { id: featured.lesson.id, title: fea
     gap: var(--sp-8);
     min-inline-size: 0;
     padding: var(--sp-8);
-    background: radial-gradient(farthest-corner at 50% 45%, var(--surface) 45%, var(--stage-edge));
-    border: var(--border-w) solid var(--stage-ink);
+    background:
+      radial-gradient(ellipse 70% 56% at 50% 44%, var(--stage-floor) 0%, transparent 70%),
+      linear-gradient(180deg, color-mix(in srgb, var(--stage-floor) 30%, var(--bg)) 0%, var(--stage-floor) 34%, var(--bg) 100%);
+    border: var(--border-w) solid var(--border);
     border-radius: var(--r-card);
-    box-shadow: var(--ink-shadow-l);
     color: var(--text);
-    transition:
-      translate var(--dur-1) ease-out,
-      box-shadow var(--dur-1) ease-out;
   }
   .hero-stage-link {
     color: inherit;
@@ -216,10 +228,6 @@ const stageLabel = t("home.heroStageLabel", { id: featured.lesson.id, title: fea
     color: var(--accent-strong);
     text-decoration: underline;
   }
-  .hero-stage:has(.hero-stage-link:active) {
-    translate: var(--sp-2) var(--sp-2);
-    box-shadow: var(--ink-shadow-s);
-  }
   .hero-scene-box {
     aspect-ratio: 4 / 3;
     border-radius: var(--r-ctl);
@@ -229,6 +237,15 @@ const stageLabel = t("home.heroStageLabel", { id: featured.lesson.id, title: fea
     display: block;
     inline-size: 100%;
     block-size: 100%;
+  }
+  .hero-scene-box .ground-grid {
+    stroke: url(#hero-floor-lines);
+  }
+  #hero-floor-lines stop {
+    stop-color: var(--scene-grid);
+  }
+  #hero-floor-wash stop {
+    stop-color: var(--scene-ground);
   }
   .hero-stage-caption {
     padding-inline: var(--sp-4);

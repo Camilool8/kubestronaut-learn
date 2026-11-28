@@ -1,7 +1,6 @@
 /*
- * Lesson page. Calm card language from tokens.css for the page; the cartoon language (ink outline, hard offset
- * shadow) only on the stage frame and the primary controls (spec §8). --stage-ink is lighter in dark mode, like the
- * scene's own ink, so the frame and the control outlines stay visible.
+ * Lesson page. The page chrome uses the same hairline and flat controls as the simulator site. The isometric
+ * scene keeps its own ink. --stage-ink remains for the scene, lighter in dark mode.
  *
  * Regions ([lesson].astro): head, stage, tracker and bar make the centre column; the rail holds the step card, the
  * code, the facts card, sources, practise and "About this lesson". Layouts (spec "1. Lesson page" and the
@@ -24,17 +23,20 @@
   --stage-ink: #101728;
   --stage-shade: rgba(16, 23, 40, 0.28);
   --stage-edge: #edf1f8;
+  --stage-floor: #eef1f6;
 }
 :root[data-theme="dark"] {
   --stage-ink: #c8d1de;
   --stage-shade: rgba(0, 0, 0, 0.6);
   --stage-edge: #131a2b;
+  --stage-floor: #212a40;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]):not([data-theme="dark"]) {
     --stage-ink: #c8d1de;
     --stage-shade: rgba(0, 0, 0, 0.6);
     --stage-edge: #131a2b;
+    --stage-floor: #212a40;
   }
 }
 
@@ -191,9 +193,9 @@
 /* ------------------------------------------------------------------ stage */
 
 /*
- * The stage background is a radial vignette: the surface in the middle, darkening a little towards the frame, so the
- * scene sits in a pool of light. The scene's own edges fade through a gradient stroke on the floor grid alone (edgeFade in
- * src/client/lesson/stage/fade.ts), not an overlay: an overlay would wash out stickers that sit near the frame.
+ * The stage is atmosphere around the floor, not a slab. Far (top) is a thin mix of the ground and the page, the
+ * middle is the ground colour, and the corners fall back to the page. The grid and its wash dissolve before that
+ * edge (edgeFade in src/client/lesson/stage/fade.ts), so the ground does not meet the frame.
  */
 .stage {
   display: flex;
@@ -201,10 +203,11 @@
   gap: var(--sp-8);
   min-inline-size: 0;
   padding: var(--sp-8);
-  background: radial-gradient(farthest-corner at 50% 45%, var(--surface) 45%, var(--stage-edge));
-  border: var(--border-w) solid var(--stage-ink);
+  background:
+    radial-gradient(ellipse 70% 56% at 50% 44%, var(--stage-floor) 0%, transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--stage-floor) 30%, var(--bg)) 0%, var(--stage-floor) 34%, var(--bg) 100%);
+  border: var(--border-w) solid var(--border);
   border-radius: var(--r-card);
-  box-shadow: var(--ink-shadow-l);
 }
 .scene-box {
   flex: 1 1 auto;
@@ -309,17 +312,15 @@
     border-block-end: 0;
     border-end-start-radius: 0;
     border-end-end-radius: 0;
-    box-shadow: var(--ink-shadow-edge);
   }
   .ks-js .lesson-bar {
     inset-block-start: calc(var(--sp-8) + var(--stage-tablet));
     margin-block-start: calc(-1 * var(--sp-16));
     padding: var(--sp-8) var(--sp-12);
     background: var(--surface);
-    border: var(--border-w) solid var(--stage-ink);
+    border: var(--border-w) solid var(--border);
     border-block-start: 0;
     border-radius: 0 0 var(--r-card) var(--r-card);
-    box-shadow: var(--ink-shadow-l);
   }
   /* The strip above the pinned stage: page colour, so content scrolling past does not show through it. */
   .ks-js .stage::before {
@@ -502,9 +503,8 @@
     block-size: calc(100dvh - var(--bar-block-size) - 1px - 2 * var(--sp-8));
     margin-inline: 0;
     padding: var(--sp-8);
-    border: var(--border-w) solid var(--stage-ink);
+    border: var(--border-w) solid var(--border);
     border-radius: var(--r-card);
-    box-shadow: var(--ink-shadow-l);
   }
   .scene-box {
     border-radius: var(--r-ctl);
@@ -553,21 +553,19 @@ html:not(.ks-js) .lesson-bar {
   gap: var(--sp-8);
   min-block-size: var(--control-h);
   padding: 0 var(--sp-16);
-  border: var(--border-w) solid var(--stage-ink);
+  border: var(--border-w) solid var(--border);
   border-radius: var(--r-ctl);
   background: var(--surface);
   color: var(--text);
   font: var(--font-label);
-  box-shadow: var(--ink-shadow-m);
   cursor: pointer;
   transition:
     background-color var(--dur-1) var(--ease-out-quart),
     color var(--dur-1) var(--ease-out-quart),
-    translate var(--dur-1) var(--ease-out-quart),
-    box-shadow var(--dur-1) var(--ease-out-quart),
     filter var(--dur-1) var(--ease-out-quart);
 }
 .btn-next {
+  border-color: transparent;
   background: var(--accent);
   color: var(--accent-contrast);
 }
@@ -581,12 +579,9 @@ a.btn {
   background: var(--surface-hover);
 }
 .btn-next:not([aria-disabled="true"]):hover {
-  background: var(--accent);
-  filter: brightness(1.08);
-}
-.btn:not([aria-disabled="true"]):active {
-  translate: 2px 2px;
-  box-shadow: var(--ink-shadow-xs);
+  background: var(--accent-strong);
+  color: var(--accent-contrast);
+  filter: none;
 }
 .btn[aria-disabled="true"] {
   background: var(--surface-raised);
@@ -598,9 +593,6 @@ a.btn {
 @media (prefers-reduced-motion: reduce) {
   .btn {
     transition: none;
-  }
-  .btn:not([aria-disabled="true"]):active {
-    translate: none;
   }
   .btn-next:not([aria-disabled="true"]):hover {
     filter: none;
@@ -865,7 +857,7 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
   flex: none;
   inline-size: 1.5rem;
   block-size: 1.5rem;
-  border: var(--border-w-strong) solid var(--stage-ink);
+  border: var(--border-w) solid var(--border-strong);
   border-radius: 50%;
   background: var(--surface);
   font: var(--font-counter);
@@ -1438,7 +1430,6 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
 @media (max-width: 639.98px) {
   .lesson-bar .btn {
     min-block-size: var(--control-h-touch);
-    box-shadow: var(--ink-shadow-s);
   }
   .lesson-bar .btn-back {
     flex: none;
