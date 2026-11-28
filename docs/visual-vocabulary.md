@@ -153,7 +153,7 @@ engine moves the actor there. Distances below are in tiles of 40px at scale 1.
 | Action | ms | Motion |
 |---|---|---|
 | `enter` | 940 | Drops one tile (40px) over the first 480ms on a gravity curve, `cubic-bezier(.55,0,1,.45)`, fully visible by 192ms (40% of the drop); then a damped squash over 460ms on its base: `scale(1.08, .88)`, `scale(.97, 1.04)`, `scale(1.01, .99)`, rest (80, 120, 130 and 130ms), each on `cubic-bezier(.2,.8,.2,1)`. |
-| `stamp` | 400 | From `scale(.3)` and transparent to rest on `cubic-bezier(.34,1.56,.64,1)` (an overshoot); fully visible by 40%. |
+| `stamp` | 400 | From `scale(.3)` and transparent to rest on `cubic-bezier(.22,1.18,.36,1)` (a slight overshoot); fully visible by 40%. |
 | `show` | 560 | Fades in and rises 0.15 tile (6px) on `cubic-bezier(.65,0,.35,1)`; fully visible by 40%. An actor already in view only fades up from its current opacity, without the rise, also full by 40%. |
 | `hide` | 420 | Fades out, `cubic-bezier(.65,0,.35,1)`. |
 | `dim`, `undim` | 420 | Opacity to 0.4 or back to 1, `cubic-bezier(.65,0,.35,1)`. |

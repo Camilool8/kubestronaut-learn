@@ -3,12 +3,12 @@
  * scene keeps its own ink. --stage-ink remains for the scene, lighter in dark mode.
  *
  * Regions ([lesson].astro): head, stage, tracker and bar make the centre column; the rail holds the step card, the
- * code, the facts card, sources, practise and "About this lesson". Layouts (spec "1. Lesson page" and the
+ * code, the facts card, sources and "About this lesson". Layouts (spec "1. Lesson page" and the
  * foundation-grade design, "Layout"; the numbers are learn.css's layout tokens):
  * - 900px and up: one screen at every height. The grid fills the 760px-or-taller shell under the bar, so a shorter
  *   window scrolls by the difference only; the stage takes the remaining height of the centre column (at least
  *   360px) and the rail always scrolls on its own.
- * - Below 900px: one column in DOM order (head, stage, tracker, bar, step card, code, facts, sources, practise,
+ * - Below 900px: one column in DOM order (head, stage, tracker, bar, step card, code, facts, sources,
  *   about). The rail and the stage region are display: contents, so no `order` is needed. With JavaScript the stage
  *   is pinned: edge to edge below 640px, a card 8px from the top on tablets with the bar pinned under it. The step
  *   card grows with its step and the page scrolls; only the code panel scrolls inside itself. Phones fix the bar to
@@ -281,7 +281,8 @@
 /* Below 900px the stage has a fixed height and the scene letterboxes inside it. */
 @media (max-width: 899.98px) {
   .stage {
-    block-size: var(--stage-phone);
+    /* --key-row: the caption list's line, only where the scene shows numbered markers (below). */
+    block-size: calc(var(--stage-phone) + var(--key-row));
     /* Chips inside the stage must not grow it past the first-screen budget. */
     min-block-size: 0;
   }
@@ -302,7 +303,7 @@
 /* Tablets: a card, taller. */
 @media (min-width: 640px) and (max-width: 899.98px) {
   .stage {
-    block-size: var(--stage-tablet);
+    block-size: calc(var(--stage-tablet) + var(--key-row));
   }
 }
 /* Pinned (with JavaScript, so the no-script reading scrolls normally); landscape phones have their own layout below. */
@@ -490,7 +491,6 @@
   .code-panel,
   .facts,
   .sources,
-  .practise,
   .lesson-about {
     grid-column: 2;
     margin-block: 0 var(--sp-12);
@@ -519,7 +519,7 @@
   }
   .stage {
     grid-column: 1;
-    /* Every row of column 2: at least its item count (the ten items listed above), so add to the span with a new one,
+    /* Every row of column 2: at least its item count (the items listed above), so add to the span with a new one,
        or the stage stops short of it. */
     grid-row: 1 / span 12;
     position: sticky;
@@ -949,38 +949,43 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
   display: none;
 }
 /*
- * Below the rail, captions overlay the stage instead of taking a row. The stage region is display: contents there,
- * so an in-flow caption would sit between the stage and the tracker and push the step card off the first screen.
+ * Below the rail the caption list is one line of chips at the top of the stage, above the scene: inside the stage,
+ * so it stays pinned with the scene it is the key to. The stage is that line taller where the list shows (--key-row),
+ * so the scene keeps its room. It scrolls sideways when the chips do not fit (a small phone shows two at a time).
  */
 @media (max-width: 899.98px) {
-  .lesson-grid {
-    position: relative;
+  .stage:has(.captions[data-fit]:not([hidden])) {
+    --key-row: var(--sp-32);
   }
   .captions {
-    position: absolute;
-    z-index: 3;
-    inset-inline: var(--sp-16);
-    inset-block-start: var(--sp-64);
+    order: -1;
+    flex: none;
     margin: 0;
-    max-block-size: var(--sp-64);
-    overflow: clip;
-    pointer-events: none;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
   }
-}
-@media (max-width: 899.98px) and (max-height: 520px) and (orientation: landscape),
-  (pointer: coarse) and (max-height: 520px) and (orientation: landscape) {
-  .lesson-grid {
-    position: relative;
+  .captions::-webkit-scrollbar {
+    display: none;
   }
-  .captions {
-    position: absolute;
-    z-index: 3;
-    inset-inline: var(--sp-16);
-    inset-block-start: var(--sp-64);
-    margin: 0;
-    max-block-size: var(--sp-64);
-    overflow: clip;
-    pointer-events: none;
+  .captions:focus-visible {
+    outline: var(--focus-w) solid var(--focus-ring);
+    outline-offset: var(--focus-offset-inset);
+    border-radius: var(--r-pill);
+  }
+  .captions ul {
+    flex-wrap: nowrap;
+    gap: var(--sp-8);
+    inline-size: max-content;
+  }
+  .captions li {
+    flex: none;
+    gap: var(--sp-4);
+    padding: var(--sp-2) var(--sp-8) var(--sp-2) var(--sp-2);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--r-pill);
+    background: var(--surface);
+    white-space: nowrap;
   }
 }
 .scene .caption-marker circle {
@@ -1185,12 +1190,82 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
   color: var(--text);
 }
 .steps code {
+  /* A long field path breaks rather than pushing the page sideways (large text on a phone). */
+  overflow-wrap: anywhere;
   padding: var(--sp-2) var(--sp-4);
   border-radius: var(--r-chip);
   background: var(--surface-raised);
   color: var(--text);
   font: var(--font-code-inline);
   line-height: var(--lh-code-inline);
+}
+/*
+ * The lesson's ending, inside its last step: a quiet green block, the one place the page marks an arrival. The tick
+ * draws itself once as the step comes in ([data-entering], cards/steps.ts); it is simply there under reduced motion,
+ * on a jump, and without JavaScript.
+ */
+.step-end {
+  margin: var(--sp-16) 0 var(--sp-12);
+  padding: var(--sp-12) var(--sp-16);
+  border: var(--border-w) solid color-mix(in srgb, var(--success) 30%, transparent);
+  border-radius: var(--r-card);
+  background: var(--success-soft);
+}
+.step-end p {
+  margin: 0;
+}
+.step-end .step-end-title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  font: var(--font-card-title);
+  letter-spacing: var(--ls-card-title);
+  color: var(--text);
+}
+.end-check {
+  flex: none;
+  inline-size: var(--icon-l);
+  block-size: var(--icon-l);
+  fill: none;
+  stroke: var(--success-strong);
+  stroke-width: var(--icon-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.end-check path {
+  stroke-dasharray: 1;
+}
+.steps > li[data-entering] .end-check path {
+  animation: end-draw var(--dur-4) var(--ease-out-expo) var(--dur-3) both;
+}
+.steps > li[data-entering] .end-check circle {
+  animation: end-ring var(--dur-3) var(--ease-out-quart) var(--delay-swap) both;
+}
+@keyframes end-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes end-ring {
+  from {
+    opacity: 0;
+    scale: 0.8;
+  }
+}
+.end-check circle {
+  transform-origin: center;
+  transform-box: fill-box;
+}
+.step-end .step-end-practise {
+  margin-block-start: var(--sp-4);
+  font: var(--font-small-body);
+  color: var(--text-body);
+}
+.step-end-practise a {
+  display: inline-block;
+  padding-block: var(--sp-4);
+  color: var(--accent-strong);
+  font-weight: var(--fw-body-strong);
 }
 .note {
   margin: 0 0 var(--sp-12);

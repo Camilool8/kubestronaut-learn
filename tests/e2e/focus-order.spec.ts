@@ -44,7 +44,6 @@ for (const size of SIZES) {
         ".code-panel",
         "[data-facts]",
         ".sources",
-        "[data-practise]",
         "details[data-about]",
       ];
       const name = (el: Element) => {

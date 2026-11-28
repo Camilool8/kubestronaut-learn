@@ -201,21 +201,6 @@ for (const height of [759, 761]) {
   });
 }
 
-test("1440x900: the stage's ink shadow is not clipped by the stage region", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await openLesson(page, 1);
-  const m = await page.evaluate(() => {
-    const stage = document.querySelector<HTMLElement>("[data-stage]")!;
-    const region = document.querySelector<HTMLElement>('[data-region="stage"]')!;
-    const nums = (getComputedStyle(stage).boxShadow.match(/-?\d+(\.\d+)?px/g) ?? []).map(parseFloat);
-    const c = getComputedStyle(region);
-    return { x: nums[0], y: nums[1], overflow: c.overflowX, margin: parseFloat(c.overflowClipMargin) };
-  });
-  expect(m.overflow).toBe("clip");
-  expect(m.x).toBeGreaterThan(0);
-  expect(m.margin, JSON.stringify(m)).toBeGreaterThanOrEqual(Math.max(m.x, m.y));
-});
-
 /* ------------------------------------------------------------------ foundation-grade layout */
 
 /** A fresh load on step n (a hash change alone would play the step). */

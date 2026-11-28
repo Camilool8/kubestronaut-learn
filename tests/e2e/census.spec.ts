@@ -91,14 +91,18 @@ for (const vp of VIEWPORTS) {
 
     test("controls are 40px on a fine pointer and 44px on touch", async ({ page }) => {
       const want = vp.phone ? 44 : 40;
+      // The three theme buttons sit inside one pill (ThemeControl.astro): on a fine pointer each is 36px, so the pill
+      // with its 2px padding is the 40px control. They are measured apart below.
       const CONTROLS = [
-        ".btn", ".places a", ".theme-control button", ".menu-button", ".sources-toggle", ".lesson-about > summary",
+        ".btn", ".places a", ".menu-button", ".sources-toggle", ".lesson-about > summary",
         ".code-head", ".foot-places a", ".skip-link",
       ].join(", ");
       for (const p of PAGES) {
         await open(page, p.url, p.lesson);
         const bad = (await targets(page, CONTROLS)).filter((t) => Math.abs(t.h - want) > 0.5);
         expect(bad.map((t) => `${p.name}: ${t.selector} ${t.h}px`)).toEqual([]);
+        const theme = (await targets(page, ".theme-control button")).filter((t) => Math.abs(t.h - (vp.phone ? 44 : 36)) > 0.5);
+        expect(theme.map((t) => `${p.name}: ${t.selector} ${t.h}px`)).toEqual([]);
       }
       await open(page, `${LESSON}#step-2`, true);
       // The tracker item is a column of dot and label: control height is its floor, not its size.

@@ -1209,21 +1209,27 @@ test.describe("code panel, facts, sources and practise", () => {
     await expect(card.locator(".publisher").filter({ visible: true })).toHaveCount(0);
   });
 
-  test("the Practise card names the exam domain and links to the chapter's checkpoint; no install commands", async ({ page }) => {
+  // Amended 2026-11-28: Practise was a card of its own at the end of the rail. The lesson now ends on its last step:
+  // "Lesson complete", the exam domain that tests it and the link to the chapter's checkpoint.
+  test("the last step ends the lesson: complete, the exam domain and the chapter's checkpoint; no install commands", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(URL);
     await settled(page);
-    const card = page.locator("[data-practise]");
-    await expect(card).toBeVisible();
-    await expect(card).toContainText("Tested in CKAD · Application Deployment (20%).");
-    const link = card.getByRole("link", { name: "Rehearse it at the end of Chapter 4" });
+    const end = page.locator("[data-step-end]");
+    await expect(end).toHaveCount(1);
+    await expect(end).toBeHidden(); // it belongs to the last step
+    await page.goto(`${URL}#step-${TOTAL}`);
+    await settled(page);
+    await expect(end).toBeVisible();
+    await expect(end).toContainText("Lesson complete");
+    const practise = end.locator("[data-practise]");
+    await expect(practise).toContainText("Tested in CKAD · Application Deployment (20%).");
+    const link = practise.getByRole("link", { name: "Rehearse it at the end of Chapter 4" });
     await expect(link).toHaveAttribute("href", "/kubestronaut-learn/04-workloads/#checkpoint");
     expect(await page.content()).not.toContain("git clone");
-    // The rail's order: step card, code, facts, sources, practise, about.
+    // The rail's order: step card (with the ending), code, facts, sources, about.
     const tops = await page.evaluate(() =>
-      ["[data-steps]", "[data-code]", "[data-facts]", ".sources", "[data-practise]", "details[data-about]"].map(
-        (s) => document.querySelector(s)!.getBoundingClientRect().top,
-      ),
+      ["[data-steps]", "[data-code]", "[data-facts]", ".sources", "details[data-about]"].map((s) => document.querySelector(s)!.getBoundingClientRect().top),
     );
     expect(tops).toEqual([...tops].sort((a, b) => a - b));
   });

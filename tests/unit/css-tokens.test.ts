@@ -314,7 +314,7 @@ describe("css source guard", () => {
     }
     expect(first).toMatchObject({
       "--control-h": "max(40px, 2.5rem)",
-      "--control-h-touch": "44px",
+      "--control-h-touch": "max(44px, 2.75rem)",
       "--row-h": "40px",
       "--row-h-nested": "36px",
       "--target-min": "24px",

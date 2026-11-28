@@ -14,6 +14,7 @@ export function trackerCard(ctx: LessonCtx): Card {
   const dots = all<HTMLButtonElement>(tracker, "button[data-step-dot]");
   /** The current step's name under the compact row (StepTracker.astro). */
   const now = tracker.querySelector<HTMLElement>("[data-tracker-now]");
+  const pagers = all<HTMLButtonElement>(tracker, "[data-tracker-page]");
   let at = 0;
 
   /**
@@ -49,6 +50,11 @@ export function trackerCard(ctx: LessonCtx): Card {
     tracker.toggleAttribute("data-overflow", max > 1);
     tracker.toggleAttribute("data-at-start", trackerScroll.scrollLeft <= 1);
     tracker.toggleAttribute("data-at-end", trackerScroll.scrollLeft >= max - 1);
+    // A paging button with nowhere to go says so, not only by looking faded.
+    for (const b of pagers) {
+      const spent = Number(b.dataset.trackerPage) < 0 ? trackerScroll.scrollLeft <= 1 : trackerScroll.scrollLeft >= max - 1;
+      b.setAttribute("aria-disabled", String(spent));
+    }
     trackerClip();
   }
 
@@ -65,7 +71,7 @@ export function trackerCard(ctx: LessonCtx): Card {
     trackerScroll.scrollTo({ left: Math.max(0, target), behavior: instant || ctx.reduceMotion() ? "auto" : "smooth" });
   }
 
-  for (const b of all<HTMLButtonElement>(tracker, "[data-tracker-page]")) {
+  for (const b of pagers) {
     b.addEventListener(
       "click",
       () => {

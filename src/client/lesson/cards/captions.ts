@@ -150,6 +150,17 @@ export function captionsCard(ctx: LessonCtx): CaptionsCard {
     mode(small) {
       if (!captions) return;
       captions.hidden = !small;
+      // Below the rail the list is one line that scrolls sideways (lesson.css): a keyboard reaches it only while it
+      // shows, and it carries its heading's name. From 900px it does not scroll and is no tab stop.
+      if (small && !ctx.layout.rail()) {
+        captions.tabIndex = 0;
+        captions.setAttribute("role", "group");
+        captions.setAttribute("aria-labelledby", "captions-title");
+      } else {
+        captions.removeAttribute("tabindex");
+        captions.removeAttribute("role");
+        captions.removeAttribute("aria-labelledby");
+      }
       captions.dataset.fit = ""; // lesson.css keeps the list out of the layout until this first decision
     },
     size: captionSize,

@@ -779,11 +779,13 @@ test.describe("automatic camera", () => {
     for (let n = 1; n <= TOTAL; n++) {
       test(`${size.width}x${size.height} step ${n}: real stickers, no caption list and no room kept for it`, async ({ page }) => {
         await stepOnto(page, size, n, false);
-        // Nothing between the tracker and the code panel but the column's own gap.
+        // Nothing between the stage and the tracker but the column's own gap: the hidden caption list keeps no room.
+        // (Amended 2026-11-28: this measured from the tracker to the code panel, which the step card now sits between.)
         const gap = await page.evaluate(
-          () => document.querySelector(".code-panel")!.getBoundingClientRect().top - document.querySelector('[data-region="tracker"]')!.getBoundingClientRect().bottom,
+          () => document.querySelector('[data-region="tracker"]')!.getBoundingClientRect().top - document.querySelector("[data-stage]")!.getBoundingClientRect().bottom,
         );
         expect(gap).toBeLessThanOrEqual(24);
+        expect(await page.locator("[data-stage]").evaluate((el) => getComputedStyle(el).getPropertyValue("--key-row").trim())).toBe("0px");
       });
     }
   }
