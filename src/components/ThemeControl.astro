@@ -1,14 +1,27 @@
 ---
 import { t } from "../i18n/t";
 
+interface Props {
+  /** Words, for the course drawer. The bar uses the site's icon pill. */
+  words?: boolean;
+}
+
+const { words = false } = Astro.props;
 const prefs = ["system", "light", "dark"] as const;
+
+const icons = {
+  system: `<rect x="2" y="4" width="20" height="13" rx="2"></rect><path d="M8 21h8M12 17v4"></path>`,
+  light: `<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>`,
+  dark: `<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"></path>`,
+} as const;
 ---
 
-<div class="theme-control" role="group" aria-label={t("theme.label")}>
+<div class:list={["theme-control", { "is-words": words }]} role="group" aria-label={t("theme.label")}>
   {
     prefs.map((pref) => (
       <button type="button" data-theme-set={pref} aria-pressed="false">
-        {t(`theme.${pref}`)}
+        <svg class="theme-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={icons[pref]} />
+        <span class={words ? undefined : "visually-hidden"}>{t(`theme.${pref}`)}</span>
       </button>
     ))
   }
@@ -67,27 +80,43 @@ const prefs = ["system", "light", "dark"] as const;
 <style>
   .theme-control {
     display: inline-flex;
-    border: var(--border-w) solid var(--border-strong);
-    border-radius: var(--r-chip);
-    overflow: hidden;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--r-pill);
   }
   button {
-    font: var(--font-label);
-    min-block-size: var(--control-h);
-    padding: var(--sp-6) var(--sp-12);
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    inline-size: 36px;
+    block-size: 36px;
+    padding: 0;
     border: 0;
-    background: var(--surface);
+    border-radius: var(--r-pill);
+    background: transparent;
     color: var(--text-secondary);
     cursor: pointer;
   }
-  button + button {
-    border-inline-start: var(--border-w) solid var(--border-strong);
+  .theme-icon {
+    display: block;
   }
-  button:hover {
-    background: var(--surface-hover);
+  .is-words .theme-icon {
+    display: none;
+  }
+  .is-words button {
+    inline-size: auto;
+    min-block-size: 40px;
+    padding: var(--sp-8) var(--sp-12);
+    font: var(--font-label);
+    font-weight: 600;
+  }
+  button:hover:not([aria-pressed="true"]) {
+    color: var(--text);
   }
   button[aria-pressed="true"] {
-    background: var(--accent-strong);
+    background: var(--accent);
     color: var(--accent-contrast);
   }
   button:focus-visible {
