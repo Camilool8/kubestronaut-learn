@@ -11,7 +11,8 @@ async function pin(page: Page, theme: "light" | "dark") {
 const LESSON_4_4_HREF = "/kubestronaut-learn/04-workloads/4-4-replicasets-deployments/";
 
 // Amended 2026-11-28: the hero was a card about lesson 4.4 beside a copy of that lesson's scene. It is now the
-// page's own: the promise, one way in, and the course drawn as rings (one per track, one body per chapter).
+// page's own: the promise, one way in, and a small cluster on a canvas that keeps the Pods it was asked for
+// (src/client/home-hero.ts), which the reader can break and watch recover.
 test("home: its own hero, one way in to the ready lesson, and no lesson scene", async ({ page }) => {
   await page.goto("./");
   await expect(page.getByRole("heading", { level: 1, name: "Learn Kubernetes in short steps" })).toBeVisible();
@@ -25,32 +26,63 @@ test("home: its own hero, one way in to the ready lesson, and no lesson scene", 
   await expect(start).toContainText("ReplicaSets and Deployments · 9 steps");
   await expect(page.locator(".hero a")).toHaveCount(1);
 
-  // The rings: decoration, drawn from the curriculum, with nothing of the lesson's scene or its engine.
-  const orbits = page.locator("[data-orbits]");
-  await expect(orbits).toHaveAttribute("aria-hidden", "true");
-  await expect(orbits.locator(".ring")).toHaveCount(4);
-  await expect(orbits.locator(".ring .body")).toHaveCount(chapters.length);
-  await expect(orbits.locator(".ring .body.is-ready")).toHaveCount(new Set(readyLessons(chapters).map((r) => r.chapter.id)).size);
+  // The scene: a canvas of its own, decoration for assistive technology, with nothing of the lesson's scene or engine.
+  const canvas = page.locator("[data-home-hero] canvas");
+  await expect(canvas).toHaveAttribute("aria-hidden", "true");
   await expect(page.locator("main svg.scene, main [data-actor]")).toHaveCount(0);
-  await expect(orbits).toContainText("1 lesson ready");
-  // Every body lies on its ring: nothing spills outside the outermost ring's box.
-  const field = (await orbits.locator(".orbit-field").boundingBox())!;
-  expect(field.width).toBeGreaterThan(200);
+  // It is drawn: the middle of the canvas holds more than one colour.
+  await expect
+    .poll(() =>
+      canvas.evaluate((el) => {
+        const c = el as HTMLCanvasElement;
+        const d = c.getContext("2d")!.getImageData(0, Math.floor(c.height / 2), c.width, 1).data;
+        const seen = new Set<string>();
+        for (let i = 0; i < d.length; i += 16) seen.add(`${d[i]},${d[i + 1]},${d[i + 2]},${d[i + 3]}`);
+        return seen.size;
+      }),
+    )
+    .toBeGreaterThan(4);
   expect(readyLessons(chapters).length).toBeGreaterThanOrEqual(1);
 });
 
-test("home: the rings stand still under reduced motion and while off screen", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
+test("home: deleting a Pod dips the ready count and the cluster brings it back", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" }); // nothing fails on its own, so the count is this test's alone
   await page.goto("./");
-  expect(await page.locator(".ring").first().evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.setViewportSize({ width: 390, height: 600 });
-  await page.reload();
-  const ring = page.locator(".ring").first();
-  await expect.poll(() => ring.evaluate((el) => getComputedStyle(el).animationPlayState)).toBe("running");
-  await page.locator("details[data-roadmap] > summary").click(); // a page long enough to leave the hero behind
-  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-  await expect.poll(() => ring.evaluate((el) => getComputedStyle(el).animationPlayState)).toBe("paused");
+  const count = page.locator("[data-hero-count]");
+  await expect(count).toHaveText("replicas: 8 · ready: 8");
+  await page.getByRole("button", { name: "Delete a Pod" }).click();
+  await expect(count).toHaveText("replicas: 8 · ready: 7");
+  await expect(count).toHaveText("replicas: 8 · ready: 8", { timeout: 6000 });
+});
+
+test("home: a tap on a Pod in the scene deletes that Pod", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("./");
+  const count = page.locator("[data-hero-count]");
+  await expect(count).toHaveText("replicas: 8 · ready: 8");
+  // Sweep the canvas until the pointer is over a Pod (the cursor says so), then click there.
+  const canvas = page.locator("[data-home-hero] canvas");
+  const box = (await canvas.boundingBox())!;
+  let hit: [number, number] | null = null;
+  for (let y = box.y + 40; y < box.y + box.height - 20 && !hit; y += 24) {
+    for (let x = box.x + 40; x < Math.min(box.x + box.width, 1440) - 20 && !hit; x += 24) {
+      await page.mouse.move(x, y);
+      if ((await canvas.evaluate((el) => (el as HTMLElement).style.cursor)) === "pointer") hit = [x, y];
+    }
+  }
+  expect(hit, "a Pod under the pointer").not.toBeNull();
+  await page.mouse.click(hit![0], hit![1]);
+  await expect(count).toHaveText("replicas: 8 · ready: 7");
+});
+
+test("home: the scene's controls are hidden without JavaScript", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto("./");
+  await expect(page.locator("[data-hero-live]")).toBeHidden();
+  await expect(page.locator("a.hero-cta")).toBeVisible();
+  await context.close();
 });
 
 // Amended 2026-11-28: the four tracks are listed on the page and the 21 chapters sit behind "All 21 chapters".
