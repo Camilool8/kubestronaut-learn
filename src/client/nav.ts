@@ -184,6 +184,7 @@ export function initNav(): void {
   }
 
   /* The sidebar's fold on a lesson page, 1260px and up: not a dialog, the column simply leaves or returns. */
+  root.setAttribute("data-nav-ready", "");
   const folds = root.hasAttribute("data-nav-fold");
   const folded = () => root.getAttribute("data-nav-fold") === "closed";
   const syncFold = () => {

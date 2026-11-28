@@ -12,6 +12,8 @@ export function trackerCard(ctx: LessonCtx): Card {
   const tracker = root.querySelector<HTMLElement>("[data-tracker]")!;
   const trackerScroll = tracker.querySelector<HTMLElement>("[data-tracker-scroll]")!;
   const dots = all<HTMLButtonElement>(tracker, "button[data-step-dot]");
+  /** The current step's name under the compact row (StepTracker.astro). */
+  const now = tracker.querySelector<HTMLElement>("[data-tracker-now]");
   let at = 0;
 
   /**
@@ -96,6 +98,8 @@ export function trackerCard(ctx: LessonCtx): Card {
         else d.removeAttribute("aria-current");
         d.tabIndex = i === n - 1 ? 0 : -1; // the tracker is one tab stop (controller.ts, the tracker's keys)
       });
+      const name = dots[n - 1]?.querySelector<HTMLElement>("[data-text]")?.dataset.text ?? "";
+      if (now && now.textContent !== name) now.textContent = name;
       revealDot(n, change.first);
     },
     destroy() {},

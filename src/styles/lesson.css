@@ -200,7 +200,7 @@
 .stage {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-8);
+  gap: var(--sp-4);
   min-inline-size: 0;
   padding: var(--sp-8);
   background:
@@ -258,7 +258,7 @@
 /* Each item (a count with its bound) keeps together; lines break between items (FactsSummary.astro). */
 .summary-item {
   display: inline-block;
-  padding: var(--sp-2) var(--sp-6);
+  padding: var(--sp-2) var(--sp-2);
   border-radius: var(--r-chip);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -334,6 +334,11 @@
     border-block-start: 0;
     border-radius: 0 0 var(--r-card) var(--r-card);
   }
+  /* The strip below reaches 2px past the column's padding on each side; clipped here (not a scroll box, so the
+     pinned stage still sticks) or the page gains a pixel of sideways scroll. */
+  .ks-js .lesson-grid {
+    overflow-x: clip;
+  }
   /* The strip above the pinned stage: page colour, so content scrolling past does not show through it. */
   .ks-js .stage::before {
     content: "";
@@ -370,17 +375,16 @@
     scroll-padding-block: calc(var(--stage-phone) + var(--sp-16))
       calc(var(--control-h-touch) + 2 * var(--sp-4) + env(safe-area-inset-bottom) + var(--sp-16));
   }
+  /* The pinned stage takes the top of the window, so the project bar scrolls away with the page instead of staying
+     pinned underneath it, where its menu button could take focus unseen. */
+  .ks-js:has([data-lesson]) .project-bar {
+    position: static;
+  }
 }
 @media (min-width: 640px) and (max-width: 899.98px) and (height > 520px) {
   .ks-js:has([data-lesson]) {
     scroll-padding-block-start: calc(var(--sp-8) + var(--stage-tablet) + var(--control-h) + 2 * var(--sp-8) + var(--sp-2) + var(--sp-16));
   }
-}
-/*
- * Below 900px the pinned stage takes the top of the window, so the project bar scrolls away with the page instead
- * of staying pinned underneath it, where its menu button could take focus unseen.
- */
-@media (max-width: 899.98px) and (height > 520px) {
   .ks-js:has([data-lesson]) .project-bar {
     position: static;
   }
@@ -477,8 +481,27 @@
     grid-column: 2;
     margin-block: 0 var(--sp-12);
   }
+  /* The head is one small line here (the title, then the way back): the short window goes to the step's text. */
   .lesson-head {
+    flex-wrap: nowrap;
     padding-block: 0;
+    margin-block-end: var(--sp-4);
+  }
+  .lesson-head h1 {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    overflow: hidden;
+    font: var(--font-card-title);
+    letter-spacing: var(--ls-card-title);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .lesson-where {
+    flex: none;
+    font: var(--font-caption);
+  }
+  .lesson-tracker {
+    margin-block-end: var(--sp-4);
   }
   .stage {
     grid-column: 1;
@@ -645,6 +668,7 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
 .tracker {
   --dot: max(30px, 1.875rem);
   --line: var(--stroke-line);
+  container: tracker / inline-size;
   display: grid;
   gap: var(--sp-2);
   min-inline-size: 0;
@@ -682,7 +706,7 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
 }
 .tracker-list > li {
   position: relative;
-  flex: 1 0 104px;
+  flex: 1 0 96px;
   display: flex;
   justify-content: center;
 }
@@ -802,6 +826,38 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
 .tracker[data-at-end] .tracker-page[data-tracker-page="1"] {
   opacity: 0.4;
   cursor: default;
+}
+/*
+ * The compact row, wherever nine named steps would not fit (phones, tablets, a narrow centre column): every step's
+ * dot shows at once, so the reader sees how far along they are, and only the current step is named, on one line
+ * under the row. Nothing scrolls or pages unless even the dots do not fit.
+ */
+.tracker-now {
+  display: none;
+  margin: 0;
+  font: var(--font-caption);
+  font-weight: var(--fw-caption-strong);
+  color: var(--text);
+  text-align: center;
+}
+@container tracker (max-width: 53.99rem) {
+  .tracker-list > li {
+    flex: 1 1 0;
+    min-inline-size: var(--dot);
+  }
+  .tracker-item {
+    padding-inline: 0;
+  }
+  .tracker-label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .tracker-now {
+    display: block;
+  }
 }
 /*
  * The arrow-key hint shows only while the keyboard is on the tracker or on Back and Next: the moment it is useful.
@@ -1299,7 +1355,7 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
   }
   .lesson-head {
     grid-area: head;
-    padding-block: var(--sp-12);
+    padding-block: var(--sp-8);
   }
   .lesson-head h1 {
     flex-basis: auto;
@@ -1344,7 +1400,7 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
   }
   .lesson-tracker {
     grid-area: tracker;
-    padding-block-start: var(--sp-20);
+    padding-block-start: var(--sp-8);
   }
   .lesson-bar {
     grid-area: bar;
@@ -1352,7 +1408,7 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
     flex-wrap: wrap;
     align-items: center;
     gap: var(--sp-8) var(--sp-16);
-    padding-block: var(--sp-12);
+    padding-block: var(--sp-8);
   }
   .lesson-bar .controls {
     flex: 0 1 25rem;
@@ -1369,6 +1425,9 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
     flex-direction: column;
     gap: var(--sp-16);
     contain: size;
+    /* The containing block of everything inside (visually hidden text is absolutely positioned): without it that text
+       is laid out against the page, escapes this scroll box and makes the page itself scroll. */
+    position: relative;
     min-block-size: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
