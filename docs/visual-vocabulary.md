@@ -1,0 +1,254 @@
+# Visual vocabulary
+
+The shapes, colours and markers every lesson scene uses, so a learner reads each diagram the same way. Colours are
+tokens in `src/styles/scene.css`; drawing helpers are in `src/engine/shapes.ts`.
+
+Several conventions come from the diagrams in the official
+[Kubernetes Basics tutorial](https://kubernetes.io/docs/tutorials/kubernetes-basics/), so a learner who arrives from
+kubernetes.io recognises them. Only the conventions are borrowed: no artwork, text or layout is copied (see
+"Provenance" at the end).
+
+## Form
+
+Every block is drawn by `drawBox` and follows the same rules, so the scene reads as one set of objects:
+
+- **Rounded in plan, not on screen.** `prism` (`src/engine/iso.ts`) rounds the block's footprint in grid units and
+  lifts it to the base and the top, so the vertical sides stay straight and only the top and base rings curve (6
+  segments per 90°, plain polylines). The radius, in tiles, is `cornerRadius(w, d)`: 0 when the shorter side is under
+  1.5 tiles, otherwise a tenth of the shorter side, at most 0.3. So Pods are sharp; ReplicaSet slabs get 0.25, the
+  Deployment 0.3, the Service 0.17. Shadows and the traffic outline use the same plan rounding (`plate`), offset by
+  their growth or padding.
+- **One ink, scaled with the camera.** A block's ink is its outline (silhouette and top rim) and, on a sharp block
+  only, the vertical front edge: 1.5 scene units, full opacity, round joins and caps, `vector-effect: none`, so it
+  keeps its proportion to the block as the camera zooms (about 1.3px at desktop scale, never under 1.6 device pixels
+  on a phone, at most 2.5px at the zoom cap). Ghost slots are 1.25 units, dashed `3 3`. Faces are fills only; where a
+  rounded block's two sides meet without ink, the left fill runs on under the right face so no hairline of ground
+  shows between them.
+- **Label ink stays constant and thinner.** Sticker face, leader and dot are 1.25px on screen at every zoom; the Pod's
+  status ring 1.25px, its light 1px; the traffic outline 2px, dashed `6 4`. Dark theme keeps light ink (`#d3dae6`).
+- **Stroke widths are tokens.** `scene.css` takes every `stroke-width` from `learn.css`: `--stroke-box` 1.5px (block
+  ink and edges, the stamp's inner ring), `--stroke-label` 1.25px (sticker face, leader and dot, status ring, ghosts),
+  `--stroke-hair` 1px (floor grid, status light), `--stroke-mark` 2px (traffic outline, owner links, caption
+  markers), `--stroke-stamp` 2.5px, `--stroke-strike` 3px. Outside the scene, `--stroke-line` (1.5px) is the step
+  tracker's connecting line. `css-tokens.test.ts` fails on a raw `stroke-width` anywhere else, as
+  it does on a raw border, outline, radius or ink-shadow length; the page chrome uses `--border-w`, `--focus-w`,
+  the `--r-*` radius roles and `--ink-shadow-*` from the same file.
+- **Soft light from above.** A gradient darkens the side faces towards the ground (`ks-shade`) and a faint sheen
+  crosses the top face (`ks-sheen`). No hatching: stripes alias at small sizes. Each gradient peaks on the face's
+  edge, under the ink, so its peak is set per theme in `scene.css` (`--shade-peak`, `--sheen-peak`): the shade is
+  lighter in the light theme (it darkens towards the dark ink) and the sheen fainter in the dark theme (it lightens
+  towards the light ink).
+- **Grounded.** Each block casts a soft contact shadow on the surface it stands on (`drawShadow`): three stacked
+  footprints (`plate`) that grow and thin out, so the edge feathers.
+- **Everything inside its face.** Icons are centred squares on the top face with margin past any rounded corners
+  (`drawTopIcon`); status lights, rings and the strike lie on the Pod's front face (`faceMatrix`), inside its edges.
+  Check icons in screen space too: a point projects to x - y, so an icon near a slab's back can overlap the next
+  object even when both fit their own faces.
+- **Muted, not filtered.** A terminating or succeeded Pod's faces switch to precomputed colours at half their HSL
+  saturation (`--face-pod{,-alt}-{top,left,right}-muted`, light and dark), not a `filter: saturate()`. The two dark tops are
+  also a little darker (same hue and saturation, lower lightness) so ink keeps at least 3:1 on every face, flat and
+  where the shade or sheen peaks under it; `tests/unit/scene-contrast.test.ts` checks every face token in both themes
+  at both ends of its overlay, and that every kind's top is lighter than its left face (light from above). The ink
+  outline is each block's boundary against the floor, so the ink also keeps 3:1 on the ground (15.8:1 light, 10.2:1
+  dark).
+- **Antialiased always.** `.scene` sets `shape-rendering` and `text-rendering` to `geometricPrecision`. Every stroke
+  but block ink keeps its width when the scene scales (`vector-effect: non-scaling-stroke`).
+
+## Kinds: a role, and the icon names the resource
+
+A box kind (`BOX_KINDS` in `src/engine/shapes.ts`) is the object's role in the story, coloured by `--face-<kind>-*`
+in `scene.css`. The Kubernetes community icon on its top face says which resource it is. So a DaemonSet and a
+Deployment share the amber of a controller and differ by icon, and a lesson that needs a new resource adds an icon, not
+a colour. Add a kind only for a new role.
+
+| Kind | Role | Colour | Resources drawn with it |
+|---|---|---|---|
+| `controller` | keeps Pods running to a spec | amber | Deployment (4.4), DaemonSet, StatefulSet, Job, CronJob |
+| `set` | a long low slab that holds its Pods | white / slate | ReplicaSet (4.4) |
+| `pod` | a Pod | blue | Pod (4.4: the new template) |
+| `pod-alt` | a Pod that differs from its neighbours | purple | Pod (4.4: the old template) |
+| `network` | sends traffic to Pods | orange | Service (4.4), Ingress |
+| `node` | a machine: a wide low plate Pods stand on | stone | Node |
+| `storage` | holds data beyond a Pod's life | teal | PersistentVolume, PersistentVolumeClaim, StorageClass |
+| `config` | settings a Pod reads | mint | ConfigMap, Secret |
+| `container` | a container inside its Pod | rose | a Pod's containers (app, sidecar, init) |
+| `ghost` | an empty slot: outline only, dashed | none | a retired ReplicaSet's places (4.4) |
+
+Every kind's top is lighter than its left face, and the ink keeps 3:1 on every face, flat and under its shade or
+sheen, in both themes. The closest new faces are the dark tops of `storage` (`#277d86`: 3.42:1 flat, 3.06:1 under the
+sheen) and `config` (`#308058`: 3.43:1, 3.07:1). `pod` and `pod-alt` differ by hue, so a lesson that uses both also
+says which is which in a sticker or the step text (4.4: the ReplicaSet stickers name each template's image).
+
+## State markers
+
+- **Pod status** (`podStatus` in `src/engine/builders.ts`): a light plus a ring, and for the ends of a Pod's life its
+  faces and strikes, never hue alone.
+
+  | State | Light | Ring | Faces | Marks |
+  |---|---|---|---|---|
+  | `pending` | hollow (the ground) | dashed `3 3` | as drawn | none |
+  | `starting` | amber (`--status-starting`) | dashed `3 3` | as drawn | none |
+  | `ready` | green (`--status-ready`) | solid | as drawn | none |
+  | `terminating` | hollow | dotted `1 3` | muted | struck through; faded (`TERMINATING_OPACITY`) |
+  | `succeeded` | a solid ink dot | solid | muted | none |
+  | `failed` | red (`--status-failed`) | solid | as drawn | crossed out (`.strike` and `.strike-back`) |
+
+  Each strike lies on a casing in the ground colour, a hair wider on each side (`--stroke-strike-casing`), so it reads
+  at 3:1 whatever face it crosses, even faded with a terminating Pod (3.73:1 at worst, where the ink against the
+  muted face alone would be about 2.3:1).
+
+  `absent` hides the Pod. The light's edge reads at 3:1: in the light theme its fill against the ink around it (red
+  `#c42b1c` 3.16:1), in the dark theme against the Pod's front face (green `#5cd387` 3.04:1 and red `#ffa599` 3.03:1
+  on the blue Pod, 3.31:1 and 3.30:1 on the purple one).
+- **Retired ReplicaSet**: dashed outlines where its Pods were, and a rotated `rev N` stamp.
+- **Links** (`link` in `src/engine/builders.ts`, `LINK_STYLES`), told apart by line, not colour, all in ink:
+  - **owner**: dotted (`1 7`, 2px), from owner to owned object; it pulses while the controller acts (4.4).
+  - **selector**: dashed (`6 3`, 1.25px, flat ends), from a selector (a Service's, a controller's) to what it
+    matches.
+  - **mount**: solid (2px, round ends), from a volume, claim, ConfigMap or Secret to the Pod that mounts it.
+- **Service traffic** (from the Basics tutorial's orange ring): a dashed orange outline (`.svc-mark`) under the
+  Service and under every Pod it sends traffic to, that is every ready Pod its selector matches. The outline is
+  rounded and padded just enough that neighbouring Pods' outlines never touch. A starting or
+  terminating Pod has no outline. The Service's sticker lists the addresses it sends traffic to. Colour `--svc`:
+  4.57:1 on the light ground, 6.31:1 on the dark ground, at least 4.08:1 on slab tops. The camera work below leaves
+  it unchanged: the outline belongs to its Pod or Service, not to the floor, so the edge fade never touches it.
+
+## On the stage
+
+The page's camera (`src/engine/camera.ts`, driven from `src/client/lesson/stage/director.ts`) frames each step, from
+where each actor rests at that step (its declared geometry and the scene's `view`), inside the whole scene (every
+step's content, padded 24: `sceneBounds`). Three things follow
+from it that every scene inherits:
+
+- **Labels grow on narrow stages.** Stickers scale by 780px (`CAMERA.labelRef`) divided by the stage width, at least
+  1x and at most 2.1x (`CAMERA.maxLabelScale`), through `--label-scale` in `src/styles/scene.css`. The geometry
+  shrinks with the stage; the sticker text does not. A sticker that would leave the frame slides back inside it.
+- **Markers only below the readable size.** Sticker text must be at least 12px on screen. Numbered markers and the
+  caption list replace the stickers only when some step's sticker text would fall under that even at the widest
+  readable frame. The choice is made once per stage size, for every step at once, so it never switches mid-lesson; a
+  resize decides again. At 780px and 2.1x every lesson 4.4 step shows real stickers from 360px up; 320px uses markers.
+- **The floor fades at the edges.** The floor grid (`g.ground`) is stroked with an oval radial gradient that follows
+  the frame (`edgeFade`): solid across the middle, clear at the edges. Only the floor fades, so a sticker or a marker
+  near the edge keeps its full contrast. Draw the floor as the scene's `ground` group so it gets the fade.
+- **Nothing in the scene is redrawn offscreen.** No SVG filters (blur, drop shadow) and no masks. The camera changes
+  the viewBox every frame, which repaints the whole scene, and WebKit renders each filter or mask into an offscreen
+  buffer on every repaint: one blur per shadow plus the old floor mask held an iPhone's camera at about 20 frames a
+  second. Soften with gradients or stacked translucent shapes instead.
+
+## Motion
+
+Steps play at a calm, readable pace in a fixed order. The values live in `src/engine/motion.ts` (`ACTION_MS` and
+`PRESETS`, the segments of each action), `src/engine/tween.ts` (`EASE`, the curves) and `src/engine/camera.ts`
+(`CAMERA`, `CAMERA_SETTLE_MS`); lesson plans place beats with `ACTION_MS` and `BEAT_GAP_MS`.
+
+The engine is one `requestAnimationFrame` tween loop (`src/engine/tween.ts`). Each actor carries offsets in tiles
+(x, y, z), an opacity and a scale; on every frame the loop writes one `transform` attribute (a translate, then a scale
+about the actor's base centre, or the centre of a stamp or status light) and one `opacity` attribute for each actor
+that is moving, and it stops when nothing moves. It runs on the main thread, like any SVG animation in WebKit. A
+scene's `render` never writes these attributes: it records where each actor rests (`setOpacity`, `place`), and the
+engine moves the actor there. Distances below are in tiles of 40px at scale 1.
+
+| Action | ms | Motion |
+|---|---|---|
+| `enter` | 940 | Drops one tile (40px) over the first 480ms on a gravity curve, `cubic-bezier(.55,0,1,.45)`, fully visible by 192ms (40% of the drop); then a damped squash over 460ms on its base: `scale(1.08, .88)`, `scale(.97, 1.04)`, `scale(1.01, .99)`, rest (80, 120, 130 and 130ms), each on `cubic-bezier(.2,.8,.2,1)`. |
+| `stamp` | 400 | From `scale(.3)` and transparent to rest on `cubic-bezier(.34,1.56,.64,1)` (an overshoot); fully visible by 40%. |
+| `show` | 560 | Fades in and rises 0.15 tile (6px) on `cubic-bezier(.65,0,.35,1)`; fully visible by 40%. An actor already in view only fades up from its current opacity, without the rise, also full by 40%. |
+| `hide` | 420 | Fades out, `cubic-bezier(.65,0,.35,1)`. |
+| `dim`, `undim` | 420 | Opacity to 0.4 or back to 1, `cubic-bezier(.65,0,.35,1)`. |
+| `pulse` | 560 | `scale(1.06)` at 45%, back to rest, cubic in-out. |
+| `ready` | 520 | The status light pops to `scale(1.45)` at 40%, back to rest, ease-out. |
+| `terminate` | 560 | Fades to 0.55 (`TERMINATING_OPACITY`), cubic in-out. |
+| `remove` | 560 | Lifts 0.45 tile (18px) and fades out, cubic in-out. |
+| `move` | 820 | Travels to the phase's `to` (tiles from where the actor was drawn), cubic in-out; through the phase's `path` points at an even speed along the line, or lifted `arc` tiles at the middle (`arc × sin(πt)`). The script's render then `place`s the actor there, and its sticker slides against the frame where it lands. The camera frames resting places only: a `path`, an `arc` (and a `hop` or `shake`) may cross the frame's edge while it plays. |
+| `shake` | 480 | Six swings on x, the first 0.08 tile, each smaller, the last back to rest; each swing cubic in-out. |
+| `hop` | 420 | Rises 0.4 tile and lands where it started (`0.4 × sin(πt)`). |
+
+Rising opacity reaches its target at 40% of a segment that sets `opaqueBy` (enter, stamp, show), linearly in time;
+every other opacity change follows the segment's curve. A phase that starts on an actor already on screen carries on
+from where the actor is: an entrance only places an actor at its start (one tile up for `enter`) while it is hidden.
+
+**Interrupts continue from what is on screen.** When Next (or Back) arrives while a step plays, every actor stops
+where it is, then eases over 180ms (`REST_MS`, linear) to where the new step starts while that step's phases begin.
+The same ease covers Next pressed twice before the first step's play began, when the page plays from a step the scene
+never showed. A phase takes its actor over from its current values and carries every value it does not animate (a
+pulse's opacity, a dim's place) to rest over its own length, so nothing is held and snapped at its end. In the
+interrupt tests (`tests/e2e/interrupt.spec.ts`) no frame changes an actor's opacity by more than 0.15 or moves it more
+than 12px beyond the camera's own move. A jump of several steps is the exception: it stops everything and shows the
+target at once. Runtime effects (a `flow` of beads, a `spot` highlight, started from the scene's `effects` hook) keep
+running through a played step and stop at a jump.
+
+Order within a step:
+
+1. **The camera settles first.** Before a step plays, the camera frames what stays and what comes, then holds still
+   for 120ms (`CAMERA_SETTLE_MS`). Only then does anything in the scene move. When the frame already holds both, the
+   step starts at once.
+2. **Beats follow each other.** A plan starts each sequential beat 120ms (`BEAT_GAP_MS`) after the previous one ends.
+   Beats may overlap only where the story does: in lesson 4.4 the next new Pod starts halfway through the old Pod's
+   terminate, because a terminating Pod no longer counts toward the limit.
+3. **The camera tightens last.** Once the scene settles, the camera frames the step alone. That moves only when
+   something left; a step that only adds things ends where its newcomers land.
+
+A jump of several steps (a tracker click, an edited hash) frames the target in one camera move and then shows it
+without motion. A step's plan runs at most 8000ms (`MAX_STEP_MS`); the camera's moves come on top. Under reduced
+motion every action is a 150ms opacity change (`REDUCED_MS`; a `move` fades out, jumps while transparent and fades
+back), the camera cuts, and nothing waits for it. After an interrupt the 180ms ease is the opacity's only: places and
+sizes snap. The runner also scales every phase's start by one factor,
+`min(1, (1200 - 150) / last start)`, so a step keeps its order and spacing and ends within 1200ms
+(`REDUCED_STEP_MS`): Roll back ends by 1.2s instead of about 7.6s.
+
+## Brand mark
+
+The project bar carries the kubestronaut-sim mark, not a mark of its own: a dark rounded tile with a ring and two
+dots, inline SVG in `src/components/ProjectBar.astro` (24px, `aria-hidden`; the link is named by its `aria-label`).
+`public/favicon.svg` is a byte copy of the sim's favicon, and the inline mark draws the same shapes. Beside it, the word
+mark "kubestronaut-learn" is set in the `brand` type role (Plex Sans 600, 15px, 16px on phones), the "-learn" tail in
+`--accent`; below 380px only the mark shows. The mark's colours are brand artwork, not scene or page tokens (its
+`stroke-width="1.6"` is an SVG attribute the CSS guard does not see, on purpose). Change the mark in kubestronaut-sim
+first, then copy it here.
+
+## Reserved for later scenes
+
+Agreed now so the first lesson that needs each one uses the same look.
+
+- **Container**: a cube of the `container` kind (rose) inside its Pod. The Basics tutorial draws it teal; teal here
+  means `storage`, and rose is the one hue family no other kind uses.
+- **Volume**: drawn with the `storage` kind (teal) and its resource's icon. It is not purple, as in the Basics
+  tutorial, because purple already means `pod-alt` in our Pod boxes.
+- **Pod IP**: shown where traffic is the point (a Service sticker, a caption), not as tiny labels on every Pod.
+- **Labels and selectors** (from Basics module 4): a label chip such as `app: web` on each Pod, the selector
+  chip on the Service, matching Pods lit, and one Pod with another label left out on purpose.
+- **Node**: a large plate of the `node` kind that holds Pods, with a band along its front edge naming what runs on
+  every node: the kubelet and the container runtime (containerd or CRI-O). Never "Docker": dockershim was removed in
+  Kubernetes 1.24.
+- **Control plane components**: the API server in the middle and every arrow going through it (from the
+  [components diagram](https://kubernetes.io/docs/concepts/overview/components/)). Nodes and controllers never
+  talk to etcd directly.
+
+## Decided against
+
+- **Hexagon nodes and a heptagon control plane** (the Basics tutorial's shapes). Our scenes are isometric blocks;
+  hexagonal prisms are harder to lay out and to read at an angle. The colours and markers above give the
+  recognition without the shapes.
+- **Text drawn into the artwork.** Every label comes from the lesson's `en.yaml` (`sceneLabels`), so it can be
+  translated and checked.
+- **A scene without a text equivalent.** Every step has a `sceneAlt`, and the captions list repeats the stickers.
+- **A sequence of still frames** for something that moves. A step animates from one state to the next.
+
+## Rules every scene keeps
+
+- Hue never carries meaning alone: pair it with a shape, a line style or a label.
+- Marks that carry meaning reach 3:1 against what they sit on; text reaches 4.5:1.
+- Sticker text is at least 12px on screen; where a stage size cannot give that on some step, the page shows numbered
+  markers and a caption list on every step at that size ("On the stage").
+- Only `transform` and `opacity` animate (see the README's scene contract).
+- No SVG filter, mask or blend mode anywhere in a scene, in markup or CSS ("Nothing in the scene is redrawn
+  offscreen" above). `tests/e2e/scene-ink.spec.ts` checks every element of every lesson 4.4 step at 1440x900 and
+  390x844, together with the block and label ink weights.
+
+## Provenance
+
+The ideas above were taken from reading the Kubernetes Basics tutorial diagrams and the components diagram on
+kubernetes.io (documentation licensed CC BY 4.0, The Kubernetes Authors) on 2026-11-25. No file, path or text from
+them is used. The Kubernetes community icons we do use (`ICON_IDS` in `src/engine/shapes.ts`, vendored byte
+for byte from one upstream commit) are listed in `THIRD_PARTY_NOTICES.md`; each lesson page inlines only the icons
+its scene draws.

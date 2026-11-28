@@ -1,0 +1,125 @@
+---
+import { t, template } from "../i18n/t";
+import { factBound } from "../client/steps";
+import type { FactValue, LessonText } from "../lessons/define";
+
+interface Props {
+  facts: FactValue[];
+  text: LessonText;
+}
+const { facts, text } = Astro.props;
+const bounds = { limit: template("lesson.limit", "n"), floor: template("lesson.floor", "n") };
+---
+
+{/*
+  The facts card (spec "Facts"): every fact with its label, value and formula, after the code panel. The facts card (src/client/lesson/cards/facts.ts) marks a
+  fact whose value just changed with [data-changed] for one short pop of the number (none under reduced motion).
+*/}
+<section class="facts" data-facts aria-labelledby="facts-title">
+  <h2 id="facts-title">{text.factsTitle ?? t("lesson.factsTitle")}</h2>
+  <ul class="fact-list">
+    {
+      facts.map((f) => {
+        const ft = text.facts[f.id]!;
+        return (
+          <li class="fact" data-fact-id={f.id} data-short={ft.short}>
+            <span class="fact-label">{ft.label}</span>
+            <span class="fact-value">
+              <span class="value" data-value>
+                {f.value}
+              </span>
+              <span class="bound" data-bound>
+                {factBound(f, bounds)}
+              </span>
+            </span>
+            {ft.formula && <span class="fact-formula">{ft.formula}</span>}
+          </li>
+        );
+      })
+    }
+  </ul>
+</section>
+
+<style>
+  .facts {
+    min-inline-size: 0;
+    padding: var(--sp-12) var(--sp-16) var(--sp-8);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--r-card);
+    background: var(--surface);
+  }
+  h2 {
+    margin: 0 0 var(--sp-4);
+    font: var(--font-card-title);
+    letter-spacing: var(--ls-card-title);
+    color: var(--text);
+  }
+  .fact-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* One row per fact: the label and its formula on the left, the number and its bound on the right. */
+  .fact {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "label value"
+      "formula value";
+    align-items: center;
+    column-gap: var(--sp-12);
+    padding-block: var(--sp-8);
+    min-inline-size: 0;
+  }
+  .fact + .fact {
+    border-block-start: var(--border-w) solid var(--border);
+  }
+  .fact-label {
+    grid-area: label;
+    font: var(--font-caption);
+    color: var(--text);
+  }
+  .fact-value {
+    grid-area: value;
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: var(--sp-8);
+  }
+  .value {
+    display: inline-block;
+    min-inline-size: 1.5ch;
+    font: var(--font-stat);
+    text-align: end;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .bound {
+    font: var(--font-caption);
+    color: var(--text-secondary);
+  }
+  .bound:empty {
+    display: none;
+  }
+  .fact-formula {
+    grid-area: formula;
+    font: var(--font-code-meta);
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+  }
+  /* The number pops (a short scale) when the step changed it, so the eye goes there. */
+  .fact[data-changed] .value {
+    animation: fact-pop var(--dur-3) var(--ease-pop);
+  }
+  @keyframes fact-pop {
+    40% {
+      scale: 1.25;
+      color: var(--accent-strong);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fact[data-changed] .value {
+      animation: none;
+    }
+  }
+</style>

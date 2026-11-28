@@ -1,0 +1,191 @@
+---
+import { t } from "../i18n/t";
+import { codeIndent } from "../client/steps";
+import { tokensFor } from "../client/yaml";
+
+interface Props {
+  file: string;
+  /** The manifest's language (def.code.language): YAML lines are coloured by token (src/client/yaml.ts). */
+  language: string;
+  /** The manifest as a reader without JavaScript sees it (codeLines applied for that step). */
+  lines: string[];
+  highlight: number[];
+  comments: Record<string, string>;
+}
+const { file, language, lines, highlight, comments } = Astro.props;
+const tokens = tokensFor(language, lines);
+---
+
+{/*
+  Spec "Code panel": a dark block in both themes. The step's lines (li.is-hl, set by the code card, src/client/lesson/cards/code.ts, and FirstPaint.astro)
+  carry an accent border and tint and the others' code dims; a line's comment is its own note under the line, shown only
+  while the line is live. A line too long for the panel wraps under its own number, hanging from its indent
+  (--indent, in characters; codeIndent in steps.ts), and its note hangs the same way. Each line's text is its tokens:
+  plain text and a span.tok-<role> per coloured token (yaml.ts; FirstPaint.astro and the code card rebuild a line the
+  step rewrites the same way).
+*/}
+<section class="code-panel" aria-labelledby="code-title">
+  <div class="code-head">
+    <h2 id="code-title">{t("lesson.code")}</h2>
+    <span class="file">{file}</span>
+  </div>
+  <ol class="code" data-code tabindex="0" aria-label={t("lesson.codeRegion", { file })}>
+    {
+      lines.map((line, i) => {
+        const note = comments[String(i + 1)];
+        return (
+          <li data-line={i + 1} class={highlight.includes(i + 1) ? "is-hl" : undefined} style={`--indent: ${codeIndent(line)}ch`}>
+            <span class="ln" aria-hidden="true">
+              {i + 1}
+            </span>
+            <span class="line">
+              <span class="text" data-text>{tokens[i]!.map((t) => (t.tok ? <span class={`tok-${t.tok}`}>{t.text}</span> : t.text))}</span>
+              {note && <span class="line-note"># {note}</span>}
+            </span>
+          </li>
+        );
+      })
+    }
+  </ol>
+</section>
+
+<style>
+  .code-panel {
+    min-inline-size: 0;
+    border: var(--border-w) solid var(--machine-border);
+    border-radius: var(--r-card);
+    background: var(--machine-surface);
+    overflow: clip;
+  }
+  .code-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-12);
+    min-block-size: var(--control-h);
+    padding: var(--sp-8) var(--sp-16);
+    background: var(--machine-chrome);
+    border-block-end: var(--border-w) solid var(--machine-border);
+  }
+  h2 {
+    margin: 0;
+    font: var(--font-card-title);
+    letter-spacing: var(--ls-card-title);
+    color: var(--machine-text);
+  }
+  .file {
+    font: var(--font-code-meta);
+    color: var(--machine-muted);
+  }
+  .code {
+    position: relative;
+    max-block-size: 22rem;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--machine-border) transparent;
+    margin: 0;
+    padding: var(--sp-8) 0;
+    list-style: none;
+    color: var(--machine-text);
+    font: var(--font-code);
+  }
+  .code:focus-visible {
+    outline: var(--focus-w) solid var(--focus-ring);
+    outline-offset: var(--focus-offset-inset);
+  }
+  li {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    column-gap: var(--sp-12);
+    padding-block: var(--sp-2);
+    padding-inline-end: var(--sp-12);
+    border-inline-start: var(--border-w-mark) solid transparent;
+    transition:
+      background-color var(--dur-3) ease,
+      border-color var(--dur-3) ease;
+  }
+  li.is-hl {
+    background: rgba(111, 156, 248, 0.16);
+    border-inline-start-color: var(--machine-blue);
+  }
+  .ln {
+    text-align: end;
+    color: var(--machine-muted);
+    user-select: none;
+    transition: color var(--dur-3) ease;
+  }
+  li.is-hl .ln {
+    color: var(--machine-text);
+  }
+  .line {
+    display: block;
+    min-inline-size: 0;
+    transition: opacity var(--dur-3) ease;
+  }
+  /*
+   * Once a step's lines are known (a step always has some), the other lines' code dims. The spec asks for 42%, but
+   * text at 42% opacity cannot reach the 4.5:1 contrast WCAG AA asks of body text on any background (white on black
+   * at 42% is 3.9:1). 60% is the least that keeps --machine-text at 4.5:1 on --machine-surface; it dims to 70%
+   * (controller ruling 2026-11-27) so the syntax colours (learn.css --code-*) keep their hue on a dimmed line and pass
+   * with room to spare (code-contrast.test.ts). The line numbers keep their colour (they are already muted); the live
+   * line's number brightens instead.
+   */
+  .code:has(li.is-hl) li:not(.is-hl) .line {
+    opacity: 0.7;
+  }
+  /* Wraps rather than scrolling sideways; a wrapped line hangs 2 characters past its own indent. */
+  .text {
+    display: block;
+    padding-inline-start: calc(var(--indent) + 2ch);
+    text-indent: calc(-1 * (var(--indent) + 2ch));
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  /*
+   * Syntax colours (learn.css --code-*): colour only, so the line's weight, size and wrapping stay the text's. The spans
+   * are built at run time too (FirstPaint.astro, cards/code.ts), so the rules are not scoped to this component's markup.
+   */
+  .text :global(.tok-key) {
+    color: var(--code-key);
+  }
+  .text :global(.tok-string) {
+    color: var(--code-string);
+  }
+  .text :global(.tok-literal) {
+    color: var(--code-literal);
+  }
+  .text :global(.tok-comment) {
+    color: var(--code-comment);
+  }
+  .text :global(.tok-dash) {
+    color: var(--code-dash);
+  }
+  .text :global(.tok-doc) {
+    color: var(--code-doc);
+  }
+  .text :global(.tok-anchor) {
+    color: var(--code-anchor);
+  }
+  /* The comment: a muted note under its line, from the line's indent, wrapping after its "# ". */
+  .line-note {
+    display: none;
+    padding-inline-start: calc(var(--indent) + 2ch);
+    text-indent: -2ch;
+    color: var(--machine-muted);
+    font: var(--font-code-meta);
+    overflow-wrap: anywhere;
+  }
+  li.is-hl .line-note {
+    display: block;
+    padding-block-end: var(--sp-4);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    li,
+    .ln,
+    .line {
+      transition-duration: var(--dur-1);
+    }
+  }
+</style>

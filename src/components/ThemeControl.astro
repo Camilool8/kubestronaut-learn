@@ -1,0 +1,96 @@
+---
+import { t } from "../i18n/t";
+
+const prefs = ["system", "light", "dark"] as const;
+---
+
+<div class="theme-control" role="group" aria-label={t("theme.label")}>
+  {
+    prefs.map((pref) => (
+      <button type="button" data-theme-set={pref} aria-pressed="false">
+        {t(`theme.${pref}`)}
+      </button>
+    ))
+  }
+</div>
+
+<script>
+  import {
+    applyPref,
+    readPref,
+    savePref,
+    setThemeColor,
+    switchTheme,
+    THEME_KEY,
+    type ThemePref,
+  } from "../theme/theme";
+  import { safeStore as store } from "../lib/store";
+
+  // Kept in memory so the toggle still works for the session when storage is blocked.
+  let current: ThemePref = readPref(store());
+
+  const dark = window.matchMedia("(prefers-color-scheme: dark)");
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const resolved = (pref: ThemePref) => (pref === "system" ? (dark.matches ? "dark" : "light") : pref);
+
+  const show = (pref: ThemePref) => {
+    current = pref;
+    applyPref(document, pref);
+    setThemeColor(document, resolved(pref));
+    document.querySelectorAll<HTMLButtonElement>("[data-theme-set]").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.themeSet === pref));
+    });
+  };
+
+  show(current);
+  document.querySelectorAll<HTMLButtonElement>("[data-theme-set]").forEach((b) => {
+    b.addEventListener("click", () => {
+      const pref = b.dataset.themeSet as ThemePref;
+      savePref(store(), pref);
+      switchTheme(document, () => show(pref), reduced.matches);
+    });
+  });
+  // System follows the OS: the page recolours through CSS, the browser chrome through this.
+  dark.addEventListener("change", () => {
+    if (current === "system") setThemeColor(document, resolved("system"));
+  });
+  // Another tab changed the theme. Other keys (lesson progress) are not a theme change; null means storage cleared.
+  window.addEventListener("storage", (e) => {
+    if (e.key !== THEME_KEY && e.key !== null) return;
+    const s = store();
+    if (!s) return;
+    const pref = readPref(s);
+    if (pref !== current) switchTheme(document, () => show(pref), reduced.matches);
+  });
+</script>
+
+<style>
+  .theme-control {
+    display: inline-flex;
+    border: var(--border-w) solid var(--border-strong);
+    border-radius: var(--r-chip);
+    overflow: hidden;
+  }
+  button {
+    font: var(--font-label);
+    min-block-size: var(--control-h);
+    padding: var(--sp-6) var(--sp-12);
+    border: 0;
+    background: var(--surface);
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+  button + button {
+    border-inline-start: var(--border-w) solid var(--border-strong);
+  }
+  button:hover {
+    background: var(--surface-hover);
+  }
+  button[aria-pressed="true"] {
+    background: var(--accent-strong);
+    color: var(--accent-contrast);
+  }
+  button:focus-visible {
+    outline-offset: var(--focus-offset-inset);
+  }
+</style>

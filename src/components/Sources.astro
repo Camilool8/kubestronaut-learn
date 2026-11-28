@@ -1,0 +1,180 @@
+---
+import { t } from "../i18n/t";
+
+interface Props {
+  sources: { id: string; title: string; url: string; publisher: string }[];
+}
+const { sources } = Astro.props;
+---
+
+{/*
+  The Sources card (spec "Sources and Practise cards"): "Sources (n)" collapsed to the titles (links), expanded to the
+  full list with publishers. The title is a disclosure button ([data-sources-toggle], aria-expanded; the card carries
+  [data-open] while expanded). Without JavaScript the card is expanded and the button disabled; the inline script
+  below collapses it and wires the button before the first paint, and FirstPaint's fallback expands it again. A step's
+  source link (src/client/lesson/boot.ts) expands the card, scrolls its entry into view and focuses it ([data-highlight] while it
+  holds the focus: an accent ring and a tint); the URL keeps its #step-N. One muted credit line under the list.
+*/}
+<section class="sources" data-sources data-open aria-labelledby="sources-title">
+  <div class="sources-head">
+    <h2 id="sources-title">{t("lesson.sourcesCount", { n: sources.length })}</h2>
+    <button
+      type="button"
+      class="sources-toggle"
+      data-sources-toggle
+      aria-pressed="true"
+      data-show={t("lesson.showPublishers")}
+      data-hide={t("lesson.hidePublishers")}
+      disabled
+    >
+      {t("lesson.hidePublishers")}
+    </button>
+  </div>
+  <ol id="sources-list">
+    {
+      sources.map((s) => (
+        <li id={`source-${s.id}`} tabindex="-1">
+          <a href={s.url}>{s.title}</a>
+          <span class="publisher">{s.publisher}</span>
+        </li>
+      ))
+    }
+  </ol>
+  <script is:inline>
+    (function () {
+      var card = document.querySelector("[data-sources]");
+      if (!card || !document.documentElement.classList.contains("ks-js")) return;
+      var toggle = card.querySelector("[data-sources-toggle]");
+      var label = function (open) {
+        toggle.textContent = open ? toggle.getAttribute("data-hide") : toggle.getAttribute("data-show");
+      };
+      var set = function (open) {
+        card.toggleAttribute("data-open", open);
+        toggle.setAttribute("aria-pressed", String(open));
+        label(open);
+      };
+      set(false);
+      toggle.disabled = false;
+      toggle.addEventListener("click", function () {
+        set(toggle.getAttribute("aria-pressed") !== "true");
+      });
+    })();
+  </script>
+  <p class="credit">
+    {t("lesson.iconCredit")}{" "}
+    <a href="https://github.com/kubernetes/community/tree/master/icons">{t("lesson.iconSource")}</a>.{" "}
+    {t("lesson.contentLicense")}
+  </p>
+</section>
+
+<style>
+  .sources {
+    min-inline-size: 0;
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--r-card);
+    background: var(--surface);
+  }
+  h2 {
+    margin: 0;
+    font: var(--font-card-title);
+    letter-spacing: var(--ls-card-title);
+  }
+  .sources-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-12);
+    padding: var(--sp-4) var(--sp-16);
+  }
+  .sources-toggle {
+    flex: none;
+    min-block-size: var(--control-h);
+    padding: 0 var(--sp-12);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--r-chip);
+    background: var(--surface);
+    color: var(--text);
+    font: var(--font-label);
+    cursor: pointer;
+  }
+  .sources-toggle:disabled {
+    cursor: default;
+  }
+  ol {
+    display: grid;
+    gap: var(--sp-2);
+    margin: 0 var(--sp-16) var(--sp-8) 0;
+    padding-inline-start: calc(var(--sp-16) + var(--sp-32) + var(--sp-4));
+    font: var(--font-small-body);
+  }
+  li {
+    padding: var(--sp-2) var(--sp-8);
+    border-radius: var(--r-chip);
+    scroll-margin-block: var(--sp-16);
+    transition: background-color var(--dur-3) ease;
+  }
+  li::marker {
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+  }
+  li:focus {
+    outline: none;
+  }
+  /*
+   * The entry a step's source link just opened, while it holds the focus: a 2px accent ring round the whole entry
+   * and a tint. Reached from the keyboard, the 3px focus ring replaces the thinner ring and the tint stays, so the
+   * two read as one state (the entry only holds the focus while it is highlighted).
+   */
+  li[data-highlight] {
+    outline: var(--border-w-strong) solid var(--accent);
+    outline-offset: var(--focus-offset);
+    background: var(--accent-soft);
+  }
+  li:focus-visible {
+    outline: var(--focus-w) solid var(--focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+  a {
+    color: var(--accent-strong);
+  }
+  li > a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target-min);
+  }
+  .publisher {
+    display: none;
+    font: var(--font-caption);
+    color: var(--text-secondary);
+  }
+  [data-open] .publisher {
+    display: block;
+  }
+  .credit a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target-min);
+  }
+  .credit {
+    margin: 0;
+    padding: var(--sp-8) var(--sp-16) var(--sp-12);
+    border-block-start: var(--border-w) solid var(--border);
+    font: var(--font-caption);
+    color: var(--text-secondary);
+  }
+  @media (max-width: 899.98px), (pointer: coarse) {
+    li > a,
+    .credit a {
+      min-block-size: var(--control-h);
+    }
+    .credit a {
+      display: inline-flex;
+      align-items: center;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    li {
+      transition-duration: var(--dur-1);
+    }
+  }
+</style>

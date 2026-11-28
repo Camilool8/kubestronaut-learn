@@ -1,0 +1,49 @@
+---
+/*
+ * The step tracker (spec "Step tracker"): one numbered circle per step on a line, its short label underneath. Each
+ * item is a button[data-step-dot] (the lesson runtime contract, src/client/lesson/boot.ts); the current one carries aria-current="step", set by
+ * FirstPaint before the module runs and by the tracker card (src/client/lesson/cards/tracker.ts) after. When the row is wider than its box it scrolls sideways
+ * with edge fades and paging buttons (the tracker card sets [data-overflow], [data-at-start], [data-at-end]). The paging
+ * buttons are for pointers only (tabindex -1). For a keyboard the row is one tab stop, the current step's item
+ * (the tracker card roves tabindex) and it activates automatically: the arrows step to the previous or next step, Home and
+ * End jump to the first and last, the focus follows to the new current item, and focusing an item scrolls it in.
+ */
+import { t } from "../i18n/t";
+
+interface Props {
+  shorts: string[];
+}
+const { shorts } = Astro.props;
+const step = t("lesson.trackerStep");
+---
+
+<div class="tracker" data-tracker role="group" aria-label={t("lesson.tracker")}>
+  <div class="tracker-row">
+    <button type="button" class="tracker-page" data-tracker-page="-1" tabindex="-1" aria-label={t("lesson.trackerEarlier")}>
+      <span aria-hidden="true">‹</span>
+    </button>
+    <div class="tracker-scroll" data-tracker-scroll>
+      <ol class="tracker-list">
+        {
+          shorts.map((short, i) => (
+            <li>
+              <button type="button" class="tracker-item" data-step-dot={i + 1}>
+                {/* Named "Step 1 Before": the spaces are explicit, the flex layout ignores them. */}
+                <span class="visually-hidden">{`${step} `}</span>
+                <span class="tracker-num">{i + 1}</span>
+                {" "}
+                <span class="tracker-label" data-text={short}>
+                  {short}
+                </span>
+              </button>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+    <button type="button" class="tracker-page" data-tracker-page="1" tabindex="-1" aria-label={t("lesson.trackerLater")}>
+      <span aria-hidden="true">›</span>
+    </button>
+  </div>
+  <p class="key-hint" data-key-hint>{t("lesson.keys")}</p>
+</div>

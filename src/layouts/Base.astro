@@ -1,0 +1,65 @@
+---
+import "../styles/global.css";
+// The four faces the first paint uses, as the hashed URLs the @font-face rules in the bundled CSS point at.
+import plexSans400 from "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2?url";
+import plexSans600 from "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff2?url";
+import plexSans700 from "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-700-normal.woff2?url";
+import plexMono400 from "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2?url";
+import { t } from "../i18n/t";
+import ProjectBar from "../components/ProjectBar.astro";
+import CourseNav from "../components/CourseNav.astro";
+
+interface Props {
+  title: string;
+  description: string;
+  /**
+   * The page takes the course sidebar (1260px and up) when the `sidebar` slot is filled, with a CourseNav that names
+   * the page's place. Without one the course nav is only the drawer below 1260px (the home page lists the course).
+   */
+  sidebar?: boolean;
+}
+const { title, description, sidebar = false } = Astro.props;
+const base = import.meta.env.BASE_URL;
+// An empty slot renders nothing, so the shell never reserves an empty sidebar track.
+const hasSidebar = sidebar && Astro.slots.has("sidebar");
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="text-scale" content="scale" />
+    <meta name="theme-color" content="#f6f8fc" />
+    <meta name="color-scheme" content="light dark" />
+    <script is:inline>var d=document,p;try{p=localStorage.getItem("ks-theme");if(p=="light"||p=="dark"){d.querySelector('meta[name="color-scheme"]').content=p;d.documentElement.dataset.theme=p}else p=0}catch(e){}d.querySelector('meta[name="theme-color"]').content=(p||matchMedia("(prefers-color-scheme:dark)").matches&&"dark")=="dark"?"#101728":"#f6f8fc"</script>
+    {[plexSans400, plexSans600, plexSans700, plexMono400].map((href) => <link rel="preload" as="font" type="font/woff2" crossorigin href={href} />)}
+    <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
+    <meta name="description" content={description} />
+    <title>{title}</title>
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{t("site.skip")}</a>
+    <slot name="bar"><ProjectBar current="learn" /></slot>
+    <div class="shell" data-shell>
+      {
+        /* A plain wrapper, not <aside>: the course nav inside is its own named navigation landmark, and below 1260px
+           this wrapper (display: contents) holds only the closed drawer, an empty complementary landmark if it were one. */
+        hasSidebar && (
+          <div class="shell-sidebar" data-sidebar>
+            <slot name="sidebar" />
+          </div>
+        )
+      }
+      <main id="main" class="shell-main"><slot /></main>
+    </div>
+    {
+      !hasSidebar && (
+        <div class="shell-drawer">
+          <CourseNav />
+        </div>
+      )
+    }
+  </body>
+</html>

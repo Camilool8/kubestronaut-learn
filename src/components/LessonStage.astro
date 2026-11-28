@@ -1,0 +1,42 @@
+---
+import { t } from "../i18n/t";
+import { iconSymbols, usedIcons } from "../engine/icons";
+import { sceneDefs } from "../engine/shapes";
+import FactsSummary from "./FactsSummary.astro";
+
+interface Props {
+  /** The build-time scene (see engine/static.ts) at the step a reader without JavaScript sees. */
+  viewBox: string;
+  markup: string;
+  sceneAlt: string;
+  /** The facts summary's items and separator (FactsSummary.astro). */
+  summary: { items: string[]; sep: string };
+}
+const { viewBox, markup, sceneAlt, summary } = Astro.props;
+---
+
+<div class="stage" id="lesson-stage" data-stage role="group" aria-label={t("lesson.stage")}>
+  <div class="scene-box">
+    <svg
+      class="scene"
+      data-scene
+      role="img"
+      aria-labelledby="scene-alt"
+      viewBox={viewBox}
+      preserveAspectRatio="xMidYMid meet"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      {/* set:html here is engine output only, never lesson text: the vendored icon symbols and the shared gradients and blur.
+          Only the icons this scene draws are inlined (icons.ts usedIcons over the build-time scene, which holds every
+          actor the live scene builds). */}
+      <defs set:html={iconSymbols(usedIcons(markup)) + sceneDefs()} />
+      {/* Serializer output of the build-time scene (engine/static.ts): jsdom escapes every text node and attribute,
+          and scene labels reach it only through textContent. Do not pass lesson text to set:html directly. */}
+      <g data-static set:html={markup} />
+    </svg>
+  </div>
+  {/* The one-line facts summary inside the pinned stage (below 900px); the bar region has its own copy for wider
+      screens. */}
+  <FactsSummary {...summary} />
+</div>
+<p id="scene-alt" class="visually-hidden">{sceneAlt}</p>

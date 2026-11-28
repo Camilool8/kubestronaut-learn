@@ -1,0 +1,1459 @@
+/*
+ * Lesson page. Calm card language from tokens.css for the page; the cartoon language (ink outline, hard offset
+ * shadow) only on the stage frame and the primary controls (spec §8). --stage-ink is lighter in dark mode, like the
+ * scene's own ink, so the frame and the control outlines stay visible.
+ *
+ * Regions ([lesson].astro): head, stage, tracker and bar make the centre column; the rail holds the step card, the
+ * code, the facts card, sources, practise and "About this lesson". Layouts (spec "1. Lesson page" and the
+ * foundation-grade design, "Layout"; the numbers are learn.css's layout tokens):
+ * - 900px and up: one screen at every height. The grid fills the 760px-or-taller shell under the bar, so a shorter
+ *   window scrolls by the difference only; the stage takes the remaining height of the centre column (at least
+ *   360px) and the rail always scrolls on its own.
+ * - Below 900px: one column in DOM order (head, stage, tracker, bar, step card, code, facts, sources, practise,
+ *   about). The rail and the stage region are display: contents, so no `order` is needed. With JavaScript the stage
+ *   is pinned: edge to edge below 640px, a card 8px from the top on tablets with the bar pinned under it. The step
+ *   card grows with its step and the page scrolls; only the code panel scrolls inside itself. Phones fix the bar to
+ *   the bottom of the viewport.
+ * - Below 640px Back and Next are a bar fixed to the bottom of the viewport.
+ * - A landscape phone (520px tall or less, and under 900px wide or on a touch screen): two columns, the stage pinned
+ *   on the left. The "900px and up" blocks below exclude that case, so a fine-pointer short window keeps the shell.
+ * The rail, landscape, tablet and phone queries are copies of src/client/layout-queries.ts, which the lesson runtime (src/client/lesson/) reads;
+ * tests/unit/layout-queries.test.ts pins every copy to it and checks that the layouts never overlap.
+ */
+:root {
+  --stage-ink: #101728;
+  --stage-shade: rgba(16, 23, 40, 0.28);
+  --stage-edge: #edf1f8;
+}
+:root[data-theme="dark"] {
+  --stage-ink: #c8d1de;
+  --stage-shade: rgba(0, 0, 0, 0.6);
+  --stage-edge: #131a2b;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]) {
+    --stage-ink: #c8d1de;
+    --stage-shade: rgba(0, 0, 0, 0.6);
+    --stage-edge: #131a2b;
+  }
+}
+
+/* ------------------------------------------------------------------ grid, one column first */
+
+.lesson-grid {
+  /* The phone bar's room: a thumb-sized Back and Next, the bar's padding and the device's bottom inset. */
+  --phone-bar: calc(var(--control-h-touch) + 2 * var(--sp-4) + env(safe-area-inset-bottom));
+  /* The tablet bar pinned under the stage: Back and Next plus its padding and frame. */
+  --tablet-bar: calc(var(--control-h) + 2 * var(--sp-8) + var(--sp-2));
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-16);
+  min-inline-size: 0;
+  padding: var(--sp-12) var(--sp-16) var(--sp-48);
+}
+.lesson-stage-region,
+.lesson-rail {
+  display: contents;
+}
+
+/* ------------------------------------------------------------------ head */
+
+.lesson-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-4) var(--sp-16);
+  min-inline-size: 0;
+}
+.lesson-head h1 {
+  flex-basis: 100%;
+  margin: 0;
+  font: var(--font-page-title);
+  letter-spacing: var(--ls-page-title);
+  color: var(--text);
+  text-wrap: balance;
+}
+.lesson-where {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-8);
+  margin: 0;
+  font: var(--font-small-body);
+  color: var(--text-secondary);
+}
+.lesson-where a {
+  padding-block: var(--sp-4);
+  color: var(--accent-strong);
+}
+.lesson-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.verified {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--pill-h);
+  padding: 0 var(--sp-12);
+  border: var(--border-w) solid var(--border-strong);
+  border-radius: var(--r-pill);
+  font: var(--font-caption);
+  color: var(--text-secondary);
+}
+/* Badges: in the head row from 900px, in "About this lesson" below. */
+.lesson-head .lesson-meta {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ about this lesson, and the cards' disclosures */
+
+.lesson-about {
+  min-inline-size: 0;
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+/*
+ * "About this lesson" and "Sources (n)" open the same way: the title as a full-width 44px row (the cards' title
+ * size), a chevron at its end that turns as the card opens. Sources.astro adds its button's own resets.
+ */
+:is(.lesson-about > summary, .sources-toggle) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-12);
+  min-block-size: var(--control-h);
+  padding: var(--sp-4) var(--sp-16);
+  border-radius: var(--r-card);
+  font: var(--font-card-title);
+  letter-spacing: var(--ls-card-title);
+  color: var(--text);
+  cursor: pointer;
+  list-style: none;
+}
+.lesson-about > summary::-webkit-details-marker {
+  display: none;
+}
+:is(.lesson-about > summary, .sources-toggle:not(:disabled))::after {
+  content: "";
+  flex: none;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  margin-inline-end: var(--sp-2);
+  border-inline-end: var(--border-w-strong) solid var(--text-secondary);
+  border-block-end: var(--border-w-strong) solid var(--text-secondary);
+  rotate: -45deg;
+  transition: rotate var(--dur-2) ease-out;
+}
+:is(.lesson-about[open] > summary, .sources-toggle[aria-pressed="true"])::after {
+  rotate: 45deg;
+}
+:is(.lesson-about > summary, .sources-toggle:not(:disabled)):hover {
+  background: var(--surface-hover);
+}
+/* Inside the control, as on the step and the code box: from 900px both toggles run the full width of the rail, a scroll
+   box that clips a ring drawn outside them at its start edge. */
+:is(.lesson-about > summary, .sources-toggle):focus-visible {
+  outline: var(--focus-w) solid var(--focus-ring);
+  outline-offset: var(--focus-offset-inset);
+}
+.lesson-about[open] > summary {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.lesson-about > summary, .sources-toggle)::after {
+    transition: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lesson-about {
+    interpolate-size: allow-keywords;
+  }
+  .lesson-about::details-content {
+    transition: height var(--dur-2) var(--ease-out-quart), content-visibility var(--dur-2) allow-discrete;
+  }
+}
+.lesson-about > :not(summary) {
+  margin: 0 var(--sp-16) var(--sp-16);
+}
+.lesson-summary {
+  font: var(--font-lead);
+  color: var(--text-body);
+}
+.lesson-summary a {
+  padding-block: var(--sp-4);
+}
+
+/* ------------------------------------------------------------------ stage */
+
+/*
+ * The stage background is a radial vignette: the surface in the middle, darkening a little towards the frame, so the
+ * scene sits in a pool of light. The scene's own edges fade through a gradient stroke on the floor grid alone (edgeFade in
+ * src/client/lesson/stage/fade.ts), not an overlay: an overlay would wash out stickers that sit near the frame.
+ */
+.stage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+  min-inline-size: 0;
+  padding: var(--sp-8);
+  background: radial-gradient(farthest-corner at 50% 45%, var(--surface) 45%, var(--stage-edge));
+  border: var(--border-w) solid var(--stage-ink);
+  border-radius: var(--r-card);
+  box-shadow: var(--ink-shadow-l);
+}
+.scene-box {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  border-radius: var(--r-ctl);
+  overflow: hidden;
+}
+.scene-box svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+/* Until FirstPaint has painted the requested step, hide values that still describe the last step. */
+.ks-js [data-lesson]:not([data-chrome]) :is([data-facts] [data-value], [data-facts] [data-bound], [data-facts-summary]) {
+  visibility: hidden;
+}
+/* Next's label likewise (it names the first step's target until FirstPaint writes the requested step's). */
+.ks-js [data-lesson]:not([data-chrome]) [data-next-text] {
+  visibility: hidden;
+}
+/* The code panel's lines likewise: none live, none dimmed, no notes (they belong to the last step). */
+.ks-js [data-lesson]:not([data-chrome]) [data-code] li[data-line] {
+  background: none !important;
+  border-inline-start-color: transparent !important;
+}
+.ks-js [data-lesson]:not([data-chrome]) [data-code] li[data-line] .line {
+  opacity: 1 !important;
+}
+.ks-js [data-lesson]:not([data-chrome]) [data-code] .line-note {
+  display: none !important;
+}
+/* The build-time [data-static] scene stays visible until the live scene replaces it (no first-paint blank). */
+
+.facts-summary {
+  margin: 0;
+  font: var(--font-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  text-align: center;
+  text-wrap: balance;
+}
+/* Each item (a count with its bound) is a quiet chip; lines break between items (FactsSummary.astro). */
+.summary-item {
+  display: inline-block;
+  margin: var(--sp-2);
+  padding: var(--sp-2) var(--sp-8);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--r-chip);
+  background: var(--surface-raised);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* Status counts live in the facts card, not as chips under the diagram. */
+.stage .facts-summary,
+.lesson-bar .facts-summary {
+  display: none;
+}
+
+/* Below 900px the stage has a fixed height and the scene letterboxes inside it. */
+@media (max-width: 899.98px) {
+  .stage {
+    block-size: var(--stage-phone);
+    /* Chips inside the stage must not grow it past the first-screen budget. */
+    min-block-size: 0;
+  }
+}
+/* Phones: edge to edge, a soft shadow under the bottom edge instead of the card frame. */
+@media (max-width: 639.98px) {
+  .stage {
+    margin-inline: calc(-1 * var(--sp-16));
+    padding: var(--sp-4) var(--sp-8) var(--sp-8);
+    border: 0;
+    border-radius: 0;
+    box-shadow: var(--ink-drop);
+  }
+  .scene-box {
+    border-radius: 0;
+  }
+}
+/* Tablets: a card, taller. */
+@media (min-width: 640px) and (max-width: 899.98px) {
+  .stage {
+    block-size: var(--stage-tablet);
+  }
+}
+/* Pinned (with JavaScript, so the no-script reading scrolls normally); landscape phones have their own layout below. */
+@media (max-width: 639.98px) and (height > 520px) {
+  .ks-js .stage {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: var(--z-panel);
+  }
+}
+/* Tablets: the stage pinned 8px from the top, the bar pinned under it and joined to the bottom of its frame. */
+@media (min-width: 640px) and (max-width: 899.98px) and (height > 520px) {
+  .ks-js :is(.stage, .lesson-bar) {
+    position: sticky;
+    z-index: var(--z-panel);
+  }
+  .ks-js .stage {
+    inset-block-start: var(--sp-8);
+    border-block-end: 0;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    box-shadow: var(--ink-shadow-edge);
+  }
+  .ks-js .lesson-bar {
+    inset-block-start: calc(var(--sp-8) + var(--stage-tablet));
+    margin-block-start: calc(-1 * var(--sp-16));
+    padding: var(--sp-8) var(--sp-12);
+    background: var(--surface);
+    border: var(--border-w) solid var(--stage-ink);
+    border-block-start: 0;
+    border-radius: 0 0 var(--r-card) var(--r-card);
+    box-shadow: var(--ink-shadow-l);
+  }
+  /* The strip above the pinned stage: page colour, so content scrolling past does not show through it. */
+  .ks-js .stage::before {
+    content: "";
+    position: absolute;
+    inset-inline: calc(-1 * var(--sp-16) - var(--sp-2));
+    inset-block-end: calc(100% + var(--sp-2));
+    block-size: 10px;
+    background: var(--bg);
+  }
+}
+/*
+ * Below 900px the step card grows with its step and the page scrolls under the pinned stage; nothing but the code
+ * panel scrolls inside itself. When the step changes while the reader is scrolled into a long step, the steps card brings
+ * the new card's top back to just under the pinned stage (spec: foundation-grade design, "Layout").
+ *
+ * From 900px the card is capped at 55% of the rail (the shell under the project bar), at least --card-floor, so the
+ * code panel's live lines fit below it (the code card, src/client/lesson/cards/code.ts, gives the code box the rest). The
+ * card is as tall as its current step, up to the cap: a step longer than the cap scrolls inside the card, keeps its own
+ * scroll box and starts at its top (src/client/lesson/cards/steps.ts). A step change eases the card's height, and the
+ * code card refits the code box once it ends.
+ */
+@media (min-width: 900px) and (height > 520px), (min-width: 900px) and (orientation: portrait),
+  (min-width: 900px) and (pointer: fine), (min-width: 900px) and (pointer: none) {
+  .ks-js .lesson-grid {
+    --card-max: max(var(--card-floor), var(--lesson-block) * 0.55);
+  }
+  .ks-js .steps > li:not([hidden]) {
+    position: relative;
+    z-index: 1;
+    max-block-size: var(--card-max);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  /*
+   * A step that scrolls inside the card fades into the card at the edge where more text waits (the steps card sets
+   * [data-scrolls], [data-at-start] and [data-at-end]). Sticky, so each fade stays at its edge while the text moves;
+   * the rail's card is padded var(--sp-12) at the top and bottom, so the fades sit flush with its edges.
+   */
+  .ks-js .steps > li[data-scrolls]::before,
+  .ks-js .steps > li[data-scrolls]::after {
+    content: "";
+    position: sticky;
+    z-index: 1;
+    display: block;
+    block-size: 2.5rem;
+    pointer-events: none;
+  }
+  .ks-js .steps > li[data-scrolls]::before {
+    inset-block-start: calc(-1 * var(--sp-12));
+    margin-block-end: calc(-1 * var(--sp-40));
+    background: linear-gradient(var(--surface), transparent);
+  }
+  .ks-js .steps > li[data-scrolls]::after {
+    inset-block-end: calc(-1 * var(--sp-12));
+    margin-block-start: calc(-1 * var(--sp-40));
+    background: linear-gradient(transparent, var(--surface));
+  }
+  .ks-js .steps > li[data-at-start]::before,
+  .ks-js .steps > li[data-at-end]::after {
+    display: none;
+  }
+}
+/*
+ * A source entry a step's link scrolls to (src/client/lesson/boot.ts) stops clear of the pinned stage above it and, on phones, of the
+ * bar below it.
+ */
+@media (max-width: 639.98px) and (height > 520px) {
+  .ks-js .sources li {
+    scroll-margin-block: calc(var(--stage-phone) + var(--sp-16)) calc(var(--phone-bar) + var(--sp-16));
+  }
+}
+@media (min-width: 640px) and (max-width: 899.98px) and (height > 520px) {
+  .ks-js .sources li {
+    scroll-margin-block-start: calc(var(--sp-8) + var(--stage-tablet) + var(--tablet-bar) + var(--sp-16));
+  }
+}
+
+/* ------------------------------------------------------------------ phones: first-screen budget and the bar */
+
+/*
+ * At 390x844 the stage starts by 140px and the step card by 520px, so the step's title and its first lines sit above
+ * the bar on the first screen (spec "Layout", phones): a compact head, the "Chapter · Lesson" trail on one line, 12px
+ * from the trail to the stage and from the stage to the card (the column's gap is 16).
+ */
+@media (max-width: 639.98px) {
+  .lesson-grid {
+    padding-block-start: 0;
+  }
+  .lesson-head {
+    padding-block: var(--sp-8);
+    margin-block-end: calc(-1 * var(--sp-12));
+  }
+  .lesson-about > summary {
+    scroll-margin-block-end: calc(var(--phone-bar) + var(--sp-24));
+  }
+  .step-panel {
+    margin-block-start: calc(-1 * var(--sp-4));
+  }
+  .lesson-tracker {
+    margin-block: calc(-1 * var(--sp-8)) calc(-1 * var(--sp-4));
+  }
+  /* One line, cut with an ellipsis. Padded (and pulled back by as much) so the clip keeps the links' 24px targets. */
+  .lesson-where {
+    display: block;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    margin-block: calc(-1 * var(--sp-4));
+    padding-block: var(--sp-4);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .lesson-where > * + * {
+    margin-inline-start: var(--sp-8);
+  }
+}
+@media (max-width: 639.98px) {
+  .ks-js .lesson-grid {
+    padding-block-end: calc(var(--phone-bar) + var(--sp-16));
+  }
+  .lesson-bar {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: var(--z-panel);
+    padding: var(--sp-4) max(var(--sp-12), env(safe-area-inset-right)) calc(var(--sp-4) + env(safe-area-inset-bottom))
+      max(var(--sp-12), env(safe-area-inset-left));
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border-block-start: var(--border-w) solid var(--border);
+  }
+}
+
+/* ------------------------------------------------------------------ landscape phones: two columns */
+
+/*
+ * A phone on its side (520px tall or less and under 900px wide, or any width on a touch screen, so a large phone
+ * such as a 932x430 iPhone Pro Max is not the desktop shell): the stage on the left, pinned 8px from the top and
+ * fully in view at every scroll position; head, step card, Back/Next (sticky to the bottom of the window), tracker and
+ * the rest on the right. One page scroller; the project bar is 48px here (global.css). Overrides the phone and tablet
+ * rules above, which share the width range.
+ */
+@media (max-width: 899.98px) and (max-height: 520px) and (orientation: landscape),
+  (pointer: coarse) and (max-height: 520px) and (orientation: landscape) {
+  .lesson-grid,
+  .ks-js .lesson-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-auto-flow: row dense;
+    align-items: start;
+    gap: 0 var(--sp-16);
+    padding: var(--sp-8) var(--sp-16) var(--sp-16);
+  }
+  /* Column 2, in reading order; the rows have no gap (the stage spans them all), so each item keeps its own space. */
+  .lesson-head,
+  .step-panel,
+  .lesson-bar,
+  .lesson-tracker,
+  .captions,
+  .code-panel,
+  .facts,
+  .sources,
+  .practise,
+  .lesson-about {
+    grid-column: 2;
+    margin-block: 0 var(--sp-12);
+  }
+  .lesson-head {
+    padding-block: 0;
+  }
+  .stage {
+    grid-column: 1;
+    /* Every row of column 2: at least its item count (the ten items listed above), so add to the span with a new one,
+       or the stage stops short of it. */
+    grid-row: 1 / span 12;
+    position: sticky;
+    inset-block-start: var(--sp-8);
+    block-size: calc(100dvh - var(--bar-block-size) - 1px - 2 * var(--sp-8));
+    margin-inline: 0;
+    padding: var(--sp-8);
+    border: var(--border-w) solid var(--stage-ink);
+    border-radius: var(--r-card);
+    box-shadow: var(--ink-shadow-l);
+  }
+  .scene-box {
+    border-radius: var(--r-ctl);
+  }
+  /* Back/Next stick to the top of column 2 so they stay in view and sit just before the step in reading order. */
+  .lesson-bar {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: var(--z-panel);
+    padding: var(--sp-4) 0;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border-block-end: var(--border-w) solid var(--border);
+  }
+  .lesson-bar :focus-visible {
+    outline-offset: var(--focus-offset-inset);
+  }
+}
+html:not(.ks-js) .lesson-bar {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ controls (cartoon) */
+
+/*
+ * Back and Next. Next always names its target ("Next: Surge", "Back to Chapter 4"); a label too long for the button
+ * ends in an ellipsis. The step tracker has its own region (below).
+ */
+.controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-12);
+}
+.controls .btn-next {
+  flex: 0 1 17rem;
+  min-inline-size: 0;
+  justify-content: space-between;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-8);
+  min-block-size: var(--control-h);
+  padding: 0 var(--sp-16);
+  border: var(--border-w) solid var(--stage-ink);
+  border-radius: var(--r-ctl);
+  background: var(--surface);
+  color: var(--text);
+  font: var(--font-label);
+  box-shadow: var(--ink-shadow-m);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease-out-quart),
+    color var(--dur-1) var(--ease-out-quart),
+    translate var(--dur-1) var(--ease-out-quart),
+    box-shadow var(--dur-1) var(--ease-out-quart),
+    filter var(--dur-1) var(--ease-out-quart);
+}
+.btn-next {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+a.btn {
+  text-decoration: none;
+}
+.btn[hidden] {
+  display: none;
+}
+.btn:not([aria-disabled="true"]):hover {
+  background: var(--surface-hover);
+}
+.btn-next:not([aria-disabled="true"]):hover {
+  background: var(--accent);
+  filter: brightness(1.08);
+}
+.btn:not([aria-disabled="true"]):active {
+  translate: 2px 2px;
+  box-shadow: var(--ink-shadow-xs);
+}
+.btn[aria-disabled="true"] {
+  background: var(--surface-raised);
+  border-color: var(--border-strong);
+  color: var(--text-secondary);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
+  }
+  .btn:not([aria-disabled="true"]):active {
+    translate: none;
+  }
+  .btn-next:not([aria-disabled="true"]):hover {
+    filter: none;
+  }
+}
+.btn:focus-visible {
+  outline: var(--focus-w) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+.next-text {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panel-controls {
+  display: none;
+}
+/* The way on after the last step, for the reading without JavaScript (and the fallback, which drops .ks-js). */
+.steps-end {
+  display: flex;
+  justify-content: flex-end;
+  margin: var(--sp-16) 0 0;
+}
+.ks-js .steps-end {
+  display: none;
+}
+/*
+ * A short desktop window (under 480px) leaves the bar at the foot of the 760px shell, a scroll away: the step card in
+ * the rail shows its own Back/Next. Only from 900px: below it there is always one set, the bar (fixed on phones,
+ * pinned under the stage on tablets, sticky in the landscape column).
+ */
+@media (min-width: 900px) and (max-height: 479px) and (pointer: fine),
+  (min-width: 900px) and (max-height: 479px) and (pointer: none),
+  (min-width: 900px) and (max-height: 479px) and (orientation: portrait) {
+  .ks-js .panel-controls {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--sp-12);
+    margin-block-start: var(--sp-12);
+  }
+  .panel-controls .btn-next {
+    flex: 0 1 17rem;
+    min-inline-size: 0;
+    justify-content: space-between;
+  }
+}
+html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary], [data-tracker]) {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ step tracker */
+
+/*
+ * Spec "Step tracker": 30px numbered circles on a 1.5px line, the short label under each. Done steps tinted, the
+ * current one solid with a 3px halo, the line in the accent up to the current step (all from aria-current, so the
+ * first paint needs no script of its own). Items are at least 104px wide and, label included, over 44px tall. The
+ * active label is bold; its bold width is reserved (a hidden bold copy) so the labels never shift.
+ * When the row is wider than its box it scrolls sideways: 30px edge fades and paging buttons appear (src/client/lesson/cards/tracker.ts sets
+ * [data-overflow], [data-at-start] and [data-at-end]).
+ */
+.tracker {
+  --dot: max(30px, 1.875rem);
+  --line: var(--stroke-line);
+  display: grid;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+.tracker-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  min-inline-size: 0;
+}
+.tracker-scroll {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.tracker-scroll::-webkit-scrollbar {
+  display: none;
+}
+.tracker[data-overflow]:not([data-at-start]) .tracker-scroll {
+  mask-image: linear-gradient(to right, transparent, #000 30px);
+}
+.tracker[data-overflow]:not([data-at-end]) .tracker-scroll {
+  mask-image: linear-gradient(to left, transparent, #000 30px);
+}
+.tracker[data-overflow]:not([data-at-start]):not([data-at-end]) .tracker-scroll {
+  mask-image: linear-gradient(to right, transparent, #000 30px, #000 calc(100% - 30px), transparent);
+}
+.tracker-list {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tracker-list > li {
+  position: relative;
+  flex: 1 0 104px;
+  display: flex;
+  justify-content: center;
+}
+/* The line into each item from the one before it, at the circles' centre. */
+.tracker-list > li + li::before {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(var(--sp-4) + var(--dot) / 2 - var(--line) / 2);
+  inset-inline-end: 50%;
+  inline-size: 100%;
+  block-size: var(--line);
+  background: var(--border-strong);
+}
+.tracker-list > li:is(:has([aria-current]), :has(~ li [aria-current]))::before {
+  background: var(--accent);
+}
+.tracker-item {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-4);
+  inline-size: 100%;
+  min-block-size: var(--control-h);
+  padding: var(--sp-4) var(--sp-4) var(--sp-4);
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+.tracker-item:focus-visible {
+  outline: var(--focus-w) solid var(--focus-ring);
+  outline-offset: var(--focus-offset-inset);
+}
+.tracker-num {
+  display: grid;
+  place-items: center;
+  inline-size: var(--dot);
+  block-size: var(--dot);
+  border: var(--line) solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+  font: var(--font-counter);
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color var(--dur-2) ease-out,
+    border-color var(--dur-2) ease-out,
+    box-shadow var(--dur-2) ease-out;
+}
+.tracker-item:hover .tracker-num {
+  background: var(--surface-hover);
+}
+/* Done: tinted. */
+.tracker-list > li:has(~ li [aria-current]) .tracker-num {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+/* Current: solid, with a soft halo. */
+.tracker-item[aria-current="step"] .tracker-num {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  box-shadow: var(--ink-halo);
+}
+.tracker-label {
+  display: inline-grid;
+  max-inline-size: 100%;
+  font: var(--font-caption);
+  text-align: center;
+  white-space: nowrap;
+}
+.tracker-label::after {
+  content: attr(data-text);
+  block-size: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: var(--fw-caption-strong);
+}
+.tracker-item[aria-current="step"] .tracker-label {
+  font-weight: var(--fw-caption-strong);
+  color: var(--text);
+}
+.tracker-page {
+  display: none;
+  flex: none;
+  place-items: center;
+  inline-size: var(--control-h);
+  min-block-size: var(--control-h);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: var(--font-label);
+  cursor: pointer;
+}
+.tracker-page > span {
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border: var(--border-w) solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--surface);
+}
+.tracker-page:hover > span {
+  background: var(--surface-hover);
+}
+.tracker[data-overflow] .tracker-page {
+  display: grid;
+}
+.tracker[data-at-start] .tracker-page[data-tracker-page="-1"],
+.tracker[data-at-end] .tracker-page[data-tracker-page="1"] {
+  opacity: 0.4;
+  cursor: default;
+}
+.key-hint {
+  display: none;
+  margin: 0;
+  font: var(--font-caption);
+  color: var(--text-secondary);
+  text-align: center;
+}
+/* The arrow-key hint: wide screens with a pointer that hovers only. */
+@media (min-width: 900px) and (hover: hover) {
+  .key-hint {
+    display: block;
+  }
+}
+
+/* ------------------------------------------------------------------ captions and their scene markers */
+
+.captions ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8) var(--sp-16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--font-caption);
+  color: var(--text);
+}
+.captions li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+}
+.captions li[hidden],
+.captions[hidden] {
+  display: none;
+}
+.caption-num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border: var(--border-w-strong) solid var(--stage-ink);
+  border-radius: 50%;
+  background: var(--surface);
+  font: var(--font-counter);
+  font-variant-numeric: tabular-nums;
+}
+.caption-sub {
+  font-family: var(--font-mono);
+  color: var(--text-secondary);
+}
+.scene .caption-marker {
+  display: none;
+}
+.scene[data-small-labels] .caption-marker {
+  display: inline;
+}
+.scene[data-small-labels] .sticker {
+  display: none;
+}
+/*
+ * With JavaScript the list waits for fitLabels ([data-fit]), which shows it only where the stage uses markers (decided
+ * once per stage size: some step's sticker text would be under 12px).
+ */
+.ks-js .captions:not([data-fit]) {
+  display: none;
+}
+/*
+ * Below the rail, captions overlay the stage instead of taking a row. The stage region is display: contents there,
+ * so an in-flow caption would sit between the stage and the tracker and push the step card off the first screen.
+ */
+@media (max-width: 899.98px) {
+  .lesson-grid {
+    position: relative;
+  }
+  .captions {
+    position: absolute;
+    z-index: 3;
+    inset-inline: var(--sp-16);
+    inset-block-start: var(--sp-64);
+    margin: 0;
+    max-block-size: var(--sp-64);
+    overflow: clip;
+    pointer-events: none;
+  }
+}
+@media (max-width: 899.98px) and (max-height: 520px) and (orientation: landscape),
+  (pointer: coarse) and (max-height: 520px) and (orientation: landscape) {
+  .lesson-grid {
+    position: relative;
+  }
+  .captions {
+    position: absolute;
+    z-index: 3;
+    inset-inline: var(--sp-16);
+    inset-block-start: var(--sp-64);
+    margin: 0;
+    max-block-size: var(--sp-64);
+    overflow: clip;
+    pointer-events: none;
+  }
+}
+.scene .caption-marker circle {
+  fill: var(--sticker-bg);
+  stroke: var(--ink);
+  stroke-width: var(--stroke-mark);
+}
+.scene .caption-marker text {
+  fill: var(--sticker-text);
+  font-family: var(--font-mono);
+  font-weight: var(--fw-counter);
+}
+
+/* ------------------------------------------------------------------ step panel */
+
+.steps {
+  display: grid;
+  gap: var(--sp-24);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/*
+ * The card chrome lives on .step-face, not the li. A hidden="until-found" li still paints its own background and
+ * border, and the later steps sit in the same grid cell, so that paint covered the current step and left a blank card.
+ */
+.steps > li {
+  min-inline-size: 0;
+}
+.step-face {
+  padding: var(--sp-16) var(--sp-24);
+  background: var(--surface);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--r-card);
+}
+.steps > li[hidden]:not([hidden="until-found"]) {
+  display: none;
+}
+/*
+ * With JavaScript every step sits in the same grid cell and only the current one is in flow, so the card is as tall as
+ * its current step. The others are hidden="until-found": out of layout and the accessibility tree, still indexed for
+ * find-in-page. A step that is sliding out stays visible until the slide ends. The no-JavaScript reading lists every
+ * step.
+ */
+/*
+ * The card clips in the block direction, always: the steps out of flow (hidden, or the outgoing one while it fades) are
+ * never painted past its edges, over what lies below a card that just got shorter, and add nothing to what scrolls
+ * (a hidden step longer than the rest of the page). Only the block direction, so the sideways slide reads as before;
+ * the margin keeps a focus ring whole.
+ */
+.ks-js .steps {
+  position: relative;
+  overflow-y: clip;
+  overflow-clip-margin: var(--focus-w);
+}
+.ks-js .steps > li {
+  grid-area: 1 / 1;
+}
+.ks-js .steps > li[hidden="until-found"]:not([data-leaving]):not([data-fade="out"]) {
+  content-visibility: hidden;
+  pointer-events: none;
+  overflow: visible;
+}
+/* The outgoing step stays drawn, at the card's top, until the slide ends and the steps card sets hidden="until-found". */
+.ks-js .steps > li:is([data-leaving], [data-fade="out"]) {
+  display: block;
+  visibility: visible;
+  content-visibility: visible;
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  pointer-events: none;
+}
+/*
+ * A reader past the card (the steps card's place) sees only its bottom: there the outgoing step is held at the card's
+ * bottom instead, so the lines they saw stay put while it fades.
+ */
+.ks-js .steps > li[data-hold="end"] {
+  inset-block: auto 0;
+}
+/*
+ * No browser scroll anchoring on a lesson page with JavaScript (the page, opted out on body, and the rail). The card's
+ * height changes with every step. The steps card anchors instead (src/client/lesson/cards/steps.ts): a reader on the
+ * card keeps scrollY and what lies below moves on the compositor; a reader past the card keeps what they look at still.
+ */
+.ks-js body:has([data-steps]),
+.ks-js .lesson-rail {
+  overflow-anchor: none;
+}
+/*
+ * First paint: until StepPanel's inline script has chosen the step (data-first-step), every step is hidden, so a frame
+ * painted between the step list and that script (a slow network or a slow phone) shows an empty card, never the steps
+ * stacked or the wrong one. No step is [hidden] yet, so every step is in flow and the card is its tallest step until
+ * the script hides the others.
+ */
+.ks-js [data-lesson]:not([data-first-step]) .steps > li {
+  visibility: hidden;
+}
+/* Back stays unpainted until FirstPaint has chosen the step (data-chrome), so it never flashes for the wrong step. */
+.ks-js [data-lesson]:not([data-chrome]) button[data-go="back"] {
+  visibility: hidden;
+}
+/* While a step changes, the outgoing one slides; reduced motion cross-fades (the rules above keep it visible). */
+.steps > li[data-leaving] {
+  animation: step-out var(--dur-1) ease-in both;
+}
+.steps > li[data-entering] {
+  animation: step-in var(--dur-3) ease-out var(--delay-swap) both;
+}
+.steps > li[data-leaving="forward"],
+.steps > li[data-entering="back"] {
+  --step-shift: -30px;
+}
+.steps > li[data-leaving="back"],
+.steps > li[data-entering="forward"] {
+  --step-shift: 30px;
+}
+/* The step number and the kind chip rise 5px as they change. */
+.steps > li[data-entering] .step-meta {
+  animation: step-rise var(--dur-3) ease-out var(--delay-swap) both;
+}
+.steps > li[data-fade="out"] {
+  animation: step-fade-out var(--dur-1) linear both;
+}
+.steps > li[data-fade="in"] {
+  animation: step-fade-in var(--dur-1) linear both;
+}
+@keyframes step-out {
+  to {
+    opacity: 0;
+    translate: var(--step-shift) 0;
+  }
+}
+@keyframes step-in {
+  from {
+    opacity: 0;
+    translate: var(--step-shift) 0;
+  }
+}
+@keyframes step-rise {
+  from {
+    translate: 0 5px;
+  }
+}
+@keyframes step-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes step-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.step-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-4) var(--sp-8);
+  margin: 0;
+  font: var(--font-caption);
+  color: var(--text-secondary);
+}
+.step-count {
+  font-variant-numeric: tabular-nums;
+}
+.kind {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--chip-h);
+  padding: var(--sp-2) var(--sp-8);
+  border-radius: var(--r-pill);
+  font: var(--font-eyebrow);
+  letter-spacing: var(--ls-eyebrow);
+  text-transform: uppercase;
+}
+.kind[data-kind="Concept"] {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.kind[data-kind="Action"] {
+  background: var(--warn-soft);
+  color: var(--warn-strong);
+}
+.kind[data-kind="Rule"] {
+  background: var(--progress-soft);
+  color: var(--progress-strong);
+}
+.kind[data-kind="Process"] {
+  background: var(--success-soft);
+  color: var(--success-strong);
+}
+.kind[data-kind="Recap"] {
+  background: var(--neutral-soft);
+  color: var(--text);
+}
+.steps h2 {
+  margin: var(--sp-8) 0 var(--sp-12);
+  font: var(--font-step-title);
+  letter-spacing: var(--ls-step-title);
+  color: var(--text);
+}
+.steps p {
+  margin: 0 0 var(--sp-12);
+}
+.step-face > p:not(.step-meta) {
+  font: var(--font-body);
+  color: var(--text-body);
+}
+.steps b {
+  color: var(--text);
+}
+.steps code {
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--r-chip);
+  background: var(--surface-raised);
+  color: var(--text);
+  font: var(--font-code-inline);
+  line-height: var(--lh-code-inline);
+}
+.note {
+  margin: 0 0 var(--sp-12);
+  padding: var(--sp-12);
+  background: var(--warn-soft);
+  border: var(--border-w) solid var(--warn-border);
+  border-radius: var(--r-card);
+  font: var(--font-small-body);
+  color: var(--text-body);
+}
+.note p {
+  margin: 0;
+}
+.note .note-title {
+  margin-block-end: var(--sp-4);
+  font-weight: var(--fw-label);
+  color: var(--text);
+}
+.cmd {
+  margin: 0;
+  padding: var(--sp-8) var(--sp-12);
+  background: var(--machine-surface);
+  color: var(--machine-text);
+  border-radius: var(--r-ctl);
+  font: var(--font-code);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cmd-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-8);
+  margin: 0 0 var(--sp-12);
+}
+.cmd-wrap .cmd {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  margin: 0;
+}
+.cmd-copy {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-4);
+  min-block-size: var(--control-h);
+  min-inline-size: var(--control-h);
+  padding: 0 var(--sp-8);
+  border: var(--border-w) solid var(--border-strong);
+  border-radius: var(--r-chip);
+  background: var(--surface);
+  color: var(--text);
+  font: var(--font-label);
+  cursor: pointer;
+}
+.cmd-copy:hover {
+  background: var(--surface-hover);
+}
+.cmd-copy[data-state="copied"] {
+  border-color: var(--accent-strong);
+  color: var(--accent-strong);
+}
+.cmd-copy[data-state="failed"] {
+  border-color: var(--warn-strong);
+  color: var(--warn-strong);
+}
+.cmd-icon {
+  inline-size: var(--icon-m);
+  block-size: var(--icon-m);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cmd-copy .cmd-icon-check {
+  display: none;
+}
+.cmd-copy[data-state="copied"] .cmd-icon-copy {
+  display: none;
+}
+.cmd-copy[data-state="copied"] .cmd-icon-check {
+  display: block;
+}
+.steps .cmd code {
+  padding: 0;
+  background: var(--machine-surface);
+  color: var(--machine-text);
+  font: inherit;
+}
+.steps .cmd code::before {
+  color: var(--machine-text);
+}
+.cmd code::before {
+  content: "$ ";
+  color: var(--machine-green);
+}
+
+/* The sources behind the step's claims, each linking to its entry in the Sources card. */
+.step-sources {
+  margin-block-start: var(--sp-12);
+  padding-block-start: var(--sp-12);
+  border-block-start: var(--border-w) solid var(--border);
+  font: var(--font-small-body);
+}
+.steps .step-sources-title {
+  margin: 0 0 var(--sp-4);
+  font-weight: var(--fw-label);
+  color: var(--text-secondary);
+}
+.step-sources ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.step-sources a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+  color: var(--accent-strong);
+}
+/* Touch layouts: full-size targets. */
+@media (max-width: 899.98px), (pointer: coarse) {
+  .step-sources a {
+    min-block-size: var(--control-h);
+  }
+}
+.steps > li:focus-visible {
+  outline: var(--focus-w) solid var(--focus-ring);
+  outline-offset: var(--focus-offset-inset);
+}
+
+
+/*
+ * The tighter step card: in the rail from 900px, so the tallest step leaves room for the code panel's live lines in a
+ * 900px-tall window, and on phones, so the step's title and its first lines make the first screen (spec "Layout").
+ */
+@media (max-width: 639.98px), (min-width: 900px) {
+  .step-face {
+    padding: var(--sp-12) var(--sp-16);
+  }
+  .steps h2 {
+    margin: var(--sp-4) 0 var(--sp-8);
+  }
+  .steps p {
+    margin-block-end: var(--sp-8);
+  }
+  .note {
+    margin-block-end: var(--sp-8);
+    padding: var(--sp-8) var(--sp-12);
+  }
+  .step-sources {
+    margin-block-start: var(--sp-8);
+    padding-block-start: var(--sp-8);
+  }
+}
+
+/* ------------------------------------------------------------------ 900px and up: centre column and rail */
+
+@media (min-width: 900px) and (height > 520px), (min-width: 900px) and (orientation: portrait),
+  (min-width: 900px) and (pointer: fine), (min-width: 900px) and (pointer: none) {
+  /*
+   * One screen at every height: the grid fills the shell under the project bar (--lesson-block, at least 760px less
+   * the bar), so a shorter window scrolls by the difference only. The stage row takes what the others leave and never
+   * drops below --stage-min.
+   */
+  .lesson-grid {
+    --rail: var(--rail-w);
+    display: grid;
+    min-block-size: var(--lesson-block);
+    grid-template-columns: minmax(0, 1fr) var(--rail);
+    grid-template-rows: auto minmax(var(--stage-min), 1fr) auto auto;
+    grid-template-areas:
+      "head rail"
+      "stage rail"
+      "tracker rail"
+      "bar rail";
+    gap: 0 var(--sp-24);
+    padding: 0 0 0 var(--sp-24);
+  }
+  .lesson-head {
+    grid-area: head;
+    padding-block: var(--sp-12);
+  }
+  .lesson-head h1 {
+    flex-basis: auto;
+  }
+  .lesson-head .lesson-meta {
+    display: flex;
+  }
+  .lesson-about .lesson-meta {
+    display: none;
+  }
+  /* Sized by the row, never by the scene's own aspect ratio (contain: size), so the stage takes what is left. */
+  .lesson-stage-region {
+    grid-area: stage;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-12);
+    contain: size;
+    min-block-size: 0;
+    position: relative;
+    /* A tall caption cannot grow the region over the tracker below it: whatever does not fit is clipped (below). */
+    max-block-size: 100%;
+  }
+  .captions {
+    position: absolute;
+    z-index: 2;
+    inset-inline: 0;
+    inset-block: auto 0;
+    margin: 0;
+    max-block-size: 40%;
+    overflow: clip;
+  }
+  /*
+   * The stage's ink shadow is offset 4px right and down, so the clip edge must leave 4px of room for it. A browser
+   * without overflow-clip-margin (Safari at the time of writing) would clip at the padding box and cut the shadow
+   * off, so there the region does not clip: max-block-size still bounds the region, and a caption too tall for it
+   * spills past it rather than every step losing the stage's shadow.
+   */
+  @supports (overflow-clip-margin: 4px) {
+    .lesson-stage-region {
+      overflow: clip;
+      overflow-clip-margin: 4px;
+    }
+  }
+  .stage {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    padding: var(--sp-8);
+  }
+  .stage .facts-summary {
+    display: none;
+  }
+  .lesson-tracker {
+    grid-area: tracker;
+    padding-block-start: var(--sp-20);
+  }
+  .lesson-bar {
+    grid-area: bar;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-8) var(--sp-16);
+    padding-block: var(--sp-12);
+  }
+  /* The status counts live in the rail's facts card, not as a second strip under the diagram. */
+  .lesson-bar .facts-summary {
+    display: none;
+  }
+  .lesson-bar .controls {
+    flex: 0 1 25rem;
+    min-inline-size: 0;
+    margin-inline-start: auto;
+  }
+  /*
+   * The rail never sizes the grid (contain: size): it stretches to the rows the centre column needs and scrolls on
+   * its own at every height, its scroll never chaining to the page.
+   */
+  .lesson-rail {
+    grid-area: rail;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-16);
+    contain: size;
+    min-block-size: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--sp-12) var(--sp-24) 0 0;
+    scrollbar-width: thin;
+    scrollbar-gutter: stable;
+  }
+  /* The end of the rail's content, kept clear of its bottom edge. */
+  .lesson-rail::after {
+    content: "";
+    flex: none;
+    order: 99;
+    block-size: var(--sp-24);
+  }
+}
+@media (min-width: 1260px) {
+  .lesson-grid {
+    --rail: var(--rail-w-wide);
+  }
+}
+
+/* ------------------------------------------------------------------ controls in the phone bar */
+
+/* Back is compact (its label stays for assistive technology), Next is wide and names its target. */
+@media (max-width: 639.98px) {
+  .lesson-bar .btn {
+    min-block-size: var(--control-h-touch);
+    box-shadow: var(--ink-shadow-s);
+  }
+  .lesson-bar .btn-back {
+    flex: none;
+    inline-size: var(--control-h-touch);
+    padding: 0;
+  }
+  .lesson-bar .back-text {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .lesson-bar .btn-next {
+    flex: 1 1 auto;
+  }
+}

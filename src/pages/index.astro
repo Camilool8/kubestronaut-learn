@@ -1,0 +1,254 @@
+---
+import Base from "../layouts/Base.astro";
+import ChapterList from "../components/ChapterList.astro";
+import DoneMark from "../components/DoneMark.astro";
+import { t, tn } from "../i18n/t";
+import { c } from "../curriculum/text";
+import { chapters } from "../curriculum/chapters";
+import { lessonPath } from "../curriculum/urls";
+import { readyLessons } from "../curriculum/progress";
+import { loadLesson } from "../lessons/registry";
+import { staticScene } from "../engine/static";
+import { iconSymbols, usedIcons } from "../engine/icons";
+import { sceneDefs } from "../engine/shapes";
+import { course } from "../../course.config";
+import "../styles/scene.css";
+
+const base = import.meta.env.BASE_URL;
+const ready = readyLessons(chapters);
+const featured = ready[0]!;
+const loaded = await loadLesson(featured.lesson.id);
+const featuredTitle = c(`lessons.${featured.lesson.id}.title`);
+const featuredHref = `${base}${lessonPath(featured.chapter, featured.lesson)}`;
+const stepCount = loaded.def.steps.length;
+const previewStep = loaded.def.steps[Math.floor(stepCount / 2)] ?? loaded.def.steps[0]!;
+const preview = staticScene(loaded.def.scene, previewStep.state, loaded.text.sceneLabels, [previewStep.state]);
+const stageCaption = tn("home.heroStageCaption", stepCount);
+const stageLabel = t("home.heroStageLabel", { id: featured.lesson.id, title: featuredTitle });
+---
+
+<Base title={t("home.title")} description={t("home.description")}>
+  <div class="page">
+    <section class="hero" aria-labelledby="hero-heading">
+      <div class="hero-copy">
+        <h1 id="hero-heading">{t("home.heading")}</h1>
+        <p class="lead">{t("home.heroSummary", { version: course.kubernetes })}</p>
+
+        <div class="spotlight" data-ready-lesson={featured.lesson.id} data-progress-id={featured.lesson.id}>
+          <h2 class="spotlight-title">
+            <span>{featured.lesson.id} {featuredTitle}</span>
+            <DoneMark />
+          </h2>
+          <p class="spotlight-summary">{loaded.text.summary}</p>
+          <ul class="spotlight-meta">
+            <li>{tn("home.stepsCount", stepCount)}</li>
+            <li>{t("home.chapterContext", { id: featured.chapter.id, title: c(`chapters.${featured.chapter.id}.title`) })}</li>
+            <li>{t("home.k8sVersion", { version: loaded.def.verifiedAgainst ?? course.kubernetes })}</li>
+          </ul>
+          <div class="hero-actions">
+            <a class="hero-cta" href={featuredHref}>
+              {t("home.startLesson", { id: featured.lesson.id, title: featuredTitle })}
+            </a>
+            <a class="hero-secondary" href={`${base}practice/`}>
+              {t("home.setupSim")}
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-stage">
+        <div class="hero-scene-box" aria-hidden="true">
+          <svg
+            class="scene"
+            focusable="false"
+            viewBox={preview.viewBox}
+            preserveAspectRatio="xMidYMid meet"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <defs set:html={iconSymbols(usedIcons(preview.markup)) + sceneDefs()} />
+            <g set:html={preview.markup} />
+          </svg>
+        </div>
+        <a class="hero-stage-link" href={featuredHref}>
+          <span class="visually-hidden">{stageLabel} </span>
+          <span class="hero-stage-caption">{stageCaption}</span>
+        </a>
+      </div>
+    </section>
+
+    <h2 id="curriculum-heading" class="chapters-heading">{t("home.chapters")}</h2>
+    <ChapterList chapters={chapters} />
+  </div>
+</Base>
+
+<style>
+  .hero {
+    --stage-ink: light-dark(#101728, #c8d1de);
+    --stage-edge: light-dark(#edf1f8, #131a2b);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-24);
+    align-items: center;
+    margin-block-end: var(--sp-32);
+  }
+  @media (min-width: 900px) {
+    .hero {
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    }
+  }
+
+  .hero-copy {
+    min-inline-size: 0;
+  }
+
+  .spotlight {
+    display: grid;
+    gap: var(--sp-12);
+    margin-block-start: var(--sp-20);
+    padding: var(--sp-16);
+    background: var(--surface);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--r-card);
+    box-shadow: var(--shadow-1);
+    min-inline-size: 0;
+  }
+  .spotlight-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-8);
+    margin: 0;
+    font: var(--font-card-title);
+    letter-spacing: var(--ls-card-title);
+    color: var(--text);
+  }
+  .spotlight-summary {
+    margin: 0;
+    font: var(--font-small-body);
+    color: var(--text-secondary);
+  }
+  .spotlight-meta {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-8);
+  }
+  .spotlight-meta li {
+    padding: var(--sp-2) var(--sp-8);
+    border: var(--border-w) solid var(--border-strong);
+    border-radius: var(--r-pill);
+    background: var(--surface-raised);
+    color: var(--text-secondary);
+    font: var(--font-caption-strong);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-12) var(--sp-16);
+  }
+  .hero-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: var(--control-h);
+    padding: var(--sp-8) var(--sp-16);
+    border: var(--border-w) solid var(--stage-ink);
+    border-radius: var(--r-ctl);
+    background: var(--accent);
+    color: var(--accent-contrast);
+    font: var(--font-label);
+    text-decoration: none;
+    box-shadow: var(--ink-shadow-m);
+    overflow-wrap: anywhere;
+    transition:
+      background-color var(--dur-1) ease-out,
+      translate var(--dur-1) ease-out,
+      box-shadow var(--dur-1) ease-out;
+  }
+  .hero-cta:hover {
+    background: var(--accent-strong);
+    color: var(--accent-contrast);
+  }
+  .hero-cta:active {
+    translate: var(--sp-2) var(--sp-2);
+    box-shadow: var(--ink-shadow-xs);
+  }
+  .hero-secondary {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--control-h);
+    padding-block: var(--sp-4);
+    color: var(--accent-strong);
+    font: var(--font-label);
+  }
+
+  .hero-stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-8);
+    min-inline-size: 0;
+    padding: var(--sp-8);
+    background: radial-gradient(farthest-corner at 50% 45%, var(--surface) 45%, var(--stage-edge));
+    border: var(--border-w) solid var(--stage-ink);
+    border-radius: var(--r-card);
+    box-shadow: var(--ink-shadow-l);
+    color: var(--text);
+    transition:
+      translate var(--dur-1) ease-out,
+      box-shadow var(--dur-1) ease-out;
+  }
+  .hero-stage-link {
+    color: inherit;
+    text-decoration: none;
+  }
+  .hero-stage-link::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .hero-stage:hover .hero-stage-caption {
+    color: var(--accent-strong);
+    text-decoration: underline;
+  }
+  .hero-stage:has(.hero-stage-link:active) {
+    translate: var(--sp-2) var(--sp-2);
+    box-shadow: var(--ink-shadow-s);
+  }
+  .hero-scene-box {
+    aspect-ratio: 4 / 3;
+    border-radius: var(--r-ctl);
+    overflow: hidden;
+  }
+  .hero-scene-box svg {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+  .hero-stage-caption {
+    padding-inline: var(--sp-4);
+    font: var(--font-caption-strong);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+    text-align: center;
+  }
+
+  .chapters-heading {
+    margin: var(--sp-32) 0 var(--sp-16);
+    font: var(--font-section-title);
+    letter-spacing: var(--ls-section-title);
+    color: var(--text);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-cta,
+    .hero-stage {
+      transition: none;
+    }
+  }
+</style>

@@ -1,0 +1,96 @@
+---
+import { c } from "../curriculum/text";
+import { t } from "../i18n/t";
+import { lessonPath } from "../curriculum/urls";
+import type { ChapterDef } from "../curriculum/chapters";
+import DoneMark from "./DoneMark.astro";
+
+interface Props {
+  chapter: ChapterDef;
+}
+const { chapter } = Astro.props;
+---
+
+<ol class="lessons">
+  {
+    chapter.lessons.map((l) => (
+      <li data-lesson={l.id} data-status={l.status} data-progress-id={l.id}>
+        <span class="num">{l.id}</span>
+        <span class="body">
+          {l.status === "ready" ? (
+            <a class="title" href={`${import.meta.env.BASE_URL}${lessonPath(chapter, l)}`}>
+              {c(`lessons.${l.id}.title`)}
+            </a>
+          ) : (
+            <span class="title">{c(`lessons.${l.id}.title`)}</span>
+          )}
+          <span class="purpose">{c(`lessons.${l.id}.purpose`)}</span>
+        </span>
+        {l.status === "soon" && <span class="status">{t("status.soon")}</span>}
+        <DoneMark />
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  .lessons {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--sp-4);
+  }
+  li {
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+    gap: var(--sp-12);
+    align-items: baseline;
+    padding: var(--sp-8) var(--sp-12);
+    border-radius: var(--r-ctl);
+  }
+  li[data-status="ready"] {
+    background: var(--accent-soft);
+    border: var(--border-w) solid var(--accent);
+  }
+  .num {
+    font: var(--font-counter);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+  }
+  .body {
+    display: grid;
+    gap: var(--sp-2);
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .title {
+    color: var(--text);
+    font: var(--font-label);
+  }
+  a.title {
+    padding-block: var(--sp-4);
+    color: var(--accent-strong);
+  }
+  .purpose {
+    color: var(--text-secondary);
+    font: var(--font-small-body);
+  }
+  .status {
+    font: var(--font-caption);
+    color: var(--text-secondary);
+    border: var(--border-w) solid var(--border-strong);
+    border-radius: var(--r-pill);
+    padding: var(--sp-2) var(--sp-8);
+    white-space: nowrap;
+  }
+  @media (max-width: 30rem) {
+    li {
+      grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+    }
+    .status {
+      grid-column: 2;
+      justify-self: start;
+    }
+  }
+</style>

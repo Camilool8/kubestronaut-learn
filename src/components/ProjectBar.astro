@@ -1,0 +1,205 @@
+---
+import { t } from "../i18n/t";
+import { places, type PlaceId } from "./places";
+import ThemeControl from "./ThemeControl.astro";
+
+interface Props {
+  current?: PlaceId;
+}
+const { current } = Astro.props;
+const base = import.meta.env.BASE_URL;
+---
+
+{/*
+  Spec "2. Navigation shell". Below 1260px the menu button opens the course drawer (CourseNav.astro); at 1260px and
+  up the course is the sidebar, or the home page itself, and the button goes. The site links and the theme control
+  sit here from 900px; below that they move into the drawer's foot. Without JavaScript the menu is a link to the
+  course home (which lists every chapter); src/client/nav.ts swaps in the button.
+*/}
+<header class="project-bar">
+  <div class="bar-inner">
+    <a class="menu-button" data-menu-link href={base}>
+      <svg class="menu-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" /></svg>
+      <span class="visually-hidden">{t("nav.menu")}</span>
+    </a>
+    <button class="menu-button" data-menu type="button" aria-expanded="false" aria-controls="course-drawer" hidden>
+      <svg class="menu-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" /></svg>
+      <span class="visually-hidden">{t("nav.menu")}</span>
+    </button>
+    <a class="brand" data-brand href={base} aria-label={t("site.name")}>
+      {/* The kubestronaut-sim mark (public/favicon.svg), inline so the bar needs no request. */}
+      <svg class="brand-mark" viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
+        <rect width="32" height="32" rx="9" fill="#101728"></rect>
+        <circle cx="16" cy="16" r="8.3" fill="none" stroke="#6f9cf8" stroke-width="1.6"></circle>
+        <circle cx="25.1" cy="6.9" r="3.2" fill="#8fd6a8"></circle>
+        <circle cx="6.9" cy="25.1" r="2.1" fill="#e8c46a"></circle>
+      </svg>
+      <span class="word-mark" data-word-mark>kubestronaut<span class="word-mark-tail">-learn</span></span>
+    </a>
+    <nav class="bar-places" aria-label={t("bar.label")}>
+      <ul class="places">
+        {
+          places.map((p) => (
+            <li>
+              <a href={p.href} data-place={p.id} aria-current={current === p.id ? "page" : undefined}>
+                {t(`bar.places.${p.id}`)}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <ThemeControl />
+    </nav>
+  </div>
+</header>
+
+<style>
+  .project-bar {
+    background: var(--surface);
+    border-block-end: var(--border-w) solid var(--border);
+  }
+  .bar-inner {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-8);
+    min-block-size: var(--bar-block-size);
+    padding: var(--sp-4) var(--sp-12);
+  }
+  .menu-button {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    inline-size: var(--control-h);
+    min-block-size: var(--control-h);
+    padding: 0;
+    border: var(--border-w) solid var(--border-strong);
+    border-radius: var(--r-chip);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    transition:
+      background-color var(--dur-1) var(--ease-out-quart),
+      color var(--dur-1) var(--ease-out-quart),
+      scale var(--dur-1) var(--ease-out-quart);
+  }
+  .menu-button:hover {
+    background: var(--surface-hover);
+  }
+  .menu-button:active {
+    scale: 0.97;
+  }
+  .menu-button[hidden] {
+    display: none;
+  }
+  .menu-icon {
+    inline-size: var(--icon-m);
+    block-size: var(--icon-m);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--icon-stroke);
+    stroke-linecap: round;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-8);
+    min-block-size: var(--control-h);
+    padding-inline: var(--sp-4);
+    border-radius: var(--r-chip);
+    color: var(--text);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  /* The sim's word mark: the brand role (Plex Sans 600 at 15px, 16px on phones), the tail in the accent. */
+  .word-mark {
+    font: var(--font-brand);
+    letter-spacing: var(--ls-brand);
+  }
+  .word-mark-tail {
+    color: var(--accent);
+  }
+  .brand-mark {
+    flex: none;
+    inline-size: var(--icon-l);
+    block-size: var(--icon-l);
+  }
+  .bar-places {
+    display: none;
+    align-items: center;
+    gap: var(--sp-16);
+    margin-inline-start: auto;
+  }
+  .places {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    gap: var(--sp-4);
+  }
+  .places a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--control-h);
+    padding-inline: var(--sp-12);
+    border-radius: var(--r-chip);
+    color: var(--text);
+    text-decoration: none;
+    font: var(--font-label);
+    transition:
+      background-color var(--dur-1) var(--ease-out-quart),
+      color var(--dur-1) var(--ease-out-quart);
+  }
+  .places a:hover {
+    background: var(--surface-hover);
+    text-decoration: underline;
+  }
+  .places a[aria-current="page"] {
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+  /* The word mark goes below 380px; the link keeps its name through aria-label. */
+  @media (max-width: 379.98px) {
+    .word-mark {
+      display: none;
+    }
+  }
+  @media (min-width: 900px) {
+    .bar-inner {
+      padding-inline: var(--sp-16);
+    }
+    .bar-places {
+      display: flex;
+    }
+  }
+  /* A phone on its side (LANDSCAPE_LAYOUT in src/client/layout-queries.ts; global.css sets --bar-block-size: 3rem for
+     the same query): 44px controls fit the 48px bar only with no block padding. */
+  @media (max-width: 899.98px) and (max-height: 520px) and (orientation: landscape),
+    (pointer: coarse) and (max-height: 520px) and (orientation: landscape) {
+    .bar-inner {
+      padding-block: 0;
+    }
+    .menu-button:focus-visible,
+    .brand:focus-visible,
+    .places a:focus-visible,
+    .theme-control button:focus-visible {
+      outline-offset: var(--focus-offset-inset);
+    }
+  }
+@media (prefers-reduced-motion: reduce) {
+  .menu-button,
+  .places a {
+    transition: none;
+  }
+  .menu-button:active {
+    scale: none;
+  }
+}
+  /* The course is the sidebar (or, on the home page, the page itself): no menu. */
+  @media (min-width: 1260px) {
+    .menu-button {
+      display: none;
+    }
+  }
+</style>

@@ -1,0 +1,262 @@
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-sans/700.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/600.css";
+@import "./tokens.css";
+@import "./learn.css";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  font-size-adjust: 0.52;
+}
+
+/*
+ * --bar-block-size: the bar's height without its 1px border (ProjectBar.astro). The sidebar's height and the toast's
+ * offset (CourseNav.astro, Toast.astro) follow it. Kept here, not in tokens.css, which is vendored from the simulator.
+ *
+ * scrollbar-gutter: the open drawer locks scrolling (overflow: hidden below); a reserved gutter keeps the page from
+ * shifting sideways when a classic scrollbar goes away.
+ */
+:root {
+  --bar-block-size: 3.5rem;
+  scrollbar-gutter: stable;
+}
+/* A phone on its side (lesson.css's two-column landscape layout; LANDSCAPE_LAYOUT in src/client/layout-queries.ts,
+   pinned by tests/unit/layout-queries.test.ts): a 48px bar leaves the stage more room. */
+@media (max-width: 899.98px) and (max-height: 520px) and (orientation: landscape),
+  (pointer: coarse) and (max-height: 520px) and (orientation: landscape) {
+  :root {
+    --bar-block-size: 3rem;
+  }
+}
+
+html {
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+  font-synthesis: none;
+}
+
+body {
+  margin: 0;
+  font: var(--font-body);
+  /* Keeps the fallback face near Plex Sans's x-height while fonts load (font shorthand resets font-size-adjust). */
+  font-size-adjust: 0.52;
+  background: var(--bg);
+  color: var(--text-body);
+}
+
+/*
+ * App shell (Base.astro): the bar, then the page, at least one viewport tall. Each level is a one-track grid whose
+ * auto row stretches, so the page's own grid (the lesson's one-screen layout) can fill exactly what the bar leaves,
+ * and grows past it, never clips, when its content needs more. The course sidebar takes a track only when the page
+ * fills the slot (1260px and up; below, Task 7's drawer).
+ */
+body {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  min-block-size: 100dvh;
+  /* viewport-fit=cover (Base.astro) exposes the safe-area insets; keep content clear of a notch in landscape. */
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+.shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.shell-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+}
+/* Auto inline margins stop a grid item from stretching: the centred .page column takes its full width (56rem). */
+.shell-main > .page {
+  inline-size: 100%;
+}
+@media (min-width: 1260px) {
+  .shell:has(> .shell-sidebar) {
+    grid-template-columns: clamp(262px, 19vw, 276px) minmax(0, 1fr);
+  }
+  /*
+   * The sidebar never sizes the row (contain: size). It stays one viewport under the bar and sticks, so the progress
+   * line is not pushed past the window when the lesson is tall. The chapter tree scrolls inside that height.
+   */
+  .shell-sidebar {
+    contain: size;
+    align-self: start;
+    position: sticky;
+    inset-block-start: 0;
+    block-size: calc(100dvh - var(--bar-block-size) - 1px);
+    max-block-size: calc(100dvh - var(--bar-block-size) - 1px);
+    overflow: hidden;
+    border-inline-end: var(--border-w) solid var(--border);
+    background: var(--surface);
+  }
+  /* The home page's drawer has no sidebar to become: the page itself lists the course. */
+  .shell-drawer {
+    display: none;
+  }
+}
+/* Below 1260px the course nav is a fixed drawer: its hosts take no grid track. */
+@media (max-width: 1259.98px) {
+  .shell-sidebar,
+  .shell-drawer {
+    display: contents;
+  }
+}
+/* The open drawer locks the page behind it (src/client/nav.ts). */
+:root[data-nav-open] {
+  overflow: hidden;
+}
+
+/*
+ * Progress marks (src/client/progress.ts, DoneMark.astro): a check beside a lesson the reader has finished, shown
+ * only once its [data-progress-id] row carries [data-done].
+ */
+.done-mark {
+  display: inline-flex;
+  align-items: center;
+  color: var(--success-strong);
+}
+.done-mark svg {
+  inline-size: var(--icon-s);
+  block-size: var(--icon-s);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke-bold);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+[data-progress-id]:not([data-done]) [data-done-mark] {
+  display: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+:focus-visible {
+  outline: var(--focus-w) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+/* A control like the others: 40px on a fine pointer, 44px on touch (--control-h), its label centred. */
+.skip-link {
+  position: absolute;
+  left: var(--sp-8);
+  top: calc(-1 * var(--sp-64));
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--control-h);
+  padding: 0 var(--sp-12);
+  background: var(--surface);
+  color: var(--text);
+  border: var(--border-w) solid var(--border-strong);
+  border-radius: var(--r-chip);
+  z-index: 10;
+}
+
+.skip-link:focus {
+  top: var(--sp-8);
+}
+
+.page {
+  max-inline-size: 56rem;
+  margin-inline: auto;
+  padding: var(--sp-24) var(--sp-16) var(--sp-48);
+}
+
+.page h1 {
+  margin: 0 0 var(--sp-12);
+  font: var(--font-page-title);
+  letter-spacing: var(--ls-page-title);
+  color: var(--text);
+}
+
+.page .lead {
+  margin: 0;
+  font: var(--font-lead);
+  color: var(--text-secondary);
+  max-inline-size: 60ch;
+}
+
+/*
+ * Inline links: vertical padding is part of an inline box, so a wrapped line of link is still 24px or more
+ * (--target-min). :where keeps the rule at (0,1,1), so a component's own scoped rule for its links (`a` alone is
+ * (0,1,1) once scoped, and comes later) sets its padding and colour instead of these.
+ */
+:where(.page) a:not(.btn) {
+  padding-block: var(--sp-4);
+  color: var(--accent-strong);
+}
+
+b,
+strong {
+  font-weight: var(--fw-body-strong);
+}
+
+/*
+ * Cross-document view transitions (progressive enhancement; browsers without support navigate normally). Only
+ * when the reader has not asked for reduced motion; the lesson stage morphs in place between lessons.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+  [data-stage] {
+    view-transition-name: lesson-stage;
+  }
+}
+
+/*
+ * Theme change: a same-document view transition cross-fades the whole page. Scoped to the attribute switchTheme
+ * sets, so cross-document navigation and the lesson-stage morph keep their own timing.
+ */
+:root[data-theme-fade]::view-transition-group(root),
+:root[data-theme-fade]::view-transition-old(root),
+:root[data-theme-fade]::view-transition-new(root) {
+  animation-duration: var(--dur-2);
+  animation-timing-function: linear;
+}
+
+/*
+ * The stage fades with the page, not as its own layer: a named layer is drawn above the root snapshot, so below
+ * 900px (theme control in the drawer's foot) the stage would sit un-dimmed over the open drawer and its scrim.
+ */
+:root[data-theme-fade] [data-stage] {
+  view-transition-name: none;
+}
+
+/* Tactile feedback for the segmented theme buttons (ProjectBar and CourseNav drawer foot). */
+.theme-control button {
+  transition:
+    background-color var(--dur-1) var(--ease-out-quart),
+    color var(--dur-1) var(--ease-out-quart),
+    scale var(--dur-1) var(--ease-out-quart);
+}
+.theme-control button:hover:not([aria-pressed="true"]) {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+.theme-control button:active {
+  scale: 0.97;
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-control button {
+    transition: none;
+  }
+  .theme-control button:active {
+    scale: none;
+  }
+}
