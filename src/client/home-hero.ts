@@ -7,6 +7,9 @@
  * replaced, and the reader can delete one themselves (a tap on a Pod, or the button under the scene): the count dips
  * and the cluster brings it back. That loop is the course's first idea, shown before a word of it is read.
  *
+ * Every object wears its Kubernetes community icon (public/icons/k8s, the set the lessons use) and a name chip, on a
+ * phone too, and one sentence under the heading says what is happening right now, so the picture can be read.
+ *
  * Cost: one requestAnimationFrame loop drawing about sixty polygons, only while the hero is on screen and the tab is
  * shown. Under reduced motion nothing travels: Pods appear and go with a short fade, no requests fly, nothing fails
  * on its own, and the loop runs only while something is changing.
@@ -27,17 +30,21 @@ interface Bead {
 
 /** Replicas the Deployment wants, of the twelve places the three nodes have. */
 const WANT = 8;
-const SIGNAL_MS = 320;
-const ENTER_MS = 560;
-const START_MS = 1100;
-const FAIL_MS = 620;
-const RECONCILE_GAP_MS = 420;
-const AUTO_FAIL_MS = 6200;
+/* The beats are slow enough to follow one at a time: gone, noticed, ordered, landed, starting, ready. */
+const SIGNAL_MS = 800;
+const ENTER_MS = 620;
+const START_MS = 1900;
+const FAIL_MS = 950;
+/** How long the Deployment is seen to be short of a Pod before it orders the replacement. */
+const NOTICE_MS = 900;
+const AUTO_FAIL_MS = 9000;
+/** How long a Pod's "ready" tag stays after it turns green. */
+const READY_TAG_MS = 1300;
 const BEAD_EVERY_MS = 300;
 const BEAD_MS = 1500;
 const FADE_MS = 160;
-/** Screen px per tile under which the names are left out (they would sit on top of their neighbours). */
-const LABEL_MIN_SCALE = 34;
+/** Screen px per tile under which a chip keeps to the object's name (a phone): no room for the count beside it. */
+const ROOMY_SCALE = 34;
 
 /* The scene, in tiles. x runs down-right, y down-left, z up. */
 const COS = Math.cos(Math.PI / 6);
@@ -57,7 +64,11 @@ const NODE_H = 0.22;
 const POD = 0.84;
 const INGRESS: [number, number, number] = [-4.8, 2.4, 0.5];
 /** What the camera frames (tiles, projected): the floor's lit part and everything on it. */
-const BOUNDS = { x0: -7.9, x1: 8.4, y0: -2.9, y1: 7.6 };
+const BOUNDS = { x0: -7.9, x1: 8.4, y0: -4.1, y1: 8.5 };
+
+/** The Kubernetes community icons the scene uses (public/icons/k8s/<name>.svg). */
+const ICONS = ["deploy", "svc", "node", "pod"] as const;
+type Icon = (typeof ICONS)[number];
 
 /** The four places on each node, as the tile each Pod's base starts at. */
 const SLOTS: { node: number; x: number; y: number }[] = NODES.flatMap((n, node) =>
@@ -69,7 +80,7 @@ const SLOTS: { node: number; x: number; y: number }[] = NODES.flatMap((n, node) 
 );
 
 const PALETTE = [
-  "ink", "grid", "label", "star", "bg", "glow",
+  "ink", "grid", "label", "star", "bg", "glow", "chip", "chip-edge", "chip-text",
   "plate-top", "plate-left", "plate-right",
   "pod-top", "pod-left", "pod-right",
   "cp-top", "cp-left", "cp-right",
@@ -87,6 +98,7 @@ export function startHomeHero(root: HTMLElement): void {
   if (!canvas || !ctx) return;
   const count = root.querySelector<HTMLElement>("[data-hero-count]");
   const kill = root.querySelector<HTMLButtonElement>("[data-hero-kill]");
+  const story = root.querySelector<HTMLElement>("[data-hero-story]");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
   /* ---------------------------------------------------------------- colours, from the page's own tokens */
@@ -100,6 +112,30 @@ export function startHomeHero(root: HTMLElement): void {
       colour[key] = getComputedStyle(probe).color;
     }
     probe.remove();
+  }
+
+  /* ---------------------------------------------------------------- icons */
+
+  /**
+   * Each icon as an image, once fetched. The files give their size in millimetres, and some browsers rasterise an SVG
+   * image at that size however large it is then drawn: each is given a 160px box first, so it stays sharp.
+   */
+  const icons: Partial<Record<Icon, HTMLImageElement>> = {};
+  async function loadIcon(name: Icon): Promise<void> {
+    try {
+      const text = await (await fetch(`${root.dataset.base ?? "/"}icons/k8s/${name}.svg`)).text();
+      const doc = new DOMParser().parseFromString(text, "image/svg+xml");
+      doc.documentElement.setAttribute("width", "160");
+      doc.documentElement.setAttribute("height", "160");
+      const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(doc)], { type: "image/svg+xml" }));
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      icons[name] = img;
+      draw(clock);
+    } catch {
+      // No icon: the block and its chip still say what it is.
+    }
   }
 
   /* ---------------------------------------------------------------- size and camera */
@@ -182,7 +218,7 @@ export function startHomeHero(root: HTMLElement): void {
       else if (p.state === "starting" && age >= START_MS) [p.state, p.t0] = ["ready", now];
     }
     pods = pods.filter((p) => !(p.state === "failing" && now - p.t0 >= (reduced.matches ? FADE_MS : FAIL_MS)));
-    if (alive().length < WANT && now - lastSchedule >= RECONCILE_GAP_MS) schedule(now);
+    if (alive().length < WANT && now - lastSchedule >= NOTICE_MS && now - lastFail >= (reduced.matches ? 0 : NOTICE_MS)) schedule(now);
     if (reduced.matches) {
       beads = [];
       return;
@@ -221,18 +257,62 @@ export function startHomeHero(root: HTMLElement): void {
     poly([at(x0, y0, top), at(x1, y0, top), at(x1, y1, top), at(x0, y1, top)], colour[`${tone}-top`], alpha);
   }
 
-  /** A name under an object's near corner, with a halo in the page colour so the floor's lines never cross it. */
-  function label(text: string, x: number, y: number): void {
-    const [sx, sy] = at(x, y);
-    ctx!.font = `500 ${Math.max(10, Math.min(13, scale * 0.3))}px "IBM Plex Mono", ui-monospace, monospace`;
-    ctx!.textAlign = "center";
-    ctx!.textBaseline = "top";
-    ctx!.lineWidth = 3;
-    ctx!.strokeStyle = colour.bg;
-    ctx!.strokeText(text, sx, sy + 8);
-    ctx!.fillStyle = colour.label;
-    ctx!.fillText(text, sx, sy + 8);
+  /**
+   * An icon lying flat on a top face and facing the reader: centred on (cx, cy) at height `z`, `size` tiles across,
+   * level on screen and squashed to the floor's slope. (Mapped along the tile's own axes it would turn 45 degrees
+   * and stretch into a diamond, which no icon survives.)
+   */
+  function iconOn(name: Icon, cx: number, cy: number, z: number, size: number, alpha = 1): void {
+    const img = icons[name];
+    if (!img) return;
+    const [x, y] = at(cx, cy, z);
+    const hw = (size * scale * COS) / 2 * 1.15;
+    const hh = hw * (SIN / COS);
+    ctx!.globalAlpha = alpha;
+    ctx!.drawImage(img, x - hw, y - hh, hw * 2, hh * 2);
+    ctx!.globalAlpha = 1;
+  }
+
+  /**
+   * A chip: an icon (upright) or a coloured dot, and a few words, centred on (sx, sy). `above` hangs it over the
+   * point, otherwise it sits under it. Chips are drawn last, over everything, so nothing in the scene covers a name.
+   * A tone tints its edge and dot: what is wrong, what is waiting, what just came good.
+   */
+  function chip(icon: Icon | null, text: string, [sx, sy]: Pt, above: boolean, tone: "plain" | "ok" | "wait" | "bad" = "plain", alpha = 1): void {
+    const roomy = scale >= ROOMY_SCALE;
+    const size = roomy ? 12 : 10.5;
+    const pad = roomy ? 7 : 5;
+    const ico = icon ? (roomy ? 16 : 13) : 7;
+    ctx!.font = `500 ${size}px "IBM Plex Mono", ui-monospace, monospace`;
+    const tw = ctx!.measureText(text).width;
+    const cw = pad + ico + 5 + tw + pad + 2;
+    const ch = (roomy ? 16 : 13) + (roomy ? 8 : 6);
+    // Kept inside the canvas: a chip at the edge slides in rather than being cut.
+    const x = Math.min(Math.max(sx - cw / 2, 4), w - cw - 4);
+    const y = above ? sy - ch - 8 : sy + 8;
+    const edge = tone === "plain" ? colour["chip-edge"] : colour[tone];
+    ctx!.globalAlpha = alpha;
+    ctx!.beginPath();
+    ctx!.roundRect(x, y, cw, ch, ch / 2);
+    ctx!.fillStyle = colour.chip;
+    ctx!.fill();
+    ctx!.lineWidth = tone === "plain" ? 1 : 1.75;
+    ctx!.strokeStyle = edge;
+    ctx!.stroke();
+    const img = icon && icons[icon];
+    if (img) ctx!.drawImage(img, x + pad, y + (ch - ico) / 2, ico, ico);
+    else if (!icon) {
+      ctx!.beginPath();
+      ctx!.arc(x + pad + ico / 2, y + ch / 2, ico / 2, 0, Math.PI * 2);
+      ctx!.fillStyle = edge;
+      ctx!.fill();
+    }
+    ctx!.textAlign = "left";
+    ctx!.textBaseline = "middle";
+    ctx!.fillStyle = colour["chip-text"];
+    ctx!.fillText(text, x + pad + ico + 5, y + ch / 2 + 0.5);
     ctx!.lineWidth = 1.25;
+    ctx!.globalAlpha = 1;
   }
 
   function floor(): void {
@@ -282,8 +362,10 @@ export function startHomeHero(root: HTMLElement): void {
     ctx!.globalAlpha = 1;
   }
 
-  /** Where each Pod's top face is on screen, for taps: filled by draw. */
+  /** Where each Pod is on screen, for taps: filled by draw. */
   let hits: { pod: Pod; x: number; y: number; r: number }[] = [];
+  /** The state tags of Pods that are changing, drawn after everything else. */
+  let tags: { text: string; at: Pt; tone: "ok" | "wait" | "bad"; alpha: number }[] = [];
 
   function drawPod(p: Pod, now: number): void {
     const s = SLOTS[p.slot]!;
@@ -309,7 +391,10 @@ export function startHomeHero(root: HTMLElement): void {
     const x0 = s.x + shake;
     box(x0, s.y, x0 + POD, s.y + POD, NODE_H + Math.max(z, -0.02), POD * 0.82, "pod", alpha);
     const light = p.state === "ready" ? colour.ok : p.state === "failing" ? colour.bad : colour.wait;
-    const c = at(x0 + POD / 2, s.y + POD / 2, NODE_H + z + POD * 0.82);
+    const topZ = NODE_H + Math.max(z, -0.02) + POD * 0.82;
+    iconOn("pod", x0 + POD / 2, s.y + POD / 2, topZ, POD * 0.78, alpha);
+    // The status light, on the face that looks at the reader, so it never sits on the icon.
+    const c = at(x0 + POD / 2, s.y + POD, NODE_H + Math.max(z, -0.02) + POD * 0.4);
     dot(c, Math.max(2.5, scale * 0.11), colour.ink, alpha);
     dot(c, Math.max(1.8, scale * 0.08), light, alpha);
     if (p.state === "starting" && !reduced.matches) {
@@ -319,7 +404,13 @@ export function startHomeHero(root: HTMLElement): void {
       ctx!.strokeStyle = colour.wait;
       ctx!.stroke();
     }
-    if (p.state !== "failing") hits.push({ pod: p, x: c[0], y: c[1] + scale * 0.2, r: scale * 0.62 });
+    const mid = at(x0 + POD / 2, s.y + POD / 2, NODE_H + POD * 0.4);
+    if (p.state !== "failing") hits.push({ pod: p, x: mid[0], y: mid[1], r: scale * 0.7 });
+    // What this Pod is doing, said beside it while it changes: the picture's own caption.
+    const over = at(x0 + POD / 2, s.y + POD / 2, topZ + 0.25);
+    if (p.state === "failing") tags.push({ text: "deleted", at: over, tone: "bad", alpha: Math.min(1, alpha * 2) });
+    else if (p.state === "entering" || p.state === "starting") tags.push({ text: "starting", at: over, tone: "wait", alpha: 1 });
+    else if (p.state === "ready" && age < READY_TAG_MS) tags.push({ text: "ready", at: over, tone: "ok", alpha: clamp01((READY_TAG_MS - age) / 300) });
   }
 
   function draw(now: number): void {
@@ -329,13 +420,16 @@ export function startHomeHero(root: HTMLElement): void {
     ctx!.lineJoin = "round";
     ctx!.lineWidth = 1.25;
     hits = [];
+    tags = [];
 
     for (const s of stars) dot([s.x * w, s.y * h], s.s, colour.star, 0.5);
     floor();
     ctx!.lineWidth = 1.25;
 
     box(CONTROL.x0, CONTROL.y0, CONTROL.x1, CONTROL.y1, 0, CONTROL.h, "cp");
+    iconOn("deploy", (CONTROL.x0 + CONTROL.x1) / 2, (CONTROL.y0 + CONTROL.y1) / 2, CONTROL.h, 1.8);
     box(SERVICE.x0, SERVICE.y0, SERVICE.x1, SERVICE.y1, 0, SERVICE.h, "svc");
+    iconOn("svc", (SERVICE.x0 + SERVICE.x1) / 2, (SERVICE.y0 + SERVICE.y1) / 2, SERVICE.h, 0.95);
     for (const n of NODES) box(n.x0, n.y0, n.x1, n.y1, 0, NODE_H, "plate");
 
     // Empty places: where a Pod could run.
@@ -364,16 +458,38 @@ export function startHomeHero(root: HTMLElement): void {
       ctx!.moveTo(a[0], a[1]);
       ctx!.lineTo(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t);
       ctx!.strokeStyle = colour.signal;
-      ctx!.globalAlpha = 0.9 * (1 - t * 0.5);
+      ctx!.globalAlpha = 0.85;
       ctx!.lineWidth = 2;
+      ctx!.setLineDash([6, 5]);
       ctx!.stroke();
+      ctx!.setLineDash([]);
+      ctx!.globalAlpha = 1;
+      ctx!.lineWidth = 1.25;
+      dot([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], Math.max(3, scale * 0.12), colour.signal);
+    }
+
+    // Requests: in from the edge to the Service, then on to a ready Pod. The routes are drawn, faintly, and only to
+    // Pods that are ready: a Pod that is starting or gone has no route, which is the Service's whole rule.
+    const [inX, inY] = at(...INGRESS);
+    const svc = serviceCentre();
+    {
+      ctx!.beginPath();
+      ctx!.moveTo(inX, inY);
+      ctx!.lineTo(svc[0], svc[1]);
+      for (const p of ready()) {
+        const end = slotCentre(p.slot, POD * 0.82);
+        ctx!.moveTo(svc[0], svc[1]);
+        ctx!.lineTo(end[0], end[1]);
+      }
+      ctx!.setLineDash([2, 5]);
+      ctx!.strokeStyle = colour.bead;
+      ctx!.globalAlpha = 0.5;
+      ctx!.lineWidth = 1;
+      ctx!.stroke();
+      ctx!.setLineDash([]);
       ctx!.globalAlpha = 1;
       ctx!.lineWidth = 1.25;
     }
-
-    // Requests: in from the edge to the Service, then on to a ready Pod.
-    const [inX, inY] = at(...INGRESS);
-    const svc = serviceCentre();
     for (const b of beads) {
       const t = clamp01((now - b.t0) / BEAD_MS);
       const end = slotCentre(b.to, POD * 0.82);
@@ -386,16 +502,31 @@ export function startHomeHero(root: HTMLElement): void {
     // Pods, far to near, so a near one covers a far one.
     for (const p of [...pods].sort((a, b) => SLOTS[a.slot]!.x + SLOTS[a.slot]!.y - (SLOTS[b.slot]!.x + SLOTS[b.slot]!.y))) drawPod(p, now);
 
-    // Names only where there is room to read them: a phone's scene is the picture alone.
-    if (scale >= LABEL_MIN_SCALE) {
-      label("control plane", CONTROL.x1, CONTROL.y1);
-      label("service", SERVICE.x1, SERVICE.y1);
-      NODES.forEach((n, i) => label(`node-${i + 1}`, n.x1, n.y1));
-    }
+    // Names, over everything. The Deployment's chip is the live count, and says so in colour when it is short.
+    const roomy = scale >= ROOMY_SCALE;
+    const have = ready().length;
+    chip("deploy", roomy ? `Deployment · ${have}/${WANT} ready` : `Deployment ${have}/${WANT}`, at(CONTROL.x0, CONTROL.y0, CONTROL.h), true, have < WANT ? "wait" : "plain");
+    chip("svc", roomy ? "Service · to ready Pods" : "Service", at(SERVICE.x0, SERVICE.y0, SERVICE.h), true);
+    chip(null, "requests", [inX, inY], true);
+    NODES.forEach((n, i) => {
+      const here = alive().filter((p) => SLOTS[p.slot]!.node === i && p.state !== "signal").length;
+      chip("node", roomy ? `node-${i + 1} · ${here} ${here === 1 ? "Pod" : "Pods"}` : `node-${i + 1}`, at(n.x1, n.y1), false);
+    });
+    for (const t of tags) chip(null, t.text, t.at, true, t.tone, t.alpha);
 
     if (count) {
       const text = count.dataset.template!.replace("{want}", String(WANT)).replace("{ready}", String(ready().length));
       if (count.textContent !== text) count.textContent = text;
+    }
+    if (story) {
+      // What is happening, in a sentence: a Pod just went, one is on its way, or all is as asked.
+      const coming = pods.find((p) => p.state === "signal" || p.state === "entering" || p.state === "starting");
+      const key = pods.some((p) => p.state === "failing") ? "lost" : coming ? "replacing" : "steady";
+      const text = (story.dataset[key] ?? "")
+        .replace("{want}", String(WANT))
+        .replace("{ready}", String(ready().length))
+        .replace("{node}", coming ? `node-${SLOTS[coming.slot]!.node + 1}` : "");
+      if (story.textContent !== text) story.textContent = text;
     }
   }
 
@@ -430,14 +561,16 @@ export function startHomeHero(root: HTMLElement): void {
   /* ---------------------------------------------------------------- start */
 
   readColours();
+  for (const name of ICONS) void loadIcon(name);
   // The page opens on a cluster already running: every wanted Pod ready, so the first thing seen is traffic.
   for (let i = 0; i < WANT; i++) {
     schedule(0);
     const p = pods.at(-1)!;
     p.state = "ready";
+    p.t0 = -Infinity;
   }
   lastSchedule = -Infinity;
-  lastFail = -AUTO_FAIL_MS * 0.55;
+  lastFail = -AUTO_FAIL_MS * 0.6;
 
   new ResizeObserver(resize).observe(canvas);
   new IntersectionObserver(([e]) => {

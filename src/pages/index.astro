@@ -28,7 +28,7 @@ const tracks = groupChaptersByTrack(chapters);
 ---
 
 <Base title={t("home.title")} description={t("home.description")}>
-  <section class="hero" aria-labelledby="hero-heading" data-home-hero>
+  <section class="hero" aria-labelledby="hero-heading" data-home-hero data-base={base}>
     <div class="hero-art">
       <canvas aria-hidden="true"></canvas>
     </div>
@@ -47,11 +47,26 @@ const tracks = groupChaptersByTrack(chapters);
           </p>
         </div>
       </div>
-      {/* What the scene is doing, in words, and the way to break it without a pointer. Shown once the script runs. */}
+      {/* The scene in words: what is happening now (announced), the count as a manifest would put it, the way to
+          break it without a pointer, and what the three lights mean. Shown once the script runs. */}
       <div class="hero-live" data-hero-live hidden>
-        <p class="hero-count" data-hero-count data-template={template("home.heroCount", "want", "ready")} role="status"></p>
+        <p
+          class="hero-story"
+          data-hero-story
+          role="status"
+          data-steady={template("home.heroSteady", "want")}
+          data-lost={template("home.heroLost", "ready", "want")}
+          data-replacing={template("home.heroReplacing", "node")}
+        >
+        </p>
+        <p class="hero-count" data-hero-count data-template={template("home.heroCount", "want", "ready")}></p>
         <button type="button" class="hero-kill" data-hero-kill>{t("home.heroKill")}</button>
-        <p class="hero-hint">{t("home.heroHint")}</p>
+        <ul class="hero-key">
+          <li><img class="key-icon" src={`${base}icons/k8s/pod.svg`} alt="" width="16" height="16" />{t("home.heroKeyPod")}</li>
+          <li><span class="light light-ok"></span>{t("home.heroKeyReady")}</li>
+          <li><span class="light light-wait"></span>{t("home.heroKeyStarting")}</li>
+          <li><span class="light light-bad"></span>{t("home.heroKeyFailed")}</li>
+        </ul>
       </div>
     </div>
   </section>
@@ -93,6 +108,10 @@ const tracks = groupChaptersByTrack(chapters);
         </div>
       </details>
       <p class="course-foot"><a href={`${base}practice/`}>{t("home.setupSim")}</a></p>
+      <p class="course-credit">
+        {t("lesson.iconCredit")}{" "}
+        <a href="https://github.com/kubernetes/community/tree/master/icons">{t("lesson.iconSource")}</a>.
+      </p>
     </section>
   </div>
 </Base>
@@ -131,6 +150,9 @@ const tracks = groupChaptersByTrack(chapters);
     --h-star: var(--text-decorative);
     --h-bg: var(--bg);
     --h-glow: var(--accent-soft);
+    --h-chip: var(--surface);
+    --h-chip-edge: var(--border-strong);
+    --h-chip-text: var(--text);
     --h-plate-top: var(--surface);
     --h-plate-left: color-mix(in srgb, var(--text) 12%, var(--surface));
     --h-plate-right: color-mix(in srgb, var(--text) 22%, var(--surface));
@@ -290,11 +312,48 @@ const tracks = groupChaptersByTrack(chapters);
   .hero-kill:hover {
     background: var(--surface-hover);
   }
-  .hero-hint {
+  .hero-story {
     flex-basis: 100%;
+    min-block-size: 2lh;
     margin: 0;
+    font: var(--font-small-body);
+    color: var(--text);
+    text-wrap: pretty;
+  }
+  .hero-key {
+    display: flex;
+    flex-wrap: wrap;
+    flex-basis: 100%;
+    gap: var(--sp-4) var(--sp-16);
+    margin: 0;
+    padding: 0;
+    list-style: none;
     font: var(--font-caption);
     color: var(--text-secondary);
+  }
+  .hero-key li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-6);
+  }
+  .key-icon {
+    inline-size: var(--icon-s);
+    block-size: var(--icon-s);
+  }
+  .light {
+    inline-size: var(--sp-8);
+    block-size: var(--sp-8);
+    border: var(--border-w) solid var(--h-ink);
+    border-radius: 50%;
+  }
+  .light-ok {
+    background: var(--h-ok);
+  }
+  .light-wait {
+    background: var(--h-wait);
+  }
+  .light-bad {
+    background: var(--h-bad);
   }
 
   /* ---------------------------------------------------------------- the course */
@@ -399,6 +458,16 @@ const tracks = groupChaptersByTrack(chapters);
   .course-foot {
     margin: var(--sp-24) 0 0;
     font: var(--font-small-body);
+  }
+  .course-credit {
+    margin: var(--sp-8) 0 0;
+    font: var(--font-caption);
+    color: var(--text-secondary);
+  }
+  .course-credit a {
+    display: inline-block;
+    padding-block: var(--sp-4);
+    color: var(--accent-strong);
   }
   .course-foot a {
     display: inline-block;

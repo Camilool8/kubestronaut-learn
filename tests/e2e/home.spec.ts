@@ -42,6 +42,9 @@ test("home: its own hero, one way in to the ready lesson, and no lesson scene", 
       }),
     )
     .toBeGreaterThan(4);
+  // Its objects wear the Kubernetes community icons, credited on the page.
+  await expect(page.locator(".hero-key img")).toHaveAttribute("src", /icons\/k8s\/pod\.svg$/);
+  await expect(page.locator(".course-credit")).toContainText("Kubernetes community icons");
   expect(readyLessons(chapters).length).toBeGreaterThanOrEqual(1);
 });
 
@@ -52,7 +55,12 @@ test("home: deleting a Pod dips the ready count and the cluster brings it back",
   await expect(count).toHaveText("replicas: 8 · ready: 8");
   await page.getByRole("button", { name: "Delete a Pod" }).click();
   await expect(count).toHaveText("replicas: 8 · ready: 7");
+  // The sentence beside it says what is happening, as it happens, and is the scene's live region.
+  const story = page.locator("[data-hero-story]");
+  await expect(story).toHaveAttribute("role", "status");
+  await expect(story).toContainText(/The Deployment starts a replacement on node-[123]/);
   await expect(count).toHaveText("replicas: 8 · ready: 8", { timeout: 6000 });
+  await expect(story).toContainText("All 8 Pods are ready");
 });
 
 test("home: a tap on a Pod in the scene deletes that Pod", async ({ page }) => {
