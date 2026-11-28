@@ -37,7 +37,7 @@ const ALLOW: { file: string; selector: string; prop: string; value: string; why:
   {
     file: "src/styles/lesson.css",
     prop: "--dot",
-    value: "30px",
+    value: "max(30px, 1.875rem)",
     selector: ".tracker",
     why: "tracker dot diameter, a component size, not spacing",
   },
@@ -71,13 +71,6 @@ const ALLOW: { file: string; selector: string; prop: string; value: string; why:
   },
   {
     file: "src/components/MaturityBadge.astro",
-    prop: "min-block-size",
-    value: "1.75rem",
-    selector: ".badge",
-    why: "badge pill height, component geometry",
-  },
-  {
-    file: "src/components/MaturityBadge.astro",
     prop: "inline-size",
     value: "0.5rem",
     selector: ".badge::before",
@@ -103,13 +96,6 @@ const ALLOW: { file: string; selector: string; prop: string; value: string; why:
     value: "56rem",
     selector: ".page",
     why: "page measure, layout geometry",
-  },
-  {
-    file: "src/styles/lesson.css",
-    prop: "min-block-size",
-    value: "1.75rem",
-    selector: ".verified",
-    why: "verified pill height, component geometry",
   },
   {
     file: "src/styles/lesson.css",
@@ -191,8 +177,8 @@ const ALLOW: { file: string; selector: string; prop: string; value: string; why:
 ];
 
 const SPACING = /^(padding|margin|gap|row-gap|column-gap|inset|top|right|bottom|left|scroll-margin|scroll-padding)(-|$)/;
-const LENGTH = /(?<![\w.])-?\d*\.?\d+(px|rem|em)\b/g;
-const TIME = /(?<![\w.])-?\d*\.?\d+m?s\b/g;
+const LENGTH = /(?<![\w.-])-?\d*\.?\d+(px|rem|em)\b/g;
+const TIME = /(?<![\w.-])-?\d*\.?\d+m?s\b/g;
 
 const sources = cssSources().filter((s) => !EXEMPT.includes(s.file));
 /** Border, outline, radius, shadow and stroke rules also cover scene.css: only the two token files may hold raw values. */
@@ -200,6 +186,8 @@ const TOKEN_FILES = ["src/styles/tokens.css", "src/styles/learn.css"];
 const ruled = cssSources()
   .filter((s) => !TOKEN_FILES.includes(s.file))
   .flatMap((s) => declarations(s.css, s.file).map((d) => ({ ...d, file: s.file })));
+const componentPrivate = (d: { file: string; prop: string }): boolean =>
+  d.prop.startsWith("--_") && (d.file.startsWith("src/components/") || d.file.startsWith("src/pages/"));
 const allowed = (d: { file: string; selector: string; prop: string; value: string }): boolean =>
   ALLOW.some((a) => a.file === d.file && a.selector === d.selector && a.prop === d.prop && a.value === d.value);
 const all = sources.flatMap((s) =>
@@ -247,7 +235,8 @@ describe("css source guard", () => {
       (d) =>
         (SPACING.test(d.prop.toLowerCase()) || d.prop.startsWith("--")) &&
         (d.value.match(LENGTH) ?? []).length > 0 &&
-        !allowed(d),
+        !allowed(d) &&
+        !componentPrivate(d),
     );
     expect(bad.map(where)).toEqual([]);
   });
@@ -301,13 +290,38 @@ describe("css source guard", () => {
       (d) =>
         SIZING.test(d.prop) &&
         (d.value.match(LENGTH) ?? []).some((t) => !/^1px$/.test(t)) &&
-        !allowed(d),
+        !allowed(d) &&
+        !componentPrivate(d),
     );
     expect(bad.map(where)).toEqual([]);
   });
 
   test("no --tap-min", () => {
     expect(all.filter((d) => d.value.includes("var(--tap-min)")).map(where)).toEqual([]);
+  });
+
+  test("hyphen-joined identifiers are not raw lengths or times", () => {
+    const d = declarations("a { padding: var(--x-1px); animation-duration: var(--x-150ms); }", "x.css");
+    expect(d[0]!.value.match(LENGTH) ?? []).toEqual([]);
+    expect(d[1]!.value.match(TIME) ?? []).toEqual([]);
+  });
+
+  test("border widths do not use the thin, medium or thick keywords", () => {
+    const bad = ruled.filter((d) => /^(border|outline)/.test(d.prop) && /\b(thin|medium|thick)\b/.test(d.value));
+    expect(bad.map(where)).toEqual([]);
+  });
+
+  test("shadows do not use drop-shadow()", () => {
+    const bad = ruled.filter((d) => /(shadow|filter)$/.test(d.prop) && d.value.includes("drop-shadow("));
+    expect(bad.map(where)).toEqual([]);
+  });
+
+  test("a component may keep a private --_ custom property", () => {
+    const css = ".x { --_pad: 12px; padding: var(--_pad); }";
+    const d = declarations(css, "src/components/Example.astro").map((x) => ({ ...x, file: "src/components/Example.astro" }));
+    const bad = d.filter((x) => (x.value.match(LENGTH) ?? []).length > 0 && !componentPrivate(x) && !x.value.startsWith("var("));
+    expect(bad).toEqual([]);
+    expect(componentPrivate(d[0]!)).toBe(true);
   });
 
   test("learn.css defines the control tokens", () => {
@@ -320,17 +334,19 @@ describe("css source guard", () => {
       last[d.prop] = d.value;
     }
     expect(first).toMatchObject({
-      "--control-h": "40px",
+      "--control-h": "max(40px, 2.5rem)",
       "--control-h-touch": "44px",
       "--row-h": "40px",
       "--row-h-nested": "36px",
       "--target-min": "24px",
       "--chip-h": "24px",
+      "--pill-h": "1.75rem",
       "--icon-s": "16px",
       "--icon-m": "20px",
+      "--icon-l": "24px",
     });
     expect(learn?.css).toMatch(/@media \(pointer: coarse\)/);
-    expect([last["--control-h"], last["--row-h"], last["--row-h-nested"]]).toEqual(["44px", "44px", "44px"]);
+    expect([last["--control-h"], last["--row-h"], last["--row-h-nested"]]).toEqual(["max(44px, 2.75rem)", "44px", "44px"]);
   });
 
   test("border and outline widths use tokens", () => {
@@ -413,6 +429,9 @@ describe("css source guard", () => {
       "--delay-swap": "110ms",
       "--ease-settle": "cubic-bezier(0.2, 0.8, 0.2, 1)",
       "--ease-pop": "cubic-bezier(0.3, 0, 0.2, 1)",
+      "--ease-out-quart": "cubic-bezier(0.25, 1, 0.5, 1)",
+      "--ease-out-quint": "cubic-bezier(0.22, 1, 0.36, 1)",
+      "--ease-out-expo": "cubic-bezier(0.16, 1, 0.3, 1)",
     };
     for (const n of [2, 4, 6, 8, 12, 16, 20, 24, 32, 40, 48, 64]) want[`--sp-${n}`] = `${n}px`;
     expect(got).toMatchObject(want);
@@ -439,7 +458,7 @@ describe("css source guard", () => {
       ["body", 15, 400, 1.55, "0", 16],
       ["body-strong", 15, 600, 1.55, "0", 16],
       ["small-body", 14, 400, 1.5, "0", 15],
-      ["label", 14, 600, 1.25, "0", 15],
+      ["label", 14, 600, 1.35, "0", 15],
       ["row", 14, 400, 1.25, "0", 15],
       ["caption", 13, 400, 1.4, "0", 13],
       ["caption-strong", 13, 600, 1.4, "0", 13],

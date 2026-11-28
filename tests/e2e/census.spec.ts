@@ -70,7 +70,7 @@ for (const vp of VIEWPORTS) {
           // Sources expanded, so its entry and credit links are measured too (collapsed, they are display: none).
           if (p.lesson) {
             const toggle = page.locator("[data-sources-toggle]");
-            if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+            if ((await toggle.getAttribute("aria-pressed")) === "false") await toggle.click();
             await expect(page.locator("[data-sources] li a").first()).toBeVisible();
           }
           const links = await targets(page, "a");
@@ -78,6 +78,7 @@ for (const vp of VIEWPORTS) {
           expect(links.some((t) => t.selector.startsWith("a.skip-link"))).toBe(true);
           const short = links.filter((t) => t.fragments.some((f) => f < 24) || t.h < 24);
           expect(short.map((t) => `${t.selector} ${t.h}px [${t.fragments.join(",")}]`)).toEqual([]);
+          expect(links.length, p.name).toBeGreaterThan(p.lesson ? 8 : 3);
         });
 
         test("no text sets line-height: normal", async ({ page }) => {

@@ -21,7 +21,8 @@ function wireCopy(root: HTMLElement): void {
   btn.addEventListener("click", async () => {
     const result = await copyText(src.dataset.copyText ?? "", navigator.clipboard);
     clearTimeout(timer);
-    btn.textContent = result === "copied" ? d.tCopied! : d.tFailed!;
+    const label = btn.querySelector("[data-copy-label]");
+    if (label) label.textContent = result === "copied" ? d.tCopied! : d.tFailed!;
     btn.dataset.state = result;
     let msg = result === "copied" ? d.tAnnounceCopied! : d.tAnnounceFailed!;
     if (msg === last) msg += " "; // a repeat is announced too
@@ -29,7 +30,8 @@ function wireCopy(root: HTMLElement): void {
     status.textContent = "";
     requestAnimationFrame(() => (status.textContent = msg));
     timer = setTimeout(() => {
-      btn.textContent = d.tCopy!;
+      const label = btn.querySelector("[data-copy-label]");
+      if (label) label.textContent = d.tCopy!;
       delete btn.dataset.state;
       status.textContent = "";
     }, 2500);

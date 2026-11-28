@@ -19,6 +19,7 @@
  * scene for the live one.
  */
 import type { LessonDef } from "../../lessons/define";
+import { copyText } from "../copy";
 import { completeLesson } from "../progress";
 import { RAIL_LAYOUT } from "../layout-queries";
 import { all, fellBack, lessonSignal, type LessonCtx, type LessonRoot } from "./context";
@@ -32,14 +33,13 @@ import { stageCard } from "./stage/director";
 
 const lessons = import.meta.glob<{ default: LessonDef<unknown> }>("../../lessons/*/*/lesson.ts");
 
-const FONT_WAIT_MS = 1500;
-
 const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function startLesson(): void {
   const root = document.querySelector<LessonRoot>("[data-lesson]");
   if (!root) return;
   wireSourceLinks(root);
+  wireStepCommands(root);
   // The build-time whole-scene fit, which the no-JavaScript reading (and so the fallback) shows.
   const viewBox = root.querySelector("svg[data-scene]")?.getAttribute("viewBox") ?? null;
   init(root).catch((err) => {
@@ -67,7 +67,11 @@ function wireSourceLinks(root: HTMLElement): void {
     const card = entry.closest<HTMLElement>("[data-sources]");
     if (card) {
       card.setAttribute("data-open", "");
-      card.querySelector("[data-sources-toggle]")?.setAttribute("aria-expanded", "true");
+      const toggle = card.querySelector<HTMLButtonElement>("[data-sources-toggle]");
+      if (toggle) {
+        toggle.setAttribute("aria-pressed", "true");
+        toggle.textContent = toggle.dataset.hide ?? toggle.textContent;
+      }
     }
     for (const el of all(root, "[data-highlight]")) el.removeAttribute("data-highlight");
     entry.setAttribute("data-highlight", "");
@@ -99,6 +103,38 @@ export async function fontsSettled(root: HTMLElement, signal: AbortSignal, ready
   clearTimeout(timer);
   waited.abort();
   return !fellBack(root) && !signal.aborted;
+}
+
+/**
+ * Each step command's Copy button. The label and a live region report the outcome; the icon swaps in CSS
+ * ([data-state="copied"] / [data-state="failed"]).
+ */
+function wireStepCommands(root: HTMLElement): void {
+  const status = root.querySelector<HTMLElement>("[data-cmd-status]");
+  let timer = 0;
+  let last = "";
+  root.addEventListener("click", async (e) => {
+    const btn = (e.target as Element).closest<HTMLButtonElement>("[data-copy-cmd]");
+    if (!btn || !root.contains(btn)) return;
+    const result = await copyText(btn.dataset.cmd ?? "", navigator.clipboard);
+    const label = btn.querySelector("[data-copy-label]");
+    const copied = result === "copied";
+    if (label) label.textContent = copied ? (btn.dataset.tCopied ?? "") : (btn.dataset.tFailed ?? "");
+    btn.dataset.state = result;
+    let msg = copied ? (btn.dataset.tAnnounceCopied ?? "") : (btn.dataset.tAnnounceFailed ?? "");
+    if (msg === last) msg += "\u00a0";
+    last = msg;
+    if (status) {
+      status.textContent = "";
+      requestAnimationFrame(() => (status.textContent = msg));
+    }
+    clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      if (label) label.textContent = btn.dataset.tCopy ?? "";
+      delete btn.dataset.state;
+      if (status) status.textContent = "";
+    }, 2500);
+  });
 }
 
 /** Start-up failed: drop any half-built live scene and read the page as without JavaScript. */
@@ -170,13 +206,19 @@ async function init(root: LessonRoot): Promise<void> {
   };
   const controller = createController(ctx, [steps, tracker, code, facts, captions, stage], { onChange: finish });
 
-  /* ------------------------------------------------------------ the live scene, once the fonts are in */
+  /* ------------------------------------------------------------ the live scene, without waiting on fonts */
 
-  if (!(await fontsSettled(root, signal, document.fonts?.ready, FONT_WAIT_MS))) return; // fallen back, or ended
-  steps.refresh(); // the web fonts can change how long the step is
+  // Sticker widths are measured again when the web fonts finish (stage/fonts.ts). Do not stall the first frame on
+  // document.fonts.ready: the build-time scene stays up until start() replaces it.
+  if (fellBack(root) || signal.aborted) return;
+  steps.refresh();
   code.refit();
-  // From here to `ready` runs in one task, so the scene starts on the step the controller is on.
-  stage.start(controller.current());
+  void document.fonts?.ready.then(() => {
+    if (signal.aborted || fellBack(root)) return;
+    steps.refresh();
+    code.refit();
+  });
+  await stage.start(controller.current());
   root.dataset.ready = "";
   // Opened on the last step (a deep link, a reload, a one-step lesson), or stepped there while starting: done.
   finish(controller.current());

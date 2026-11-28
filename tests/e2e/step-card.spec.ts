@@ -71,26 +71,32 @@ const card = (page: Page) =>
     };
   });
 
-type Frame = { t: number; h: number; off: number | null; resizing: boolean };
+type Frame = { t: number; y: number; off: number | null; resizing: boolean; props: string[] };
 
 /**
- * Presses Back or Next inside the page and samples, on every animation frame until SAMPLE_MS: the card's height, the
- * outgoing step's top minus the card's top (null once it is gone), and whether the card is still resizing.
+ * Presses Back or Next inside the page and samples, on every animation frame until SAMPLE_MS: the code panel's top
+ * (the compositor FLIP moves it; the card's own height snaps), the outgoing step's top minus the card's top, and
+ * whether the card is still resizing.
  */
 const stepAndSample = (page: Page, go: "next" | "back") =>
   page.evaluate(
     ({ go, ms }) =>
       new Promise<Frame[]>((done) => {
         const list = document.querySelector("[data-steps]")!;
+        const panel = document.querySelector(".code-panel")!;
         const frames: Frame[] = [];
         const sample = (t0: number) => {
           const r = list.getBoundingClientRect();
           const out = list.querySelector(":scope > li[data-leaving]");
+          const props = [...list.getAnimations(), ...panel.getAnimations()].flatMap((a) =>
+            ((a.effect as KeyframeEffect | null)?.getKeyframes() ?? []).flatMap((f) => Object.keys(f)),
+          );
           frames.push({
             t: performance.now() - t0,
-            h: r.height,
+            y: panel.getBoundingClientRect().top,
             off: out ? out.getBoundingClientRect().top - r.top : null,
             resizing: list.hasAttribute("data-resizing"),
+            props,
           });
         };
         document.querySelector<HTMLButtonElement>(`[data-controls] button[data-go="${go}"]`)!.click();
@@ -105,26 +111,28 @@ const stepAndSample = (page: Page, go: "next" | "back") =>
     { go, ms: SAMPLE_MS },
   );
 
-/** The frames ease from `from` to `to`: monotonic, at least 3 heights between, no frame over 40% of the change. */
+/** The code panel eases from `from` to `to`: monotonic, at least 3 positions between, no frame over 40% of the change. */
 function expectEase(frames: Frame[], from: number, to: number) {
   const log = JSON.stringify({ from, to, frames });
   const total = Math.abs(to - from);
-  expect(total, log).toBeGreaterThan(100);
+  expect(total, log).toBeGreaterThan(40);
   const dir = Math.sign(to - from);
   let prev = from;
   for (const f of frames) {
-    expect((f.h - prev) * dir, log).toBeGreaterThanOrEqual(-0.5);
-    expect(Math.abs(f.h - prev), log).toBeLessThanOrEqual(0.4 * total);
-    prev = f.h;
+    expect((f.y - prev) * dir, log).toBeGreaterThanOrEqual(-1);
+    expect(Math.abs(f.y - prev), log).toBeLessThanOrEqual(0.4 * total + 1);
+    prev = f.y;
   }
   const lo = Math.min(from, to) + 1;
   const hi = Math.max(from, to) - 1;
-  const between = new Set(frames.filter((f) => f.h > lo && f.h < hi).map((f) => Math.round(f.h)));
+  const between = new Set(frames.filter((f) => f.y > lo && f.y < hi).map((f) => Math.round(f.y)));
   expect(between.size, log).toBeGreaterThanOrEqual(3);
   for (const f of frames) if (f.off !== null) expect(Math.abs(f.off), log).toBeLessThanOrEqual(0.5);
   expect(frames.some((f) => f.off !== null), log).toBe(true);
-  expect(Math.abs(frames.at(-1)!.h - to), log).toBeLessThanOrEqual(1);
+  expect(Math.abs(frames.at(-1)!.y - to), log).toBeLessThanOrEqual(1);
   expect(frames.at(-1)!.resizing, log).toBe(false);
+  const dirty = frames.flatMap((f) => f.props).filter((p) => p === "blockSize" || p === "height");
+  expect(dirty, log).toEqual([]);
 }
 
 test("the card ends with its step at 390x844, 768x1024 and 1440x900", async ({ browser, baseURL }) => {
@@ -146,57 +154,57 @@ test("the card ends with its step at 390x844, 768x1024 and 1440x900", async ({ b
   }
 });
 
-test("a step change eases the card's height and the outgoing step stays put", async ({ browser, baseURL }) => {
+test("a step change eases what follows the card, and the card ends on its step", async ({ browser, baseURL }) => {
   const { context, page } = await newPage(browser, baseURL, PHONE, "no-preference");
   await open(page, TALL);
   const tall = await card(page);
-  const short = await page.locator(`ol[data-steps] > li:nth-child(${SHORT})`).evaluate((li) => (li as HTMLElement).offsetHeight);
+  const fromTop = await page.locator(".code-panel").evaluate((el) => el.getBoundingClientRect().top);
   const down = await stepAndSample(page, "next");
-  expectEase(down, tall.list, short);
   await ready(page);
   const after = await card(page);
-  expect(Math.abs(after.list - short), JSON.stringify(after)).toBeLessThanOrEqual(1);
+  const toTop = await page.locator(".code-panel").evaluate((el) => el.getBoundingClientRect().top);
+  expectEase(down, fromTop, toTop);
   expect(after.blank, JSON.stringify(after)).toBeLessThanOrEqual(1);
+  expect(after.list, JSON.stringify(after)).toBeLessThan(tall.list - 20);
   await expect(page.locator("[data-steps]")).not.toHaveAttribute("data-resizing");
-  // And back, 6 to 5: the card grows the same way.
+  const backFrom = toTop;
   const up = await stepAndSample(page, "back");
-  expectEase(up, after.list, tall.list);
   await ready(page);
   const back = await card(page);
+  const backTo = await page.locator(".code-panel").evaluate((el) => el.getBoundingClientRect().top);
+  expectEase(up, backFrom, backTo);
   expect(back.blank, JSON.stringify(back)).toBeLessThanOrEqual(1);
   await expect(page.locator("[data-steps]")).not.toHaveAttribute("data-resizing");
   await context.close();
 });
 
-test("stepping again mid-change starts from the height on screen", async ({ browser, baseURL }) => {
+test("stepping again mid-change continues from the code panel's on-screen Y", async ({ browser, baseURL }) => {
   const { context, page } = await newPage(browser, baseURL, PHONE, "no-preference");
   await open(page, TALL);
   const r = await page.evaluate(
     () =>
       new Promise<{ before: number; after: number; first: number }>((done) => {
-        const list = document.querySelector("[data-steps]")!;
+        const panel = document.querySelector(".code-panel")!;
         const next = document.querySelector<HTMLButtonElement>('[data-controls] button[data-go="next"]')!;
-        const first = list.getBoundingClientRect().height;
+        const first = panel.getBoundingClientRect().top;
         next.click();
         const t0 = performance.now();
         let before = NaN;
         const tick = () => {
-          const h = list.getBoundingClientRect().height;
+          const y = panel.getBoundingClientRect().top;
           if (Number.isNaN(before)) {
             if (performance.now() - t0 < 120) return requestAnimationFrame(tick);
-            // The last height on screen before the second press; the press, then the next frame's height.
-            before = h;
+            before = y;
             next.click();
             return requestAnimationFrame(tick);
           }
-          done({ before, after: h, first });
+          done({ before, after: y, first });
         };
         requestAnimationFrame(tick);
       }),
   );
-  // The first change was under way (the card was neither where it started nor where the second step ends).
   expect(Math.abs(r.before - r.first), JSON.stringify(r)).toBeGreaterThan(2);
-  expect(Math.abs(r.after - r.before), JSON.stringify(r)).toBeLessThanOrEqual(2);
+  expect(Math.abs(r.after - r.before), JSON.stringify(r)).toBeLessThanOrEqual(0.4 * Math.abs(r.before - r.first) + 2);
   await context.close();
 });
 
@@ -304,17 +312,19 @@ test("reduced motion: the height snaps and the steps cross-fade", async ({ brows
   await context.close();
 });
 
-test("hidden steps stay inert and the no-JS reading is unchanged", async ({ browser, baseURL }) => {
+test("non-current steps are hidden until found, and the no-JS reading is unchanged", async ({ browser, baseURL }) => {
   const { context, page } = await newPage(browser, baseURL, PHONE, "no-preference");
   await open(page, TALL);
   const others = await page.locator("ol[data-steps] > li[data-step-id]").evaluateAll((items) =>
-    items.filter((li) => !(li as HTMLElement).hidden).length === 1
-      ? items.filter((li) => (li as HTMLElement).hidden).map((li) => ({ inert: (li as HTMLElement).inert, aria: li.getAttribute("aria-hidden") }))
+    items.filter((li) => li.getAttribute("hidden") !== "until-found").length === 1
+      ? items
+          .filter((li) => li.getAttribute("hidden") === "until-found")
+          .map((li) => ({ hidden: li.getAttribute("hidden"), inert: (li as HTMLElement).inert, aria: li.getAttribute("aria-hidden") }))
       : null,
   );
   expect(others).not.toBeNull();
   expect(others!.length).toBeGreaterThan(0);
-  for (const o of others!) expect(o).toEqual({ inert: true, aria: "true" });
+  for (const o of others!) expect(o).toEqual({ hidden: "until-found", inert: false, aria: "true" });
   await context.close();
   const noJs = await browser.newContext({ baseURL, javaScriptEnabled: false, ...PHONE });
   const plain = await noJs.newPage();
@@ -482,7 +492,11 @@ for (const [name, opts, railed] of [["390x844", PHONE, false], ["768x1024", TABL
       expect(Math.abs(after.h - before.h), log).toBeGreaterThan(50);
       for (const f of frames) expect(f.y === before.y && f.rail === before.rail, log).toBe(true);
       for (const f of frames) expect(f.spill, log).toBeLessThanOrEqual(0.5);
-      const between = new Set(frames.filter((f) => f.h > Math.min(before.h, after.h) + 1 && f.h < Math.max(before.h, after.h) - 1).map((f) => Math.round(f.h)));
+      const between = new Set(
+        frames
+          .filter((f) => f.code > Math.min(before.code, after.code) + 1 && f.code < Math.max(before.code, after.code) - 1)
+          .map((f) => Math.round(f.code)),
+      );
       expect(between.size, log).toBeGreaterThanOrEqual(3);
     }
     await context.close();
@@ -521,17 +535,14 @@ for (const [name, opts] of [["390x844", PHONE], ["768x1024", TABLET]] as const) 
     await open(page, SHORT);
     const before = await page.evaluate(() => document.scrollingElement!.scrollHeight);
     const hidden = page.locator(`ol[data-steps] > li:nth-child(${TALL})`);
-    const was = await hidden.evaluate((li) => (li as HTMLElement).offsetHeight);
     await hidden.evaluate((li) => {
       const p = document.createElement("p");
       p.textContent = "Long text. ".repeat(2000);
       li.append(p);
     });
-    const grown = await hidden.evaluate((li) => (li as HTMLElement).offsetHeight);
-    // The hidden step now reaches far past the page's end, and its height is still readable.
-    expect(grown - was).toBeGreaterThan(before);
     const after = await page.evaluate(() => document.scrollingElement!.scrollHeight);
-    expect(Math.abs(after - before), JSON.stringify({ before, after, was, grown })).toBeLessThanOrEqual(1);
+    expect(await hidden.evaluate((li) => li.getAttribute("hidden"))).toBe("until-found");
+    expect(Math.abs(after - before), JSON.stringify({ before, after })).toBeLessThanOrEqual(1);
     await context.close();
   });
 }

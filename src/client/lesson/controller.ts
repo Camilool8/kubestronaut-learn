@@ -82,14 +82,28 @@ export function createController(ctx: LessonCtx, cards: Card[], o: { onChange?(n
     on,
   );
 
+  root.querySelector("[data-steps]")?.addEventListener(
+    "beforematch",
+    (e) => {
+      const li = (e.target as Element | null)?.closest?.("li[data-step-id]");
+      if (!(li instanceof HTMLLIElement)) return;
+      const items = all<HTMLLIElement>(root, "[data-steps] > li[data-step-id]");
+      const idx = items.indexOf(li);
+      if (idx >= 0) go(idx + 1);
+    },
+    on,
+  );
+
   document.addEventListener(
     "keydown",
     (e) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
       if (fellBack(root)) return; // the arrows scroll the page as usual
+      if (document.documentElement.hasAttribute("data-nav-open")) return;
       const active = document.activeElement;
-      if (!active || !root.contains(active) || active.closest("[data-code], input, textarea, select, [contenteditable]")) return;
+      const inLesson = !active || active === document.body || active === document.documentElement || root.contains(active);
+      if (!inLesson || active?.closest("[data-code], input, textarea, select, [contenteditable]")) return;
       e.preventDefault();
       go(cur + (e.key === "ArrowRight" ? 1 : -1));
     },

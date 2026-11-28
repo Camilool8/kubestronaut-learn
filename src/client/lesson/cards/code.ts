@@ -64,7 +64,7 @@ export function codeCard(ctx: LessonCtx): CodeCard {
     const live = all<HTMLElement>(code, "li.is-hl");
     if (!live.length || code.scrollHeight <= code.clientHeight) return;
     const last = live.at(-1)!;
-    const top = codeScrollTop(live[0]!.offsetTop, last.offsetTop + last.offsetHeight, code.clientHeight);
+    const top = codeScrollTop(live[0]!.offsetTop, last.offsetTop + last.offsetHeight, Math.max(0, code.clientHeight - 2));
     code.scrollTo({ top, behavior: instant || ctx.reduceMotion() ? "auto" : "smooth" });
   }
 
