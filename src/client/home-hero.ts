@@ -24,7 +24,8 @@ interface Pod {
   t0: number;
 }
 interface Bead {
-  to: number; // slot
+  /** The node it is routed to. */
+  node: number;
   t0: number;
 }
 
@@ -40,8 +41,11 @@ const NOTICE_MS = 900;
 const AUTO_FAIL_MS = 9000;
 /** How long a Pod's "ready" tag stays after it turns green. */
 const READY_TAG_MS = 1300;
-const BEAD_EVERY_MS = 300;
-const BEAD_MS = 1500;
+const BEAD_EVERY_MS = 340;
+/** Tiles a request covers in a second, along its route on the floor. */
+const BEAD_SPEED = 4.6;
+/** How long a Pod's light swells when a request reaches its node. */
+const PULSE_MS = 420;
 const FADE_MS = 160;
 /** Screen px per tile under which a chip keeps to the object's name (a phone): no room for the count beside it. */
 const ROOMY_SCALE = 34;
@@ -57,14 +61,49 @@ const CONTROL = { x0: 1.0, y0: -2.2, x1: 3.8, y1: 0.0, h: 0.6 };
 const SERVICE = { x0: -1.8, y0: 2.2, x1: -0.4, y1: 3.6, h: 0.34 };
 const NODES = [
   { x0: 5.4, y0: -0.6, x1: 8.2, y1: 2.2 },
-  { x0: 3.2, y0: 3.4, x1: 6.0, y1: 6.2 },
-  { x0: -0.2, y0: 5.0, x1: 2.6, y1: 7.8 },
+  { x0: 3.7, y0: 4.3, x1: 6.5, y1: 7.1 },
+  { x0: -0.9, y0: 5.0, x1: 1.9, y1: 7.8 },
 ] as const;
 const NODE_H = 0.22;
 const POD = 0.84;
-const INGRESS: [number, number, number] = [-4.8, 2.4, 0.5];
+/*
+ * The routes run on the floor, along the grid, and everything standing on the floor is drawn over them: nothing
+ * crosses a block. Requests come in along one lane (y = REQ_Y), pass under the Service and branch to each node's
+ * edge; the Deployment's orders run along a lane beside it (y = CTL_Y) to the same nodes.
+ */
+const REQ_Y = 2.95;
+const CTL_Y = 2.45;
+const REQ_IN: Pt = [-5.6, REQ_Y];
+/** Where each node's branch leaves the request lane, and the point on the node's edge it ends at. */
+const REQ_BRANCH: Pt[][] = [
+  [[6.8, REQ_Y], [6.8, 2.2]],
+  [[4.6, REQ_Y], [4.6, 4.3]],
+  [[1.2, REQ_Y], [1.2, 5.0]],
+];
+const CTL_FROM: Pt[] = [[2.4, 0.0], [2.4, CTL_Y]];
+const CTL_BRANCH: Pt[][] = [
+  [[6.2, CTL_Y], [6.2, 2.2]],
+  [[5.2, CTL_Y], [5.2, 4.3]],
+  [[0.6, CTL_Y], [0.6, 5.0]],
+];
+const requestRoute = (node: number): Pt[] => [REQ_IN, ...REQ_BRANCH[node]!];
+const orderRoute = (node: number): Pt[] => [...CTL_FROM, ...CTL_BRANCH[node]!];
+const lengthOf = (route: Pt[]) => route.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - route[i]![0], p[1] - route[i]![1]), 0);
+/** The point `d` tiles along a route (clamped to its ends). */
+function along(route: Pt[], d: number): Pt {
+  for (let i = 1; i < route.length; i++) {
+    const [a, b] = [route[i - 1]!, route[i]!];
+    const seg = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (d <= seg || i === route.length - 1) {
+      const k = seg ? clamp01(d / seg) : 0;
+      return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+    }
+    d -= seg;
+  }
+  return route[0]!;
+}
 /** What the camera frames (tiles, projected): the floor's lit part and everything on it. */
-const BOUNDS = { x0: -7.9, x1: 8.4, y0: -4.1, y1: 8.5 };
+const BOUNDS = { x0: -7.9, x1: 8.4, y0: -4.1, y1: 9.0 };
 
 /** The Kubernetes community icons the scene uses (public/icons/k8s/<name>.svg). */
 const ICONS = ["deploy", "svc", "node", "pod"] as const;
@@ -168,6 +207,8 @@ export function startHomeHero(root: HTMLElement): void {
 
   let pods: Pod[] = [];
   let beads: Bead[] = [];
+  /** When each Pod (by slot) last took a request. */
+  const pulses = new Map<number, number>();
   let clock = 0;
   let lastSchedule = -Infinity;
   let lastFail = 0;
@@ -199,7 +240,6 @@ export function startHomeHero(root: HTMLElement): void {
     pod.state = "failing";
     pod.t0 = now;
     lastFail = now;
-    beads = beads.filter((b) => b.to !== pod.slot);
     wake();
   }
 
@@ -226,10 +266,17 @@ export function startHomeHero(root: HTMLElement): void {
     if (ready().length === WANT && now - lastFail >= AUTO_FAIL_MS) failOne(now);
     const targets = ready();
     if (targets.length && now - lastBead >= BEAD_EVERY_MS) {
-      beads.push({ to: targets[Math.floor(Math.random() * targets.length)]!.slot, t0: now });
+      beads.push({ node: SLOTS[targets[Math.floor(Math.random() * targets.length)]!.slot]!.node, t0: now });
       lastBead = now;
     }
-    beads = beads.filter((b) => now - b.t0 < BEAD_MS);
+    // A request that reaches its node's edge is taken by one of the ready Pods there: that Pod's light swells.
+    beads = beads.filter((b) => {
+      if (((now - b.t0) / 1000) * BEAD_SPEED < lengthOf(requestRoute(b.node))) return true;
+      const here = ready().filter((p) => SLOTS[p.slot]!.node === b.node);
+      const pod = here[Math.floor(Math.random() * here.length)];
+      if (pod) pulses.set(pod.slot, now);
+      return false;
+    });
   }
 
   /** Whether anything is still changing (reduced motion stops the loop when nothing is). */
@@ -346,13 +393,6 @@ export function startHomeHero(root: HTMLElement): void {
     ctx!.globalAlpha = 1;
   }
 
-  const slotCentre = (i: number, z = 0): Pt => {
-    const s = SLOTS[i]!;
-    return at(s.x + POD / 2, s.y + POD / 2, NODE_H + z);
-  };
-  const controlCentre = (): Pt => at((CONTROL.x0 + CONTROL.x1) / 2, (CONTROL.y0 + CONTROL.y1) / 2, CONTROL.h);
-  const serviceCentre = (): Pt => at((SERVICE.x0 + SERVICE.x1) / 2, (SERVICE.y0 + SERVICE.y1) / 2, SERVICE.h + 0.25);
-
   function dot([x, y]: Pt, r: number, fill: string, alpha = 1): void {
     ctx!.globalAlpha = alpha;
     ctx!.beginPath();
@@ -395,6 +435,8 @@ export function startHomeHero(root: HTMLElement): void {
     iconOn("pod", x0 + POD / 2, s.y + POD / 2, topZ, POD * 0.78, alpha);
     // The status light, on the face that looks at the reader, so it never sits on the icon.
     const c = at(x0 + POD / 2, s.y + POD, NODE_H + Math.max(z, -0.02) + POD * 0.4);
+    const took = now - (pulses.get(p.slot) ?? -Infinity);
+    if (p.state === "ready" && took < PULSE_MS) dot(c, Math.max(2.5, scale * 0.11) * (1 + 1.6 * (took / PULSE_MS)), colour.ok, 0.5 * (1 - took / PULSE_MS));
     dot(c, Math.max(2.5, scale * 0.11), colour.ink, alpha);
     dot(c, Math.max(1.8, scale * 0.08), light, alpha);
     if (p.state === "starting" && !reduced.matches) {
@@ -426,6 +468,54 @@ export function startHomeHero(root: HTMLElement): void {
     floor();
     ctx!.lineWidth = 1.25;
 
+    /* The floor's routes, under everything that stands on it. */
+    const trace = (route: Pt[], upTo = Infinity): void => {
+      ctx!.beginPath();
+      let left = upTo;
+      route.forEach((p, i) => {
+        const [x, y] = at(p[0], p[1]);
+        if (!i) return ctx!.moveTo(x, y);
+        const prev = route[i - 1]!;
+        const seg = Math.hypot(p[0] - prev[0], p[1] - prev[1]);
+        if (left <= 0) return;
+        const k = Math.min(1, left / seg);
+        const [ex, ey] = at(prev[0] + (p[0] - prev[0]) * k, prev[1] + (p[1] - prev[1]) * k);
+        ctx!.lineTo(ex, ey);
+        left -= seg;
+      });
+      ctx!.stroke();
+    };
+    // Requests: one lane in, under the Service, and a branch to every node that has a ready Pod. A node whose Pods
+    // are all starting or gone has no branch, which is the Service's whole rule.
+    const serving = NODES.map((_, n) => ready().some((p) => SLOTS[p.slot]!.node === n));
+    ctx!.lineCap = "round";
+    ctx!.strokeStyle = colour.bead;
+    ctx!.lineWidth = Math.max(1.5, scale * 0.05);
+    ctx!.globalAlpha = 0.4;
+    const reach = Math.max(SERVICE.x1, ...REQ_BRANCH.map((br, n) => (serving[n] ? br[0]![0] : -Infinity)));
+    trace([REQ_IN, [reach, REQ_Y]]);
+    REQ_BRANCH.forEach((br, n) => serving[n] && trace(br));
+    ctx!.globalAlpha = 1;
+    if (!reduced.matches)
+      for (const b of beads) {
+        const d = ((now - b.t0) / 1000) * BEAD_SPEED;
+        const [x, y] = along(requestRoute(b.node), d);
+        dot(at(x, y), Math.max(2.2, scale * 0.09), colour.bead, Math.min(1, d * 2));
+      }
+    // The Deployment ordering a Pod: its lane lights up from the Deployment to the node, a dot at its head.
+    for (const p of pods) {
+      if (p.state !== "signal") continue;
+      const route = orderRoute(SLOTS[p.slot]!.node);
+      const d = easeOut(clamp01((now - p.t0) / SIGNAL_MS)) * lengthOf(route);
+      ctx!.strokeStyle = colour.signal;
+      ctx!.lineWidth = Math.max(2, scale * 0.06);
+      trace(route, d);
+      const [x, y] = along(route, d);
+      dot(at(x, y), Math.max(3, scale * 0.12), colour.signal);
+    }
+    ctx!.lineCap = "butt";
+    ctx!.lineWidth = 1.25;
+
     box(CONTROL.x0, CONTROL.y0, CONTROL.x1, CONTROL.y1, 0, CONTROL.h, "cp");
     iconOn("deploy", (CONTROL.x0 + CONTROL.x1) / 2, (CONTROL.y0 + CONTROL.y1) / 2, CONTROL.h, 1.8);
     box(SERVICE.x0, SERVICE.y0, SERVICE.x1, SERVICE.y1, 0, SERVICE.h, "svc");
@@ -442,62 +532,12 @@ export function startHomeHero(root: HTMLElement): void {
         k ? ctx!.lineTo(x, y) : ctx!.moveTo(x, y),
       );
       ctx!.closePath();
-      ctx!.globalAlpha = 0.35;
-      ctx!.strokeStyle = colour.ink;
+      ctx!.globalAlpha = 0.5;
+      ctx!.strokeStyle = colour.label;
       ctx!.stroke();
       ctx!.globalAlpha = 1;
     });
     ctx!.setLineDash([]);
-
-    // The control plane telling a node to start a Pod.
-    for (const p of pods) {
-      if (p.state !== "signal") continue;
-      const t = easeOut(clamp01((now - p.t0) / SIGNAL_MS));
-      const [a, b] = [controlCentre(), slotCentre(p.slot, 0.2)];
-      ctx!.beginPath();
-      ctx!.moveTo(a[0], a[1]);
-      ctx!.lineTo(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t);
-      ctx!.strokeStyle = colour.signal;
-      ctx!.globalAlpha = 0.85;
-      ctx!.lineWidth = 2;
-      ctx!.setLineDash([6, 5]);
-      ctx!.stroke();
-      ctx!.setLineDash([]);
-      ctx!.globalAlpha = 1;
-      ctx!.lineWidth = 1.25;
-      dot([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], Math.max(3, scale * 0.12), colour.signal);
-    }
-
-    // Requests: in from the edge to the Service, then on to a ready Pod. The routes are drawn, faintly, and only to
-    // Pods that are ready: a Pod that is starting or gone has no route, which is the Service's whole rule.
-    const [inX, inY] = at(...INGRESS);
-    const svc = serviceCentre();
-    {
-      ctx!.beginPath();
-      ctx!.moveTo(inX, inY);
-      ctx!.lineTo(svc[0], svc[1]);
-      for (const p of ready()) {
-        const end = slotCentre(p.slot, POD * 0.82);
-        ctx!.moveTo(svc[0], svc[1]);
-        ctx!.lineTo(end[0], end[1]);
-      }
-      ctx!.setLineDash([2, 5]);
-      ctx!.strokeStyle = colour.bead;
-      ctx!.globalAlpha = 0.5;
-      ctx!.lineWidth = 1;
-      ctx!.stroke();
-      ctx!.setLineDash([]);
-      ctx!.globalAlpha = 1;
-      ctx!.lineWidth = 1.25;
-    }
-    for (const b of beads) {
-      const t = clamp01((now - b.t0) / BEAD_MS);
-      const end = slotCentre(b.to, POD * 0.82);
-      const leg = t < 0.4 ? t / 0.4 : (t - 0.4) / 0.6;
-      const [from, to]: [Pt, Pt] = t < 0.4 ? [[inX, inY], svc] : [svc, end];
-      const k = t < 0.4 ? leg : easeOut(leg);
-      dot([from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k], Math.max(2, scale * 0.085), colour.bead, Math.min(1, t * 8, (1 - t) * 6));
-    }
 
     // Pods, far to near, so a near one covers a far one.
     for (const p of [...pods].sort((a, b) => SLOTS[a.slot]!.x + SLOTS[a.slot]!.y - (SLOTS[b.slot]!.x + SLOTS[b.slot]!.y))) drawPod(p, now);
@@ -507,7 +547,7 @@ export function startHomeHero(root: HTMLElement): void {
     const have = ready().length;
     chip("deploy", roomy ? `Deployment · ${have}/${WANT} ready` : `Deployment ${have}/${WANT}`, at(CONTROL.x0, CONTROL.y0, CONTROL.h), true, have < WANT ? "wait" : "plain");
     chip("svc", roomy ? "Service · to ready Pods" : "Service", at(SERVICE.x0, SERVICE.y0, SERVICE.h), true);
-    chip(null, "requests", [inX, inY], true);
+    chip(null, "requests", at(REQ_IN[0], REQ_IN[1]), true);
     NODES.forEach((n, i) => {
       const here = alive().filter((p) => SLOTS[p.slot]!.node === i && p.state !== "signal").length;
       chip("node", roomy ? `node-${i + 1} · ${here} ${here === 1 ? "Pod" : "Pods"}` : `node-${i + 1}`, at(n.x1, n.y1), false);
