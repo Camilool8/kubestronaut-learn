@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { chapters } from "../../src/curriculum/chapters";
 import { chapterPath, lessonPath } from "../../src/curriculum/urls";
 import { roleSet, targets, textNodes } from "./helpers/census";
+import { sidebarOpen } from "./helpers/sidebar";
 
 /*
  * Text census (spec "Type roles"): on every kind of page, at a fine-pointer desktop and a touch phone, every visible
@@ -231,6 +232,9 @@ for (const vp of VIEWPORTS) {
     });
   });
 }
+
+// The geometry here was tuned with the course sidebar showing (helpers/sidebar.ts).
+test.beforeEach(async ({ page }) => sidebarOpen(page));
 
 test.describe("narrow window, fine pointer", () => {
   test.use({ viewport: { width: 390, height: 844 } });

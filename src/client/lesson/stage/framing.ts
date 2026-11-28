@@ -69,8 +69,11 @@ export function createLabels(
    */
   let stage: { w: number; h: number } | null = null;
   function measureStage(): void {
-    const w = svg.clientWidth;
-    const h = svg.clientHeight;
+    // clientWidth and clientHeight are whole pixels: a stage 213.6px tall reads as 214, the scale comes out a hair
+    // large and text sized to exactly 12px renders at 11.98. The box's own size is used where it is the smaller.
+    const box = svg.getBoundingClientRect();
+    const w = box.width > 0 ? Math.min(svg.clientWidth, box.width) : svg.clientWidth;
+    const h = box.height > 0 ? Math.min(svg.clientHeight, box.height) : svg.clientHeight;
     stage = Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0 ? { w, h } : null;
   }
   /** Screen px per scene unit when the camera shows `r` (the svg's default xMidYMid meet). */

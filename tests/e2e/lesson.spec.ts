@@ -219,10 +219,11 @@ test.describe("lesson 4.4 at 1440x900", () => {
     expect(await current(page)).toBe(RETIRE);
     await expect(page.locator(`li[data-step-id="${lesson.steps[RETIRE - 1]!.id}"]`)).toBeVisible();
     expect(await facts(page)).toEqual(expected(RETIRE - 1));
-    // The highlighted lines (26-29, the readiness probe, below the panel's first screen) are scrolled into view on load.
+    // The highlighted lines (26-29, the readiness probe) are the ones the code panel lists (amended 2026-11-28: the
+    // panel opens on the step's lines, so nothing has to be scrolled into its box).
     const hl = page.locator("[data-code] li.is-hl").first();
     await expect(hl).toHaveAttribute("data-line", String(lesson.steps[RETIRE - 1]!.lines[0]));
-    await expect.poll(() => inPanel(hl)).toBe(true);
+    await expect(hl).toBeVisible();
   });
 
   test("Review Focus 2: bad hashes clamp, history restores, nothing throws", async ({ page }) => {
@@ -384,19 +385,26 @@ test.describe("lesson 4.4 at 1440x900", () => {
     expect(await facts(page)).toEqual(expected(CYCLE2 - 1));
   });
 
-  test("the head names the chapter (a link) and the lesson's place in it", async ({ page }) => {
+  // Amended 2026-11-28: the head is the title and the way back. The lesson's place in the chapter and the badges
+  // are not in it (the badges live in "About this lesson" at every width).
+  test("the head is the title and the chapter (a link), nothing else", async ({ page }) => {
     await page.goto(URL);
     const head = page.locator('[data-region="head"]');
     await expect(head.getByRole("link", { name: "Chapter 4: Workloads" })).toHaveAttribute("href", "/kubestronaut-learn/04-workloads/");
-    const n = chapter.lessons.findIndex((l) => l.id === "4.4") + 1;
-    await expect(head).toContainText(`Lesson ${n} of ${chapter.lessons.length}`);
+    await expect(head).not.toContainText("Lesson ");
+    await expect(head.locator(".lesson-meta")).toBeHidden();
+    await page.locator("[data-about] summary").click();
+    await expect(page.locator("[data-about] .lesson-meta")).toBeVisible();
   });
 
   test("the keys step only inside the lesson, not inside the code", async ({ page }) => {
     await page.goto(URL);
     await settled(page);
+    // The arrow-key hint shows only while the keyboard is on the tracker or the controls (amended 2026-11-28).
+    await expect(page.locator("[data-key-hint]")).toBeHidden();
     await page.locator('[data-controls] button[data-go="next"]').focus();
     await page.keyboard.press("ArrowRight");
+    await expect(page.locator("[data-key-hint]")).toBeVisible();
     await settled(page);
     expect(await current(page)).toBe(2);
     await page.keyboard.press("ArrowLeft");
@@ -406,7 +414,7 @@ test.describe("lesson 4.4 at 1440x900", () => {
     await page.keyboard.press("ArrowRight");
     await page.waitForTimeout(100);
     expect(await current(page)).toBe(1);
-    await expect(page.locator("[data-key-hint]")).toBeVisible();
+    await expect(page.locator("[data-key-hint]")).toBeHidden();
   });
 });
 
@@ -442,7 +450,7 @@ test.describe("narrow screens", () => {
       }));
       expect(stage.position).toBe("sticky");
       expect(stage.height).toBeLessThanOrEqual(844 * 0.6 + 1);
-      await expect(page.locator("[data-stage] [data-facts-summary]")).toBeHidden();
+      await expect(page.locator("[data-stage] [data-facts-summary]")).toBeVisible();
     });
   }
 
@@ -570,14 +578,13 @@ const anyTransition = (page: Page) =>
 test.describe("step card, tracker and Next", () => {
   // One test for all steps, kept on purpose: the Nexts are quick (no settled() between them, each interrupts the step before), so it never waits for a step's motion
   // (under 4s in a full run). Splitting it would change what it checks: stepping while the previous step still plays.
-  // Amended 2026-11-27: the card was one height on every step; it is now as tall as its step, up to the cap
-  // (step-card.spec.ts measures the blank space at three sizes).
-  test("1440x900: the step card ends as tall as each step, never past the cap", async ({ page }) => {
+  // Amended 2026-11-27: the card was one height on every step; it is now as tall as its step.
+  // Amended 2026-11-28: with no cap. The rail is the one scroll box from 900px (see the long-step test below).
+  test("1440x900: the step card ends as tall as each step", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(URL);
     await settled(page);
     const card = page.locator("[data-steps]");
-    const cap = await card.evaluate((el) => el.getBoundingClientRect().height); // step 1 is longer than the cap
     const fit = () =>
       card.evaluate((el) => ({
         card: el.getBoundingClientRect().height,
@@ -588,13 +595,14 @@ test.describe("step card, tracker and Next", () => {
       await expect(card).not.toHaveAttribute("data-resizing", /.*/);
       const m = await fit();
       expect(Math.abs(m.card - m.step), `step ${n}: ${JSON.stringify(m)}`).toBeLessThanOrEqual(1);
-      expect(m.card, `step ${n}: ${JSON.stringify(m)} vs cap ${cap}`).toBeLessThanOrEqual(cap + 1);
     }
   });
 
   // One test for all steps, kept on purpose: the Nexts are quick (no settled() between them) and the long text is injected once into this page, so it never waits for a step's motion
   // (under 4s in a full run). Splitting it would change what it checks: stepping while the previous step still plays.
-  test("Review Focus 4: a step three times the longest keeps the card at its cap and scrolls inside it; the page does not scroll", async ({ page }) => {
+  // Amended 2026-11-28: the card has no cap and no scroll box of its own. A long step makes the card as tall as its
+  // text and the rail scrolls; the page still does not.
+  test("Review Focus 4: a step three times the longest grows the card, the rail scrolls and the page does not", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(URL);
     await settled(page);
@@ -609,16 +617,14 @@ test.describe("step card, tracker and Next", () => {
       document.querySelector('li[data-step-id="cycle-2"]')!.append(p);
     });
     expect(await page.locator('li[data-step-id="cycle-2"]').evaluate((li) => (li.textContent ?? "").includes("Long text."))).toBe(true);
-    // From 900px the card is capped (55% of the rail): the long step does not grow it, it scrolls inside it. (Amended
-    // 2026-11-27: a shorter step makes the card shorter; none makes it taller than the cap.)
     for (let n = 1; n <= TOTAL; n++) {
       if (n > 1) await page.locator('[data-controls] button[data-go="next"]').click();
       await expect(card).not.toHaveAttribute("data-resizing", /.*/);
+      if (n !== CYCLE2) continue;
       const h = await card.evaluate((el) => el.getBoundingClientRect().height);
-      if (n === CYCLE2) {
-        expect(Math.abs(h - before), `step ${n}: ${h} vs ${before}`).toBeLessThanOrEqual(1);
-        expect(await page.locator('li[data-step-id="cycle-2"]').evaluate((li) => li.scrollHeight > li.clientHeight)).toBe(true);
-      } else expect(h, `step ${n}: ${h} vs ${before}`).toBeLessThanOrEqual(before + 1);
+      expect(h, `step ${n}: ${h} vs ${before}`).toBeGreaterThan(2 * before);
+      expect(await page.locator('li[data-step-id="cycle-2"]').evaluate((li) => li.scrollHeight - li.clientHeight)).toBeLessThanOrEqual(1);
+      expect(await page.locator('[data-region="rail"]').evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
     }
     expect(await page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight)).toBeLessThanOrEqual(1);
   });
@@ -694,7 +700,9 @@ test.describe("step card, tracker and Next", () => {
 
   // One test for all steps, kept on purpose: the Nexts are quick (no settled() between them, only a poll on the tracker), so it never waits for a step's motion
   // (under 4s in a full run). Splitting it would change what it checks: stepping while the previous step still plays.
-  test("390x844: the tracker keeps the current item in view, pages when it overflows, and every item is 44px or taller", async ({ browser, baseURL }) => {
+  // Amended 2026-11-28: at 390px the row scrolled and paged, showing two steps at a time. Wherever nine named steps
+  // do not fit, every step's dot now shows at once and only the current step is named, on one line under the row.
+  test("390x844: the tracker shows every step's dot, names the current step under the row, and never pages", async ({ browser, baseURL }) => {
     // 44px is the touch size; a narrow window with a fine pointer gets 40, so this runs as a touch phone.
     const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     const page = await context.newPage();
@@ -704,31 +712,32 @@ test.describe("step card, tracker and Next", () => {
     const state = () =>
       tracker.evaluate((el) => {
         const scroller = el.querySelector<HTMLElement>("[data-tracker-scroll]")!;
-        const cur = el.querySelector('button[aria-current="step"]')!.getBoundingClientRect();
         const box = scroller.getBoundingClientRect();
-        const paging = [...el.querySelectorAll<HTMLElement>("[data-tracker-page]")].map((b) => b.checkVisibility());
-        const heights = [...el.querySelectorAll("button[data-step-dot]")].map((b) => b.getBoundingClientRect().height);
+        const dots = [...el.querySelectorAll("button[data-step-dot]")].map((b) => b.getBoundingClientRect());
         return {
-          overflows: scroller.scrollWidth > scroller.clientWidth,
-          paging,
-          curInView: cur.left >= box.left - 0.5 && cur.right <= box.right + 0.5,
-          minHeight: Math.min(...heights),
+          overflows: scroller.scrollWidth > scroller.clientWidth + 1,
+          paging: [...el.querySelectorAll<HTMLElement>("[data-tracker-page]")].map((b) => b.checkVisibility()),
+          allInView: dots.every((d) => d.left >= box.left - 0.5 && d.right <= box.right + 0.5),
+          minHeight: Math.min(...dots.map((d) => d.height)),
+          minWidth: Math.min(...dots.map((d) => d.width)),
+          now: el.querySelector<HTMLElement>("[data-tracker-now]")!.checkVisibility() ? el.querySelector("[data-tracker-now]")!.textContent : null,
         };
       });
-    const first = await state();
-    expect(first.overflows).toBe(true);
-    expect(first.paging).toEqual([true, true]);
-    expect(first.curInView).toBe(true);
-    expect(first.minHeight).toBeGreaterThanOrEqual(44);
-    for (let n = 2; n <= TOTAL; n++) {
-      await page.locator('[data-controls] button[data-go="next"]').click();
-      await expect.poll(async () => (await state()).curInView, `step ${n}`).toBe(true);
-    }
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await expect.poll(async () => {
+    for (let n = 1; n <= TOTAL; n++) {
+      if (n > 1) await page.locator('[data-controls] button[data-go="next"]').click();
+      const name = await tracker.locator(`button[data-step-dot="${n}"] [data-text]`).getAttribute("data-text");
+      await expect.poll(async () => (await state()).now, `step ${n}`).toBe(name);
       const s = await state();
-      return s.paging.every((v) => v === s.overflows);
-    }).toBe(true);
+      expect(s, `step ${n}`).toMatchObject({ overflows: false, paging: [false, false], allInView: true });
+      expect(s.minHeight).toBeGreaterThanOrEqual(44);
+      expect(s.minWidth, "a dot is at least the 24px target").toBeGreaterThanOrEqual(24);
+      // Each button still carries its step's name for assistive technology.
+      await expect(tracker.locator(`button[data-step-dot="${n}"]`)).toHaveAccessibleName(new RegExp(`Step ${n} `));
+    }
+    // With room for nine named steps the labels sit under their dots and the line under the row goes.
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await expect.poll(async () => (await state()).now).toBe(null);
+    await expect(tracker.locator('button[aria-current="step"] .tracker-label')).toBeVisible();
     await context.close();
   });
 
@@ -738,11 +747,12 @@ test.describe("step card, tracker and Next", () => {
     await page.goto(`${URL}#step-1`);
     await settled(page);
     const scroller = page.locator("[data-tracker-scroll]");
+    // Amended 2026-11-28: every dot fits at 390px now, so the row does not scroll until an item grows.
     const before = await scroller.evaluate((el) => el.scrollWidth - el.clientWidth);
-    expect(before, "the row overflows at 390px").toBeGreaterThan(100);
-    // One item's label grows (as a late web font would make it): the list keeps the row's width, only the item resizes.
+    expect(before, "the row fits at 390px").toBeLessThanOrEqual(1);
+    // One item grows (as a late web font would make it): the list keeps the row's width, only the item resizes.
     await page.locator(".tracker-list > li").nth(2).evaluate(async (li) => {
-      li.style.minInlineSize = `${li.getBoundingClientRect().width + 200}px`;
+      li.style.minInlineSize = `${li.getBoundingClientRect().width + 400}px`;
       for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
     });
     /** Scrolls the row to `left`, waits for its scroll event, and reads the tracker's end mark. */
@@ -753,8 +763,8 @@ test.describe("step card, tracker and Next", () => {
         await done;
         return el.closest("[data-tracker]")!.hasAttribute("data-at-end");
       }, left);
-    // Where the row used to end, 200px are still to come: no end mark (a stale width would set it here).
-    expect(await atEndAfterScroll(before), "at the old end").toBe(false);
+    // Part of the way along, 300px are still to come: no end mark (a stale width, which had no scroll, would set it).
+    expect(await atEndAfterScroll(100), "part of the way").toBe(false);
     expect(await atEndAfterScroll("end"), "at the new end").toBe(true);
     await context.close();
   });
@@ -934,91 +944,68 @@ test.describe("code panel, facts, sources and practise", () => {
       return ls.at(-1)!.bottom - ls[0]!.top <= code.clientHeight;
     });
 
-  /**
-   * From 900px the step card is capped at 55% of the rail (the 760px-or-taller shell under the project bar, so a
-   * window under 760px tall caps it as a 760px one would), at least 16rem; a step longer than that scrolls inside the
-   * card. The code panel takes the room left below it.
+  /*
+   * Amended 2026-11-28. The step card was capped at 55% of the rail with a scroll box of its own, and the code box
+   * was fitted to the room under it. Now the card is as tall as its step, the rail is the one scroll box, and the
+   * code panel opens on the step's lines only (each live line with the line before and after it).
    */
-  const cardCap = (page: Page) =>
-    page.evaluate(() => {
-      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-      const bar = document.querySelector('[data-region="rail"]')!.getBoundingClientRect().top + scrollY;
-      return Math.max(16 * rem, 0.55 * (Math.max(innerHeight, 760) - bar));
-    });
-
   for (const [width, height] of [[1440, 900], [1280, 800]] as const) {
     for (let n = 1; n <= TOTAL; n++) {
-      test(`${width}x${height} step ${n}: the heading, a capped card and the first live line show together`, async ({ page }) => {
+      test(`${width}x${height} step ${n}: the heading shows, the card is as tall as its step, and the code panel lists the step's lines`, async ({ page }) => {
         await page.setViewportSize({ width, height });
         await openBefore(page, n);
-        const capBefore = await cardCap(page);
         if (n > 1) await next(page);
         await settled(page);
         await page.evaluate(() => scrollTo(0, 0));
-        // The cap is the same on the step before and on this one (it depends on the window, not the step).
-        const cap = await cardCap(page);
-        expect(Math.abs(cap - capBefore), `cap ${cap} vs ${capBefore} on the step before`).toBeLessThanOrEqual(1);
         await expect.poll(() => inPanel(page.locator("ol[data-steps] > li:not([hidden]) h2")), "heading").toBe(true);
-        // The card is as tall as its step, up to the cap (amended 2026-11-27: it was the cap on every step).
-        const card = await page.locator("[data-steps]").evaluate((el) => ({
-          h: el.getBoundingClientRect().height,
-          step: el.querySelector<HTMLElement>(":scope > li:not([hidden])")!.offsetHeight,
-        }));
+        const card = await page.locator("[data-steps]").evaluate((el) => {
+          const li = el.querySelector<HTMLElement>(":scope > li:not([hidden])")!;
+          return { h: el.getBoundingClientRect().height, step: li.offsetHeight, inner: li.scrollHeight - li.clientHeight, tab: li.tabIndex };
+        });
         expect(Math.abs(card.h - card.step), `card ${JSON.stringify(card)}`).toBeLessThanOrEqual(1);
-        expect(card.h, `card ${JSON.stringify(card)} vs cap ${cap}`).toBeLessThanOrEqual(cap + 1);
-        // The first live line, fully inside the code box and the window; every live line when the run fits.
-        const hl = live(page);
-        const count = (await runFits(page)) ? await hl.count() : 1;
-        for (let i = 0; i < count; i++) await expect.poll(() => inPanel(hl.nth(i)), `live line ${i + 1}`).toBe(true);
+        expect(card.inner, "the step has no scroll box of its own").toBeLessThanOrEqual(1);
+        expect(card.tab).toBe(-1);
+        // The code panel: the step's live lines, each with at most one line of context on either side, and no others.
+        const want = lesson.steps[n - 1]!.lines;
+        const shown = await page
+          .locator("[data-code] li[data-line]")
+          .evaluateAll((lis) => lis.filter((li) => (li as HTMLElement).offsetHeight > 0).map((li) => Number((li as HTMLElement).dataset.line)));
+        for (const l of want) expect(shown, `live line ${l}`).toContain(l);
+        for (const l of shown) expect(want.some((w) => Math.abs(w - l) <= 1), `line ${l} is live or next to a live line`).toBe(true);
         expect(await page.locator('[data-region="rail"]').evaluate((el) => el.scrollTop)).toBe(0);
-        if (width === 1440) expect(await page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight)).toBeLessThanOrEqual(1);
+        expect(await page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight)).toBeLessThanOrEqual(Math.max(0, 760 - height) + 1);
       });
     }
   }
 
-  test("1440x900: a step longer than the card scrolls inside it, with edge fades and a tab stop", async ({ page }) => {
+  test("1440x900: the code panel's toggle shows the whole file and goes back to the step's lines", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${URL}#step-${RETIRE}`);
     await settled(page);
-    const step = page.locator('li[data-step-id="ready-retire"]');
-    expect(await step.evaluate((li) => li.scrollHeight > li.clientHeight)).toBe(true);
-    await expect(step).toHaveAttribute("tabindex", "0");
-    await expect(step).toHaveAccessibleName(/Ready, then retire/);
-    await expect(step).toHaveAttribute("data-at-start", "");
-    const fade = (where: "before" | "after") => step.evaluate((el, w) => getComputedStyle(el, `::${w}`).display, where);
-    expect(await fade("after")).not.toBe("none");
-    expect(await fade("before")).toBe("none");
-    await step.evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
-    await expect(step).toHaveAttribute("data-at-end", "");
-    expect(await fade("before")).not.toBe("none");
-    expect(await fade("after")).toBe("none");
-    // A step that fits (surge fits the card at 1440x900; one-rs does not) is no tab stop.
-    const surge = lesson.steps.findIndex((st) => st.id === "surge") + 1;
-    await page.goto(`${URL}#step-${surge}`);
-    await settled(page);
-    const fits = page.locator('li[data-step-id="surge"]');
-    expect(await fits.evaluate((li) => li.scrollHeight <= li.clientHeight + 1)).toBe(true);
-    await expect(fits).toHaveAttribute("tabindex", "-1");
-    await expect(fits).not.toHaveAttribute("aria-labelledby", /./);
-  });
-
-  test("a window narrowed out of the rail layout drops the step's own scroll box: no tab stop, fades or label", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`${URL}#step-${RETIRE}`);
-    await settled(page);
-    const step = page.locator('li[data-step-id="ready-retire"]');
-    await expect(step).toHaveAttribute("tabindex", "0");
-    await expect(step).toHaveAttribute("data-scrolls", "");
-    await expect(step).toHaveAttribute("aria-labelledby", /./);
-    // Below 900px the card grows with its step and the page scrolls (the steps card's stepScroll on the layout's change).
-    await page.setViewportSize({ width: 800, height: 900 });
-    await expect(step).toHaveAttribute("tabindex", "-1");
-    for (const attr of ["data-scrolls", "aria-labelledby", "data-at-start", "data-at-end"]) await expect(step).not.toHaveAttribute(attr, /.*/);
-    expect(await step.evaluate((li) => li.scrollHeight <= li.clientHeight + 1)).toBe(true);
-    // And back: the rail layout gives it its scroll box again.
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await expect(step).toHaveAttribute("tabindex", "0");
-    await expect(step).toHaveAttribute("data-scrolls", "");
+    const toggle = page.locator("[data-code-toggle]");
+    const rows = () => page.locator("[data-code] li[data-line]").evaluateAll((lis) => lis.filter((li) => (li as HTMLElement).offsetHeight > 0).length);
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(toggle).toHaveText("Whole file");
+    expect(await rows()).toBeLessThan(lesson.code.lines.length);
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(toggle).toHaveText("This step's lines");
+    expect(await rows()).toBe(lesson.code.lines.length);
+    // The whole file scrolls inside its box, to the step's lines (the box itself may sit below the rail's fold).
+    await expect
+      .poll(() =>
+        live(page)
+          .first()
+          .evaluate((li) => {
+            const box = li.closest("[data-code]")!.getBoundingClientRect();
+            const r = li.getBoundingClientRect();
+            return r.top >= box.top - 1 && r.bottom <= box.bottom + 1;
+          }),
+      )
+      .toBe(true);
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(await rows()).toBeLessThan(lesson.code.lines.length);
   });
 
   test("390x844 phone: the browser toolbar showing or hiding (a height change) leaves the code panel where the reader scrolled it", async ({
@@ -1119,19 +1106,22 @@ test.describe("code panel, facts, sources and practise", () => {
     });
   }
 
-  test("the status chips stay off the diagram; the full facts card sits in the rail, after the code", async ({ page }) => {
+  // Amended 2026-11-28: the counts were kept off the diagram; the three that prove the step now sit on the stage at
+  // every width, and the facts card keeps every row with its formula.
+  test("the stage carries the step's counts; the full facts card sits in the rail, after the code", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(URL);
+    await page.goto(`${URL}#step-1`);
     await settled(page);
+    const strip = page.locator("[data-stage] [data-facts-summary]");
+    await expect(strip).toBeVisible();
+    await expect(strip.locator(".summary-item")).toHaveText(["3 running · limit 4 ·", "3 available · floor 3 ·", "0 terminating"]);
     await expect(page.locator('[data-region="bar"] [data-facts-summary]')).toBeHidden();
-    await expect(page.locator("[data-stage] [data-facts-summary]")).toBeHidden();
     const card = page.locator('[data-region="rail"] [data-facts]');
-    await expect(card).toBeVisible();
     await expect(card.locator("[data-fact-id]")).toHaveCount(lesson.facts(lesson.steps[0]!.state).length);
-    await expect(card.locator(".fact-formula").first()).toBeVisible();
+    await expect(card.locator(".fact-formula").first()).toBeAttached();
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(page.locator("[data-stage] [data-facts-summary]")).toBeHidden();
-    await expect(page.locator('[data-region="bar"] [data-facts-summary]')).toBeHidden();
+    await expect(strip).toBeVisible();
+    expect(await strip.evaluate((el) => el.getBoundingClientRect().height), "one line at 390px").toBeLessThanOrEqual(24);
     const [code, facts] = await Promise.all(
       ["[data-code]", "[data-facts]"].map((s) => page.locator(s).evaluate((el) => el.getBoundingClientRect().top + scrollY)),
     );
@@ -1352,6 +1342,7 @@ test.describe("code panel, facts, sources and practise", () => {
     await page.goto(`${URL}#step-1`);
     await settled(page);
     const code = page.locator("[data-code]");
+    await page.locator("[data-code-toggle]").click(); // the whole file (the panel opens on the step's lines)
     // Scrolled away from the live lines, to the end of the manifest.
     const end = await code.evaluate((el) => {
       el.scrollTop = el.scrollHeight;

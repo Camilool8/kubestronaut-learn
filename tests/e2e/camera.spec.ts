@@ -4,6 +4,7 @@ import { lessonPath } from "../../src/curriculum/urls";
 import { CAMERA, CAMERA_SETTLE_MS } from "../../src/engine/camera";
 import { MAX_STEP_MS } from "../../src/engine/timeline";
 import lesson from "../../src/lessons/04-workloads/4-4-replicasets-deployments/lesson";
+import { sidebarOpen } from "./helpers/sidebar";
 
 /*
  * The automatic camera (spec "Automatic camera (all widths)"): the scene's viewBox frames the actors a step shows,
@@ -123,6 +124,9 @@ function installProbe() {
     },
   };
 }
+
+// The geometry here was tuned with the course sidebar showing (helpers/sidebar.ts).
+test.beforeEach(async ({ page }) => sidebarOpen(page));
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(installProbe);
@@ -376,7 +380,9 @@ test.describe("automatic camera", () => {
   });
 
   test("the camera settles before a newcomer moves (1440x900, service -> new-template)", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
+    // 1680 wide (amended 2026-11-28): the stage is taller since the lesson-focus pass, and at 1440 its frame already
+    // holds the newcomers, so the camera has no move to make there.
+    await page.setViewportSize({ width: 1680, height: 900 });
     await page.goto(`${URL}#step-${SERVICE}`);
     await page.reload();
     await settled(page);
@@ -398,7 +404,9 @@ test.describe("automatic camera", () => {
   });
 
   test("a step that only adds things ends without a camera move; one where something leaves tightens after it", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
+    // 1680 wide (amended 2026-11-28): the stage is taller since the lesson-focus pass, and at 1440 its frame already
+    // holds the newcomers, so the camera has no move to make there.
+    await page.setViewportSize({ width: 1680, height: 900 });
     for (const { from, to, leaves } of [
       { from: 1, to: SERVICE, leaves: false },
       { from: SERVICE, to: NEW_TEMPLATE, leaves: false },
@@ -513,7 +521,9 @@ test.describe("automatic camera", () => {
   test("Next, a tracker jump back, then Next during the jump's camera move: the scene ends on the page's step", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
-    await page.setViewportSize({ width: 1440, height: 900 });
+    // 1680 wide (amended 2026-11-28): the stage is taller since the lesson-focus pass, and at 1440 its frame already
+    // holds the newcomers, so the camera has no move to make there.
+    await page.setViewportSize({ width: 1680, height: 900 });
     await page.goto(`${URL}#step-${NEW_TEMPLATE}`);
     await page.reload();
     await settled(page);
@@ -755,7 +765,11 @@ test.describe("automatic camera", () => {
     if (start.past) {
       expect(Math.abs(end.code - start.code), log).toBeLessThanOrEqual(1);
       expect(Math.abs(end.y - start.y - (end.card - start.card)), log).toBeLessThanOrEqual(1);
-    } else expect(end.y, log).toBe(start.y);
+    } else {
+      // The reader stays put, or (a step change that finds the card's top under the pinned stage) the page brings the
+      // new card's top back under it: never further down. Amended 2026-11-28 for the taller pinned stage.
+      expect(end.y, log).toBeLessThanOrEqual(start.y);
+    }
   }
 
   for (const size of [

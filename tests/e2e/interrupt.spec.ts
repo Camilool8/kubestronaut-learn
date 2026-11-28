@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { chapters } from "../../src/curriculum/chapters";
 import { lessonPath } from "../../src/curriculum/urls";
 import lesson from "../../src/lessons/04-workloads/4-4-replicasets-deployments/lesson";
+import { sidebarOpen } from "./helpers/sidebar";
 
 /*
  * Review Focus 1 (plan "Production-grade foundation"): Next pressed again mid-step, or Back during the camera's widen.
@@ -159,6 +160,9 @@ const SIZES = [
   { width: 1440, height: 900 },
   { width: 390, height: 844 },
 ];
+
+// The geometry here was tuned with the course sidebar showing (helpers/sidebar.ts).
+test.beforeEach(async ({ page }) => sidebarOpen(page));
 
 test.describe("Review Focus 1: an interrupt carries on from what is on screen", () => {
   for (const size of SIZES) {

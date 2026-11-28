@@ -5,6 +5,7 @@ import { chapters } from "../../src/curriculum/chapters";
 import { readyLessons } from "../../src/curriculum/progress";
 import { lessonPath } from "../../src/curriculum/urls";
 import lesson from "../../src/lessons/04-workloads/4-4-replicasets-deployments/lesson";
+import { sidebarOpen } from "./helpers/sidebar";
 
 /*
  * The site shell (spec "2. Navigation shell"): the bar with the brand and the menu button, the course sidebar at
@@ -69,6 +70,9 @@ async function dispatchSwipe(page: Page, from: [number, number], to: [number, nu
 }
 
 test.describe("1440: the course sidebar", () => {
+  // A reader who has unfolded the sidebar (helpers/sidebar.ts); the fold itself is tested at the end of this file.
+  test.beforeEach(async ({ page }) => sidebarOpen(page));
+
   test.use({ viewport: { width: 1440, height: 900 } });
 
   test("shows 21 chapters, chapter 4 open with live badge and 4.4 current; soon lessons are not links", async ({ page }) => {
@@ -97,14 +101,16 @@ test.describe("1440: the course sidebar", () => {
       `0 of ${LIVE_LESSONS} ${LIVE_NOUN} done · ${ALL_LESSONS} in roadmap`,
     );
     await expect(sidebar).toContainText(`${ALL_LESSONS} lessons`);
-    // The sidebar is a grid track at the start edge; the lesson sits after it; no menu button.
+    // The sidebar is a grid track at the start edge; the lesson sits after it. On a lesson the menu button stays: it
+    // folds the sidebar away (amended 2026-11-28; the fold tests at the end of this file).
     const box = (await sidebar.boundingBox())!;
     expect(box.x).toBeLessThanOrEqual(1);
     expect(box.width).toBeGreaterThanOrEqual(262);
     expect(box.width).toBeLessThanOrEqual(276);
     const head = (await page.locator('[data-region="head"]').boundingBox())!;
     expect(head.x).toBeGreaterThanOrEqual(box.x + box.width);
-    await expect(menu(page)).toBeHidden();
+    await expect(menu(page)).toBeVisible();
+    await expect(menu(page)).toHaveAttribute("aria-expanded", "true");
     // Rows are at least 36px tall: lesson rows are 36 on a fine pointer, the documented exception (census.spec.ts pins each row kind).
     const heights = await sidebar
       .locator("[data-ch-toggle]:visible, [data-nav-lessons] a:visible, [data-progress-id] > span:visible")
@@ -347,6 +353,7 @@ test("900-1259px: the site links and theme sit in the bar; the drawer holds only
 });
 
 test("Review Focus 3: the drawer open at 1000px closes on resize to 1300px and the sidebar shows", async ({ page }) => {
+  await sidebarOpen(page);
   await page.setViewportSize({ width: 1000, height: 800 });
   await openLesson(page);
   await menu(page).click();
@@ -354,8 +361,9 @@ test("Review Focus 3: the drawer open at 1000px closes on resize to 1300px and t
   await expect(page.locator("#course-drawer")).toHaveAttribute("role", "dialog");
   await expect(main(page)).toHaveAttribute("inert");
   await page.setViewportSize({ width: 1300, height: 800 });
-  await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
-  await expect(menu(page)).toBeHidden();
+  // The drawer is gone; on a lesson the button now stands for the sidebar's fold, open for this reader (amended 2026-11-28).
+  await expect(page.locator("#course-drawer")).not.toHaveAttribute("data-open", /.*/);
+  await expect(menu(page)).toHaveAttribute("aria-expanded", "true");
   await expect(main(page)).not.toHaveAttribute("inert");
   await expect(page.locator("header.project-bar")).not.toHaveAttribute("inert");
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY)).not.toBe("hidden");
@@ -373,6 +381,7 @@ test("Review Focus 3: the drawer open at 1000px closes on resize to 1300px and t
 });
 
 test("reaching 4.4's last step shows the toast once, fills live progress to 100%, and marks 4.4 done across pages", async ({ page }) => {
+  await sidebarOpen(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await openLesson(page, 1);
   const toast = page.locator("[data-toast]");
@@ -491,6 +500,7 @@ test("Review Focus 1: blocked storage — drawer, theme, stepping and the toast 
 });
 
 test("Review Focus 5: module blocked — the menu button is a link home and the sidebar is a plain list", async ({ page }) => {
+  await sidebarOpen(page);
   await page.route("**/_astro/*.js", (r) => r.abort());
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(URL);
@@ -522,3 +532,47 @@ for (const width of [390, 1000, 1440]) {
     }
   });
 }
+
+/*
+ * The fold (added 2026-11-28): at 1260px and up a lesson opens with the course sidebar folded away, so the scene and
+ * the step have the page. The bar's menu button unfolds it, the choice is stored, and other pages are not affected.
+ */
+test.describe("1440: a lesson folds the sidebar away", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
+  test("folded by default; the menu button unfolds it, focus goes to the current lesson, and the choice is kept", async ({ page }) => {
+    await page.goto(URL);
+    await expect(nav(page)).toBeHidden();
+    await expect(menu(page)).toBeVisible();
+    await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
+    const stageFolded = await page.locator("[data-stage]").evaluate((el) => el.getBoundingClientRect().width);
+    await menu(page).click();
+    await expect(nav(page)).toBeVisible();
+    await expect(menu(page)).toHaveAttribute("aria-expanded", "true");
+    await expect(nav(page).locator('[data-nav-tree] a[aria-current="page"]')).toBeFocused();
+    expect(await page.locator("[data-stage]").evaluate((el) => el.getBoundingClientRect().width)).toBeLessThan(stageFolded - 200);
+    // Not a dialog: the page behind stays usable.
+    await expect(nav(page)).not.toHaveAttribute("role", "dialog");
+    expect(await page.locator("main").evaluate((el) => (el as HTMLElement).inert)).toBe(false);
+    await page.reload();
+    await expect(nav(page)).toBeVisible();
+    await menu(page).click();
+    await expect(nav(page)).toBeHidden();
+    await page.reload();
+    await expect(nav(page)).toBeHidden();
+  });
+
+  test("the chapter page keeps its sidebar and has no menu button", async ({ page }) => {
+    await page.goto("04-workloads/");
+    await expect(nav(page)).toBeVisible();
+    await expect(menu(page)).toBeHidden();
+  });
+
+  test("the nav module never loads: the sidebar comes back on its own", async ({ page }) => {
+    await page.route("**/_astro/*.js", (r) => r.abort());
+    await page.goto(URL);
+    await expect(nav(page)).toBeVisible({ timeout: 6000 });
+  });
+});
