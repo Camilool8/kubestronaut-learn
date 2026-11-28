@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 /*
  * The camera frames a step from geometry the shape primitives declare and from canvas text widths, with no measuring
- * copy (foundation-grade Task 9). The fixtures were captured from the build before that change (the measuring copy's
- * getBBox union at 1440x900): 4-4-frames.json at label scale 1, 4-4-measure.json the sticker fonts, the widths a 2D
- * canvas gives for every sticker text in them, and the frames at the stage's own label scale.
+ * copy (foundation-grade Task 9). The fixtures were captured by scripts/capture-4-4-frames.mjs from commit 8b1cf8e (the
+ * measuring copy's getBBox union at 1440x900): 4-4-frames.json at label scale 1, 4-4-measure.json the sticker fonts, the
+ * widths a 2D canvas gives for every sticker text in them, and the frames at the stage's own label scale.
  *
  * jsdom has no canvas: these tests stand in a 2D context whose measureText returns the captured widths, so the
  * geometry is checked with the browser's real text metrics.

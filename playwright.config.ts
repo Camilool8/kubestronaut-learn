@@ -4,6 +4,7 @@ import { defineConfig, devices } from "@playwright/test";
 // (The project has no @types/node, so `process` is declared for this one read.)
 declare const process: { env: Record<string, string | undefined> };
 const port = Number(process.env.KS_E2E_PORT ?? 4321);
+const prebuilt = process.env.KS_E2E_PREBUILT === "1";
 const url = `http://localhost:${port}/kubestronaut-learn/`;
 
 export default defineConfig({
@@ -17,7 +18,9 @@ export default defineConfig({
     { name: "quiet", use: { ...devices["Desktop Chrome"] }, grep: /@quiet/ },
   ],
   webServer: {
-    command: `pnpm build && pnpm preview --port ${port} --ignore-lock`,
+    command: prebuilt
+      ? `pnpm preview --port ${port} --ignore-lock`
+      : `pnpm build && pnpm preview --port ${port} --ignore-lock`,
     url,
     // Build plus preview can take minutes when several worktrees run suites at once.
     timeout: 300_000,

@@ -228,7 +228,7 @@ describe("destroy when the last save throws", () => {
     const signal = lessonSignal();
     const { ctl, destroyed } = setupWith({ ...ctx, signal });
     ctl.go(2); // a save is pending: destroy() flushes it
-    const now = vi.spyOn(Date, "now").mockImplementation(() => {
+    const now = vi.spyOn(Date, "now").mockImplementationOnce(() => {
       throw new Error("clock");
     });
     try {
