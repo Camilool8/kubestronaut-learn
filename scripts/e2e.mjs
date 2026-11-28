@@ -1,9 +1,13 @@
 import { spawnSync } from "node:child_process";
 
 const args = process.argv.slice(2);
-const env = { ...process.env, KS_E2E_PREBUILT: "1" };
+const baseEnv = { ...process.env };
+if (baseEnv.PLAYWRIGHT_BROWSERS_PATH?.includes("cursor-sandbox-cache")) {
+  delete baseEnv.PLAYWRIGHT_BROWSERS_PATH;
+}
+const env = { ...baseEnv, KS_E2E_PREBUILT: "1" };
 
-const run = (cmd, cmdArgs, extraEnv = process.env) => {
+const run = (cmd, cmdArgs, extraEnv = baseEnv) => {
   const res = spawnSync(cmd, cmdArgs, { stdio: "inherit", env: extraEnv });
   if (res.error) throw res.error;
   return res.status ?? 1;
