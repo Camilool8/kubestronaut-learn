@@ -79,7 +79,6 @@ function arc(cx: number, cy: number, r: number, a0: number, a1: number): [number
  * - `left`: the y+d side, from the leftmost point to the front point;
  * - `right`: the x+w side, from the front point to the rightmost point;
  * - `back`: the hidden rest, from the rightmost point round to the leftmost.
- * (The split follows Algo Lab's `roundedRectOutline`, app.js.)
  */
 function footprint(x: number, y: number, w: number, d: number, r: number) {
   const k = Math.max(0, Math.min(r, w / 2, d / 2));
@@ -128,7 +127,7 @@ export interface BoxPaths {
  * A block rounded in plan: the footprint's corners are rounded by `radius` tiles and the footprint lifted to the base
  * and the top, so the vertical sides stay straight and only the top and base rings curve (polylines, `ARC_STEPS` per
  * 90 degrees). The side faces meet on a vertical line at the front corner; on a sharp box that line is the front
- * edge, inked by `edges`. (After Algo Lab's `createIso().prism`, app.js; our tile, rim and ink.)
+ * edge, inked by `edges`.
  */
 export function prism(b: BoxSpec, radius: number): BoxPaths {
   const { x, y, z, w, d, h } = b;

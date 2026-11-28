@@ -7,8 +7,6 @@
  * Queries 4 range syntax (`(width>=900px)`), so the shipped baseline is a browser that reads range syntax (Safari
  * 16.4+, Chrome 104+, Firefox 63+) whatever the source says; the comma form is for the source's readability and for
  * the pin test, which compares terms.
- *
- * Spec: docs/superpowers/specs/2026-11-25-lesson-page-layout-design.md ("Breakpoints").
  */
 
 /**

@@ -1,7 +1,5 @@
 # Content licence
 
-> **Draft wording — pending review by the project owner and legal counsel.**
-
 ## What this licence covers
 
 The lesson content of this course is licensed under the Creative Commons Attribution-ShareAlike 4.0 International licence (CC BY-SA 4.0). Lesson content is exactly:

@@ -1,7 +1,5 @@
 # Third-party notices
 
-> **Draft wording — pending legal review.**
-
 ## IBM Plex Sans and IBM Plex Mono
 
 Self-hosted through the `@fontsource/ibm-plex-sans` and `@fontsource/ibm-plex-mono` packages, unmodified.

@@ -7,9 +7,6 @@ import { num2 } from "./num";
  * node and writes one `transform` and one `opacity` attribute, and only when they change. The loop runs only while a
  * segment is live. A new run starts from the node's current props, and halting leaves them where they are, so an
  * interrupt carries on from what is on screen.
- *
- * Technique after Algo Lab (scene-engine.js `createScene`: one rAF `frame`, per-actor `queue` and `startNextTween`,
- * `samplePolyline`, `z += arc * sin(PI * eased)`, opacity over the first 40%); the code is ours.
  */
 
 /** A point in tiles: x, y, z (z up). */

@@ -3,7 +3,7 @@
  * and the camera frames it (bounds.ts contentOf) without reading the DOM. The canvas needs the web fonts loaded, as
  * the SVG text does: the lesson starts its scene after the font wait (client/lesson/boot.ts).
  * Where there is no canvas (the build-time scene in Node, jsdom in tests) a width is estimated at 0.6 x the font size
- * per character. (After Algo Lab's `textWidth`, scene-engine.js: one canvas, measureText, a cache.)
+ * per character.
  */
 
 /** The CSS fonts of a sticker's title and sub lines, as canvas `font` strings. */

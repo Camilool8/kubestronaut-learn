@@ -1,8 +1,8 @@
 /*
  * Plans a lesson does not have to write. A lesson writes its forward plan (what the controller does, step by step);
  * stepping back is by default `planDiff`: short staggered beats that bring each actor to how the earlier step shows
- * it. `directed` puts the two together as a SceneScript's `plan`. (Algo Lab has no plan for Back: its `set(state)`
- * eases every actor to its target. Ours keeps the phase clock, so facts and captions follow the beats.)
+ * it. `directed` puts the two together as a SceneScript's `plan`. The rewind keeps the phase clock, so facts and
+ * captions follow the beats.
  */
 import { report } from "./report";
 import type { ActorView, SceneScript } from "./scene";

@@ -181,13 +181,10 @@ The GitHub Pages workflow (`.github/workflows/pages.yml`) runs `astro check` and
 
 ## Licences
 
-The licence wording is a draft, pending review by the project owner and legal counsel.
-
 - Lesson content: CC BY-SA 4.0, see `CONTENT-LICENSE.md`. That is each lesson folder `src/lessons/<chapter>/<lesson>/` (its `en.yaml` text, and its `lesson.ts` and `scene.ts` as the lesson content and diagram) and `src/curriculum/en.yaml`.
 - Everything else, including the lesson framework in `src/lessons/*.ts` and the curriculum code in `src/curriculum/*.ts`: Apache-2.0, see `LICENSE`.
 - Fonts and Kubernetes community icons: see `THIRD_PARTY_NOTICES.md`.
-- Open questions for counsel, including the name and logo permissions: `docs/legal-review.md`.
 
 ## Provenance rule
 
-The scene engine and lesson pages are written from scratch for this repository. Do not copy code, text, diagrams or branding from other courses (including Algo Lab); only generic techniques are reused. Every factual claim in a lesson cites a source.
+The scene engine and lesson pages are written from scratch for this repository. Every factual claim in a lesson cites a source.

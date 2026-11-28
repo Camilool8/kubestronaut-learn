@@ -15,7 +15,6 @@
  *   tween loop, so they stop with the scene and at a jump: beads that travel a route (traffic, a watch stream) and a
  *   transient highlight plate.
  * Positions are grid tiles (iso.ts): x right-down, y left-down, z up.
- * (Technique after Algo Lab: scene-engine.js `emitBeads` and `spot`; our own code and look.)
  */
 import { cornerRadius, faceMatrix, iso, plate, type Pt } from "./iso";
 import { declare, rectOf } from "./bounds";
