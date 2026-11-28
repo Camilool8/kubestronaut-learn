@@ -174,16 +174,18 @@ test("ownerLink draws an owner-link through `via` in tiles in a group of its own
   expect(mid).toBe(`${r(iso(1, 0, 0)[0])} ${r(iso(1, 0, 0)[1])}`);
 });
 
-test("floor draws the grid lines over its extent on z 0, declares nothing", () => {
+test("floor draws the grid as one path of segments over its extent on z 0, declares nothing", () => {
   const parent = group();
   const g = floor(parent, { x0: -2, y0: -2, x1: 12, y1: 7.5 });
   expect(g.getAttribute("class")).toBe("ground");
-  const lines = [...g.querySelectorAll("line.ground-grid")];
-  expect(lines).toHaveLength(15 + 10); // x = -2..12, y = -2..7
+  // One element, so a gradient stroke is paid for once per repaint (WebKit), not once per line.
+  expect(g.children).toHaveLength(1);
+  const segments = g.querySelector("path.ground-grid")!.getAttribute("d")!.split("M").slice(1);
+  expect(segments).toHaveLength(15 + 10); // x = -2..12, y = -2..7
   const [x1, y1] = iso(-2, -2, 0);
   const [x2, y2] = iso(-2, 7.5, 0);
   const r = (n: number) => String(Math.round(n * 100) / 100);
-  expect(["x1", "y1", "x2", "y2"].map((k) => lines[0]!.getAttribute(k))).toEqual([r(x1), r(y1), r(x2), r(y2)]);
+  expect(segments[0]).toBe(`${r(x1)} ${r(y1)}L${r(x2)} ${r(y2)}`);
   expect(geometryOf(g).object).toBeNull();
 });
 

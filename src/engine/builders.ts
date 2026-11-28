@@ -116,14 +116,21 @@ export function ownerLink(parent: SVGGElement, from: Pt3, to: Pt3, o: { via?: Pt
 
 /**
  * The ground grid on z 0: a line along y at every whole x from x0 to x1, and one along x at every whole step from y0
- * up to y1, each running the extent's full length. Lines (not a pattern), so the stage's edge fade strokes them
- * (client/lesson/stage/fade.ts edgeFade). Declares nothing: the camera frames the objects, not the floor.
+ * up to y1, each running the extent's full length. One path of separate segments (not a pattern, and not one element
+ * per line): the stage's edge fade strokes it with a gradient (client/lesson/stage/fade.ts edgeFade), and WebKit pays
+ * for a gradient stroke once per element on every repaint. As 144 `<line>`s lesson 4.4 dropped about one frame in
+ * seven on iOS Safari while a step played; as one path it drops none. Declares nothing: the camera frames the
+ * objects, not the floor.
  */
 export function floor(parent: SVGGElement, e: { x0: number; y0: number; x1: number; y1: number }): SVGGElement {
   const g = svgEl(parent, "g", { class: "ground" });
-  const line = (a: Pt, b: Pt) => svgEl(g, "line", { class: "ground-grid", x1: r2(a[0]), y1: r2(a[1]), x2: r2(b[0]), y2: r2(b[1]) });
+  let d = "";
+  const line = (a: Pt, b: Pt) => {
+    d += `M${r2(a[0])} ${r2(a[1])}L${r2(b[0])} ${r2(b[1])}`;
+  };
   for (let i = e.x0; i <= e.x1; i++) line(iso(i, e.y0, 0), iso(i, e.y1, 0));
   for (let j = e.y0; j <= e.y1; j++) line(iso(e.x0, j, 0), iso(e.x1, j, 0));
+  svgEl(g, "path", { class: "ground-grid", d });
   return g;
 }
 

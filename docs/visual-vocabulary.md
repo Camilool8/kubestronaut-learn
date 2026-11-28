@@ -129,7 +129,9 @@ from it that every scene inherits:
   resize decides again. At 780px and 2.1x every lesson 4.4 step shows real stickers from 360px up; 320px uses markers.
 - **The floor fades at the edges.** The floor grid (`g.ground`) is stroked with an oval radial gradient that follows
   the frame (`edgeFade`): solid across the middle, clear at the edges. Only the floor fades, so a sticker or a marker
-  near the edge keeps its full contrast. Draw the floor as the scene's `ground` group so it gets the fade.
+  near the edge keeps its full contrast. Draw the floor as the scene's `ground` group so it gets the fade. `floor`
+  draws the whole grid as one path: WebKit pays for a gradient stroke once per element on every repaint, and one
+  element per line cost iOS Safari about one frame in seven while a step played.
 - **Nothing in the scene is redrawn offscreen.** No SVG filters (blur, drop shadow) and no masks. The camera changes
   the viewBox every frame, which repaints the whole scene, and WebKit renders each filter or mask into an offscreen
   buffer on every repaint: one blur per shadow plus the old floor mask held an iPhone's camera at about 20 frames a
