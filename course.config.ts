@@ -11,6 +11,5 @@ export const course = {
   banks: { CKA: "cka-mock-01", CKAD: "ckad-mock-01", KCNA: "kcna-mock" },
   drill: (bank: string, domain: string): string =>
     `http://localhost:8080/#/exams/${encodeURIComponent(bank)}/mode?domain=${encodeURIComponent(domain)}`,
-  // All point at #exams until the sim ships #grading and #exam-ckad.
-  landingAnchors: { grading: "#exams", examCkad: "#exams", examCka: "#exams", examKcna: "#exams" },
+  landingAnchors: { grading: "#grading", examCkad: "#exam-ckad", examCka: "#exam-cka", examKcna: "#exam-kcna" },
 } as const;
