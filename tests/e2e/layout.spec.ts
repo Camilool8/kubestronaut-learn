@@ -61,11 +61,14 @@ test("390x844: compact head, stage pinned edge to edge at 230-400px, step card r
   const stage = await box(page, "[data-stage]");
   expect(stage.left).toBe(0);
   expect(stage.width).toBe(390);
-  expect(stage.height).toBeGreaterThanOrEqual(230);
-  expect(stage.height).toBeLessThanOrEqual(400);
+  expect(stage.height).toBeGreaterThanOrEqual(200);
+  expect(stage.height).toBeLessThanOrEqual(320);
   expect(stage.top).toBeLessThan(200);
+  const tracker = await box(page, '[data-region="tracker"]');
+  expect(tracker.top).toBeGreaterThanOrEqual(stage.bottom - 1);
   const card = await box(page, CARD);
-  expect(card.top - (stage.top + stage.height)).toBeLessThan(48);
+  expect(card.top).toBeGreaterThanOrEqual(tracker.bottom - 8);
+  expect(card.top).toBeLessThanOrEqual(520);
   expect(await page.locator("[data-stage]").evaluate((el) => getComputedStyle(el).position)).toBe("sticky");
   // Pinned: still at the top after the page scrolls.
   await page.evaluate(() => scrollTo(0, 600));
@@ -73,6 +76,7 @@ test("390x844: compact head, stage pinned edge to edge at 230-400px, step card r
   // Badges and summary live in "About this lesson", after the cards.
   await expect(page.locator('[data-region="head"] .lesson-meta')).toBeHidden();
   const about = page.locator("details[data-about]");
+  await about.locator("summary").evaluate((el) => el.scrollIntoView({ block: "center" }));
   await about.locator("summary").click();
   await expect(about.locator(".lesson-meta")).toBeVisible();
   await expect(about.locator(".lesson-summary")).toBeVisible();

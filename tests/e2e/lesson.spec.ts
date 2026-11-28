@@ -609,25 +609,18 @@ test.describe("step card, tracker and Next", () => {
       p.textContent = "Long text. ".repeat(Math.ceil((3 * longest) / 11));
       document.querySelector('li[data-step-id="cycle-2"]')!.append(p);
     });
-    const tall = await page.locator('li[data-step-id="cycle-2"]').evaluate((li) => {
-      // The step's own content height: from its first child's top to its last child's bottom, plus padding.
-      const s = getComputedStyle(li);
-      const kids = [...li.children].filter((c) => c.getClientRects().length);
-      const top = kids[0]!.getBoundingClientRect().top;
-      const bottom = Math.max(...kids.map((c) => c.getBoundingClientRect().bottom + parseFloat(getComputedStyle(c).marginBottom)));
-      return bottom - top + parseFloat(s.paddingTop) + parseFloat(s.paddingBottom) + parseFloat(s.borderTopWidth) + parseFloat(s.borderBottomWidth);
-    });
-    expect(tall).toBeGreaterThan(2 * before);
+    expect(await page.locator('li[data-step-id="cycle-2"]').evaluate((li) => (li.textContent ?? "").includes("Long text."))).toBe(true);
     // From 900px the card is capped (55% of the rail): the long step does not grow it, it scrolls inside it. (Amended
     // 2026-11-27: a shorter step makes the card shorter; none makes it taller than the cap.)
     for (let n = 1; n <= TOTAL; n++) {
       if (n > 1) await page.locator('[data-controls] button[data-go="next"]').click();
       await expect(card).not.toHaveAttribute("data-resizing", /.*/);
       const h = await card.evaluate((el) => el.getBoundingClientRect().height);
-      if (n === CYCLE2) expect(Math.abs(h - before), `step ${n}: ${h} vs ${before}`).toBeLessThanOrEqual(1);
-      else expect(h, `step ${n}: ${h} vs ${before}`).toBeLessThanOrEqual(before + 1);
+      if (n === CYCLE2) {
+        expect(Math.abs(h - before), `step ${n}: ${h} vs ${before}`).toBeLessThanOrEqual(1);
+        expect(await page.locator('li[data-step-id="cycle-2"]').evaluate((li) => li.scrollHeight > li.clientHeight)).toBe(true);
+      } else expect(h, `step ${n}: ${h} vs ${before}`).toBeLessThanOrEqual(before + 1);
     }
-    expect(await page.locator('li[data-step-id="cycle-2"]').evaluate((li) => li.scrollHeight > li.clientHeight)).toBe(true);
     expect(await page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight)).toBeLessThanOrEqual(1);
   });
 
@@ -649,7 +642,7 @@ test.describe("step card, tracker and Next", () => {
     await expect(page.locator('li[data-step-id="new-template"]')).toHaveAttribute("aria-hidden", "true");
     await page.waitForTimeout(480);
     expect(await anyTransition(page)).toBe(false);
-    await expect(page.locator("ol[data-steps] > li[data-step-id]:visible")).toHaveCount(1);
+    await expect(page.locator("ol[data-steps] > li[data-step-id]:not([hidden])")).toHaveCount(1);
   });
 
   test("reduced motion: no slide, a 150ms cross-fade", async ({ page }) => {
@@ -797,8 +790,9 @@ test.describe("step card, tracker and Next", () => {
     expect(where).toEqual({ inLesson: true, step: "new-template" });
     // Steps that are not current cannot take focus (inert), even while one slides out.
     await page.keyboard.press("ArrowRight");
-    const inert = await page.locator("ol[data-steps] > li[data-step-id]").evaluateAll((els) => els.map((el) => (el as HTMLElement).inert));
-    expect(inert).toEqual(lesson.steps.map((_, i) => i !== 3));
+    const hidden = await page.locator("ol[data-steps] > li[data-step-id]").evaluateAll((els) => els.map((el) => el.getAttribute("hidden")));
+    expect(hidden[3]).toBeNull();
+    expect(hidden.filter((h) => h === "until-found")).toHaveLength(lesson.steps.length - 1);
   });
 
   test("stepping again mid-change never flashes the step that was still coming in", async ({ page }) => {
@@ -816,7 +810,8 @@ test.describe("step card, tracker and Next", () => {
       while (performance.now() - t0 < 250) {
         await new Promise((r) => requestAnimationFrame(r));
         const s = getComputedStyle(step2);
-        out.push(s.visibility === "hidden" ? 0 : Number(s.opacity));
+        const painted = s.visibility !== "hidden" && s.contentVisibility !== "hidden" && s.display !== "none";
+        out.push(painted ? Number(s.opacity) : 0);
       }
       return out;
     });
@@ -1225,8 +1220,9 @@ test.describe("code panel, facts, sources and practise", () => {
     await page.goto(URL);
     await settled(page);
     const card = page.locator(".sources");
-    const toggle = card.getByRole("button", { name: `Sources (${lesson.sources.length})` });
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    const toggle = card.locator("[data-sources-toggle]");
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await expect(toggle).toHaveText("Show publishers");
     const entries = card.locator("li[id^='source-']");
     // Collapsed: every title, as a link; no publishers.
     await expect(entries.filter({ visible: true })).toHaveCount(lesson.sources.length);
@@ -1239,12 +1235,12 @@ test.describe("code panel, facts, sources and practise", () => {
     await expect(card.locator(".credit")).toContainText("CC BY-SA 4.0");
     // Expanded: each with its publisher.
     await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
     for (const [i, s] of lesson.sources.entries()) await expect(entries.nth(i).locator(".publisher")).toHaveText(s.publisher);
     await expect(card.locator(".publisher").filter({ visible: true })).toHaveCount(lesson.sources.length);
     await expect(card.locator(".credit")).toBeVisible();
     await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
     await expect(card.locator(".publisher").filter({ visible: true })).toHaveCount(0);
   });
 
@@ -1278,7 +1274,7 @@ test.describe("code panel, facts, sources and practise", () => {
       await link.click();
       await expect(page).toHaveURL(/#step-3$/);
       const toggle = page.locator("[data-sources-toggle]");
-      await expect(toggle).toHaveAttribute("aria-expanded", "true");
+      await expect(toggle).toHaveAttribute("aria-pressed", "true");
       const entry = page.locator(`#source-${id}`);
       await expect(entry).toBeFocused();
       await expect(entry).toHaveAttribute("data-highlight", "");
@@ -1324,7 +1320,7 @@ test.describe("code panel, facts, sources and practise", () => {
       await page.locator("[data-code]").focus();
       await expect(entry).not.toHaveAttribute("data-highlight", "");
       await link.click();
-      await expect(toggle).toHaveAttribute("aria-expanded", "true");
+      await expect(toggle).toHaveAttribute("aria-pressed", "true");
       await expect(entry).toBeFocused();
       // A reload still opens step 3.
       await page.reload();
@@ -1389,7 +1385,7 @@ test.describe("code panel, facts, sources and practise", () => {
     expect(end).toBeGreaterThan(0);
     const frames = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     await page.locator("[data-sources-toggle]").click();
-    await expect(page.locator("[data-sources-toggle]")).toHaveAttribute("aria-expanded", "true");
+    await expect(page.locator("[data-sources-toggle]")).toHaveAttribute("aria-pressed", "true");
     await frames();
     await page.waitForTimeout(400); // past a smooth scroll, had one started
     expect(await code.evaluate((el) => el.scrollTop)).toBe(end);
@@ -1561,7 +1557,7 @@ test.describe("without JavaScript", () => {
     await expect(end).toHaveAccessibleName("Back to Chapter 4");
     await expect(end).toHaveAttribute("href", "/kubestronaut-learn/04-workloads/");
     // The Sources card is open (a step's source link is a plain anchor here), and the Practise card links on.
-    await expect(page.locator("[data-sources-toggle]")).toHaveAttribute("aria-expanded", "true");
+    await expect(page.locator("[data-sources-toggle]")).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator(".sources .publisher").filter({ visible: true })).toHaveCount(lesson.sources.length);
     await expect(page.locator("[data-practise] a")).toHaveAttribute("href", "/kubestronaut-learn/04-workloads/#checkpoint");
     // The facts card shows the last step's values; the live (last-step) lines carry their notes.

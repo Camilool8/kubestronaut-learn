@@ -16,11 +16,20 @@ const { sources } = Astro.props;
   holds the focus: an accent ring and a tint); the URL keeps its #step-N. One muted credit line under the list.
 */}
 <section class="sources" data-sources data-open aria-labelledby="sources-title">
-  <h2 id="sources-title">
-    <button type="button" class="sources-toggle" data-sources-toggle aria-expanded="true" aria-controls="sources-list" disabled>
-      <span>{t("lesson.sourcesCount", { n: sources.length })}</span>
+  <div class="sources-head">
+    <h2 id="sources-title">{t("lesson.sourcesCount", { n: sources.length })}</h2>
+    <button
+      type="button"
+      class="sources-toggle"
+      data-sources-toggle
+      aria-pressed="true"
+      data-show={t("lesson.showPublishers")}
+      data-hide={t("lesson.hidePublishers")}
+      disabled
+    >
+      {t("lesson.hidePublishers")}
     </button>
-  </h2>
+  </div>
   <ol id="sources-list">
     {
       sources.map((s) => (
@@ -36,14 +45,18 @@ const { sources } = Astro.props;
       var card = document.querySelector("[data-sources]");
       if (!card || !document.documentElement.classList.contains("ks-js")) return;
       var toggle = card.querySelector("[data-sources-toggle]");
+      var label = function (open) {
+        toggle.textContent = open ? toggle.getAttribute("data-hide") : toggle.getAttribute("data-show");
+      };
       var set = function (open) {
         card.toggleAttribute("data-open", open);
-        toggle.setAttribute("aria-expanded", String(open));
+        toggle.setAttribute("aria-pressed", String(open));
+        label(open);
       };
       set(false);
       toggle.disabled = false;
       toggle.addEventListener("click", function () {
-        set(toggle.getAttribute("aria-expanded") !== "true");
+        set(toggle.getAttribute("aria-pressed") !== "true");
       });
     })();
   </script>
@@ -66,12 +79,23 @@ const { sources } = Astro.props;
     font: var(--font-card-title);
     letter-spacing: var(--ls-card-title);
   }
-  /* The title row (shared look with "About this lesson" in lesson.css). */
+  .sources-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-12);
+    padding: var(--sp-4) var(--sp-16);
+  }
   .sources-toggle {
-    inline-size: 100%;
-    border: 0;
-    background: none;
-    text-align: start;
+    flex: none;
+    min-block-size: var(--control-h);
+    padding: 0 var(--sp-12);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--r-chip);
+    background: var(--surface);
+    color: var(--text);
+    font: var(--font-label);
+    cursor: pointer;
   }
   .sources-toggle:disabled {
     cursor: default;

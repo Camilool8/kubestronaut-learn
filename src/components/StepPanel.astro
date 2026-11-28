@@ -41,7 +41,31 @@ const sourceTitle = Object.fromEntries(def.sources.map((s) => [s.id, s.title]));
                 <p>{s.note.text}</p>
               </aside>
             )}
-            {s.cmd && <pre class="cmd"><code>{s.cmd}</code></pre>}
+            {s.cmd && (
+              <div class="cmd-wrap">
+                <pre class="cmd"><code>{s.cmd}</code></pre>
+                <button
+                  type="button"
+                  class="cmd-copy"
+                  data-copy-cmd
+                  data-cmd={s.cmd}
+                  data-t-copy={t("lesson.copyCmd")}
+                  data-t-copied={t("lesson.copiedCmd")}
+                  data-t-failed={t("lesson.copyFailedCmd")}
+                  data-t-announce-copied={t("lesson.announceCmdCopied")}
+                  data-t-announce-failed={t("lesson.announceCmdFailed")}
+                >
+                  <svg class="cmd-icon cmd-icon-copy" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="8" y="8" width="12" height="12" rx="2"></rect>
+                    <path d="M4 16V6a2 2 0 0 1 2-2h10"></path>
+                  </svg>
+                  <svg class="cmd-icon cmd-icon-check" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 12l5 5L20 7"></path>
+                  </svg>
+                  <span class="visually-hidden" data-copy-label>{t("lesson.copyCmd")}</span>
+                </button>
+              </div>
+            )}
             <div class="step-sources">
               <p class="step-sources-title" id={`step-sources-${step.id}`}>{t("lesson.stepSources")}</p>
               <ul aria-labelledby={`step-sources-${step.id}`}>
@@ -57,6 +81,7 @@ const sourceTitle = Object.fromEntries(def.sources.map((s) => [s.id, s.title]));
       })
     }
   </ol>
+  <p class="visually-hidden" role="status" data-cmd-status></p>
   {/* Before the first paint: show only the step the lesson opens on. Mirrors firstStep in src/client/steps.ts (a #step-N
       hash wins, else the step in the ks-resume record, else 1; tests/unit/inline-scripts.test.ts runs this script
       against it); the rest of that step's chrome is painted by FirstPaint.astro. Until data-first-step is set, lesson.css

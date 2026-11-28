@@ -35,7 +35,11 @@ async function probeFirstPaint(page: Page, chosen: number) {
       if (root && items.length && !root.hasAttribute("data-first-step")) p.windowFrames++;
       if (document.documentElement.classList.contains("ks-js")) {
         items.forEach((li, i) => {
-          if (i + 1 !== k && getComputedStyle(li).visibility !== "hidden" && !p.shown.includes(i + 1)) p.shown.push(i + 1);
+          if (i + 1 !== k) {
+            const s = getComputedStyle(li);
+            const painted = s.visibility !== "hidden" && s.display !== "none" && s.contentVisibility !== "hidden";
+            if (painted && !p.shown.includes(i + 1)) p.shown.push(i + 1);
+          }
         });
       }
       requestAnimationFrame(look);
@@ -182,4 +186,19 @@ test("finishing the lesson clears the record, so it reopens at step 1", async ({
   await page.goto(URL);
   await ready(page);
   expect(await current(page)).toBe(1);
+});
+
+test("Back stays hidden until the lesson chrome is painted", async ({ page }) => {
+  await page.goto(URL);
+  await ready(page);
+  const vis = await page.evaluate(() => {
+    const root = document.querySelector("[data-lesson]")!;
+    const back = root.querySelector("button[data-go='back']")!;
+    const shown = getComputedStyle(back).visibility;
+    root.removeAttribute("data-chrome");
+    const hidden = getComputedStyle(back).visibility;
+    root.setAttribute("data-chrome", "");
+    return { shown, hidden };
+  });
+  expect(vis).toEqual({ shown: "visible", hidden: "hidden" });
 });

@@ -92,6 +92,10 @@ describe("layout queries: one source", () => {
     expect(bad).toEqual([]);
   });
 
+  test("no query still uses the 520.02px band", () => {
+    expect(media.filter((m) => m.query.includes("520.02"))).toEqual([]);
+  });
+
   test("the sidebar query and its complement are written one way", () => {
     const bad = media.filter(
       (m) =>
@@ -124,7 +128,17 @@ function matches(query: string, env: Env): boolean {
   return terms(query).some((term) =>
     term.split(" and ").every((part) => {
       const m = /^\(([a-z-]+): ([^)]+)\)$/.exec(part.trim());
-      if (!m) throw new Error(`unsupported media feature: ${part}`);
+      if (!m) {
+        const range = /^\(([a-z-]+) (>|>=|<|<=) ([^)]+)\)$/.exec(part.trim());
+        if (!range) throw new Error(`unsupported media feature: ${part}`);
+        const px = parseFloat(range[3]!);
+        const n = range[1] === "height" ? env.h : range[1] === "width" ? env.w : Number.NaN;
+        if (Number.isNaN(n)) throw new Error(`unsupported media feature: ${part}`);
+        if (range[2] === ">") return n > px;
+        if (range[2] === ">=") return n >= px;
+        if (range[2] === "<") return n < px;
+        return n <= px;
+      }
       const [, feature, value] = m;
       const px = parseFloat(value!);
       switch (feature) {
@@ -149,7 +163,7 @@ function matches(query: string, env: Env): boolean {
 
 describe("layout queries: the lesson layouts", () => {
   const widths = [320, 390, 639, 639.98, 640, 768, 844, 899, 899.98, 900, 932, 1024, 1280, 1440];
-  const heights = [360, 390, 430, 479, 500, 519, 520, 521, 600, 740, 844, 1024];
+  const heights = [360, 390, 430, 479, 500, 519, 520, 520.01, 520.5, 521, 600, 740, 844, 1024];
   const envs: Env[] = [];
   for (const w of widths) for (const h of heights) for (const pointer of ["fine", "coarse", "none"] as const) envs.push({ w, h, pointer });
   const which = (env: Env) => (Object.keys(LAYOUTS) as (keyof typeof LAYOUTS)[]).filter((k) => matches(LAYOUTS[k], env));

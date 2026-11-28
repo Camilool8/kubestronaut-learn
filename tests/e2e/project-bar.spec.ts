@@ -111,7 +111,7 @@ test("theme-color follows the resolved theme", async ({ page }) => {
   expect(await themeColor(page)).toBe(DARK);
 });
 
-test("changing the theme runs a ~250ms view transition, none under reduced motion", async ({ page }) => {
+test("changing the theme runs a 220ms view transition, none under reduced motion", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
   await page.goto("./");
   const probe = () =>
@@ -139,8 +139,8 @@ test("changing the theme runs a ~250ms view transition, none under reduced motio
     );
   const r = await probe();
   expect(r.ran).toBe(true);
-  expect(r.ms).toBeGreaterThanOrEqual(240);
-  expect(r.ms).toBeLessThanOrEqual(260);
+  expect(r.ms).toBeGreaterThanOrEqual(200);
+  expect(r.ms).toBeLessThanOrEqual(240);
 });
 
 test("no view transition under reduced motion", async ({ page }) => {

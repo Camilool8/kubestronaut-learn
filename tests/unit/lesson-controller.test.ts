@@ -145,6 +145,16 @@ describe("createController", () => {
     expect(calls.length).toBe(5 * NAMES.length);
   });
 
+  test("ArrowRight from document.body, before anything is focused, steps forward", () => {
+    const { ctl } = setup();
+    (document.activeElement as HTMLElement | null)?.blur();
+    const ev = new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true });
+    document.body.dispatchEvent(ev);
+    expect(document.activeElement === document.body || document.activeElement === document.documentElement).toBe(true);
+    expect(ev.defaultPrevented).toBe(true);
+    expect(ctl.current()).toBe(2);
+  });
+
   test("the fallback reading is final: nothing steps it", () => {
     const { root, ctl, calls } = setup();
     calls.length = 0;

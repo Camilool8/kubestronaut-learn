@@ -119,3 +119,13 @@ test("clicking tracker item 3 and pressing the right arrow steps once, to step 4
   await settled(page);
   expect(await current(page)).toBe(4);
 });
+
+test("ArrowRight on arrival, while focus is still on the body, advances to step 2", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(URL);
+  await settled(page);
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press("ArrowRight");
+  await expect(page).toHaveURL(/#step-2$/);
+  expect(await current(page)).toBe(2);
+});

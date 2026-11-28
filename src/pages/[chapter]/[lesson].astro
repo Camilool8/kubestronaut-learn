@@ -97,17 +97,17 @@ const sceneLabels = JSON.stringify(text.sceneLabels).replace(/</g, "\\u003c");
   <Fragment slot="head">
     <script is:inline>document.documentElement.classList.add("ks-js");</script>
     {/*
-      Chromium holds the first render until #steps-end is parsed: after the stage (the view transition morphs it) and
-      after StepPanel's script has chosen the step, so the first frame already shows it. Other engines ignore this and
-      rely on lesson.css's first-paint guard instead (an empty card for a frame, never the wrong step).
+      Chromium holds the first render until #lesson-first-paint is parsed: after the stage, the step, the code and the
+      facts, and after FirstPaint's script has chromed them, so the view-transition snapshot already shows that chrome.
+      Other engines ignore this and rely on lesson.css's first-paint guards.
     */}
-    <link rel="expect" href="#steps-end" blocking="render" />
+    <link rel="expect" href="#lesson-first-paint" blocking="render" />
   </Fragment>
   <CourseNav slot="sidebar" current={{ chapter: chapter.id, lesson: def.id }} />
   {/*
     Regions (tests/e2e/layout.spec.ts and later tasks rely on them): head, stage, tracker and bar make the centre
-    column; the rail holds the step card, code, facts, sources, practise and "About this lesson". Below 900px the rail's
-    children join one column with the centre's regions, ordered by CSS (lesson.css).
+    column; the rail holds the step card, code, facts, sources, practise and "About this lesson". Below 900px the rail
+    and the stage region are display: contents, so the column follows this DOM order with no CSS order.
   */}
   <article
     class="lesson lesson-grid"
@@ -170,6 +170,7 @@ const sceneLabels = JSON.stringify(text.sceneLabels).replace(/</g, "\\u003c");
       <CodePanel file={def.code.file} language={def.code.language} lines={codeLines} highlight={last.lines} comments={text.codeComments ?? {}} />
       <FactsStrip facts={lastFacts} text={text} />
       <FirstPaint def={def} text={text} tpl={tpl} next={nextLabels} />
+      <span id="lesson-first-paint" hidden></span>
       <Sources sources={def.sources} />
       {def.exam && <PractiseCard exam={def.exam} chapter={chapter} />}
       <details class="lesson-about" data-about>
