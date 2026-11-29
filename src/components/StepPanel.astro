@@ -1,5 +1,7 @@
 ---
 import { t } from "../i18n/t";
+import { chapterPath } from "../curriculum/urls";
+import type { ChapterDef } from "../curriculum/chapters";
 import type { LessonDef, LessonText } from "../lessons/define";
 
 interface Props {
@@ -9,8 +11,11 @@ interface Props {
   next: string;
   /** Where the last step leads and its label: a link after the steps without JavaScript, Next's stand-in with it. */
   end: { label: string; href: string };
+  /** The lesson's chapter: the last step ends by pointing at its checkpoint, when the lesson has an exam. */
+  chapter: ChapterDef;
 }
-const { def, text, next, end } = Astro.props;
+const { def, text, next, end, chapter } = Astro.props;
+const checkpoint = `${import.meta.env.BASE_URL}${chapterPath(chapter)}#checkpoint`;
 const total = def.steps.length;
 const sourceTitle = Object.fromEntries(def.sources.map((s) => [s.id, s.title]));
 ---
@@ -65,6 +70,26 @@ const sourceTitle = Object.fromEntries(def.sources.map((s) => [s.id, s.title]));
                   </svg>
                   <span class="visually-hidden" data-copy-label>{t("lesson.copyCmd")}</span>
                 </button>
+              </div>
+            )}
+            {/* The lesson's ending, on its last step: what the reader has done and where it is tested. The mark draws
+                itself once as the step arrives (lesson.css). No install commands here: the checkpoint and the setup
+                page carry those. */}
+            {i === total - 1 && (
+              <div class="step-end" data-step-end>
+                <p class="step-end-title">
+                  <svg class="end-check" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M7 12.5l3.5 3.5L17 9" pathLength="1" />
+                  </svg>
+                  <span>{t("lesson.endTitle")}</span>
+                </p>
+                {def.exam && (
+                  <p class="step-end-practise" data-practise>
+                    <span>{t("lesson.practise.tested", { cert: def.exam.cert, domain: def.exam.domain, weight: def.exam.weight })}</span>{" "}
+                    <a href={checkpoint}>{t("lesson.practise.link", { n: Number(chapter.id) })}</a>
+                  </p>
+                )}
               </div>
             )}
             <div class="step-sources">

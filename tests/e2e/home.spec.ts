@@ -10,42 +10,139 @@ async function pin(page: Page, theme: "light" | "dark") {
 
 const LESSON_4_4_HREF = "/kubestronaut-learn/04-workloads/4-4-replicasets-deployments/";
 
-test("home spotlights the ready interactive lesson with a build-time isometric SVG preview", async ({ page }) => {
+// Amended 2026-11-28: the hero was a card about lesson 4.4 beside a copy of that lesson's scene. It is now the
+// page's own: the promise, one way in, and a small cluster on a canvas that keeps the Pods it was asked for
+// (src/client/home-hero.ts), which the reader can break and watch recover.
+test("home: its own hero, one way in to the ready lesson, and no lesson scene", async ({ page }) => {
   await page.goto("./");
   await expect(page.getByRole("heading", { level: 1, name: "Learn Kubernetes in short steps" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Start here" })).toHaveCount(0);
+  await expect(page.locator(".hero .lead")).toContainText(`Kubernetes ${course.kubernetes}`);
 
-  const spotlight = page.locator('[data-ready-lesson="4.4"]');
-  await expect(spotlight).toBeVisible();
-  await expect(spotlight).toContainText("4.4 ReplicaSets and Deployments");
-  await expect(spotlight).toContainText("9 steps");
-  await expect(spotlight).toContainText("Chapter 04 · Workloads");
-  await expect(spotlight).toContainText(`Kubernetes ${course.kubernetes}`);
-
-  const cta = page.locator("a.hero-cta");
+  const start = page.locator('[data-ready-lesson="4.4"]');
+  const cta = start.locator("a.hero-cta");
   await expect(cta).toBeVisible();
-  await expect(cta).toHaveText("Start Lesson 4.4: ReplicaSets and Deployments →");
+  await expect(cta).toHaveText("Start lesson 4.4");
   await expect(cta).toHaveAttribute("href", LESSON_4_4_HREF);
+  await expect(start).toContainText("ReplicaSets and Deployments · 9 steps");
+  await expect(page.locator(".hero a")).toHaveCount(1);
 
-  const setup = page.getByRole("link", { name: "Set up the local simulator" });
-  await expect(setup).toBeVisible();
-  await expect(setup).toHaveAttribute("href", "/kubestronaut-learn/practice/");
-
-  const stage = page.locator("a.hero-stage-link");
-  await expect(stage).toBeVisible();
-  await expect(stage).toHaveAttribute("href", LESSON_4_4_HREF);
-  await expect(stage).toHaveAccessibleName(/Preview Lesson 4\.4: ReplicaSets and Deployments/);
-  await expect(stage).toHaveAccessibleName(/Interactive isometric diagram/);
-  const frame = page.locator(".hero-stage");
-  await expect(frame.locator("svg.scene [data-actor]").first()).toBeAttached();
-  await expect(frame.locator("svg.scene defs symbol#k8s-deploy")).toBeAttached();
+  // The scene: a canvas of its own, decoration for assistive technology, with nothing of the lesson's scene or engine.
+  const canvas = page.locator("[data-home-hero] canvas");
+  await expect(canvas).toHaveAttribute("aria-hidden", "true");
+  await expect(page.locator("main svg.scene, main [data-actor]")).toHaveCount(0);
+  // It is drawn: the middle of the canvas holds more than one colour.
+  await expect
+    .poll(() =>
+      canvas.evaluate((el) => {
+        const c = el as HTMLCanvasElement;
+        const d = c.getContext("2d")!.getImageData(0, Math.floor(c.height / 2), c.width, 1).data;
+        const seen = new Set<string>();
+        for (let i = 0; i < d.length; i += 16) seen.add(`${d[i]},${d[i + 1]},${d[i + 2]},${d[i + 3]}`);
+        return seen.size;
+      }),
+    )
+    .toBeGreaterThan(4);
+  // Its objects wear the Kubernetes community icons, credited on the page.
+  await expect(page.locator(".course-credit")).toContainText("Kubernetes community icons");
   expect(readyLessons(chapters).length).toBeGreaterThanOrEqual(1);
 });
 
-test("home groups 21 chapters into 4 curriculum tracks and expands only chapters with ready lessons", async ({ page }) => {
+test("home: deleting a Pod dips the ready count and the cluster brings it back", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" }); // nothing fails on its own, so the count is this test's alone
   await page.goto("./");
+  const count = page.locator("[data-hero-count]");
+  await expect(count).toHaveText("replicas: 8 · ready: 8");
+  await page.getByRole("button", { name: "Delete a Pod" }).click();
+  await expect(count).toHaveText("replicas: 8 · ready: 7");
+  // The sentence beside it says what is happening, as it happens, and is the scene's live region.
+  const story = page.locator("[data-hero-story]");
+  await expect(story).toHaveAttribute("role", "status");
+  await expect(story).toContainText(/The Deployment starts a replacement on node-[123]/);
+  await expect(count).toHaveText("replicas: 8 · ready: 8", { timeout: 6000 });
+  await expect(story).toContainText("All 8 Pods are ready");
+});
+
+test("home: with every Pod deleted, requests stop at the Service with a 503, and the cluster still recovers", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("./");
+  const count = page.locator("[data-hero-count]");
+  await expect(count).toHaveText("replicas: 8 · ready: 8");
+  const kill = page.getByRole("button", { name: "Delete a Pod" });
+  for (let i = 0; i < 8; i++) await kill.click();
+  await expect(count).toHaveText("replicas: 8 · ready: 0");
+  await expect(page.locator("[data-hero-story]")).toHaveText("No Pod is ready. Requests stop at the Service and get a 503.");
+  await expect(count).toHaveText("replicas: 8 · ready: 8", { timeout: 15000 });
+});
+
+test("home: the hero takes the lessons' palette for Kubernetes objects, and their edge", async ({ page }) => {
+  await page.goto("./");
+  const hero = page.locator("[data-home-hero]");
+  await expect(hero).toHaveClass(/k8s-palette/);
+  // Each of the hero's object colours is one of the scene's tokens (scene.css), never a colour of its own.
+  const uses = await hero.evaluate((el) => {
+    const css = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).find((r) => r instanceof CSSStyleRule && r.selectorText.startsWith(".hero") && r.style.getPropertyValue("--h-cp-top")) as CSSStyleRule;
+    void el;
+    return Object.fromEntries(["--h-ink", "--h-cp-top", "--h-svc-top", "--h-pod-top", "--h-plate-top", "--h-ok", "--h-wait", "--h-bad", "--h-bead"].map((p) => [p, css.style.getPropertyValue(p).trim()]));
+  });
+  expect(uses).toEqual({
+    "--h-ink": "var(--edge)",
+    "--h-cp-top": "var(--face-controller-top)",
+    "--h-svc-top": "var(--face-network-top)",
+    "--h-pod-top": "var(--face-pod-top)",
+    "--h-plate-top": "var(--face-node-top)",
+    "--h-ok": "var(--status-ready)",
+    "--h-wait": "var(--status-starting)",
+    "--h-bad": "var(--status-failed)",
+    "--h-bead": "var(--svc)",
+  });
+  // And they resolve: the palette reaches the hero.
+  expect(await hero.evaluate((el) => getComputedStyle(el).getPropertyValue("--face-controller-top").trim())).not.toBe("");
+});
+
+test("home: a tap on a Pod in the scene deletes that Pod", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("./");
+  const count = page.locator("[data-hero-count]");
+  await expect(count).toHaveText("replicas: 8 · ready: 8");
+  // Sweep the canvas until the pointer is over a Pod (the cursor says so), then click there.
+  const canvas = page.locator("[data-home-hero] canvas");
+  const box = (await canvas.boundingBox())!;
+  let hit: [number, number] | null = null;
+  for (let y = box.y + 40; y < box.y + box.height - 20 && !hit; y += 24) {
+    for (let x = box.x + 40; x < Math.min(box.x + box.width, 1440) - 20 && !hit; x += 24) {
+      await page.mouse.move(x, y);
+      if ((await canvas.evaluate((el) => (el as HTMLElement).style.cursor)) === "pointer") hit = [x, y];
+    }
+  }
+  expect(hit, "a Pod under the pointer").not.toBeNull();
+  await page.mouse.click(hit![0], hit![1]);
+  await expect(count).toHaveText("replicas: 8 · ready: 7");
+});
+
+test("home: the scene's controls are hidden without JavaScript", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto("./");
+  await expect(page.locator("[data-hero-live]")).toBeHidden();
+  await expect(page.locator("a.hero-cta")).toBeVisible();
+  await context.close();
+});
+
+// Amended 2026-11-28: the four tracks are listed on the page and the 21 chapters sit behind "All 21 chapters".
+test("home lists the 4 tracks; the roadmap opens to 21 chapters and expands only chapters with ready lessons", async ({ page }) => {
+  await page.goto("./");
+  const rows = page.locator(".track-rows a");
+  await expect(rows).toHaveCount(4);
+  await expect(rows.nth(1)).toContainText("1 ready");
+  const roadmap = page.locator("details[data-roadmap]");
+  await expect(roadmap).not.toHaveAttribute("open");
+  await expect(page.locator("details.ch-card").first()).toBeHidden();
+  // A track's row opens the roadmap at that track.
+  await rows.nth(1).click();
+  await expect(roadmap).toHaveAttribute("open");
+  await expect(page.locator("#track-workloads-net")).toBeInViewport();
   await expect(page.locator("section[data-track]")).toHaveCount(4);
-  await expect(page.locator("nav.track-nav a")).toHaveCount(4);
   await expect(page.locator("details.ch-card")).toHaveCount(21);
   await expect(page.locator("summary[data-chapter]")).toHaveCount(21);
 
@@ -73,6 +170,7 @@ test("home groups 21 chapters into 4 curriculum tracks and expands only chapters
 
 test("chapter summaries name the chapter in words, not by a bare number", async ({ page }) => {
   await page.goto("./");
+  await page.locator("details[data-roadmap] > summary").click();
   const s = page.locator('summary[data-chapter="04"]');
   await expect(s).toBeVisible();
   await expect(s.locator("[data-chapter-name]")).toHaveText("Chapter 4 Workloads");
@@ -89,6 +187,7 @@ test("home has no horizontal scroll at 320x640", async ({ page }) => {
 
 test("chapter 04 lists 9 lessons and a checkpoint linking the landing page", async ({ page }) => {
   await page.goto("./");
+  await page.locator("details[data-roadmap] > summary").click();
   await page.locator('a[href="/kubestronaut-learn/04-workloads/"]').first().click();
   await expect(page).toHaveURL(/\/04-workloads\/$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Workloads");
@@ -118,6 +217,7 @@ test("home: no course sidebar at 1440; below 1260 the course drawer lists every 
 
 test("home lessons carry a done mark only once done", async ({ page }) => {
   await page.goto("./");
+  await page.locator("details[data-roadmap] > summary").click();
   const spotlight = page.locator('[data-ready-lesson="4.4"]');
   const row = page.locator('main li[data-progress-id="4.4"]').first();
   await expect(spotlight).not.toHaveAttribute("data-done");
@@ -125,6 +225,7 @@ test("home lessons carry a done mark only once done", async ({ page }) => {
   await expect(row.locator("[data-done-mark]")).toBeHidden();
   await page.evaluate(() => localStorage.setItem("ks-progress", JSON.stringify(["4.4"])));
   await page.reload();
+  await page.locator("details[data-roadmap] > summary").click();
   await expect(spotlight).toHaveAttribute("data-done");
   await expect(spotlight.locator("[data-done-mark]")).toBeVisible();
   await expect(row).toHaveAttribute("data-done");
@@ -132,7 +233,7 @@ test("home lessons carry a done mark only once done", async ({ page }) => {
 });
 
 for (const theme of ["light", "dark"] as const) {
-  // The home page at spec §11's widths; the chapter page at the default desktop viewport.
+  // The home page at the three test widths (the 320px floor, a phone, a desktop); the chapter page at the default desktop viewport.
   for (const [path, width, height] of [
     ["./", 320, 640],
     ["./", 390, 844],

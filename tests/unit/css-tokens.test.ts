@@ -42,20 +42,6 @@ const ALLOW: { file: string; selector: string; prop: string; value: string; why:
     why: "tracker dot diameter, a component size, not spacing",
   },
   {
-    file: "src/styles/lesson.css",
-    prop: "--step-shift",
-    value: "-30px",
-    selector: ".steps > li[data-leaving=\"forward\"], .steps > li[data-entering=\"back\"]",
-    why: "step slide travel, motion geometry",
-  },
-  {
-    file: "src/styles/lesson.css",
-    prop: "--step-shift",
-    value: "30px",
-    selector: ".steps > li[data-leaving=\"back\"], .steps > li[data-entering=\"forward\"]",
-    why: "step slide travel, motion geometry",
-  },
-  {
     file: "src/components/CodePanel.astro",
     prop: "max-block-size",
     value: "22rem",
@@ -117,13 +103,6 @@ const ALLOW: { file: string; selector: string; prop: string; value: string; why:
     value: "10px",
     selector: ".ks-js .stage::before",
     why: "stage edge fade, component geometry",
-  },
-  {
-    file: "src/styles/lesson.css",
-    prop: "block-size",
-    value: "2.5rem",
-    selector: ".ks-js .steps > li[data-scrolls]::before, .ks-js .steps > li[data-scrolls]::after",
-    why: "scroll fade height, component geometry",
   },
   {
     file: "src/styles/lesson.css",
@@ -335,7 +314,7 @@ describe("css source guard", () => {
     }
     expect(first).toMatchObject({
       "--control-h": "max(40px, 2.5rem)",
-      "--control-h-touch": "44px",
+      "--control-h-touch": "max(44px, 2.75rem)",
       "--row-h": "40px",
       "--row-h-nested": "36px",
       "--target-min": "24px",
@@ -437,7 +416,7 @@ describe("css source guard", () => {
     expect(got).toMatchObject(want);
   });
 
-  test("learn.css defines the type roles of the spec, desktop then phone", () => {
+  test("learn.css defines the type roles, desktop then phone", () => {
     const learn = cssSources().find((s) => s.file === "src/styles/learn.css");
     const decls = declarations(learn?.css ?? "");
     // First declaration of a property is the desktop value, the last one (inside the single media block) the phone value.
@@ -450,10 +429,10 @@ describe("css source guard", () => {
     expect(learn?.css.match(/@media \(max-width: 639\.98px\)/g)).toHaveLength(1);
     // [role, size px, weight, line-height, tracking, phone size px]
     const table: [string, number, number, number, string, number][] = [
-      ["page-title", 30, 700, 1.15, "-0.02em", 24],
-      ["section-title", 22, 700, 1.25, "-0.012em", 20],
-      ["step-title", 20, 700, 1.2, "-0.012em", 20],
-      ["card-title", 17, 700, 1.3, "-0.005em", 17],
+      ["page-title", 30, 600, 1.15, "-0.02em", 24],
+      ["section-title", 22, 600, 1.25, "-0.012em", 20],
+      ["step-title", 20, 600, 1.2, "-0.012em", 20],
+      ["card-title", 17, 600, 1.3, "-0.005em", 17],
       ["lead", 17, 400, 1.5, "0", 17],
       ["body", 15, 400, 1.55, "0", 16],
       ["body-strong", 15, 600, 1.55, "0", 16],

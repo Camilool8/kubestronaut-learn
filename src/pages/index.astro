@@ -2,18 +2,22 @@
 import Base from "../layouts/Base.astro";
 import ChapterList from "../components/ChapterList.astro";
 import DoneMark from "../components/DoneMark.astro";
-import { t, tn } from "../i18n/t";
+import { t, tn, template } from "../i18n/t";
 import { c } from "../curriculum/text";
 import { chapters } from "../curriculum/chapters";
 import { lessonPath } from "../curriculum/urls";
 import { readyLessons } from "../curriculum/progress";
+import { groupChaptersByTrack } from "../curriculum/tracks";
 import { loadLesson } from "../lessons/registry";
-import { staticScene } from "../engine/static";
-import { iconSymbols, usedIcons } from "../engine/icons";
-import { sceneDefs } from "../engine/shapes";
 import { course } from "../../course.config";
 import "../styles/scene.css";
 
+/*
+ * The home page. Its hero is its own drawing, not a lesson's scene and not the lesson engine: a small cluster on a
+ * canvas that keeps the Pods it was asked for (src/client/home-hero.ts). It is the course's first idea, running, and
+ * the reader can break it: a tap on a Pod, or the button under it, deletes one and the cluster brings it back. The
+ * canvas is decoration for assistive technology; the button and the live count beside it say what it shows.
+ */
 const base = import.meta.env.BASE_URL;
 const ready = readyLessons(chapters);
 const featured = ready[0]!;
@@ -21,250 +25,468 @@ const loaded = await loadLesson(featured.lesson.id);
 const featuredTitle = c(`lessons.${featured.lesson.id}.title`);
 const featuredHref = `${base}${lessonPath(featured.chapter, featured.lesson)}`;
 const stepCount = loaded.def.steps.length;
-const previewStep = loaded.def.steps[Math.floor(stepCount / 2)] ?? loaded.def.steps[0]!;
-const preview = staticScene(loaded.def.scene, previewStep.state, loaded.text.sceneLabels, [previewStep.state]);
-const [vx, vy, vw, vh] = preview.viewBox.split(/[\s,]+/).map(Number);
-const floorCx = vx + vw / 2;
-const floorCy = vy + vh / 2;
-const floorR = vw / 2;
-const floorAspect = vw > 0 ? vh / vw : 1;
-const floorTransform = `translate(0 ${floorCy}) scale(1 ${floorAspect}) translate(0 ${-floorCy})`;
-const stageCaption = tn("home.heroStageCaption", stepCount);
-const stageLabel = t("home.heroStageLabel", { id: featured.lesson.id, title: featuredTitle });
+const tracks = groupChaptersByTrack(chapters);
 ---
 
 <Base title={t("home.title")} description={t("home.description")}>
-  <div class="page">
-    <section class="hero" aria-labelledby="hero-heading">
+  <section class="hero k8s-palette" aria-labelledby="hero-heading" data-home-hero data-base={base}>
+    <div class="hero-art">
+      <canvas aria-hidden="true"></canvas>
+    </div>
+    <div class="hero-inner">
       <div class="hero-copy">
         <h1 id="hero-heading">{t("home.heading")}</h1>
         <p class="lead">{t("home.heroSummary", { version: course.kubernetes })}</p>
-
-        <div class="spotlight" data-ready-lesson={featured.lesson.id} data-progress-id={featured.lesson.id}>
-          <h2 class="spotlight-title">
-            <span>{featured.lesson.id} {featuredTitle}</span>
+        <div class="hero-start" data-ready-lesson={featured.lesson.id} data-progress-id={featured.lesson.id}>
+          {/* The page's one way in: the lesson is fetched as soon as this is on screen, so the tap finds it loaded
+              (Astro skips this on Save-Data and slow connections). */}
+          <a class="hero-cta" href={featuredHref} data-astro-prefetch="viewport">
+            <span>{t("home.startLesson", { id: featured.lesson.id })}</span>
+            <svg class="hero-cta-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
+          </a>
+          <p class="hero-note">
+            <span>{t("home.startLessonNote", { title: featuredTitle, steps: tn("home.stepsCount", stepCount) })}</span>
             <DoneMark />
-          </h2>
-          <p class="spotlight-summary">{loaded.text.summary}</p>
-          <ul class="spotlight-meta">
-            <li>{tn("home.stepsCount", stepCount)}</li>
-            <li>{t("home.chapterContext", { id: featured.chapter.id, title: c(`chapters.${featured.chapter.id}.title`) })}</li>
-            <li>{t("home.k8sVersion", { version: loaded.def.verifiedAgainst ?? course.kubernetes })}</li>
-          </ul>
-          <div class="hero-actions">
-            <a class="hero-cta" href={featuredHref}>
-              {t("home.startLesson", { id: featured.lesson.id, title: featuredTitle })}
-            </a>
-            <a class="hero-secondary" href={`${base}practice/`}>
-              {t("home.setupSim")}
-            </a>
-          </div>
+          </p>
         </div>
       </div>
+      {/* The scene in words: what is happening now (announced), the count as a manifest would put it, the way to
+          break it without a pointer, and what the three lights mean. Shown once the script runs. */}
+      <div class="hero-live" data-hero-live hidden>
+        <p
+          class="hero-story"
+          data-hero-story
+          role="status"
+          data-steady={template("home.heroSteady", "want")}
+          data-lost={template("home.heroLost", "ready", "want")}
+          data-replacing={template("home.heroReplacing", "node")}
+          data-empty={template("home.heroEmpty", "node")}
+          data-none={t("home.heroNone")}
+        >
+        </p>
+        <p class="hero-count" data-hero-count data-template={template("home.heroCount", "want", "ready")}></p>
+        <button type="button" class="hero-kill" data-hero-kill>{t("home.heroKill")}</button>
+        <ul class="hero-key">
+          <li><span class="light light-ok"></span>{t("home.heroKeyReady")}</li>
+          <li><span class="light light-wait"></span>{t("home.heroKeyStarting")}</li>
+          <li><span class="light light-bad"></span>{t("home.heroKeyFailed")}</li>
+        </ul>
+      </div>
+    </div>
+  </section>
 
-      <div class="hero-stage">
-        <div class="hero-scene-box" aria-hidden="true">
-          <svg
-            class="scene"
-            focusable="false"
-            viewBox={preview.viewBox}
-            preserveAspectRatio="xMidYMid meet"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <defs set:html={iconSymbols(usedIcons(preview.markup)) + sceneDefs()} />
-            <defs>
-              <radialGradient id="hero-floor-lines" gradientUnits="userSpaceOnUse" cx={floorCx} cy={floorCy} r={floorR} gradientTransform={floorTransform}>
-                <stop offset="0" stop-opacity="1" />
-                <stop offset="0.18" stop-opacity="0.9" />
-                <stop offset="0.48" stop-opacity="0.2" />
-                <stop offset="0.74" stop-opacity="0" />
-              </radialGradient>
-              <radialGradient id="hero-floor-wash" gradientUnits="userSpaceOnUse" cx={floorCx} cy={floorCy} r={floorR} gradientTransform={floorTransform}>
-                <stop offset="0" stop-opacity="1" />
-                <stop offset="0.32" stop-opacity="0.92" />
-                <stop offset="0.68" stop-opacity="0.28" />
-                <stop offset="1" stop-opacity="0" />
-              </radialGradient>
-            </defs>
-            <rect x={vx} y={vy} width={vw} height={vh} fill="url(#hero-floor-wash)" />
-            <g set:html={preview.markup} />
-          </svg>
+  <div class="page">
+    <section class="course" aria-labelledby="course-heading">
+      <h2 id="course-heading">{t("home.courseHeading")}</h2>
+      <nav aria-label={t("home.tracksNav")}>
+        <ol class="track-rows">
+          {
+            tracks.map((track) => (
+              <li>
+                <a href={`#track-${track.id}`} data-track-link>
+                  <span class="range">
+                    {track.firstChapterId}–{track.lastChapterId}
+                  </span>
+                  <span class="track-row-title">{t(`tracks.${track.id}.title`)}</span>
+                  <span class="track-row-count">
+                    {track.readyCount > 0 && <span class="track-row-ready">{t("tracks.readyCount", { count: track.readyCount })}</span>}
+                    {tn("tracks.lessonsCount", track.lessonCount)}
+                  </span>
+                </a>
+              </li>
+            ))
+          }
+        </ol>
+      </nav>
+
+      {/* The whole roadmap, a click away. Open without JavaScript is not needed: <details> works on its own, and a
+          track link above opens it (the script below; browsers that expand a closed <details> for a fragment do it
+          themselves). */}
+      <details class="roadmap" data-roadmap>
+        <summary>
+          <span>{t("home.roadmap", { chapters: chapters.length })}</span>
+          <svg class="roadmap-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
+        </summary>
+        <div class="roadmap-body">
+          <ChapterList chapters={chapters} />
         </div>
-        <a class="hero-stage-link" href={featuredHref}>
-          <span class="visually-hidden">{stageLabel} </span>
-          <span class="hero-stage-caption">{stageCaption}</span>
-        </a>
-      </div>
+      </details>
+      <p class="course-foot"><a href={`${base}practice/`}>{t("home.setupSim")}</a></p>
+      <p class="course-credit">
+        {t("lesson.iconCredit")}{" "}
+        <a href="https://github.com/kubernetes/community/tree/master/icons">{t("lesson.iconSource")}</a>.
+      </p>
     </section>
-
-    <h2 id="curriculum-heading" class="chapters-heading">{t("home.chapters")}</h2>
-    <ChapterList chapters={chapters} />
   </div>
 </Base>
 
+<script>
+  import { startHomeHero } from "../client/home-hero";
+
+  // A track link opens the roadmap before the browser goes to its heading; so does arriving with such a fragment.
+  const roadmap = document.querySelector<HTMLDetailsElement>("[data-roadmap]");
+  const open = (hash: string) => {
+    if (!roadmap || !/^#(track|ch)-/.test(hash)) return;
+    roadmap.open = true;
+    document.getElementById(hash.slice(1))?.scrollIntoView();
+  };
+  for (const a of document.querySelectorAll<HTMLAnchorElement>("[data-track-link]")) a.addEventListener("click", () => (roadmap!.open = true));
+  addEventListener("hashchange", () => open(location.hash));
+  open(location.hash);
+
+  const hero = document.querySelector<HTMLElement>("[data-home-hero]");
+  if (hero) {
+    hero.querySelector<HTMLElement>("[data-hero-live]")!.hidden = false;
+    startHomeHero(hero);
+  }
+</script>
+
 <style>
+  /*
+   * The hero runs the width of the window, like the simulator site's: the words on the left, the cluster filling the
+   * right and running off the edge. Below 900px the cluster sits under the words, edge to edge.
+   */
   .hero {
-    --stage-ink: light-dark(#101728, #c8d1de);
-    --stage-edge: light-dark(#edf1f8, #131a2b);
-    --stage-floor: light-dark(#eef1f6, #212a40);
+    /*
+     * The scene's colours (home-hero.ts reads them). Every Kubernetes object takes the site's one palette
+     * (scene.css, through .k8s-palette): the Deployment is the controller gold, the Service the network orange, a Pod
+     * the pod blue, a node the node grey, the lights the status colours, the outline the shared edge. Only what is
+     * not an object (the floor, the chips, the stars) comes from the page's own tokens.
+     */
+    --h-ink: var(--edge);
+    --h-cp-top: var(--face-controller-top);
+    --h-cp-left: var(--face-controller-left);
+    --h-cp-right: var(--face-controller-right);
+    --h-svc-top: var(--face-network-top);
+    --h-svc-left: var(--face-network-left);
+    --h-svc-right: var(--face-network-right);
+    --h-pod-top: var(--face-pod-top);
+    --h-pod-left: var(--face-pod-left);
+    --h-pod-right: var(--face-pod-right);
+    --h-plate-top: var(--face-node-top);
+    --h-plate-left: var(--face-node-left);
+    --h-plate-right: var(--face-node-right);
+    --h-ok: var(--status-ready);
+    --h-wait: var(--status-starting);
+    --h-bad: var(--status-failed);
+    --h-bead: var(--svc);
+    --h-signal: var(--accent);
+    --h-grid: var(--border-strong);
+    --h-label: var(--text-secondary);
+    --h-star: var(--text-decorative);
+    --h-bg: var(--bg);
+    --h-glow: var(--accent-soft);
+    --h-chip: var(--surface);
+    --h-chip-edge: var(--border-strong);
+    --h-chip-text: var(--text);
+    position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--sp-24);
-    align-items: center;
-    margin-block-end: var(--sp-32);
+    overflow: clip;
+    border-block-end: var(--border-w) solid var(--border);
+  }
+  .hero-inner {
+    position: relative;
+    display: grid;
+    gap: var(--sp-16);
+    inline-size: 100%;
+    max-inline-size: var(--hero-w);
+    margin-inline: auto;
+    padding: var(--sp-32) var(--sp-16) var(--sp-24);
+    /* The words sit over the canvas's empty left; only the controls take the pointer from it. */
+    pointer-events: none;
+  }
+  .hero-inner :is(a, button) {
+    pointer-events: auto;
+  }
+  .hero-art {
+    block-size: var(--hero-art-h);
+    order: 2;
+  }
+  .hero-art canvas {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    touch-action: pan-y;
   }
   @media (min-width: 900px) {
     .hero {
-      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+      min-block-size: var(--hero-h);
+    }
+    .hero-art {
+      position: absolute;
+      inset-block: 0;
+      inset-inline: 38% calc(-1 * var(--sp-48));
+      block-size: auto;
+    }
+    .hero-inner {
+      align-content: center;
+      gap: var(--sp-40);
+      padding-block: var(--sp-64);
+      padding-inline: var(--sp-32);
+    }
+    .hero-copy {
+      max-inline-size: var(--hero-measure);
     }
   }
-
   .hero-copy {
     min-inline-size: 0;
   }
-
-  .spotlight {
-    display: grid;
-    gap: var(--sp-12);
-    margin-block-start: var(--sp-20);
-    padding: var(--sp-16);
-    background: var(--surface);
-    border: var(--border-w) solid var(--border);
-    border-radius: var(--r-card);
-    box-shadow: var(--shadow-1);
-    min-inline-size: 0;
-  }
-  .spotlight-title {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--sp-8);
-    margin: 0;
-    font: var(--font-card-title);
-    letter-spacing: var(--ls-card-title);
+  /* The one page with a display heading: the course's promise, larger than a page title. */
+  .hero h1 {
+    margin: 0 0 var(--sp-16);
+    font: var(--font-display);
+    letter-spacing: var(--ls-display);
     color: var(--text);
+    text-wrap: balance;
   }
-  .spotlight-summary {
+  .hero .lead {
+    max-inline-size: var(--hero-measure);
     margin: 0;
-    font: var(--font-small-body);
-    color: var(--text-secondary);
+    font: var(--font-lead);
+    color: var(--text-body);
+    text-wrap: pretty;
   }
-  .spotlight-meta {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--sp-8);
-  }
-  .spotlight-meta li {
-    padding: var(--sp-2) var(--sp-8);
-    border: var(--border-w) solid var(--border-strong);
-    border-radius: var(--r-pill);
-    background: var(--surface-raised);
-    color: var(--text-secondary);
-    font: var(--font-caption-strong);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .hero-actions {
+  .hero-start {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--sp-12) var(--sp-16);
+    margin-block-start: var(--sp-24);
   }
   .hero-cta {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
+    gap: var(--sp-12);
     min-block-size: var(--control-h);
-    padding: var(--sp-8) var(--sp-16);
-    border: var(--border-w) solid transparent;
+    padding: var(--sp-8) var(--sp-20);
     border-radius: var(--r-ctl);
     background: var(--accent);
     color: var(--accent-contrast);
     font: var(--font-label);
     text-decoration: none;
-    overflow-wrap: anywhere;
     transition: background-color var(--dur-1) ease-out;
   }
   .hero-cta:hover {
     background: var(--accent-strong);
     color: var(--accent-contrast);
   }
-  .hero-secondary {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: var(--control-h);
-    padding-block: var(--sp-4);
-    color: var(--accent-strong);
-    font: var(--font-label);
+  .hero-cta-arrow {
+    inline-size: var(--icon-s);
+    block-size: var(--icon-s);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--icon-stroke);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: translate var(--dur-2) var(--ease-out-quart);
   }
-
-  .hero-stage {
-    position: relative;
+  .hero-cta:hover .hero-cta-arrow {
+    translate: var(--sp-2) 0;
+  }
+  .hero-note {
     display: flex;
-    flex-direction: column;
+    align-items: center;
     gap: var(--sp-8);
-    min-inline-size: 0;
-    padding: var(--sp-8);
-    background:
-      radial-gradient(ellipse 70% 56% at 50% 44%, var(--stage-floor) 0%, transparent 70%),
-      linear-gradient(180deg, color-mix(in srgb, var(--stage-floor) 30%, var(--bg)) 0%, var(--stage-floor) 34%, var(--bg) 100%);
-    border: var(--border-w) solid var(--border);
-    border-radius: var(--r-card);
+    margin: 0;
+    font: var(--font-small-body);
+    color: var(--text-secondary);
+  }
+  /* The scene in words: the live count in the manifest's voice, the button that deletes a Pod, and what to expect. */
+  .hero-live {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-8) var(--sp-12);
+  }
+  .hero-live[hidden] {
+    display: none;
+  }
+  .hero-count {
+    margin: 0;
+    font: var(--font-code-meta);
+    font-variant-numeric: tabular-nums;
     color: var(--text);
   }
-  .hero-stage-link {
-    color: inherit;
-    text-decoration: none;
-  }
-  .hero-stage-link::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-  }
-  .hero-stage:hover .hero-stage-caption {
-    color: var(--accent-strong);
-    text-decoration: underline;
-  }
-  .hero-scene-box {
-    aspect-ratio: 4 / 3;
-    border-radius: var(--r-ctl);
-    overflow: hidden;
-  }
-  .hero-scene-box svg {
-    display: block;
-    inline-size: 100%;
-    block-size: 100%;
-  }
-  .hero-scene-box .ground-grid {
-    stroke: url(#hero-floor-lines);
-  }
-  #hero-floor-lines stop {
-    stop-color: var(--scene-grid);
-  }
-  #hero-floor-wash stop {
-    stop-color: var(--scene-ground);
-  }
-  .hero-stage-caption {
-    padding-inline: var(--sp-4);
+  .hero-kill {
+    min-block-size: var(--pill-h);
+    padding: 0 var(--sp-12);
+    border: var(--border-w) solid var(--border-strong);
+    border-radius: var(--r-pill);
+    background: var(--surface);
+    color: var(--text);
     font: var(--font-caption-strong);
-    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background-color var(--dur-1) ease-out;
+  }
+  .hero-kill:hover {
+    background: var(--surface-hover);
+  }
+  .hero-story {
+    flex-basis: 100%;
+    min-block-size: 2lh;
+    margin: 0;
+    font: var(--font-small-body);
+    color: var(--text);
+    text-wrap: pretty;
+  }
+  .hero-key {
+    display: flex;
+    flex-wrap: wrap;
+    flex-basis: 100%;
+    gap: var(--sp-4) var(--sp-16);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font: var(--font-caption);
     color: var(--text-secondary);
-    text-align: center;
+  }
+  .hero-key li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-6);
+  }
+  .light {
+    inline-size: var(--sp-8);
+    block-size: var(--sp-8);
+    border: var(--border-w) solid var(--h-ink);
+    border-radius: 50%;
+  }
+  .light-ok {
+    background: var(--h-ok);
+  }
+  .light-wait {
+    background: var(--h-wait);
+  }
+  .light-bad {
+    background: var(--h-bad);
   }
 
-  .chapters-heading {
-    margin: var(--sp-32) 0 var(--sp-16);
+  /* ---------------------------------------------------------------- the course */
+
+  .course h2 {
+    margin: 0 0 var(--sp-16);
     font: var(--font-section-title);
     letter-spacing: var(--ls-section-title);
     color: var(--text);
   }
+  .track-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-block-start: var(--border-w) solid var(--border);
+  }
+  .track-rows a {
+    display: grid;
+    grid-template-columns: 4rem minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: var(--sp-4) var(--sp-16);
+    padding: var(--sp-12) var(--sp-8);
+    border-block-end: var(--border-w) solid var(--border);
+    color: var(--text);
+    text-decoration: none;
+    transition: background-color var(--dur-1) ease-out;
+  }
+  .track-rows a:hover {
+    background: var(--surface-hover);
+  }
+  .track-rows .range {
+    font: var(--font-counter);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+  }
+  .track-row-title {
+    font: var(--font-body-strong);
+    text-wrap: balance;
+  }
+  .track-row-count {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--sp-12);
+    font: var(--font-caption);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+  .track-row-ready {
+    color: var(--success-strong);
+    font-weight: var(--fw-caption-strong);
+  }
+  @media (max-width: 639.98px) {
+    .track-rows a {
+      grid-template-columns: 3.5rem minmax(0, 1fr);
+    }
+    .track-row-count {
+      grid-column: 2;
+    }
+  }
+
+  .roadmap {
+    margin-block-start: var(--sp-24);
+  }
+  .roadmap > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-8);
+    min-block-size: var(--control-h);
+    padding: var(--sp-4) var(--sp-16);
+    border: var(--border-w) solid var(--border-strong);
+    border-radius: var(--r-ctl);
+    background: var(--surface);
+    color: var(--text);
+    font: var(--font-label);
+    cursor: pointer;
+    list-style: none;
+    transition: background-color var(--dur-1) ease-out;
+  }
+  .roadmap > summary::-webkit-details-marker {
+    display: none;
+  }
+  .roadmap > summary:hover {
+    background: var(--surface-hover);
+  }
+  .roadmap-chevron {
+    inline-size: var(--icon-s);
+    block-size: var(--icon-s);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--icon-stroke);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: rotate var(--dur-2) var(--ease-settle);
+  }
+  .roadmap[open] .roadmap-chevron {
+    rotate: 180deg;
+  }
+  .roadmap-body {
+    margin-block-start: var(--sp-32);
+  }
+  .course-foot {
+    margin: var(--sp-24) 0 0;
+    font: var(--font-small-body);
+  }
+  .course-credit {
+    margin: var(--sp-8) 0 0;
+    font: var(--font-caption);
+    color: var(--text-secondary);
+  }
+  .course-credit a {
+    display: inline-block;
+    padding-block: var(--sp-4);
+    color: var(--accent-strong);
+  }
+  .course-foot a {
+    display: inline-block;
+    padding-block: var(--sp-4);
+    color: var(--accent-strong);
+  }
 
   @media (prefers-reduced-motion: reduce) {
     .hero-cta,
-    .hero-stage {
+    .hero-kill,
+    .hero-cta-arrow,
+    .track-rows a,
+    .roadmap > summary,
+    .roadmap-chevron {
       transition: none;
     }
   }

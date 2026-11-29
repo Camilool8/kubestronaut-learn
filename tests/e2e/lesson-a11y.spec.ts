@@ -18,7 +18,7 @@ async function settled(page: Page) {
 }
 
 for (const theme of ["light", "dark"] as const) {
-  // Spec §11 widths: desktop, phone, and the 320px floor.
+  // The three test widths: desktop, phone, and the 320px floor.
   for (const [width, height] of [[1440, 900], [390, 844], [320, 640]] as const) {
     for (const step of [1, TOTAL]) {
       test(`axe: no serious violations, step ${step}, ${theme}, ${width}px`, async ({ page }) => {

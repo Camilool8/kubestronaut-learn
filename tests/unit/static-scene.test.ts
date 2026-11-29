@@ -37,7 +37,7 @@ test("renders a lesson's scene at a state without a browser, and leaves no globa
 });
 
 test("the viewBox is the whole scene from declared geometry, whatever build leaves on the svg", async () => {
-  // A build that never touches the viewBox (as the README's example): the page without JavaScript still frames every
+  // A build that never touches the viewBox (as the example in docs/LESSONS.md): the page without JavaScript still frames every
   // step's actors, stickers included, not a default 100-unit box.
   const { resource } = await import("../../src/engine/builders");
   const { setOpacity } = await import("../../src/engine/scene");

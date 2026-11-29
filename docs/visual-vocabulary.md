@@ -18,14 +18,15 @@ Every block is drawn by `drawBox` and follows the same rules, so the scene reads
   1.5 tiles, otherwise a tenth of the shorter side, at most 0.3. So Pods are sharp; ReplicaSet slabs get 0.25, the
   Deployment 0.3, the Service 0.17. Shadows and the traffic outline use the same plan rounding (`plate`), offset by
   their growth or padding.
-- **One ink, scaled with the camera.** A block's ink is its outline (silhouette and top rim) and, on a sharp block
-  only, the vertical front edge: 1.5 scene units, full opacity, round joins and caps, `vector-effect: none`, so it
+- **One edge, scaled with the camera.** A block's edge (`--edge`, dark in both themes; see "Edges are dark, ink is
+  light" below) is its outline (silhouette and top rim) and, on a sharp block only, the vertical front edge: 1.5 scene units, full opacity, round joins and caps, `vector-effect: none`, so it
   keeps its proportion to the block as the camera zooms (about 1.3px at desktop scale, never under 1.6 device pixels
   on a phone, at most 2.5px at the zoom cap). Ghost slots are 1.25 units, dashed `3 3`. Faces are fills only; where a
   rounded block's two sides meet without ink, the left fill runs on under the right face so no hairline of ground
   shows between them.
 - **Label ink stays constant and thinner.** Sticker face, leader and dot are 1.25px on screen at every zoom; the Pod's
-  status ring 1.25px, its light 1px; the traffic outline 2px, dashed `6 4`. Dark theme keeps light ink (`#d3dae6`).
+  status ring 1.25px, its light 1px; the traffic outline 2px, dashed `6 4`. In the dark theme these marks keep light ink (`#d3dae6`); a
+  sticker's frame and hard shadow are edge.
 - **Stroke widths are tokens.** `scene.css` takes every `stroke-width` from `learn.css`: `--stroke-box` 1.5px (block
   ink and edges, the stamp's inner ring), `--stroke-label` 1.25px (sticker face, leader and dot, status ring, ghosts),
   `--stroke-hair` 1px (floor grid, status light), `--stroke-mark` 2px (traffic outline, owner links, caption
@@ -120,6 +121,9 @@ where each actor rests at that step (its declared geometry and the scene's `view
 step's content, padded 24: `sceneBounds`). Three things follow
 from it that every scene inherits:
 
+- **The counts sit on the stage.** One line under the scene carries the few counts that prove the step (in 4.4:
+  running against its limit, available against its floor, terminating). A fact appears there when its text gives it a
+  `short` name; every fact, with its formula, is in the facts card. A count the scene just changed is tinted in place.
 - **Labels grow on narrow stages.** Stickers scale by 780px (`CAMERA.labelRef`) divided by the stage width, at least
   1x and at most 2.1x (`CAMERA.maxLabelScale`), through `--label-scale` in `src/styles/scene.css`. The geometry
   shrinks with the stage; the sticker text does not. A sticker that would leave the frame slides back inside it.
@@ -127,9 +131,29 @@ from it that every scene inherits:
   caption list replace the stickers only when some step's sticker text would fall under that even at the widest
   readable frame. The choice is made once per stage size, for every step at once, so it never switches mid-lesson; a
   resize decides again. At 780px and 2.1x every lesson 4.4 step shows real stickers from 360px up; 320px uses markers.
+- **One palette for Kubernetes objects (foundation rule).** A Deployment (a controller) is the controller gold, a
+  Service the network orange, a Pod the pod blue, a node the node grey, and a Pod's light is the status colour for
+  its state, wherever they are drawn. The tokens live in `scene.css` and reach anything that takes the class
+  `.k8s-palette`: a lesson's scene has them already, and the home page's hero reads the same ones. Nothing that draws
+  a Kubernetes object defines a colour of its own; a new kind of object gets a new face set in `scene.css`.
+- **Edges are dark, ink is light (foundation rule).** Every diagram on the site draws with two line colours, and
+  they do different jobs.
+  - **Edge** (`--edge`, from `--edge-l` / `--edge-d` in `learn.css`) is the outline of every solid thing: a block and
+    its inner edges, a sticker's frame and its hard shadow, a stamp, a marker's disc. It is the darkest thing in the
+    drawing in both themes, so it recedes and the faces, names and lights carry the picture. A pale edge in dark
+    mode turns solid blocks into wireframes and outshines everything that matters.
+  - **Ink** (`--ink`) is for marks that carry meaning and must be read against the ground: links, the dashed ghost
+    slots, strikes, status rings, a sticker's leader line and dot, the traffic outline's neighbours. It is dark on
+    light and light on dark.
+  - The home page's hero follows the same rule from the same tokens (`--h-ink` in `index.astro`).
+  - New shapes pick by asking "is this a solid thing's outline, or a mark?" Never give a solid thing a light outline
+    in dark mode. `tests/unit/scene-contrast.test.ts` holds the edge darker than every face and the ground in both
+    themes, and pins which rules use which.
 - **The floor fades at the edges.** The floor grid (`g.ground`) is stroked with an oval radial gradient that follows
   the frame (`edgeFade`): solid across the middle, clear at the edges. Only the floor fades, so a sticker or a marker
-  near the edge keeps its full contrast. Draw the floor as the scene's `ground` group so it gets the fade.
+  near the edge keeps its full contrast. Draw the floor as the scene's `ground` group so it gets the fade. `floor`
+  draws the whole grid as one path: WebKit pays for a gradient stroke once per element on every repaint, and one
+  element per line cost iOS Safari about one frame in seven while a step played.
 - **Nothing in the scene is redrawn offscreen.** No SVG filters (blur, drop shadow) and no masks. The camera changes
   the viewBox every frame, which repaints the whole scene, and WebKit renders each filter or mask into an offscreen
   buffer on every repaint: one blur per shadow plus the old floor mask held an iPhone's camera at about 20 frames a
@@ -151,7 +175,7 @@ engine moves the actor there. Distances below are in tiles of 40px at scale 1.
 | Action | ms | Motion |
 |---|---|---|
 | `enter` | 940 | Drops one tile (40px) over the first 480ms on a gravity curve, `cubic-bezier(.55,0,1,.45)`, fully visible by 192ms (40% of the drop); then a damped squash over 460ms on its base: `scale(1.08, .88)`, `scale(.97, 1.04)`, `scale(1.01, .99)`, rest (80, 120, 130 and 130ms), each on `cubic-bezier(.2,.8,.2,1)`. |
-| `stamp` | 400 | From `scale(.3)` and transparent to rest on `cubic-bezier(.34,1.56,.64,1)` (an overshoot); fully visible by 40%. |
+| `stamp` | 400 | From `scale(.3)` and transparent to rest on `cubic-bezier(.22,1.18,.36,1)` (a slight overshoot); fully visible by 40%. |
 | `show` | 560 | Fades in and rises 0.15 tile (6px) on `cubic-bezier(.65,0,.35,1)`; fully visible by 40%. An actor already in view only fades up from its current opacity, without the rise, also full by 40%. |
 | `hide` | 420 | Fades out, `cubic-bezier(.65,0,.35,1)`. |
 | `dim`, `undim` | 420 | Opacity to 0.4 or back to 1, `cubic-bezier(.65,0,.35,1)`. |

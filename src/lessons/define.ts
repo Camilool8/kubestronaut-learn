@@ -55,8 +55,11 @@ export interface LessonText {
   title: string;
   summary: string;
   steps: Record<string, StepText>;
-  /** `short` is the fact's name in the one-line summary on narrow screens ("running"). */
-  facts: Record<string, { label: string; formula?: string; short: string }>;
+  /**
+   * `short` is the fact's name in the one-line summary on the stage ("running"). A fact without one is detail: it
+   * shows in the facts card only, so the stage keeps to the few counts that prove the step.
+   */
+  facts: Record<string, { label: string; formula?: string; short?: string }>;
   /** Heading of the facts strip, e.g. "Pods and ReplicaSets". */
   factsTitle?: string;
   /** Scene text (stickers, stamps), keyed by the scene script's `labelKeys`. */
@@ -297,7 +300,7 @@ export function parseLessonText(lessonId: string, raw: unknown): LessonText {
       if (!isObj(f) || !isNonEmpty(f.label)) problems.push(`fact "${id}" label must be a non-empty string`);
       else {
         if (f.formula !== undefined && !isStr(f.formula)) problems.push(`fact "${id}" formula must be a string`);
-        if (!isNonEmpty(f.short)) problems.push(`fact "${id}" short must be a non-empty string`);
+        if (f.short !== undefined && !isNonEmpty(f.short)) problems.push(`fact "${id}" short must be a non-empty string`);
       }
     }
   }

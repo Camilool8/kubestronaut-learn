@@ -8,7 +8,6 @@ import FactsStrip from "../../components/FactsStrip.astro";
 import StepPanel from "../../components/StepPanel.astro";
 import CodePanel from "../../components/CodePanel.astro";
 import Sources from "../../components/Sources.astro";
-import PractiseCard from "../../components/PractiseCard.astro";
 import FirstPaint from "../../components/FirstPaint.astro";
 import FactsSummary from "../../components/FactsSummary.astro";
 import CourseNav from "../../components/CourseNav.astro";
@@ -52,7 +51,6 @@ const ref = chapter.lessons.find((l) => l.id === def.id)!;
 const total = def.steps.length;
 const base = import.meta.env.BASE_URL;
 const chapterTitle = t("lesson.chapterCrumb", { number: Number(chapter.id), title: c(`chapters.${chapter.id}.title`) });
-const position = t("lesson.position", { n: chapter.lessons.indexOf(ref) + 1, total: chapter.lessons.length });
 
 // Without JavaScript the page lists every step and the scene, facts and code show the last one.
 const last = def.steps[total - 1]!;
@@ -74,7 +72,7 @@ const tpl = {
   sep: t("lesson.summarySep"),
 };
 const summary = { items: summaryItems(lastFacts, shorts, tpl), sep: tpl.sep };
-// Next names its target (spec "Next and the end of a lesson"): the next step's short label, and on the last step the
+// Next names its target: the next step's short label, and on the last step the
 // next lesson when it is ready, otherwise this chapter.
 const stepShorts = def.steps.map((s) => text.steps[s.id]!.short);
 const after = nextLesson(chapters, def.id, base);
@@ -97,6 +95,21 @@ const sceneLabels = JSON.stringify(text.sceneLabels).replace(/</g, "\\u003c");
   <Fragment slot="head">
     <script is:inline>document.documentElement.classList.add("ks-js");</script>
     {/*
+      A lesson opens with the course sidebar folded away (1260px and up), so the scene and the step have the page;
+      the bar's menu button brings it back and the choice is kept (the JSON string "open" under "ks-nav"). Set before the first paint so
+      the stage is laid out once. Without JavaScript the sidebar simply shows. src/client/nav.ts toggles it.
+    */}
+    <script is:inline>
+      (function () {
+        var open = false;
+        try { open = localStorage.getItem("ks-nav") === '"open"'; } catch (e) {}
+        var root = document.documentElement;
+        root.setAttribute("data-nav-fold", open ? "open" : "closed");
+        // The button that unfolds it comes from the nav module: if that never runs, the sidebar comes back.
+        setTimeout(function () { if (!root.hasAttribute("data-nav-ready")) root.removeAttribute("data-nav-fold"); }, 3000);
+      })();
+    </script>
+    {/*
       Chromium holds the first render until #lesson-first-paint is parsed: after the stage, the step, the code and the
       facts, and after FirstPaint's script has chromed them, so the view-transition snapshot already shows that chrome.
       Other engines ignore this and rely on lesson.css's first-paint guards.
@@ -106,7 +119,8 @@ const sceneLabels = JSON.stringify(text.sceneLabels).replace(/</g, "\\u003c");
   <CourseNav slot="sidebar" current={{ chapter: chapter.id, lesson: def.id }} />
   {/*
     Regions (tests/e2e/layout.spec.ts and later tasks rely on them): head, stage, tracker and bar make the centre
-    column; the rail holds the step card, code, facts, sources, practise and "About this lesson". Below 900px the rail
+    column; the rail holds the step card, code, facts, sources and "About this lesson" (the lesson's ending, with the
+    way to practise, is part of its last step). Below 900px the rail
     and the stage region are display: contents, so the column follows this DOM order with no CSS order.
   */}
   <article
@@ -124,8 +138,6 @@ const sceneLabels = JSON.stringify(text.sceneLabels).replace(/</g, "\\u003c");
       <h1>{text.title}</h1>
       <p class="lesson-where">
         <a href={`${base}${chapterPath(chapter)}`}>{chapterTitle}</a>
-        <span aria-hidden="true">·</span>
-        <span>{position}</span>
       </p>
       <LessonBadges def={def} />
     </header>
@@ -136,24 +148,27 @@ const sceneLabels = JSON.stringify(text.sceneLabels).replace(/</g, "\\u003c");
         markup={scene.markup}
         sceneAlt={text.steps[last.id]!.sceneAlt}
         summary={summary}
-      />
-      <div class="captions" data-captions>
-        <h2 class="visually-hidden">{t("lesson.captions")}</h2>
-        <ul>
-          {
-            scene.stickers.map((s, i) => (
-              <li data-caption-actor={s.actor}>
-                <span class="caption-num" aria-hidden="true">
-                  {i + 1}
-                </span>
-                <span>
-                  <b>{s.title}</b> <span class="caption-sub">{s.sub}</span>
-                </span>
-              </li>
-            ))
-          }
-        </ul>
-      </div>
+      >
+        {/* The caption list is the key to the numbered markers (small stages only). It lives inside the stage, so
+            below 900px it stays pinned with the scene it explains. */}
+        <div class="captions" data-captions>
+          <h2 id="captions-title" class="visually-hidden">{t("lesson.captions")}</h2>
+          <ul>
+            {
+              scene.stickers.map((s, i) => (
+                <li data-caption-actor={s.actor}>
+                  <span class="caption-num" aria-hidden="true">
+                    {i + 1}
+                  </span>
+                  <span>
+                    <b>{s.title}</b> <span class="caption-sub">{s.sub}</span>
+                  </span>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </LessonStage>
     </div>
 
     <div class="lesson-tracker" data-region="tracker">
@@ -166,13 +181,12 @@ const sceneLabels = JSON.stringify(text.sceneLabels).replace(/</g, "\\u003c");
     </div>
 
     <div class="lesson-rail" data-region="rail">
-      <StepPanel def={def} text={text} next={nextLabels[0]!} end={endLink} />
+      <StepPanel def={def} text={text} next={nextLabels[0]!} end={endLink} chapter={chapter} />
       <CodePanel file={def.code.file} language={def.code.language} lines={codeLines} highlight={last.lines} comments={text.codeComments ?? {}} />
       <FactsStrip facts={lastFacts} text={text} />
       <FirstPaint def={def} text={text} tpl={tpl} next={nextLabels} />
       <span id="lesson-first-paint" hidden></span>
       <Sources sources={def.sources} />
-      {def.exam && <PractiseCard exam={def.exam} chapter={chapter} />}
       <details class="lesson-about" data-about>
         <summary>{t("lesson.about")}</summary>
         <p class="lesson-summary">{text.summary}</p>

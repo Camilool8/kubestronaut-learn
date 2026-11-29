@@ -2,9 +2,10 @@ import { test, expect, type Page } from "@playwright/test";
 import { chapters } from "../../src/curriculum/chapters";
 import { chapterPath, lessonPath } from "../../src/curriculum/urls";
 import { roleSet, targets, textNodes } from "./helpers/census";
+import { sidebarOpen } from "./helpers/sidebar";
 
 /*
- * Text census (spec "Type roles"): on every kind of page, at a fine-pointer desktop and a touch phone, every visible
+ * Text census: on every kind of page, at a fine-pointer desktop and a touch phone, every visible
  * text is at least 12px and every (size, weight, face) is a named role.
  */
 const chapter = chapters.find((c) => c.id === "04")!;
@@ -90,14 +91,18 @@ for (const vp of VIEWPORTS) {
 
     test("controls are 40px on a fine pointer and 44px on touch", async ({ page }) => {
       const want = vp.phone ? 44 : 40;
+      // The three theme buttons sit inside one pill (ThemeControl.astro): on a fine pointer each is 36px, so the pill
+      // with its 2px padding is the 40px control. They are measured apart below.
       const CONTROLS = [
-        ".btn", ".places a", ".theme-control button", ".menu-button", ".sources-toggle", ".lesson-about > summary",
+        ".btn", ".places a", ".menu-button", ".sources-toggle", ".lesson-about > summary",
         ".code-head", ".foot-places a", ".skip-link",
       ].join(", ");
       for (const p of PAGES) {
         await open(page, p.url, p.lesson);
         const bad = (await targets(page, CONTROLS)).filter((t) => Math.abs(t.h - want) > 0.5);
         expect(bad.map((t) => `${p.name}: ${t.selector} ${t.h}px`)).toEqual([]);
+        const theme = (await targets(page, ".theme-control button")).filter((t) => Math.abs(t.h - (vp.phone ? 44 : 36)) > 0.5);
+        expect(theme.map((t) => `${p.name}: ${t.selector} ${t.h}px`)).toEqual([]);
       }
       await open(page, `${LESSON}#step-2`, true);
       // The tracker item is a column of dot and label: control height is its floor, not its size.
@@ -231,6 +236,9 @@ for (const vp of VIEWPORTS) {
     });
   });
 }
+
+// The geometry here was tuned with the course sidebar showing (helpers/sidebar.ts).
+test.beforeEach(async ({ page }) => sidebarOpen(page));
 
 test.describe("narrow window, fine pointer", () => {
   test.use({ viewport: { width: 390, height: 844 } });

@@ -1,7 +1,6 @@
 @import "@fontsource/ibm-plex-sans/400.css";
 @import "@fontsource/ibm-plex-sans/500.css";
 @import "@fontsource/ibm-plex-sans/600.css";
-@import "@fontsource/ibm-plex-sans/700.css";
 @import "@fontsource/ibm-plex-mono/400.css";
 @import "@fontsource/ibm-plex-mono/600.css";
 @import "./tokens.css";
@@ -43,6 +42,12 @@ html {
 body {
   margin: 0;
   font: var(--font-body);
+  /*
+   * Greyscale antialiasing, as the simulator site sets it. macOS's default (subpixel) fattens every stroke, most of
+   * all light text on a dark page, so the same Plex at the same weight read heavier here than there.
+   */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   /* Keeps the fallback face near Plex Sans's x-height while fonts load (font shorthand resets font-size-adjust). */
   font-size-adjust: 0.52;
   background: var(--bg);
@@ -78,7 +83,7 @@ body {
 }
 @media (min-width: 1260px) {
   .shell:has(> .shell-sidebar) {
-    grid-template-columns: clamp(262px, 19vw, 276px) minmax(0, 1fr);
+    grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
   }
   /*
    * The sidebar never sizes the row (contain: size). It stays one viewport under the bar and sticks, so the progress
@@ -94,6 +99,53 @@ body {
     overflow: hidden;
     border-inline-end: var(--border-w) solid var(--border);
     background: var(--surface);
+  }
+  /* A lesson folds the sidebar away until the reader asks for it ([lesson].astro sets data-nav-fold; nav.ts toggles). */
+  /*
+   * Folded, the sidebar's column is 0 wide and the sidebar is hidden (from the eye, the keyboard and assistive
+   * technology). Opening and closing is eased, as the drawer is below 1260px: the column widens over 320ms while the
+   * nav, held at its full width so nothing inside reflows, fades in; closing is quicker. Only while nav.ts marks the
+   * change ([data-nav-anim]), so a window resize and the first paint never animate, and not under reduced motion.
+   */
+  :root[data-nav-fold="closed"] .shell:has(> .shell-sidebar) {
+    grid-template-columns: 0px minmax(0, 1fr);
+  }
+  :root[data-nav-fold="closed"] .shell-sidebar {
+    visibility: hidden;
+    border-inline-end-width: 0;
+  }
+  :root[data-nav-fold] .shell-sidebar > * {
+    inline-size: var(--sidebar-w);
+  }
+  :root[data-nav-fold="closed"] .shell-sidebar > * {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-nav-anim] .shell:has(> .shell-sidebar) {
+      transition: grid-template-columns var(--dur-3) var(--ease-settle);
+    }
+    :root[data-nav-anim] .shell-sidebar {
+      transition: visibility 0s linear var(--dur-3);
+    }
+    :root[data-nav-anim] .shell-sidebar > * {
+      transition: opacity var(--dur-2) ease-out;
+    }
+    :root[data-nav-anim][data-nav-fold="open"] .shell-sidebar {
+      transition: none;
+    }
+    :root[data-nav-anim][data-nav-fold="open"] .shell-sidebar > * {
+      transition: opacity var(--dur-3) ease-out var(--delay-swap);
+    }
+    :root[data-nav-anim][data-nav-fold="closed"] .shell:has(> .shell-sidebar) {
+      transition-duration: var(--dur-2);
+      transition-timing-function: ease-in-out;
+    }
+    :root[data-nav-anim][data-nav-fold="closed"] .shell-sidebar {
+      transition: visibility 0s linear var(--dur-2);
+    }
+    :root[data-nav-anim][data-nav-fold="closed"] .shell-sidebar > * {
+      transition: opacity var(--dur-1) ease-in;
+    }
   }
   /* The home page's drawer has no sidebar to become: the page itself lists the course. */
   .shell-drawer {
@@ -164,7 +216,8 @@ body {
   color: var(--text);
   border: var(--border-w) solid var(--border-strong);
   border-radius: var(--r-chip);
-  z-index: 10;
+  /* Above the sticky project bar (--z-panel), which comes later in the page and would otherwise paint over it. */
+  z-index: calc(var(--z-panel) + 1);
 }
 
 .skip-link:focus {

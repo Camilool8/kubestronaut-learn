@@ -112,7 +112,7 @@ describe("facts text", () => {
       { running: "running", available: "available", terminating: "terminating" },
       { ...t, item: "{value} {label}", sep: " · " },
     ).join(" · ");
-    expect(line).toBe("4 running · limit 4 · 3 available · 0 terminating");
+    expect(line).toBe("4 running · limit 4 · 3 available · floor 3 · 0 terminating");
   });
 
   test("summaryItems keeps each count with its bound, so a line never breaks between them", () => {
@@ -125,7 +125,7 @@ describe("facts text", () => {
       { running: "running", available: "available", rsA: "web-7d9c4" },
       { ...t, item: "{value} {label}", sep: " · " },
     );
-    expect(items).toEqual(["4 running · limit 4", "3 available", "3 web-7d9c4 · limit 3"]);
+    expect(items).toEqual(["4 running · limit 4", "3 available · floor 3", "3 web-7d9c4 · limit 3"]);
   });
 });
 

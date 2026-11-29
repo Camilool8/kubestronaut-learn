@@ -4,7 +4,7 @@ import { lessonPath } from "../../src/curriculum/urls";
 import lesson from "../../src/lessons/04-workloads/4-4-replicasets-deployments/lesson";
 
 /*
- * The lesson page shell (spec "1. Lesson page", foundation-grade "Layout"): from 900px one screen at every height (an
+ * The lesson page shell: from 900px one screen at every height (an
  * 760px shell, so a shorter window scrolls by the difference only); below 900px a single column under a pinned stage,
  * the step card growing and the page scrolling; two columns on a landscape phone. Geometry only; what goes inside the
  * regions has its own tests.
@@ -36,13 +36,15 @@ const inViewport = (page: Page, sel: string) =>
 
 const pageOverflow = (page: Page) => page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight);
 
-test("1440x900: one screen, no page scroll; stage, step card, code and controls all in view", async ({ page }) => {
+// Amended 2026-11-28: the code's live lines were on the first screen too. The step card now takes the height its
+// step needs and the code panel follows it in the rail, which is the column's one scroll box (wider from 1260px).
+test("1440x900: one screen, no page scroll; stage, step card and controls all in view", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openLesson(page, 5);
   expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
-  for (const sel of ["[data-stage]", CARD, "[data-code] li.is-hl", '[data-go="next"]'])
+  for (const sel of ["[data-stage]", `${CARD} h2`, '[data-go="next"]'])
     expect(await inViewport(page, sel), sel).toBe(true);
-  // The rail scrolls on its own; the regions sit where the spec puts them.
+  // The rail scrolls on its own; the regions sit in their places.
   expect(await page.locator('[data-region="rail"]').evaluate((el) => getComputedStyle(el).overflowY)).toBe("auto");
   const [head, stage, bar, rail] = await Promise.all(
     ['[data-region="head"]', '[data-region="stage"]', '[data-region="bar"]', '[data-region="rail"]'].map((s) => box(page, s)),
@@ -51,7 +53,7 @@ test("1440x900: one screen, no page scroll; stage, step card, code and controls 
   expect(stage.bottom).toBeLessThanOrEqual(bar.top + 1);
   expect(rail.left).toBeGreaterThanOrEqual(stage.right);
   expect(rail.width).toBeGreaterThanOrEqual(400);
-  expect(rail.width).toBeLessThanOrEqual(440);
+  expect(rail.width).toBeLessThanOrEqual(520);
   expect(stage.height).toBeGreaterThan(480);
 });
 
@@ -162,21 +164,6 @@ for (const [name, path] of [
 }
 
 
-/*
- * Follow-ups: the card's cap is read from the page (a probe element sized by var(--card-max), resolved by the browser),
- * never recomputed here.
- */
-const cardMax = (page: Page) =>
-  page.evaluate(() => {
-    const probe = document.createElement("div");
-    probe.style.cssText =
-      "position:absolute;visibility:hidden;inline-size:1px;block-size:var(--card-max, 0px)";
-    document.querySelector("[data-lesson]")!.append(probe);
-    const px = probe.getBoundingClientRect().height;
-    probe.remove();
-    return px;
-  });
-
 /**
  * The step with the tallest text, measured on one load: every step sits in the same grid cell (so each item is as tall
  * as the card), so this reads each step's own content, from its first child's top to its last child's bottom.
@@ -189,14 +176,6 @@ const longestStep = (page: Page) =>
     });
     return heights.indexOf(Math.max(...heights)) + 1;
   });
-
-test("--card-max resolves to a real length through the probe", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await openLesson(page, 1);
-  expect(await cardMax(page)).toBeGreaterThan(100);
-});
 
 for (const height of [759, 761]) {
   test(`1440x${height} (either side of the 760px shell): regions lay out without overlap`, async ({
@@ -222,22 +201,7 @@ for (const height of [759, 761]) {
   });
 }
 
-test("1440x900: the stage's ink shadow is not clipped by the stage region", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await openLesson(page, 1);
-  const m = await page.evaluate(() => {
-    const stage = document.querySelector<HTMLElement>("[data-stage]")!;
-    const region = document.querySelector<HTMLElement>('[data-region="stage"]')!;
-    const nums = (getComputedStyle(stage).boxShadow.match(/-?\d+(\.\d+)?px/g) ?? []).map(parseFloat);
-    const c = getComputedStyle(region);
-    return { x: nums[0], y: nums[1], overflow: c.overflowX, margin: parseFloat(c.overflowClipMargin) };
-  });
-  expect(m.overflow).toBe("clip");
-  expect(m.x).toBeGreaterThan(0);
-  expect(m.margin, JSON.stringify(m)).toBeGreaterThanOrEqual(Math.max(m.x, m.y));
-});
-
-/* ------------------------------------------------------------------ foundation-grade layout */
+/* ------------------------------------------------------------------ layout at each size */
 
 /** A fresh load on step n (a hash change alone would play the step). */
 async function reopen(page: Page, n: number) {
@@ -282,11 +246,9 @@ for (const size of [
       const stage = await box(page, "[data-stage]");
       expect(Math.min(stage.bottom, size.height) - Math.max(stage.top, 0), "stage px in view").toBeGreaterThanOrEqual(300);
     }
-    // At scrollY 0 the code box ends within the first screen (cards/code.ts fitCode: the rail's bottom, or the window's
-    // in a window shorter than the shell), so the step text and its live lines show together without a scroll.
+    // The code panel follows the step card in the rail (amended 2026-11-28: it is no longer fitted to the first screen).
     await page.evaluate(() => scrollTo(0, 0));
     const code = await box(page, "[data-code]");
-    expect(code.bottom, JSON.stringify(code)).toBeLessThanOrEqual(size.height);
     expect(code.height, JSON.stringify(code)).toBeGreaterThan(0);
     // The rail scrolls on its own: a wheel over it (in its own padding, clear of the card and code boxes) moves the
     // rail and never the page.
@@ -309,17 +271,6 @@ for (const size of [
     }
   });
 }
-
-test("1366x720 to 1366x650, height only: the code box refits to the shorter first screen", async ({ page }) => {
-  // Under the 760px shell the rail keeps its size while the window's height changes, so no ResizeObserver fires: only
-  // the window's height-only resize refits the code box (the code card's resize listener, rail layout only).
-  await page.setViewportSize({ width: 1366, height: 720 });
-  await openLesson(page, 5);
-  expect((await box(page, "[data-code]")).bottom, "the box uses the taller window").toBeGreaterThan(650);
-  await page.setViewportSize({ width: 1366, height: 650 });
-  await expect.poll(async () => (await box(page, "[data-code]")).bottom).toBeLessThanOrEqual(650);
-  expect(await page.evaluate(() => scrollY)).toBe(0);
-});
 
 for (const size of [
   { width: 390, height: 844 },

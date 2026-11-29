@@ -23,6 +23,8 @@ beforeAll(async () => {
   const fs = (await import(/* @vite-ignore */ mod)) as { readFileSync(p: string, enc: string): string };
   const css = fs.readFileSync("src/styles/scene.css", "utf8");
   sceneCss = css;
+  // The edge tokens live in learn.css: the lessons' scenes and the home page's hero share them.
+  for (const m of fs.readFileSync("src/styles/learn.css", "utf8").matchAll(/--(edge-[ld]):\s*(#[0-9a-fA-F]{6})\s*;/g)) tokens.set(m[1]!, m[2]!);
   for (const m of css.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) if (!tokens.has(m[1]!)) tokens.set(m[1]!, m[2]!);
   for (const m of css.matchAll(/--([\w-]+):\s*rgba\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*\)\s*;/g))
     if (!rgbaTokens.has(m[1]!)) rgbaTokens.set(m[1]!, [Number(m[2]), Number(m[3]), Number(m[4]), Number(m[5])]);
@@ -247,4 +249,35 @@ test("a strike reads against its casing at 3:1, faded with a terminating Pod and
     }
   }
   expect(low).toEqual([]);
+});
+
+/*
+ * Foundation rule, "Edges and ink" (docs/visual-vocabulary.md): the outline of every solid thing is the edge, the
+ * darkest thing in the drawing in both themes; marks that carry meaning are ink, light on dark. A pale edge in dark
+ * mode turns solid blocks into wireframes.
+ */
+test("the edge is darker than the ground and every face, in both themes", () => {
+  for (const theme of ["l", "d"] as const) {
+    const edge = luminance(rgb(tokens.get(`edge-${theme}`)!));
+    expect(edge, `ground ${theme}`).toBeLessThan(luminance(rgb(tokens.get(`scene-ground-${theme}`)!)));
+    for (const [name, hex] of tokens) {
+      if (!name.startsWith("face-") || !name.endsWith(`-${theme}`)) continue;
+      expect(edge, name).toBeLessThan(luminance(rgb(hex)));
+    }
+  }
+  // In dark mode the ink is the light one and the edge the dark one: they are never the same colour there.
+  expect(luminance(rgb(tokens.get("ink-d")!))).toBeGreaterThan(0.5);
+  expect(luminance(rgb(tokens.get("edge-d")!))).toBeLessThan(0.02);
+});
+
+test("solid things are outlined in edge; marks are drawn in ink", () => {
+  // `rule` matches a selector as written (these two hold a comma inside :is(), which `ruleFor` would split on).
+  expect(rule(".scene .box :is(.outline, .edges)").stroke).toBe("var(--edge)");
+  expect(rule(".scene .box--ghost :is(.outline, .edges)").stroke).toBe("var(--ink)");
+  for (const sel of [".scene .sticker-face", ".scene .stamp-face", ".scene .stamp-inner"]) expect(ruleFor(sel).stroke, sel).toBe("var(--edge)");
+  expect(ruleFor(".scene .sticker-shadow").fill).toBe("var(--edge)");
+  for (const sel of [".scene .sticker line", ".scene .sticker-dot", ".scene .status-ring", ".scene .strike"])
+    expect(ruleFor(sel).stroke, sel).toBe("var(--ink)");
+  for (const theme of ["l", "d"]) expect(sceneCss).toContain(`--edge: var(--edge-${theme});`);
+  expect(sceneCss).toContain("--edge: light-dark(var(--edge-l), var(--edge-d));");
 });

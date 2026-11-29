@@ -340,29 +340,6 @@ test("non-current steps are hidden until found, and the no-JS reading is unchang
   await noJs.close();
 });
 
-test("1440x900: the code box refits after the card changes height", async ({ browser, baseURL }) => {
-  const { context, page } = await newPage(browser, baseURL, DESKTOP, "no-preference");
-  await open(page, TALL);
-  const code = () =>
-    page.evaluate(() => ({
-      h: document.querySelector("[data-code]")!.getBoundingClientRect().height,
-      bottom: document.querySelector("[data-code]")!.getBoundingClientRect().bottom,
-      rail: document.querySelector('[data-region="rail"]')!.getBoundingClientRect().bottom,
-    }));
-  const before = await code();
-  const cardBefore = await card(page);
-  await page.locator('[data-controls] button[data-go="next"]').click();
-  await expect(page.locator("[data-steps]")).not.toHaveAttribute("data-resizing", /.*/, { timeout: 2000 });
-  await ready(page);
-  const cardAfter = await card(page);
-  // The card gave room back: step 6 fits the rail's card with room to spare, step 5 fills the cap.
-  expect(cardAfter.list, JSON.stringify({ cardBefore, cardAfter })).toBeLessThan(cardBefore.list - 20);
-  await expect.poll(async () => (await code()).h, JSON.stringify(before)).toBeGreaterThan(before.h);
-  const after = await code();
-  expect(after.bottom, JSON.stringify({ before, after })).toBeLessThanOrEqual(after.rail - CODE_TAIL + 0.5);
-  await context.close();
-});
-
 /*
  * The reader's place (controller ruling, 2026-11-27): browser scroll anchoring is off, and the steps card keeps the
  * reader still itself. A reader on the card (the card's top in view, or at least 64px of the outgoing step's text below
@@ -502,28 +479,6 @@ for (const [name, opts, railed] of [["390x844", PHONE, false], ["768x1024", TABL
     await context.close();
   });
 }
-
-test("1440x900: one eased change refits the code box once", async ({ browser, baseURL }) => {
-  const { context, page } = await newPage(browser, baseURL, DESKTOP, "no-preference");
-  // fitCode is the only caller that clears the code box's max-block-size: one call is one refit.
-  await page.addInitScript(() => {
-    const w = window as unknown as { __refits: number };
-    w.__refits = 0;
-    const remove = CSSStyleDeclaration.prototype.removeProperty;
-    CSSStyleDeclaration.prototype.removeProperty = function (this: CSSStyleDeclaration, name: string) {
-      if (name === "max-block-size" && this === document.querySelector<HTMLElement>("[data-code]")?.style) w.__refits++;
-      return remove.call(this, name);
-    };
-  });
-  await open(page, TALL);
-  await page.evaluate(() => ((window as unknown as { __refits: number }).__refits = 0));
-  await page.locator('[data-controls] button[data-go="next"]').click();
-  await expect(page.locator("[data-steps]")).toHaveAttribute("data-resizing", "");
-  await expect(page.locator("[data-steps]")).not.toHaveAttribute("data-resizing", /.*/, { timeout: 2000 });
-  await page.waitForTimeout(300);
-  expect(await page.evaluate(() => (window as unknown as { __refits: number }).__refits)).toBe(1);
-  await context.close();
-});
 
 /*
  * Hidden steps sit out of flow at the card's top and keep their height (the steps card reads the incoming one's), but

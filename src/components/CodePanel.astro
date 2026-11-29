@@ -17,7 +17,7 @@ const tokens = tokensFor(language, lines);
 ---
 
 {/*
-  Spec "Code panel": a dark block in both themes. The step's lines (li.is-hl, set by the code card, src/client/lesson/cards/code.ts, and FirstPaint.astro)
+  A dark block in both themes. The step's lines (li.is-hl, set by the code card, src/client/lesson/cards/code.ts, and FirstPaint.astro)
   carry an accent border and tint and the others' code dims; a line's comment is its own note under the line, shown only
   while the line is live. A line too long for the panel wraps under its own number, hanging from its indent
   (--indent, in characters; codeIndent in steps.ts), and its note hangs the same way. Each line's text is its tokens:
@@ -28,8 +28,21 @@ const tokens = tokensFor(language, lines);
   <div class="code-head">
     <h2 id="code-title">{t("lesson.code")}</h2>
     <span class="file">{file}</span>
+    {/* With JavaScript the panel opens on the step's lines only (data-compact); this shows the whole file. Hidden
+        without JavaScript, where the whole file is always listed. */}
+    <button
+      type="button"
+      class="code-toggle"
+      data-code-toggle
+      aria-expanded="false"
+      aria-controls="code-lines"
+      data-t-more={t("lesson.codeFull")}
+      data-t-less={t("lesson.codeStep")}
+    >
+      {t("lesson.codeFull")}
+    </button>
   </div>
-  <ol class="code" data-code tabindex="0" aria-label={t("lesson.codeRegion", { file })}>
+  <ol id="code-lines" class="code" data-code data-compact tabindex="0" aria-label={t("lesson.codeRegion", { file })}>
     {
       lines.map((line, i) => {
         const note = comments[String(i + 1)];
@@ -60,22 +73,56 @@ const tokens = tokensFor(language, lines);
   .code-head {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: var(--sp-12);
     min-block-size: var(--control-h);
-    padding: var(--sp-8) var(--sp-16);
+    padding: var(--sp-4) var(--sp-16);
     background: var(--machine-chrome);
     border-block-end: var(--border-w) solid var(--machine-border);
   }
   h2 {
     margin: 0;
+    margin-inline-end: var(--sp-4);
     font: var(--font-card-title);
     letter-spacing: var(--ls-card-title);
     color: var(--machine-text);
   }
   .file {
+    margin-inline-end: auto;
     font: var(--font-code-meta);
     color: var(--machine-muted);
+  }
+  .code-toggle {
+    flex: none;
+    min-block-size: var(--chip-h);
+    padding: 0 var(--sp-12);
+    border: var(--border-w) solid var(--machine-border);
+    border-radius: var(--r-pill);
+    background: transparent;
+    color: var(--machine-text);
+    font: var(--font-caption);
+    cursor: pointer;
+    transition: background-color var(--dur-1) ease-out;
+  }
+  .code-toggle:hover {
+    background: var(--machine-raised);
+  }
+  .code-toggle:focus-visible {
+    outline: var(--focus-w) solid var(--focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+  :global(html:not(.ks-js)) .code-toggle {
+    display: none;
+  }
+  /*
+   * The step's lines only (data-compact, the default with JavaScript): each live line with the line before and after
+   * it for context, the rest of the file out of the way until the reader asks for it. Line numbers stay, so a gap
+   * reads as a gap; the line that ends a run is ruled off from the next.
+   */
+  :global(.ks-js) .code[data-compact] li:not(.is-hl):not(.is-hl + li):not(:has(+ .is-hl)) {
+    display: none;
+  }
+  :global(.ks-js) .code[data-compact] li.is-hl + li:not(.is-hl):not(:has(+ .is-hl)):not(:last-child) {
+    border-block-end: var(--border-w) dashed var(--machine-border);
   }
   .code {
     position: relative;
@@ -103,8 +150,8 @@ const tokens = tokensFor(language, lines);
     padding-inline-end: var(--sp-12);
     border-inline-start: var(--border-w-mark) solid transparent;
     transition:
-      background-color var(--dur-3) ease,
-      border-color var(--dur-3) ease;
+      background-color var(--dur-1) ease,
+      border-color var(--dur-1) ease;
   }
   li.is-hl {
     background: rgba(111, 156, 248, 0.16);
@@ -114,7 +161,7 @@ const tokens = tokensFor(language, lines);
     text-align: end;
     color: var(--machine-muted);
     user-select: none;
-    transition: color var(--dur-3) ease;
+    transition: color var(--dur-1) ease;
   }
   li.is-hl .ln {
     color: var(--machine-text);
@@ -122,10 +169,10 @@ const tokens = tokensFor(language, lines);
   .line {
     display: block;
     min-inline-size: 0;
-    transition: opacity var(--dur-3) ease;
+    transition: opacity var(--dur-1) ease;
   }
   /*
-   * Once a step's lines are known (a step always has some), the other lines' code dims. The spec asks for 42%, but
+   * Once a step's lines are known (a step always has some), the other lines' code dims. An earlier design asked for 42%, but
    * text at 42% opacity cannot reach the 4.5:1 contrast WCAG AA asks of body text on any background (white on black
    * at 42% is 3.9:1). 60% is the least that keeps --machine-text at 4.5:1 on --machine-surface; it dims to 70%
    * (controller ruling 2026-11-27) so the syntax colours (learn.css --code-*) keep their hue on a dimmed line and pass

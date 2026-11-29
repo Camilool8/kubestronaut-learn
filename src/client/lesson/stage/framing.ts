@@ -5,7 +5,7 @@
  * knows a step's frame before the step plays, and reads no DOM to know it. Stickers scale by --label-scale on narrow
  * stages and slide inside the frame (slides.ts). Stickers or markers (with the caption list) is decided once per
  * stage size, never per step. The label mode, the sticker slides and the stamp boost are decided once per camera move,
- * for the frame it heads to (labelsFor). Frame cost (spec "Engine"): a camera frame writes the viewBox, the floor fade
+ * for the frame it heads to (labelsFor). Frame cost: a camera frame writes the viewBox, the floor fade
  * and the markers' sizes, from the cached stage size; it reads no layout. A play is framed with what it moves (a move's
  * path and arc, a hop, a shake: bounds.ts motionBounds; not under reduced motion, where nothing travels) and the stamp
  * at the boost it will be drawn with (stamp.ts).
@@ -69,8 +69,11 @@ export function createLabels(
    */
   let stage: { w: number; h: number } | null = null;
   function measureStage(): void {
-    const w = svg.clientWidth;
-    const h = svg.clientHeight;
+    // clientWidth and clientHeight are whole pixels: a stage 213.6px tall reads as 214, the scale comes out a hair
+    // large and text sized to exactly 12px renders at 11.98. The box's own size is used where it is the smaller.
+    const box = svg.getBoundingClientRect();
+    const w = box.width > 0 ? Math.min(svg.clientWidth, box.width) : svg.clientWidth;
+    const h = box.height > 0 ? Math.min(svg.clientHeight, box.height) : svg.clientHeight;
     stage = Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0 ? { w, h } : null;
   }
   /** Screen px per scene unit when the camera shows `r` (the svg's default xMidYMid meet). */

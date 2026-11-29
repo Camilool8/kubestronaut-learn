@@ -1,6 +1,10 @@
 /*
  * Scene engine tokens and primitives. Colours are scoped to .scene so they do not collide with the
  * panel tokens in tokens.css (which also defines --ink).
+ * The palette is the one palette for Kubernetes objects everywhere on the site: a Deployment is the controller gold, a
+ * Service the network orange, a Pod the pod blue, a node the node grey, and the lights are the status colours, in
+ * a lesson's scene and in the home page's hero alike. Anything outside a .scene that draws Kubernetes objects takes
+ * the class .k8s-palette and reads these same tokens (index.astro's hero does); it never defines its own.
  * light-dark() follows the color-scheme that tokens.css and the head script set (Baseline 2024).
  * Older engines get the same values through the @supports fallback at the end of the token block.
  * Contrast (computed, WCAG): ink on ground 15.8:1 light / 10.2:1 dark; ink on every face >= 3.42:1 flat and >= 3.04:1
@@ -10,7 +14,8 @@
  * (an older template) is shown by hue (pod-alt purple, pod blue) and its own icon or label; status by the light and
  * ring, never hue alone.
  */
-.scene {
+.scene,
+.k8s-palette {
   --ink-l: #101728;
   --ink-d: #d3dae6;
   --scene-ground-l: #eef1f6;
@@ -112,6 +117,8 @@
   --face-container-right-l: #e97c9b;
   --face-container-right-d: #722840;
   --ink: light-dark(var(--ink-l), var(--ink-d));
+  /* The outline of solid things: learn.css --edge-l / --edge-d (the darkest thing in the drawing, both themes). */
+  --edge: light-dark(var(--edge-l), var(--edge-d));
   --scene-ground: light-dark(var(--scene-ground-l), var(--scene-ground-d));
   --scene-grid: light-dark(var(--scene-grid-l), var(--scene-grid-d));
   --scene-shadow: light-dark(var(--scene-shadow-l), var(--scene-shadow-d));
@@ -160,8 +167,10 @@
 }
 
 @supports not (color: light-dark(#000, #fff)) {
-  .scene {
+  .scene,
+  .k8s-palette {
     --ink: var(--ink-l);
+    --edge: var(--edge-l);
     --scene-ground: var(--scene-ground-l);
     --scene-grid: var(--scene-grid-l);
     --scene-shadow: var(--scene-shadow-l);
@@ -208,8 +217,9 @@
     --face-container-left: var(--face-container-left-l);
     --face-container-right: var(--face-container-right-l);
   }
-  :root[data-theme="dark"] .scene {
+  :root[data-theme="dark"] :is(.scene, .k8s-palette) {
     --ink: var(--ink-d);
+    --edge: var(--edge-d);
     --scene-ground: var(--scene-ground-d);
     --scene-grid: var(--scene-grid-d);
     --scene-shadow: var(--scene-shadow-d);
@@ -257,8 +267,9 @@
     --face-container-right: var(--face-container-right-d);
   }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]):not([data-theme="dark"]) .scene {
+    :root:not([data-theme="light"]):not([data-theme="dark"]) :is(.scene, .k8s-palette) {
       --ink: var(--ink-d);
+      --edge: var(--edge-d);
       --scene-ground: var(--scene-ground-d);
       --scene-grid: var(--scene-grid-d);
       --scene-shadow: var(--scene-shadow-d);
@@ -346,9 +357,10 @@
   stop-color: var(--sheen-peak);
   stop-opacity: 1;
 }
+/* A block's outline and inner edges are edge, not ink: dark in both themes (learn.css --edge-l / --edge-d). */
 .scene .box :is(.outline, .edges) {
   fill: none;
-  stroke: var(--ink);
+  stroke: var(--edge);
   vector-effect: none;
   stroke-width: var(--stroke-box);
   stroke-opacity: 1;
@@ -488,13 +500,14 @@
   stroke: var(--ink);
   stroke-width: var(--stroke-label);
 }
+/* A sticker is a card: its frame and its hard shadow are edge. Its leader line and dot point at something: ink. */
 .scene .sticker-shadow {
-  fill: var(--ink);
+  fill: var(--edge);
   stroke: none;
 }
 .scene .sticker-face {
   fill: var(--sticker-bg);
-  stroke: var(--ink);
+  stroke: var(--edge);
   stroke-width: var(--stroke-label);
 }
 .scene .sticker-dot {
@@ -570,6 +583,8 @@
   fill: none;
 }
 .scene .box--ghost :is(.outline, .edges) {
+  /* A ghost is a mark, not a solid thing: its dashes are ink, so they read on the dark ground. */
+  stroke: var(--ink);
   stroke-dasharray: 3 3;
   stroke-width: var(--stroke-label);
 }
@@ -588,12 +603,12 @@
 }
 .scene .stamp-face {
   fill: var(--sticker-bg);
-  stroke: var(--ink);
+  stroke: var(--edge);
   stroke-width: var(--stroke-stamp);
 }
 .scene .stamp-inner {
   fill: none;
-  stroke: var(--ink);
+  stroke: var(--edge);
   stroke-width: var(--stroke-box);
 }
 .scene .stamp-text {

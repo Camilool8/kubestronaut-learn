@@ -7,7 +7,7 @@ const URL = lessonPath(chapter, chapter.lessons.find((l) => l.id === "4.4")!);
 
 test.use({ viewport: { width: 390, height: 844 } });
 
-/** Spec §11's mid-tier mobile profile: 4x CPU slowdown, ~150ms round trip, ~1.6 Mbps down and 750 Kbps up. */
+/** A mid-tier mobile profile: 4x CPU slowdown, ~150ms round trip, ~1.6 Mbps down and 750 Kbps up. */
 const KBPS = 1024 / 8; // bytes per second in one Kbps
 const NETWORK = { offline: false, latency: 150, downloadThroughput: 1.6 * 1024 * KBPS, uploadThroughput: 750 * KBPS };
 

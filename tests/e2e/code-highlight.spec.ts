@@ -104,8 +104,9 @@ for (const { name, ...opts } of SIZES) {
           }),
         };
       });
-      expect(m.scrolls).toBe(true);
-      expect(Math.abs(m.scrollTop - codeScrollTop(m.first, m.last, m.view, CODE_HEADROOM))).toBeLessThanOrEqual(1);
+      // The panel opens on the step's lines (amended 2026-11-28), which fit its box; were it to scroll, the box
+      // would sit as codeScrollTop puts it.
+      if (m.scrolls) expect(Math.abs(m.scrollTop - codeScrollTop(m.first, m.last, m.view, CODE_HEADROOM))).toBeLessThanOrEqual(1);
       expect(m.inside).toBe(true);
     });
   });
