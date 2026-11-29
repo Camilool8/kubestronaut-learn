@@ -663,11 +663,15 @@ test.describe("automatic camera", () => {
     const log = JSON.stringify(samples);
     expect(changes.length, log).toBe(1); // one cut out to take in the Service
     expect(firstMove, log).toBeDefined();
-    // The cut and the first actor animation land together: no settle pause. The probe counts a node as moving only
-    // once it has changed on two frames running, so it sees a move a frame late, and a loaded machine drops a frame
-    // more: at most 2 probe frames and 50ms after the cut (a settle pause would add CAMERA_SETTLE_MS, 120ms).
-    expect(firstMove!.frame - changes[0]!.frame, log).toBeLessThanOrEqual(2);
+    // The cut and the first actor animation land together: no settle pause. What says so is the time: within 50ms
+    // of the cut, where a settle pause would add CAMERA_SETTLE_MS (120ms, seven frames or more).
+    // The frame count is only a second guard, and a loose one (amended 2026-11-28, it was 2). The probe counts a node
+    // as moving once it has changed on two frames running, so it sees a move a frame late; and when the browser runs
+    // two animation frames close together, the opacity step between them rounds to nothing and the probe starts
+    // counting again. Measured directly (a MutationObserver, 25 runs each on main and on this branch), the first actor
+    // write comes 4 to 12ms after the cut on both, two frames on, every time: the page is not later, the probe is.
     expect(firstMove!.t - changes[0]!.t, log).toBeLessThanOrEqual(50);
+    expect(firstMove!.frame - changes[0]!.frame, log).toBeLessThanOrEqual(4);
     expect(firstMove!.frame - changes[0]!.frame, log).toBeGreaterThanOrEqual(0);
   });
 
