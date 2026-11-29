@@ -1,0 +1,170 @@
+title: Authorization and RBAC
+summary: >-
+  Watch a ServiceAccount be denied, then allowed by a Role and a RoleBinding, stopped at the edge of its namespace,
+  and given a second namespace by reusing a ClusterRole.
+
+factsTitle: What ci may do
+
+facts:
+  allowed:
+    short: namespaces allowed
+    label: Namespaces where ci may list Pods
+    formula: of the 2 namespaces in the diagram
+  bindings:
+    short: bindings
+    label: RoleBindings that name ci
+
+sceneLabels:
+  api: API server
+  nsDev: namespace dev
+  nsProd: namespace prod
+  sa: ServiceAccount ci
+  role: Role pod-reader
+  roleSub: "pods: get, list, watch"
+  rbDev: RoleBinding ci-reads-pods
+  crole: ClusterRole view
+  rbProd: RoleBinding ci-view
+  allowed: allowed
+  denied: denied
+
+codeComments:
+  "11": a Role grants inside this namespace only
+  "15": rules only allow; there is no deny
+  "23": who gets the permissions
+  "26": which role; you cannot change it after the binding is created
+
+steps:
+  denied:
+    short: Denied
+    label: Known, but allowed nothing
+    kind: Concept
+    body:
+      - >-
+        Lesson 12.2 settled who is calling: here the <b>ServiceAccount</b> <code>ci</code>, on the
+        <code>dev</code> plate. <b>Authorization</b> asks the next question: may this identity do this verb on this
+        resource in this namespace?
+      - >-
+        Nothing grants <code>ci</code> anything yet, and a request that no authorizer allows is denied. The request
+        bead stops at the API server, which shakes, and a <b>denied</b> stamp lands on it. The command asks the same
+        question and answers <code>no</code>.
+    note:
+      title: More than one authorizer
+      text: >-
+        A cluster can run several authorizers. The first one to approve or deny a request decides, and the others
+        are not asked. The K3s documentation for its v1.29 to v1.32 line says K3s sets the Node and RBAC authorizers
+        by default.
+    cmd: kubectl auth can-i list pods -n dev --as=system:serviceaccount:dev:ci
+    sceneAlt: >-
+      The ServiceAccount ci stands on the dev namespace plate and sends a request bead to the API server. The API
+      server shakes and a stamp reading denied marks the request.
+
+  role:
+    short: Role
+    label: A Role lists what is allowed
+    kind: Concept
+    body:
+      - >-
+        A <b>Role</b> is a list of rules for one namespace. <code>pod-reader</code> now stands on the
+        <code>dev</code> plate. Its rule names an API group, the <code>pods</code> resource and the verbs
+        <code>get</code>, <code>list</code> and <code>watch</code>.
+      - >-
+        Rules only add permissions: RBAC has no deny rule. A RoleBinding is what grants a Role's permissions to
+        subjects. The request is still stamped <b>denied</b>.
+    sceneAlt: >-
+      The Role pod-reader has appeared on the dev plate, with a sticker listing pods: get, list, watch. The request
+      is still stamped denied.
+
+  binding:
+    short: RoleBinding
+    label: A RoleBinding gives the Role to someone
+    kind: Action
+    body:
+      - >-
+        A <b>RoleBinding</b> grants a role's permissions to its subjects. <code>ci-reads-pods</code> appears between
+        <code>ci</code> and the Role, with a dashed link to each. The bead now passes the API server and reaches the
+        Pods in <code>dev</code>: the stamp reads <b>allowed</b>, and the command answers <code>yes</code>.
+      - >-
+        The <code>roleRef</code> is fixed once the binding exists. To point at another role, you delete the binding
+        and create a new one.
+    cmd: kubectl auth can-i list pods -n dev --as=system:serviceaccount:dev:ci
+    sceneAlt: >-
+      The RoleBinding ci-reads-pods sits between the ServiceAccount ci and the Role pod-reader, with a dashed link to
+      each. The request bead passes the API server and reaches the Pods in dev, and the stamp reads allowed.
+
+  other-namespace:
+    short: Other namespace
+    label: The grant stops at the namespace
+    kind: Rule
+    body:
+      - >-
+        Now <code>ci</code> asks for the Pods in <code>prod</code>, a second plate with its own Pods. The bead stops
+        at the API server, which shakes, and a <b>denied</b> stamp lands on that route. The command answers
+        <code>no</code>.
+      - >-
+        A Role sets permissions within one namespace, and a RoleBinding grants only within its own. Both live in
+        <code>dev</code>, so the <code>dev</code> path stays allowed.
+    cmd: kubectl auth can-i list pods -n prod --as=system:serviceaccount:dev:ci
+    sceneAlt: >-
+      A second namespace plate, prod, has appeared with its own Pods. The request bead to prod is stopped at the API
+      server, which shakes, and a denied stamp marks that route. The dev route stays allowed.
+
+  clusterrole:
+    short: ClusterRole
+    label: ClusterRoles are not in a namespace
+    kind: Concept
+    body:
+      - >-
+        A <b>ClusterRole</b> is also a list of rules, but it is not namespaced. <code>view</code> stands on the
+        floor, outside both plates, and nothing uses it yet. It can cover cluster-scoped resources, or namespaced
+        ones in single namespaces or in all of them.
+      - >-
+        <code>view</code> allows read-only access to most objects in a namespace, but not roles, role bindings or
+        Secrets. A <b>ClusterRoleBinding</b> grants a ClusterRole across the whole cluster. The <code>dev</code> stamp stays
+        <b>allowed</b> and the <code>prod</code> stamp stays <b>denied</b>.
+    sceneAlt: >-
+      The ClusterRole view has appeared on the floor outside both namespace plates, between them toward the back.
+      Nothing is linked to it. The dev route is allowed and the prod route is denied.
+
+  reuse:
+    short: Reuse
+    label: Bind a ClusterRole in one namespace
+    kind: Action
+    body:
+      - >-
+        A RoleBinding may also point at a ClusterRole, and the rules then apply only in the RoleBinding's own
+        namespace. <code>ci-view</code> appears on the <code>prod</code> plate, linked to <code>ci</code> and to
+        <code>view</code>.
+      - >-
+        The bead to <code>prod</code> now passes and the stamp reads <b>allowed</b>. No ClusterRoleBinding is
+        involved.
+    note:
+      title: You cannot grant what you do not have
+      text: >-
+        You can create or update a role only if you already hold all its permissions at that scope, or may use the
+        escalate verb on roles. For a binding, you need all the permissions in the role it names, or the bind verb
+        on that role.
+    cmd: kubectl create rolebinding ci-view --clusterrole=view --serviceaccount=dev:ci -n prod
+    sceneAlt: >-
+      The RoleBinding ci-view has appeared on the prod plate, linked to the ServiceAccount ci and to the ClusterRole
+      view. The request bead to prod now passes the API server and reaches the Pods in prod, and its stamp reads
+      allowed.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>Authorization</b> asks, for an authenticated identity, which verb on which resource in which namespace. If
+        no authorizer allows the request, the answer is no. Both bindings pulse, and both namespaces show allowed
+        stamps.
+      - >-
+        A <b>Role</b> lists rules, and rules only allow.
+      - >-
+        A <b>RoleBinding</b> attaches a role to subjects, and it stops at its own namespace.
+      - >-
+        A <b>ClusterRole</b> is a rule list outside any namespace. A RoleBinding can reuse it in one namespace, and a
+        ClusterRoleBinding grants it everywhere. Lesson 12.4 covers admission.
+    sceneAlt: >-
+      Both bindings pulse. ci-reads-pods on dev and ci-view on prod each link ci to a role, and the API server shows
+      allowed stamps for both namespaces.

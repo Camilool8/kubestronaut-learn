@@ -1,0 +1,81 @@
+id: "12.3"
+chapter: "12"
+slug: authorization-rbac
+verifiedAgainst: "1.37"
+
+maturity:
+  - { api: rbac.authorization.k8s.io/v1, stage: GA, since: "1.8", source: rbac-ga }
+
+exam: { cert: CKA, bank: cka-mock-01, domain: "Cluster Architecture, Installation and Configuration", weight: 25, source: cka-curriculum }
+
+sources:
+  - id: rbac
+    title: Using RBAC Authorization
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    publisher: Kubernetes Documentation
+  - id: authorization
+    title: Authorization
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authorization/
+    publisher: Kubernetes Documentation
+  - id: k3s-authz
+    title: CIS 1.11 Self Assessment Guide | K3s
+    url: https://docs.k3s.io/security/self-assessment-1.11
+    publisher: K3s Documentation
+  - id: rbac-ga
+    title: Using RBAC, Generally Available in Kubernetes v1.8
+    url: https://kubernetes.io/blog/2017/10/using-rbac-generally-available-18/
+    publisher: Kubernetes Blog
+  - id: cka-curriculum
+    title: Certified Kubernetes Administrator (CKA) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: rbac.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: v1'
+    - 'kind: ServiceAccount'
+    - 'metadata:'
+    - '  name: ci'
+    - '  namespace: dev'
+    - '---'
+    - 'apiVersion: rbac.authorization.k8s.io/v1'
+    - 'kind: Role'
+    - 'metadata:'
+    - '  name: pod-reader'
+    - '  namespace: dev'
+    - 'rules:'
+    - '- apiGroups: [""]'
+    - '  resources: ["pods"]'
+    - '  verbs: ["get", "list", "watch"]'
+    - '---'
+    - 'apiVersion: rbac.authorization.k8s.io/v1'
+    - 'kind: RoleBinding'
+    - 'metadata:'
+    - '  name: ci-reads-pods'
+    - '  namespace: dev'
+    - 'subjects:'
+    - '- kind: ServiceAccount'
+    - '  name: ci'
+    - '  namespace: dev'
+    - 'roleRef:'
+    - '  apiGroup: rbac.authorization.k8s.io'
+    - '  kind: Role'
+    - '  name: pod-reader'
+
+facts:
+  - { id: allowed, max: 2 }
+  - { id: bindings }
+
+scene:
+  labelKeys: [api, nsDev, nsProd, sa, role, roleSub, rbDev, crole, rbProd, allowed, denied]
+
+steps:
+  - { id: denied, lines: [2, 4, 5], sources: [authorization, k3s-authz], facts: { allowed: 0, bindings: 0 } }
+  - { id: role, lines: [8, 10, 11, 13, 14, 15], sources: [rbac], facts: { allowed: 0, bindings: 0 } }
+  - { id: binding, lines: [18, 20, 23, 24, 25, 26, 28, 29], sources: [rbac, authorization], facts: { allowed: 1, bindings: 1 } }
+  - { id: other-namespace, lines: [11, 21], sources: [rbac], facts: { allowed: 1, bindings: 1 } }
+  - { id: clusterrole, lines: [], sources: [rbac], facts: { allowed: 1, bindings: 1 } }
+  - { id: reuse, lines: [18, 26, 28], sources: [rbac], facts: { allowed: 2, bindings: 2 } }
+  - { id: recap, lines: [8, 15, 18, 26], sources: [rbac, authorization], facts: { allowed: 2, bindings: 2 } }

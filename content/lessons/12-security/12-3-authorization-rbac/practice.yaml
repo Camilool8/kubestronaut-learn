@@ -1,0 +1,25 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: cka-mock-01, question: q08, title: "RBAC for a CI ServiceAccount", domain: "Cluster Architecture, Installation and Configuration" }
+    - { bank: ckad-mock-01, question: q30, title: "Grant a ServiceAccount only what it needs", domain: "Application Environment, Configuration and Security" }
+    - { bank: kcna-mock, question: q26, title: "What is the difference between a Role and a ClusterRole?", domain: Kubernetes Fundamentals }
+  reason: The first two ask for a Role, a binding and a can-i check for a ServiceAccount; the third asks how a Role differs from a ClusterRole.
+ownCluster:
+  kubeadm: |
+    kubectl create namespace dev
+    kubectl create namespace prod
+    kubectl apply -f rbac.yaml
+    kubectl auth can-i list pods -n dev --as=system:serviceaccount:dev:ci
+    kubectl auth can-i list pods -n prod --as=system:serviceaccount:dev:ci
+    kubectl create rolebinding ci-view --clusterrole=view --serviceaccount=dev:ci -n prod
+    kubectl auth can-i list pods -n prod --as=system:serviceaccount:dev:ci
+  k3s: |
+    kubectl create namespace dev
+    kubectl create namespace prod
+    kubectl apply -f rbac.yaml
+    kubectl auth can-i list pods -n dev --as=system:serviceaccount:dev:ci
+    kubectl auth can-i list pods -n prod --as=system:serviceaccount:dev:ci
+    kubectl create rolebinding ci-view --clusterrole=view --serviceaccount=dev:ci -n prod
+    kubectl auth can-i list pods -n prod --as=system:serviceaccount:dev:ci
+  differences: "K3s sets the Node and RBAC authorization modes by default (the K3s CIS self-assessment covers the v1.29-v1.32 release line of K3s). For kubeadm the default mode is not confirmed on its documentation page; the cluster verifier checks the behaviour."
