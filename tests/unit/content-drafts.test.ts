@@ -96,7 +96,7 @@ function toDef(s: Any): LessonDef<Any> {
     maturity: s.maturity ?? [],
     exam: s.exam ?? null,
     sources: s.sources ?? [],
-    code: s.code ?? { file: "(no code panel)", language: "yaml", lines: [] },
+    code: s.code ?? null,
     codeLines: (step: Any) => step.codeLines ?? {},
     steps: (s.steps ?? []).map((step: Any) => ({ id: step.id, state: step, lines: step.lines ?? [], sources: step.sources ?? [] })),
     scene: { labelKeys: s.scene?.labelKeys ?? [], labelParams: s.scene?.labelParams ?? {} } as Any,

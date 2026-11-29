@@ -38,7 +38,7 @@ Exactly the shape `docs/LESSONS.md` describes and lesson 4.4 uses: `title`, `sum
 | `maturity` | `[{ api, stage, since, source }]` |
 | `exam` | `{ cert, bank, domain, weight, source }` or `null` |
 | `sources` | `[{ id, title, url, publisher }]` |
-| `code` | `{ file, language, lines }`, or `null` when the lesson has no manifest (see "Open template questions") |
+| `code` | `{ file, language, lines }`, or `null` when the lesson has no manifest |
 | `facts` | `[{ id, max? or floor? }]`, in display order |
 | `scene.labelKeys`, `scene.labelParams` | the scene script's `labelKeys` and `labelParams` |
 | `steps[]` | `{ id, lines, sources, facts: { <id>: value }, codeLines?: { <line>: text } }`. The step's scene `state` is the row for that step in `scene.md` |
