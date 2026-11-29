@@ -40,7 +40,7 @@ Two rules hold throughout. The writer never verifies its own text. The small mod
 4. **Rerun what was refused.** A lesson is not written when a `required` source cannot be read. Fix the source URL (see "Known problems") and rerun only those lessons.
 5. **Read every package.** Read each `en.yaml` in full, in lesson order.
 6. **Edit the prose.** The checkers remove sentences that no page states, and those are often the sentences that carry the point of the lesson. Put the reasoning back, fix broken recaps, and make each lesson hand off to the next. Keep the limits in `README.md`.
-7. **Check the edits.** Run `content/pipeline/edit-check.js.txt` with the list of lessons and the step ids that were edited. Each rewritten sentence is classed as diagram, course pointer, fact or reasoning; facts need a quoted passage, reasoning needs confirmed premises.
+7. **Check the edits.** Run `content/pipeline/edit-check.js.txt` with `{ root, chapterDir, date, scratch, lessons: [{ id, dir, steps, extra }] }`: the step ids that were edited, and in `extra` any lesson-specific instruction (which pages to try, which stale claims to delete). Each rewritten sentence is classed as diagram, course pointer, command output, fact or reasoning. Facts need a quoted passage, command output needs a passed run already on record, reasoning needs confirmed premises.
 8. **Resolve what is left.** A sentence that still has no source is rewritten to say only what a source says, or removed and listed under `removed`. `open` is for a real choice between two things the learner would read differently; it should normally be empty.
 9. **Status and checks.** `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`, then `pnpm check`.
 10. **Pull request and report.** Conventional commit, pull request with a short plain overview and a `### Changes` list, no AI attribution in commits or pull requests. Report to Camilo: what is verified, what is not, what needs a decision. Then start the next chapter.
@@ -53,11 +53,12 @@ One entry per lesson in the `lessons` argument:
 id, chapter, slug, dir, title, purpose      from src/curriculum
 checkpoint                                  the chapter's exam domains, in words
 skipVerify                                  optional: ["exam"], ["cluster"] or both, when there is nothing for that checker to do
+clusterNote                                 optional: what the cluster check may do for this lesson beyond the wrappers (node shell commands, docker build), and what to expect (a Pod that is meant to fail)
 research[]                                  { id, url, title, publisher, required?, questions[] }
 blueprint                                   one text block, sections below
 ```
 
-Sections of the `blueprint` text, in this order: `FRESHNESS`, `MATURITY`, `EXAM`, `CODE` (the full manifest with line numbers, or `null`), which steps have a `cmd`, `TEACHING MOVE`, `FACTS`, `STEPS`, `SCENE`, `PRACTICE`.
+Sections of the `blueprint` text, in this order: `FRESHNESS`, `MATURITY`, `EXAM`, `CODE` (the full file with line numbers and its language, one of those in `src/lessons/languages.ts`, or `null`), which steps have a `cmd`, `TEACHING MOVE`, `FACTS`, `STEPS`, `SCENE`, `PRACTICE`.
 
 What makes a blueprint work:
 
@@ -115,7 +116,7 @@ Safety rules, which the pipeline script repeats to every agent:
 
 - `tests/unit/content-drafts.test.ts` runs with `pnpm test`. For every package it runs the published lesson rules and the draft rules, and fails when `STATUS.md` is stale.
 - The deploy on `main` runs the type check and the unit tests, so a draft that fails the check breaks the site's deploy.
-- Baseline when this file was written: chapter 00 complete, 13 of 148 lessons drafted, 677 unit tests and 402 browser tests passing.
+- Baseline after chapter 01: 19 of 148 lessons drafted. Run `pnpm check` on `main` for the current test counts.
 
 ## Known problems and what to do
 
@@ -132,7 +133,10 @@ Safety rules, which the pipeline script repeats to every agent:
 | `defineLesson` needs a source on every step, but a step only describes the diagram | Cite the source of the fact the diagram illustrates; add no claim for it |
 | k3s documentation lags the course minor | Record what the k3s cluster printed; do not cite k3s docs for a version they do not cover |
 | The shell's working directory drifts | Use absolute paths |
+| A command needs something the reader must prepare (a root file system directory, a Go module) | The cluster check reports it as failed as written; give the step a form that runs, or drop the `cmd` and describe it |
+| The example cannot succeed on the test clusters (a private registry that does not exist, a gVisor handler, a cgroup v1 node) | Say so in `clusterNote`; record the failure the reader should see, and treat the success path as a diagram statement |
+| The docs verifier lists commands as "not run" | Ignore it for commands the cluster verifier ran; only the cluster verifier's records count |
 
 ## Cost, for planning
 
-Chapter 00 (eleven lessons) took about 150 agent runs and 10.5 million tokens on the small and mid models, plus the orchestrator's blueprints and edit. A lesson with a manifest and commands costs more than a history lesson because the cluster check does real work.
+Chapter 00 (eleven lessons) took about 150 agent runs and 10.5 million tokens on the small and mid models, plus the orchestrator's blueprints and edit. Chapter 01 (six lessons with manifests and commands) took about 110 agent runs and 8 million tokens. A lesson with a manifest and commands costs more than a history lesson because the cluster check does real work.

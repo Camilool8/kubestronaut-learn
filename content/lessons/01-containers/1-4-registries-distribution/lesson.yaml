@@ -1,0 +1,66 @@
+id: "1.4"
+chapter: "01"
+slug: registries-distribution
+verifiedAgainst: "1.37"
+
+maturity: []
+
+exam: { cert: KCNA, bank: kcna-mock, domain: Kubernetes Fundamentals, weight: 44, source: kcna-curriculum }
+
+sources:
+  - id: k8s-images
+    title: Images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    publisher: Kubernetes Documentation
+  - id: private-registry
+    title: Pull an Image from a Private Registry
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/
+    publisher: Kubernetes Documentation
+  - id: secret-types
+    title: Secrets
+    url: https://kubernetes.io/docs/concepts/configuration/secret/
+    publisher: Kubernetes Documentation
+  - id: sa-pull-secrets
+    title: Configure Service Accounts for Pods
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/
+    publisher: Kubernetes Documentation
+  - id: oci-distribution
+    title: OCI Distribution Specification
+    url: https://github.com/opencontainers/distribution-spec/blob/main/spec.md
+    publisher: Open Container Initiative
+  - id: kcna-curriculum
+    title: Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/master/KCNA_Curriculum.pdf
+    publisher: Cloud Native Computing Foundation
+
+code:
+  file: api.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: v1'
+    - 'kind: Pod'
+    - 'metadata:'
+    - '  name: api'
+    - 'spec:'
+    - '  containers:'
+    - '  - name: api'
+    - '    image: registry.example.com/shop/api:2.4'
+    - '    imagePullPolicy: IfNotPresent'
+    - '  imagePullSecrets:'
+    - '  - name: regcred'
+
+facts:
+  - { id: pulls }
+  - { id: failed }
+  - { id: cached, max: 2 }
+
+scene:
+  labelKeys: [ci, registry, lock, manifest, layer, node1, node2, pod, errPull, backoff, polIfNotPresent, polAlways, polNever, secret]
+
+steps:
+  - { id: push, lines: [8], sources: [oci-distribution, k8s-images], facts: { pulls: 0, failed: 0, cached: 0 } }
+  - { id: pull, lines: [8], sources: [oci-distribution, k8s-images], facts: { pulls: 1, failed: 0, cached: 1 } }
+  - { id: policy, lines: [9], sources: [k8s-images], facts: { pulls: 1, failed: 0, cached: 1 } }
+  - { id: private, lines: [8], sources: [k8s-images], facts: { pulls: 1, failed: 2, cached: 1 } }
+  - { id: secret, lines: [10, 11], sources: [private-registry, secret-types, k8s-images, sa-pull-secrets], facts: { pulls: 2, failed: 2, cached: 2 } }
+  - { id: recap, lines: [], sources: [oci-distribution, k8s-images, private-registry], facts: { pulls: 2, failed: 2, cached: 2 } }

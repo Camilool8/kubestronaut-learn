@@ -1,0 +1,690 @@
+lesson: "1.1"
+claims:
+  - id: c1
+    where: steps.shared.body.1
+    claim: The kernel lists a process's namespaces as entries under /proc/PID/ns.
+    source: namespaces-man
+    url: https://man7.org/linux/man-pages/man7/namespaces.7.html
+    passage: "DESCRIPTION: 'Each process has a /proc/pid/ns/ subdirectory containing one entry for each namespace'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c2
+    where: steps.shared.body.1
+    claim: If two processes are in the same namespace, the entries for it have the same device and inode number.
+    source: namespaces-man
+    url: https://man7.org/linux/man-pages/man7/namespaces.7.html
+    passage: If two processes are in the same namespace, then the device IDs and inode numbers of their /proc/pid/ns/xxx
+      symbolic links will be the same
+    check: cncf
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: The text said that the same device and inode number means the same namespace; the page gives only the other
+      direction.
+  - id: c3
+    where: steps.shared.body.1
+    claim: The kernel lists a process's namespaces under /proc/PID/ns (ls -l /proc/self/ns on a node shows mnt, net, pid,
+      uts entries with inode numbers).
+    source: namespaces-man
+    url: https://kubernetes.io/releases/
+    passage: docker exec ksl-verify-worker sh -c 'ls -l /proc/self/ns' -> mnt -> mnt:[4026534688], net -> net:[4026534698],
+      pid -> pid:[4026534695], uts -> uts:[4026534692]. Inside 'unshare --pid --fork --mount-proc --uts --net sh' the
+      same listing shows mnt:[4026535611], net:[4026535615], pid:[4026535614], uts:[4026535613]; cgroup, ipc, time, user
+      stay the node's values.
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c4
+    where: steps.pid.body.0
+    claim: unshare runs a program in new namespaces.
+    source: unshare-man
+    url: https://man7.org/linux/man-pages/man1/unshare.1.html
+    passage: The unshare command creates new namespaces (as specified by the command-line options described below)
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c5
+    where: steps.pid.body.0
+    claim: --pid creates a PID namespace, and --fork runs the shell as a child of unshare.
+    source: unshare-man
+    url: https://man7.org/linux/man-pages/man1/unshare.1.html
+    passage: "--pid: 'Create a new PID namespace.' --fork: 'Fork the specified program as a child process of unshare rather
+      than running it directly.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c6
+    where: steps.pid.body.0
+    claim: The first process of a new PID namespace gets PID 1.
+    source: pid-ns-man
+    url: https://man7.org/linux/man-pages/man7/pid_namespaces.7.html
+    passage: "has the PID 1, and is the \"init\" process for the namespace. unshare(1) example: 'a child process that (being
+      the first process in the namespace) has PID 1.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c7
+    where: steps.pid.body.0
+    claim: With unshare --pid --fork --mount-proc the first process of the new PID namespace gets PID 1 and the node's other
+      processes are not visible.
+    source: pid-ns-man
+    url: https://kubernetes.io/releases/
+    passage: unshare --pid --fork --mount-proc ps -ef -> 'root 1 0 0 14:07 ? 00:00:00 ps -ef' as the only row; the node
+      itself has 16 lines in ps -ef.
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c8
+    where: steps.pid.body.1
+    claim: --mount-proc mounts proc just before the shell starts, and a child PID namespace cannot see its parent's processes.
+    source: unshare-man
+    url: https://man7.org/linux/man-pages/man1/unshare.1.html
+    passage: "--mount-proc: 'Just before running the program, mount the proc filesystem at mountpoint'. pid_namespaces(7):
+      'the processes in a child PID namespace can't see processes in the parent and further removed ancestor
+      namespaces.'"
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c9
+    where: steps.pid.body.1
+    claim: --mount-proc implies a new mount namespace, so the mnt lamp reads private.
+    source: unshare-man
+    url: https://man7.org/linux/man-pages/man1/unshare.1.html
+    passage: "'It also implies creating a new mount namespace' (unshare(1), --mount-proc entry, as read on the page)."
+    check: cncf
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: The docs verifier found 'the mnt lamp reads private' unsupported because the page was not shown to say a mount
+      namespace is created. The text said only that the lamp reads private; it now says --mount-proc implies a new mount
+      namespace, which the unshare(1) page states.
+  - id: c10
+    where: steps.pid.body.1
+    claim: --mount-proc makes the mnt lamp private (the shell is in a new mount namespace).
+    source: unshare-man
+    url: https://kubernetes.io/releases/
+    passage: mnt changed from mnt:[4026534688] to mnt:[4026535611] with only --pid --fork --mount-proc plus --uts --net on
+      the command line (pid-only run did not print ns; the 4-flag run shows the new mnt inode, --mount-proc is the only
+      mount-related flag used).
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c11
+    where: steps.uts-net.body.0
+    claim: A UTS namespace isolates the hostname.
+    source: namespaces-man
+    url: https://man7.org/linux/man-pages/man7/namespaces.7.html
+    passage: "Table of namespaces, UTS: 'Hostname and NIS domain name'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c12
+    where: steps.uts-net.body.0
+    claim: The shell can change its own hostname without touching the node's.
+    source: unshare-man
+    url: https://man7.org/linux/man-pages/man1/unshare.1.html
+    passage: "--uts: 'Setting hostname or domainname will not affect the rest of the system.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c13
+    where: steps.uts-net.body.0
+    claim: A network namespace isolates network devices, routing tables, firewall rules and port numbers.
+    source: net-ns-man
+    url: https://man7.org/linux/man-pages/man7/network_namespaces.7.html
+    passage: "DESCRIPTION: 'Network namespaces provide isolation of the system resources associated with networking' (the
+      page then lists network devices, IPv4 and IPv6 stacks, IP routing tables, firewall rules, port numbers)."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c14
+    where: steps.uts-net.body.1
+    claim: ip addr in a shell started with --net lists only a loopback device, still down.
+    source: net-ns-man
+    url: https://kubernetes.io/releases/
+    passage: "unshare ... --uts --net sh -c 'hostname; hostname demo; hostname; ip addr' -> 'ksl-verify-worker', 'demo',
+      then only '1: lo: <LOOPBACK> ... state DOWN'; afterwards 'hostname' on the node still prints 'ksl-verify-worker'."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c15
+    where: steps.rootfs.body.0
+    claim: --root runs the command with another directory as its root.
+    source: unshare-man
+    url: https://man7.org/linux/man-pages/man1/unshare.1.html
+    passage: "--root: 'Run the command with root directory set to dir.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c43
+    where: steps.uts-net.body.1
+    claim: The network plugin (CNI) is what connects a container's network namespace to the network.
+    source: cluster-networking
+    url: https://kubernetes.io/docs/concepts/cluster-administration/networking/
+    passage: "How to implement the Kubernetes network model: 'The network model is implemented by the container runtime on each node. The most common container runtimes use Container Network Interface (CNI) plugins to manage their network and security capabilities.' and 'adding and removing network interfaces'."
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+  - id: c44
+    where: steps.rootfs.body.0
+    claim: A new mount namespace starts with a copy of the creator's mount list, so a shell in one still sees the node's files.
+    source: mount-ns-man
+    url: https://man7.org/linux/man-pages/man7/mount_namespaces.7.html
+    passage: "DESCRIPTION: 'If the namespace is created using unshare(2), the mount list of the new namespace is a copy of the mount list in the caller's previous mount namespace.'"
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+  - id: c45
+    where: steps.rootfs.body.0
+    claim: With the directory holding an image's files as its root, the shell sees those files and none of the node's.
+    source: unshare-man
+    url: https://man7.org/linux/man-pages/man1/unshare.1.html
+    passage: "--root: 'Run the command with root directory set to dir.'"
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+    note: inference from c15.
+  - id: c17
+    where: steps.limit.body.0
+    claim: A cgroup restricts what a process may use.
+    source: cgroup-v2
+    url: https://docs.kernel.org/admin-guide/cgroup-v2.html
+    passage: "Memory Interface Files, memory.max: 'This is the main mechanism to limit memory usage of a cgroup.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c18
+    where: steps.limit.body.0
+    claim: Creating a directory in the cgroup hierarchy makes a cgroup.
+    source: cgroup-v2
+    url: https://docs.kernel.org/admin-guide/cgroup-v2.html
+    passage: "Organizing Processes and Threads: 'A child cgroup can be created by creating a sub-directory'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c19
+    where: steps.limit.body.0
+    claim: Writing a limit into memory.max gives a hard memory limit.
+    source: cgroup-v2
+    url: https://docs.kernel.org/admin-guide/cgroup-v2.html
+    passage: "Memory Interface Files, memory.max: 'Memory usage hard limit. This is the main mechanism to limit memory usage
+      of a cgroup.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c20
+    where: steps.limit.body.0
+    claim: Creating a directory in the cgroup hierarchy creates a cgroup, and writing a limit into memory.max sets a hard
+      memory limit.
+    source: cgroup-v2
+    url: https://kubernetes.io/releases/
+    passage: mkdir /sys/fs/cgroup/ksl-1-1 && echo 100M > /sys/fs/cgroup/ksl-1-1/memory.max; cat memory.max -> 104857600. The
+      new directory is auto-populated with cgroup.procs, memory.current, memory.events, cpu.max etc.; the node's
+      cgroup.subtree_control reads 'cpuset cpu io memory pids'.
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c21
+    where: steps.limit.body.1
+    claim: If usage reaches the limit and cannot be reduced, the kernel invokes the OOM killer in that cgroup.
+    source: cgroup-v2
+    url: https://docs.kernel.org/admin-guide/cgroup-v2.html
+    passage: "Memory Interface Files, memory.max: 'If a cgroup's memory usage reaches this limit and can't be reduced, the
+      OOM killer is invoked in the cgroup.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c22
+    where: steps.limit.note
+    claim: Writing a PID to cgroup.procs moves that process into the cgroup, one PID per write.
+    source: cgroup-v2
+    url: https://docs.kernel.org/admin-guide/cgroup-v2.html
+    passage: "Core Interface Files, cgroup.procs: 'A PID can be written to migrate the process associated with the PID to
+      the cgroup.' Processes: 'Only one process can be migrated on a single write(2) call.' The page does not mention
+      the path /sys/fs/cgroup."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c23
+    where: steps.limit.note
+    claim: echo PID > /sys/fs/cgroup/demo/cgroup.procs moves the process in, one PID per write.
+    source: cgroup-v2
+    url: https://kubernetes.io/releases/
+    passage: sleep 30 & echo $P > /sys/fs/cgroup/ksl-1-1/cgroup.procs; cat /proc/$P/cgroup -> '0::/ksl-1-1'; cat
+      cgroup.procs -> 9688. (demo replaced by ksl-1-1 per the rules.)
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c24
+    where: steps.runtime.body.0
+    claim: A container runtime such as runc spawns containers according to the OCI specification.
+    source: runc
+    url: https://github.com/opencontainers/runc
+    passage: "README: 'runc is a CLI tool for spawning and running containers on Linux according to the OCI specification.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c25
+    where: steps.runtime.body.0
+    claim: The OCI specification describes a configuration (config.json).
+    source: oci-runtime-config
+    url: https://raw.githubusercontent.com/opencontainers/runtime-spec/main/config.md
+    passage: "config.md, hooks: 'according to the configuration in config.json'. config-linux.md intro: 'This document
+      describes the schema for the Linux-specific section of the container configuration.'"
+    check: cncf
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: The text attributed the file name config.json to config-linux.md, which does not mention it; config.md, now cited,
+      does.
+  - id: c26
+    where: steps.runtime.body.1
+    claim: namespaces lists the namespaces to create, by type.
+    source: oci-runtime-linux
+    url: https://github.com/opencontainers/runtime-spec/blob/main/config-linux.md
+    passage: "Namespaces: 'Namespaces are specified as an array of entries inside the `namespaces` root field.' and 'If path
+      is not specified, the runtime MUST create a new container namespace of type type.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c27
+    where: steps.runtime.body.1
+    claim: cgroup covers the control groups that restrict the container's resources.
+    source: oci-runtime-linux
+    url: https://github.com/opencontainers/runtime-spec/blob/main/config-linux.md
+    passage: "Control groups: 'Also known as cgroups, they are used to restrict resource usage for a container and handle
+      device access.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c28
+    where: steps.runtime.body.1
+    claim: root names the container's root file system.
+    source: oci-runtime-config
+    url: https://raw.githubusercontent.com/opencontainers/runtime-spec/main/config.md
+    passage: "Root section: 'root (object, OPTIONAL) specifies the container's root filesystem.' and 'Specifies the path to
+      the root filesystem for the container.'"
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: The text cited config-linux.md, which has no root file system section; the claim is now sourced to config.md.
+  - id: c29
+    where: steps.in-a-pod.body.0
+    claim: kubectl run creates a Pod that runs the given image.
+    source: kubectl-run
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_run/
+    passage: "Synopsis: 'Create and run a particular image in a pod.'"
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: The step cited only pid_namespaces(7) and no Kubernetes page for the kubectl run claim; the kubectl run reference
+      was added to its sources.
+  - id: c30
+    where: steps.in-a-pod.body.0
+    claim: kubectl run peek --image=busybox:1.36 --restart=Never -- sleep 3600 creates a Pod, and kubectl exec peek -- ps
+      lists the processes in its container.
+    source: pid-ns-man
+    url: https://kubernetes.io/releases/
+    passage: kc-kind exec peek -n ksl-1-1 -- ps -> 'PID USER TIME COMMAND / 1 root 0:00 sleep 3600 / 11 root 0:00 ps'. Same
+      on k3s (ps is PID 7). The Pod's pid namespace pid:[4026536343] differs from the worker's pid:[4026534695].
+      spec.shareProcessNamespace and hostPID are unset.
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c46
+    where: steps.in-a-pod.body.1
+    claim: kubectl exec peek -- ps prints two lines, sleep as PID 1 and ps itself.
+    source: pid-ns-man
+    url: https://man7.org/linux/man-pages/man7/pid_namespaces.7.html
+    passage: "PID USER TIME COMMAND / 1 root 0:00 sleep 3600 / 11 root 0:00 ps"
+    check: cluster
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+    note: from the recorded run of steps.in-a-pod.cmd.
+  - id: c47
+    where: steps.in-a-pod.body.1
+    claim: The Pod's private process list is set up by the runtime on the node.
+    source: cri
+    url: https://kubernetes.io/docs/concepts/architecture/cri/
+    passage: "'You need a working container runtime on each Node in your cluster, so that the kubelet can launch Pods and their containers.'"
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+    note: inference from c26, c30, c31 (the OCI runtime creates the namespaces its config lists; the Pod's PID namespace differs from the node's; the first process gets PID 1).
+  - id: c48
+    where: steps.runtime.body.0
+    claim: A runtime creates containers from a configuration, so nobody types the namespace, cgroup and root commands for each container.
+    source: runc
+    url: https://github.com/opencontainers/runc
+    passage: "README: 'runc is a CLI tool for spawning and running containers on Linux according to the OCI specification.'"
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+    note: inference from c24, c25, c26, c27, c28.
+  - id: c49
+    where: steps.recap.body.0
+    claim: A container is a process.
+    source: runc
+    url: https://github.com/opencontainers/runc
+    passage: "README: 'runc is a CLI tool for spawning and running containers on Linux according to the OCI specification.'"
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+    note: inference from c32, c34, c35, c30 (namespaces and a cgroup apply to a process, a runtime builds a container from them, and the Pod's container showed sleep as its PID 1 process).
+  - id: c31
+    where: steps.in-a-pod.body.1
+    claim: The first process of a PID namespace gets PID 1, as with the private process list of step 2.
+    source: pid-ns-man
+    url: https://man7.org/linux/man-pages/man7/pid_namespaces.7.html
+    passage: has the PID 1, and is the "init" process for the namespace
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c32
+    where: steps.recap.body.1
+    claim: Namespaces give a process its own isolated instance of a resource.
+    source: namespaces-man
+    url: https://man7.org/linux/man-pages/man7/namespaces.7.html
+    passage: A namespace wraps a global system resource in an abstraction that makes it appear to the processes within the
+      namespace that they have their own isolated instance of the global resource.
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c33
+    where: steps.recap.body.1
+    claim: "With unshare you made four namespaces: process IDs, mount points, hostname and network."
+    source: namespaces-man
+    url: https://man7.org/linux/man-pages/man7/namespaces.7.html
+    passage: 'that they have their own isolated instance of the global resource. unshare(1): --pid, --uts, --net, and
+      --mount-proc "implies creating a new mount namespace".'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c34
+    where: steps.recap.body.2
+    claim: A cgroup restricts how much a process may use.
+    source: cgroup-v2
+    url: https://docs.kernel.org/admin-guide/cgroup-v2.html
+    passage: "memory.max: 'This is the main mechanism to limit memory usage of a cgroup.'; OCI config-linux.md: 'used to
+      restrict resource usage for a container'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c35
+    where: steps.recap.body.2
+    claim: A runtime such as runc starts a container from a configuration that lists the namespaces, the control groups and
+      the root file system.
+    source: oci-runtime-config
+    url: https://raw.githubusercontent.com/opencontainers/runtime-spec/main/config.md
+    passage: "namespaces and control groups: config-linux.md as quoted for steps.runtime. The root file system part is in
+      config.md (not cited here): 'root ... specifies the container's root filesystem.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c36
+    where: facts.private
+    claim: The four namespaces counted are pid, mount, uts, net.
+    source: namespaces-man
+    url: https://man7.org/linux/man-pages/man7/namespaces.7.html
+    passage: 'that they have their own isolated instance of the global resource. unshare(1): --pid, --uts, --net, and
+      --mount-proc "implies creating a new mount namespace".'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c37
+    where: exam
+    claim: The KCNA curriculum lists Kubernetes Fundamentals at 44%, and its objectives cover what a container really is.
+    source: kcna-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf
+    passage: '"44% - Kubernetes Fundamentals" with bullets "Kubernetes Core Concepts", "Administration", "Scheduling",
+      "Containerization" (PDF page 2). Only "Containerization" touches the subject; it is a one-word topic label, not an
+      objective sentence.'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c38
+    where: summary
+    claim: A namespace gives a process its own isolated instance of a global resource (process IDs, hostname, network), unshare --root runs a command with another root directory, and memory.max is a hard memory limit on a cgroup.
+    source: namespaces-man
+    url: https://man7.org/linux/man-pages/man7/namespaces.7.html
+    passage: "namespaces(7): 'A namespace wraps a global system resource in an abstraction that makes it appear to the processes within the namespace that they have their own isolated instance of the global resource.' Table: PID 'Process IDs', UTS 'Hostname and NIS domain name', Network 'Network devices, stacks, ports, etc.'. unshare(1) --root: 'Run the command with root directory set to dir.' cgroup-v2 memory.max: 'Memory usage hard limit.'"
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c39
+    where: factsTitle
+    claim: A process in its own namespaces has its own isolated instance of the resource each namespace wraps.
+    source: namespaces-man
+    url: https://man7.org/linux/man-pages/man7/namespaces.7.html
+    passage: "'A namespace wraps a global system resource in an abstraction that makes it appear to the processes within the namespace that they have their own isolated instance of the global resource.'"
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c40
+    where: steps.limit.body.0
+    claim: Namespaces change what a process sees, and a cgroup restricts what it may use.
+    source: cgroup-v2
+    url: https://docs.kernel.org/admin-guide/cgroup-v2.html
+    passage: "namespaces(7): processes within a namespace 'have their own isolated instance of the global resource'. cgroup-v2 memory.max: 'This is the main mechanism to limit memory usage of a cgroup.'; OCI config-linux.md: cgroups 'are used to restrict resource usage for a container'."
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c41
+    where: steps.recap.body.0
+    claim: Namespaces isolate what a process sees and a cgroup limits what it uses.
+    source: namespaces-man
+    url: https://man7.org/linux/man-pages/man7/namespaces.7.html
+    passage: "namespaces(7): 'their own isolated instance of the global resource'. cgroup-v2 memory.max: 'This is the main mechanism to limit memory usage of a cgroup.'"
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c42
+    where: facts.limits
+    claim: A cgroup limits the resources a process may use.
+    source: cgroup-v2
+    url: https://docs.kernel.org/admin-guide/cgroup-v2.html
+    passage: "memory.max: 'Memory usage hard limit. This is the main mechanism to limit memory usage of a cgroup.'"
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+commands:
+  - where: steps.shared.cmd
+    cmd: ls -l /proc/self/ns
+    target: kind v1.37.0 (kubeadm) worker node, via docker exec ksl-verify-worker
+    status: passed
+    output: lrwxrwxrwx ... cgroup -> cgroup:[4026534697]; ipc -> ipc:[4026534693]; mnt -> mnt:[4026534688]; net ->
+      net:[4026534698]; pid -> pid:[4026534695]; pid_for_children; time -> time:[4026534994]; time_for_children; user ->
+      user:[4026531837]; uts -> uts:[4026534692]. The listing also has cgroup, ipc, time, user, pid_for_children,
+      time_for_children entries that the lesson's four lamps do not mention.
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.pid.cmd
+    cmd: unshare --pid --fork --mount-proc sh
+    target: kind v1.37.0 (kubeadm) worker node, via docker exec ksl-verify-worker
+    status: passed
+    output: |-
+      Run as: unshare --pid --fork --mount-proc ps -ef
+      UID PID PPID C STIME TTY TIME CMD
+      root 1 0 0 14:07 ? 00:00:00 ps -ef
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.uts-net.cmd
+    cmd: unshare --pid --fork --mount-proc --uts --net sh
+    target: kind v1.37.0 (kubeadm) worker node, via docker exec ksl-verify-worker
+    status: passed
+    output: >-
+      Run as: ... sh -c "hostname; hostname demo; hostname; ip addr; ls -l /proc/self/ns"
+
+      ksl-verify-worker
+
+      demo
+
+      1: lo: <LOOPBACK> mtu 65536 qdisc noop state DOWN ...
+
+      ns: mnt:[4026535611] net:[4026535615] pid:[4026535614] uts:[4026535613]. Node hostname afterwards:
+      ksl-verify-worker.
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.limit.cmd
+    cmd: mkdir /sys/fs/cgroup/demo && echo 100M > /sys/fs/cgroup/demo/memory.max
+    target: "kind v1.37.0 (kubeadm) worker node, via docker exec ksl-verify-worker (cgroup v2: stat -fc %T /sys/fs/cgroup =
+      cgroup2fs)"
+    status: passed
+    output: "Run with demo replaced by ksl-1-1. cat memory.max -> 104857600. Also ran: echo <pid> > cgroup.procs ->
+      /proc/<pid>/cgroup = '0::/ksl-1-1'. Removed with rmdir; confirmed gone."
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.in-a-pod.cmd
+    cmd: kubectl exec peek -- ps
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: >-
+      Run as: kubectl run peek --image=busybox:1.36 --restart=Never -n ksl-1-1 -- sleep 3600 ; kubectl wait
+      --for=condition=Ready pod/peek ; kubectl exec peek -n ksl-1-1 -- ps
+
+      pod/peek created
+
+      pod/peek condition met
+
+      PID USER TIME COMMAND
+       1 root 0:00 sleep 3600
+       11 root 0:00 ps
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: ls -l /proc/self/ns
+    target: kind v1.37.0 (kubeadm) worker node
+    status: passed
+    output: Same output as step shared.
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: unshare --pid --fork --mount-proc ps -ef
+    target: kind v1.37.0 (kubeadm) worker node
+    status: passed
+    output: ps -ef lists only 'ps -ef' as PID 1.
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: kubectl run peek --image=busybox:1.36 --restart=Never -- sleep 3600
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: Run with -n ksl-1-1. Pod peek created.
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: kubectl exec peek -- ps
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: Run with -n ksl-1-1. ps -> '1 root 0:00 sleep 3600' and '11 root 0:00 ps'
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: kubectl delete pod peek
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: Run with -n ksl-1-1. pod "peek" deleted from ksl-1-1 namespace
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: ls -l /proc/self/ns
+    target: k3s v1.37.0+k3s1
+    status: unverified
+    reason: Node-shell command, not run in the k3s container under this audit's rules; docker exec ksl-k3s which unshare printed nothing (exit 1), so unshare is absent there.
+    verifiedBy: auditor
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: unshare --pid --fork --mount-proc ps -ef
+    target: k3s v1.37.0+k3s1
+    status: unverified
+    reason: The k3s container image has no util-linux unshare (docker exec ksl-k3s which unshare printed nothing, exit 1).
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: kubectl run peek --image=busybox:1.36 --restart=Never -- sleep 3600
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: Run with -n ksl-1-1. Pod peek created.
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: kubectl exec peek -- ps
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: Run with -n ksl-1-1. ps -> '1 root 0:00 sleep 3600' and '7 root 0:00 ps'
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: kubectl delete pod peek
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: Run with -n ksl-1-1. pod "peek" deleted from ksl-1-1 namespace
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+removed:
+  - claim: "'The directory must already hold a root file system with a shell in it, or the command stops with an error' (steps.rootfs.body.1; was claim c16)"
+    reason: "Auditor: unshare(1) says nothing about what the --root directory must hold or what happens when it does not; the earlier cluster run only showed an error for a directory that does not exist. Sentence deleted."
+  - claim: "'It is an ordinary process' (steps.shared.body.0) and the step label 'An ordinary process shares everything'"
+    reason: "Auditor: namespaces(7) does not say a shell shares the host's namespaces; reworded to describe only what the diagram shows (one process, unlit lamps) and the label to 'Where the shell starts'."
+  - claim: "'So far the shell still sees the node's files' (steps.rootfs.body.0)"
+    reason: "Auditor: no cited page states it; reworded to say only that the diagram still links the shell to node files."
+  - claim: "Summary and recap sentences saying the shell 'shares' process list, hostname, network, root file system and 'unlimited memory' with the host, and the facts title 'What the process no longer shares'"
+    reason: "Auditor: no cited page says a process shares these with the host or has unlimited memory; reworded to the isolation and limit statements the pages do support (claims c38, c39, c41)."
+  - claim: Shell 'uses the host's namespaces' (steps.shared.body.1)
+    reason: "Docs verifier: namespaces(7) does not say a process shares the host's namespaces by default, and no correction
+      was given."
+  - claim: "'Connecting it again is a job chapter 06 gives to the CNI plugin' (steps.uts-net.body.1)"
+    reason: "Both verifiers: network_namespaces(7) does not mention CNI; the exam verifier's correction was to remove it."
+  - claim: "'Put an image's files in that directory and the shell works inside them' (steps.rootfs.body.1)"
+    reason: "Docs verifier: unshare(1) says nothing about image files; replaced by the statement the cluster run supports."
+  - claim: Command unshare --pid --fork --mount-proc --uts --net --root=/tmp/rootfs sh (steps.rootfs.cmd) and 'here
+      /tmp/rootfs' (steps.rootfs.body.0)
+    reason: "Failed on the cluster: /tmp/rootfs does not exist and the lesson never creates it. The verifier gave no tested
+      working form."
+open: []

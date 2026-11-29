@@ -1,0 +1,185 @@
+id: "1.3"
+chapter: "01"
+slug: building-small-safe-images
+verifiedAgainst: "1.37"
+maturity: []
+exam:
+  cert: CKAD
+  bank: ckad-mock-01
+  domain: Application Design and Build
+  weight: 20
+  source: ckad-curriculum
+sources:
+  - id: multi-stage
+    title: Multi-stage builds
+    url: https://docs.docker.com/build/building/multi-stage/
+    publisher: Docker Documentation
+  - id: best-practices
+    title: Building best practices
+    url: https://docs.docker.com/build/building/best-practices/
+    publisher: Docker Documentation
+  - id: dockerfile-ref
+    title: Dockerfile reference
+    url: https://docs.docker.com/reference/dockerfile/
+    publisher: Docker Documentation
+  - id: distroless
+    title: GoogleContainerTools/distroless README
+    url: https://github.com/GoogleContainerTools/distroless
+    publisher: GoogleContainerTools
+  - id: buildpacks-cncf
+    title: Buildpacks | CNCF
+    url: https://www.cncf.io/projects/buildpacks/
+    publisher: Cloud Native Computing Foundation
+  - id: k8s-security-context
+    title: Pod v1 API reference
+    url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/
+    publisher: Kubernetes Documentation
+  - id: golang-hub
+    title: golang - Official Image
+    url: https://hub.docker.com/_/golang
+    publisher: Docker Hub
+  - id: buildpacks-docs
+    title: Cloud Native Buildpacks documentation
+    url: https://buildpacks.io/docs/
+    publisher: Cloud Native Buildpacks
+  - id: pack-build
+    title: pack build
+    url: https://buildpacks.io/docs/for-platform-operators/how-to/integrate-ci/pack/cli/pack_build/
+    publisher: Cloud Native Buildpacks
+  - id: paketo-docs
+    title: Paketo Buildpacks documentation
+    url: https://paketo.io/docs/
+    publisher: Paketo Buildpacks
+  - id: paketo-builders
+    title: Paketo builders reference
+    url: https://paketo.io/docs/reference/builders-reference/
+    publisher: Paketo Buildpacks
+  - id: ckad-curriculum
+    title: CKAD Curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum_v1.37.pdf
+    publisher: Cloud Native Computing Foundation
+code:
+  file: Dockerfile
+  language: dockerfile
+  lines:
+    - FROM golang:1.23 AS build
+    - COPY . /src
+    - WORKDIR /src
+    - RUN CGO_ENABLED=0 go build -o /app /src
+    - FROM gcr.io/distroless/static-debian13
+    - COPY --from=build /app /app
+    - USER 65532
+    - CMD ["/app"]
+facts:
+  - id: extras
+  - id: stages
+  - id: root
+    max: 1
+scene:
+  labelKeys:
+    - buildStage
+    - image
+    - baseSlim
+    - baseDistroless
+    - sizeFat
+    - sizeSlim
+    - sizeMin
+    - app
+    - compiler
+    - pkg
+    - shell
+    - libs
+    - asRoot
+    - asUser
+    - pin
+    - rebuild
+    - builder
+steps:
+  - id: fat
+    lines:
+      - 1
+      - 4
+    sources:
+      - best-practices
+      - golang-hub
+    facts:
+      extras: 4
+      stages: 1
+      root: 1
+    codeLines:
+      "1": FROM golang:1.23
+      "5": CMD ["/app"]
+      "6": ""
+      "7": ""
+      "8": ""
+  - id: two-stage
+    lines:
+      - 1
+      - 5
+      - 6
+    sources:
+      - multi-stage
+    facts:
+      extras: 3
+      stages: 2
+      root: 1
+    codeLines:
+      "5": FROM debian:12-slim
+      "7": CMD ["/app"]
+      "8": ""
+  - id: minimal
+    lines:
+      - 5
+    sources:
+      - distroless
+    facts:
+      extras: 0
+      stages: 2
+      root: 1
+    codeLines:
+      "7": CMD ["/app"]
+      "8": ""
+  - id: non-root
+    lines:
+      - 7
+    sources:
+      - dockerfile-ref
+      - best-practices
+      - k8s-security-context
+    facts:
+      extras: 0
+      stages: 2
+      root: 0
+  - id: keep-fresh
+    lines:
+      - 1
+      - 5
+    sources:
+      - best-practices
+    facts:
+      extras: 0
+      stages: 2
+      root: 0
+  - id: buildpacks
+    lines: []
+    sources:
+      - buildpacks-cncf
+      - buildpacks-docs
+      - pack-build
+      - paketo-docs
+      - paketo-builders
+    facts:
+      extras: 0
+      stages: 2
+      root: 0
+  - id: recap
+    lines: []
+    sources:
+      - multi-stage
+      - distroless
+      - best-practices
+      - buildpacks-cncf
+    facts:
+      extras: 0
+      stages: 2
+      root: 0

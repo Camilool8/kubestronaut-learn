@@ -7,7 +7,7 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 - **Cluster**: commands run with their output recorded, out of all commands. The rest are unverified.
 - **Simulator**: the bank questions that test the lesson, or `own cluster` when the practice note carries commands instead.
 
-13 of 148 lessons drafted.
+19 of 148 lessons drafted.
 
 ## 00 Why any of this exists
 
@@ -29,12 +29,12 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
-| 1.1 | What a container really is | no | | | | |
-| 1.2 | Images, layers, tags and digests | no | | | | |
-| 1.3 | Building small, safe images | no | | | | |
-| 1.4 | Registries and distribution | no | | | | |
-| 1.5 | Runtimes on the node | no | | | | |
-| 1.6 | cgroup v2 and the end of v1 | no | | | | |
+| 1.1 | What a container really is | yes | 48/48 | 13/15 | kcna-mock q28 |  |
+| 1.2 | Images, layers, tags and digests | yes | 47/47 | 11/11 | kcna-mock q95 |  |
+| 1.3 | Building small, safe images | yes | 59/59 | 6/7 | ckad-mock-01 q09, kcna-mock q65 |  |
+| 1.4 | Registries and distribution | yes | 37/37 | 8/9 | kcna-mock q48, kcna-mock q64, ckad-mock-01 q26, ckad-mock-01 q28 |  |
+| 1.5 | Runtimes on the node | yes | 49/49 | 7/7 | kcna-mock q30 |  |
+| 1.6 | cgroup v2 and the end of v1 | yes | 43/43 | 10/11 | own cluster |  |
 
 ## 02 The cluster
 

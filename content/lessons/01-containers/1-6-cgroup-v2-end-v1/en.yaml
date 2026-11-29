@@ -1,0 +1,159 @@
+title: cgroup v2 and the end of v1
+summary: >-
+  Watch two nodes side by side, one with a single cgroup tree and one with several, then see the older node's kubelet
+  refuse to start.
+
+factsTitle: Two nodes, two cgroup versions
+
+facts:
+  trees:
+    short: hierarchies
+    label: cgroup hierarchies on the node being looked at
+    formula: Node B draws five; the real number varies
+  ready:
+    short: nodes joined
+    label: Nodes that joined the cluster
+    formula: of the 2 nodes in the diagram
+
+sceneLabels:
+  api: API server
+  nodeA: Node A
+  nodeB: Node B
+  outV2: cgroup2fs
+  outV1: tmpfs
+  notJoined: not joined
+  kubelet: kubelet
+  runtime: runtime
+  driver: systemd
+  pod: Pod
+  tRoot: /sys/fs/cgroup
+  tPod: this Pod
+  limit: limit
+  vCpu: cpu
+  vMem: memory
+  vPids: pids
+  vIo: blkio
+  vMore: more
+
+codeComments:
+  "3": must match the container runtime's cgroup driver
+  "4": refuse to start on a node that still uses cgroup v1
+
+steps:
+  why:
+    short: Why cgroups
+    label: Limits become real through cgroups
+    kind: Concept
+    body:
+      - >-
+        In lesson 1.1 you put a process in a cgroup by hand. On a node, the <b>kubelet</b> and the container runtime do
+        that for every Pod and container, which is how CPU and memory requests and limits are enforced.
+      - >-
+        So the kubelet depends on the cgroup interface the node's kernel offers. Node A holds one Pod and, under it, a
+        small tree: the root <code>/sys/fs/cgroup</code> and a leaf for this Pod, marked with its limit.
+    sceneAlt: >-
+      Node A has one Pod on it. Under the Pod is a small tree: the root /sys/fs/cgroup and a leaf for this Pod with a
+      limit mark. The kubelet band runs along the node's front edge.
+
+  two-versions:
+    short: v1 and v2
+    label: Two versions of the interface
+    kind: Concept
+    body:
+      - >-
+        Linux has two versions of the cgroup interface. With <b>cgroup v1</b> a node can have many hierarchies, each
+        carrying some of the controllers. <b>cgroup v2</b> has one unified hierarchy for all of them, and newer features
+        such as Pressure Stall Information.
+      - >-
+        Node B enters on the right, on v1: separate trees for <code>cpu</code>, <code>memory</code>, <code>pids</code>
+        and more, each with the Pod leaf. The drawing has five; the real number varies, so read it as <b>several</b>.
+    sceneAlt: >-
+      Node B has appeared beside Node A. Under it are five separate small trees labelled cpu, memory, pids, blkio and
+      more, each with the same Pod leaf. Node A still has its single tree.
+
+  check:
+    short: Which one?
+    label: Check which version a node has
+    kind: Action
+    body:
+      - >-
+        Run the command on the node. It prints <code>cgroup2fs</code> on a v2 node and <code>tmpfs</code> on a v1 node.
+        Each node now carries a label with its output: Node A says <code>cgroup2fs</code>, Node B says
+        <code>tmpfs</code>.
+      - >-
+        The docs list four requirements for v2: a distribution that enables it, Linux kernel 5.8 or later, a container
+        runtime that supports it, and the <code>systemd</code> cgroup driver in both the kubelet and the runtime.
+    cmd: stat -fc %T /sys/fs/cgroup/
+    sceneAlt: >-
+      A small label sits on each node with the command's output: cgroup2fs on Node A, which has one tree, and tmpfs on
+      Node B, which has five separate trees.
+
+  driver:
+    short: Driver
+    label: kubelet and runtime must use the same driver
+    kind: Rule
+    body:
+      - >-
+        The kubelet and the container runtime both reach cgroups through a <b>cgroup driver</b>: <code>cgroupfs</code>
+        or <code>systemd</code>. Both must use the same one. On Node A both blocks now carry the tag
+        <code>systemd</code>, and the link between them is solid.
+      - >-
+        With systemd as init, the docs advise against <code>cgroupfs</code>, since systemd wants to be the only cgroup
+        manager, and advise <code>systemd</code> on cgroup v2. Replace <code>NODE</code> with a node's name;
+        <code>cgroupDriver</code> is one of the fields printed.
+    cmd: kubectl get --raw /api/v1/nodes/NODE/proxy/configz
+    sceneAlt: >-
+      On Node A a runtime block has appeared beside the kubelet band. Both carry the tag systemd, and a solid link joins
+      the two tags. Node B is unchanged.
+
+  end-of-v1:
+    short: End of v1
+    label: cgroup v1 nodes stop joining
+    kind: Rule
+    body:
+      - >-
+        Kubernetes moved cgroup v1 to <b>maintenance mode</b> in 1.31: no new features, only critical security fixes and
+        feasible bug fixes. It is deprecated since 1.35, whose release notes say a kubelet on a node without cgroup v2
+        fails to start.
+      - >-
+        <code>failCgroupV1</code> on line 4 defaults to <code>true</code>, so the kubelet on Node B does not start and
+        never registers its node. Nothing in the cluster rejects Node B: it is absent. Its line to the API server is
+        cut: <b>not joined</b>.
+    sceneAlt: >-
+      The API server has appeared at the top. Node A has a solid line to it. Node B's kubelet band is faded, its line to
+      the API server is cut, and the sticker not joined sits on it.
+
+  fix:
+    short: What to do
+    label: Move the node to cgroup v2
+    kind: Action
+    body:
+      - >-
+        The fix is on the node, not in Kubernetes. Run a distribution release that boots with cgroup v2, a runtime that
+        supports it, and the <code>systemd</code> driver. The kubelet then starts.
+      - >-
+        Setting <code>failCgroupV1</code> to <code>false</code> would let the kubelet start on v1, but that keeps the
+        node on a deprecated interface that gets no new features.
+    sceneAlt: >-
+      Node B's five trees have merged into one and its label now reads cgroup2fs. Its kubelet band is lit again, its
+      line to the API server is solid and the not joined sticker is gone. Both nodes have solid lines.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        The kubelet enforces Pod limits through cgroups, so it depends on the node's cgroup version.
+      - >-
+        cgroup v1 allows many hierarchies; v2 has one unified hierarchy. <code>stat -fc %T /sys/fs/cgroup/</code> tells
+        you which: <code>cgroup2fs</code> is v2, <code>tmpfs</code> is v1.
+      - >-
+        The kubelet and the runtime must use the same cgroup driver, and the docs advise <code>systemd</code> with
+        cgroup v2.
+      - >-
+        cgroup v1 is in maintenance mode, and by default a kubelet refuses to start on it. That is why a node left on v1
+        never joins. Chapter 02 moves from one node to the whole cluster.
+    sceneAlt: >-
+      Node A and Node B each have one cgroup tree, the label cgroup2fs and a solid line to the API server. Both nodes
+      have joined.

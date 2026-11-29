@@ -1,0 +1,163 @@
+title: Runtimes on the node
+summary: >-
+  Follow one request from the kubelet through the CRI and the runtime to runc until a container runs, then see a
+  RuntimeClass send a Pod to a different low-level runtime.
+
+factsTitle: From the kubelet to a running container
+
+facts:
+  hop:
+    short: hops
+    label: Hops the request has made
+    formula: limit = 4
+  running:
+    short: containers running
+    label: Containers running in the Pod
+
+sceneLabels:
+  node: Node
+  kubelet: kubelet
+  cri: CRI
+  runtime: containerd or CRI-O
+  runc: runc
+  runsc: runsc
+  runtimeClass: RuntimeClass
+  tokSandbox: RunPodSandbox
+  tokCreate: CreateContainer
+  tokStart: StartContainer
+  pod: Pod
+  sandbox: sandbox
+  podIp: 10.1.0.9
+  layers: image layers
+  ctr: app
+  pod2: Pod untrusted
+
+codeComments:
+  "5": the name of a runtime configured on the node; runsc is gVisor
+  "12": run this Pod with that runtime instead of the default
+
+steps:
+  kubelet:
+    short: kubelet
+    label: The kubelet has a Pod to run
+    kind: Concept
+    body:
+      - >-
+        The <b>kubelet</b> on a node must get a Pod running. It does that through a container runtime, using the
+        <b>CRI</b>: a plugin interface that lets one kubelet work with many runtimes, with no rebuild of the cluster
+        components.
+      - >-
+        On the node plate the kubelet sits at the top and the Pod is only an outline. The CRI socket, the runtime and
+        runc are dimmed below, until the request reaches them.
+    cmd: kubectl get nodes -o wide
+    sceneAlt: >-
+      A node plate with the kubelet at the top and a Pod outline waiting beside it. Below, dimmed: the CRI socket, the
+      runtime and runc. No request has moved yet.
+
+  cri:
+    short: CRI
+    label: "Hop 1: the kubelet calls the CRI"
+    kind: Process
+    body:
+      - >-
+        The request is the small token. It leaves the kubelet and crosses the <b>CRI</b> socket. The kubelet is a gRPC
+        client here, and the runtime must offer a runtime endpoint and an image endpoint for it to call. The runtime
+        block lights up.
+      - >-
+        Any runtime that implements the CRI can sit behind that socket. The kubelet needs v1 of the API, and without it
+        the node does not register. The Kubernetes docs list containerd and CRI-O among the runtimes.
+    sceneAlt: >-
+      The request token has moved from the kubelet through the CRI socket to the runtime block, which is lit and
+      labelled containerd or CRI-O. One hop has been made.
+
+  sandbox:
+    short: Sandbox
+    label: "Hop 2: the runtime creates the Pod sandbox"
+    kind: Process
+    body:
+      - >-
+        The token now carries <code>RunPodSandbox</code>. It creates and starts a Pod-level sandbox, and each container
+        is created inside it. The Pod outline becomes a solid Pod box with a small <b>sandbox</b> tile.
+      - >-
+        The containers of a Pod share one network namespace, so they share one IP address (made up here:
+        <code>10.1.0.9</code>, the network marker) and reach each other on <code>localhost</code>. No container exists
+        yet.
+    cmd: crictl pods
+    note:
+      title: Run it on the node
+      text: >-
+        <code>crictl</code> runs on the node, not through <code>kubectl</code>.
+    sceneAlt: >-
+      The token is stamped RunPodSandbox. The Pod is now a solid box on the node with a sandbox tile and a network
+      marker showing 10.1.0.9. It holds no containers. Two hops have been made.
+
+  create-start:
+    short: Create, start
+    label: "Hop 3: pull, create, start"
+    kind: Process
+    body:
+      - >-
+        The token goes back to the runtime, now stamped <code>CreateContainer</code>. For each container the image
+        service has a <code>PullImage</code> call, and the runtime service has <code>CreateContainer</code> and
+        <code>StartContainer</code>.
+      - >-
+        Inside the Pod box the image layers stack, as in lesson 1.2, and a container cube called <b>app</b> appears. It
+        is not lit: nothing is running yet.
+    sceneAlt: >-
+      The token is at the runtime again, stamped CreateContainer. Three image layers are stacked inside the Pod box and
+      an unlit app container cube stands on them. Three hops have been made.
+
+  runc:
+    short: runc
+    label: "Hop 4: runc starts the process"
+    kind: Process
+    body:
+      - >-
+        The token reaches the <b>runc</b> block. The runtime leaves most of the kernel work to a low-level OCI
+        runtime: it hands the container's configuration to it, and runc is containerd's default. runc does what you did by hand
+        in lesson 1.1: namespaces, cgroup, root file system, then the process.
+      - >-
+        The app cube lights up, so the Pod has one container running. On the node, the command lists it.
+    cmd: crictl ps
+    sceneAlt: >-
+      The token has reached the runc block. The app container cube is lit and ready, and runc is dimmed again. Four hops
+      have been made, and one container is running.
+
+  runtime-class:
+    short: RuntimeClass
+    label: RuntimeClass picks a different last hop
+    kind: Rule
+    body:
+      - >-
+        A <b>RuntimeClass</b> names a runtime configuration by its <code>handler</code>. A Pod selects it with
+        <code>runtimeClassName</code>. The switch now sits between the runtime and two blocks, runc and <b>runsc</b>,
+        and the <code>untrusted</code> Pod, with its thicker wall, sends its token to runsc.
+      - >-
+        gVisor puts an application kernel between your applications and the host OS, and Kata Containers runs containers
+        in lightweight virtual machines. If the runtime cannot run the handler, the Pod stays <code>Pending</code> with
+        <code>FailedCreatePodSandBox</code> events. RuntimeClass is stable since v1.20.
+    cmd: kubectl get runtimeclass
+    sceneAlt: >-
+      Beside runc a second block, runsc, has appeared, with a RuntimeClass switch between the runtime and the two. A
+      second Pod, untrusted, has a thicker wall, and its token goes to runsc.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: in this diagram the kubelet is never linked to runc. It calls the <b>CRI</b>, and a runtime such as
+        containerd or CRI-O answers.
+      - >-
+        The runtime creates the Pod sandbox, pulls the images, and creates and starts each container. A low-level
+        runtime, runc, spawns the container process.
+      - >-
+        A <b>RuntimeClass</b> lets a Pod ask for another low-level runtime, such as runsc, when it needs a stronger wall
+        around it. The untrusted Pod sits behind one.
+      - >-
+        runc put the process in a cgroup. Lesson 1.6 shows why the cgroup version on a node now decides whether the
+        kubelet starts at all.
+    sceneAlt: >-
+      The whole chain is lit in turn: kubelet, CRI socket, runtime and runc. The Pod holds a lit app container, and the
+      second Pod, untrusted, sits behind the RuntimeClass switch next to runsc.

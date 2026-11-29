@@ -1,0 +1,165 @@
+title: Building small, safe images
+summary: >-
+  Build one small Go program into an image three times and watch the compiler, package manager, shell and system
+  libraries leave the image, then see who the app runs as.
+
+factsTitle: What ships with the app
+
+facts:
+  extras:
+    short: extras
+    label: Things in the image besides the app
+    formula: compiler, package manager, shell, system libraries
+  stages:
+    short: stages
+    label: Build stages
+  root:
+    short: as root
+    label: Containers running as root
+
+sceneLabels:
+  buildStage: build stage
+  image: image
+  baseSlim: debian slim
+  baseDistroless: distroless
+  sizeFat: ≈ 800 MB
+  sizeSlim: ≈ 80 MB
+  sizeMin: ≈ 10 MB
+  app: app
+  compiler: compiler
+  pkg: package manager
+  shell: shell
+  libs: system libraries
+  asRoot: root
+  asUser: "65532"
+  pin: pinned
+  rebuild: rebuild
+  builder: builder
+
+codeComments:
+  "1": "the build stage: this base image has the Go compiler"
+  "5": a new stage starts from a new base; nothing above comes along unless you copy it
+  "6": the one file that crosses from the build stage
+  "7": the container runs as this user, not as root
+
+steps:
+  fat:
+    short: One stage
+    label: Everything used to build it ships with it
+    kind: Concept
+    body:
+      - >-
+        Lines 1 to 4 and a <code>CMD</code> are the simplest Dockerfile: start from an image that has the Go compiler,
+        build the program, stop. The image box holds five tiles: the app, and four <b>extras</b> that came along with
+        it.
+      - >-
+        The extras are a compiler, a package manager, a shell and system libraries. In this example the app needs none
+        of them to run. Docker advises picking a small base image and installing nothing you do not need.
+    cmd: docker build -t shop:fat .
+    sceneAlt: >-
+      A Dockerfile card with five lines sits beside one image box. The box holds five tiles: app, compiler, package
+      manager, shell and system libraries. The app tile has a root badge, and the box is marked as about 800 MB, a
+      made-up size.
+
+  two-stage:
+    short: Two stages
+    label: Build in one stage, ship another
+    kind: Process
+    body:
+      - >-
+        A multi-stage build uses more than one <code>FROM</code> in the Dockerfile. Line 5 starts a second stage from a
+        slim base, and <code>COPY --from=build</code> on line 6 names the one file that moves from the first stage into
+        it.
+      - >-
+        Only the app tile crosses into the new image box. The compiler stays behind, and the first box fades: the build
+        stage is not part of what ships. The slim base brings its own package manager, shell and system libraries.
+    cmd: docker build -t shop:slim .
+    sceneAlt: >-
+      The card has a second FROM line. A second image box now holds the app tile, a package manager tile, a shell tile
+      and a system libraries tile, marked debian slim and about 80 MB, a made-up size. The first box, with compiler,
+      package manager, shell and system libraries tiles, is faded.
+
+  minimal:
+    short: Minimal base
+    label: A base with nothing extra
+    kind: Rule
+    body:
+      - >-
+        Line 5 now starts the final stage from <code>distroless</code>. A distroless base holds the app's runtime
+        dependencies and no package manager, no shell and none of the other programs a normal Linux distribution ships.
+      - >-
+        The package manager, shell and system libraries tiles leave the final box, and only the app remains. The
+        distroless README says this improves the signal to noise of scanners. The cost: with no shell, you cannot open
+        one inside it. Lesson 4.2 shows the way around that.
+    cmd: docker build -t shop:min .
+    sceneAlt: >-
+      The final image box holds only the app tile, and its base label now reads distroless. The box is marked as about
+      10 MB, a made-up size. The first box, faded, still holds the compiler, package manager, shell and system libraries
+      tiles.
+
+  non-root:
+    short: Not root
+    label: Do not run as root
+    kind: Rule
+    body:
+      - >-
+        Line 7 is new: <code>USER 65532</code>. <code>USER</code> sets the user for the rest of the stage, and at run
+        time the <code>CMD</code> runs as that user. The badge on the app tile changes from <b>root</b> to <b>65532</b>.
+      - >-
+        Docker's guidance is to switch to a non-root user when the service can run without privileges. Kubernetes can
+        enforce it: with <code>runAsNonRoot</code> true, the kubelet checks the image's user when the container starts,
+        and will not start one that runs as UID 0.
+    sceneAlt: >-
+      The card has a USER 65532 line. The app tile, alone in the final image box, now carries a 65532 badge instead of
+      root.
+
+  keep-fresh:
+    short: Pin and rebuild
+    label: Pin the base, rebuild often
+    kind: Rule
+    body:
+      - >-
+        A small image still ages. Tags are mutable: whoever publishes a tag can move it to a different image. Pinning
+        the base to a digest, as the pin marker on the base label shows, protects the supply chain, but you then opt out
+        of automated security fixes. Lesson 1.2 covers digests.
+      - >-
+        So rebuild often, with updated dependencies, so the image stays current and secure. The circular arrow beside
+        the card is that rebuild. Docker's page notes that images are immutable.
+    sceneAlt: >-
+      The base label on the final image box now has a pin marker reading pinned. A circular arrow labelled rebuild sits
+      beside the card.
+
+  buildpacks:
+    short: Buildpacks
+    label: The same result without a Dockerfile
+    kind: Concept
+    body:
+      - >-
+        Cloud Native Buildpacks build an image straight from your application source code, with no Dockerfile to write
+        or maintain. The code panel dims and a <b>builder</b> block appears, linked to the same final image box, which
+        does not change.
+      - >-
+        Buildpacks is a CNCF project. Its page says it moved to the Graduated maturity level on July 17, 2026 (checked
+        on November 29, 2026).
+    cmd: pack build shop --builder paketobuildpacks/builder-jammy-tiny
+    sceneAlt: >-
+      The Dockerfile card is faded. A builder block is linked to the final image box, which still holds only the app
+      tile with its 65532 badge.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: an image should hold what the app needs to run and nothing that only helped build it.
+      - >-
+        A multi-stage build leaves the build tools behind, and a minimal base leaves the shell and package manager
+        behind. Three builds of one program took the extras from four to none.
+      - >-
+        Run as a non-root user, pin the base, and rebuild often.
+      - >-
+        Buildpacks build an image from your source code too. Lesson 1.4 shows how the image reaches the nodes.
+    sceneAlt: >-
+      The Dockerfile card is back at full strength beside the builder block, which is linked to the final image box.
+      That box holds only the app tile with its 65532 badge.

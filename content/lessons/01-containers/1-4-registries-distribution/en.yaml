@@ -1,0 +1,154 @@
+title: Registries and distribution
+summary: >-
+  Push an image to a registry, watch two nodes pull it or reuse it depending on imagePullPolicy, then see a private
+  registry refuse a pull until a Secret gives the Pod its login.
+
+factsTitle: Pulls across two nodes
+
+facts:
+  pulls:
+    short: pulls
+    label: Successful pulls
+  failed:
+    short: failed pulls
+    label: Failed pull attempts
+  cached:
+    short: nodes with image
+    label: Nodes that already have the image
+    formula: limit = 2 nodes
+
+sceneLabels:
+  ci: CI
+  registry: Registry
+  lock: login required
+  manifest: manifest
+  layer: layer
+  node1: Node 1
+  node2: Node 2
+  pod: Pod api
+  errPull: ErrImagePull
+  backoff: ImagePullBackOff
+  polIfNotPresent: IfNotPresent
+  polAlways: Always
+  polNever: Never
+  secret: Secret regcred
+
+codeComments:
+  "8": "a private registry: the host name comes first"
+  "9": pull only when the node does not have this image
+  "11": a Secret in the same namespace that holds the registry login
+
+steps:
+  push:
+    short: Push
+    label: "Push: layers first, then the manifest"
+    kind: Process
+    body:
+      - >-
+        The <b>CI</b> machine built the image, which has three layers. The <b>registry</b> speaks a standard API for
+        distributing content, defined by the OCI Distribution Specification.
+      - >-
+        A push typically sends the layers up first, and the manifest card lands on top last. The name in the command is
+        the one every Pod will use: registry host, image name, tag. Lines 10 and 11 stay dim: the Secret does not exist
+        yet.
+    cmd: docker push registry.example.com/shop/api:2.4
+    sceneAlt: >-
+      A CI machine and a registry. The registry holds the three layer tiles and the manifest card that the CI machine
+      pushed up to it.
+
+  pull:
+    short: Pull
+    label: The kubelet has the node pull the image
+    kind: Process
+    body:
+      - >-
+        You apply the Pod. It lands on node 1, which has no copy of the image, so the kubelet has the container runtime
+        pull it.
+      - >-
+        A pull retrieves the manifest and the layers, usually the manifest first. Watch the copies travel from the
+        registry down to node 1 only. Node 2 gets nothing. Lines 10 and 11 stay dim: no Secret yet.
+    cmd: kubectl apply -f api.yaml
+    sceneAlt: >-
+      Two node plates below the registry. Pod api is ready on node 1, which holds a manifest card and three layer tiles
+      copied from the registry. Node 2 is empty.
+
+  policy:
+    short: Pull policy
+    label: imagePullPolicy decides when to pull
+    kind: Rule
+    body:
+      - >-
+        A second Pod with the same image lands on node 1 and starts with no pull. Line 9 is why:
+        <code>IfNotPresent</code> pulls only when the node lacks the image. Three tags show the values.
+      - >-
+        <code>Always</code> asks the runtime to pull on every container launch. <code>Never</code> uses only what the
+        node has and fails if the image is missing. Leave the field out and it is set once, when the object is created:
+        <code>Always</code> for <code>latest</code> or no tag, else <code>IfNotPresent</code>. No Secret yet.
+    note:
+      title: Always is not a full download
+      text: >-
+        Even with <code>Always</code>, the runtime may find the layers already on the node and skip downloading them.
+    sceneAlt: >-
+      A second ready Pod api stands on node 1, which holds the layers. Three policy tags sit beside the node:
+      IfNotPresent is lit, Always and Never are dimmed. Node 2 is empty.
+
+  private:
+    short: Denied
+    label: A private registry refuses the pull
+    kind: Rule
+    body:
+      - >-
+        Node 2 has no copy and no credentials. The Pod lands there, a lock marks the registry, and the pull arrow
+        bounces back twice: refused. The Pod shakes and its sticker reads <code>ErrImagePull</code>, then
+        <code>ImagePullBackOff</code>.
+      - >-
+        <code>ImagePullBackOff</code> is the status of a container held back because its image would not download.
+        Kubernetes retries and lengthens the pause between tries, capped at 300 seconds (5 minutes). The Events at the
+        end of the command's output say what failed.
+    cmd: kubectl describe pod api
+    sceneAlt: >-
+      A lock marks the registry: login required. Pod api on node 2 has no layers beneath it and a status sticker reading
+      ImagePullBackOff. Node 1 still holds the layers, with its two ready Pods.
+
+  secret:
+    short: Pull secret
+    label: Give the Pod a pull secret
+    kind: Action
+    body:
+      - >-
+        The command creates <code>regcred</code>, a Secret that holds the registry login. A Secret of type
+        <code>kubernetes.io/dockerconfigjson</code> is how a cluster logs in to a registry. Its content is JSON laid out
+        like the file <code>~/.docker/config.json</code>.
+      - >-
+        Line 10 names it under <code>imagePullSecrets</code>, and it must be in the Pod's namespace. The Secret tile
+        links to the Pod on node 2, the arrow now passes the lock, layers copy down to node 2, and the Pod turns ready.
+    note:
+      title: For every Pod at once
+      text: >-
+        Add the Secret to a ServiceAccount's <code>imagePullSecrets</code>. A new Pod in the namespace that uses the
+        <code>default</code> ServiceAccount then gets the field set for it.
+    cmd: kubectl create secret docker-registry regcred --docker-server=registry.example.com --docker-username=ci
+      --docker-password=example
+    sceneAlt: >-
+      A Secret regcred tile links to the Pod on node 2, and the lock is still on the registry. Node 2 now holds three
+      layer tiles, and its Pod is ready.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: an image is pushed once to a registry, typically layers first and the manifest last. A node pulled it
+        from the registry when a Pod landed on it without the image.
+      - >-
+        <code>imagePullPolicy</code> decides whether a node asks the registry again. Left out, it defaults by tag:
+        <code>Always</code> for <code>latest</code> or no tag, <code>IfNotPresent</code> for any other tag.
+      - >-
+        A private registry refused the node that had no credentials, and the Pod sat in <code>ImagePullBackOff</code>. A
+        pull secret named in <code>imagePullSecrets</code> fixed it.
+      - >-
+        Lesson 1.5 follows the request from the kubelet down to the program that starts the container.
+    sceneAlt: >-
+      Both nodes hold the layer tiles, and each has a ready Pod. The registry still has its lock, and the Secret regcred
+      tile links to the Pod on node 2.

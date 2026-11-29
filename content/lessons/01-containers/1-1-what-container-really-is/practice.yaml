@@ -1,0 +1,29 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: kcna-mock, question: q28, title: "Container versus virtual machine", domain: Container Orchestration }
+  reason: "The question asks what separates a container from a virtual machine, which is what this lesson builds by hand: one kernel, private namespaces."
+ownCluster:
+  kubeadm: |
+    # on a node, as root: list the namespaces of your shell
+    ls -l /proc/self/ns
+    # on a node, as root: run ps in a new PID namespace
+    unshare --pid --fork --mount-proc ps -ef
+    # from your workstation: create a Pod
+    kubectl run peek --image=busybox:1.36 --restart=Never -- sleep 3600
+    # from your workstation: list the processes inside its container
+    kubectl exec peek -- ps
+    # from your workstation: remove the Pod
+    kubectl delete pod peek
+  k3s: |
+    # on a node, as root: list the namespaces of your shell
+    ls -l /proc/self/ns
+    # on a node, as root: run ps in a new PID namespace
+    unshare --pid --fork --mount-proc ps -ef
+    # from your workstation: create a Pod
+    kubectl run peek --image=busybox:1.36 --restart=Never -- sleep 3600
+    # from your workstation: list the processes inside its container
+    kubectl exec peek -- ps
+    # from your workstation: remove the Pod
+    kubectl delete pod peek
+  differences: "The node-shell commands (ls, unshare) ran on kind only; the k3s node image has no unshare, so they are unverified there. The kubectl commands ran on both: ps shows sleep as PID 1 in both, and ps itself is PID 11 on kind and PID 7 on k3s."
