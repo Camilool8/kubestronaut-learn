@@ -18,14 +18,15 @@ Every block is drawn by `drawBox` and follows the same rules, so the scene reads
   1.5 tiles, otherwise a tenth of the shorter side, at most 0.3. So Pods are sharp; ReplicaSet slabs get 0.25, the
   Deployment 0.3, the Service 0.17. Shadows and the traffic outline use the same plan rounding (`plate`), offset by
   their growth or padding.
-- **One ink, scaled with the camera.** A block's ink is its outline (silhouette and top rim) and, on a sharp block
-  only, the vertical front edge: 1.5 scene units, full opacity, round joins and caps, `vector-effect: none`, so it
+- **One edge, scaled with the camera.** A block's edge (`--edge`, dark in both themes; see "Edges are dark, ink is
+  light" below) is its outline (silhouette and top rim) and, on a sharp block only, the vertical front edge: 1.5 scene units, full opacity, round joins and caps, `vector-effect: none`, so it
   keeps its proportion to the block as the camera zooms (about 1.3px at desktop scale, never under 1.6 device pixels
   on a phone, at most 2.5px at the zoom cap). Ghost slots are 1.25 units, dashed `3 3`. Faces are fills only; where a
   rounded block's two sides meet without ink, the left fill runs on under the right face so no hairline of ground
   shows between them.
 - **Label ink stays constant and thinner.** Sticker face, leader and dot are 1.25px on screen at every zoom; the Pod's
-  status ring 1.25px, its light 1px; the traffic outline 2px, dashed `6 4`. Dark theme keeps light ink (`#d3dae6`).
+  status ring 1.25px, its light 1px; the traffic outline 2px, dashed `6 4`. In the dark theme these marks keep light ink (`#d3dae6`); a
+  sticker's frame and hard shadow are edge.
 - **Stroke widths are tokens.** `scene.css` takes every `stroke-width` from `learn.css`: `--stroke-box` 1.5px (block
   ink and edges, the stamp's inner ring), `--stroke-label` 1.25px (sticker face, leader and dot, status ring, ghosts),
   `--stroke-hair` 1px (floor grid, status light), `--stroke-mark` 2px (traffic outline, owner links, caption
@@ -120,6 +121,9 @@ where each actor rests at that step (its declared geometry and the scene's `view
 step's content, padded 24: `sceneBounds`). Three things follow
 from it that every scene inherits:
 
+- **The counts sit on the stage.** One line under the scene carries the few counts that prove the step (in 4.4:
+  running against its limit, available against its floor, terminating). A fact appears there when its text gives it a
+  `short` name; every fact, with its formula, is in the facts card. A count the scene just changed is tinted in place.
 - **Labels grow on narrow stages.** Stickers scale by 780px (`CAMERA.labelRef`) divided by the stage width, at least
   1x and at most 2.1x (`CAMERA.maxLabelScale`), through `--label-scale` in `src/styles/scene.css`. The geometry
   shrinks with the stage; the sticker text does not. A sticker that would leave the frame slides back inside it.

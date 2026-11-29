@@ -1,0 +1,133 @@
+# Architecture
+
+The site is a static Astro build: every page is HTML with its CSS inlined, and JavaScript adds the moving parts. Its organizing idea is that a lesson is data (steps, states, text, a scene script) and one shared runtime plays any lesson.
+
+## Layout
+
+| Path | Responsibility |
+|------|----------------|
+| `src/pages/` | The four page types: `index.astro` (home), `[chapter]/index.astro`, `[chapter]/[lesson].astro`, `practice.astro` |
+| `src/layouts/Base.astro` | The page shell every page shares: head, project bar, course navigation |
+| `src/components/` | The pieces of a page: the stage, step card, tracker, code panel, facts, sources, checkpoint |
+| `src/curriculum/` | The chapters and lessons (`chapters.ts`), which are ready (`ready.ts`), the four tracks (`tracks.ts`), URLs, text |
+| `src/lessons/` | The lesson framework (`define.ts`, `load.ts`, `registry.ts`, `freshness.ts`) and one folder per lesson |
+| `src/engine/` | The scene engine: isometric geometry, shapes, builders, the tween loop, plans, the camera, the build-time scene |
+| `src/client/lesson/` | The lesson runtime in the browser: `boot.ts`, `controller.ts`, the cards (`cards/`) and the stage (`stage/`) |
+| `src/client/` | Other browser code: `nav.ts`, `progress.ts`, `toast.ts`, `practice.ts`, and `home-hero.ts` (the home page's cluster) |
+| `src/lib/store.ts` | The one place that touches browser storage |
+| `src/theme/theme.ts` | The theme preference |
+| `src/styles/` | `tokens.css` (vendored), `learn.css` (this site's tokens), `global.css`, `lesson.css`, `scene.css` |
+| `src/i18n/` | Interface text (`en.yaml`) and the lookup (`t.ts`) |
+| `course.config.ts` | Course-wide settings; see [Configuration](CONFIGURATION.md) |
+| `public/icons/k8s/` | The vendored Kubernetes community icons |
+
+## How a lesson page runs
+
+1. **Build.** `src/pages/[chapter]/[lesson].astro` loads the lesson (`src/lessons/registry.ts`) and renders every step's text, the code, the facts and a build-time copy of the scene (`src/engine/static.ts`). Without JavaScript the page is a readable list of steps.
+2. **First paint.** Inline scripts in `StepPanel.astro` and `FirstPaint.astro` choose the step (from `#step-N`, else the stored step) and paint its chrome before any module loads, so the first frame is already the right step.
+3. **Start.** `startLesson` (`src/client/lesson.ts`, `src/client/lesson/boot.ts`) builds the controller and the cards, and swaps the build-time scene for the live one.
+4. **A step change.** `controller.ts` is the only writer of the current step. It tells each card (`cards/steps.ts`, `tracker.ts`, `code.ts`, `facts.ts`, `captions.ts`) and the stage (`stage/director.ts`).
+5. **The scene.** The director moves the camera first, then asks the scene to play from the old state to the new one. The scene's `plan` gives the timeline; one `requestAnimationFrame` loop (`src/engine/tween.ts`) writes each moving actor's `transform` and `opacity`.
+6. **Counts and code follow the scene.** Facts, the counts line on the stage, code line text and captions are painted on the scene's clock, so a count changes when its Pod arrives, not when the button is pressed.
+
+## The home page's hero
+
+The cluster on the home page is a canvas with its own small renderer, `src/client/home-hero.ts`. It shares nothing with the scene engine. It takes its colours from the same palette as the lessons through the class `.k8s-palette`, paints its backdrop once, and draws only while it is on screen and the tab is visible.
+
+## The site shell
+
+Every page shares the bar and the course navigation (`src/layouts/Base.astro`, `src/components/ProjectBar.astro`, `src/components/CourseNav.astro`, `src/client/nav.ts`).
+
+- **Course navigation.** At 1260px and wider, chapter and practice pages show the course as a sidebar.
+  - A lesson page opens with the sidebar folded away, so the scene and the step have the page: the bar's menu button eases it open and closed, and the choice is kept in `localStorage` under `ks-nav`.
+  - If the nav module never loads, the sidebar comes back on its own after three seconds.
+  - Below 1260px the same nav is a drawer opened by the bar's menu button: while it is open the page behind is inert and does not scroll, and Escape, the scrim, the close button or choosing a link closes it.
+  - Below 900px the site links and the theme control move from the bar into the drawer's foot.
+  - The home page has no sidebar because it lists the course itself.
+  - Without JavaScript the menu button is a link to the home page and the nav is a plain list.
+- **Progress.** A lesson counts as done when the reader reaches its last step.
+  - The done lesson ids are kept in `localStorage` under `ks-progress` as a JSON array (`src/client/progress.ts`), and the sidebar, the home page and the chapter pages mark them.
+  - Another tab's changes repaint the marks.
+  - When storage is blocked or full, every read returns "nothing done" and every write is ignored: the page works the same, nothing is marked, and no error is thrown.
+- **Resume.** A lesson reopens at the step the reader left.
+  - The step is kept in `localStorage` under `ks-resume` as `{ "<lesson id>": { "step": N, "at": <ms> } }` (`src/lib/store.ts`), written 400ms after the last step change and when the page is hidden, for at most 50 lessons (the oldest `at` is dropped first).
+  - A `#step-N` link always wins over the stored step, and opening one is remembered like any step change (it becomes the stored step for that lesson); reaching the last step clears the lesson's entry, so a finished lesson reopens at step 1.
+  - The first paint uses the same rule (`firstStep` in `src/client/steps.ts`, repeated by the inline script in `StepPanel.astro` and pinned to it by `tests/unit/inline-scripts.test.ts`), so the resumed step is the first thing painted.
+  - Until that script has chosen, `lesson.css` keeps every step hidden (an empty card for a frame at worst, never the wrong step), and Chromium holds the first render until the choice is made (`rel="expect"` on `#lesson-first-paint`); `tests/e2e/resume.spec.ts` holds the page right after the step list to check both.
+  - All storage reads and writes go through `src/lib/store.ts`; blocked, full or corrupt storage reads as empty and never throws.
+- **"Lesson done" toast.** The first time a lesson becomes done on a page, a toast says "Lesson done" (`src/components/Toast.astro`, `src/client/toast.ts`, a `role="status"` region).
+  - It shows even when storage is blocked.
+  - It appears about 500ms after the step's own announcement so screen readers do not read the two at once.
+- **Theme.** The theme control offers System, Light and Dark.
+  - The choice is stored under `ks-theme` (System removes the key) and applied before first paint by the inline script in `Base.astro`.
+  - Changing it cross-fades the page for 220ms (`--dur-2`) with a same-document view transition, or switches at once under reduced motion or without the API. The `theme-color` meta follows the resolved theme (`THEME_COLOR` in `src/theme/theme.ts`, equal to the `--bg` token), so the browser chrome matches the page.
+  - A theme change in another tab is applied here too; other storage keys are ignored.
+
+## Practice hand-off
+
+The simulator hand-off lives in two places, and the install commands live in only one.
+
+- **Chapter checkpoint** (`src/components/Checkpoint.astro`, at the foot of each chapter page).
+  - Per exam the chapter covers (`checkpoint` in `src/curriculum/chapters.ts`, stored as domain codes), it shows a requirement line (`practice.req.<cert>` in `src/i18n/en.yaml`) and one "Rehearse <domain> in Training mode" link per domain, built with `course.drill(course.banks[cert], domainName)`.
+  - On a narrow touch-first screen (`pointer: coarse` and under 900px) CSS swaps the drill links for "Open this page on the computer where the simulator runs" and a link to the setup page, because a phone cannot reach a simulator on another machine's localhost.
+  - A chapter with no checkpoint says no exam covers it yet.
+- **Setup page** (`src/pages/practice.astro`, `/kubestronaut-learn/practice/`): what the simulator is, the requirements per exam, the install commands with a copy button (`src/client/practice.ts`, using `copyText` from `src/client/copy.ts`), the three modes and how the checkpoint links work. These commands appear on no other page; `tests/e2e/practice.spec.ts` crawls the home page, chapter 04 and lesson 4.4 for `git clone` to keep it so.
+
+The requirement and mode lines restate the simulator's own docs (its README "Quickstart", "The exams" and "Taking an exam", and `docs/api.md` "Attempt modes" and "The device gate"). When the simulator's requirements change, update `practice.req.*` and the mode table strings together.
+
+## Styles and tokens
+
+- **Where tokens live.** `src/styles/tokens.css` is vendored from the simulator and is never edited here. Everything this site adds is in `src/styles/learn.css`, imported by `global.css` on the line after `tokens.css`.
+- **Spacing.** Value-named: `--sp-N` is N pixels, for N in 2, 4, 6, 8, 12, 16, 20, 24, 32, 40, 48 and 64. Padding, margin, gap, inset, `top`/`right`/`bottom`/`left` and scroll margins take these and nothing else (`0` and negative offsets written as `calc(-1 * ...)` are fine).
+- **Type roles.** Every text size is a named role in `learn.css`: display, page-title, section-title, step-title, card-title, lead, body, body-strong, small-body, label, row, caption, caption-strong, eyebrow, code, code-inline, code-meta, counter, stat and brand.
+  - Each has `--fs-`, `--fw-`, `--lh-`, `--ls-` tokens and a `--font-<role>` shorthand, in rem so browser text settings scale them; phones (under 640px) switch values in one block.
+  - Reading text is 15px/1.55 on desktop and 16px on phones; no visible text is under 12px.
+  - Use `font: var(--font-<role>)`, plus `letter-spacing: var(--ls-<role>)` where the role has tracking.
+- **Durations and curves.** `--dur-1` 150ms (press, fade), `--dur-2` 220ms (state changes), `--dur-3` 320ms (movement), `--dur-4` 400ms (progress), `--delay-1` 60ms, `--delay-swap` 110ms, `--ease-settle` and `--ease-pop`. The step change (the text fades in place) is `--delay-swap` plus `--dur-3`, which is `SWAP_MS` (430) in `src/client/lesson/cards/steps.ts`; change them together.
+- **Type roles carry a face.** Each role is Sans or Mono through its `--font-<role>` shorthand; do not set `font-family` on its own (Mono at a Sans role's size is no role).
+  - The `brand` role is the bar's word mark (Plex Sans 600, 15px, 16px on phones).
+  - Plex Mono loads at 400 and 600 only, so Mono is never set at any other weight.
+- **Controls.** `--control-h` is 40px on a fine pointer and 44px on touch (buttons, the bar's links and menu, the theme control, the Sources and About toggles, the code panel's header, the skip link, the toast); the phone's Back/Next bar and the drawer's close button are always `--control-h-touch` (44px, growing with the root text size).
+  - Sidebar rows are `--row-h` 40px for chapters and `--row-h-nested` 36px for lessons (44px on touch), the one documented exception.
+  - Every link fragment is at least `--target-min` (24px) tall: prose links get block padding from the scale.
+- **Frames and strokes.** Borders `--border-w` (1px), `--border-w-strong` (2px) and `--border-w-mark` (3px); one focus ring, `--focus-w` 3px at `--focus-offset` (2px outside, or `--focus-offset-inset` inside where a scroll box would clip it); radii by role (`--r-chip`, `--r-ctl`, `--r-card`, `--r-pill`); the cartoon hard shadows `--ink-shadow-*` and the soft `--ink-halo` and `--ink-drop`; scene and icon strokes `--stroke-*` and `--icon-stroke*`. `docs/visual-vocabulary.md` says which stroke goes where.
+- **Layout queries.** The rail, landscape, tablet and phone media queries (and the sidebar's) are exported once from `src/client/layout-queries.ts`; TypeScript reads them from there, and `tests/unit/layout-queries.test.ts` pins every copy in the stylesheets to those strings and checks that the lesson layouts never overlap. The build rewrites every query into range syntax (`(width>=900px)`), so the supported browsers are those that read it (Safari 16.4+, Chrome 104+, Firefox 63+).
+- **Enforced.** `tests/unit/css-tokens.test.ts` reads every `src/styles/*.css` and every `<style>` block in `src/**/*.astro` and fails on:
+  - outside `tokens.css`, `learn.css` and `scene.css`: a raw length in a spacing property (padding, margin, gap, inset, the four sides, scroll margins and padding, and any custom property), a raw duration, `cubic-bezier(`, `var(--space-`, a `font-size`, `font`, `line-height` or `letter-spacing` that is not a role token, a `var(--text-…)` or `var(--tracking-…)` scale token in type, a raw px or rem length in a sizing property (`width`, `height` and the logical sizes; `1px` is fine), and `var(--tap-min)`;
+  - outside the two token files, `scene.css` included: a raw border, outline or column-rule width, radius, box or text shadow length, a `stroke-width` that is not a token, a `font-family` outside the roles, and Mono at a weight other than 400 or 600;
+  - and its own staleness: every `ALLOW` entry (file, selector, property, value, reason) must still match a declaration. Its CSS parser throws on unbalanced parentheses, strings or braces rather than skipping the rest of a file.
+
+  Not checked, by design: lengths in `grid-template-columns`, `flex` bases, `translate`, `mask-image` stops and `overflow-clip-margin`, the keywords `thin`/`medium`/`thick`, `border-image-width` and `drop-shadow()` (none of the last three is in use), custom properties in `scene.css`, and SVG attributes such as the brand mark's `stroke-width`. `tests/e2e/census.spec.ts` checks the rendered pages (lesson steps 1 and 6, home, chapter 04, practice) at 1440x900 and at 390x844 touch: 12px minimum; every (size, weight, face) a role; no `line-height: normal`; controls 40px on a fine pointer and 44px on touch; sidebar rows 40 and 36 (44 on touch); every link fragment, the skip link and the expanded Sources list included, at least 24px; and at 125% root text no sideways scroll and every button's label inside it.
+
+## Design decisions
+
+### A lesson is data, played by one runtime
+
+A lesson declares states and a pure `render`; it never animates anything itself. This was chosen over hand-animating each lesson so that stepping back, interrupting a step, jumping several steps and reduced motion work the same in every lesson, and so the lesson contract test can check any lesson without a browser.
+
+### The scene is SVG, moved by one loop on the main thread
+
+SVG keeps the diagram's text real (selectable, translatable, readable by assistive technology) and lets a build-time copy stand in without JavaScript. The cost is that WebKit repaints the scene on every frame, so the scene uses no filters and no masks, and the floor grid is a single path: as 144 separate gradient-stroked lines it dropped about one frame in seven in iOS Safari.
+
+### The home hero is a canvas, not a scene
+
+The hero has no text to keep real and must cost nothing when idle, so it is a canvas with a cached backdrop. It was kept apart from the engine so the home page does not load it.
+
+### Every page's CSS is inlined
+
+GitHub Pages caches for ten minutes only, so a shared stylesheet bought little, and waiting for one delayed the first paint. `build.inlineStylesheets` is `"always"` in `astro.config.mjs`.
+
+### Two rules every diagram follows
+
+Edges are dark and ink is light in both themes, and Kubernetes objects take one palette everywhere. Both are defined in [Visual vocabulary](visual-vocabulary.md) and held by `tests/unit/scene-contrast.test.ts` and `tests/e2e/home.spec.ts`.
+
+### Rules are tests
+
+Spacing, type, colour and stroke rules are enforced by `tests/unit/css-tokens.test.ts` and its neighbours, not by review. A new raw value fails the build unless it is added to the test's allow list with a reason.
+
+## Known limitations
+
+- One lesson (4.4) is written. Most browser tests are written against it; a new lesson needs its own.
+- The deploy workflow does not run the browser tests.
+- The animation frame rate is verified in Chromium and in iOS Safari on a simulator, not on a range of physical phones.
+- GitHub Pages sets the cache lifetime; the repository cannot change it.
