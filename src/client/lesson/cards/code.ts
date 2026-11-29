@@ -1,11 +1,12 @@
 /*
  * The code panel: the step's live lines (highlighted on request, def.steps[i].lines), scrolled into the panel's view
  * when the whole file shows; the lines' text as the scene's state has it (def.codeLines, painted on the scene clock,
- * coloured by token by yaml.ts); and the toggle between the step's lines (the default) and the whole file. The box
+ * coloured by token by syntax.ts); and the toggle between the step's lines (the default) and the whole file. The box
  * keeps the stylesheet's height at every width: the rail is the one scroll box from 900px.
  */
 import { codeScrollTop } from "../../steps";
-import { tokensFor, writeTokens, type Token } from "../../yaml";
+import { tokensFor } from "../../syntax";
+import { writeTokens, type Token } from "../../yaml";
 import { all, type Card, type LessonCtx, type StepChange } from "../context";
 
 /** Whether `el` already shows these tokens: its text nodes and `tok-` spans, in order. */

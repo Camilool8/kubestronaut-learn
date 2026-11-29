@@ -1,6 +1,7 @@
 import { course } from "../../course.config";
 import { chapters } from "../curriculum/chapters";
 import type { SceneScript } from "../engine/scene";
+import { CODE_LANGUAGES, type CodeLanguage } from "./languages";
 
 export interface FactValue {
   id: string;
@@ -29,7 +30,7 @@ export interface LessonDef<S> {
   /** `id` is a short slug, unique in the lesson; every source is cited by a step, the exam or a maturity entry. */
   sources: { id: string; title: string; url: string; publisher: string }[];
   /** The example file in the code panel, or `null` for a lesson with no manifest: the page then has no code panel. */
-  code: { file: string; language: "yaml"; lines: string[] } | null;
+  code: { file: string; language: CodeLanguage; lines: string[] } | null;
   /** Lines whose text depends on the state (line number -> replacement), e.g. an image a step edits. */
   codeLines?(state: S): Record<number, string>;
   /** `sources`: the ids of the sources that back the step's text, at least one, no duplicates. */
@@ -132,6 +133,8 @@ export function defineLesson<S>(def: LessonDef<S>): LessonDef<S> {
   for (const id of sourceIds) if (!cited.has(id)) problems.push(`source "${id}" is cited by nothing`);
 
   if (def.code && def.code.lines.length === 0) problems.push("code has no lines; use code: null for a lesson with no manifest");
+  if (def.code && !CODE_LANGUAGES.includes(def.code.language))
+    problems.push(`code language "${def.code.language}" is not one of ${CODE_LANGUAGES.join(", ")}`);
 
   if (def.steps.length === 0) problems.push("steps is empty");
   const seen = new Set<string>();

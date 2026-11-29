@@ -2,6 +2,7 @@
  * The code panel's YAML colours: our own line tokenizer, run at build time (CodePanel.astro, FirstPaint.astro) and in the
  * browser only when the scene's state rewrites a line (def.codeLines, cards/code.ts). It colours what a reader tells apart;
  * it does not parse. yaml.test.ts holds it to the `yaml` package's lexer on 4.4's manifest; the client never imports that.
+ * The other languages a lesson may show are in syntax.ts, which also picks the tokenizer for a language (tokensFor).
  */
 export type YamlTok = "key" | "string" | "literal" | "comment" | "dash" | "doc" | "anchor";
 export type Token = { text: string; tok: YamlTok | null };
@@ -104,11 +105,6 @@ export function yamlLines(lines: readonly string[]): Token[][] {
     block = value(s, doc ? 3 : i, out) ? parent : -1;
     return out;
   });
-}
-
-/** YAML gets its colours; any other language is one plain token per line. */
-export function tokensFor(language: string, lines: readonly string[]): Token[][] {
-  return language === "yaml" ? yamlLines(lines) : lines.map((text) => [{ text, tok: null }]);
 }
 
 /** Replaces `el`'s children with the tokens: text nodes, and a `span.tok-<tok>` for each coloured one (no markup). */
