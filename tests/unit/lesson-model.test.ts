@@ -172,6 +172,15 @@ describe("checkPractice", () => {
       "chapter 17 has no CKAD checkpoint",
     ]);
   });
+  test("a code language with no tokenizer is rejected", () => {
+    expect(defProblems((d) => { d.code = { ...d.code!, language: "cobol" as never }; })).toContain(
+      'code language "cobol" is not one of yaml, helm, dockerfile, shell, json, toml, ini, go, text',
+    );
+    const docker = fixtureDef();
+    docker.code = { ...docker.code!, file: "Dockerfile", language: "dockerfile" };
+    expect(() => defineLesson(docker)).not.toThrow();
+  });
+
   test("a lesson with no exam is consistent anywhere", () => {
     expect(checkPractice({ ...fixtureDef(), exam: null }, chapters.find((c) => c.id === "19")!)).toEqual([]);
   });

@@ -1,11 +1,11 @@
 ---
 import { t } from "../i18n/t";
 import { codeIndent } from "../client/steps";
-import { tokensFor } from "../client/yaml";
+import { commentMark, tokensFor } from "../client/syntax";
 
 interface Props {
   file: string;
-  /** The manifest's language (def.code.language): YAML lines are coloured by token (src/client/yaml.ts). */
+  /** The file's language (def.code.language): its lines are coloured by token (src/client/syntax.ts). */
   language: string;
   /** The manifest as a reader without JavaScript sees it (codeLines applied for that step). */
   lines: string[];
@@ -14,6 +14,7 @@ interface Props {
 }
 const { file, language, lines, highlight, comments } = Astro.props;
 const tokens = tokensFor(language, lines);
+const mark = commentMark(language);
 ---
 
 {/*
@@ -53,7 +54,7 @@ const tokens = tokensFor(language, lines);
             </span>
             <span class="line">
               <span class="text" data-text>{tokens[i]!.map((t) => (t.tok ? <span class={`tok-${t.tok}`}>{t.text}</span> : t.text))}</span>
-              {note && <span class="line-note"># {note}</span>}
+              {note && <span class="line-note" style={mark === "#" ? undefined : `--mark:${mark.length + 1}ch`}>{mark} {note}</span>}
             </span>
           </li>
         );
@@ -215,11 +216,11 @@ const tokens = tokensFor(language, lines);
   .text :global(.tok-anchor) {
     color: var(--code-anchor);
   }
-  /* The comment: a muted note under its line, from the line's indent, wrapping after its "# ". */
+  /* The comment: a muted note under its line, from the line's indent, wrapping after its mark ("# ", or "// " in Go). */
   .line-note {
     display: none;
-    padding-inline-start: calc(var(--indent) + 2ch);
-    text-indent: -2ch;
+    padding-inline-start: calc(var(--indent) + var(--mark, 2ch));
+    text-indent: calc(-1 * var(--mark, 2ch));
     color: var(--machine-muted);
     font: var(--font-code-meta);
     overflow-wrap: anywhere;
