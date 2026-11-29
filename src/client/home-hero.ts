@@ -3,7 +3,7 @@
  *
  * Its own drawing, on a canvas, sharing nothing with the lesson engine. A control plane, a Service and three nodes on
  * an isometric floor. The Deployment wants WANT Pods: the control plane signals a node, a Pod drops in, starts (amber)
- * and becomes ready (green); requests travel in through the Service to ready Pods. Now and then a Pod fails and is
+ * and becomes ready (green); requests travel in through the Service to the Pods. Now and then a Pod fails and is
  * replaced, and the reader can delete one themselves (a tap on a Pod, or the button under the scene): the count dips
  * and the cluster brings it back. That loop is the course's first idea, shown before a word of it is read.
  *
@@ -67,24 +67,25 @@ const NODES = [
 const NODE_H = 0.22;
 const POD = 0.84;
 /*
- * The routes run on the floor, along the grid, and everything standing on the floor is drawn over them: nothing
- * crosses a block. Requests come in along one lane (y = REQ_Y), pass under the Service and branch to each node's
- * edge; the Deployment's orders run along a lane beside it (y = CTL_Y) to the same nodes.
+ * The routes run on the floor, on the grid's own lines (whole tiles), and everything standing on the floor is drawn
+ * over them: nothing crosses a block and no route runs between two lines. Requests come in along one line (y = 3),
+ * pass under the Service and turn down a line to each node's edge; the Deployment's orders run along the line
+ * beside it (y = 2) to the same nodes.
  */
-const REQ_Y = 2.95;
-const CTL_Y = 2.45;
+const REQ_Y = 3;
+const CTL_Y = 2;
 const REQ_IN: Pt = [-5.6, REQ_Y];
-/** Where each node's branch leaves the request lane, and the point on the node's edge it ends at. */
+/** Where each node's branch leaves the request line, and the point on the node's edge it ends at. */
 const REQ_BRANCH: Pt[][] = [
-  [[6.8, REQ_Y], [6.8, 2.2]],
-  [[4.6, REQ_Y], [4.6, 4.3]],
-  [[1.2, REQ_Y], [1.2, 5.0]],
+  [[7, REQ_Y], [7, 2.2]],
+  [[5, REQ_Y], [5, 4.3]],
+  [[1, REQ_Y], [1, 5.0]],
 ];
-const CTL_FROM: Pt[] = [[2.4, 0.0], [2.4, CTL_Y]];
+const CTL_FROM: Pt[] = [[2, 0.0], [2, CTL_Y]];
 const CTL_BRANCH: Pt[][] = [
-  [[6.2, CTL_Y], [6.2, 2.2]],
-  [[5.2, CTL_Y], [5.2, 4.3]],
-  [[0.6, CTL_Y], [0.6, 5.0]],
+  [[6, CTL_Y], [6, 2.2]],
+  [[4, CTL_Y], [4, 4.3]],
+  [[0, CTL_Y], [0, 5.0]],
 ];
 const requestRoute = (node: number): Pt[] => [REQ_IN, ...REQ_BRANCH[node]!];
 const orderRoute = (node: number): Pt[] => [...CTL_FROM, ...CTL_BRANCH[node]!];
@@ -485,8 +486,8 @@ export function startHomeHero(root: HTMLElement): void {
       });
       ctx!.stroke();
     };
-    // Requests: one lane in, under the Service, and a branch to every node that has a ready Pod. A node whose Pods
-    // are all starting or gone has no branch, which is the Service's whole rule.
+    // Requests: one line in, under the Service, and a branch to every node that has a ready Pod. The rule is shown,
+    // never stated: a node whose Pods are all starting or gone simply has no branch.
     const serving = NODES.map((_, n) => ready().some((p) => SLOTS[p.slot]!.node === n));
     ctx!.lineCap = "round";
     ctx!.strokeStyle = colour.bead;
@@ -546,7 +547,7 @@ export function startHomeHero(root: HTMLElement): void {
     const roomy = scale >= ROOMY_SCALE;
     const have = ready().length;
     chip("deploy", roomy ? `Deployment · ${have}/${WANT} ready` : `Deployment ${have}/${WANT}`, at(CONTROL.x0, CONTROL.y0, CONTROL.h), true, have < WANT ? "wait" : "plain");
-    chip("svc", roomy ? "Service · to ready Pods" : "Service", at(SERVICE.x0, SERVICE.y0, SERVICE.h), true);
+    chip("svc", "Service", at(SERVICE.x0, SERVICE.y0, SERVICE.h), true);
     chip(null, "requests", at(REQ_IN[0], REQ_IN[1]), true);
     NODES.forEach((n, i) => {
       const here = alive().filter((p) => SLOTS[p.slot]!.node === i && p.state !== "signal").length;
