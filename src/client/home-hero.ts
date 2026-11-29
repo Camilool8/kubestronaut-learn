@@ -143,8 +143,19 @@ const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 
 export function startHomeHero(root: HTMLElement): void {
   const canvas = root.querySelector<HTMLCanvasElement>("canvas");
-  const ctx = canvas?.getContext("2d");
-  if (!canvas || !ctx) return;
+  const screen = canvas?.getContext("2d");
+  if (!canvas || !screen) return;
+  /** Where the drawing calls go: the canvas on screen, or (while the backdrop is painted) the canvas that keeps it. */
+  const onScreenCtx: CanvasRenderingContext2D = screen;
+  let ctx: CanvasRenderingContext2D | null = onScreenCtx;
+  /*
+   * The backdrop (the stars, the floor's light and its lines) never changes between frames: it is painted once into a
+   * canvas of its own, again only after a resize or a change of theme, and each frame copies it with one drawImage
+   * where it used to stroke 46 gradient lines and fill a gradient.
+   */
+  const backdrop = document.createElement("canvas");
+  const backdropCtx = backdrop.getContext("2d");
+  let backdropStale = true;
   const count = root.querySelector<HTMLElement>("[data-hero-count]");
   const kill = root.querySelector<HTMLButtonElement>("[data-hero-kill]");
   const story = root.querySelector<HTMLElement>("[data-hero-story]");
@@ -203,6 +214,9 @@ export function startHomeHero(root: HTMLElement): void {
     h = box.height;
     canvas!.width = Math.round(w * dpr);
     canvas!.height = Math.round(h * dpr);
+    backdrop.width = canvas!.width;
+    backdrop.height = canvas!.height;
+    backdropStale = true;
     scale = Math.min(w / (BOUNDS.x1 - BOUNDS.x0), h / (BOUNDS.y1 - BOUNDS.y0));
     ox = w / 2 - ((BOUNDS.x0 + BOUNDS.x1) / 2) * scale;
     oy = h / 2 - ((BOUNDS.y0 + BOUNDS.y1) / 2) * scale;
@@ -482,8 +496,23 @@ export function startHomeHero(root: HTMLElement): void {
     hits = [];
     tags = [];
 
-    for (const s of stars) dot([s.x * w, s.y * h], s.s, colour.star, 0.5);
-    floor();
+    if (backdropCtx) {
+      if (backdropStale) {
+        ctx = backdropCtx;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        for (const s of stars) dot([s.x * w, s.y * h], s.s, colour.star, 0.5);
+        floor();
+        ctx = onScreenCtx;
+        backdropStale = false;
+      }
+      ctx!.setTransform(1, 0, 0, 1, 0, 0);
+      ctx!.drawImage(backdrop, 0, 0);
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+    } else {
+      for (const s of stars) dot([s.x * w, s.y * h], s.s, colour.star, 0.5);
+      floor();
+    }
     ctx!.lineWidth = 1.25;
 
     /* The floor's routes, under everything that stands on it. */
@@ -631,6 +660,7 @@ export function startHomeHero(root: HTMLElement): void {
   /* ---------------------------------------------------------------- the loop */
 
   let raf = 0;
+  let idleTick = false;
   let onScreen = true;
   let last = 0;
   function frame(t: number): void {
@@ -639,11 +669,17 @@ export function startHomeHero(root: HTMLElement): void {
     clock += Math.min(64, last ? t - last : 16);
     last = t;
     step(clock);
-    draw(clock);
-    if (reduced.matches && !busy()) {
+    const idle = !busy();
+    if (reduced.matches && idle) {
+      // Nothing left to change: the settled state is always drawn before the loop stops.
+      draw(clock);
       last = 0;
       return;
     }
+    // While nothing but requests is moving, every other frame is enough (30 a second): half the drawing for the
+    // long stretches when the cluster is simply running. Anything changing is drawn on every frame.
+    idleTick = idle && !idleTick;
+    if (!idleTick) draw(clock);
     wake();
   }
   function wake(): void {
@@ -681,6 +717,7 @@ export function startHomeHero(root: HTMLElement): void {
   // The theme changed (the control in the bar, or the system's own setting): the colours are read again.
   const recolour = () => {
     readColours();
+    backdropStale = true;
     draw(clock);
   };
   new MutationObserver(recolour).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
