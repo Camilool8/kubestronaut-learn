@@ -1,0 +1,172 @@
+title: A highly available control plane
+summary: >-
+  Watch one control plane machine fail, then rebuild the control plane with three API servers behind one load balancer,
+  and see where etcd lives, on the same machines or on its own.
+
+factsTitle: What it costs to lose a machine
+
+facts:
+  cps:
+    short: control plane machines
+    label: Control plane machines
+  lose:
+    short: can lose
+    label: Control plane machines the cluster can lose
+  hosts:
+    short: machines needed
+    label: Machines used for the control plane and etcd
+
+sceneLabels:
+  cp1: cp-1
+  cp2: cp-2
+  cp3: cp-3
+  down: down
+  tagInit: kubeadm init
+  tagJoinCp: join --control-plane
+  api: API server
+  scheduler: scheduler
+  controllerManager: controller manager
+  etcd: etcd
+  etcdHost: etcd host
+  lb: load balancer
+  endpoint: cp.example.com:6443
+  worker: node
+  tagJoin: kubeadm join
+  kubectl: kubectl
+  leaseSched: "Lease: scheduler → cp-1"
+  leaseCm: "Lease: controller manager → cp-1"
+
+codeComments:
+  "4": the address of the load balancer in front of every API server, not of one machine
+
+steps:
+  single:
+    short: One machine
+    label: "One control plane machine: one failure stops change"
+    kind: Rule
+    body:
+      - >-
+        This cluster has one control plane machine. Its plate holds the <b>API server</b>, the <b>scheduler</b>, the
+        <b>controller manager</b> and <b>etcd</b>, the parts of lessons 2.3 to 2.5.
+      - >-
+        Now the machine fails. The plate dims and gets a <b>down</b> sticker, and the links from the three nodes and
+        from <code>kubectl</code> break. The Pods on the nodes stay lit: what runs keeps running, but nothing can be
+        created, rescheduled or repaired. The command lists your control plane nodes.
+    cmd: kubectl get nodes -l node-role.kubernetes.io/control-plane
+    sceneAlt: >-
+      One control plane plate, cp-1, holds an API server, a scheduler, a controller manager and etcd. It is dimmed and
+      stamped down, and the links from the three worker nodes and from kubectl to it are broken.
+
+  three-apis:
+    short: Load balancer
+    label: Three API servers behind one address
+    kind: Concept
+    body:
+      - >-
+        The API server keeps its state in etcd, not in itself, so several can run side by side. Clients then need one
+        address that survives a machine failing. A <b>load balancer</b> in front of the three API servers gives it, and
+        sends traffic only to the healthy ones. Every link from a node or from <code>kubectl</code> now ends there.
+      - >-
+        Line 4 gives kubeadm that address, <code>controlPlaneEndpoint</code>: the load balancer's, not one machine's.
+        The command lists the addresses behind the <code>kubernetes</code> Service.
+    cmd: kubectl get endpoints kubernetes
+    note:
+      title: A deprecation warning
+      text: >-
+        On 1.37 this command first prints a warning: the Endpoints API is deprecated since v1.33, and EndpointSlice
+        replaces it. The output still lists the address.
+    sceneAlt: >-
+      Three control plane plates, cp-1, cp-2 and cp-3, each hold an API server. A load balancer labelled
+      cp.example.com:6443 stands outside the plates, in front of them. The three nodes and kubectl link to it, and it
+      links to the three API servers.
+
+  one-active:
+    short: One active
+    label: One scheduler and one controller manager at work
+    kind: Rule
+    body:
+      - >-
+        The API server is lit on all three plates. The scheduler and the controller manager are lit on <code>cp-1</code>
+        only. Each plate has a copy, but, as lesson 2.5 showed, a <b>Lease</b> decides which copy is active, and the
+        others stand by.
+      - >-
+        The two Lease cards name the holder. The command shows who holds each Lease now.
+    cmd: kubectl get leases -n kube-system
+    note:
+      title: Three Leases, two cards
+      text: >-
+        The output also has a third Lease, named <code>apiserver-</code> followed by a hash. It is not one of the two
+        cards. The two holders on the cards print as the node name, an underscore and a suffix.
+    sceneAlt: >-
+      Each of the three plates has a lit API server. The scheduler and controller manager are lit on cp-1 and dimmed on
+      cp-2 and cp-3. Two Lease cards, one for the scheduler and one for the controller manager, both name cp-1.
+
+  stacked:
+    short: Stacked etcd
+    label: "Stacked: etcd on the control plane machines"
+    kind: Concept
+    body:
+      - >-
+        The store needs the same care, and it has rules: the quorum of lesson 2.3. In the <b>stacked</b> topology each
+        control plane machine also runs an etcd member, which talks only to the API server on that machine. You need at
+        least three machines.
+      - >-
+        Failures are coupled: one machine down loses an API server and an etcd member together. Three members tolerate
+        one failure, so when <code>cp-3</code> dims, the other two keep working.
+    sceneAlt: >-
+      An etcd member sits on each of the three plates, linked to the API server on its own plate and to the other two
+      members. cp-3 dims and is stamped down while cp-1 and cp-2 keep working, then cp-3 comes back.
+
+  external:
+    short: External etcd
+    label: "External: etcd on its own machines"
+    kind: Concept
+    body:
+      - >-
+        In the <b>external</b> topology etcd runs on separate hosts. The three etcd blocks lift off the plates and
+        settle on three machines of their own, and each API server links to all three members.
+      - >-
+        Losing a control plane machine or an etcd member now has less impact. The price is machines: at least three for
+        the control plane and three for etcd. In the kubeadm file this is the <code>etcd</code> section, with
+        <code>external</code> and its <code>endpoints</code> in place of <code>local</code>.
+    sceneAlt: >-
+      Three separate etcd host machines stand behind the control plane plates, each with an etcd member. Every API
+      server links to all three members. The plates now hold only the API server, scheduler and controller manager.
+
+  join:
+    short: Building it
+    label: Where you type these choices
+    kind: Action
+    body:
+      - >-
+        The first control plane machine runs <code>kubeadm init</code>. You give it the load balancer's address with
+        <code>--control-plane-endpoint</code>, or in line 4 of this file, and add <code>--upload-certs</code> to upload
+        the certificates the control plane machines share.
+      - >-
+        Every other control plane machine runs <code>kubeadm join</code> with <code>--control-plane</code>. The uploaded
+        certificates expire after two hours. The tags show which command each machine ran.
+    sceneAlt: >-
+      Back to the stacked picture. cp-1 carries a kubeadm init tag, cp-2 and cp-3 each carry a join --control-plane tag,
+      and the three worker nodes carry a kubeadm join tag.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw what one control plane machine means: when it went down, every link to it broke, and the cluster could
+        run but not change.
+      - >-
+        A highly available control plane runs several API servers behind a load balancer with one stable address. Leases
+        pick one active scheduler and one active controller manager.
+      - >-
+        etcd is either <b>stacked</b> on the control plane machines (three machines, failures coupled) or
+        <b>external</b> (at least six machines, failures kept apart).
+      - >-
+        Either way, how many machines you can lose follows from etcd's quorum. Next, chapter 03 turns to the API itself,
+        the objects you send to this control plane.
+    sceneAlt: >-
+      Three control plane plates with an etcd member on each, behind one load balancer that the three nodes and kubectl
+      link to. The scheduler and controller manager are lit on cp-1 only, and both Leases name cp-1. The kubeadm tags
+      from the previous step are still in place.

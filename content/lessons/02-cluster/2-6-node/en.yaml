@@ -1,0 +1,163 @@
+title: The node
+summary: >-
+  Watch the kubelet, the container runtime and kube-proxy do their work on a node, follow the heartbeat the kubelet
+  sends to the API server, then stop it and see what the control plane concludes from silence.
+
+factsTitle: What the control plane hears
+
+facts:
+  beats:
+    short: since heartbeat
+    label: Seconds since the last heartbeat
+  ready:
+    short: nodes Ready
+    label: Nodes reporting Ready
+    formula: limit = 2 nodes in this cluster
+  pods:
+    short: still running
+    label: Containers still running on node-1
+
+sceneLabels:
+  api: API server
+  nodeController: node controller
+  node1: node-1
+  node2: node-2
+  notReady: NotReady
+  band: kubelet · runtime
+  taint: "taint: unreachable"
+  kubeProxy: kube-proxy
+  rules: rules
+  lease1: Lease node-1
+  lease2: Lease node-2
+  beat: heartbeat
+  stAddresses: addresses
+  stCapacity: capacity
+  stAllocatable: allocatable
+  stConditions: conditions
+  readyTrue: "Ready: True"
+  readyUnknown: "Ready: Unknown"
+
+codeComments:
+  "4": one Lease per node, with the node's name
+  "9": "the kubelet rewrites this field every 10 seconds by default: that is the heartbeat"
+
+steps:
+  kubelet:
+    short: kubelet
+    label: The kubelet makes Pods real
+    kind: Concept
+    body:
+      - >-
+        <b>node-1</b> is drawn large. A node is a machine that runs Pods, and it carries three components: the
+        <b>kubelet</b>, a container runtime and kube-proxy. The band on its front edge names the first two.
+      - >-
+        The kubelet keeps the Pods on its node running, containers included. The runtime runs those containers; lesson
+        1.5 follows that chain. By default the kubelet registers its own node with the API server: that is the link at
+        the top.
+    cmd: kubectl get nodes
+    sceneAlt: >-
+      Two nodes under the API server. node-1 is large, with two Pods and a band on its front edge reading kubelet ·
+      runtime. node-2 is small beside it. Each band has a link up to the API server.
+
+  kube-proxy:
+    short: kube-proxy
+    label: kube-proxy makes Services reachable
+    kind: Concept
+    body:
+      - >-
+        Each node now has a <b>kube-proxy</b> tile, with a line up to the API server. kube-proxy keeps the network rules
+        on its node up to date so that Services work: the small <b>rules</b> tile beside it. The components page lists
+        it as optional.
+      - >-
+        Chapter 06 opens kube-proxy up.
+    sceneAlt: >-
+      Each node has a kube-proxy tile with a line to the API server and a small tile labelled rules beside it. The Pods
+      on node-1 and node-2 are unchanged.
+
+  heartbeat:
+    short: Heartbeat
+    label: The kubelet reports in
+    kind: Process
+    body:
+      - >-
+        The control plane judges whether each node is available from heartbeats. The kubelet sends two kinds: updates to
+        the Node's status, and renewals of a small <b>Lease</b> that carries the node's name and lives in the
+        <code>kube-node-lease</code> namespace.
+      - >-
+        Watch a pulse leave each kubelet and flash that node's Lease card at the API server. Each renewal rewrites
+        <code>renewTime</code> on line 9, by default every 10 seconds. The command lists one Lease per node.
+    cmd: kubectl get leases -n kube-node-lease
+    sceneAlt: >-
+      A pulse travels from node-1's kubelet to the API server and the card Lease node-1 flashes there. The same happens
+      for node-2 and Lease node-2. The count since heartbeat shows 10.
+
+  status:
+    short: Status
+    label: What a node reports about itself
+    kind: Concept
+    body:
+      - >-
+        Replace <code>NODE</code> with a node's name. The status card beside node-1 lists what the node reports: its
+        <b>addresses</b>, its <b>capacity</b> and <b>allocatable</b> amounts, and its <b>conditions</b>.
+      - >-
+        <b>Ready</b> is the condition to read first. <code>True</code> means the node is in good health and can take
+        Pods, <code>False</code> that it is not, and <code>Unknown</code> that the node controller has not heard from
+        it. Others, such as <code>DiskPressure</code> and <code>MemoryPressure</code>, flag trouble on the node.
+    cmd: kubectl describe node NODE
+    sceneAlt: >-
+      A status card opens beside node-1 with four rows: addresses, capacity, allocatable and conditions. The Ready row
+      reads Ready: True. Both Lease cards are lit.
+
+  silence:
+    short: Silence
+    label: The heartbeats stop
+    kind: Rule
+    body:
+      - >-
+        Now the kubelet on node-1 stops, or the network between it and the control plane breaks. Either way no heartbeat
+        arrives: <code>renewTime</code> on line 9 stops changing and the Lease card for node-1 turns grey.
+      - >-
+        The node controller checks each node's state every 5 seconds by default, and it waits out a grace period before
+        it concludes anything. In the picture, node-1's Pods stay lit.
+    sceneAlt: >-
+      Nothing travels from node-1 any more and the card Lease node-1 is greyed. node-2 still sends pulses and its card
+      stays lit. The Pods on node-1 are lit and the Ready row still reads True.
+
+  not-ready:
+    short: NotReady
+    label: Silence becomes NotReady
+    kind: Rule
+    body:
+      - >-
+        Once the grace period has passed, the node controller sets node-1's <b>Ready</b> condition to
+        <code>Unknown</code>. The card shows it and the sticker on node-1 reads NotReady. A taint tag appears too: the
+        controller taints a node it cannot reach, which keeps new Pods off it.
+      - >-
+        Eviction comes later, by default 5 minutes after the Unknown mark. node-1's Pods are still lit: NotReady means
+        the control plane stopped hearing from this kubelet, not that the containers stopped. Check the kubelet and the
+        network there first.
+    cmd: kubectl get nodes
+    sceneAlt: >-
+      The node controller appears beside the API server. node-1 now carries the sticker NotReady and a tag reading
+      taint: unreachable, and the status card reads Ready: Unknown. The Pods on node-1 are still lit.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        On every node, the <b>kubelet</b> keeps the Pods assigned to it running, using a container runtime to run the
+        containers, and kube-proxy maintains the rules that implement Services.
+      - >-
+        The kubelet registers its node, then sends heartbeats: updates to the node's status and renewals of a Lease.
+      - >-
+        The node controller turns missing heartbeats into a Ready condition of Unknown, and much later into evictions.
+        That condition means the node controller has not heard from the node, so start with the kubelet and the network
+        there.
+      - >-
+        Every node here reported to one control plane machine, and that machine can fail too. Lesson 2.7 makes the
+        control plane highly available.
+    sceneAlt: >-
+      Both Lease cards are lit and pulses travel from both kubelets to the API server. The status card reads Ready: True
+      and node-1's Pods are lit. The NotReady sticker and the taint tag are gone.

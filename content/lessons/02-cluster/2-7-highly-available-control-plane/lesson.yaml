@@ -1,0 +1,76 @@
+id: "2.7"
+chapter: "02"
+slug: highly-available-control-plane
+verifiedAgainst: "1.37"
+
+maturity: []
+
+exam: { cert: CKA, bank: cka-mock-01, domain: "Cluster Architecture, Installation and Configuration", weight: 25, source: cka-curriculum }
+
+sources:
+  - id: ha-topology
+    title: Options for Highly Available Topology
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/ha-topology/
+    publisher: Kubernetes Documentation
+  - id: ha-kubeadm
+    title: Creating Highly Available Clusters with kubeadm
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/high-availability/
+    publisher: Kubernetes Documentation
+  - id: kubeadm-config
+    title: kubeadm Configuration (v1beta4)
+    url: https://kubernetes.io/docs/reference/config-api/kubeadm-config.v1beta4/
+    publisher: Kubernetes API reference
+  - id: etcd-faq
+    title: FAQ | etcd
+    url: https://etcd.io/docs/v3.6/faq/
+    publisher: etcd
+  - id: leases
+    title: Leases
+    url: https://kubernetes.io/docs/concepts/architecture/leases/
+    publisher: Kubernetes Documentation
+  - id: endpoints
+    title: Endpoints
+    url: https://kubernetes.io/docs/reference/kubernetes-api/service-resources/endpoints-v1/
+    publisher: Kubernetes API reference
+  - id: debug-cluster
+    title: Troubleshooting Clusters
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    publisher: Kubernetes Documentation
+  - id: architecture
+    title: Cluster Architecture
+    url: https://kubernetes.io/docs/concepts/architecture/
+    publisher: Kubernetes Documentation
+  - id: k8s-api
+    title: The Kubernetes API
+    url: https://kubernetes.io/docs/concepts/overview/kubernetes-api/
+    publisher: Kubernetes Documentation
+  - id: cka-curriculum
+    title: Certified Kubernetes Administrator (CKA) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKA_Curriculum_v1.37.pdf
+    publisher: Cloud Native Computing Foundation
+
+code:
+  file: kubeadm-config.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: kubeadm.k8s.io/v1beta4'
+    - 'kind: ClusterConfiguration'
+    - 'kubernetesVersion: v1.37.0'
+    - 'controlPlaneEndpoint: "cp.example.com:6443"'
+
+facts:
+  - { id: cps }
+  - { id: lose }
+  - { id: hosts }
+
+scene:
+  labelKeys: [cp1, cp2, cp3, down, tagInit, tagJoinCp, api, scheduler, controllerManager, etcd, etcdHost, lb, endpoint, worker, tagJoin, kubectl, leaseSched, leaseCm]
+
+steps:
+  - { id: single, lines: [], sources: [ha-topology, debug-cluster], facts: { cps: 1, lose: 0, hosts: 1 } }
+  - { id: three-apis, lines: [4], sources: [ha-kubeadm, ha-topology, kubeadm-config, endpoints, architecture, k8s-api], facts: { cps: 3, lose: 1, hosts: 3 } }
+  - { id: one-active, lines: [], sources: [leases], facts: { cps: 3, lose: 1, hosts: 3 } }
+  - { id: stacked, lines: [], sources: [ha-topology, etcd-faq], facts: { cps: 3, lose: 1, hosts: 3 } }
+  - { id: external, lines: [], sources: [ha-topology, kubeadm-config], facts: { cps: 3, lose: 1, hosts: 6 } }
+  - { id: join, lines: [4], sources: [ha-kubeadm, kubeadm-config], facts: { cps: 3, lose: 1, hosts: 3 } }
+  - { id: recap, lines: [], sources: [ha-topology, leases, etcd-faq, debug-cluster], facts: { cps: 3, lose: 1, hosts: 3 } }

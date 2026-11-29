@@ -1,0 +1,165 @@
+title: The reconciliation loop
+summary: >-
+  Watch desired state and observed state come apart three ways, and see the same controller loop close the gap each
+  time: observe, compare, act.
+
+factsTitle: Desired and observed
+
+facts:
+  desired:
+    short: desired
+    label: Pods desired (spec.replicas)
+  observed:
+    short: observed
+    label: Pods ready (status)
+  diff:
+    short: to fix
+    label: Difference the controller must close
+    formula: desired − observed
+
+sceneLabels:
+  api: API server
+  deploy: Deployment web
+  spec: "spec: replicas {n}"
+  status: "status: ready {n}"
+  controller: controller
+  observe: observe
+  compare: compare
+  act: act
+  node: Node
+  podName: web-{id}
+  cm: controller manager
+  cJob: Job
+  cNode: Node
+
+codeComments:
+  "5": "spec: what you want"
+  "6": the desired number of Pods
+
+steps:
+  intent:
+    short: Intent
+    label: You record what you want
+    kind: Concept
+    body:
+      - >-
+        A Kubernetes object is a <b>record of intent</b>. The card in the API server block is your Deployment
+        <code>web</code>: by creating it, you say what you want your workload to look like.
+      - >-
+        The card has two halves. The <b>spec</b> holds the state you want, <code>replicas: 3</code> on line 6. The
+        <b>status</b> holds the state the cluster observes, and the system fills it in, so it reads 0 ready. You did not
+        ask for three Pods to start. You recorded that three should exist.
+    cmd: kubectl apply -f web.yaml
+    sceneAlt: >-
+      The API server block holds the card for Deployment web. Its spec half reads replicas 3 and its status half reads
+      ready 0. The node plate below is empty.
+
+  loop:
+    short: The loop
+    label: Observe, compare, act
+    kind: Rule
+    body:
+      - >-
+        A <b>controller</b> appears beside the API server, ringed by three arcs: observe, compare, act. It is a loop
+        that never ends. It keeps checking the cluster and, when the state is not the one you asked for, it makes
+        changes or requests them.
+      - >-
+        Think of a thermostat: the temperature you set is the desired state, the room's real temperature is the current
+        state, and the thermostat works to bring the second closer to the first. The ring turns once and the to-fix
+        count pulses.
+    sceneAlt: >-
+      A controller block now stands beside the API server, joined to it by one two-way link. A ring around it is
+      labelled observe, compare and act. The card still reads spec 3, status 0, and the node plate is empty.
+
+  act:
+    short: Act
+    label: The controller closes the gap
+    kind: Process
+    body:
+      - >-
+        A controller need not do the work itself. Usually it sends requests to the API server. The Job controller, for
+        example, runs no Pods: it asks the API server to create or remove them.
+      - >-
+        Here the loop's requests bring Pods onto the node, one after another, and the status half of the card counts up.
+        The ring stops turning when the gap is closed. The command prints both numbers side by side.
+    note:
+      title: Run it too early
+      text: >-
+        If you run the command before any Pod is ready, the second value is empty, not 0: the field is left out until a
+        Pod is ready.
+    cmd: kubectl get deploy web -o jsonpath='{.spec.replicas} {.status.readyReplicas}'
+    sceneAlt: >-
+      Three ready Pods stand on the node, with made-up name tags. The card reads spec 3 and status 3, and the ring
+      around the controller is at rest. The controller has no link to the Pods or the node.
+
+  drift:
+    short: Drift
+    label: Something breaks, the loop repairs it
+    kind: Process
+    body:
+      - >-
+        This command deletes the Pods: the three on the node fade out and the status half drops to 0, below the spec.
+      - >-
+        You issue no repair. The loop sees that observed differs from desired, and new Pods are requested the same way
+        as before. The Pods that return have different name tags: they are new Pods, not the old ones. Your intent did
+        not change, so the cluster went back to it.
+    note:
+      title: See the new names
+      text: >-
+        Run kubectl get pods -l app=web to list the Pods. Right after the delete it can also show the old Pods as
+        Terminating next to the new ones.
+    cmd: kubectl delete pod -l app=web --wait=false
+    sceneAlt: >-
+      Three new ready Pods stand on the node, with name tags different from the earlier ones. The card reads spec 3 and
+      status 3 again, and the ring is at rest.
+
+  change-desired:
+    short: New intent
+    label: You change your mind, the loop follows
+    kind: Action
+    body:
+      - >-
+        Now you change the desired state. Line 6 reads <code>replicas: 5</code>, and the spec half of the card shows 5.
+      - >-
+        To the controller this is the same situation as a failed Pod: observed differs from desired. Two more Pods are
+        requested and the original three stay. Creating, repairing and scaling are one mechanism: a difference, and a
+        loop that closes it.
+    cmd: kubectl scale deploy/web --replicas=5
+    sceneAlt: >-
+      Five ready Pods stand on the node: the three from before and two new ones. The card reads spec 5 and status 5.
+
+  everywhere:
+    short: Everywhere
+    label: Every part of Kubernetes works this way
+    kind: Rule
+    body:
+      - >-
+        Kubernetes does not use one big loop. It runs many small controllers, each tracking at least one resource type,
+        and it is built to allow for a controller failing.
+      - >-
+        The built-in controllers run inside the <code>kube-controller-manager</code>, the frame in the diagram, where
+        two more controllers now stand beside the first. You can write your own too. The cluster may never reach a
+        stable state, and that is acceptable while its controllers keep running.
+    sceneAlt: >-
+      A frame labelled controller manager now surrounds the controller. Two smaller controllers, Job and Node, stand
+      inside it, each with its own small ring. The card, the five Pods and the node are unchanged.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You record desired state in an object's <b>spec</b>, and the cluster reports observed state in its
+        <b>status</b>: the two halves of the card.
+      - >-
+        A <b>controller</b> is a loop that never ends: observe, compare, act. It usually acts by sending requests to the
+        API server.
+      - >-
+        Creation, repair and scaling were the same loop closing a difference. Kubernetes is made of many such loops,
+        like the three in the manager frame.
+      - >-
+        Desired and observed state have to live somewhere that survives failures. Lesson 2.3 is about that place: etcd.
+    sceneAlt: >-
+      The card reads spec 5 and status 5, and five ready Pods stand on the node. Three controllers, each with its own
+      ring, stand inside the controller manager frame.

@@ -1,0 +1,73 @@
+id: "2.2"
+chapter: "02"
+slug: reconciliation-loop
+verifiedAgainst: "1.37"
+
+maturity: []
+
+exam: { cert: KCNA, bank: kcna-mock, domain: Kubernetes Fundamentals, weight: 44, source: kcna-curriculum }
+
+sources:
+  - id: controllers
+    title: Controllers
+    url: https://kubernetes.io/docs/concepts/architecture/controller/
+    publisher: Kubernetes Documentation
+  - id: objects
+    title: Objects In Kubernetes
+    url: https://kubernetes.io/docs/concepts/overview/working-with-objects/
+    publisher: Kubernetes Documentation
+  - id: nodes
+    title: Nodes
+    url: https://kubernetes.io/docs/concepts/architecture/nodes/
+    publisher: Kubernetes Documentation
+  - id: deployment
+    title: Deployment
+    url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/deployment-v1/
+    publisher: Kubernetes Documentation
+  - id: kcna-curriculum
+    title: Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/master/KCNA_Curriculum.pdf
+    publisher: Cloud Native Computing Foundation
+
+code:
+  file: web.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: apps/v1'
+    - 'kind: Deployment'
+    - 'metadata:'
+    - '  name: web'
+    - 'spec:'
+    - '  replicas: 3'
+    - '  selector:'
+    - '    matchLabels:'
+    - '      app: web'
+    - '  template:'
+    - '    metadata:'
+    - '      labels:'
+    - '        app: web'
+    - '    spec:'
+    - '      containers:'
+    - '      - name: nginx'
+    - '        image: nginx:1.27'
+
+facts:
+  - { id: desired }
+  - { id: observed }
+  - { id: diff }
+
+scene:
+  labelKeys: [api, deploy, spec, status, controller, observe, compare, act, node, podName, cm, cJob, cNode]
+  labelParams:
+    spec: [n]
+    status: [n]
+    podName: [id]
+
+steps:
+  - { id: intent, lines: [5, 6], sources: [objects, deployment], facts: { desired: 3, observed: 0, diff: 3 } }
+  - { id: loop, lines: [6], sources: [controllers], facts: { desired: 3, observed: 0, diff: 3 } }
+  - { id: act, lines: [6], sources: [controllers, deployment], facts: { desired: 3, observed: 3, diff: 0 } }
+  - { id: drift, lines: [6], sources: [controllers], facts: { desired: 3, observed: 3, diff: 0 } }
+  - { id: change-desired, lines: [6], sources: [controllers], facts: { desired: 5, observed: 5, diff: 0 }, codeLines: { 6: '  replicas: 5' } }
+  - { id: everywhere, lines: [], sources: [controllers, nodes], facts: { desired: 5, observed: 5, diff: 0 } }
+  - { id: recap, lines: [], sources: [objects, controllers], facts: { desired: 5, observed: 5, diff: 0 } }

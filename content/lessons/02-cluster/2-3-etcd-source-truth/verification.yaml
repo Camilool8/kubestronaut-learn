@@ -1,0 +1,649 @@
+lesson: "2.3"
+claims:
+  - id: c1
+    where: summary
+    claim: "Only the API server is meant to reach etcd."
+    source: etcd-k8s
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "Access to etcd is equivalent to root permission in the cluster so ideally only the API server should have access to it."
+    check: docs
+    status: confirmed
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c2
+    where: steps.store.body.0
+    claim: "etcd is the key-value store behind all API server data, and the components page calls it consistent and highly available."
+    source: components
+    url: https://kubernetes.io/docs/concepts/overview/components/
+    passage: "Control Plane Components: etcd - Consistent and highly-available key value store for all API server data."
+    check: docs
+    status: confirmed
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c3
+    where: steps.store.body.1
+    claim: "etcd is a CNCF project listed as Graduated since November 24, 2020."
+    source: etcd-cncf
+    url: https://www.cncf.io/projects/etcd/
+    passage: "CNCF etcd page: \"etcd was accepted to CNCF on December 11, 2018\" at the Incubating level, and \"moved to the Graduated maturity level on November 24, 2020\"."
+    check: docs
+    status: confirmed
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c4
+    where: steps.store.body.1
+    claim: "The Kubernetes documentation says to have a backup plan for etcd data."
+    source: etcd-k8s
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "If your Kubernetes cluster uses etcd as its backing store, make sure you have a back up plan for the data."
+    check: docs
+    status: confirmed
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c5
+    where: steps.three.body.0
+    claim: "The Kubernetes documentation recommends running etcd as a multi-node cluster in production, for durability and high availability."
+    source: etcd-k8s
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "For durability and high availability, run etcd as a multi-node cluster in production and back it up periodically."
+    check: docs
+    status: confirmed
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c6
+    where: steps.three.body.1
+    claim: "etcd is leader-based."
+    source: etcd-k8s
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "etcd is a leader-based distributed system."
+    check: docs
+    status: confirmed
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c7
+    where: steps.three.body.1
+    claim: "etcd commits a change through the Raft protocol."
+    source: etcd-why
+    url: https://etcd.io/docs/v3.6/learning/why/
+    passage: "Using etcd for metadata: the modification request only needs to go through the raft protocol to commit."
+    check: docs
+    status: confirmed
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c8
+    where: steps.three.body.1
+    claim: "Raft is a consensus algorithm."
+    source: raft
+    url: https://raft.github.io/
+    passage: "Raft is a consensus algorithm that is designed to be easy to understand."
+    check: docs
+    status: confirmed
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c9
+    where: steps.write.body.0
+    claim: "A write goes to the leader, copies go out to the followers, and it is committed once a majority of members agree."
+    source: etcd-faq
+    url: https://etcd.io/docs/v3.6/faq/
+    passage: "\"Cluster data must be replicated across all peers\"; \"After a majority of etcd members agree to commit a request, each etcd server applies the request\"; \"Any request that requires consensus sent to a follower is automatically forwarded to the leader.\" The page does not say that the leader itself sends the copies."
+    check: docs
+    status: corrected
+    verifiedBy: "auditor"
+    date: 2026-11-29
+    note: "The text said the leader sends copies to the followers and that the stamp lands when the second member has it. The FAQ does not say the leader sends the copies. The text now says copies go out to the two followers and that the stamp lands once a majority agree to commit, as the page says."
+  - id: c10
+    where: steps.write.body.1
+    claim: "etcd carries on as long as enough members can be reached to form a quorum."
+    source: etcd-faq
+    url: https://etcd.io/docs/v3.6/faq/
+    passage: "An etcd cluster operates so long as a member quorum can be established."
+    check: docs
+    status: confirmed
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+    note: "The text was reworded in our own words (it was close to the FAQ sentence); the claim is the same."
+  - id: c11
+    where: steps.write.body.1
+    claim: "For three members the quorum is two."
+    source: etcd-faq
+    url: https://etcd.io/docs/v3.6/faq/
+    passage: "Cluster size table row: | 3 | 2 | 1 | (size, majority, failure tolerance)"
+    check: docs
+    status: confirmed
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c12
+    where: steps.lose-one.body.0
+    claim: "With one of three members down, two remain, two is the quorum, and etcd still operates."
+    source: etcd-faq
+    url: https://etcd.io/docs/v3.6/faq/
+    passage: "A 3-member cluster with one member down \"can still make forward progress because the quorum is 2 and 2 members are still live.\""
+    check: docs
+    status: confirmed
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c13
+    where: steps.lose-one.body.1
+    claim: "A three-member cluster has a failure tolerance of one."
+    source: etcd-faq
+    url: https://etcd.io/docs/v3.6/faq/
+    passage: "Cluster size table row: | 3 | 2 | 1 |"
+    check: docs
+    status: confirmed
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c14
+    where: steps.lose-two.body.1
+    claim: "One member is fewer than the two a three-member cluster needs for a majority (steps.lose-two.body.1, first clause)."
+    source: etcd-faq
+    url: https://etcd.io/docs/v3.6/faq/
+    passage: "Table row | 3 | 2 | 1 | (majority 2); An etcd cluster needs a majority of nodes, a quorum, to agree on updates to the cluster state."
+    check: docs
+    status: confirmed
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c15
+    where: steps.odd.body.1
+    claim: "The etcd FAQ recommends an odd number of members."
+    source: etcd-faq
+    url: https://etcd.io/docs/v3.6/faq/
+    passage: "It is recommended to have an odd number of members in a cluster."
+    check: docs
+    status: confirmed
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c16
+    where: steps.odd.body.1
+    claim: "The Kubernetes documentation recommends an odd number of members."
+    source: etcd-k8s
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "You should run etcd as a cluster with an odd number of members."
+    check: docs
+    status: confirmed
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c17
+    where: steps.odd.body.1
+    claim: "An even size adds a member that can fail without adding a failure you can survive."
+    source: etcd-faq
+    url: https://etcd.io/docs/v3.6/faq/
+    passage: "Adding a member to bring the size of cluster up to an even number doesn't buy additional fault tolerance."
+    check: docs
+    status: confirmed
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c18
+    where: steps.odd.body.1
+    claim: "The Kubernetes documentation recommends five members in production."
+    source: etcd-k8s
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "A five-member cluster is recommended in production."
+    check: docs
+    status: confirmed
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c19
+    where: steps.odd.sceneAlt
+    claim: "Table values: 1 member -> quorum 1, can lose 0; 3 -> 2, 1; 4 -> 3, 1; 5 -> 3, 2."
+    source: etcd-faq
+    url: https://etcd.io/docs/v3.6/faq/
+    passage: "Cluster size table: | 1 | 1 | 0 |  | 3 | 2 | 1 |  | 4 | 3 | 1 |  | 5 | 3 | 2 |"
+    check: docs
+    status: confirmed
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c20
+    where: steps.odd.body.0
+    claim: "A four-member cluster survives the same single failure as three, with one more member to run."
+    source: etcd-faq
+    url: https://etcd.io/docs/v3.6/faq/
+    passage: "Cluster size table: | 3 | 2 | 1 | and | 4 | 3 | 1 |"
+    check: docs
+    status: confirmed
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c21
+    where: steps.one-client.body.0
+    claim: "The Kubernetes documentation treats access to etcd as equivalent to root in the cluster, so it wants only the API server to have it."
+    source: etcd-k8s
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "Access to etcd is equivalent to root permission in the cluster so ideally only the API server should have access to it."
+    check: docs
+    status: confirmed
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+    note: "The text was reworded in our own words (it repeated the documentation sentence almost word for word); the claim is the same."
+  - id: c22
+    where: steps.recap.body.0
+    claim: "etcd is the key-value store behind all API server data and is leader-based."
+    source: components
+    url: https://kubernetes.io/docs/concepts/overview/components/
+    passage: "Consistent and highly-available key value store for all API server data. (leader-based: etcd-k8s, 'etcd is a leader-based distributed system.')"
+    check: docs
+    status: confirmed
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c23
+    where: steps.recap.body.1
+    claim: "It should run as an odd number of members and operates while a quorum, a majority of members, can agree; five members recommended in production."
+    source: etcd-faq
+    url: https://etcd.io/docs/v3.6/faq/
+    passage: "\"An etcd cluster operates so long as a member quorum can be established.\" Kubernetes page: \"You should run etcd as a cluster with an odd number of members.\" and \"A five-member cluster is recommended in production.\""
+    check: docs
+    status: confirmed
+    verifiedBy: "auditor"
+    date: 2026-11-29
+  - id: c24
+    where: steps.recap.body.2
+    claim: "Three members can lose one, five can lose two, four can still lose only one."
+    source: etcd-faq
+    url: https://etcd.io/docs/v3.6/faq/
+    passage: "Table: | 3 | 2 | 1 |  | 4 | 3 | 1 |  | 5 | 3 | 2 |"
+    check: docs
+    status: confirmed
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c25
+    where: steps.recap.body.3
+    claim: "Access to etcd gives the same power as root in the cluster, so the documentation wants only the API server to have it."
+    source: etcd-k8s
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "Access to etcd is equivalent to root permission in the cluster so ideally only the API server should have access to it."
+    check: docs
+    status: confirmed
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+    note: "The text was reworded in our own words; the claim is the same."
+  - id: c26
+    where: facts.quorum
+    claim: "The quorum is (n/2)+1 members, the FAQ's own formula."
+    source: etcd-faq
+    url: https://etcd.io/docs/v3.6/faq/
+    passage: "Under 'Why an odd number of cluster members?': \"For a cluster with n members, quorum is (n/2)+1.\" The page does not say floor or describe rounding."
+    check: docs
+    status: corrected
+    verifiedBy: "auditor"
+    date: 2026-11-29
+    note: "The formula said floor(n / 2) + 1, and the FAQ never says floor. It now reads (n / 2) + 1, as the FAQ writes it. I re-read the FAQ and found '(n/2)+1' with no floor."
+  - id: c27
+    where: exam
+    claim: "KCNA Kubernetes Fundamentals domain has weight 44."
+    source: kcna-curriculum
+    url: https://github.com/cncf/curriculum/blob/master/KCNA_Curriculum.pdf
+    passage: "KCNA Curriculum: 44% - Kubernetes Fundamentals (read from the PDF text via the raw file; the github blob page itself shows no text)."
+    check: docs
+    status: confirmed
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c28
+    where: steps.one-client.cmd
+    claim: "kubectl get --raw /readyz/etcd is a valid API server endpoint (individual readiness check for etcd)."
+    source: health-checks
+    url: https://kubernetes.io/docs/reference/using-api/health-checks/
+    passage: "Individual health checks, 'Feature state: Alpha since Kubernetes v1.37': \"The schema for the individual health checks is /livez/<healthcheck-name> or /readyz/<healthcheck-name>\". The page's example is curl -k https://localhost:6443/livez/etcd, and the verbose readyz output lists [+]etcd ok. /readyz/etcd follows from the schema and was run on both clusters (ok)."
+    check: docs
+    status: corrected
+    verifiedBy: "auditor"
+    date: 2026-11-29
+    note: "The step cited only the etcd page, which does not cover this command. The health endpoints page is now a source of lesson.yaml and of the step. I read it: the schema is /livez/<healthcheck-name> or /readyz/<healthcheck-name>, the example is /livez/etcd, and the section reads 'Feature state: Alpha since Kubernetes v1.37'. The step text does not mention the alpha state."
+  - id: c29
+    where: steps.store.body.1
+    claim: "etcd is a CNCF project."
+    source: etcd-cncf
+    url: https://www.cncf.io/projects/etcd/
+    passage: "etcd was accepted to CNCF on December 11, 2018 at the Incubating maturity level"
+    check: cncf
+    status: confirmed
+    verifiedBy: "exam and ecosystem verifier"
+    date: 2026-11-29
+  - id: c30
+    where: steps.store.body.1
+    claim: "The CNCF page lists etcd as Graduated since November 24, 2020."
+    source: etcd-cncf
+    url: https://www.cncf.io/projects/etcd/
+    passage: "moved to the Graduated maturity level on November 24, 2020."
+    check: cncf
+    status: confirmed
+    verifiedBy: "exam and ecosystem verifier"
+    date: 2026-11-29
+  - id: c31
+    where: steps.store.body.1
+    claim: "The Kubernetes documentation says to have a backup plan for etcd data."
+    source: etcd-k8s
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "If your Kubernetes cluster uses etcd as its backing store, make sure you have a back up plan for the data."
+    check: cncf
+    status: confirmed
+    verifiedBy: "exam and ecosystem verifier"
+    date: 2026-11-29
+  - id: c32
+    where: steps.store.body.0
+    claim: "The components page calls etcd the consistent and highly available key-value store behind all API server data."
+    source: components
+    url: https://kubernetes.io/docs/concepts/overview/components/
+    passage: "Consistent and highly-available key value store for all API server data."
+    check: cncf
+    status: confirmed
+    verifiedBy: "exam and ecosystem verifier"
+    date: 2026-11-29
+  - id: c33
+    where: steps.three.body.0
+    claim: "The Kubernetes documentation recommends running etcd as a multi-node cluster in production, for durability and high availability."
+    source: etcd-k8s
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "For durability and high availability, run etcd as a multi-node cluster in production and back it up periodically."
+    check: cncf
+    status: confirmed
+    verifiedBy: "exam and ecosystem verifier"
+    date: 2026-11-29
+  - id: c34
+    where: steps.three.body.1
+    claim: "etcd is leader-based."
+    source: etcd-k8s
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "\"etcd is a leader-based distributed system.\""
+    check: cncf
+    status: corrected
+    verifiedBy: "auditor"
+    date: 2026-11-29
+    note: "The claim cited etcd-why, which does not describe etcd as leader-based. The sentence is unchanged and now rests on etcd-k8s ('etcd is a leader-based distributed system.', read in this task)."
+  - id: c35
+    where: steps.three.body.1
+    claim: "etcd commits a change through the Raft protocol, a consensus algorithm."
+    source: etcd-why
+    url: https://etcd.io/docs/v3.6/learning/why/
+    passage: "the modification request only needs to go through the raft protocol to commit (etcd-why); Raft is a consensus algorithm (raft.github.io)"
+    check: cncf
+    status: confirmed
+    verifiedBy: "exam and ecosystem verifier"
+    date: 2026-11-29
+  - id: c36
+    where: steps.write.body.1
+    claim: "etcd carries on as long as enough members can be reached to form a quorum, and for three members the quorum is two."
+    source: etcd-faq
+    url: https://etcd.io/docs/v3.6/faq/
+    passage: "An etcd cluster operates so long as a member quorum can be established. ... For a cluster with n members, quorum is (n/2)+1."
+    check: cncf
+    status: confirmed
+    verifiedBy: "exam and ecosystem verifier"
+    date: 2026-11-29
+  - id: c37
+    where: steps.lose-one.body.0
+    claim: "Two members are left, and two is the quorum for three, so etcd still operates."
+    source: etcd-faq
+    url: https://etcd.io/docs/v3.6/faq/
+    passage: "For a cluster with n members, quorum is (n/2)+1. An etcd cluster operates so long as a member quorum can be established."
+    check: cncf
+    status: confirmed
+    verifiedBy: "exam and ecosystem verifier"
+    date: 2026-11-29
+  - id: c38
+    where: steps.odd.body.1
+    claim: "The etcd FAQ recommends an odd number of members."
+    source: etcd-faq
+    url: https://etcd.io/docs/v3.6/faq/
+    passage: "It is recommended to have an odd number of members in a cluster."
+    check: cncf
+    status: confirmed
+    verifiedBy: "exam and ecosystem verifier"
+    date: 2026-11-29
+  - id: c39
+    where: steps.odd.body.1
+    claim: "The Kubernetes documentation recommends an odd number of etcd members."
+    source: etcd-k8s
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "You should run etcd as a cluster with an odd number of members."
+    check: cncf
+    status: confirmed
+    verifiedBy: "exam and ecosystem verifier"
+    date: 2026-11-29
+  - id: c40
+    where: steps.odd.body.1
+    claim: "The Kubernetes documentation recommends five members in production."
+    source: etcd-k8s
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "A five-member cluster is recommended in production."
+    check: cncf
+    status: confirmed
+    verifiedBy: "exam and ecosystem verifier"
+    date: 2026-11-29
+  - id: c41
+    where: steps.odd.body.1
+    claim: "An even-sized cluster adds a member that can fail without adding a failure you can survive."
+    source: "etcd-faq"
+    url: https://etcd.io/docs/v3.6/faq/
+    passage: "\"Adding a member to bring the size of cluster up to an even number doesn't buy additional fault tolerance.\""
+    check: "docs"
+    status: confirmed
+    verifiedBy: "auditor"
+    date: 2026-11-29
+  - id: c42
+    where: steps.recap.body.0
+    claim: "etcd is leader-based."
+    source: etcd-k8s
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "\"etcd is a leader-based distributed system.\""
+    check: cncf
+    status: corrected
+    verifiedBy: "auditor"
+    date: 2026-11-29
+    note: "The claim cited etcd-why, which does not describe etcd as leader-based. The sentence is unchanged and now rests on etcd-k8s ('etcd is a leader-based distributed system.', read in this task)."
+  - id: c43
+    where: steps.recap.body.1
+    claim: "etcd operates while a quorum, a majority of its members, can agree."
+    source: etcd-faq
+    url: https://etcd.io/docs/v3.6/faq/
+    passage: "An etcd cluster needs a majority of nodes, a quorum, to agree on updates to the cluster state."
+    check: cncf
+    status: confirmed
+    verifiedBy: "exam and ecosystem verifier"
+    date: 2026-11-29
+  - id: c44
+    where: steps.recap.body.2
+    claim: "Three members can lose one, five can lose two, and four can still lose only one."
+    source: etcd-faq
+    url: https://etcd.io/docs/v3.6/faq/
+    passage: "For a cluster with n members, quorum is (n/2)+1. Applied: n=3 gives quorum 2 (lose 1); n=4 gives quorum 3 (lose 1); n=5 gives quorum 3 (lose 2)."
+    check: cncf
+    status: confirmed
+    verifiedBy: "exam and ecosystem verifier"
+    date: 2026-11-29
+  - id: c45
+    where: steps.one-client.body.0
+    claim: "Access to etcd gives the same power as root in the cluster, so the documentation wants only the API server to have it."
+    source: etcd-k8s
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "Access to etcd is equivalent to root permission in the cluster so ideally only the API server should have access to it."
+    check: cncf
+    status: confirmed
+    verifiedBy: "exam and ecosystem verifier"
+    date: 2026-11-29
+  - id: c46
+    where: steps.recap.body.3
+    claim: "Access to etcd gives the same power as root in the cluster, so the documentation wants only the API server to have it."
+    source: etcd-k8s
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "Access to etcd is equivalent to root permission in the cluster so ideally only the API server should have access to it."
+    check: cncf
+    status: confirmed
+    verifiedBy: "exam and ecosystem verifier"
+    date: 2026-11-29
+  - id: c47
+    where: steps.store.cmd
+    claim: "kubectl get pods -n kube-system -l component=etcd lists the etcd Pod on a kubeadm cluster (etcd is a control plane Pod)"
+    source: components
+    url: https://kubernetes.io/releases/
+    passage: "kc-kind get pods -n kube-system -l component=etcd -> etcd-ksl-verify-control-plane   1/1   Running   0   11h"
+    check: cluster
+    status: confirmed
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - id: c48
+    where: steps.one-client.cmd
+    claim: "kubectl get --raw /readyz/etcd checks the API server's etcd connection (returns ok)"
+    source: etcd-k8s
+    url: https://kubernetes.io/releases/
+    passage: "kc-kind get --raw /readyz/etcd -> ok; kc-k3s get --raw /readyz/etcd -> ok"
+    check: cluster
+    status: confirmed
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - id: c49
+    where: steps.store.body.0
+    claim: "etcd is the key-value store behind all API server data (store step shows one member, quorum 1, can lose 0)"
+    source: components
+    url: https://kubernetes.io/releases/
+    passage: "etcdctl member list -w table -> one row: e5be8f530d20c0e3 started ksl-verify-control-plane https://192.168.147.4:2379 IS LEARNER false (a single member, matching the store step's members 1)"
+    check: cluster
+    status: confirmed
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - id: c50
+    where: scene
+    claim: "Keys are stored under a /registry/... path (tile text /registry/pods/default/web is made up but in the real format)"
+    source: etcd-k8s
+    url: https://kubernetes.io/releases/
+    passage: "etcdctl get /registry/namespaces/default --keys-only -> /registry/namespaces/default"
+    check: cluster
+    status: confirmed
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - id: c51
+    where: steps.lose-one.body.1
+    claim: "A three-member cluster has a failure tolerance of one; with one member down, that one is used up and the stage shows can lose 0."
+    source: etcd-faq
+    url: https://etcd.io/docs/v3.6/faq/
+    passage: "Cluster size table row: 3 | 2 | 1 (size, majority, failure tolerance). \"For a cluster with n members, quorum is (n/2)+1.\" With two of three members up and a quorum of 2, one more failure leaves no quorum, which is can lose 0."
+    check: docs
+    status: confirmed
+    verifiedBy: "auditor"
+    date: 2026-11-29
+    note: "The text said the stage shows a tolerance of one at this step; the stage shows can lose 0. The text was rewritten."
+  - id: c52
+    where: steps.lose-two.label, steps.lose-two.body.1
+    claim: "When a majority of etcd members is down, etcd accepts no writes."
+    source: etcd-failures
+    url: https://etcd.io/docs/v3.6/op-guide/failures/
+    passage: "When the majority members of the cluster fail, the etcd cluster fails and cannot accept more writes."
+    check: docs
+    status: confirmed
+    verifiedBy: "edit verifier"
+    date: 2026-11-29
+  - id: c53
+    where: steps.lose-two.body.1
+    claim: "The surviving member still holds all the data, because every member holds a copy."
+    source: etcd-faq
+    url: https://etcd.io/docs/v3.6/faq/
+    passage: "cluster data must be replicated across all peers"
+    check: docs
+    status: confirmed
+    verifiedBy: "edit verifier"
+    date: 2026-11-29
+    note: "inference from c9 (a write is copied to the followers and committed by a majority). The FAQ states replication to all peers; the FAQ passage says data is replicated to all peers, not 'all the data' in those words."
+  - id: c54
+    where: steps.lose-two.body.1
+    claim: "Pods that are already running keep running when the API server's backing storage is unavailable."
+    source: debug-cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    passage: "API server backing storage lost ... kubelets will not be able to reach it but will continue to run the same pods and provide the same service proxying"
+    check: docs
+    status: confirmed
+    verifiedBy: "edit verifier"
+    date: 2026-11-29
+    note: "The page's scenario is lost backing storage; an etcd without quorum is the lesson's case of storage that cannot take writes, so the match is by inference, not by the page's own words. Also on the page: 'existing pods and services should continue to work normally unless they depend on the Kubernetes API'."
+  - id: c55
+    where: steps.lose-two.body.1
+    claim: "Without etcd writes, nothing can be created or changed in the cluster."
+    source: components
+    url: https://kubernetes.io/docs/concepts/overview/components/
+    passage: "Consistent and highly-available key value store for all API server data."
+    check: docs
+    status: confirmed
+    verifiedBy: "edit verifier"
+    date: 2026-11-29
+    note: "inference from c2 (etcd holds all API server data) and c52 (etcd accepts no writes without a majority). The debug page lists the same effect for a down API server: 'unable to stop, update, or start new pods, services, replication controller'."
+  - id: c56
+    where: steps.lose-two.body.1
+    claim: "Writes resume once a second member is back."
+    source: etcd-failures
+    url: https://etcd.io/docs/v3.6/op-guide/failures/
+    passage: "The etcd cluster can only recover from a majority failure once the majority of members become available."
+    check: docs
+    status: confirmed
+    verifiedBy: "edit verifier"
+    date: 2026-11-29
+    note: "inference from c14 (two is the majority of three) and c52."
+commands:
+  - where: steps.store.cmd
+    cmd: "kubectl get pods -n kube-system -l component=etcd"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "NAME                            READY   STATUS    RESTARTS   AGE\netcd-ksl-verify-control-plane   1/1     Running   0          11h"
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.one-client.cmd
+    cmd: "kubectl get --raw /readyz/etcd"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "ok"
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: "kubectl get pods -n kube-system -l component=etcd"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "etcd-ksl-verify-control-plane   1/1   Running   0   11h"
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: "kubectl get --raw /readyz/etcd"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "ok"
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: "kubectl get pods -n kube-system -l component=etcd"
+    target: "k3s v1.37.0+k3s1"
+    status: passed
+    output: "No resources found in kube-system namespace. (full kube-system listing: coredns, helm-install-* (Completed), local-path-provisioner, metrics-server, svclb-traefik, traefik; no etcd Pod). Command runs; output is empty, which the differences text must say."
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: "kubectl get --raw /readyz/etcd"
+    target: "k3s v1.37.0+k3s1"
+    status: passed
+    output: "ok"
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: "docker exec ksl-k3s ls -la /var/lib/rancher/k3s/server/db"
+    target: "k3s v1.37.0+k3s1"
+    status: passed
+    output: "state.db, state.db-shm, state.db-wal (SQLite files; no etcd directory)"
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: "kubectl -n kube-system exec etcd-ksl-verify-control-plane -- etcdctl ... member list -w table"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "one member: e5be8f530d20c0e3 | started | ksl-verify-control-plane | peer https://192.168.147.4:2380 | client https://192.168.147.4:2379 | IS LEARNER false"
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: "kubectl -n kube-system exec etcd-ksl-verify-control-plane -- etcdctl ... get /registry/namespaces/default --keys-only"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "/registry/namespaces/default"
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+removed:
+  - claim: "The leader sends copies to the two followers; the stamp lands when the second member has it (steps.write.body.0)."
+    reason: "The etcd FAQ does not say the leader sends the copies. The text was changed to what the page says (c9)."
+  - claim: "Any two groups of two among three members share a member."
+    reason: "The etcd FAQ does not say that quorums overlap, and no correction with a page was given."
+  - claim: "A node at the edge of the stage keeps its two Pods lit (running Pods keep running without etcd quorum). The node and its two Pods are also gone from scene.md (actors, layout, steps table, motion, reduced-motion list, and the 'Pods stopping' line under Must not show)."
+    reason: "No page opened says what happens to running Pods when etcd loses quorum; the verifier gave no source."
+  - claim: "What counts is how many members can agree, not how many copies of the keys survive."
+    reason: "The FAQ states the majority rule only; it says nothing about copies of keys. Both the docs verifier and the exam and ecosystem verifier flagged it."
+open: []
