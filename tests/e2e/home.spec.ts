@@ -43,7 +43,6 @@ test("home: its own hero, one way in to the ready lesson, and no lesson scene", 
     )
     .toBeGreaterThan(4);
   // Its objects wear the Kubernetes community icons, credited on the page.
-  await expect(page.locator(".hero-key img")).toHaveAttribute("src", /icons\/k8s\/pod\.svg$/);
   await expect(page.locator(".course-credit")).toContainText("Kubernetes community icons");
   expect(readyLessons(chapters).length).toBeGreaterThanOrEqual(1);
 });

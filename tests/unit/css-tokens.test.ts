@@ -429,10 +429,10 @@ describe("css source guard", () => {
     expect(learn?.css.match(/@media \(max-width: 639\.98px\)/g)).toHaveLength(1);
     // [role, size px, weight, line-height, tracking, phone size px]
     const table: [string, number, number, number, string, number][] = [
-      ["page-title", 30, 700, 1.15, "-0.02em", 24],
-      ["section-title", 22, 700, 1.25, "-0.012em", 20],
-      ["step-title", 20, 700, 1.2, "-0.012em", 20],
-      ["card-title", 17, 700, 1.3, "-0.005em", 17],
+      ["page-title", 30, 600, 1.15, "-0.02em", 24],
+      ["section-title", 22, 600, 1.25, "-0.012em", 20],
+      ["step-title", 20, 600, 1.2, "-0.012em", 20],
+      ["card-title", 17, 600, 1.3, "-0.005em", 17],
       ["lead", 17, 400, 1.5, "0", 17],
       ["body", 15, 400, 1.55, "0", 16],
       ["body-strong", 15, 600, 1.55, "0", 16],

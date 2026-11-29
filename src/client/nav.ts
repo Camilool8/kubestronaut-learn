@@ -22,6 +22,8 @@ export const NAV_KEY = "ks-nav";
 
 const all = <T extends Element>(root: ParentNode, sel: string) => [...root.querySelectorAll<T>(sel)];
 const SWIPE_DISMISS_PX = 60;
+/** Longer than the sidebar's fold (global.css: --dur-3 plus the nav's fade), after which its easing mark is cleared. */
+const FOLD_MS = 520;
 const SWIPE_LOCK_PX = 8;
 
 function paintLiveProgress(nav: HTMLElement): void {
@@ -192,8 +194,13 @@ export function initNav(): void {
     if (wide.matches) button.setAttribute("aria-expanded", String(!folded()));
     nav.inert = wide.matches ? folded() : !isOpen;
   };
+  let foldTimer = 0;
   function toggleFold(): void {
     const open = folded();
+    // The change is eased (global.css) only while this mark is on: a resize or the first paint never animates.
+    root.setAttribute("data-nav-anim", "");
+    clearTimeout(foldTimer);
+    foldTimer = window.setTimeout(() => root.removeAttribute("data-nav-anim"), FOLD_MS);
     root.setAttribute("data-nav-fold", open ? "open" : "closed");
     writeJSON(safeStore(), NAV_KEY, open ? "open" : "closed");
     syncFold();

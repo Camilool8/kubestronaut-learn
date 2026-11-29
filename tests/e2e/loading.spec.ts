@@ -7,7 +7,8 @@ const chapter = chapters.find((c) => c.id === "04")!;
 const LESSON_URL = lessonPath(chapter, chapter.lessons.find((l) => l.id === "4.4")!);
 const TOTAL = lesson.steps.length;
 
-test("the four first-paint fonts are preloaded from the URLs the CSS uses", async ({ page }) => {
+// Amended 2026-11-28: three, not four. Headings are 600 as on the simulator site, so Plex Sans 700 is not shipped.
+test("the three first-paint fonts are preloaded from the URLs the CSS uses", async ({ page }) => {
   const fonts: string[] = [];
   page.on("request", (r) => {
     if (new URL(r.url()).pathname.endsWith(".woff2")) fonts.push(r.url());
@@ -17,7 +18,8 @@ test("the four first-paint fonts are preloaded from the URLs the CSS uses", asyn
   await expect(page.locator("[data-lesson][data-ready]")).toBeAttached();
 
   const preloads = await page.locator("link[rel=preload][as=font]").evaluateAll((els) => els.map((e) => (e as HTMLLinkElement).href));
-  expect(preloads).toHaveLength(4);
+  expect(preloads).toHaveLength(3);
+  expect(fonts.some((f) => f.includes("-700-")), "no 700 weight is requested").toBe(false);
   for (const href of preloads) expect(fonts).toContain(href);
   expect(new Set(fonts).size, "no woff2 requested twice").toBe(fonts.length);
   expect(fonts.length).toBeLessThanOrEqual(6);
