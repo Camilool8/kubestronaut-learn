@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 declare const process: { cwd(): string };
 
 /*
- * The lesson runtime stays in small files (foundation-grade Task 11): every file under src/client/lesson/ is a card,
+ * The lesson runtime stays in small files: every file under src/client/lesson/ is a card,
  * the controller, the stage or their helpers, each at most 250 lines; src/client/lesson.ts only re-exports.
  */
 const ROOT = process.cwd();

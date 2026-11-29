@@ -9,7 +9,7 @@ import { all, untilEnd, type Card, type LessonCtx, type StepChange } from "../co
 import { followersOf, runFlip, type RunningFlip } from "./flip";
 
 /**
- * Step change (spec "Step card and step transitions"): the incoming step starts after 110ms and runs 320ms
+ * Step change: the incoming step starts after 110ms and runs 320ms
  * (--delay-swap + --dur-3); the FLIP runs over the whole of it. Pinned by tests/unit/step-constants.test.ts.
  */
 export const SWAP_MS = 110 + 320;

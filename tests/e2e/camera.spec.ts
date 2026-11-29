@@ -7,7 +7,7 @@ import lesson from "../../src/lessons/04-workloads/4-4-replicasets-deployments/l
 import { sidebarOpen } from "./helpers/sidebar";
 
 /*
- * The automatic camera (spec "Automatic camera (all widths)"): the scene's viewBox frames the actors a step shows,
+ * The automatic camera: the scene's viewBox frames the actors a step shows,
  * widens before a newcomer appears, cuts under reduced motion and refits at once on resize.
  */
 const chapter = chapters.find((c) => c.id === "04")!;

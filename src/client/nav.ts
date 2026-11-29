@@ -1,5 +1,5 @@
 /*
- * The course nav (CourseNav.astro) and the bar's menu button (ProjectBar.astro), spec "2. Navigation shell".
+ * The course nav (CourseNav.astro) and the bar's menu button (ProjectBar.astro).
  *
  * - Chapters: the build-time chapter links become toggles; one chapter is open at a time, with closed chapters inert.
  * - Drawer (below 1260px): the menu button opens #course-drawer with role="dialog" and aria-modal="true". While open

@@ -7,7 +7,7 @@ import { RESUME_KEY } from "../../src/lib/store";
 import { factsCard } from "../../src/client/lesson/cards/facts";
 
 /*
- * The lesson controller's contract (foundation-grade Task 11): go() is the only writer of the current step and calls
+ * The lesson controller's contract: go() is the only writer of the current step and calls
  * every card's update once, in order; a request for the current step calls none; out-of-range requests clamp; and
  * destroy() ends the lesson: its listeners are gone and every card's destroy ran once.
  */

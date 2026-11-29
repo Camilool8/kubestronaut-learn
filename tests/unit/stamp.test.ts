@@ -3,7 +3,7 @@
  * The stamp's boost on a small stage (src/client/lesson/stage/stamp.ts, through the stage's framing): the stamp grows
  * (--stamp-boost, about its left centre) so its text stays 12px on screen, and the frame the camera heads to holds the
  * stamp at the boost it is drawn with. A boosted stamp at the scene's right edge widens the frame, which lowers the
- * zoom and asks for a larger boost again: the frame and the drawn boost must agree (foundation-grade Task 7 review).
+ * zoom and asks for a larger boost again: the frame and the drawn boost must agree.
  */
 import { createLabels } from "../../src/client/lesson/stage/framing";
 import { lessonSignal, type LessonCtx, type LessonRoot } from "../../src/client/lesson/context";

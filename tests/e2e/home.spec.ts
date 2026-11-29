@@ -233,7 +233,7 @@ test("home lessons carry a done mark only once done", async ({ page }) => {
 });
 
 for (const theme of ["light", "dark"] as const) {
-  // The home page at spec §11's widths; the chapter page at the default desktop viewport.
+  // The home page at the three test widths (the 320px floor, a phone, a desktop); the chapter page at the default desktop viewport.
   for (const [path, width, height] of [
     ["./", 320, 640],
     ["./", 390, 844],

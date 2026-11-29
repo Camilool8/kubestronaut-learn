@@ -5,7 +5,7 @@ import { roleSet, targets, textNodes } from "./helpers/census";
 import { sidebarOpen } from "./helpers/sidebar";
 
 /*
- * Text census (spec "Type roles"): on every kind of page, at a fine-pointer desktop and a touch phone, every visible
+ * Text census: on every kind of page, at a fine-pointer desktop and a touch phone, every visible
  * text is at least 12px and every (size, weight, face) is a named role.
  */
 const chapter = chapters.find((c) => c.id === "04")!;

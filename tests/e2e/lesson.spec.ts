@@ -530,8 +530,7 @@ test.describe("controls and stage at in-between sizes", () => {
   }
 
   /*
-   * 1440x900 and 1024x768 are one screen. A window under 760px tall is the 760px shell (foundation-grade spec,
-   * "Layout": one screen at every height) and scrolls by the difference; those sizes (1366x650, 1280x720) are covered
+   * 1440x900 and 1024x768 are one screen. A window under 760px tall is the 760px shell and scrolls by the difference; those sizes (1366x650, 1280x720) are covered
    * at the maximum scroll by layout.spec.ts "desktop is one 760px shell at every height".
    */
   for (const size of [

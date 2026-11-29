@@ -5,7 +5,7 @@
  * knows a step's frame before the step plays, and reads no DOM to know it. Stickers scale by --label-scale on narrow
  * stages and slide inside the frame (slides.ts). Stickers or markers (with the caption list) is decided once per
  * stage size, never per step. The label mode, the sticker slides and the stamp boost are decided once per camera move,
- * for the frame it heads to (labelsFor). Frame cost (spec "Engine"): a camera frame writes the viewBox, the floor fade
+ * for the frame it heads to (labelsFor). Frame cost: a camera frame writes the viewBox, the floor fade
  * and the markers' sizes, from the cached stage size; it reads no layout. A play is framed with what it moves (a move's
  * path and arc, a hop, a shake: bounds.ts motionBounds; not under reduced motion, where nothing travels) and the stamp
  * at the boost it will be drawn with (stamp.ts).

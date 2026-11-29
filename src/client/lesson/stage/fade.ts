@@ -1,5 +1,5 @@
 /*
- * The stage's edge fade (spec: a clipped floor grid never ends hard): the floor grid's lines are stroked with a radial
+ * The stage's edge fade (a clipped floor grid never ends hard): the floor grid's lines are stroked with a radial
  * gradient that follows the frame, solid under the objects and clear well before the frame, and a wash of the same
  * shape lights the ground and dissolves into the stage. Only the floor uses them, so a sticker near the edge keeps
  * its full contrast. Line colour is --scene-grid and the wash is --scene-ground (scene.css).

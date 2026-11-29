@@ -416,7 +416,7 @@ describe("css source guard", () => {
     expect(got).toMatchObject(want);
   });
 
-  test("learn.css defines the type roles of the spec, desktop then phone", () => {
+  test("learn.css defines the type roles, desktop then phone", () => {
     const learn = cssSources().find((s) => s.file === "src/styles/learn.css");
     const decls = declarations(learn?.css ?? "");
     // First declaration of a property is the desktop value, the last one (inside the single media block) the phone value.

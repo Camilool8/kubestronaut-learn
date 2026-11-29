@@ -4,7 +4,7 @@ import { lessonPath } from "../../src/curriculum/urls";
 import lesson from "../../src/lessons/04-workloads/4-4-replicasets-deployments/lesson";
 
 /*
- * Scene ink and the no-offscreen rule (spec "Block form"; docs/visual-vocabulary.md "Rules every scene keeps"):
+ * Scene ink and the no-offscreen rule (docs/visual-vocabulary.md "Rules every scene keeps"):
  * nothing in a scene is drawn through a filter, mask or blend mode, block ink scales with the camera at 1.5 units and
  * label ink stays 1.25px on screen. Checked on every step of lesson 4.4, on a desktop and a phone.
  */

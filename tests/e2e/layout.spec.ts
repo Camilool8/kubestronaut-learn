@@ -4,7 +4,7 @@ import { lessonPath } from "../../src/curriculum/urls";
 import lesson from "../../src/lessons/04-workloads/4-4-replicasets-deployments/lesson";
 
 /*
- * The lesson page shell (spec "1. Lesson page", foundation-grade "Layout"): from 900px one screen at every height (an
+ * The lesson page shell: from 900px one screen at every height (an
  * 760px shell, so a shorter window scrolls by the difference only); below 900px a single column under a pinned stage,
  * the step card growing and the page scrolling; two columns on a landscape phone. Geometry only; what goes inside the
  * regions has its own tests.
@@ -44,7 +44,7 @@ test("1440x900: one screen, no page scroll; stage, step card and controls all in
   expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
   for (const sel of ["[data-stage]", `${CARD} h2`, '[data-go="next"]'])
     expect(await inViewport(page, sel), sel).toBe(true);
-  // The rail scrolls on its own; the regions sit where the spec puts them.
+  // The rail scrolls on its own; the regions sit in their places.
   expect(await page.locator('[data-region="rail"]').evaluate((el) => getComputedStyle(el).overflowY)).toBe("auto");
   const [head, stage, bar, rail] = await Promise.all(
     ['[data-region="head"]', '[data-region="stage"]', '[data-region="bar"]', '[data-region="rail"]'].map((s) => box(page, s)),
@@ -201,7 +201,7 @@ for (const height of [759, 761]) {
   });
 }
 
-/* ------------------------------------------------------------------ foundation-grade layout */
+/* ------------------------------------------------------------------ layout at each size */
 
 /** A fresh load on step n (a hash change alone would play the step). */
 async function reopen(page: Page, n: number) {

@@ -111,7 +111,7 @@ export const cardJumps = (top: number, bottom: number, edge: number): boolean =>
 export const readerPast = (top: number, bottom: number, edge: number): boolean => top < edge && bottom - edge < CARD_MIN_SHOWN;
 
 /**
- * Room above the first live code line when the code panel scrolls to it, in px (spec "Code panel"). codeScrollTop
+ * Room above the first live code line when the code panel scrolls to it, in px. codeScrollTop
  * uses it for the code card, and FirstPaint.astro passes it to its inline script, so the first paint and the module agree.
  */
 export const CODE_HEADROOM = 30;

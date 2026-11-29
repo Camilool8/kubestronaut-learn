@@ -52,7 +52,7 @@ export function sceneDefs(): string {
  * and one that differs from its neighbours, such as an older template), `network` (Service, Ingress), `node` (a
  * machine: a wide low plate Pods stand on), `storage` (PersistentVolume, claim, StorageClass), `config` (ConfigMap,
  * Secret), `container` (a container inside its Pod); `ghost` is an outline only (an empty slot). Add a kind only for
- * a new role, here and in scene.css together (README "Add a box kind or an icon").
+ * a new role, here and in scene.css together (docs/LESSONS.md, "Add a box kind or an icon").
  */
 export const BOX_KINDS = ["controller", "set", "pod", "pod-alt", "network", "node", "storage", "config", "container", "ghost"] as const;
 export type BoxKind = (typeof BOX_KINDS)[number];
@@ -110,8 +110,8 @@ export function drawShadow(parent: SVGGElement, r: { x: number; y: number; z: nu
 
 /**
  * The resource icons a scene can draw: Kubernetes community icons vendored in public/icons/k8s/<id>.svg and inlined by
- * icons.ts (which must hold one for every id). Add an id here and its artwork there together (README "Add a box kind or
- * an icon").
+ * icons.ts (which must hold one for every id). Add an id here and its artwork there together (docs/LESSONS.md, "Add a box kind
+ * or an icon").
  */
 export const ICON_IDS = ["pod", "rs", "deploy", "svc", "node", "ds", "sts", "job", "cronjob", "cm", "secret", "pvc", "pv", "sc", "ing", "ns"] as const;
 export type IconId = (typeof ICON_IDS)[number];

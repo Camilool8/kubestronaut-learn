@@ -8,7 +8,7 @@ import lesson from "../../src/lessons/04-workloads/4-4-replicasets-deployments/l
 import { sidebarOpen } from "./helpers/sidebar";
 
 /*
- * The site shell (spec "2. Navigation shell"): the bar with the brand and the menu button, the course sidebar at
+ * The site shell: the bar with the brand and the menu button, the course sidebar at
  * 1260px and up, the drawer below it, and lesson progress kept in browser storage.
  */
 const BASE = "/kubestronaut-learn/";

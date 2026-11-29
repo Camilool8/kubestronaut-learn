@@ -3,7 +3,7 @@ import { chapters } from "../../src/curriculum/chapters";
 import { lessonPath } from "../../src/curriculum/urls";
 
 /*
- * What a camera frame and a step's phases cost on a phone (spec "Engine", per-frame fixes): a camera frame writes the
+ * What a camera frame and a step's phases cost on a phone (per-frame fixes): a camera frame writes the
  * viewBox, the floor fade and marker sizes only, with no layout reads; a step's DOM work never makes a long task, even
  * on a 4x slower CPU.
  */

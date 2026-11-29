@@ -3,7 +3,7 @@
  *
  * Captured tests/unit/fixtures/4-4-frames.json and tests/unit/fixtures/4-4-measure.json
  * from a build of commit 8b1cf8e (the last build with the scene's hidden measuring copy,
- * .scene-measure, which foundation-grade Task 9 removed). Because later builds have no
+ * .scene-measure, which was later removed). Because later builds have no
  * .scene-measure element, this script is kept for provenance and cannot run against HEAD.
  *
  * Usage against an 8b1cf8e preview server:
