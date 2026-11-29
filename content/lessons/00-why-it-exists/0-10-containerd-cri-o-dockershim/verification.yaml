@@ -1,0 +1,336 @@
+lesson: "0.10"
+claims:
+  - id: c1
+    where: steps.with-docker.body.1; steps.recap.body.1
+    claim: Docker Engine does not implement the CRI, so the kubelet carried an adapter, dockershim, to reach it.
+    source: dont-panic
+    url: https://kubernetes.io/blog/2020/12/02/dont-panic-kubernetes-and-docker/
+    passage: 'Don''t Panic: "Docker isn’t compliant with CRI, the Container Runtime Interface. If it were, we wouldn’t need the shim"; Dockershim FAQ: "Docker Engine doesn''t implement that interface (CRI)"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c2
+    where: steps.with-docker.body.2
+    claim: containerd is the runtime inside Docker.
+    source: dont-panic
+    url: https://kubernetes.io/blog/2020/12/02/dont-panic-kubernetes-and-docker/
+    passage: '"the thing we call ''Docker'' isn''t actually one thing—it''s an entire tech stack, and one part of it is a thing called ''containerd,''"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c3
+    where: steps.with-docker.body.2
+    claim: The chain is kubelet, dockershim, Docker Engine, containerd, runc, with runc the default runtime under containerd; four programs in between.
+    source: dockershim-faq
+    url: https://kubernetes.io/blog/2022/02/17/dockershim-faq/
+    passage: 'Dockershim FAQ, "People keep referencing OCI, what is that?": "runc, which is the underlying default runtime for both containerd and CRI-O". Don''t Panic: "your Kubernetes cluster has to use another tool called Dockershim to get at what it really needs, which is containerd." FAQ: "You can install cri-dockerd and use it to connect the kubelet to Docker Engine." No single page lists the whole ordered chain; each link is on one of these pages.'
+    check: docs
+    status: corrected
+    note: Before, the text said runc "is the tool that starts the container" and cited only Don't Panic and the runc repository, which do not place runc under containerd. It now names runc as the default runtime under containerd and cites the Dockershim FAQ.
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c4
+    where: steps.with-docker.body.2
+    claim: runc starts the container.
+    source: runc
+    url: https://github.com/opencontainers/runc
+    passage: 'Introduction: "runc is a CLI tool for spawning and running containers on Linux according to the OCI specification."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c5
+    where: steps.containerd.body.1
+    claim: containerd is a CNCF project of its own (and a container runtime).
+    source: containerd
+    url: https://www.cncf.io/projects/containerd/
+    passage: '"containerd An open and reliable container runtime"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c6
+    where: steps.containerd.body.1
+    claim: On 2026-11-29 the CNCF page shows containerd as Graduated, reached February 28, 2019.
+    source: containerd
+    url: https://www.cncf.io/projects/containerd/
+    passage: '"containerd was accepted to CNCF on March 29, 2017 at the Incubating maturity level and then moved to the Graduated maturity level on February 28, 2019."'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c7
+    where: steps.containerd.body.2
+    claim: Kubernetes 1.37 asks for a CRI-conforming runtime and lists containerd as one.
+    source: runtimes-docs
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: 'Intro: "Kubernetes 1.37 requires that you use a runtime that conforms with the Container Runtime Interface (CRI)." Page lists containerd, CRI-O, Docker Engine, Mirantis Container Runtime.'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c8
+    where: steps.containerd.body.2
+    claim: The kubelet reaches containerd through the CRI socket.
+    source: runtimes-docs
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: 'containerd section: "On Linux the default CRI socket for containerd is /run/containerd/containerd.sock."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c9
+    where: steps.containerd.body.2
+    claim: With containerd the chain is two programs, containerd and runc, the runtime under it.
+    source: dockershim-faq
+    url: https://kubernetes.io/blog/2022/02/17/dockershim-faq/
+    passage: 'Dockershim FAQ: "runc, which is the underlying default runtime for both containerd and CRI-O"'
+    check: docs
+    status: corrected
+    note: Before, the text said the chain was containerd and runc, citing containerd and the runtimes page, which mention runc only as a config key. It now says runc is the runtime under containerd and cites the Dockershim FAQ.
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c10
+    where: steps.cri-o.body.1
+    claim: CRI-O's own site says it implements the Kubernetes CRI so that OCI-compatible runtimes can be used.
+    source: crio
+    url: https://cri-o.io/
+    passage: '"CRI-O is an implementation of the Kubernetes CRI (Container Runtime Interface) to enable using OCI (Open Container Initiative) compatible runtimes."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c11
+    where: steps.cri-o.body.1
+    claim: CRI-O is a CNCF project, Graduated since July 19, 2023 (checked 2026-11-29).
+    source: crio-cncf
+    url: https://www.cncf.io/projects/cri-o/
+    passage: '"CRI-O was accepted to CNCF on April 8, 2019 at the Incubating maturity level and then moved to the Graduated maturity level on July 19, 2023."'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c12
+    where: steps.cri-o.body.2
+    claim: CRI-O's chain is kubelet, CRI-O, runc, container.
+    source: crio
+    url: https://cri-o.io/
+    passage: 'cri-o.io: "The default OCI Runtime is runc." Also "Today it supports runc and Kata Containers as the container runtimes". Dockershim FAQ: runc is "the underlying default runtime for both containerd and CRI-O".'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c13
+    where: steps.cri-o.body.2
+    claim: Both runtimes speak the same CRI, so the kubelet's side does not change.
+    source: runtimes-docs
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: 'Runtimes page intro: "Kubernetes 1.37 requires that you use a runtime that conforms with the Container Runtime Interface (CRI)." Each runtime has its own socket: containerd "/run/containerd/containerd.sock", CRI-O "/var/run/crio/crio.sock". What they share is the CRI.'
+    check: docs
+    status: corrected
+    note: Before, the text said both sit behind the same CRI socket, which the runtimes page does not say; it gives each runtime its own socket path. It now says they speak the same CRI. scene.md notes that the one drawn connector is a simplification.
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c14
+    where: steps.removed.body.1
+    claim: Kubernetes announced the deprecation of Docker as a runtime after v1.20.
+    source: dont-panic
+    url: https://kubernetes.io/blog/2020/12/02/dont-panic-kubernetes-and-docker/
+    passage: '"Kubernetes is deprecating Docker as a container runtime after v1.20."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c15
+    where: steps.removed.body.1
+    claim: The 1.24 release removed dockershim.
+    source: dockershim-faq
+    url: https://kubernetes.io/blog/2022/02/17/dockershim-faq/
+    passage: '"The Kubernetes v1.24 release actually removed the dockershim from Kubernetes."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c16
+    where: steps.removed.body.1
+    claim: Among the reasons for the removal, maintaining dockershim had become a heavy burden and Docker Engine does not implement the CRI.
+    source: dockershim-faq
+    url: https://kubernetes.io/blog/2022/02/17/dockershim-faq/
+    passage: '''Why was the dockershim removed from Kubernetes?'': "Docker Engine doesn''t implement that interface (CRI)"; "maintaining dockershim had become a heavy burden on the Kubernetes maintainers. Additionally, features that were largely incompatible with the dockershim, such as cgroups v2 and user namespaces..."'
+    check: docs
+    status: corrected
+    note: Before, the text said the project gave two reasons. The FAQ also gives a third (features incompatible with dockershim), so the text now says "among the reasons".
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c17
+    where: steps.removed.note.text
+    claim: cri-dockerd is an adapter kept outside Kubernetes that lets the kubelet connect to Docker Engine; Mirantis and Docker committed to maintaining it.
+    source: dockershim-faq
+    url: https://kubernetes.io/blog/2022/02/17/dockershim-faq/
+    passage: '"Mirantis and Docker have committed to maintaining a replacement adapter for Docker Engine, and to maintain that adapter even after the in-tree dockershim is removed from Kubernetes. ... You can install cri-dockerd and use it to connect the kubelet to Docker Engine."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c18
+    where: steps.removed.note.text
+    claim: The Kubernetes docs assume cri-dockerd for Docker Engine.
+    source: runtimes-docs
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: 'Docker Engine section: "These instructions assume that you are using the cri-dockerd adapter to integrate Docker Engine with Kubernetes."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c19
+    where: steps.same-image.body.1
+    claim: An image built with Docker is an OCI image, and Kubernetes sees every OCI image the same way whichever tool made it.
+    source: dont-panic
+    url: https://kubernetes.io/blog/2020/12/02/dont-panic-kubernetes-and-docker/
+    passage: '"The image that Docker produces isn''t really a Docker-specific image—it''s an OCI image. Any OCI-compliant image, regardless of the tool you use to build it, will look the same to Kubernetes."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c20
+    where: steps.same-image.body.1
+    claim: Both containerd and CRI-O can pull and run it, so nothing had to be rebuilt.
+    source: dont-panic
+    url: https://kubernetes.io/blog/2020/12/02/dont-panic-kubernetes-and-docker/
+    passage: '"Both containerd and CRI-O know how to pull those images and run them."; "Docker-produced images will continue to work in your cluster with all runtimes"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c21
+    where: steps.same-image.body.2
+    claim: A workflow in the cluster that depended on /var/run/docker.sock stops working once the node uses another runtime.
+    source: dont-panic
+    url: https://kubernetes.io/blog/2020/12/02/dont-panic-kubernetes-and-docker/
+    passage: '"If you are relying on the underlying docker socket (/var/run/docker.sock) as part of a workflow within your cluster today, moving to a different runtime will break your ability to use it."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c22
+    where: steps.today.body.0
+    claim: The CONTAINER-RUNTIME column shows the runtime and its version on each node.
+    source: runtimes-docs
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: 'Cluster output, not a page: kc-kind get nodes -o wide -> CONTAINER-RUNTIME containerd://2.3.4 on all 3 nodes; kc-k3s get nodes -o wide -> containerd://2.3.4-k3s1'
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c23
+    where: steps.today.body.1
+    claim: A runtime must implement the CRI version the kubelet requires, which is v1 of the CRI API for Kubernetes 1.37.
+    source: runtimes-docs
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: '''CRI version support'': "Your container runtime must support v1 of the container runtime interface. Kubernetes starting v1.26 only works with v1 of the CRI API."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c24
+    where: steps.today.body.1
+    claim: The docs page lists containerd, CRI-O, Docker Engine and Mirantis Container Runtime.
+    source: runtimes-docs
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: 'Intro list: "containerd CRI-O Docker Engine Mirantis Container Runtime"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c25
+    where: steps.recap.body.1
+    claim: containerd and CRI-O speak the CRI, so the adapter and Docker Engine left the chain, and dockershim was removed from the kubelet.
+    source: dont-panic
+    url: https://kubernetes.io/blog/2020/12/02/dont-panic-kubernetes-and-docker/
+    passage: 'Don''t Panic: "Dockershim is being removed from Kubelet"; "you will need to switch to one of the other compliant container runtimes, like containerd or CRI-O"; FAQ: "The Kubernetes v1.24 release actually removed the dockershim from Kubernetes."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c26
+    where: steps.recap.body.2 (sentence 1)
+    claim: Images kept working because they are OCI images.
+    source: dont-panic
+    url: https://kubernetes.io/blog/2020/12/02/dont-panic-kubernetes-and-docker/
+    passage: '"Docker-produced images will continue to work in your cluster with all runtimes" ... "it''s an OCI image"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c27
+    where: facts.images.formula
+    claim: Image format is OCI.
+    source: dont-panic
+    url: https://kubernetes.io/blog/2020/12/02/dont-panic-kubernetes-and-docker/
+    passage: '"The image that Docker produces isn''t really a Docker-specific image—it''s an OCI (Open Container Initiative) image."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c28
+    where: scene
+    claim: Scene label removedStamp "removed in 1.24" (parameter v = 1.24).
+    source: dockershim-faq
+    url: https://kubernetes.io/blog/2022/02/17/dockershim-faq/
+    passage: '"The Kubernetes v1.24 release actually removed the dockershim from Kubernetes."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c29
+    where: steps.recap.body.3 (sentence 1)
+    claim: Code leaving Kubernetes for a place behind an interface happened more than once (dockershim out of Kubernetes with runtimes behind the CRI; in-tree volume plugins replaced by CSI).
+    source: csi-ga
+    url: https://kubernetes.io/blog/2019/01/15/container-storage-interface-ga/
+    passage: 'CSI GA post: "volume plugins were ''in-tree'' meaning their code was part of the core Kubernetes code"; "Using CSI, third-party storage providers can write and deploy plugins exposing new storage systems in Kubernetes without ever having to touch the core Kubernetes code." Second instance: c15 (dockershim removed from Kubernetes) with c1 (the CRI is the interface runtimes implement).'
+    check: docs
+    status: confirmed
+    note: The pages describe each move separately; "happened more than once" counts the two. Lesson 0.9 covers the CRI and CSI as interfaces.
+    verifiedBy: edit verifier
+    date: 2026-11-29
+  - id: c30
+    where: steps.recap.body.2 (sentence 2)
+    claim: The chain got shorter, and the image never changed.
+    source: dont-panic
+    url: https://kubernetes.io/blog/2020/12/02/dont-panic-kubernetes-and-docker/
+    passage: '"Docker-produced images will continue to work in your cluster with all runtimes, as they always have."'
+    check: docs
+    status: confirmed
+    note: inference from c3 (four programs in between with Docker), c9 (two with containerd) and c26 (images kept working as OCI images).
+    verifiedBy: edit verifier
+    date: 2026-11-29
+commands:
+  - where: steps.today.cmd
+    cmd: kubectl get nodes -o wide
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      ksl-verify-control-plane Ready control-plane v1.37.0 ... Debian GNU/Linux 13 (trixie) ... containerd://2.3.4 ; ksl-verify-worker and ksl-verify-worker2 Ready <none> v1.37.0 containerd://2.3.4. The column is CONTAINER-RUNTIME and shows runtime plus version, as the step says.
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: kubectl get nodes -o wide
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      Same output: CONTAINER-RUNTIME = containerd://2.3.4 on all three nodes.
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: kubectl get nodes -o wide
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: |
+      d5fdaddad690 Ready control-plane v1.37.0+k3s1 K3s v1.37.0+k3s1 ... CONTAINER-RUNTIME containerd://2.3.4-k3s1
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+removed:
+  - { claim: "Taking code out of the core and putting an interface in its place is a pattern.", reason: "No cited page states it, so the sentence was deleted from recap body 3. The pointer to lesson 0.11 stays as a course reference." }
+open: []

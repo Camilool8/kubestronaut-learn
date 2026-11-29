@@ -1,0 +1,151 @@
+title: containerd, CRI-O and the dockershim story
+summary: >-
+  Watch the chain of programs between the kubelet and a running container get shorter, one block at a time, while the
+  image it runs stays the same.
+
+factsTitle: A shorter chain, the same image
+
+facts:
+  hops:
+    short: programs in between
+    label: Programs between the kubelet and the container
+  images:
+    short: image format
+    label: Image formats
+    formula: OCI
+
+sceneLabels:
+  node: Node
+  runtimeLabel: containerd://2.x
+  kubelet: kubelet
+  dockershim: dockershim
+  removedStamp: removed in {v}
+  dockerd: Docker Engine
+  containerd: containerd
+  crio: CRI-O
+  runc: runc
+  container: container
+  cri: CRI
+  image: OCI image
+  build: docker build
+  criDockerd: cri-dockerd
+
+codeComments: {}
+
+steps:
+  with-docker:
+    short: With Docker
+    label: The chain with Docker Engine
+    kind: Concept
+    body:
+      - >-
+        Lesson 0.9 introduced the CRI. Docker Engine does not implement it, so the kubelet carried an adapter,
+        <b>dockershim</b>, to reach it.
+      - >-
+        Follow the chain down the node: kubelet, dockershim, Docker Engine, <b>containerd</b> (the runtime inside
+        Docker), then <b>runc</b>, the default runtime under containerd, which starts the container. Count four programs
+        in between. The OCI image waits at the side.
+    sceneAlt: >-
+      On the node, a vertical chain: kubelet, dockershim, Docker Engine, containerd, runc, container. Beside it stands a
+      tile labelled OCI image.
+
+  containerd:
+    short: containerd
+    label: containerd answers the kubelet directly
+    kind: Concept
+    body:
+      - >-
+        containerd, the runtime you just saw inside Docker, is a CNCF project of its own. On 2026-11-29 the CNCF page
+        shows it as Graduated, a level it reached on February 28, 2019.
+      - >-
+        Kubernetes 1.37 asks for a CRI-conforming runtime and lists containerd as one. So dockershim and Docker Engine
+        lift out, and the kubelet reaches containerd through the CRI socket. The chain is now two programs: containerd
+        and runc, the runtime under it.
+    sceneAlt: >-
+      Dockershim and Docker Engine have moved aside. The kubelet connects to containerd through a CRI socket, and
+      containerd leads to runc and the container. The OCI image tile is unchanged.
+
+  cri-o:
+    short: CRI-O
+    label: "CRI-O: a runtime built for the CRI"
+    kind: Concept
+    body:
+      - >-
+        CRI-O is a second choice. Its own site says it implements the Kubernetes CRI so that OCI-compatible runtimes can
+        be used. It is a CNCF project too: the CNCF page shows it as Graduated since July 19, 2023 (checked 2026-11-29).
+      - >-
+        A second chain appears beside the first: kubelet, CRI-O, runc, container. Both speak the same CRI, so the
+        kubelet's side does not change. Watch the two chains pulse in turn.
+    sceneAlt: >-
+      A second chain stands beside the containerd chain: kubelet, CRI-O, runc, container, both speaking the same CRI.
+      The two chains pulse in turn. The OCI image tile is unchanged.
+
+  removed:
+    short: Removed
+    label: dockershim leaves the kubelet
+    kind: Rule
+    body:
+      - >-
+        Kubernetes announced the deprecation of Docker as a runtime after v1.20, and the <b>1.24</b> release removed
+        dockershim. Among the reasons: maintaining it had become a heavy burden, and Docker Engine does not implement
+        the CRI.
+      - >-
+        Watch the lifted-out dockershim get a <b>removed</b> stamp and fade to a ghost. Docker Engine fades too, with a
+        small dashed <code>cri-dockerd</code> tile beside it.
+    note:
+      title: Still want Docker Engine on a node?
+      text: >-
+        You can. cri-dockerd is an adapter kept outside Kubernetes that lets the kubelet connect to Docker Engine.
+        Mirantis and Docker committed to maintaining it, and the Kubernetes docs assume it for Docker Engine.
+    sceneAlt: >-
+      Dockershim carries a removed in 1.24 stamp and is faded to a ghost. Docker Engine is a ghost at the side with a
+      small dashed cri-dockerd tile. The kubelet chain still ends at containerd and runc.
+
+  same-image:
+    short: Same image
+    label: Your images did not change
+    kind: Rule
+    body:
+      - >-
+        An image built with Docker is an OCI image, and Kubernetes sees every OCI image the same way, whichever tool
+        made it. Both containerd and CRI-O can pull and run it, so nothing had to be rebuilt.
+      - >-
+        Watch the image tile pulse and link to both chains, with a small Docker <b>build</b> block beside it. One thing
+        did break: a workflow in the cluster that depended on <code>/var/run/docker.sock</code> stops working once the
+        node uses another runtime.
+    sceneAlt: >-
+      The OCI image tile pulses and links to both chains. A small block labelled docker build sits next to it. The
+      chains and the image are unchanged.
+
+  today:
+    short: Today
+    label: Check what your nodes run
+    kind: Action
+    cmd: kubectl get nodes -o wide
+    body:
+      - >-
+        The <code>CONTAINER-RUNTIME</code> column shows the runtime and its version on each node. The node plate now
+        carries a small label with that name, and the first chain is highlighted.
+      - >-
+        A runtime must implement the CRI version the kubelet requires: v1 of the CRI API for Kubernetes 1.37. The docs
+        page lists containerd, CRI-O, Docker Engine and Mirantis Container Runtime.
+    sceneAlt: >-
+      The node plate shows a small label with a runtime name, as the command prints it. The containerd chain is
+      highlighted and the second chain is dimmed.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        Docker Engine needed an adapter because it does not speak the CRI. containerd and CRI-O do, so the adapter and
+        Docker Engine left the chain, and dockershim was removed from the kubelet.
+      - >-
+        Images kept working because they are OCI images. The chain got shorter, and the image never changed.
+      - >-
+        Code leaving Kubernetes for a place behind an interface happened more than once. Lesson 0.11 follows that move
+        across the whole project. For runtimes on the node in detail, see lesson 1.5.
+    sceneAlt: >-
+      The containerd chain and the CRI-O chain stand side by side, both at full strength, with the OCI image tile at the
+      side. Dockershim and Docker Engine remain as ghosts.

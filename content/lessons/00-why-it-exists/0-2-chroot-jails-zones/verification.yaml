@@ -1,0 +1,234 @@
+lesson: "0.2"
+claims:
+  - id: c1
+    where: steps.chroot.body.1
+    claim: chroot changes which directory a process treats as its root, so every path that starts with / is looked up inside that subtree.
+    source: chroot-man
+    url: https://man7.org/linux/man-pages/man2/chroot.2.html
+    passage: 'DESCRIPTION: "chroot() changes the root directory of the calling process to that specified in path." and "This directory will be used for pathnames beginning with /."'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: The text said "every path it uses", which is too broad. The same page says the call does not change the working directory, so "." can be outside the tree. The sentence now limits itself to paths starting with /.
+  - id: c2
+    where: steps.chroot.body.2
+    claim: After chroot, the processes and network stay shared (chroot isolates files only).
+    source: jail-paper
+    url: https://docs-archive.freebsd.org/44doc/papers/jail/jail-1.html
+    passage: 'Jail paper, Section 1, about chroot(2): "However, the compartmentalisation does not extend to the process or networking spaces..."'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: The step cited only the chroot manual page, which does not say this. The jail paper section 1 now backs it and is added to the step's sources. The auditor opened the page and found the phrase.
+  - id: c3
+    where: steps.one-os.body.2
+    claim: On one shared UNIX operating system the apps share its files and processes (UNIX is built as an open system with easy sharing).
+    source: jail-paper
+    url: https://docs-archive.freebsd.org/44doc/papers/jail/jail-1.html
+    passage: 'Section 1: "every attempt is made to provide an open system, allowing easy sharing of files and inter-process communication."'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+    note: The sentence "one file tree, one list of processes, one network address ... in this picture" describes the diagram; only "They share everything in it too" is a claim, kept at its original strength via the paper's UNIX-model passage.
+  - id: c4
+    where: steps.chroot-limits.body.1
+    claim: The chroot manual page says chroot is not intended for any security purpose and not to fully sandbox a process.
+    source: chroot-man
+    url: https://man7.org/linux/man-pages/man2/chroot.2.html
+    passage: 'DESCRIPTION: "it is not intended to be used for any kind of security purpose, neither to fully sandbox a process nor to restrict filesystem system calls."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c5
+    where: steps.chroot-limits.body.2
+    claim: A process running as root can leave a chroot; the page's example creates a directory, calls chroot on it, then runs cd ..
+    source: chroot-man
+    url: https://man7.org/linux/man-pages/man2/chroot.2.html
+    passage: 'DESCRIPTION: "the superuser can escape from a "chroot jail" by doing:" mkdir foo; chroot foo; cd ..;'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c6
+    where: steps.jail.body.1
+    claim: FreeBSD jails were described by Poul-Henning Kamp and Robert Watson.
+    source: jail-paper
+    url: https://docs-archive.freebsd.org/44doc/papers/jail/jail.html
+    passage: 'Byline: "Poul-Henning Kamp <phk@FreeBSD.org>" and "Robert N. M. Watson <rwatson@FreeBSD.org>"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c7
+    where: steps.jail.body.1
+    claim: Jails start from chroot and close its gaps; the paper fortifies chroot against escape routes and adds process visibility, one-IP and super-user restrictions.
+    source: jail-paper
+    url: https://docs-archive.freebsd.org/44doc/papers/jail/jail-6.html
+    passage: 'Section 6.2: "Three classes of escape routes existed: recursive chroot(2) escapes, ``..'' based escapes and fchdir(2) based escapes." and "New code were added to detect and thwart these escapes". Section 1: "the compartmentalisation does not extend to the process or networking spaces". Section 6 headings, alongside 6.3 process visibility, 6.4 one IP number, 6.6 super-user powers. Section 1: "leveraging existing mechanisms, such as chroot(2)". (The paper does not use the word "extend" about chroot.)'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c8
+    where: steps.jail.body.2
+    claim: A jailed process is limited to the processes in its own jail and to one IP number.
+    source: jail-paper
+    url: https://docs-archive.freebsd.org/44doc/papers/jail/jail-4.html
+    passage: 'Section 4: "the ability to bind network resources is limited to a specific IP address ... the ability to interact with other processes is limited to only processes inside the same jail."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c9
+    where: steps.jail.body.2
+    claim: Root inside a jail has restricted powers.
+    source: jail-paper
+    url: https://docs-archive.freebsd.org/44doc/papers/jail/jail-5.html
+    passage: 'Section 5: "Processes running with root privileges in the jail find that there are serious restrictions on what it is capable of doing"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c10
+    where: steps.jail.note
+    claim: The jail(2) system call and jail(8) admin command were added in FreeBSD 4.0-RELEASE, according to that release's notes.
+    source: freebsd-4-0-notes
+    url: https://www.freebsd.org/releases/4.0R/notes/
+    passage: 'The cited jail paper, Section 9: "The jail code is included in the base system as part of FreeBSD 4.0-RELEASE, and fully documented in the jail(2) and jail(8) man-pages." The 4.0R notes (1.2 SECURITY FIXES): "A new jail(2) system call and admin command (jail(8)) have been added". The release notes page is listed in lesson.yaml sources.'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c11
+    where: steps.zones.body.1
+    claim: Solaris Zones were described by Daniel Price and Andrew Tucker in 2004.
+    source: zones-paper
+    url: https://www.usenix.org/legacy/event/lisa04/tech/full_papers/price/price.pdf
+    passage: 'Title page: "Daniel Price and Andrew Tucker – Sun Microsystems, Inc."; footer: "2004 LISA XVIII – November 14-19, 2004 – Atlanta, GA"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c12
+    where: steps.zones.body.1
+    claim: Solaris Zones were built into Solaris 10.
+    source: zones-paper
+    url: https://www.usenix.org/legacy/event/lisa04/tech/full_papers/price/price.pdf
+    passage: 'Paper, Experience: "Zones is an integrated part of the Solaris 10 operating system, which is still under development." The paper says integrated in Solaris 10, not shipped.'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: The text said Zones "shipped in Solaris 10", which the paper does not say. Reworded to "built into Solaris 10". The auditor extracted the PDF text and found the quoted sentence.
+  - id: c13
+    where: steps.zones.body.1
+    claim: The paper gives each zone a separate root password and an administrator of its own.
+    source: zones-paper
+    url: https://www.usenix.org/legacy/event/lisa04/tech/full_papers/price/price.pdf
+    passage: 'Zones Overview: "Each zone has a distinct root password and its own administrator."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c14
+    where: steps.zones.body.1
+    claim: The paper gives each zone a logical network interface and a confined part of the file system.
+    source: zones-paper
+    url: https://www.usenix.org/legacy/event/lisa04/tech/full_papers/price/price.pdf
+    passage: 'Networking: "For each address assigned, a logical network interface is created"; Zones Overview: "each zone is provided a disjoint portion of the file system hierarchy, to which it is confined."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c15
+    where: steps.zones.body.2
+    claim: Every zone runs on the same operating system instance.
+    source: zones-paper
+    url: https://www.usenix.org/legacy/event/lisa04/tech/full_papers/price/price.pdf
+    passage: 'Performance and Observability: "Since all zones on a system are part of the same operating system instance"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c16
+    where: steps.zones.body.2
+    claim: Solaris resource controls include limits on consumption, which can be set per zone.
+    source: zones-paper
+    url: https://www.usenix.org/legacy/event/lisa04/tech/full_papers/price/price.pdf
+    passage: 'Resource Management: "These controls come in three flavors: entitlements, ... limits, which bound resource consumption; and partitions"; "resource limits can be established on either a per-zone basis (limiting the consumption of the entire zone)"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c17
+    where: steps.recap.body.1
+    claim: chroot gave each app private files (and nothing else became private).
+    source: jail-paper
+    url: https://docs-archive.freebsd.org/44doc/papers/jail/jail-1.html
+    passage: 'Jail paper Section 1: "the compartmentalisation does not extend to the process or networking spaces"'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: The claim was checked against the chroot manual page, which does not say processes and network stay shared. The jail paper is the source; the text is unchanged.
+  - id: c18
+    where: steps.recap.body.2
+    claim: Jails added private processes, limited each jail to one IP number and limited what root can do; zones wrapped that into a complete environment with resource limits.
+    source: zones-paper
+    url: https://www.usenix.org/legacy/event/lisa04/tech/full_papers/price/price.pdf
+    passage: 'Jail paper 6.3/6.4/6.6 headings (process visibility, one IP number, super-user powers). Zones paper, Virtualization of Specific Subsystems: "a zone is a substantially complete environment"; Resource Management: limits.'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c19
+    where: steps.recap.body.3
+    claim: All of it ran on one operating system instance, with no guest operating system per app.
+    source: zones-paper
+    url: https://www.usenix.org/legacy/event/lisa04/tech/full_papers/price/price.pdf
+    passage: 'Related Work: "there is only one underlying operating system kernel" (describing Jails and VServer); Overview: "multiple application environments rather than multiple operating system instances"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c20
+    where: steps.chroot.body.2
+    claim: With chroot, each app sees only its own files (a process's view of the file system is limited to one subtree).
+    source: jail-paper
+    url: https://docs-archive.freebsd.org/44doc/papers/jail/jail-1.html
+    passage: 'Jail paper, Section 1: "In the case of the chroot(2) call, a process''s visibility of the file system name-space is limited to a single subtree."'
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c21
+    where: steps.recap.body.3
+    claim: Jails belong to FreeBSD and zones to Solaris.
+    source: zones-paper
+    url: https://www.usenix.org/legacy/event/lisa04/tech/full_papers/price/price.pdf
+    passage: 'Related Work: "Examples include the Jails facility in FreeBSD [9]"; Paper, Experience: "Zones is an integrated part of the Solaris 10 operating system". The jail paper describes "the new FreeBSD ``Jail'' facility".'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+  - id: c22
+    where: steps.chroot-limits.body.1
+    claim: chroot split the files and nothing else, so the processes and network stay shared.
+    source: jail-paper
+    url: https://docs-archive.freebsd.org/44doc/papers/jail/jail-1.html
+    passage: 'Section 1: "the compartmentalisation does not extend to the process or networking spaces"'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+    note: inference from c2 and c20.
+commands: []
+removed:
+  - { claim: "chroot first appeared in Seventh Edition Unix, released in 1979 (steps.chroot.body.1).", reason: "No primary page opened in this task states it; the correction said to cite a primary V7 source or remove it, and none was given." }
+  - { claim: "With no isolation, each app can read the others' files and see the others' processes (steps.one-os.body.2).", reason: "The chroot manual page does not state it and the jail paper passage concerns chroot only; the step now only says the apps link to the three shared tiles." }
+  - { claim: "The next lesson shows how Linux arrived at the same result from separate kernel features (steps.recap.body.3).", reason: "None of the three sources covers Linux; the verifier said to check against the plan for 0.3 or remove. The plan was not available to check, so the sentence now says only that the next lesson looks at Linux." }
+open: []

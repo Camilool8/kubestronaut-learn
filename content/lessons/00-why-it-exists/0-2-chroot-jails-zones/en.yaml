@@ -1,0 +1,135 @@
+title: chroot, jails and zones
+summary: >-
+  Watch the same three apps on one operating system gain walls one at a time, and count how many things each app sees
+  only its own copy of.
+
+factsTitle: One operating system, more walls
+
+facts:
+  apps:
+    short: apps
+    label: Applications
+  os:
+    short: operating systems
+    label: Operating systems
+  views:
+    short: private views
+    label: Things each app sees only its own of
+    formula: files, processes, network address
+
+sceneLabels:
+  server: Server
+  os: one operating system
+  appA: App A
+  appB: App B
+  appC: App C
+  files: files
+  processes: processes
+  network: network address
+  jail: jail
+  zone: zone
+  limit: limit
+
+codeComments: {}
+
+steps:
+  one-os:
+    short: One OS
+    label: Three apps, one operating system
+    kind: Concept
+    body:
+      - >-
+        Go back to one server with <b>one operating system</b> and no virtual machines. Lesson 0.1 ended with a whole
+        guest operating system per app; here the three apps share one again.
+      - >-
+        They share everything in it too. Look at the three tiles in the middle: one file tree, one list of processes,
+        one network address. Every app links to all three, so in this picture nothing keeps one app out of another's
+        files.
+    sceneAlt: >-
+      One server plate with one operating system band along its front edge carries App A, App B and App C. Three shared
+      tiles, files, processes and network, sit in the middle, and every app links to all three.
+
+  chroot:
+    short: chroot
+    label: "chroot: a private root directory"
+    kind: Concept
+    body:
+      - >-
+        <code>chroot</code> changes which directory a process treats as its root, so every path that starts with
+        <code>/</code> is looked up inside that subtree.
+      - >-
+        Give each app its own subtree. The shared files tile splits into three, one under each app, and each app now
+        sees only its own files. The processes and network tiles stay shared.
+    sceneAlt: >-
+      The shared files tile is gone. A small files tile now sits under each of the three apps, linked only to its app.
+      The processes and network tiles are still shared in the middle, linked to all three apps.
+
+  chroot-limits:
+    short: Only files
+    label: chroot isolates only files
+    kind: Rule
+    body:
+      - >-
+        App B shakes, and the processes and network tiles pulse: <code>chroot</code> split the files and nothing else,
+        so those two are still shared. The manual page is plain about it: <code>chroot</code> was not designed as a
+        security tool or as a full sandbox.
+      - >-
+        A process running as root can also leave. The page's example creates a directory, calls <code>chroot</code> on
+        it, then runs <code>cd ..</code>.
+    sceneAlt: >-
+      The picture is the same as before. App B shakes, and the shared processes and network tiles pulse while the three
+      small files tiles stay still.
+
+  jail:
+    short: Jails
+    label: "FreeBSD jails: files, processes and network"
+    kind: Concept
+    body:
+      - >-
+        <b>FreeBSD jails</b>, described by Poul-Henning Kamp and Robert Watson, start from the <code>chroot</code> idea
+        and close the gaps it left.
+      - >-
+        The processes and network tiles split into three each, and a wall outline closes around every app and its three
+        private tiles. A jailed process is limited to the processes in its own jail and to one IP number. Root inside a
+        jail has restricted powers.
+    note:
+      title: Where it shipped
+      text: >-
+        The <code>jail(2)</code> system call and the <code>jail(8)</code> admin command were added in FreeBSD
+        4.0-RELEASE, according to that release's notes.
+    sceneAlt: >-
+      Each app now stands inside its own wall outline, labelled jail, with three private tiles: files, processes and
+      network. No tile is shared any more, and the single operating system band is still there.
+
+  zones:
+    short: Zones
+    label: "Solaris Zones: a whole environment each"
+    kind: Concept
+    body:
+      - >-
+        <b>Solaris Zones</b>, described by Daniel Price and Andrew Tucker in 2004, are built into Solaris 10. Each wall
+        now carries the sticker <b>zone</b>. A zone has its own root password and administrator, its own logical network
+        interface and its own part of the file system.
+      - >-
+        Every zone still runs on the same operating system instance, so the one band pulses. The meter on each zone is
+        new in this picture: Solaris resource controls can limit what a zone consumes.
+    sceneAlt: >-
+      The three walls now carry the sticker zone, and a small meter labelled limit sits on each one. The single
+      operating system band pulses.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw three steps on one operating system. <code>chroot</code> gave each app private files and nothing more.
+      - >-
+        Jails added private processes and limited each jail to one IP number, and they limited what root can do. Zones
+        wrapped that into a complete environment with resource limits.
+      - >-
+        All of it ran on one operating system instance, with no guest operating system per app. But jails belong to
+        FreeBSD and zones to Solaris. Lesson 0.3 shows how Linux reached the same result from separate kernel features.
+    sceneAlt: >-
+      Three walled zones, one per app, each with private files, processes and network tiles and a limit meter, all on
+      one operating system band.
