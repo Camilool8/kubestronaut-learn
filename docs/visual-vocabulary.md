@@ -127,6 +127,11 @@ from it that every scene inherits:
   caption list replace the stickers only when some step's sticker text would fall under that even at the widest
   readable frame. The choice is made once per stage size, for every step at once, so it never switches mid-lesson; a
   resize decides again. At 780px and 2.1x every lesson 4.4 step shows real stickers from 360px up; 320px uses markers.
+- **One palette for Kubernetes objects (foundation rule).** A Deployment (a controller) is the controller gold, a
+  Service the network orange, a Pod the pod blue, a node the node grey, and a Pod's light is the status colour for
+  its state, wherever they are drawn. The tokens live in `scene.css` and reach anything that takes the class
+  `.k8s-palette`: a lesson's scene has them already, and the home page's hero reads the same ones. Nothing that draws
+  a Kubernetes object defines a colour of its own; a new kind of object gets a new face set in `scene.css`.
 - **Edges are dark, ink is light (foundation rule).** Every diagram on the site draws with two line colours, and
   they do different jobs.
   - **Edge** (`--edge`, from `--edge-l` / `--edge-d` in `learn.css`) is the outline of every solid thing: a block and

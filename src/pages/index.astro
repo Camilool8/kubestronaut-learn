@@ -10,6 +10,7 @@ import { readyLessons } from "../curriculum/progress";
 import { groupChaptersByTrack } from "../curriculum/tracks";
 import { loadLesson } from "../lessons/registry";
 import { course } from "../../course.config";
+import "../styles/scene.css";
 
 /*
  * The home page. Its hero is its own drawing, not a lesson's scene and not the lesson engine: a small cluster on a
@@ -28,7 +29,7 @@ const tracks = groupChaptersByTrack(chapters);
 ---
 
 <Base title={t("home.title")} description={t("home.description")}>
-  <section class="hero" aria-labelledby="hero-heading" data-home-hero data-base={base}>
+  <section class="hero k8s-palette" aria-labelledby="hero-heading" data-home-hero data-base={base}>
     <div class="hero-art">
       <canvas aria-hidden="true"></canvas>
     </div>
@@ -57,6 +58,8 @@ const tracks = groupChaptersByTrack(chapters);
           data-steady={template("home.heroSteady", "want")}
           data-lost={template("home.heroLost", "ready", "want")}
           data-replacing={template("home.heroReplacing", "node")}
+          data-empty={template("home.heroEmpty", "node")}
+          data-none={t("home.heroNone")}
         >
         </p>
         <p class="hero-count" data-hero-count data-template={template("home.heroCount", "want", "ready")}></p>
@@ -143,10 +146,30 @@ const tracks = groupChaptersByTrack(chapters);
    * right and running off the edge. Below 900px the cluster sits under the words, edge to edge.
    */
   .hero {
-    /* The scene's colours, from the page's own tokens so both themes follow (home-hero.ts reads them). */
-    /* The outline: the diagrams' shared edge (learn.css --edge-l / --edge-d), the darkest thing in the drawing in
-       both themes. The same rule as the lessons' scenes. */
-    --h-ink: light-dark(var(--edge-l), var(--edge-d));
+    /*
+     * The scene's colours (home-hero.ts reads them). Every Kubernetes object takes the site's one palette
+     * (scene.css, through .k8s-palette): the Deployment is the controller gold, the Service the network orange, a Pod
+     * the pod blue, a node the node grey, the lights the status colours, the outline the shared edge. Only what is
+     * not an object (the floor, the chips, the stars) comes from the page's own tokens.
+     */
+    --h-ink: var(--edge);
+    --h-cp-top: var(--face-controller-top);
+    --h-cp-left: var(--face-controller-left);
+    --h-cp-right: var(--face-controller-right);
+    --h-svc-top: var(--face-network-top);
+    --h-svc-left: var(--face-network-left);
+    --h-svc-right: var(--face-network-right);
+    --h-pod-top: var(--face-pod-top);
+    --h-pod-left: var(--face-pod-left);
+    --h-pod-right: var(--face-pod-right);
+    --h-plate-top: var(--face-node-top);
+    --h-plate-left: var(--face-node-left);
+    --h-plate-right: var(--face-node-right);
+    --h-ok: var(--status-ready);
+    --h-wait: var(--status-starting);
+    --h-bad: var(--status-failed);
+    --h-bead: var(--svc);
+    --h-signal: var(--accent);
     --h-grid: var(--border-strong);
     --h-label: var(--text-secondary);
     --h-star: var(--text-decorative);
@@ -155,23 +178,6 @@ const tracks = groupChaptersByTrack(chapters);
     --h-chip: var(--surface);
     --h-chip-edge: var(--border-strong);
     --h-chip-text: var(--text);
-    --h-plate-top: color-mix(in srgb, var(--surface) 55%, var(--surface-raised));
-    --h-plate-left: color-mix(in srgb, var(--text) 12%, var(--surface));
-    --h-plate-right: color-mix(in srgb, var(--text) 22%, var(--surface));
-    --h-pod-top: color-mix(in srgb, var(--accent) 38%, var(--surface));
-    --h-pod-left: color-mix(in srgb, var(--accent) 72%, var(--surface));
-    --h-pod-right: var(--accent);
-    --h-cp-top: color-mix(in srgb, var(--warn-marker) 55%, var(--surface));
-    --h-cp-left: color-mix(in srgb, var(--warn-marker) 85%, var(--surface));
-    --h-cp-right: color-mix(in srgb, var(--warn) 70%, var(--warn-marker));
-    --h-svc-top: color-mix(in srgb, var(--progress) 30%, var(--surface));
-    --h-svc-left: color-mix(in srgb, var(--progress) 60%, var(--surface));
-    --h-svc-right: var(--progress);
-    --h-ok: var(--success);
-    --h-wait: var(--warn-marker);
-    --h-bad: var(--danger);
-    --h-bead: var(--progress);
-    --h-signal: var(--accent);
     position: relative;
     display: grid;
     overflow: clip;

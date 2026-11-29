@@ -63,6 +63,43 @@ test("home: deleting a Pod dips the ready count and the cluster brings it back",
   await expect(story).toContainText("All 8 Pods are ready");
 });
 
+test("home: with every Pod deleted, requests stop at the Service with a 503, and the cluster still recovers", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("./");
+  const count = page.locator("[data-hero-count]");
+  await expect(count).toHaveText("replicas: 8 · ready: 8");
+  const kill = page.getByRole("button", { name: "Delete a Pod" });
+  for (let i = 0; i < 8; i++) await kill.click();
+  await expect(count).toHaveText("replicas: 8 · ready: 0");
+  await expect(page.locator("[data-hero-story]")).toHaveText("No Pod is ready. Requests stop at the Service and get a 503.");
+  await expect(count).toHaveText("replicas: 8 · ready: 8", { timeout: 15000 });
+});
+
+test("home: the hero takes the lessons' palette for Kubernetes objects, and their edge", async ({ page }) => {
+  await page.goto("./");
+  const hero = page.locator("[data-home-hero]");
+  await expect(hero).toHaveClass(/k8s-palette/);
+  // Each of the hero's object colours is one of the scene's tokens (scene.css), never a colour of its own.
+  const uses = await hero.evaluate((el) => {
+    const css = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).find((r) => r instanceof CSSStyleRule && r.selectorText.startsWith(".hero") && r.style.getPropertyValue("--h-cp-top")) as CSSStyleRule;
+    void el;
+    return Object.fromEntries(["--h-ink", "--h-cp-top", "--h-svc-top", "--h-pod-top", "--h-plate-top", "--h-ok", "--h-wait", "--h-bad", "--h-bead"].map((p) => [p, css.style.getPropertyValue(p).trim()]));
+  });
+  expect(uses).toEqual({
+    "--h-ink": "var(--edge)",
+    "--h-cp-top": "var(--face-controller-top)",
+    "--h-svc-top": "var(--face-network-top)",
+    "--h-pod-top": "var(--face-pod-top)",
+    "--h-plate-top": "var(--face-node-top)",
+    "--h-ok": "var(--status-ready)",
+    "--h-wait": "var(--status-starting)",
+    "--h-bad": "var(--status-failed)",
+    "--h-bead": "var(--svc)",
+  });
+  // And they resolve: the palette reaches the hero.
+  expect(await hero.evaluate((el) => getComputedStyle(el).getPropertyValue("--face-controller-top").trim())).not.toBe("");
+});
+
 test("home: a tap on a Pod in the scene deletes that Pod", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1440, height: 900 });

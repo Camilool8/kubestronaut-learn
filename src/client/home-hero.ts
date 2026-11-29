@@ -24,9 +24,15 @@ interface Pod {
   t0: number;
 }
 interface Bead {
-  /** The node it is routed to. */
+  /** The node it is routed to, or -1 when no Pod anywhere is ready and it gets no further than the Service. */
   node: number;
   t0: number;
+}
+/** A request that did not arrive: where (tiles, on the floor), when, and what the reader is told. */
+interface Miss {
+  at: Pt;
+  t0: number;
+  text: string;
 }
 
 /** Replicas the Deployment wants, of the twelve places the three nodes have. */
@@ -46,6 +52,8 @@ const BEAD_EVERY_MS = 340;
 const BEAD_SPEED = 4.6;
 /** How long a Pod's light swells when a request reaches its node. */
 const PULSE_MS = 420;
+/** How long a failed request's mark stays where it failed. */
+const MISS_MS = 1300;
 const FADE_MS = 160;
 /** Screen px per tile under which a chip keeps to the object's name (a phone): no room for the count beside it. */
 const ROOMY_SCALE = 34;
@@ -87,7 +95,8 @@ const CTL_BRANCH: Pt[][] = [
   [[4, CTL_Y], [4, 4.3]],
   [[0, CTL_Y], [0, 5.0]],
 ];
-const requestRoute = (node: number): Pt[] => [REQ_IN, ...REQ_BRANCH[node]!];
+/** A request's way in: to its node's edge, or (node -1, nothing ready anywhere) only as far as the Service. */
+const requestRoute = (node: number): Pt[] => (node < 0 ? [REQ_IN, [SERVICE.x0, REQ_Y]] : [REQ_IN, ...REQ_BRANCH[node]!]);
 const orderRoute = (node: number): Pt[] => [...CTL_FROM, ...CTL_BRANCH[node]!];
 const lengthOf = (route: Pt[]) => route.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - route[i]![0], p[1] - route[i]![1]), 0);
 /** The point `d` tiles along a route (clamped to its ends). */
@@ -210,6 +219,8 @@ export function startHomeHero(root: HTMLElement): void {
   let beads: Bead[] = [];
   /** When each Pod (by slot) last took a request. */
   const pulses = new Map<number, number>();
+  /** Requests that failed, while their mark shows. */
+  let misses: Miss[] = [];
   let clock = 0;
   let lastSchedule = -Infinity;
   let lastFail = 0;
@@ -266,22 +277,28 @@ export function startHomeHero(root: HTMLElement): void {
     }
     if (ready().length === WANT && now - lastFail >= AUTO_FAIL_MS) failOne(now);
     const targets = ready();
-    if (targets.length && now - lastBead >= BEAD_EVERY_MS) {
-      beads.push({ node: SLOTS[targets[Math.floor(Math.random() * targets.length)]!.slot]!.node, t0: now });
+    if (now - lastBead >= BEAD_EVERY_MS) {
+      // To a ready Pod's node. With no Pod ready anywhere the requests still come, and get no further than the Service.
+      beads.push({ node: targets.length ? SLOTS[targets[Math.floor(Math.random() * targets.length)]!.slot]!.node : -1, t0: now });
       lastBead = now;
     }
-    // A request that reaches its node's edge is taken by one of the ready Pods there: that Pod's light swells.
+    // A request that reaches its node's edge is taken by one of the ready Pods there: that Pod's light swells. One
+    // that finds no ready Pod (the last one there went while it was on its way), or that never got past the Service,
+    // fails where it stopped, and is seen to.
     beads = beads.filter((b) => {
-      if (((now - b.t0) / 1000) * BEAD_SPEED < lengthOf(requestRoute(b.node))) return true;
-      const here = ready().filter((p) => SLOTS[p.slot]!.node === b.node);
+      const route = requestRoute(b.node);
+      if (((now - b.t0) / 1000) * BEAD_SPEED < lengthOf(route)) return true;
+      const here = b.node < 0 ? [] : ready().filter((p) => SLOTS[p.slot]!.node === b.node);
       const pod = here[Math.floor(Math.random() * here.length)];
       if (pod) pulses.set(pod.slot, now);
+      else if (!misses.some((m) => now - m.t0 < 500 && m.at === route.at(-1))) misses.push({ at: route.at(-1)!, t0: now, text: b.node < 0 ? "503" : "failed" });
       return false;
     });
+    misses = misses.filter((m) => now - m.t0 < MISS_MS);
   }
 
   /** Whether anything is still changing (reduced motion stops the loop when nothing is). */
-  const busy = () => pods.some((p) => p.state !== "ready") || alive().length < WANT;
+  const busy = () => pods.some((p) => p.state !== "ready") || alive().length < WANT || misses.length > 0;
 
   /* ---------------------------------------------------------------- drawing */
 
@@ -497,6 +514,36 @@ export function startHomeHero(root: HTMLElement): void {
     trace([REQ_IN, [reach, REQ_Y]]);
     REQ_BRANCH.forEach((br, n) => serving[n] && trace(br));
     ctx!.globalAlpha = 1;
+    // A node with no ready Pod: its branch is a broken line in the failure colour, ending in a cross at the node's
+    // edge, for as long as nothing there can answer.
+    ctx!.strokeStyle = colour.bad;
+    REQ_BRANCH.forEach((br, n) => {
+      if (serving[n]) return;
+      ctx!.globalAlpha = 0.75;
+      ctx!.setLineDash([3, 6]);
+      trace([[Math.min(reach, br[0]![0]), REQ_Y], ...br]);
+      ctx!.setLineDash([]);
+      const [x, y] = at(br[1]![0], br[1]![1]);
+      const r = Math.max(3.5, scale * 0.13);
+      ctx!.globalAlpha = 1;
+      ctx!.beginPath();
+      ctx!.moveTo(x - r, y - r * 0.6);
+      ctx!.lineTo(x + r, y + r * 0.6);
+      ctx!.moveTo(x + r, y - r * 0.6);
+      ctx!.lineTo(x - r, y + r * 0.6);
+      ctx!.stroke();
+    });
+    // A request that just failed: a ring opening on the floor where it stopped.
+    for (const m of misses) {
+      const t = clamp01((now - m.t0) / MISS_MS);
+      const [x, y] = at(m.at[0], m.at[1]);
+      ctx!.globalAlpha = 1 - t;
+      ctx!.beginPath();
+      ctx!.ellipse(x, y, scale * (0.2 + 0.5 * easeOut(t)), scale * (0.2 + 0.5 * easeOut(t)) * (SIN / COS), 0, 0, Math.PI * 2);
+      ctx!.stroke();
+    }
+    ctx!.globalAlpha = 1;
+    ctx!.strokeStyle = colour.bead;
     if (!reduced.matches)
       for (const b of beads) {
         const d = ((now - b.t0) / 1000) * BEAD_SPEED;
@@ -554,6 +601,7 @@ export function startHomeHero(root: HTMLElement): void {
       chip("node", roomy ? `node-${i + 1} · ${here} ${here === 1 ? "Pod" : "Pods"}` : `node-${i + 1}`, at(n.x1, n.y1), false);
     });
     for (const t of tags) chip(null, t.text, t.at, true, t.tone, t.alpha);
+    for (const m of misses) chip(null, m.text, at(m.at[0], m.at[1]), true, "bad", clamp01(((MISS_MS - (now - m.t0)) / 300)));
 
     if (count) {
       const text = count.dataset.template!.replace("{want}", String(WANT)).replace("{ready}", String(ready().length));
@@ -562,11 +610,20 @@ export function startHomeHero(root: HTMLElement): void {
     if (story) {
       // What is happening, in a sentence: a Pod just went, one is on its way, or all is as asked.
       const coming = pods.find((p) => p.state === "signal" || p.state === "entering" || p.state === "starting");
-      const key = pods.some((p) => p.state === "failing") ? "lost" : coming ? "replacing" : "steady";
+      const empty = NODES.findIndex((_, n) => !ready().some((p) => SLOTS[p.slot]!.node === n));
+      const key = !ready().length
+        ? "none"
+        : pods.some((p) => p.state === "failing")
+          ? "lost"
+          : misses.length && empty >= 0
+            ? "empty"
+            : coming
+              ? "replacing"
+              : "steady";
       const text = (story.dataset[key] ?? "")
         .replace("{want}", String(WANT))
         .replace("{ready}", String(ready().length))
-        .replace("{node}", coming ? `node-${SLOTS[coming.slot]!.node + 1}` : "");
+        .replace("{node}", key === "empty" ? `node-${empty + 1}` : coming ? `node-${SLOTS[coming.slot]!.node + 1}` : "");
       if (story.textContent !== text) story.textContent = text;
     }
   }
