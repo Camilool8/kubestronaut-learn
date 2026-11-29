@@ -5,7 +5,8 @@
  * test-only reference; the client bundle never imports it).
  */
 import { CST, Lexer } from "yaml";
-import { tokensFor, writeTokens, yamlLines, type Token, type YamlTok } from "../../src/client/yaml";
+import { tokensFor } from "../../src/client/syntax";
+import { writeTokens, yamlLines, type Token, type YamlTok } from "../../src/client/yaml";
 import { paintLines } from "../../src/client/lesson/cards/code";
 import lesson from "../../src/lessons/04-workloads/4-4-replicasets-deployments/lesson";
 
@@ -225,7 +226,7 @@ describe("the Kubernetes corpus", () => {
   });
 });
 
-test("tokensFor colours YAML only", () => {
+test("tokensFor gives YAML its tokenizer and plain text one token per line", () => {
   expect(tokensFor("yaml", ["a: 1"])).toEqual(yamlLines(["a: 1"]));
   expect(tokensFor("text", ["a: 1", ""])).toEqual([[{ text: "a: 1", tok: null }], [{ text: "", tok: null }]]);
 });
