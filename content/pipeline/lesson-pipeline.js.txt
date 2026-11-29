@@ -1,0 +1,292 @@
+export const meta = {
+  name: 'lesson-content-from-blueprint',
+  description: 'Small models fill a lesson blueprint: look up facts, write the package, verify independently, revise, audit',
+  phases: [
+    { title: 'Look up', detail: 'one small agent per source answers the blueprint questions with quoted passages', model: 'haiku' },
+    { title: 'Write', detail: 'writes the four files from the blueprint and the fact sheet only', model: 'sonnet' },
+    { title: 'Verify', detail: 'independent checks: docs, exam mapping, cluster and simulator' },
+    { title: 'Revise', detail: 'fix or remove what failed, write the verification record', model: 'sonnet' },
+    { title: 'Audit', detail: 'independent re-check of changed claims and of the record', model: 'sonnet' },
+  ],
+}
+
+const { lessons, date, kube } = args
+const REPO = '/Users/camilo.joga/Labs/kubestronaut-learn'
+const SIM = '/Users/camilo.joga/Labs/kubestronaut-sim'
+const dirOf = (l) => `${REPO}/content/lessons/${l.dir}`
+const ns = (l) => `ksl-${l.id.replace('.', '-')}`
+
+const RULES = `
+RULES (no exceptions):
+- You may READ any file on this machine, including the simulator in ${SIM}. You may create, edit or delete files ONLY inside the one draft folder you are given (scratch files go in ${kube}/../ and nowhere else). Never run a git command.
+- The course targets Kubernetes 1.37; today is ${date}. Your memory of Kubernetes is out of date. A fact is true only if you read it on a page you opened in this task, or saw it in real cluster output in this task.
+- Do exactly what the task says. Do not add topics, steps, sources or claims of your own. If something in the task cannot be done as written, do not improvise: say so in your report.
+- Plain, direct English. No hype, no filler.
+`
+
+const CLUSTER = (l) => `
+CLUSTER RULES (critical: the machine's default kubectl context is a PRODUCTION cluster):
+- The ONLY two commands you may use to reach a cluster are these wrappers. Never type plain "kubectl", "helm", "kind" or "k3s", never use --context or --kubeconfig, never run "kubectl config", never read ~/.kube.
+    ${kube}/kc-kind <kubectl arguments>    a kubeadm-built cluster (kind): 1 control plane + 2 workers, Kubernetes v1.37.0
+    ${kube}/kc-k3s <kubectl arguments>     a k3s cluster: 1 node, v1.37.0+k3s1
+  Node shells, read-only use: docker exec ksl-verify-control-plane <cmd> ; docker exec ksl-k3s <cmd>. Touch no other container.
+- Work only in namespace ${ns(l)} (create it first on the cluster you use). Any cluster-scoped object you create must have a name starting with ${ns(l)}-. Other agents share these clusters.
+- If the lesson's manifest or commands name their own namespaces (for example dev and prod), use ${ns(l)}-<that name> instead (for example ${ns(l)}-dev), replacing the name everywhere in the manifest and the commands before you run them, and say so in your report.
+- Before you finish: delete namespace ${ns(l)} and every cluster-scoped object you created, on both clusters.
+`
+
+/* ------------------------------------------------------------ 1. look up */
+
+const FACTS = {
+  type: 'object',
+  properties: {
+    reachable: { type: 'boolean', description: 'the URL loaded and is the page described' },
+    finalUrl: { type: 'string', description: 'the URL to cite (the given one, or the better primary page you found)' },
+    title: { type: 'string', description: 'the page title as the page shows it' },
+    answers: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          question: { type: 'string' },
+          found: { type: 'boolean', description: 'true only if the page states the answer' },
+          answer: { type: 'string', description: 'the answer in one or two plain sentences, exactly what the page says and no more' },
+          passage: { type: 'string', description: 'the section heading, then the exact words from the page (at most 40 words) that state it' },
+          url: { type: 'string', description: 'the page the passage is on' },
+        },
+        required: ['question', 'found', 'answer', 'passage', 'url'],
+      },
+    },
+  },
+  required: ['reachable', 'finalUrl', 'title', 'answers'],
+}
+
+const lookupPrompt = (l, s) => `Task: open one web page and answer a fixed list of questions from it, with exact quotations.
+${RULES}
+Page: ${s.url}
+(${s.title}, published by ${s.publisher})
+
+Steps:
+1. Fetch the page with WebFetch. If it is a PDF or the fetch returns nothing useful, try once more asking for the full text. If the page does not exist, search (WebSearch) once for its current address on the same site and use that.
+2. For each question below, find where the page answers it. Copy the exact words (at most 40 words) into "passage", with the section heading in front. Set found=true only if the page itself states it. If the page does not answer the question, set found=false, answer "not on this page", and do not answer from memory.
+3. Only when a question is found=false and it ends with "(search allowed)": run at most two web searches for a PRIMARY source (the project's or organisation's own site, the original paper or announcement, kubernetes.io), open it, and answer from it with its URL in "url".
+4. Return the structured result. Nothing else.
+
+Questions:
+${s.questions.map((q, i) => `${i + 1}. ${q}`).join('\n')}`
+
+/* ------------------------------------------------------------ 2. write */
+
+const writerPrompt = (l, sheet) => `You write the content package for lesson ${l.id} "${l.title}" (purpose: "${l.purpose}"). The lesson is already designed: the BLUEPRINT below fixes the steps, what each one says, the diagram and the practice note. The FACT SHEET below is the only source of facts. Your job is to turn them into four files, precisely.
+${RULES}
+Read first, in full:
+- ${REPO}/content/README.md  (the four files you write, their exact shape, the limits)
+- ${REPO}/src/lessons/04-workloads/4-4-replicasets-deployments/en.yaml  (the reference for shape and voice. Its longest steps are too long: yours are shorter)
+- ${REPO}/docs/visual-vocabulary.md  (box kinds, icons, markers, motion: the words scene.md uses)
+- ${REPO}/tests/unit/content-drafts.test.ts  (the check your files must pass)
+
+Write these four files in ${dirOf(l)}/ : en.yaml, lesson.yaml, scene.md, practice.yaml. Do NOT write verification.yaml.
+
+How:
+1. Facts. You may state a fact only if the FACT SHEET has it with found=true, and you state what its "answer" and "passage" say, no more. Rewrite in your own words: never copy a passage into the lesson. Where the blueprint asks for a statement whose fact is found=false or missing, leave the statement out (shorten the step) and list it in your report. Add no fact from memory, not even an obvious one. Two kinds of sentence need no fact: a sentence that describes the diagram or the made-up example ("the Role appears on the dev plate"), and a sentence that points to another lesson of this course. Write those freely, as the blueprint says them.
+   Own words means a different sentence, not the page's sentence with a word swapped: change the structure, keep the meaning. Do not narrate counts the counts line already shows.
+2. en.yaml: same keys and style as 4.4's. One step per blueprint step, same ids, same order, same kind. Each step: label, short (at most 24 characters), kind, body (1 or 2 paragraphs, at most 85 words in total; the Recap at most 4 paragraphs and 120 words), optional note (title + text, at most 50 words) only where the blueprint gives one, cmd only where the blueprint gives one (copy it exactly), sceneAlt (one or two sentences describing the picture at that step for someone who cannot see it, built from the blueprint's "shows"). The body must name what the reader is watching in the diagram. Only <b> and <code> markup. Second person, present tense, short sentences, as 4.4 does. facts, factsTitle, sceneLabels and codeComments as the blueprint lists them.
+3. lesson.yaml: as content/README.md specifies. id "${l.id}", chapter "${l.chapter}", slug "${l.slug}". The freshness clock, maturity, exam, code and facts exactly as the blueprint says, filled with values from the fact sheet. sources: one entry per fact-sheet source you actually cite (id = the blueprint's source id, title and url = the fact sheet's title and finalUrl, publisher as given); every source must be cited by a step, the exam or a maturity entry, and every step cites the sources whose facts it uses. Each step: id, lines (the 1-based code lines the blueprint highlights, [] when there is no code), sources, facts (a number for every declared fact).
+4. scene.md: the sections content/README.md lists, with exactly those headings. Actors table from the blueprint (id, what it is, box kind, icon, sticker). Under the table, one line per missing kind or icon that the blueprint marks as NEW, saying it must be added and why no existing one fits. Layout: positions and sizes in grid tiles for every block, small enough for a phone (the 4.4 scene spans about 12 by 8 tiles). Steps: a table, one row per step id in backticks, one column per actor or group, each cell the state at that step. Motion: one "### \`a\` -> \`b\`" subsection per consecutive pair of steps, each a numbered list of beats; every beat starts with the engine action in backticks (enter, show, hide, move, pulse, ready, terminate, remove, stamp, shake, hop, dim, undim), then the actor id, then what it means; say which beats overlap; keep each move under 8000 ms (enter 940, show 560, hide 420, move 820, pulse 560, ready 520, terminate 560, remove 560, stamp 400, shake 480, hop 420, dim 420, plus 120 between beats). Counts and labels; Must not show; Reduced motion and small screens: from the blueprint.
+5. practice.yaml: exactly as the blueprint's PRACTICE section says, in the shape content/README.md gives.
+6. Check: run  cd ${REPO} && pnpm vitest run tests/unit/content-drafts.test.ts -t "draft ${l.id}"  . It will report the missing verification.yaml. To check everything else, create a temporary verification.yaml with one placeholder claim, run again, fix every problem reported for draft ${l.id} that is not about verification.yaml, then DELETE the temporary verification.yaml.
+
+Report (plain text): statements you left out because the fact sheet did not support them; anything in the blueprint you could not follow as written; NEW kinds and icons.
+
+BLUEPRINT
+${l.blueprint}
+
+FACT SHEET (JSON; one entry per source)
+${JSON.stringify(sheet)}`
+
+/* ------------------------------------------------------------ 3. verify */
+
+const FINDINGS = {
+  type: 'object',
+  properties: {
+    claims: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          where: { type: 'string', description: 'summary | steps.<id>.body.<n> | steps.<id>.note | steps.<id>.sceneAlt | codeComments.<line> | facts.<id> | exam | maturity.<api> | scene | practice' },
+          claim: { type: 'string', description: 'the statement as the draft makes it, one sentence' },
+          source: { type: 'string', description: 'the lesson.yaml source id cited for it' },
+          url: { type: 'string' },
+          verdict: { type: 'string', enum: ['confirmed', 'wrong', 'unsupported-by-cited-source', 'could-not-check'] },
+          passage: { type: 'string', description: 'section heading plus the exact words (at most 40) that settle it; empty only for could-not-check' },
+          correction: { type: 'string', description: 'for wrong/unsupported: what the text should say and the URL that says it, or "remove"' },
+        },
+        required: ['where', 'claim', 'source', 'url', 'verdict', 'passage'],
+      },
+    },
+    commands: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          where: { type: 'string', description: 'steps.<id>.cmd | practice.kubeadm | practice.k3s | manifest' },
+          cmd: { type: 'string' },
+          target: { type: 'string', description: 'kind v1.37.0 (kubeadm) or k3s v1.37.0+k3s1' },
+          status: { type: 'string', enum: ['passed', 'failed', 'unverified'] },
+          output: { type: 'string', description: 'the real output, trimmed to the relevant lines' },
+          reason: { type: 'string', description: 'for failed/unverified: what happened, and the working form of the command if you found one' },
+        },
+        required: ['where', 'cmd', 'target', 'status'],
+      },
+    },
+    practice: { type: 'string', description: 'which simulator questions (bank, qNN, title, domain) genuinely test this lesson, or that none does; and whether practice.yaml agrees' },
+    other: { type: 'array', items: { type: 'string' }, description: 'other problems, each one sentence with its location' },
+  },
+  required: ['claims', 'other'],
+}
+
+const verifierIntro = (l, role) => `You are the ${role} for a lesson draft: lesson ${l.id} "${l.title}", files in ${dirOf(l)}/ (en.yaml, lesson.yaml, scene.md, practice.yaml). Someone else wrote it. Treat every statement as unproven until a page you open, or a cluster you query, shows it. Do NOT edit any file. Report only, in the structured form.
+${RULES}`
+
+const docsPrompt = (l) => `${verifierIntro(l, 'DOCUMENTATION VERIFIER')}
+Procedure, in this order:
+1. Read the four files. Read lesson.yaml "sources": these are the pages.
+2. Make the claim list yourself. Go through en.yaml in order: summary, then for each step every sentence of body, the note, the sceneAlt; then every facts formula and every codeComments entry; then each maturity entry in lesson.yaml. Each sentence that states something about the world (how a thing behaves, a default, a name, a date, a number, a version) is one claim. Sentences that only describe the made-up example ("the diagram shows three Pods") are not claims.
+3. For each claim: take the sources that its step cites in lesson.yaml, WebFetch each until one states the claim, and copy the exact words (at most 40) with the section heading. Verdicts:
+   - confirmed: a cited page states it. Version facts (alpha/beta/stable since which release, on by default) must be stated by the page; for feature gates also open https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/ .
+   - unsupported-by-cited-source: no cited page states it. Then search kubernetes.io or the primary site once; if another primary page states it, give that URL and passage in "correction".
+   - wrong: a page states something different. Give what it states, the passage and URL in "correction".
+   - could-not-check: pages would not load after two tries.
+4. The manifest (lesson.yaml code.lines), when there is one: every apiVersion, kind and field name must appear in the Kubernetes API reference for 1.37 (https://kubernetes.io/docs/reference/kubernetes-api/); report any that does not as a claim with where "codeComments.<line>" or "scene".
+5. Under "other", report: any step whose body exceeds 85 words or 2 paragraphs; any sentence that repeats a documentation sentence nearly word for word; any step whose body does not mention what its sceneAlt says the diagram shows; any source URL that does not load.
+A claim is confirmed only when you quote the page. When unsure, do not confirm.`
+
+const examPrompt = (l) => `${verifierIntro(l, 'EXAM AND ECOSYSTEM VERIFIER')}
+Procedure, in this order:
+1. Read lesson.yaml: the "exam" entry and the source it cites, and practice.yaml.
+2. If "exam" is not null: the current curriculum files are in https://github.com/cncf/curriculum (files named like CKA_Curriculum_v1.37.pdf, CKAD_Curriculum_v1.37.pdf, KCNA_Curriculum.pdf). Run  gh api repos/cncf/curriculum/contents --jq '.[].name'  to list the files, and confirm the file in the cited URL exists. Download it with  gh api repos/cncf/curriculum/contents/<file> --jq .download_url  then fetch that URL with curl into /tmp-free scratch space: use  curl -sL <download_url> -o "${kube}/../curriculum-${l.id}.pdf"  and read it with the Read tool (it reads PDFs). Find the domain: its exact name, its percentage, and the objective lines under it. Report ONE claim with where "exam": "The <cert> curriculum lists <domain> at <weight>%, and its objectives cover <the lesson's subject>". confirmed only if name and percentage match lesson.yaml exactly AND an objective line under that domain covers this lesson's subject (quote that objective line in the passage). Otherwise wrong, with the correct values.
+3. If "exam" is null: report one claim with where "exam" saying whether any objective line in the CKA, CKAD or KCNA curriculum, in the domains [${l.checkpoint}], covers this lesson's subject; quote the line if one does.
+4. Then list every sentence in en.yaml that states a date, a person, a company, a product, a foundation, a project's maturity level, a number from a survey, or anything about a project that is not Kubernetes itself. For each, WebFetch the source its step cites and give the verdict with the exact words, as in: confirmed / wrong / unsupported-by-cited-source / could-not-check. If there are no such sentences, report none.
+A claim is confirmed only when you quote the page.`
+
+const clusterPrompt = (l) => `${verifierIntro(l, 'CLUSTER AND SIMULATOR VERIFIER')}
+${CLUSTER(l)}
+Procedure, in this order:
+A. Simulator. Read ${SIM}/banks/cka-mock-01/exam.yaml, ${SIM}/banks/ckad-mock-01/exam.yaml and ${SIM}/banks/kcna-mock/exam.yaml (question ids, titles, domains; kcna-mock also holds the answer options). For every question whose title or text touches this lesson's subject, read its question.md and solution.md in ${SIM}/banks/<bank>/<qNN>/. A question fits only if answering it needs what THIS lesson teaches. Write in "practice" the questions that fit (bank, qNN, exact title, exact domain) or "none", and whether practice.yaml says the same.
+B. Manifest. If lesson.yaml has code.lines: write them to a file in ${kube}/../ (not in the repo), create namespace ${ns(l)} on the kind cluster, apply the file there with ${kube}/kc-kind apply -n ${ns(l)} -f <file>, and report it under commands with where "manifest" and the real output. Wait until what it creates settles (for a Pod: kc-kind wait --for=condition=Ready pod --all -n ${ns(l)} --timeout=120s).
+C. Commands. Run every "cmd" from en.yaml, in step order, on the kind cluster, adding -n ${ns(l)} where the command is namespaced. Then run every command in practice.yaml ownCluster.kubeadm on the kind cluster and every command in ownCluster.k3s on the k3s cluster (apply the manifest there first if they need it). Record each with its real output (trim to the relevant lines). Status: passed only if it ran and the output shows what the step text says it shows; failed if it errored or shows something else (say what, and give the working form if you find one); unverified if it cannot be run here (say why). Never write passed for a command you did not run.
+D. Observable claims. For each sentence in en.yaml that describes behaviour you can see on the cluster (a phase, a condition, a default, a restart count, an allow or deny answer, an error message), query the cluster and report a claim: verdict confirmed or wrong, passage = the command you ran and its output, url = "https://kubernetes.io/releases/", source = the id the step cites.
+E. Clean up as the cluster rules say, and confirm the namespace is gone on both clusters.
+If the lesson has nothing that can run (lesson.yaml code is null and en.yaml has no cmd), do part A only and return an empty commands list.`
+
+/* ------------------------------------------------------------ 4. revise, 5. audit */
+
+const revisePrompt = (l, v) => `You are the REVISER of the draft of lesson ${l.id} "${l.title}" in ${dirOf(l)}/ . Someone else wrote it. Three independent verifiers checked it; their findings are below as JSON. You make the draft agree with the findings and you write the verification record. You decide nothing new.
+${RULES}
+Read first: ${REPO}/content/README.md (the rules and the exact shape of verification.yaml), ${REPO}/tests/unit/content-drafts.test.ts, then the four draft files.
+
+Procedure, in this order:
+1. For each finding with verdict "wrong" or "unsupported-by-cited-source": if its "correction" gives the right statement with a URL, open that URL (WebFetch), confirm the words are there, then change the sentence to say that, in your own words, and add the page to lesson.yaml sources (and to the step's sources) if it is new. If the correction is "remove", or you cannot confirm it on the page, delete the sentence. Keep the limits (85 words and 2 paragraphs per body; 50 per note; 24 characters per short).
+2. For each command with status "failed": if the verifier gave a working form, put that form in en.yaml or practice.yaml; otherwise remove the command.
+3. Apply the cluster verifier's "practice" finding to practice.yaml (the question list, or testable: false).
+4. Fix each real problem under "other".
+5. After every change keep the files consistent: step ids, highlighted lines, codeComments keys, facts, scene labels, sceneAlt, and scene.md's tables and motion.
+6. Write verification.yaml exactly in the shape content/README.md gives:
+   - claims: one entry per verifier claim whose statement is still in the files. id c1, c2, ... ; where, claim (as the text says it NOW), source, url, passage (copied from the verifier, unchanged), check ("docs" for the documentation verifier, "cncf" for the exam and ecosystem verifier, "cluster" for the cluster verifier), status ("confirmed" if the verdict was confirmed; "corrected" if you changed the text because of the finding, with "note" saying what it said before; "unconfirmed" if the verdict was could-not-check and you kept the sentence), verifiedBy ("docs verifier", "exam and ecosystem verifier" or "cluster verifier"), date ${date}. Every step needs at least one claim with where starting "steps.<id>"; the exam (when not null) needs one with where "exam"; each maturity entry one with where "maturity.<api>". If a step has no claim because it only describes the example, add the nearest confirmed claim that its text relies on, with the right "where".
+   - commands: one entry per command the cluster verifier reported: where, cmd, target, status ("passed" with the real output; anything else becomes "unverified" with a reason; a command you changed in step 2 is "unverified" with reason "changed after the cluster run" unless the verifier's output is for the new form), verifiedBy "cluster verifier", date ${date}. Every cmd in en.yaml must have an entry whose cmd text is identical.
+   - removed: each statement or command you deleted, and why.
+   - open: one entry per unconfirmed claim (with its claim ids), and nothing else unless the course author must choose between two concrete alternatives that change what the learner reads. Do NOT add entries for NEW box kinds or icons (scene.md already lists them), for claims that were confirmed, for wording preferences, or for questions that begin "accept" or "is it fine". An empty list is the normal case.
+7. Run  cd ${REPO} && pnpm vitest run tests/unit/content-drafts.test.ts -t "draft ${l.id}"  and fix until those tests pass.
+
+Report (plain text): each change and the finding behind it; what you removed; what is open.
+
+FINDINGS
+Documentation verifier: ${JSON.stringify(v.docs)}
+
+Exam and ecosystem verifier: ${JSON.stringify(v.exam)}
+
+Cluster and simulator verifier: ${JSON.stringify(v.cluster)}`
+
+const AUDIT = {
+  type: 'object',
+  properties: {
+    testsPass: { type: 'boolean' },
+    claimsTotal: { type: 'number' },
+    claimsCorrected: { type: 'number' },
+    claimsUnconfirmed: { type: 'number' },
+    commandsPassed: { type: 'number' },
+    commandsUnverified: { type: 'number' },
+    uncoveredSentences: { type: 'array', items: { type: 'string' }, description: 'factual sentences in en.yaml that no claim covered before you added one' },
+    changedByAudit: { type: 'array', items: { type: 'string' } },
+    open: { type: 'array', items: { type: 'string' } },
+  },
+  required: ['testsPass', 'claimsTotal', 'claimsCorrected', 'claimsUnconfirmed', 'commandsPassed', 'commandsUnverified', 'uncoveredSentences', 'changedByAudit', 'open'],
+}
+
+const auditPrompt = (l) => `You are the AUDITOR of the finished draft of lesson ${l.id} "${l.title}" in ${dirOf(l)}/ (en.yaml, lesson.yaml, scene.md, practice.yaml, verification.yaml). You wrote none of it. A reviser changed text after verification; nobody independent has checked those changes or the record.
+${RULES}
+${CLUSTER(l)}
+Read first: ${REPO}/content/README.md, then the five files.
+
+Procedure, in this order:
+1. Corrected claims. For every claim in verification.yaml with status "corrected": WebFetch its url, find the words, and compare with what en.yaml / lesson.yaml says NOW. If they agree, set verifiedBy to "auditor". If not, rewrite the sentence to what the page says (your own words) and set verifiedBy "auditor"; if the page does not settle it, delete the sentence, move the claim to "removed" and say why.
+2. Coverage. Read en.yaml sentence by sentence (summary, bodies, notes, fact formulas, code comments). For every sentence that states something about the world, find the claim in verification.yaml that covers it and check the claim's wording matches the sentence as it is now. For each sentence with no matching claim: WebFetch the sources its step cites, and if a page states it, add a claim (verifiedBy "auditor", check "docs", date ${date}, status confirmed, with the exact passage); if no page states it, delete the sentence and record it under "removed". List these sentences in uncoveredSentences.
+3. Spot check. Pick the five confirmed claims that carry a version number, a default value, a date or a percentage (or any five if fewer). WebFetch each url and check the passage is really there and says what the claim says. Fix any that fail as in step 1.
+4. Commands recorded "unverified" with reason "changed after the cluster run": run each now with the right wrapper in namespace ${ns(l)} (apply the lesson's manifest first if it needs it), record the real output, set status passed and verifiedBy "auditor" if the output shows what the step says; otherwise leave unverified with the reason. Clean up.
+5. Consistency. Check and fix: every step id in lesson.yaml has text in en.yaml and a row in scene.md "Steps" and a move in "Motion"; highlighted lines and codeComments keys point at the lines the step talks about; every declared fact has a value at every step that matches what scene.md's state table shows at that step; scene label keys in en.yaml equal lesson.yaml scene.labelKeys; each sceneAlt matches the scene.md state row for its step.
+6. Run  cd ${REPO} && pnpm vitest run tests/unit/content-drafts.test.ts -t "draft ${l.id}"  and fix until those tests pass.
+Return the structured summary; count claims and commands from the final verification.yaml.`
+
+/* ------------------------------------------------------------ run */
+
+const results = await pipeline(
+  lessons,
+  async (l) => {
+    const look = (s, questions, model, tag) =>
+      agent(lookupPrompt(l, { ...s, questions }) + (tag ? `\n\n(${tag})` : ''), { label: `look up ${l.id} ${s.id}${tag ? ' ' + tag : ''}`, phase: 'Look up', schema: FACTS, model, agentType: 'general-purpose' })
+    const thin = (r, n) => !r || !r.reachable || r.answers.filter((a) => a.found).length * 2 < n
+    const sheets = await parallel(l.research.map((s) => async () => {
+      let r = await look(s, s.questions, 'haiku', '')
+      if (thin(r, s.questions.length)) {
+        const again = await look(s, s.questions, 'sonnet', 'second attempt: the first attempt could not read this page; try the fetch again, and if it still fails search the same site for the page')
+        if (again && (!r || !thin(again, s.questions.length) || again.answers.filter((a) => a.found).length >= r.answers.filter((a) => a.found).length)) r = again
+      } else {
+        const gaps = r.answers.filter((a) => !a.found).map((a) => a.question.replace(/\s*\(search allowed\)\s*$/, '') + ' (search allowed)')
+        if (gaps.length) {
+          const more = await look(s, gaps, 'sonnet', 'gap search: these questions were not answered by the page; search kubernetes.io and other primary sources')
+          if (more) r = { ...r, answers: [...r.answers.filter((a) => a.found), ...more.answers] }
+        }
+      }
+      return r ? { sourceId: s.id, publisher: s.publisher, givenUrl: s.url, ...r } : null
+    }))
+    const lost = l.research.filter((s, i) => !sheets[i] || (!sheets[i].reachable && !sheets[i].answers.some((a) => a.found)))
+    if (lost.length) log(`${l.id}: no usable lookup for ${lost.map((s) => s.id).join(', ')}`)
+    const blocking = lost.filter((s) => s.required)
+    if (blocking.length) throw new Error(`${l.id}: required source(s) unreadable: ${blocking.map((s) => s.id).join(', ')}; not writing the lesson`)
+    return sheets.filter(Boolean)
+  },
+  async (sheet, l) => ({ sheet, writer: await agent(writerPrompt(l, sheet), { label: `write ${l.id}`, phase: 'Write', model: 'sonnet', agentType: 'general-purpose' }) }),
+  async (s, l) => {
+    const want = (k) => !l.skipVerify || !l.skipVerify.includes(k)
+    const [docs, exam, cluster] = await parallel([
+      () => agent(docsPrompt(l), { label: `docs ${l.id}`, phase: 'Verify', schema: FINDINGS, model: 'sonnet', agentType: 'general-purpose' }),
+      () => !want('exam') ? Promise.resolve({ claims: [], other: ['exam check skipped: the lesson has no exam mapping and no simulator question'] }) : agent(examPrompt(l), { label: `exam ${l.id}`, phase: 'Verify', schema: FINDINGS, model: 'haiku', agentType: 'general-purpose' }),
+      () => !want('cluster') ? Promise.resolve({ claims: [], other: ['cluster check skipped: the lesson has no command and nothing to run'] }) : agent(clusterPrompt(l), { label: `cluster ${l.id}`, phase: 'Verify', schema: FINDINGS, model: 'sonnet', agentType: 'general-purpose' }),
+    ])
+    const missing = [['docs', docs], ['exam', exam], ['cluster', cluster]].filter(([, r]) => !r).map(([n]) => n)
+    if (missing.length) log(`${l.id}: verifier(s) returned nothing: ${missing.join(', ')}; those checks are NOT done`)
+    return { ...s, verify: { docs, exam, cluster }, missing }
+  },
+  async (s, l) => ({ ...s, revise: await agent(revisePrompt(l, s.verify), { label: `revise ${l.id}`, phase: 'Revise', model: 'sonnet', agentType: 'general-purpose' }) }),
+  async (s, l) => ({
+    id: l.id,
+    notFound: s.sheet.flatMap((src) => src.answers.filter((a) => !a.found).map((a) => `${src.sourceId}: ${a.question}`)),
+    writer: s.writer,
+    missingVerifiers: s.missing,
+    verdicts: ['docs', 'exam', 'cluster'].map((k) => ({ check: k, notConfirmed: (s.verify[k]?.claims ?? []).filter((c) => c.verdict !== 'confirmed'), failedCommands: (s.verify[k]?.commands ?? []).filter((c) => c.status !== 'passed'), other: s.verify[k]?.other ?? [], practice: s.verify[k]?.practice })),
+    revise: s.revise,
+    audit: await agent(auditPrompt(l), { label: `audit ${l.id}`, phase: 'Audit', schema: AUDIT, model: 'sonnet', agentType: 'general-purpose' }),
+  }),
+)
+return results.map((r, i) => r ?? { id: lessons[i].id, failed: true })
