@@ -34,7 +34,11 @@ Two rules hold throughout. The writer never verifies its own text. The small mod
 
 ## The steps for one chapter
 
-1. **Branch.** `git checkout -b content/<NN>-<chapter-slug>` from an up-to-date `main`.
+1. **Branch.** `git checkout -b content/<NN>-<chapter-slug>` from an up-to-date `main`. Take the chapter slug and every lesson slug from `src/curriculum/chapters.ts`, never from the titles: the folder is `content/lessons/<NN>-<chapter-slug>/<n>-<m>-<lesson-slug>/`, and a folder with any other name is not checked at all. This prints them:
+
+   ```sh
+   node -e 'const s=require("fs").readFileSync("src/curriculum/chapters.ts","utf8");for(const m of s.matchAll(/"id": "([\d.]+)",\s*"slug": "([^"]+)"/g))console.log(m[1],m[2])'
+   ```
 2. **Blueprints.** For each lesson, write the entry described under "The blueprint" below. This is where the teaching is designed; everything after it is execution.
 3. **Run the pipeline.** `content/pipeline/lesson-pipeline.js.txt` is a Claude Code Workflow script. Pass it `{ date, kube, lessons }` as arguments (see `content/pipeline/example-args-4-1.json`). It writes one folder per lesson.
 4. **Rerun what was refused.** A lesson is not written when a `required` source cannot be read. Fix the source URL (see "Known problems") and rerun only those lessons.
@@ -133,6 +137,8 @@ Safety rules, which the pipeline script repeats to every agent:
 | `defineLesson` needs a source on every step, but a step only describes the diagram | Cite the source of the fact the diagram illustrates; add no claim for it |
 | k3s documentation lags the course minor | Record what the k3s cluster printed; do not cite k3s docs for a version they do not cover |
 | The shell's working directory drifts | Use absolute paths |
+| Every agent reports that the draft check "runs no tests" for its lesson | The folder name does not match the curriculum (chapter 02 was first written to `02-the-cluster`; the slug is `cluster`). Rename the folders and run the check: the agents' drafts were never tested, so expect YAML errors and length failures to fix |
+| A YAML value with a colon or a comma is written unquoted (`claim: A loop: observe`, `domain: Cluster Architecture, Installation…` inside `{ }`) | Quote it; the draft check reports the parse error or a wrong field value |
 | A command needs something the reader must prepare (a root file system directory, a Go module) | The cluster check reports it as failed as written; give the step a form that runs, or drop the `cmd` and describe it |
 | The example cannot succeed on the test clusters (a private registry that does not exist, a gVisor handler, a cgroup v1 node) | Say so in `clusterNote`; record the failure the reader should see, and treat the success path as a diagram statement |
 | The docs verifier lists commands as "not run" | Ignore it for commands the cluster verifier ran; only the cluster verifier's records count |

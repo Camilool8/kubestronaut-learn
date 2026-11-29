@@ -1,0 +1,26 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: kcna-mock, question: q01, title: "The component everything talks to", domain: Kubernetes Fundamentals }
+    - { bank: kcna-mock, question: q02, title: "The agent on every node", domain: Kubernetes Fundamentals }
+    - { bank: kcna-mock, question: q03, title: "Which components are control plane", domain: Kubernetes Fundamentals }
+  reason: These three questions ask for the parts and the hub rule taught in the steps nodes, control-plane and hub.
+ownCluster:
+  kubeadm: |
+    # List the nodes of the cluster.
+    kubectl get nodes
+    # List the kube-system Pods and the node each one runs on.
+    kubectl get pods -n kube-system -o wide
+  k3s: |
+    # List the nodes of the cluster.
+    kubectl get nodes
+    # List the kube-system Pods and the node each one runs on.
+    kubectl get pods -n kube-system -o wide
+  differences: >-
+    On kubeadm (run on kind, v1.37.0, three nodes) kube-system lists 12 Pods: etcd, kube-apiserver,
+    kube-controller-manager and kube-scheduler, each with the control plane node's name as suffix, which run as static
+    Pods; one kube-proxy and one network plugin Pod (kindnet) per node; and two CoreDNS Pods. On k3s (v1.37.0+k3s1,
+    one node) kube-system lists 8 Pods: coredns, three helm-install Jobs (Completed), local-path-provisioner,
+    metrics-server, svclb-traefik and traefik. None of them is a control plane component, kube-proxy or a network
+    plugin: k3s runs the API server, etcd, scheduler and controller manager inside one k3s server process, so
+    kubectl get pods -n kube-system does not show the four control plane components there.

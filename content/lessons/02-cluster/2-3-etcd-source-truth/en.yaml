@@ -1,0 +1,169 @@
+title: etcd, the source of truth
+summary: >-
+  Watch three etcd members commit a write, lose one member and then a second, compare cluster sizes, and see that only
+  the API server is meant to reach etcd.
+
+factsTitle: Members, quorum, failures
+
+facts:
+  members:
+    short: members up
+    label: etcd members running
+  quorum:
+    short: quorum
+    label: Members that must agree (quorum)
+    formula: (n / 2) + 1
+  tolerate:
+    short: can lose
+    label: Failures the cluster can still take
+
+sceneLabels:
+  api: API server
+  noWrite: cannot write
+  etcd: etcd
+  leader: leader
+  down: down
+  keyPath: /registry/pods/default/web
+  write: write
+  committed: committed
+  tMembers: members
+  tQuorum: quorum
+  tLose: can lose
+  wall: API server only
+  kubectl: kubectl
+  scheduler: scheduler
+
+codeComments: {}
+
+steps:
+  store:
+    short: The store
+    label: Everything the cluster knows is in etcd
+    kind: Concept
+    body:
+      - >-
+        Lesson 2.2 left desired and observed state needing somewhere to live. That place is <b>etcd</b>, the key-value
+        store behind all API server data, which the components page calls consistent and highly available. The diagram
+        shows the API server with one etcd block, holding key tiles. The paths are made up.
+      - >-
+        etcd is a CNCF project. The CNCF page, checked on 2026-11-29, lists it as Graduated since November 24, 2020. The
+        Kubernetes documentation says to have a backup plan for its data.
+    cmd: kubectl get pods -n kube-system -l component=etcd
+    sceneAlt: >-
+      The API server block stands above one etcd block. Three key tiles inside etcd are labelled with a made-up path,
+      /registry/pods/default/web.
+
+  three:
+    short: Three members
+    label: Three members, one leader
+    kind: Concept
+    body:
+      - >-
+        The Kubernetes documentation recommends running etcd as a multi-node cluster in production, for durability and
+        high availability. Two more <b>etcd</b> blocks appear, and the key tiles are copied into all three.
+      - >-
+        etcd is leader-based, and one member carries the <b>leader</b> sticker. etcd commits a change through the Raft
+        protocol, a consensus algorithm.
+    sceneAlt: >-
+      Three etcd blocks stand in a row behind the API server, each holding the same key tiles. The middle one has a
+      leader sticker.
+
+  write:
+    short: A write
+    label: A write needs a majority
+    kind: Process
+    body:
+      - >-
+        Follow the <b>write</b> token. It goes from the API server to the leader, and copies go out to the two
+        followers. Once a majority of members agree to commit it, the <b>committed</b> stamp lands and the answer
+        returns to the API server.
+      - >-
+        etcd carries on as long as enough members can be reached to form a quorum. For three members the quorum is two.
+        The two members that make the quorum pulse.
+    sceneAlt: >-
+      A write token travels from the API server to the leader, then copies go to the two followers. A committed stamp
+      lands, and the token returns to the API server. The leader and one follower pulse.
+
+  lose-one:
+    short: Lose one
+    label: "One member fails: nothing changes"
+    kind: Process
+    body:
+      - >-
+        One follower fails. It dims and gets a <b>down</b> sticker. Two members are left, and two is the quorum for
+        three, so etcd still operates. A second write token goes through and is stamped committed.
+      - >-
+        A three-member cluster has a failure tolerance of one. That one is now used, so the stage shows can lose 0.
+    sceneAlt: >-
+      One follower is dimmed and marked down. A second write token goes from the API server to the leader and to the
+      other follower, and a committed stamp lands.
+
+  lose-two:
+    short: Lose two
+    label: "Two fail: the cluster stops accepting writes"
+    kind: Rule
+    body:
+      - >-
+        A second member dims and gets a <b>down</b> sticker. Only the leader is running. A write token reaches it,
+        shakes and is turned back, and the API server shows <b>cannot write</b>.
+      - >-
+        One member is fewer than the two a three-member cluster needs, so etcd accepts no writes, although that member
+        still holds all the data. Pods that are running stay running, but nothing can be created or changed until a
+        second member is back.
+    sceneAlt: >-
+      Two followers are dimmed and marked down, and only the leader is lit. A write token is turned back from the
+      leader, and the API server carries a cannot write sticker.
+
+  odd:
+    short: Odd sizes
+    label: Why three or five, never four
+    kind: Rule
+    body:
+      - >-
+        The three members are whole again, and a table appears beside them with one row per cluster size. Compare the
+        rows for 3 and 4. The dimmed row for 4 survives the same single failure as 3, with one more member to run.
+      - >-
+        The etcd FAQ and the Kubernetes documentation both recommend an odd number of members. An even size adds a
+        member that can fail without adding a failure you can survive. The Kubernetes documentation recommends five
+        members in production.
+    sceneAlt: >-
+      The three members are lit again, and the down stickers are gone. A table lists members, quorum and can lose for 1,
+      3, 4 and 5 members: 1, 1, 0; 3, 2, 1; 4, 3, 1; 5, 3, 2. The row for 4 is dimmed.
+
+  one-client:
+    short: One client
+    label: Only the API server talks to etcd
+    kind: Rule
+    body:
+      - >-
+        A wall now surrounds the three members, with one door facing the API server. The Kubernetes documentation treats
+        reaching etcd as having the same power as root in the cluster, so it wants the API server to be the only one
+        that does.
+      - >-
+        The <b>kubectl</b> and <b>scheduler</b> tiles stand outside the wall. Each has a link that ends at the API
+        server, and none reaches etcd. Backup and restore are in the CKA chapter.
+    cmd: kubectl get --raw /readyz/etcd
+    sceneAlt: >-
+      A wall labelled API server only surrounds the three etcd members, with one door facing the API server. Tiles for
+      kubectl and the scheduler stand outside, each linked to the API server and not to etcd.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: <b>etcd</b> is the key-value store behind all API server data, and it is leader-based. The leader
+        carries the sticker in the diagram.
+      - >-
+        It should run as an odd number of members, with five recommended in production. It operates while a quorum, a
+        majority of its members, can agree.
+      - >-
+        Three members can lose one, five can lose two, and four can still lose only one.
+      - >-
+        Reaching etcd gives the same power as root in the cluster, so the documentation wants only the API server to do
+        it. The wall in the diagram keeps kubectl and the scheduler outside, linked to the API server only. Lesson 2.4
+        shows how everything else talks to the API server.
+    sceneAlt: >-
+      Three lit etcd members, one with the leader sticker, stand inside a wall with one door facing the API server. The
+      kubectl and scheduler tiles outside link to the API server only.

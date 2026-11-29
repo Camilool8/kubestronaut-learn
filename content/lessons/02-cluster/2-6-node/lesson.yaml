@@ -1,0 +1,72 @@
+id: "2.6"
+chapter: "02"
+slug: node
+verifiedAgainst: "1.37"
+
+exam: { cert: KCNA, bank: kcna-mock, domain: Kubernetes Fundamentals, weight: 44, source: kcna-curriculum }
+
+sources:
+  - id: nodes
+    title: Nodes
+    url: https://kubernetes.io/docs/concepts/architecture/nodes/
+    publisher: Kubernetes Documentation
+  - id: leases
+    title: Leases
+    url: https://kubernetes.io/docs/concepts/architecture/leases/
+    publisher: Kubernetes Documentation
+  - id: node-status
+    title: Node Status
+    url: https://kubernetes.io/docs/reference/node/node-status/
+    publisher: Kubernetes Documentation
+  - id: components
+    title: Kubernetes Components
+    url: https://kubernetes.io/docs/concepts/overview/components/
+    publisher: Kubernetes Documentation
+  - id: taints
+    title: Taints and Tolerations
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    publisher: Kubernetes Documentation
+  - id: debug-cluster
+    title: Troubleshooting Clusters
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    publisher: Kubernetes Documentation
+  - id: kcna-curriculum
+    title: Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf
+    publisher: Cloud Native Computing Foundation
+
+code:
+  file: node-lease.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: coordination.k8s.io/v1'
+    - 'kind: Lease'
+    - 'metadata:'
+    - '  name: node-1'
+    - '  namespace: kube-node-lease'
+    - 'spec:'
+    - '  holderIdentity: node-1'
+    - '  leaseDurationSeconds: 40'
+    - '  renewTime: "2026-11-29T10:15:20.000000Z"'
+
+facts:
+  - { id: beats }
+  - { id: ready, max: 2 }
+  - { id: pods }
+
+scene:
+  labelKeys: [api, nodeController, node1, node2, notReady, band, taint, kubeProxy, rules, lease1, lease2, beat, stAddresses, stCapacity, stAllocatable, stConditions, readyTrue, readyUnknown]
+
+steps:
+  - { id: kubelet, lines: [], sources: [nodes, components], facts: { beats: 0, ready: 2, pods: 2 } }
+  - { id: kube-proxy, lines: [], sources: [components], facts: { beats: 0, ready: 2, pods: 2 } }
+  - { id: heartbeat, lines: [4, 5, 9], sources: [nodes, leases, node-status], facts: { beats: 10, ready: 2, pods: 2 } }
+  - { id: status, lines: [], sources: [nodes, node-status], facts: { beats: 0, ready: 2, pods: 2 } }
+  - id: silence
+    lines: [9]
+    sources: [nodes, node-status, debug-cluster]
+    facts: { beats: 40, ready: 2, pods: 2 }
+    codeLines:
+      "9": '  renewTime: "2026-11-29T10:15:20.000000Z"'
+  - { id: not-ready, lines: [], sources: [nodes, node-status, taints, debug-cluster], facts: { beats: 60, ready: 1, pods: 2 } }
+  - { id: recap, lines: [], sources: [nodes, node-status, components, debug-cluster], facts: { beats: 0, ready: 2, pods: 2 } }

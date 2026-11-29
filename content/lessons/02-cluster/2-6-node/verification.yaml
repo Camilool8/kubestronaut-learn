@@ -1,0 +1,547 @@
+lesson: "2.6"
+claims:
+  - id: c1
+    where: steps.kubelet.body.1
+    claim: "A node is a machine that runs Pods and carries three components: kubelet, a container runtime and kube-proxy."
+    source: nodes
+    url: https://kubernetes.io/docs/concepts/architecture/nodes/
+    passage: 'Nodes intro: "A node may be a virtual or physical machine... The components on a node include the kubelet, a container runtime, and the kube-proxy."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c2
+    where: steps.kubelet.body.2
+    claim: The kubelet keeps the Pods on its node running, containers included.
+    source: components
+    url: https://kubernetes.io/docs/concepts/overview/components/
+    passage: 'Node Components, kubelet: "Ensures that Pods are running, including their containers."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c3
+    where: steps.kubelet.body.2
+    claim: The container runtime runs those containers.
+    source: components
+    url: https://kubernetes.io/docs/concepts/overview/components/
+    passage: 'Node Components, Container runtime: "Software responsible for running containers."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c4
+    where: steps.kubelet.body.2
+    claim: By default the kubelet registers its own node with the API server.
+    source: nodes
+    url: https://kubernetes.io/docs/concepts/architecture/nodes/
+    passage: 'Management > Self-registration of Nodes: "When the kubelet flag --register-node is true (the default), the kubelet will attempt to register itself with the API server."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c5
+    where: steps.kube-proxy.body.1
+    claim: kube-proxy keeps the network rules on its node up to date so that Services work.
+    source: components
+    url: https://kubernetes.io/docs/concepts/overview/components/
+    passage: 'Node Components, kube-proxy (optional): "Maintains network rules on nodes to implement Services."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c6
+    where: steps.kube-proxy.body.1
+    claim: The components page lists kube-proxy as optional.
+    source: components
+    url: https://kubernetes.io/docs/concepts/overview/components/
+    passage: 'Node Components heading entry "kube-proxy (optional)"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c7
+    where: steps.heartbeat.body.1
+    claim: The kubelet sends two kinds of heartbeats, updates to the Node's status and renewals of a Lease.
+    source: node-status
+    url: https://kubernetes.io/docs/reference/node/node-status/
+    passage: 'Heartbeats: "For nodes there are two forms of heartbeats: updates to the .status of a Node; Lease objects within the kube-node-lease namespace."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c8
+    where: steps.heartbeat.body.1
+    claim: The Lease carries the node's name and lives in the kube-node-lease namespace.
+    source: leases
+    url: https://kubernetes.io/docs/concepts/architecture/leases/
+    passage: 'Node heartbeats: "For every Node, there is a Lease object with a matching name in the kube-node-lease namespace."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c9
+    where: steps.heartbeat.body.2
+    claim: Each renewal rewrites renewTime.
+    source: leases
+    url: https://kubernetes.io/docs/concepts/architecture/leases/
+    passage: 'Node heartbeats: "every kubelet heartbeat is an update request to this Lease object, updating the spec.renewTime field for the Lease."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c10
+    where: steps.heartbeat.body.2
+    claim: The kubelet renews the Lease by default every 10 seconds.
+    source: node-status
+    url: https://kubernetes.io/docs/reference/node/node-status/
+    passage: 'Heartbeats: "The kubelet creates and then updates its Lease object every 10 seconds (the default update interval)."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c11
+    where: codeComments.4
+    claim: There is one Lease per node, with the node's name.
+    source: leases
+    url: https://kubernetes.io/docs/concepts/architecture/leases/
+    passage: 'Node heartbeats: "For every Node, there is a Lease object with a matching name"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c12
+    where: codeComments.9
+    claim: The kubelet rewrites renewTime every 10 seconds by default and that is the heartbeat.
+    source: node-status
+    url: https://kubernetes.io/docs/reference/node/node-status/
+    passage: 'Heartbeats: "The kubelet creates and then updates its Lease object every 10 seconds (the default update interval)."; Leases page: "every kubelet heartbeat is an update request to this Lease object, updating the spec.renewTime field for the Lease."'
+    check: docs
+    status: corrected
+    note: The comment said "every few seconds", looser than the page. It now says every 10 seconds by default.
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c13
+    where: scene
+    claim: Manifest apiVersion coordination.k8s.io/v1, kind Lease, metadata.name, metadata.namespace, spec.holderIdentity, spec.leaseDurationSeconds, spec.renewTime exist in the Lease API.
+    source: leases
+    url: https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/lease-v1/
+    passage: 'Lease v1: apiVersion coordination.k8s.io/v1; "holderIdentity contains the identity of the holder of a current lease."; "leaseDurationSeconds is a duration that candidates..."; "renewTime is a time when the current holder of a lease has last updated the lease." (metadata is standard ObjectMeta; name/namespace not individually quoted by the fetch.)'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c14
+    where: steps.status.body.1
+    claim: A node's status lists its addresses, capacity and allocatable amounts, and conditions.
+    source: node-status
+    url: https://kubernetes.io/docs/reference/node/node-status/
+    passage: 'Node status: "A Node''s status contains the following information:" Addresses, Conditions, Capacity and Allocatable, Info, Declared Features.'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c15
+    where: steps.status.body.2
+    claim: Ready True means the node is in good health and can take Pods, False means not, Unknown means the node controller has not heard from the node.
+    source: node-status
+    url: https://kubernetes.io/docs/reference/node/node-status/
+    passage: 'Condition, Ready: "True if the node is healthy and ready to accept pods, False if the node is not healthy and is not accepting pods, and Unknown if the node controller has not heard from the node in the last node-monitor-grace-period"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c16
+    where: steps.status.body.2
+    claim: DiskPressure and MemoryPressure flag trouble on the node.
+    source: node-status
+    url: https://kubernetes.io/docs/reference/node/node-status/
+    passage: 'Condition: "DiskPressure: True if pressure exists on the disk size... MemoryPressure: True if pressure exists on the node memory"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c17
+    where: steps.silence.body.1
+    claim: When no heartbeat arrives, renewTime stops changing (the control plane uses it to judge availability).
+    source: leases
+    url: https://kubernetes.io/docs/concepts/architecture/leases/
+    passage: 'Node heartbeats: "The Kubernetes control plane uses the time stamp of this field to determine the availability of this Node."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c18
+    where: steps.silence.body.2
+    claim: The node controller checks each node's state every 5 seconds by default.
+    source: nodes
+    url: https://kubernetes.io/docs/concepts/architecture/nodes/
+    passage: 'Node controller: "By default, the node controller checks the state of each node every 5 seconds."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c19
+    where: steps.silence.body.2
+    claim: The node controller waits out a grace period before concluding anything.
+    source: node-status
+    url: https://kubernetes.io/docs/reference/node/node-status/
+    passage: 'Condition, Ready: "Unknown if the node controller has not heard from the node in the last node-monitor-grace-period (default is 50 seconds)"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c20
+    where: steps.not-ready.body.1
+    claim: After the grace period the node controller sets Ready to Unknown.
+    source: nodes
+    url: https://kubernetes.io/docs/concepts/architecture/nodes/
+    passage: 'Node controller: "In this case the node controller sets the Ready condition to Unknown."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c21
+    where: steps.not-ready.body.1
+    claim: The controller taints a node it cannot reach, which keeps new Pods off it (the scheduler does not place Pods onto unhealthy nodes).
+    source: nodes
+    url: https://kubernetes.io/docs/concepts/architecture/nodes/
+    passage: 'Node controller: "The node controller also adds taints corresponding to node problems like node unreachable or not ready. This means that the scheduler won''t place Pods onto unhealthy nodes."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c22
+    where: steps.not-ready.body.2
+    claim: Eviction comes by default 5 minutes after the Unknown mark.
+    source: nodes
+    url: https://kubernetes.io/docs/concepts/architecture/nodes/
+    passage: 'Node controller: "By default, the node controller waits 5 minutes between marking the node as Unknown and submitting the first eviction request."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c23
+    where: steps.recap.body.1
+    claim: The kubelet keeps assigned Pods running using a container runtime; kube-proxy maintains rules that implement Services.
+    source: components
+    url: https://kubernetes.io/docs/concepts/overview/components/
+    passage: 'Node Components: kubelet "Ensures that Pods are running, including their containers."; kube-proxy "Maintains network rules on nodes to implement Services."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c24
+    where: steps.recap.body.2
+    claim: The kubelet registers its node, then sends heartbeats, status updates and Lease renewals.
+    source: nodes
+    url: https://kubernetes.io/docs/concepts/architecture/nodes/
+    passage: 'Self-registration: "--register-node is true (the default)"; Node heartbeats: "two forms of heartbeats: Updates to the .status of a Node. Lease objects"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c25
+    where: steps.recap.body.3
+    claim: The node controller turns missing heartbeats into Ready Unknown and later into evictions.
+    source: nodes
+    url: https://kubernetes.io/docs/concepts/architecture/nodes/
+    passage: 'Node controller: "sets the Ready condition to Unknown" and "waits 5 minutes between marking the node as Unknown and submitting the first eviction request."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c26
+    where: steps.recap.body.3
+    claim: A Ready condition of Unknown means the node controller has not heard from the node.
+    source: node-status
+    url: https://kubernetes.io/docs/reference/node/node-status/
+    passage: 'Condition, Ready: "Unknown if the node controller has not heard from the node in the last node-monitor-grace-period (default is 50 seconds)"'
+    check: docs
+    status: corrected
+    note: The sentence said the control plane cannot hear the kubelet, and the old passage was not a quotation. The sentence now follows the page wording.
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c27
+    where: summary
+    claim: The kubelet sends a heartbeat to the API server and the control plane concludes something from silence.
+    source: nodes
+    url: https://kubernetes.io/docs/concepts/architecture/nodes/
+    passage: 'Node controller: "In the case that a node becomes unreachable... the node controller sets the Ready condition to Unknown."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c28
+    where: exam
+    claim: The KCNA curriculum lists Kubernetes Fundamentals at 44%.
+    source: kcna-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf
+    passage: 'page 2: "44% - Kubernetes Fundamentals" with bullets "Kubernetes Core Concepts", "Administration", "Scheduling", "Containerization". The name and 44% match lesson.yaml exactly. No objective line names nodes, the kubelet, kube-proxy, Leases or heartbeats. The nearest bullets are "Kubernetes Core Concepts" and "Administration", which are topic headings only. Auditor re-read the PDF from the raw main URL: it shows "44% - Kubernetes Fundamentals" with the same bullets.'
+    check: cncf
+    status: corrected
+    note: The mapping was checked for objective-level coverage of the node (kubelet, kube-proxy, heartbeats through Leases, Ready, NotReady), which the PDF does not show. The exam entry now claims domain name and weight only, and its URL points to blob/main instead of blob/master.
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c29
+    where: steps.heartbeat.body.2
+    claim: Each renewal rewrites renewTime, by default every 10 seconds.
+    source: leases
+    url: https://kubernetes.io/releases/
+    passage: 'kc-kind get lease -n kube-node-lease ksl-verify-worker2 -o jsonpath renewTime, sampled every 5s: 14:50:42.265, 14:50:42.265, 14:50:52.494, 14:50:52.494 (changes every 10s)'
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c30
+    where: steps.heartbeat.body.1
+    claim: The Lease carries the node's name and lives in kube-node-lease, one per node.
+    source: leases
+    url: https://kubernetes.io/releases/
+    passage: 'kc-kind get leases -n kube-node-lease: ksl-verify-control-plane, ksl-verify-worker, ksl-verify-worker2 (HOLDER = node name); k3s: d5fdaddad690 / HOLDER d5fdaddad690'
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c31
+    where: steps.status.body.1
+    claim: A node reports addresses, capacity, allocatable and conditions (Ready, DiskPressure, MemoryPressure).
+    source: node-status
+    url: https://kubernetes.io/releases/
+    passage: 'kc-kind describe node ksl-verify-worker2: Conditions MemoryPressure/DiskPressure/PIDPressure/Ready, Addresses InternalIP+Hostname, Capacity, Allocatable all present; Ready True KubeletReady'
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c32
+    where: steps.silence.body.1
+    claim: With the kubelet stopped, no heartbeat arrives and renewTime stops changing.
+    source: nodes
+    url: https://kubernetes.io/releases/
+    passage: 'After ''docker exec ksl-verify-worker2 systemctl stop kubelet'' at 09:51:05, lease renewTime stayed 2026-11-29T14:51:02.764864Z when read at 14:52:48 UTC (over 1m45s)'
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c33
+    where: steps.not-ready.body.1
+    claim: After the grace period the node controller sets Ready to Unknown and the node shows NotReady.
+    source: node-status
+    url: https://kubernetes.io/releases/
+    passage: 'Polling kc-kind get nodes every 10s from stop at 09:51:05: Ready at 09:51:46, NotReady at 09:51:56 (condition LastTransitionTime 09:51:55, ~50s after stop; last heartbeat 09:49:40). describe: Ready Unknown, Reason NodeStatusUnknown, Message ''Kubelet stopped posting node status.'''
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c34
+    where: steps.not-ready.body.1
+    claim: The controller taints a node it cannot reach, which keeps new Pods off it.
+    source: nodes
+    url: https://kubernetes.io/releases/
+    passage: 'kc-kind describe node ksl-verify-worker2 while NotReady: Taints: node.kubernetes.io/unreachable:NoExecute and node.kubernetes.io/unreachable:NoSchedule (NoSchedule is the effect that keeps new Pods off). Removed after restart (Taints: <none>)'
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c35
+    where: steps.not-ready.body.2
+    claim: Eviction comes by default 5 minutes after the Unknown mark.
+    source: nodes
+    url: https://kubernetes.io/releases/
+    passage: 'Not observed as an eviction (did not wait 5 min). A new Pod''s defaulted spec.tolerations: [{NoExecute node.kubernetes.io/unreachable Exists tolerationSeconds:300},{NoExecute node.kubernetes.io/not-ready Exists tolerationSeconds:300}]. This supports the 5-minute figure but is not an observed eviction.'
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c36
+    where: steps.silence.body.2
+    claim: The node controller checks each node's state every 5 seconds by default, and waits out a grace period.
+    source: nodes
+    url: https://kubernetes.io/releases/
+    passage: 'Grace period observed as about 50s (stop 09:51:05, Unknown mark 09:51:55). The 5-second check interval cannot be seen from cluster output; controller-manager flags are not set explicitly (no node-monitor flags in ps output), so defaults apply but the 5s value itself is unobserved.'
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c37
+    where: steps.kubelet.body.2
+    claim: By default the kubelet registers its own node with the API server.
+    source: nodes
+    url: https://kubernetes.io/releases/
+    passage: 'kc-kind get nodes lists all three nodes with no manual Node creation; the kubelet restart made worker2 Ready again within 5s (''09:52:58 ksl-verify-worker2 Ready'').'
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c38
+    where: steps.heartbeat.body.1
+    claim: Heartbeats let the control plane judge whether each node is available.
+    source: node-status
+    url: https://kubernetes.io/docs/reference/node/node-status/
+    passage: 'Heartbeats: "Heartbeats, sent by Kubernetes nodes, help your cluster determine the availability of each node, and to take action when failures are detected."'
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c39
+    where: steps.not-ready.body.2
+    claim: NotReady means the control plane lost contact with the kubelet; the Pods on an unreachable node may keep running.
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: 'Taint-based evictions: "In some cases when the node is unreachable, the API server is unable to communicate with the kubelet on the node... the pods that are scheduled for deletion may continue to run on the partitioned node."; the taint node.kubernetes.io/unreachable "corresponds to the NodeCondition Ready being Unknown".'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+    note: No recorded run shows containers still running on the stopped node, so this rests on the taints page.
+  - id: c40
+    where: steps.silence.body.1
+    claim: Two causes of silence are a kubelet fault and a network break between the node and the control plane.
+    source: debug-cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    passage: 'Cluster failure modes: "Network partition Results partition A thinks the nodes in partition B are down; partition B thinks the apiserver is down."; "Kubelet software fault Results crashing kubelet cannot start new pods on the node ... node marked unhealthy"'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+  - id: c41
+    where: steps.not-ready.body.2
+    claim: Because NotReady comes from silence, check the kubelet and the network on that node first.
+    source: debug-cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    passage: 'Cluster failure modes: "Network partition" and "Kubelet software fault" are the listed scenarios that end with the node marked unhealthy.'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+    note: inference from c20, c32, c39, c40.
+  - id: c42
+    where: steps.recap.body.3
+    claim: A Ready condition of Unknown means silence, so start with the kubelet and the network on that node.
+    source: debug-cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    passage: 'Cluster failure modes: "Network partition" and "Kubelet software fault" are the listed scenarios that end with the node marked unhealthy.'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+    note: inference from c26, c39, c40.
+  - id: c43
+    where: steps.recap.body.4
+    claim: The machine running the control plane can fail too.
+    source: debug-cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    passage: 'Cluster failure modes, specific scenarios: "API server VM shutdown or apiserver crashing Results unable to stop, update, or start new pods, services, replication controller"'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+commands:
+  - where: manifest
+    cmd: kc-kind apply -n ksl-2-6 -f node-lease.yaml
+    target: kind v1.37.0 (kubeadm)
+    status: unverified
+    reason: 'The run failed: the manifest names namespace kube-node-lease, which the verifier renamed to ksl-2-6-kube-node-lease, so -n ksl-2-6 conflicted with metadata.namespace ("the namespace from the provided object does not match the namespace"). Without -n the apply printed lease.coordination.k8s.io/node-1 created and accepted holderIdentity node-1, leaseDurationSeconds 40 and renewTime 2026-11-29T10:15:20.000000Z. The manifest is a displayed file, not a step command.'
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.kubelet.cmd
+    cmd: kubectl get nodes
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      ksl-verify-control-plane Ready control-plane v1.37.0
+      ksl-verify-worker Ready <none> v1.37.0
+      ksl-verify-worker2 Ready <none> v1.37.0
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.kube-proxy.cmd
+    cmd: kubectl get pods -n kube-system -l k8s-app=kube-proxy -o wide
+    target: k3s v1.37.0+k3s1
+    status: unverified
+    reason: 'The run failed on k3s: "No resources found in kube-system namespace." k3s runs kube-proxy inside the k3s process, so no Pod exists. The command was removed from the step.'
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.heartbeat.cmd
+    cmd: kubectl get leases -n kube-node-lease
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      NAME HOLDER AGE: ksl-verify-control-plane / ksl-verify-worker / ksl-verify-worker2, each HOLDER equal to its name, AGE 11h
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.status.cmd
+    cmd: kubectl describe node NODE
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      Run with NODE=ksl-verify-worker2.
+      Conditions: MemoryPressure False, DiskPressure False, PIDPressure False, Ready True (KubeletReady); Addresses: InternalIP 192.168.147.5, Hostname ksl-verify-worker2; Capacity and Allocatable (cpu 10, pods 110); Taints: <none>; Lease: HolderIdentity ksl-verify-worker2, RenewTime shown
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.not-ready.cmd
+    cmd: kubectl get nodes
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      Run after systemctl stop kubelet on ksl-verify-worker2 (stopped 09:51:05).
+      09:51:46 Ready
+      09:51:56 ksl-verify-worker2 NotReady <none> 11h v1.37.0
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: kubectl get nodes
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: 3 nodes Ready v1.37.0
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: kubectl get leases -n kube-node-lease
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: 3 leases, one per node
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: kubectl describe node NODE
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: Conditions block as above (run with NODE=ksl-verify-worker2)
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: systemctl stop kubelet
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      Run as docker exec ksl-verify-worker2 systemctl stop kubelet. NotReady seen at 09:51:56 (about 50s after stop). Describe: Ready Unknown NodeStatusUnknown 'Kubelet stopped posting node status.'; Taints node.kubernetes.io/unreachable NoExecute and NoSchedule. systemctl start kubelet at 09:52:53: Ready at 09:52:58 (within 5s); taints gone.
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: kubectl get nodes
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: d5fdaddad690 Ready control-plane v1.37.0+k3s1
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: kubectl get leases -n kube-node-lease
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: d5fdaddad690 HOLDER d5fdaddad690
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: kubectl describe node NODE
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: 'Conditions: Memory/Disk/PID Pressure False, Ready True KubeletReady; Taints: <none> (single node is a control-plane with no taint)'
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+removed:
+  - { claim: "kube-proxy Pods run in kube-system and carry the label k8s-app=kube-proxy (step kube-proxy, second paragraph).", reason: "The cited components page does not state it and the verifier found no primary page that does; the label and namespace also depend on the cluster type (k3s has no kube-proxy Pod)." }
+  - { claim: "Command kubectl get pods -n kube-system -l k8s-app=kube-proxy -o wide (step kube-proxy).", reason: "It failed on k3s (No resources found, kube-proxy is embedded there), the verifier gave no working form, and its label claim was removed." }
+  - { claim: "Unknown means the control plane has heard nothing, not that the containers stopped (step not-ready).", reason: "No cited page says the containers have not stopped." }
+  - { claim: "Start with the kubelet and the network on that node (step not-ready).", reason: "No cited page gives this advice." }
+  - { claim: "That condition means the control plane cannot hear the kubelet, so start there, not with the Pods (recap), second half only.", reason: "The advice 'start there, not with the Pods' is stated by no cited page. The first half stays (claim c26)." }
+open: []

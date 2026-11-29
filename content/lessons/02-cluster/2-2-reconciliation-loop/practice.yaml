@@ -1,0 +1,38 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: kcna-mock, question: q13, title: "Observed differs from desired: the replacement Pod", domain: Kubernetes Fundamentals }
+    - { bank: kcna-mock, question: q27, title: "What an orchestrator provides", domain: Container Orchestration }
+  reason: Steps drift and change-desired show a controller closing a gap between desired and observed state, which is what q13 asks about a deleted Pod and what q27 asks about replacing failed containers and scaling replicas.
+ownCluster:
+  kubeadm: |
+    # Record the desired state: three replicas
+    kubectl apply -f web.yaml
+    # Print desired and ready replicas side by side
+    kubectl get deploy web -o jsonpath='{.spec.replicas} {.status.readyReplicas}'
+    # Delete the Pods and watch the loop repair them
+    kubectl delete pod -l app=web --wait=false
+    # The Pods that come back have new names
+    kubectl get pods -l app=web
+    # Change the desired state to five
+    kubectl scale deploy/web --replicas=5
+    # Print desired and ready replicas again
+    kubectl get deploy web -o jsonpath='{.spec.replicas} {.status.readyReplicas}'
+    # Clean up
+    kubectl delete deploy web
+  k3s: |
+    # Record the desired state: three replicas
+    kubectl apply -f web.yaml
+    # Print desired and ready replicas side by side
+    kubectl get deploy web -o jsonpath='{.spec.replicas} {.status.readyReplicas}'
+    # Delete the Pods and watch the loop repair them
+    kubectl delete pod -l app=web --wait=false
+    # The Pods that come back have new names
+    kubectl get pods -l app=web
+    # Change the desired state to five
+    kubectl scale deploy/web --replicas=5
+    # Print desired and ready replicas again
+    kubectl get deploy web -o jsonpath='{.spec.replicas} {.status.readyReplicas}'
+    # Clean up
+    kubectl delete deploy web
+  differences: none observed

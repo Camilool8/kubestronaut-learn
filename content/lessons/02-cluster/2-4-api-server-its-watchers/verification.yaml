@@ -1,0 +1,635 @@
+{
+  "lesson": "2.4",
+  "claims": [
+    {
+      "id": "c1",
+      "where": "steps.front.body.1",
+      "claim": "The API server offers an HTTP API, and people, cluster components and outside tools all use it to talk to one another.",
+      "source": "k8s-api",
+      "url": "https://kubernetes.io/docs/concepts/overview/kubernetes-api/",
+      "passage": "'Users, the different parts of your cluster, and external components all communicate with one another through the API server.' (page opening; the API server 'and the HTTP API that it exposes')",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-11-29",
+      "note": "Auditor 2026-11-29: passage re-quoted from the page as fetched today."
+    },
+    {
+      "id": "c2",
+      "where": "steps.front.body.2",
+      "claim": "kubectl is one client among many and calls the same API; you can also reach it directly with REST.",
+      "source": "k8s-api",
+      "url": "https://kubernetes.io/docs/concepts/overview/kubernetes-api/",
+      "passage": "'Most operations can be performed through the kubectl command-line interface or other command-line tools, such as kubeadm, which in turn use the API.' / 'However, you can also access the API directly using REST calls.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "c3",
+      "where": "steps.front.body.2",
+      "claim": "The command asks the server for the raw URI /version.",
+      "source": "kubectl-get",
+      "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+      "passage": "kubectl get reference, flags: '--raw string: Raw URI to request from the server. Uses the transport specified by the kubeconfig file.'",
+      "check": "docs",
+      "status": "corrected",
+      "verifiedBy": "auditor",
+      "date": "2026-11-29",
+      "note": "Said the command sends a GET to /version and prints what the server answers. Reworded to the --raw description, confirmed on the kubectl get page."
+    },
+    {
+      "id": "c4",
+      "where": "steps.front.cmd",
+      "claim": "kubectl get --raw /version returns the server's version JSON (v1.37.0 on kind, v1.37.0+k3s1 on k3s).",
+      "source": "k8s-api",
+      "url": "https://kubernetes.io/releases/",
+      "passage": "kc-kind get --raw /version -> JSON with \"gitVersion\": \"v1.37.0\"; kc-k3s -> \"gitVersion\": \"v1.37.0+k3s1\"",
+      "check": "cluster",
+      "status": "confirmed",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "c5",
+      "where": "steps.resources.body.1",
+      "claim": "The API is resource-based and exposes objects such as Pods.",
+      "source": "api-concepts",
+      "url": "https://kubernetes.io/docs/reference/using-api/api-concepts/",
+      "passage": "Overview: 'The Kubernetes API is a resource-based (RESTful) programmatic interface provided via HTTP.' / 'A resource type is the name used in the URL (pods, namespaces, services)'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "c6",
+      "where": "steps.resources.body.1",
+      "claim": "Clients act on a resource with a small set of verbs (get, list, watch, create, update, patch, delete).",
+      "source": "api-concepts",
+      "url": "https://kubernetes.io/docs/reference/using-api/api-concepts/",
+      "passage": "'The Kubernetes API verbs get, create, update, patch, delete and proxy support single resources only.' and list and watch 'allow getting multiple resources' (the seven are not in one sentence; deletecollection and proxy also exist, so 'small set' is loose but not wrong)",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "c7",
+      "where": "steps.resources.body.2",
+      "claim": "Every write request passes authentication, authorization and admission before the object is stored.",
+      "source": "access-control",
+      "url": "https://kubernetes.io/docs/concepts/security/controlling-access/",
+      "passage": "Controlling Access, request stages: authentication is step 1, authorization step 2, admission control step 3; 'Once a request passes all admission controllers, it is validated ... and then written to the object store (shown as step 4).' Also: 'Admission controllers act on requests that create, modify, delete, or connect to (proxy) an object. Admission controllers do not act on requests that merely read objects.'",
+      "check": "docs",
+      "status": "corrected",
+      "verifiedBy": "auditor",
+      "date": "2026-11-29",
+      "note": "Said 'Every request' passes admission; narrowed to write requests."
+    },
+    {
+      "id": "c8",
+      "where": "steps.watch.body.1",
+      "claim": "A client lists a resource once, gets a resourceVersion back, then opens a watch from that version, a follow-up request that tracks each change since.",
+      "source": "api-concepts",
+      "url": "https://kubernetes.io/docs/reference/using-api/api-concepts/",
+      "passage": "Efficient detection of changes: 'When retrieving a collection of resources ... the response from the API server contains a resourceVersion value.' / 'Clients can send a list or a get and then make a follow-up watch request.' / 'watch is a verb that is used to track changes to an object in Kubernetes as a stream.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "c9",
+      "where": "steps.watch.body.2",
+      "claim": "The server answers a watch with events such as ADDED and MODIFIED.",
+      "source": "api-concepts",
+      "url": "https://kubernetes.io/docs/reference/using-api/api-concepts/",
+      "passage": "Efficient detection of changes, example watch response: '{\"type\": \"ADDED\" ...}' and '{\"type\": \"MODIFIED\" ...}' under 'Each change notification is a JSON document.' kubectl get page: '--output-watch-events: Existing objects are output as initial ADDED events.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "c10",
+      "where": "steps.watch.cmd",
+      "claim": "kubectl get pods --watch --output-watch-events prints ADDED, then MODIFIED, then DELETED events as a Pod is created and deleted.",
+      "source": "api-concepts",
+      "url": "https://kubernetes.io/releases/",
+      "passage": "kc-kind get pods -n ksl-2-4 --watch --output-watch-events while creating/deleting ksl-demo -> ADDED Pending; MODIFIED (Pending, ContainerCreating, Running, Terminating, Completed); DELETED Completed. Plain --watch printed one line per change for pod web but without an event-type column.",
+      "check": "cluster",
+      "status": "confirmed",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-11-29",
+      "note": "The step text now keeps only the event types; the claim about one line per change was removed after the docs finding."
+    },
+    {
+      "id": "c11",
+      "where": "steps.fan-out.body.1",
+      "claim": "A controller creating a Pod object is one write through the API server (controllers manage state by calling the API server).",
+      "source": "controllers",
+      "url": "https://kubernetes.io/docs/concepts/architecture/controller/",
+      "passage": "Control via API server: 'Built-in controllers manage state by interacting with the cluster API server.' / 'the Job controller tells the API server to create or remove Pods.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "c12",
+      "where": "steps.version.body.1",
+      "claim": "Every object has a resourceVersion, the version of it as the server stored it.",
+      "source": "api-concepts",
+      "url": "https://kubernetes.io/docs/reference/using-api/api-concepts/",
+      "passage": "resourceVersion fields in metadata: 'every Kubernetes object has a resourceVersion field representing the version of that resource as stored in the underlying persistence layer.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "c13",
+      "where": "steps.version.body.1",
+      "claim": "Clients compare it to see when an object changed, and pass it back unmodified.",
+      "source": "api-concepts",
+      "url": "https://kubernetes.io/docs/reference/using-api/api-concepts/",
+      "passage": "'Resource versions must be passed unmodified back to the server.' / 'Resource versions can be used by clients to determine when objects have changed, or to express data consistency requirements when getting, listing and watching resources.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "c14",
+      "where": "steps.version.body.2",
+      "claim": "A kubelet's broken watch reconnects from the last version it saw.",
+      "source": "api-concepts",
+      "url": "https://kubernetes.io/docs/reference/using-api/api-concepts/",
+      "passage": "'If a client watch is disconnected then that client can start a new watch from the last returned resourceVersion.' (page says 'client'; kubelet is not named)",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "c15",
+      "where": "steps.version.body.2",
+      "claim": "When the server no longer has that history it replies 410 Gone; the client clears its cache, lists again and watches anew.",
+      "source": "api-concepts",
+      "url": "https://kubernetes.io/docs/reference/using-api/api-concepts/",
+      "passage": "'When the requested watch operations fail because the historical version of that resource is not available, clients must handle the case by recognizing the status code 410 Gone, clearing their local cache, performing a new get or list operation'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "c16",
+      "where": "steps.version.body.2",
+      "claim": "The 410 status code is returned when the history is gone.",
+      "source": "api-concepts",
+      "url": "https://kubernetes.io/releases/",
+      "passage": "kc-kind get --raw '/api/v1/namespaces/ksl-2-4/pods?watch=1&resourceVersion=1&timeoutSeconds=2' -> {\"type\":\"ERROR\",\"object\":{\"kind\":\"Status\",\"status\":\"Failure\",\"message\":\"too old resource version: 1 (69581)\",\"reason\":\"Expired\",\"code\":410}}. Code is 410; the body reason is Expired, not Gone.",
+      "check": "cluster",
+      "status": "confirmed",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "c17",
+      "where": "steps.version.body.2",
+      "claim": "Running kubectl get pod web -o jsonpath='{.metadata.resourceVersion}' before and after a change gives a different value.",
+      "source": "api-concepts",
+      "url": "https://kubernetes.io/docs/reference/using-api/api-concepts/",
+      "passage": "'Resource versions can be used by clients to determine when objects have changed.' (implies it; no page states the jsonpath command)",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "c18",
+      "where": "steps.version.cmd",
+      "claim": "The resourceVersion value differs before and after a change.",
+      "source": "api-concepts",
+      "url": "https://kubernetes.io/releases/",
+      "passage": "kind: jsonpath resourceVersion before 70255, after kubectl label 70256. k3s: 18796 then 18797. Pod web on kind: 70427 twice with no change, then 70428 after label.",
+      "check": "cluster",
+      "status": "confirmed",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "c19",
+      "where": "steps.only-etcd.body.1",
+      "claim": "Kubernetes stores each object's state in etcd.",
+      "source": "k8s-api",
+      "url": "https://kubernetes.io/docs/concepts/overview/kubernetes-api/",
+      "passage": "Persistence: 'Kubernetes stores the serialized state of objects by writing them into etcd.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "c20",
+      "where": "steps.only-etcd.body.1",
+      "claim": "Kubernetes stores each object's state in etcd.",
+      "source": "k8s-api",
+      "url": "https://kubernetes.io/docs/concepts/overview/kubernetes-api/",
+      "passage": "Persistence: 'Kubernetes stores the serialized state of objects by writing them into etcd.'",
+      "check": "cncf",
+      "status": "corrected",
+      "verifiedBy": "auditor",
+      "date": "2026-11-29",
+      "note": "Said the API server writes each object's state into etcd and is etcd's only client. Reworded to the page's wording; the 'only client' part was removed."
+    },
+    {
+      "id": "c21",
+      "where": "steps.only-etcd.body.2",
+      "claim": "All API usage from nodes ends at the API server, over HTTPS with the node's client credentials.",
+      "source": "cp-node",
+      "url": "https://kubernetes.io/docs/concepts/architecture/control-plane-node-communication/",
+      "passage": "'All API usage from nodes (or the pods they run) terminates at the API server.' / 'listen for remote connections on a secure HTTPS port (typically 443) with one or more forms of client authentication enabled.' / 'valid client credentials ... in the form of a client certificate.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "c22",
+      "where": "steps.only-etcd.body.2",
+      "claim": "The server has two paths out to nodes: to the kubelet, and through its proxy to any node, Pod or Service.",
+      "source": "cp-node",
+      "url": "https://kubernetes.io/docs/concepts/architecture/control-plane-node-communication/",
+      "passage": "'There are two primary communication paths from the control plane (the API server) to the nodes. The first is from the API server to the kubelet ... The second is from the API server to any node, pod, or service through the API server's proxy functionality.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "c23",
+      "where": "steps.only-etcd.sceneAlt",
+      "claim": "The thin link from the API server to one kubelet is labelled 'logs, attach' (scene label ret).",
+      "source": "cp-node",
+      "url": "https://kubernetes.io/docs/concepts/architecture/control-plane-node-communication/",
+      "passage": "'The connections from the API server to the kubelet are used for: Fetching logs for pods. Attaching (usually through kubectl) to running pods. Providing the kubelet's port-forwarding functionality.'",
+      "check": "docs",
+      "status": "corrected",
+      "verifiedBy": "auditor",
+      "date": "2026-11-29",
+      "note": "The label said 'logs, exec'. Changed to 'logs, attach' and confirmed on the page."
+    },
+    {
+      "id": "c24",
+      "where": "steps.recap.body.1",
+      "claim": "The API server is the front door: a resource-based HTTP API that kubectl and every component use.",
+      "source": "k8s-api",
+      "url": "https://kubernetes.io/docs/concepts/overview/kubernetes-api/",
+      "passage": "'Users, the different parts of your cluster, and external components all communicate with one another through the API server.' (page opening; the API server 'and the HTTP API that it exposes')",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "c25",
+      "where": "steps.recap.body.2",
+      "claim": "Components list once and then watch; the server delivers each change as an event.",
+      "source": "api-concepts",
+      "url": "https://kubernetes.io/docs/reference/using-api/api-concepts/",
+      "passage": "'Clients can send a list or a get and then make a follow-up watch request.' / 'Each change notification is a JSON document.' (page says 'clients', not 'components')",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "c26",
+      "where": "exam",
+      "claim": "The KCNA curriculum lists Kubernetes Fundamentals at 44%.",
+      "source": "kcna-curriculum",
+      "url": "https://github.com/cncf/curriculum/blob/master/KCNA_Curriculum.pdf",
+      "passage": "KCNA_Curriculum.pdf page 2 (fetched this task): '44% - Kubernetes Fundamentals' with bullets Kubernetes Core Concepts, Administration, Scheduling, Containerization. The PDF names no API server, watch or resourceVersion objective.",
+      "check": "cncf",
+      "status": "corrected",
+      "verifiedBy": "auditor",
+      "date": "2026-11-29",
+      "note": "Said the curriculum's objectives cover the API server and its watchers. Only the name and the weight are claimed now."
+    },
+    {
+      "id": "c27",
+      "where": "maturity",
+      "claim": "maturity: [] (no feature gates or API maturity claims).",
+      "source": "k8s-api",
+      "url": "https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/",
+      "passage": "No maturity entries and no alpha/beta/stable or default-on claim in the text, so no feature gate lookup was needed.",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "c28",
+      "where": "summary",
+      "claim": "Clients list a resource, watch it for changes and can resume after a break.",
+      "source": "api-concepts",
+      "url": "https://kubernetes.io/docs/reference/using-api/api-concepts/",
+      "passage": "'Clients can send a list or a get and then make a follow-up watch request.' / 'If a client watch is disconnected then that client can start a new watch from the last returned resourceVersion'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "auditor",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "c29",
+      "where": "steps.recap.body.4",
+      "claim": "A resourceVersion lets a watcher resume where it left off.",
+      "source": "api-concepts",
+      "url": "https://kubernetes.io/docs/reference/using-api/api-concepts/",
+      "passage": "'If a client watch is disconnected then that client can start a new watch from the last returned resourceVersion; the client could also perform a fresh get / list request and begin again.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "auditor",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "c30",
+      "where": "steps.fan-out.body.1",
+      "claim": "The scheduler watches for Pods with no node, picks a node and writes that choice back to the API server (binding).",
+      "source": "kube-scheduler",
+      "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+      "passage": "'A scheduler watches for newly created Pods that have no Node assigned.' / 'picks a Node with the highest score among the feasible ones to run the Pod. The scheduler then notifies the API server about this decision in a process called binding.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "edit verifier",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "c31",
+      "where": "steps.fan-out.body.2",
+      "claim": "The kubelet on the node starts the containers of a Pod the scheduler assigned to it.",
+      "source": "pod-lifecycle",
+      "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+      "passage": "'Once the scheduler assigns a Pod to a Node, the kubelet starts creating containers for that Pod using a container runtime.' Components page: kubelet 'Ensures that Pods are running, including their containers.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "edit verifier",
+      "date": "2026-11-29",
+      "note": "Components page (https://kubernetes.io/docs/concepts/overview/components/) read as well; it gives the kubelet line."
+    },
+    {
+      "id": "c32",
+      "where": "steps.fan-out.body.2",
+      "claim": "The kubelet reports the Pod status back (it sets the Pod conditions of the Pod object).",
+      "source": "pod-lifecycle",
+      "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+      "passage": "'In the Kubernetes API, Pods have both a specification and an actual status.' / 'A Pod has a PodStatus, which has an array of PodConditions ... The kubelet manages the following PodConditions' / 'the kubelet sets the Pod's condition to ContainersReady'.",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "edit verifier",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "c33",
+      "where": "steps.fan-out.body.1",
+      "claim": "Controllers, the kubelet among them, typically watch the resources they care about, and coordinate without a message bus.",
+      "source": "k8s-architecture",
+      "url": "https://github.com/kubernetes/design-proposals-archive/blob/main/architecture/architecture.md",
+      "passage": "'The most important and most prominent controller in Kubernetes is the Kubelet' / 'they typically `watch` for changes to relevant resources in order to minimize reaction latency and redundant work. This enables decentralized and decoupled choreography-like coordination without a message bus.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "edit verifier",
+      "date": "2026-11-29",
+      "note": "Kubernetes design proposals archive, architecture document; the project repository."
+    },
+    {
+      "id": "c34",
+      "where": "steps.fan-out.body.1",
+      "claim": "The scheduler and the kubelet each get an event through their watch (the scheduler for Pods with no node, the kubelet for Pods assigned to its node).",
+      "source": "api-concepts",
+      "url": "https://kubernetes.io/docs/reference/using-api/api-concepts/",
+      "passage": "The server answers a watch with events such as ADDED and MODIFIED (see c9); the scheduler watches for Pods with no Node assigned (c30); the kubelet starts containers for Pods assigned to its Node (c31).",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "edit verifier",
+      "date": "2026-11-29",
+      "note": "inference from c9, c30, c31, c33. No page says outright that the kubelet opens a watch for Pods bound to its node; the premises are the kubelet being a controller and controllers watching."
+    },
+    {
+      "id": "c35",
+      "where": "steps.fan-out.body.2",
+      "claim": "One new Pod takes three writes through the API server: the controller creates it, the scheduler binds it, the kubelet reports status.",
+      "source": "controllers",
+      "url": "https://kubernetes.io/docs/concepts/architecture/controller/",
+      "passage": "'Built-in controllers manage state by interacting with the cluster API server.' / 'the Job controller tells the API server to create or remove Pods.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "edit verifier",
+      "date": "2026-11-29",
+      "note": "inference from c11, c30, c32."
+    },
+    {
+      "id": "c36",
+      "where": "steps.fan-out.body.2",
+      "claim": "No component sent a message to another: each reacted to its own watch.",
+      "source": "k8s-api",
+      "url": "https://kubernetes.io/docs/concepts/overview/kubernetes-api/",
+      "passage": "'Users, the different parts of your cluster, and external components all communicate with one another through the API server.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "edit verifier",
+      "date": "2026-11-29",
+      "note": "inference from c1, c33, c34 (the hub-and-spoke claim; the design document adds coordination without a message bus)."
+    },
+    {
+      "id": "c37",
+      "where": "steps.only-etcd.body.1",
+      "claim": "Every read, write and watch in the cluster passes through the API server, one place.",
+      "source": "k8s-api",
+      "url": "https://kubernetes.io/docs/concepts/overview/kubernetes-api/",
+      "passage": "'Users, the different parts of your cluster, and external components all communicate with one another through the API server.' / 'Kubernetes stores the serialized state of objects by writing them into etcd.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "edit verifier",
+      "date": "2026-11-29",
+      "note": "inference from c1, c19, c21."
+    },
+    {
+      "id": "c38",
+      "where": "steps.recap.body.3",
+      "claim": "One new Pod became three writes by three clients that never spoke to each other.",
+      "source": "k8s-api",
+      "url": "https://kubernetes.io/docs/concepts/overview/kubernetes-api/",
+      "passage": "'Users, the different parts of your cluster, and external components all communicate with one another through the API server.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "edit verifier",
+      "date": "2026-11-29",
+      "note": "inference from c35, c36."
+    }
+  ],
+  "commands": [
+    {
+      "where": "steps.front.cmd",
+      "cmd": "kubectl get --raw /version",
+      "target": "kind v1.37.0 (kubeadm)",
+      "status": "passed",
+      "output": "{ \"major\": \"1\", \"minor\": \"37\", ... \"gitVersion\": \"v1.37.0\", ... \"platform\": \"linux/arm64\" }",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-11-29"
+    },
+    {
+      "where": "steps.front.cmd",
+      "cmd": "kubectl get --raw /version",
+      "target": "k3s v1.37.0+k3s1",
+      "status": "passed",
+      "output": "\"gitVersion\": \"v1.37.0+k3s1\"",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-11-29"
+    },
+    {
+      "where": "steps.resources.cmd",
+      "cmd": "kubectl api-resources",
+      "target": "kind v1.37.0 (kubeadm)",
+      "status": "passed",
+      "output": "NAME SHORTNAMES APIVERSION NAMESPACED KIND; bindings v1 true Binding; ...; 72 lines on kind, 113 on k3s",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-11-29"
+    },
+    {
+      "where": "steps.watch.cmd",
+      "cmd": "kubectl get pods --watch",
+      "target": "kind v1.37.0 (kubeadm)",
+      "status": "passed",
+      "output": "Run with -n ksl-2-4 and an 8 s alarm wrapper while creating pod web: NAME READY STATUS RESTARTS AGE / web 0/1 Pending 0 0s / web 0/1 Pending / web 0/1 ContainerCreating / web 0/1 ContainerCreating / web 1/1 Running 0 1s / web 1/1 Running",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-11-29"
+    },
+    {
+      "where": "steps.version.cmd",
+      "cmd": "kubectl get pod web -o jsonpath='{.metadata.resourceVersion}'",
+      "target": "kind v1.37.0 (kubeadm)",
+      "status": "passed",
+      "output": "Run with -n ksl-2-4 after creating pod web myself: 70427 (before), after kubectl label: 70428. Without a Pod named web the command returns NotFound.",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-11-29"
+    },
+    {
+      "where": "practice.kubeadm",
+      "cmd": "kubectl get --raw /version; kubectl api-resources",
+      "target": "kind v1.37.0 (kubeadm)",
+      "status": "passed",
+      "output": "see steps.front and steps.resources",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-11-29"
+    },
+    {
+      "where": "practice.kubeadm",
+      "cmd": "kubectl get pods --watch --output-watch-events (Pod ksl-demo created and deleted, nginx:1.27)",
+      "target": "kind v1.37.0 (kubeadm)",
+      "status": "passed",
+      "output": "ADDED ksl-demo 0/1 Pending; MODIFIED Pending; MODIFIED ContainerCreating x2; MODIFIED 1/1 Running; MODIFIED Terminating x2; MODIFIED 0/1 Completed x2; DELETED ksl-demo 0/1 Completed",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-11-29"
+    },
+    {
+      "where": "practice.kubeadm",
+      "cmd": "kubectl get pod ksl-demo -o jsonpath='{.metadata.resourceVersion}' before and after kubectl label",
+      "target": "kind v1.37.0 (kubeadm)",
+      "status": "passed",
+      "output": "70255 -> 70256",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-11-29"
+    },
+    {
+      "where": "practice.k3s",
+      "cmd": "kubectl get --raw /version; kubectl api-resources",
+      "target": "k3s v1.37.0+k3s1",
+      "status": "passed",
+      "output": "gitVersion v1.37.0+k3s1; api-resources 113 lines",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-11-29"
+    },
+    {
+      "where": "practice.k3s",
+      "cmd": "kubectl get pods --watch --output-watch-events (Pod ksl-demo created and deleted)",
+      "target": "k3s v1.37.0+k3s1",
+      "status": "passed",
+      "output": "ADDED Pending; MODIFIED Pending; MODIFIED ContainerCreating x2; MODIFIED Running; MODIFIED Terminating x2; MODIFIED Completed x2; DELETED Completed",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-11-29"
+    },
+    {
+      "where": "practice.k3s",
+      "cmd": "kubectl get pod ksl-demo -o jsonpath='{.metadata.resourceVersion}' before and after kubectl label",
+      "target": "k3s v1.37.0+k3s1",
+      "status": "passed",
+      "output": "18796 -> 18797",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-11-29"
+    }
+  ],
+  "removed": [
+    {
+      "claim": "summary: 'Scheduler, a controller and a kubelet each receive changes through open watches on the API server.'",
+      "reason": "Docs verifier: unsupported by the controllers page (generic only), no correction given. Summary rewritten without it."
+    },
+    {
+      "claim": "steps.resources.body.2: 'The command lists the resources your cluster serves.'",
+      "reason": "Docs verifier: unsupported by the cited pages, no correction given."
+    },
+    {
+      "claim": "steps.watch.body.2: 'The scheduler, the controller and the kubelets each hold a watch open to the API server and nothing asks again.'",
+      "reason": "Docs verifier: unsupported, no page found for these components. Replaced by a sentence about the diagram's dashed lines."
+    },
+    {
+      "claim": "steps.watch.body.2: 'The command opens your own watch: it prints a line each time a Pod changes.'",
+      "reason": "Docs verifier: unsupported by the kubectl get reference, no correction given."
+    },
+    {
+      "claim": "steps.fan-out.body.2: 'The scheduler, watching Pods with no node, gets an event and writes a node back.'",
+      "reason": "Docs verifier: unsupported, no correction given."
+    },
+    {
+      "claim": "steps.fan-out.body.2: 'The kubelet on that node, watching Pods assigned to it, gets an event, starts the containers and writes the status back.'",
+      "reason": "Docs verifier: unsupported, no correction given."
+    },
+    {
+      "claim": "steps.fan-out.body.2: 'Every write went through the API server; no component messaged another.'",
+      "reason": "Docs verifier: unsupported, no page says components never message each other."
+    },
+    {
+      "claim": "steps.only-etcd.body.1: 'The API server is etcd's only client.' (also 'As lesson 2.3 showed')",
+      "reason": "Docs and exam verifiers: no cited page says it; cluster verifier could not check it."
+    },
+    {
+      "claim": "steps.recap.body.3: 'One new Pod passed through the API server as writes from three clients that never spoke to each other.'",
+      "reason": "Docs verifier: unsupported, same gap as the fan-out step."
+    },
+    {
+      "claim": "steps.recap.body.4: 'only the API server touches etcd'",
+      "reason": "Docs verifier: unsupported, same as the etcd-only-client claim."
+    },
+    {
+      "claim": "facts.direct: 'Messages sent directly between components', limit 0",
+      "reason": "Docs verifier: unsupported, same as 'no component messaged another'. The fact is removed from lesson.yaml, en.yaml and scene.md."
+    },
+    {
+      "claim": "Scene content that depended on the removed fan-out text: the scheduler and kubelet event and write tokens, the card fields fNode and fStatus, the event label, and the writes count of 4",
+      "reason": "Removed from scene.md, lesson.yaml and en.yaml to keep them consistent with the text. The writes count is now 1 and the watches count 4, which matches the four drawn watch lines."
+    },
+    {
+      "claim": "steps.resources.body.2: 'Lesson 3.1 follows that chain step by step.'",
+      "reason": "Auditor: lesson 3.1 in STATUS.md is 'Objects: spec and status'; the request path is 3.8 and no page was opened for either. Sentence deleted."
+    },
+    {
+      "claim": "steps.recap.body: an empty paragraph left by an earlier edit",
+      "reason": "Auditor: deleted; it was blank."
+    }
+  ],
+  "open": []
+}

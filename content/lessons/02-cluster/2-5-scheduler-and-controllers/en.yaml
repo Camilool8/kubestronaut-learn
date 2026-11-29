@@ -1,0 +1,189 @@
+title: Scheduler, controller manager, cloud controller manager
+summary: >-
+  Watch the scheduler filter and score two nodes and bind a Pod, then fail to place a Pod that asks for 64 CPUs. Then
+  meet the controller manager, the cloud controller manager, and the Lease that keeps one active copy.
+
+factsTitle: Who decides what
+
+facts:
+  feasible:
+    short: feasible nodes
+    label: Nodes that pass the filter for this Pod
+  leaders:
+    short: active at a time
+    label: Active instances of the scheduler and of the controller manager
+
+sceneLabels:
+  api: API server
+  scheduler: scheduler
+  controllerManager: controller manager
+  ccm: cloud controller manager
+  cNode: Node
+  cJob: Job
+  cEps: EndpointSlice
+  node1: node-1
+  node2: node-2
+  pass: fits
+  fail: does not fit
+  score: "score {s}"
+  podWeb: Pod web
+  podBig: Pod big
+  nodeField: "nodeName: {node}"
+  reason: Insufficient cpu
+  cloud: cloud API
+  lb: load balancer
+  lease: "Lease: holder cp-1"
+  write: bind
+
+codeComments:
+  "11": the requests of a Pod must fit a node's capacity; no node here has 64 CPUs, so none passes the filter
+
+steps:
+  three:
+    short: Three components
+    label: Three control plane components
+    kind: Concept
+    body:
+      - >-
+        Lesson 2.4 showed every component as a client of the API server. Three of them are this lesson: the
+        <b>scheduler</b>, the <b>controller manager</b> and, drawn dashed, the <b>cloud controller manager</b>.
+      - >-
+        They are the three blocks around the API server, each with an open line to it: a watch. The scheduler looks for
+        new Pods with no node assigned and writes its decision back to the API server. None of the three starts a
+        container. Two nodes wait below.
+    sceneAlt: >-
+      The API server sits in the centre. Around it are three blocks: the scheduler, the controller manager and a dashed
+      cloud controller manager, each with an open watch line to it. Two nodes are below.
+
+  filter-score:
+    short: Filter, score
+    label: "The scheduler: filter, then score"
+    kind: Process
+    body:
+      - >-
+        A Pod card arrives with an empty node field. The <b>scheduler</b> has now discovered it, and becomes responsible
+        for finding the best node for that Pod.
+      - >-
+        It works in two steps. <b>Filtering</b> keeps the nodes where the Pod can run at all, the feasible nodes: both
+        get a check mark. <b>Scoring</b> ranks them and the highest wins, so the made-up scores 71 and 84 outline
+        node-2. It weighs the Pod's resource requirements and the constraints you set.
+    cmd: kubectl get pods -o wide
+    sceneAlt: >-
+      A Pod web card with an empty node field sits between the nodes. Both nodes carry a check mark, node-1 shows score
+      71 and node-2 shows score 84, and node-2 is outlined.
+
+  bind:
+    short: Bind
+    label: The decision is one field
+    kind: Process
+    body:
+      - >-
+        A token marked <code>bind</code> travels from the scheduler to the API server. That is how the scheduler reports
+        its choice, a process called <b>binding</b>. The Pod card's node field fills in, and the Pod appears on node-2.
+      - >-
+        That field is <code>spec.nodeName</code>. After it is set, the kubelet on that node is the one responsible for
+        the Pod's lifecycle; lesson 2.6 follows it there. The command prints the field for a running Pod.
+    note:
+      title: The command names Pod web
+      text: >-
+        Pod web is the one in the picture. The manifest on screen creates only <code>big</code>, so on your own cluster
+        replace <code>web</code> with the name of any Pod that is running.
+    cmd: kubectl get pod web -o jsonpath='{.spec.nodeName}'
+    sceneAlt: >-
+      The Pod web card now reads nodeName: node-2, and a Pod web stands on node-2, ready. The check marks and scores are
+      still shown.
+
+  unschedulable:
+    short: No node fits
+    label: "No feasible node: the Pod waits"
+    kind: Rule
+    body:
+      - >-
+        Apply this manifest. Pod <code>big</code> requests 64 CPUs, more than either node here has. Requests must fit a
+        node's capacity, so both nodes get a cross: neither passes the filter.
+      - >-
+        With no feasible node, the Pod waits unplaced until a node can take it. Its card stays beside the nodes with a
+        Pending marker and the tag <code>Insufficient cpu</code>. A Pod stuck in Pending has messages from the scheduler
+        in the output of <code>kubectl describe</code>; run it and read the reason.
+    note:
+      title: The real event has more words
+      text: >-
+        On a kubeadm cluster with one control plane node and two workers, the event read <code>1 node(s) had untolerated
+        taint(s), 2 Insufficient cpu</code>. The control plane node was excluded by its taint, not by CPU, and a line
+        about preemption followed.
+    cmd: kubectl describe pod big
+    sceneAlt: >-
+      A Pod big card sits between the nodes with a Pending marker and a tag reading Insufficient cpu. Both nodes carry a
+      cross, does not fit. The Pod web card and the Pod on node-2 are unchanged.
+
+  controller-manager:
+    short: Controllers
+    label: "The controller manager: many loops"
+    kind: Concept
+    body:
+      - >-
+        Lesson 2.2 showed the reconciliation loop. Now the <b>controller manager</b> block opens: three small rings sit
+        inside it, labelled <code>Node</code>, <code>Job</code> and <code>EndpointSlice</code>, three of the controllers
+        it runs.
+      - >-
+        Each controller is a separate loop, but they are compiled into one binary and run as one process. The Node
+        controller notices and responds when nodes go down, the Job controller creates Pods for one-off tasks, and the
+        EndpointSlice controller links Services to Pods. The Pod big card fades while you look.
+    sceneAlt: >-
+      The controller manager block shows three small rings inside it, labelled Node, Job and EndpointSlice. The Pod big
+      card is dimmed.
+
+  cloud:
+    short: Cloud
+    label: "The cloud controller manager: the provider's side"
+    kind: Concept
+    body:
+      - >-
+        The dashed block turns solid and a link runs to a cloud tile outside the cluster. The <b>cloud controller
+        manager</b> holds the control logic that belongs to a cloud provider, apart from the components that only deal
+        with your cluster.
+      - >-
+        When a Service needs a load balancer, its service controller asks the provider's API to set one up: the load
+        balancer tile appears. Its node controller keeps Node objects in step with the provider's servers. A cluster on
+        your own premises has none.
+    sceneAlt: >-
+      The cloud controller manager is now solid and linked to a cloud tile labelled cloud API. A load balancer tile
+      stands in the cloud.
+
+  one-leader:
+    short: One leader
+    label: Several copies, one active
+    kind: Rule
+    body:
+      - >-
+        A dimmed second copy of the scheduler and of the controller manager appears behind each first one. In a highly
+        available setup, one instance of each does the work while the others wait. Kubernetes uses a <b>Lease</b> to
+        arrange that.
+      - >-
+        The Lease card on the API server shows a holder name, <code>cp-1</code>, made up here. The command lists the
+        Leases in <code>kube-system</code>; on a kubeadm cluster the scheduler's and the controller manager's are among
+        them. Lesson 2.7 builds the highly available control plane.
+    cmd: kubectl get leases -n kube-system
+    sceneAlt: >-
+      Behind the scheduler and the controller manager stands a dimmed second copy of each. A Lease card on the API
+      server reads holder cp-1. Only the first copies are lit.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        The <b>scheduler</b> picks a node for each new Pod. It filters the nodes, scores the feasible ones and binds the
+        Pod, and <code>spec.nodeName</code> then holds the node. With no feasible node, the Pod stays unscheduled.
+      - >-
+        The <b>controller manager</b> is the block with the Node, Job and EndpointSlice rings. The <b>cloud controller
+        manager</b> holds the control logic for one cloud provider, and a cluster on your own premises has none.
+      - >-
+        In a highly available setup, a Lease keeps one active instance of the scheduler and of the controller manager.
+      - >-
+        Lesson 2.6 goes to the node: once a Pod is bound to it, the kubelet there is responsible for the Pod.
+    sceneAlt: >-
+      The full picture: the API server with the scheduler, the controller manager with its three rings, the solid cloud
+      controller manager linked to the cloud and its load balancer, dimmed second copies, and the Lease card reading
+      holder cp-1.

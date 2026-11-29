@@ -1,0 +1,153 @@
+title: Anatomy of a cluster
+summary: >-
+  Step back from one node to the whole cluster. The floor gains the nodes, then the control plane, then the API server
+  that every link ends at, then the add-ons.
+
+factsTitle: What a cluster is made of
+
+facts:
+  cp:
+    short: control plane
+    label: Control plane components
+    formula: API server, etcd, scheduler, controller manager
+  nodeparts:
+    short: on each node
+    label: Components on every node
+    formula: kubelet, container runtime, kube-proxy
+
+sceneLabels:
+  node: Node
+  nodeBand: kubelet · runtime
+  kubeProxy: kube-proxy
+  controlPlane: Control plane
+  tagStatic: static Pods
+  tagProcess: one process
+  tagManaged: managed
+  api: API server
+  etcd: etcd
+  scheduler: scheduler
+  controllerManager: controller manager
+  ccm: cloud controller manager
+  cloud: cloud API
+  dns: DNS
+  cni: network plugin
+
+codeComments: {}
+
+steps:
+  nodes:
+    short: Nodes
+    label: Nodes run your Pods
+    kind: Concept
+    body:
+      - >-
+        A cluster is a <b>control plane</b> plus one or more <b>worker nodes</b>. Right now you are watching three node
+        plates, each with a Pod or two on it.
+      - >-
+        The docs name three node components. The <b>kubelet</b> makes sure Pods and their containers run. A <b>container
+        runtime</b> runs the containers: the chain of lesson 1.5. <b>kube-proxy</b> keeps the node's network rules for
+        Services in place, and the docs mark it optional. The band on each plate names the first two; the small tile is
+        kube-proxy.
+    cmd: kubectl get nodes
+    sceneAlt: >-
+      Three node plates on an empty floor. Each has a front-edge band reading kubelet and runtime, a small kube-proxy
+      tile, and one or two Pods standing on it.
+
+  control-plane:
+    short: Control plane
+    label: The control plane decides
+    kind: Concept
+    body:
+      - >-
+        A <b>control plane</b> plate appears in the middle of the floor, with four blocks on it. The <b>API server</b>
+        exposes the Kubernetes API. <b>etcd</b> is the key-value store behind the API server's data. The
+        <b>scheduler</b> assigns Pods that have no node yet. The <b>controller manager</b> runs controllers.
+      - >-
+        Setup scripts usually put all of them on a single machine that runs no user containers. Tools like kubeadm
+        commonly run them as static Pods.
+    cmd: kubectl get pods -n kube-system
+    sceneAlt: >-
+      A control plane plate stands in the middle of the floor, in front of the nodes. Four blocks sit on it: API server,
+      etcd, scheduler and controller manager.
+
+  hub:
+    short: The hub
+    label: Everything goes through the API server
+    kind: Rule
+    body:
+      - >-
+        The <b>API server</b> block lights up. Look at the links: one from each kubelet, from the scheduler and from the
+        controller manager ends at it, and a single link runs from it to etcd.
+      - >-
+        The docs call this a hub-and-spoke pattern: whatever the nodes, or the Pods on them, ask of the cluster goes to
+        the API server and stops there. One place sees every request. Lesson 2.4 comes back to it.
+    sceneAlt: >-
+      The API server block is lit. A link from each of the three kubelets, the scheduler and the controller manager all
+      end at it.
+
+  cloud:
+    short: Cloud
+    label: "On a cloud: one more controller"
+    kind: Concept
+    body:
+      - >-
+        A dashed fifth block appears at the edge of the control plane plate: the <b>cloud controller manager</b>. It
+        connects the cluster to a cloud provider, and the docs mark it optional, so the control plane count stays at
+        four.
+      - >-
+        The dashed link leads to the small cloud tile outside the floor. Lesson 2.5 covers this component.
+    sceneAlt: >-
+      A dashed block labelled cloud controller manager sits at the edge of the control plane plate. A dashed link joins
+      it to a small cloud API tile outside the floor.
+
+  addons:
+    short: Add-ons
+    label: Add-ons are Pods with cluster jobs
+    kind: Concept
+    body:
+      - >-
+        Two Pods with a different outline appear on the nodes: <b>DNS</b> and the <b>network plugin</b>, which lesson
+        0.9 covers. Each links to the API server like everything else.
+      - >-
+        Add-ons add capabilities to a cluster. The docs give DNS as an example, for cluster-wide DNS resolution, and
+        list CoreDNS as a DNS server you can install as the in-cluster DNS for Pods.
+    cmd: kubectl get pods -n kube-system -o wide
+    sceneAlt: >-
+      Two add-on Pods with a different outline stand on the nodes, labelled DNS and network plugin. A link runs from
+      each to the API server.
+
+  how-it-runs:
+    short: How it runs
+    label: The same parts, packaged differently
+    kind: Rule
+    body:
+      - >-
+        The tag on the control plane plate changes three times, once per way of running these components. kubeadm
+        commonly runs them as <b>static Pods</b> that the kubelet manages. The k3s cluster we checked runs them inside
+        <b>one process</b>, so they are not Pods at all. A <b>managed</b> service from a cloud provider hides them from
+        you.
+      - >-
+        Nothing else on the floor changes: the parts and the hub are the same in all three.
+    sceneAlt: >-
+      The floor is as before. A tag on the control plane plate reads static Pods, then one process, then managed, each
+      replacing the last.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: <b>nodes</b> run your Pods, and the docs name a kubelet, a container runtime and an optional kube-proxy
+        for them.
+      - >-
+        The <b>control plane</b> is the API server, etcd, the scheduler and the controller manager, plus an optional
+        cloud controller manager when a cloud provider is involved.
+      - >-
+        In the diagram every link except the dashed cloud one ends at the API server, the front end of the control
+        plane. Add-ons such as DNS and the network plugin extend Kubernetes.
+      - >-
+        Lesson 2.2 shows the one idea all of these parts share: the reconciliation loop.
+    sceneAlt: >-
+      The whole floor: three nodes with their Pods and two add-on Pods, the control plane plate with four blocks and a
+      dashed cloud controller manager. Every link but the dashed cloud one ends at the API server.

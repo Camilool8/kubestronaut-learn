@@ -7,7 +7,7 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 - **Cluster**: commands run with their output recorded, out of all commands. The rest are unverified.
 - **Simulator**: the bank questions that test the lesson, or `own cluster` when the practice note carries commands instead.
 
-19 of 148 lessons drafted.
+26 of 148 lessons drafted.
 
 ## 00 Why any of this exists
 
@@ -40,13 +40,13 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
-| 2.1 | Anatomy of a cluster | no | | | | |
-| 2.2 | The reconciliation loop | no | | | | |
-| 2.3 | etcd, the source of truth | no | | | | |
-| 2.4 | The API server and its watchers | no | | | | |
-| 2.5 | Scheduler, controller manager, cloud controller manager | no | | | | |
-| 2.6 | The node | no | | | | |
-| 2.7 | A highly available control plane | no | | | | |
+| 2.1 | Anatomy of a cluster | yes | 45/45 | 7/7 | kcna-mock q01, kcna-mock q02, kcna-mock q03 |  |
+| 2.2 | The reconciliation loop | yes | 44/44 | 7/7 | kcna-mock q13, kcna-mock q27 |  |
+| 2.3 | etcd, the source of truth | yes | 56/56 | 9/9 | kcna-mock q01, kcna-mock q96 |  |
+| 2.4 | The API server and its watchers | yes | 38/38 | 11/11 | kcna-mock q01, kcna-mock q02 |  |
+| 2.5 | Scheduler, controller manager, cloud controller manager | yes | 49/49 | 8/8 | kcna-mock q25, kcna-mock q21, kcna-mock q41, kcna-mock q62, ckad-mock-01 q41 |  |
+| 2.6 | The node | yes | 43/43 | 11/13 | kcna-mock q02, kcna-mock q35, cka-mock-01 q07 |  |
+| 2.7 | A highly available control plane | yes | 46/46 | 7/9 | own cluster |  |
 
 ## 03 The API and how Kubernetes evolves
 

@@ -1,0 +1,689 @@
+lesson: "2.5"
+claims:
+  - id: c1
+    where: summary
+    claim: The scheduler filters and scores nodes and binds a Pod; a Pod that asks for 64 CPUs cannot be placed.
+    source: scheduler
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+    passage: 'kube-scheduler: "The scheduler finds feasible Nodes for a Pod and then runs a set of functions to score the
+      feasible Nodes and picks a Node with the highest score... notifies the API server about this decision in a process
+      called binding." (The 64-CPU Pod is the made-up example.)'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c2
+    where: summary
+    claim: A Lease keeps one active copy of the controller manager (and scheduler).
+    source: leases
+    url: https://kubernetes.io/docs/concepts/architecture/leases/
+    passage: 'Leader election: "Kubernetes also uses Leases to ensure only one instance of a component is running at any
+      given time."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c4
+    where: steps.three.body.2
+    claim: The scheduler looks for new Pods with no node assigned.
+    source: scheduler
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+    passage: 'Scheduling overview: "A scheduler watches for newly created Pods that have no Node assigned."'
+    check: docs
+    status: corrected
+    note: Said "The scheduler watches for Pods that have no node". Reworded because it was a near copy of the page and
+      repeated in step filter-score.
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c5
+    where: steps.three.body.2
+    claim: The scheduler writes its decision back to the API server.
+    source: scheduler
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+    passage: 'kube-scheduler: "The scheduler then notifies the API server about this decision in a process called binding."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c6
+    where: steps.filter-score.body.1
+    claim: The scheduler has discovered the Pod and becomes responsible for finding the best node for it.
+    source: scheduler
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+    passage: 'Scheduling overview: "For every Pod that the scheduler discovers, the scheduler becomes responsible for
+      finding the best Node for that Pod to run on."'
+    check: docs
+    status: corrected
+    note: Said "The scheduler watches for Pods that have no node, and it finds the best node for each one." Reworded because
+      the first half repeated step three and was a near copy of the page.
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c7
+    where: steps.filter-score.body.2
+    claim: Filtering keeps the nodes where the Pod can run at all, the feasible nodes.
+    source: scheduler
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+    passage: "Node selection in kube-scheduler: \"The filtering step finds the set of Nodes where it's feasible to schedule
+      the Pod.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c8
+    where: steps.filter-score.body.2
+    claim: Scoring ranks the feasible nodes and the highest wins.
+    source: scheduler
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+    passage: 'Node selection: "In the scoring step, the scheduler ranks the remaining nodes..." and "kube-scheduler assigns
+      the Pod to the Node with the highest ranking."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c9
+    where: steps.filter-score.body.2
+    claim: The scheduler weighs the Pod's resource requirements and the constraints you set.
+    source: scheduler
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+    passage: 'kube-scheduler: "Factors that need to be taken into account for scheduling decisions include individual and
+      collective resource requirements, hardware / software / policy constraints..."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c10
+    where: steps.bind.body.1
+    claim: Binding is how the scheduler reports its choice to the API server.
+    source: scheduler
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+    passage: 'kube-scheduler: "The scheduler then notifies the API server about this decision in a process called binding."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c11
+    where: steps.bind.body.2
+    claim: The field is spec.nodeName, and after it is set the kubelet on that node is responsible for the Pod's lifecycle.
+    source: pod-api
+    url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/
+    passage: 'PodSpec.nodeName: "NodeName indicates in which node this pod is scheduled... Once this field is set, the
+      kubelet for this node becomes responsible for the lifecycle of this pod."'
+    check: docs
+    status: corrected
+    note: Said "Once it is set, the kubelet of that node becomes responsible for the Pod's lifecycle". Reworded because it
+      was a near copy of the page.
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c12
+    where: steps.bind.body.2
+    claim: The command kubectl get pod web -o jsonpath='{.spec.nodeName}' prints the field for a running Pod.
+    source: pod-api
+    url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/
+    passage: "No page shows the command output. Auditor run on kind v1.37.0: kubectl get pod web -n ksl-2-5 -o jsonpath='{.spec.nodeName}' printed ksl-verify-worker (Pod web Running on that node); k3s v1.37.0+k3s1 printed d5fdaddad690. Field name: PodSpec.nodeName on the pod-v1 page."
+    check: cluster
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c13
+    where: steps.unschedulable.body.1
+    claim: Requests must fit a node's capacity; Pod big requests 64 CPUs, more than either
+      node here has, so neither passes the filter.
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: 'How Pods with resource requests are scheduled: "The scheduler ensures that, for each resource type, the sum of
+      the resource requests of the scheduled containers is less than the capacity of the node."'
+    check: docs
+    status: corrected
+    note: Said "Pod big requests 64 CPUs, more than either node here has, so both nodes get a cross" and cited only the
+      scheduler page, which does not compare requests with node capacity. Added the resource management page and the
+      sentence about requests and capacity.
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c14
+    where: steps.unschedulable.body.2
+    claim: With no feasible node, the Pod waits unplaced until a node can take it.
+    source: scheduler
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+    passage: 'kube-scheduler: "If none of the nodes are suitable, the pod remains unscheduled until the scheduler is able to
+      place it."'
+    check: docs
+    status: corrected
+    note: Said "the Pod remains unscheduled until the scheduler is able to place it". Reworded because it was a near copy of
+      the page.
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c15
+    where: steps.unschedulable.body.2
+    claim: A Pod stuck in Pending has messages from the scheduler in the output of kubectl describe.
+    source: debug-pods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: 'My pod stays pending: "If a Pod is stuck in Pending it means that it can not be scheduled onto a node... Look
+      at the output of the kubectl describe ... command above. There should be messages from the scheduler about why it
+      can not schedule your pod."'
+    check: docs
+    status: corrected
+    note: Said "The unplaced Pod shows a Pending marker and the scheduler's reason appears in kubectl describe pod" and
+      cited only the scheduler page, which mentions neither. Added the Debug Pods page.
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c16
+    where: steps.unschedulable.sceneAlt
+    claim: The tag reads "Insufficient cpu" (also scene label reason).
+    source: scheduler
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+    passage: "No docs page records this capitalisation. Auditor run: kubectl describe pod big on kind v1.37.0 printed 'Warning FailedScheduling default-scheduler 0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient cpu.'; on k3s v1.37.0+k3s1 '0/1 nodes are available: 1 Insufficient cpu.'"
+    check: cluster
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c17
+    where: codeComments.11
+    claim: The requests of a Pod must fit a node's capacity; no node here has 64 CPUs, so none passes the filter.
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: 'How Pods with resource requests are scheduled: "The scheduler ensures that, for each resource type, the sum of
+      the resource requests of the scheduled containers is less than the capacity of the node."'
+    check: docs
+    status: corrected
+    note: Said "more CPU than any node in a small cluster has, so no node passes the filter". That generalised beyond the
+      example (a large node could have 64 CPUs) and cited a page that does not compare requests with capacity.
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c18
+    where: steps.controller-manager.body.1
+    claim: The controller manager runs controllers such as Node, Job and EndpointSlice (three of the controllers it runs).
+    source: architecture
+    url: https://kubernetes.io/docs/concepts/architecture/
+    passage: 'Cluster Architecture page, kube-controller-manager: "Node controller: Responsible for noticing and responding
+      when nodes go down. Job controller: Watches for Job objects that represent one-off tasks... EndpointSlice
+      controller: Populates EndpointSlice objects"'
+    check: docs
+    status: corrected
+    note: Said "The controller manager runs controllers such as Node, Job and EndpointSlice, each a control loop" and cited
+      the leases page, which does not state it. Added the Cluster Architecture page; the words "each a loop of the kind
+      that lesson drew" were removed.
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c20
+    where: steps.cloud.body.1
+    claim: The cloud controller manager holds the control logic that belongs to a cloud provider, which keeps it out of the
+      components that only deal with your cluster.
+    source: ccm
+    url: https://kubernetes.io/docs/concepts/architecture/cloud-controller/
+    passage: 'Design: "The cloud-controller-manager is a Kubernetes control plane component that embeds cloud-specific
+      control logic... separates out the components that interact with that cloud platform from components that only
+      interact with your cluster."'
+    check: docs
+    status: corrected
+    note: Said "embeds the control logic that is specific to one cloud provider, apart from the components that only deal
+      with your cluster". Reworded because it was a near copy of the page.
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c21
+    where: steps.cloud.body.2
+    claim: When a Service needs a load balancer, its service controller asks the provider's API to set one up.
+    source: ccm
+    url: https://kubernetes.io/docs/concepts/architecture/cloud-controller/
+    passage: "Service controller: \"The service controller interacts with your cloud provider's APIs to set up load
+      balancers and other infrastructure components when you declare a Service resource that requires them.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c22
+    where: steps.cloud.body.2
+    claim: Its node controller keeps Node objects in step with the provider's servers.
+    source: ccm
+    url: https://kubernetes.io/docs/concepts/architecture/cloud-controller/
+    passage: "Node controller: \"The node controller is responsible for updating Node objects when new servers are created
+      in your cloud infrastructure.\" Page also says it deletes the Node object if the server is deleted in the cloud.
+      'Keeps in step' is a fair but wider paraphrase."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c23
+    where: steps.cloud.body.2
+    claim: A cluster on your own premises has no cloud controller manager.
+    source: architecture
+    url: https://kubernetes.io/docs/concepts/architecture/
+    passage: 'Cluster Architecture page: "If you are running Kubernetes on your own premises, or in a learning environment
+      inside your own PC, the cluster does not have a cloud controller manager."'
+    check: docs
+    status: corrected
+    note: Cited the cloud controller manager page, which does not say it. Added the Cluster Architecture page.
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c24
+    where: steps.one-leader.body.1
+    claim: In a highly available setup, one instance of each of the scheduler and controller manager does the work while the
+      others wait.
+    source: leases
+    url: https://kubernetes.io/docs/concepts/architecture/leases/
+    passage: 'Leader election: "where only one instance of the component should be actively running while the other
+      instances are on stand-by."'
+    check: docs
+    status: corrected
+    note: Said "only one instance of each should be active while the others stand by". Reworded because it was a near copy
+      of the page.
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c25
+    where: steps.one-leader.body.1
+    claim: Kubernetes uses a Lease to arrange that.
+    source: leases
+    url: https://kubernetes.io/docs/concepts/architecture/leases/
+    passage: 'Leader election: "Kubernetes also uses Leases to ensure only one instance of a component is running at any
+      given time."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c26
+    where: steps.one-leader.body.2
+    claim: kubectl get leases -n kube-system lists the Leases in kube-system; on a kubeadm cluster the scheduler's and
+      controller manager's are among them.
+    source: leases
+    url: https://kubernetes.io/docs/concepts/architecture/leases/
+    passage: "The leases page shows only kube-apiserver Leases in kube-system and does not say where the scheduler and controller manager Leases are. Auditor run: kc-kind get leases -n kube-system listed apiserver-ghmztwjcokmww32m6qbazv2lne, kube-controller-manager (holder ksl-verify-control-plane_e6afc7a9-...) and kube-scheduler (holder ksl-verify-control-plane_e2a9fb05-...); kc-k3s listed only apiserver-qiv33hxjokd7x5okc55j7dxdra."
+    check: cluster
+    status: confirmed
+    note: Said "The command lists the Leases in kube-system" with no qualifier. The page does not say where the scheduler
+      and controller manager Leases are, so the text now says it only for kubeadm, which the cluster verifier observed
+      (see the cluster claim on steps.one-leader.body.2).
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c27
+    where: steps.recap.body.1
+    claim: "The scheduler picks a node for each new Pod: filters, scores, binds; spec.nodeName then holds the node; with no
+      feasible node the Pod stays unscheduled."
+    source: scheduler
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+    passage: 'kube-scheduler: "picks a Node with the highest score among the feasible ones... notifies the API server about
+      this decision in a process called binding"; "the pod remains unscheduled until the scheduler is able to place it."
+      nodeName: pod-api PodSpec.nodeName.'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c28
+    where: steps.recap.body.2
+    claim: The cloud controller manager holds the control logic for one cloud provider, and a cluster on your own premises
+      has none.
+    source: architecture
+    url: https://kubernetes.io/docs/concepts/architecture/
+    passage: 'First half confirmed on ccm page ("embeds cloud-specific control logic"). Second half, Cluster Architecture
+      page: "the cluster does not have a cloud controller manager."'
+    check: docs
+    status: corrected
+    note: Cited only the cloud controller manager page, which does not cover the on-premises half. Added the Cluster
+      Architecture page.
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c29
+    where: steps.recap.body.3
+    claim: In a highly available setup, a Lease keeps one active instance of the scheduler and controller manager.
+    source: leases
+    url: https://kubernetes.io/docs/concepts/architecture/leases/
+    passage: 'Leader election: "used by control plane components like kube-controller-manager and kube-scheduler in HA
+      configurations, where only one instance of the component should be actively running"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c30
+    where: steps.recap.body.4
+    claim: Once a Pod is bound to a node, the kubelet there is responsible for the Pod.
+    source: pod-api
+    url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/
+    passage: 'PodSpec.nodeName: "Once this field is set, the kubelet for this node becomes responsible for the lifecycle of
+      this pod."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c31
+    where: facts.feasible
+    claim: Feasible nodes are the nodes that pass the filter for this Pod.
+    source: scheduler
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+    passage: 'kube-scheduler: "Nodes that meet the scheduling requirements for a Pod are called feasible nodes."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c32
+    where: facts.leaders
+    claim: The scheduler and the controller manager each have one active instance at a time (max 1).
+    source: leases
+    url: https://kubernetes.io/docs/concepts/architecture/leases/
+    passage: "Leader election: \"only one instance of the component should be actively running while the other instances are on stand-by.\" Used by \"control plane components like kube-controller-manager and kube-scheduler in HA configurations\". The fact label was narrowed to these two because the page does not say it for the cloud controller manager."
+    check: docs
+    status: corrected
+    note: Label said "each decider", which also covered the cloud controller manager; the page does not say that.
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c33
+    where: scene
+    claim: "Manifest: apiVersion v1, kind Pod, metadata.name, spec.containers[].name/image/resources.requests.cpu are valid
+      Pod fields."
+    source: pod-api
+    url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/
+    passage: "Pod page: apiVersion v1; \"PodSpec.containers\"; \"Container.name (string, required)\"; \"Container.image\";
+      \"Container.resources (ResourceRequirements)\"; \"ResourceRequirements.requests: Requests describes the minimum
+      amount of compute resources required.\" cpu is a resource-name key inside requests. 'kind: Pod' and
+      'metadata.name' are not quoted in the part of the page I read, but the page is titled Pod and metadata is
+      ObjectMeta."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c34
+    where: maturity
+    claim: maturity is empty; no alpha/beta/feature-gate claim is made.
+    source: scheduler
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+    passage: No version or feature-gate claims found in en.yaml, so no feature-gates page check was needed.
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c35
+    where: exam
+    claim: The KCNA curriculum lists Kubernetes Fundamentals at 44%, and its objectives cover scheduling.
+    source: kcna-curriculum
+    url: https://github.com/cncf/curriculum/blob/master/KCNA_Curriculum.pdf
+    passage: '"44% - Kubernetes Fundamentals" with bullets "Kubernetes Core Concepts", "Administration", "Scheduling",
+      "Containerization" (page 2, file raw at
+      https://raw.githubusercontent.com/cncf/curriculum/main/KCNA_Curriculum.pdf). Name and weight match lesson.yaml
+      (domain "Kubernetes Fundamentals", weight 44). Coverage is only by the topic word "Scheduling"; the curriculum
+      does not name the controller manager, the cloud controller manager or Leases.'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c36
+    where: steps.unschedulable.body.1
+    claim: Pod big requests 64 CPUs, more than either node has, so neither passes the filter.
+    source: scheduler
+    url: https://kubernetes.io/releases/
+    passage: kc-kind get nodes -o custom-columns=N:.metadata.name,CPU:.status.allocatable.cpu -> all three nodes CPU 10;
+      kc-k3s node CPU 10. Pod big requests 64 and stays Pending.
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c37
+    where: steps.unschedulable.body.2
+    claim: With no feasible node the Pod stays Pending and the scheduler's reason is Insufficient cpu.
+    source: scheduler
+    url: https://kubernetes.io/releases/
+    passage: "kc-kind get pod big -o wide -> big 0/1 Pending, NODE <none>. kc-kind describe pod big -> Warning
+      FailedScheduling default-scheduler '0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient
+      cpu. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.' k3s: '0/1 nodes are
+      available: 1 Insufficient cpu. preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling.'"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c38
+    where: steps.unschedulable.body.1
+    claim: "Both nodes get a cross: neither passes the filter (two-node drawing)."
+    source: scheduler
+    url: https://kubernetes.io/releases/
+    passage: "The scene is a two-node drawing. On the real kubeadm cluster (1 control plane + 2 workers) the event reads '1
+      node(s) had untolerated taint(s), 2 Insufficient cpu': the control-plane node fails on its taint, not on CPU. The
+      claim holds for the two workers; the text should not suggest every node fails on cpu."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c39
+    where: steps.bind.body.2
+    claim: spec.nodeName holds the node once the Pod is bound; the jsonpath command prints it for a running Pod.
+    source: pod-api
+    url: https://kubernetes.io/releases/
+    passage: kc-kind get pod web -n ksl-2-5 -o jsonpath='{.spec.nodeName}' -> ksl-verify-worker2 (get pod -o wide NODE
+      column shows the same). k3s -> d5fdaddad690.
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c40
+    where: steps.filter-score.cmd
+    claim: kubectl get pods -o wide shows the Pod's node (web placed, big without node).
+    source: scheduler
+    url: https://kubernetes.io/releases/
+    passage: kc-kind get pods -o wide -n ksl-2-5 -> web 1/1 Running NODE ksl-verify-worker2; big 0/1 Pending NODE <none>.
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c41
+    where: steps.one-leader.body.2
+    claim: On a kubeadm cluster, kubectl get leases -n kube-system lists the Leases that keep one active scheduler and
+      controller manager.
+    source: leases
+    url: https://kubernetes.io/releases/
+    passage: "kubeadm (kind): kc-kind get leases -n kube-system -> apiserver-ghmztwjcokmww32m6qbazv2lne;
+      kube-controller-manager HOLDER ksl-verify-control-plane_e6afc7a9-a832-43b8-beac-e43fa1a03eef; kube-scheduler
+      HOLDER ksl-verify-control-plane_e2a9fb05-9b7c-4422-b03a-6bfcf3bf88eb. Both static Pod manifests have
+      --leader-elect=true."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c42
+    where: steps.one-leader.body.2
+    claim: The Lease holder is a name such as cp-1 (made up).
+    source: leases
+    url: https://kubernetes.io/releases/
+    passage: Real holders are '<node-name>_<uuid>', e.g. ksl-verify-control-plane_e2a9fb05-9b7c-4422-b03a-6bfcf3bf88eb. cp-1
+      is flagged in the text as made up; the real format differs.
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c43
+    where: steps.three.label
+    claim: The scheduler, the controller manager and the cloud controller manager are control plane components.
+    source: ccm
+    url: https://kubernetes.io/docs/concepts/architecture/cloud-controller/
+    passage: "ccm page: \"The cloud-controller-manager is a Kubernetes control plane component that embeds cloud-specific control logic.\" Scheduler page: \"kube-scheduler ... runs as part of the control plane.\" Leases page: \"control plane components like kube-controller-manager and kube-scheduler\"."
+    check: docs
+    status: corrected
+    note: The label said "Three programs that only decide"; no page says they only decide. Replaced by the control plane wording the pages use.
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c44
+    where: steps.controller-manager.label
+    claim: The controller manager runs many controllers, each a control loop.
+    source: architecture
+    url: https://kubernetes.io/docs/concepts/architecture/
+    passage: "kube-controller-manager: \"There are many different types of controllers. Some examples of them are:\" The page's definition of controller: \"A control loop that watches the shared state of the cluster through the apiserver and makes changes attempting to move the current state towards the desired state.\""
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c45
+    where: steps.unschedulable.note
+    claim: On kind v1.37.0 with one control plane node and two workers, the event read "1 node(s) had untolerated taint(s), 2 Insufficient cpu", the control plane node failed on its taint, and a preemption line followed.
+    source: scheduler
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+    passage: "Auditor run: kc-kind describe pod big -> 'Warning FailedScheduling default-scheduler 0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient cpu. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.' kc-kind get nodes: ksl-verify-control-plane has taint node-role.kubernetes.io/control-plane, both workers none; allocatable cpu 10 on all three."
+    check: cluster
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+
+  - id: c46
+    where: steps.three.body.2
+    claim: Controllers act through the API server rather than running Pods or containers themselves (the Job controller is the page's example).
+    source: controllers
+    url: https://kubernetes.io/docs/concepts/architecture/controller/
+    passage: 'Control via API server: "The Job controller does not run any Pods or containers itself. Instead, the Job controller tells the API server to create or remove Pods." Page also says a controller "might carry the action out itself; more commonly, in Kubernetes, a controller will send messages to the API server".'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+  - id: c47
+    where: steps.three.body.2
+    claim: Containers are run on the nodes, by the kubelet and the container runtime, not by the scheduler, controller manager or cloud controller manager.
+    source: components
+    url: https://kubernetes.io/docs/concepts/overview/components/
+    passage: 'Node Components: "kubelet Ensures that Pods are running, including their containers." and "Container runtime Software responsible for running containers." Control plane list: "kube-scheduler Looks for Pods not yet bound to a node, and assigns each Pod to a suitable node. kube-controller-manager Runs controllers to implement Kubernetes API behavior. cloud-controller-manager (optional) Integrates with underlying cloud provider(s)."'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+  - id: c48
+    where: steps.three.body.2
+    claim: None of the three (scheduler, controller manager, cloud controller manager) starts a container.
+    source: controllers
+    url: https://kubernetes.io/docs/concepts/architecture/controller/
+    passage: 'Control via API server: "The Job controller does not run any Pods or containers itself. Instead, the Job controller tells the API server to create or remove Pods."'
+    check: docs
+    status: confirmed
+    note: inference from c5 (scheduler only notifies the API server of its choice), c21 and c22 (cloud controller manager works on load balancers and Node objects), c46 (controllers act through the API server) and c47 (the kubelet and container runtime run containers).
+    verifiedBy: edit verifier
+    date: 2026-11-29
+  - id: c49
+    where: steps.controller-manager.body.2
+    claim: The controllers are compiled into one binary and run as one process.
+    source: architecture
+    url: https://kubernetes.io/docs/concepts/architecture/
+    passage: 'kube-controller-manager: "Logically, each controller is a separate process, but to reduce complexity, they are all compiled into a single binary and run in a single process."'
+    check: docs
+    status: confirmed
+    note: The page whose address was given for this step (concepts/overview/components) has only one-line descriptions; this sentence and the controller list are on the Cluster Architecture page, which is already a cited source.
+    verifiedBy: edit verifier
+    date: 2026-11-29
+  - id: c50
+    where: steps.controller-manager.body.2
+    claim: Each controller is a separate loop.
+    source: architecture
+    url: https://kubernetes.io/docs/concepts/architecture/
+    passage: 'kube-controller-manager: "Logically, each controller is a separate process, but to reduce complexity, they are all compiled into a single binary and run in a single process."'
+    check: docs
+    status: confirmed
+    note: inference from c44 (each controller is a control loop) and c49 (logically separate).
+    verifiedBy: edit verifier
+    date: 2026-11-29
+  - id: c51
+    where: steps.controller-manager.body.2
+    claim: The Node controller notices and responds when nodes go down, the Job controller creates Pods for one-off tasks, and the EndpointSlice controller links Services to Pods.
+    source: architecture
+    url: https://kubernetes.io/docs/concepts/architecture/
+    passage: 'kube-controller-manager: "Node controller: Responsible for noticing and responding when nodes go down. Job controller: Watches for Job objects that represent one-off tasks, then creates Pods to run those tasks to completion. EndpointSlice controller: Populates EndpointSlice objects (to provide a link between Services and Pods)."'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+
+commands:
+  - where: manifest
+    cmd: kc-kind apply -n ksl-2-5 -f big.yaml (lesson.yaml code.lines, scratch copy; namespace ksl-2-5 created first)
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: >
+      namespace/ksl-2-5 created
+
+      pod/big created
+
+      (The Pod never becomes Ready by design; a helper Pod 'web' was added via 'kc-kind run web --image=nginx:1.27' to
+      have a running Pod: Ready, on ksl-verify-worker2.)
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.filter-score.cmd
+    cmd: kubectl get pods -o wide
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      (run with -n ksl-2-5)
+      big 0/1 Pending 0 79s <none> <none>
+      web 1/1 Running 0 79s 10.244.2.17 ksl-verify-worker2
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.bind.cmd
+    cmd: kubectl get pod web -o jsonpath='{.spec.nodeName}'
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: >
+      (run with -n ksl-2-5)
+
+      ksl-verify-worker2
+
+      (Pod 'web' is not in the manifest; the verifier created it with kubectl run. For a reader who only applied
+      big.yaml the command fails with NotFound, which the step note now says.)
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.unschedulable.cmd
+    cmd: kubectl describe pod big
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: >
+      (run with -n ksl-2-5)
+
+      Warning  FailedScheduling  4s (x3 over 79s)  default-scheduler  0/3 nodes are available: 1 node(s) had untolerated
+      taint(s), 2 Insufficient cpu. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.one-leader.cmd
+    cmd: kubectl get leases -n kube-system
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      apiserver-ghmztwjcokmww32m6qbazv2lne  apiserver-ghmztwjcokmww32m6qbazv2lne_100dee88-...
+      kube-controller-manager  ksl-verify-control-plane_e6afc7a9-a832-43b8-beac-e43fa1a03eef
+      kube-scheduler  ksl-verify-control-plane_e2a9fb05-9b7c-4422-b03a-6bfcf3bf88eb
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: kubectl apply -f big.yaml; kubectl get pod big -o wide; kubectl describe pod big; kubectl get leases -n
+      kube-system; kubectl delete pod big (all with -n ksl-2-5)
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: >
+      pod/big unchanged (already applied); big 0/1 Pending NODE <none>; FailedScheduling '0/3 nodes are available: 1
+      node(s) had untolerated taint(s), 2 Insufficient cpu. preemption: 0/3 nodes are available: 3 Preemption is not
+      helpful for scheduling.'; leases: apiserver-..., kube-controller-manager, kube-scheduler; pod "big" deleted
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: kubectl apply -f big.yaml; kubectl get pod big -o wide; kubectl describe pod big; kubectl get leases -n kube-system; kubectl delete pod big (all with -n ksl-2-5)
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: |
+      big 0/1 Pending 0 83s <none> <none>
+      Warning FailedScheduling default-scheduler 0/1 nodes are available: 1 Insufficient cpu. preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling.
+      apiserver-qiv33hxjokd7x5okc55j7dxdra  apiserver-qiv33hxjokd7x5okc55j7dxdra_e07cde92-f6a3-4b24-a4bb-6a30512b4069  (the only Lease in kube-system, as the practice comment says)
+      pod "big" deleted from ksl-2-5 namespace
+    verifiedBy: auditor
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: kubectl get pod web -o jsonpath='{.spec.nodeName}'
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: |
+      d5fdaddad690
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+removed:
+  - claim: The controller manager is a control plane component like the scheduler (steps.three.body.1, c3)
+    reason: sentence rewritten by the editor
+  - claim: Like the scheduler, the controller manager is a control plane component (steps.controller-manager.body.2, c19)
+    reason: sentence rewritten by the editor
+  - claim: The controller manager's rings are each a loop of the kind lesson 2.2 drew (steps.controller-manager.body.1)
+    reason: The docs verifier could not tie it to the cited page, and the correction gave only the controller list, which
+      the Cluster Architecture page confirms. The phrase was deleted.
+  - claim: cpu 64 is more CPU than any node in a small cluster has (codeComments.11)
+    reason: "An unproven generalisation: a large node could have 64 CPUs. Replaced by a statement that holds for the example
+      and rests on the resource management page."
+  - claim: kubectl get leases -n kube-system lists the scheduler's and controller manager's Leases, with no qualifier
+      (steps.one-leader.body.2)
+    reason: The cluster verifier found no such Leases on single-node k3s (wrong). The text now says it only for kubeadm.
+  - claim: 'Step three label "Three programs that only decide" (steps.three.label)'
+    reason: No page says the three components only decide. Replaced by "Three control plane components", which the ccm, scheduler and leases pages support (c43).
+  - claim: 'Fact label "Active instances of each decider" (facts.leaders)'
+    reason: The leases page gives one active instance only for the controller manager and scheduler, not for the cloud controller manager. The label now names those two (c32).
+open: []
