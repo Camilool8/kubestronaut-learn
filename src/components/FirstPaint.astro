@@ -24,7 +24,9 @@ const { def, text, tpl, next } = Astro.props;
 const shorts = Object.fromEntries(Object.entries(text.facts).map(([id, f]) => [id, f.short]));
 /** A line's tokens as [text, role] pairs ("" for plain text): the inline script's form of yaml.ts's Token[]. */
 const pairs = (tokens: Token[]) => tokens.map((t) => [t.text, t.tok ?? ""]);
-const baseTokens = tokensFor(def.code.language, def.code.lines).map(pairs);
+/** A lesson with no manifest has no code panel: no lines, so the script below finds nothing to paint. */
+const code = def.code ?? { language: "yaml", lines: [] as string[] };
+const baseTokens = tokensFor(code.language, code.lines).map(pairs);
 /**
  * The lines whose tokens differ from the manifest's own at a step's state: the lines def.codeLines rewrites, and any
  * line below one whose colours the rewrite changes (a block scalar opened or closed). The whole manifest is tokenized
@@ -32,7 +34,7 @@ const baseTokens = tokensFor(def.code.language, def.code.lines).map(pairs);
  */
 function stepCode(state: unknown): Record<string, string[][]> {
   const over = def.codeLines?.(state) ?? {};
-  const tokens = tokensFor(def.code.language, def.code.lines.map((line, i) => over[i + 1] ?? line)).map(pairs);
+  const tokens = tokensFor(code.language, code.lines.map((line, i) => over[i + 1] ?? line)).map(pairs);
   return Object.fromEntries(tokens.flatMap((t, i) => (JSON.stringify(t) === JSON.stringify(baseTokens[i]) ? [] : [[String(i + 1), t]])));
 }
 const chrome = {

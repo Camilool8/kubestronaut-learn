@@ -28,7 +28,8 @@ export interface LessonDef<S> {
   exam: { cert: "CKA" | "CKAD" | "KCNA"; bank: string; domain: string; weight: number; source: string } | null;
   /** `id` is a short slug, unique in the lesson; every source is cited by a step, the exam or a maturity entry. */
   sources: { id: string; title: string; url: string; publisher: string }[];
-  code: { file: string; language: "yaml"; lines: string[] };
+  /** The example file in the code panel, or `null` for a lesson with no manifest: the page then has no code panel. */
+  code: { file: string; language: "yaml"; lines: string[] } | null;
   /** Lines whose text depends on the state (line number -> replacement), e.g. an image a step edits. */
   codeLines?(state: S): Record<number, string>;
   /** `sources`: the ids of the sources that back the step's text, at least one, no duplicates. */
@@ -130,10 +131,13 @@ export function defineLesson<S>(def: LessonDef<S>): LessonDef<S> {
   }
   for (const id of sourceIds) if (!cited.has(id)) problems.push(`source "${id}" is cited by nothing`);
 
+  if (def.code && def.code.lines.length === 0) problems.push("code has no lines; use code: null for a lesson with no manifest");
+
   if (def.steps.length === 0) problems.push("steps is empty");
   const seen = new Set<string>();
   const reported = new Set<string>();
-  const total = def.code.lines.length;
+  const total = def.code?.lines.length ?? 0;
+  const file = def.code?.file ?? "";
   // The facts strip is built once from the first step: every step must name the same facts, in the same order.
   const firstStep = def.steps[0];
   const firstIds = firstStep ? def.facts(firstStep.state).map((f) => f.id) : [];
@@ -143,15 +147,21 @@ export function defineLesson<S>(def: LessonDef<S>): LessonDef<S> {
       reported.add(step.id);
     }
     seen.add(step.id);
-    for (const line of step.lines) {
-      if (!Number.isInteger(line) || line < 1 || line > total) {
-        problems.push(`line ${line} is outside ${def.code.file} (${total} lines)`);
+    const rewritten = Object.keys(def.codeLines?.(step.state) ?? {});
+    if (!def.code) {
+      if (step.lines.length) problems.push(`step "${step.id}" highlights lines, but the lesson has no code`);
+      if (rewritten.length) problems.push(`codeLines rewrites lines in step "${step.id}", but the lesson has no code`);
+    } else {
+      for (const line of step.lines) {
+        if (!Number.isInteger(line) || line < 1 || line > total) {
+          problems.push(`line ${line} is outside ${file} (${total} lines)`);
+        }
       }
-    }
-    for (const key of Object.keys(def.codeLines?.(step.state) ?? {})) {
-      const line = Number(key);
-      if (!Number.isInteger(line) || line < 1 || line > total) {
-        problems.push(`codeLines line ${key} is outside ${def.code.file} (${total} lines) in step "${step.id}"`);
+      for (const key of rewritten) {
+        const line = Number(key);
+        if (!Number.isInteger(line) || line < 1 || line > total) {
+          problems.push(`codeLines line ${key} is outside ${file} (${total} lines) in step "${step.id}"`);
+        }
       }
     }
     const facts = def.facts(step.state);
@@ -234,10 +244,11 @@ export function validateLessonText(def: LessonDef<unknown>, text: LessonText): v
     problems.push(`last step "${last.id}" must be a Recap, not ${lastText.kind}`);
   }
 
-  const lineCount = def.code.lines.length;
+  const lineCount = def.code?.lines.length ?? 0;
   for (const key of Object.keys(text.codeComments ?? {})) {
     const line = Number(key);
-    if (!/^\d+$/.test(key) || line < 1 || line > lineCount) {
+    if (!def.code) problems.push(`code comment "${key}" has no line to sit on: the lesson has no code`);
+    else if (!/^\d+$/.test(key) || line < 1 || line > lineCount) {
       problems.push(`code comment "${key}" is not a line of ${def.code.file} (${lineCount} lines)`);
     }
   }

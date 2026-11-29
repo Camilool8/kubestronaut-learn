@@ -40,7 +40,11 @@ export interface CodeCard extends Card {
 
 export function codeCard(ctx: LessonCtx): CodeCard {
   const { root, def, signal } = ctx;
-  const code = root.querySelector<HTMLElement>("[data-code]")!;
+  const source = def.code;
+  const panel = root.querySelector<HTMLElement>("[data-code]");
+  // A lesson with no manifest (def.code is null) has no panel: the card stays in the controller's list and does nothing.
+  if (!source || !panel) return { update() {}, paint() {}, refit() {}, destroy() {} };
+  const code: HTMLElement = panel;
   const codeItems = all<HTMLLIElement>(code, "li[data-line]");
   const texts = codeItems.map((li) => li.querySelector<HTMLElement>("[data-text]")!);
 
@@ -79,7 +83,7 @@ export function codeCard(ctx: LessonCtx): CodeCard {
     },
     paint(state: unknown): void {
       const overrides = def.codeLines?.(state) ?? {};
-      paintLines(texts, def.code.language, def.code.lines.map((line, i) => overrides[i + 1] ?? line));
+      paintLines(texts, source.language, source.lines.map((line, i) => overrides[i + 1] ?? line));
     },
     refit,
     destroy() {},
