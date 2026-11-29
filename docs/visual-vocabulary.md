@@ -127,6 +127,19 @@ from it that every scene inherits:
   caption list replace the stickers only when some step's sticker text would fall under that even at the widest
   readable frame. The choice is made once per stage size, for every step at once, so it never switches mid-lesson; a
   resize decides again. At 780px and 2.1x every lesson 4.4 step shows real stickers from 360px up; 320px uses markers.
+- **Edges are dark, ink is light (foundation rule).** Every diagram on the site draws with two line colours, and
+  they do different jobs.
+  - **Edge** (`--edge`, from `--edge-l` / `--edge-d` in `learn.css`) is the outline of every solid thing: a block and
+    its inner edges, a sticker's frame and its hard shadow, a stamp, a marker's disc. It is the darkest thing in the
+    drawing in both themes, so it recedes and the faces, names and lights carry the picture. A pale edge in dark
+    mode turns solid blocks into wireframes and outshines everything that matters.
+  - **Ink** (`--ink`) is for marks that carry meaning and must be read against the ground: links, the dashed ghost
+    slots, strikes, status rings, a sticker's leader line and dot, the traffic outline's neighbours. It is dark on
+    light and light on dark.
+  - The home page's hero follows the same rule from the same tokens (`--h-ink` in `index.astro`).
+  - New shapes pick by asking "is this a solid thing's outline, or a mark?" Never give a solid thing a light outline
+    in dark mode. `tests/unit/scene-contrast.test.ts` holds the edge darker than every face and the ground in both
+    themes, and pins which rules use which.
 - **The floor fades at the edges.** The floor grid (`g.ground`) is stroked with an oval radial gradient that follows
   the frame (`edgeFade`): solid across the middle, clear at the edges. Only the floor fades, so a sticker or a marker
   near the edge keeps its full contrast. Draw the floor as the scene's `ground` group so it gets the fade. `floor`
