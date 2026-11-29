@@ -1,0 +1,138 @@
+# How lesson drafts are produced
+
+This is the working method for filling `content/lessons/`. It is written so that another person, or another AI session, can pick up at any chapter and produce drafts of the same standard. `README.md` in this folder describes what a draft package contains; this file describes how one is made and checked.
+
+Read these first: `content/README.md`, `docs/LESSONS.md`, `docs/visual-vocabulary.md`, `docs/lesson-notes.md`, and the published lesson `src/lessons/04-workloads/4-4-replicasets-deployments/`. Then read two finished drafts: `content/lessons/00-why-it-exists/0-9-oci-cri-cni-csi/` (no manifest, two commands) and `content/lessons/04-workloads/4-1-pod/` (manifest and commands).
+
+## Where things stand
+
+`content/STATUS.md` lists every lesson and whether it is drafted. It is generated; never edit it by hand. Chapters are done in course order, one branch and one pull request per chapter.
+
+## What may and may not be changed
+
+- Write only under `content/`. Do not edit `src/curriculum/chapters.ts`, `src/curriculum/en.yaml` (generated), `src/curriculum/ready.ts`, `src/lessons/`, the engine or any page.
+- The lesson list is fixed. If a lesson looks wrong, duplicated or missing, report it to Camilo; do not change the list.
+- `pnpm check` must pass before every pull request.
+- Lesson text is our own words, never copied from documentation. Content is CC BY-SA 4.0.
+
+## Roles
+
+| Role | Who | What it does |
+|---|---|---|
+| Orchestrator | the strongest model available, in the main session | Writes one blueprint per lesson, launches the pipeline, reads every package, edits the chapter's prose, resolves what the checkers could not, runs `pnpm check`, opens the pull request, reports |
+| Lookup | small model (Haiku), one per source | Opens one page and answers the blueprint's questions with exact quotations |
+| Lookup retry and gap search | mid model (Sonnet) | Retries an unreachable page; searches primary sources for questions the page did not answer |
+| Writer | mid model (Sonnet) | Writes `en.yaml`, `lesson.yaml`, `scene.md`, `practice.yaml` from the blueprint and the fact sheet only |
+| Docs verifier | mid model (Sonnet) | Checks every claim against the cited pages; never sees the writer's reasoning |
+| Exam verifier | small model (Haiku) | Checks exam mappings against the CNCF curricula and simulator questions against the bank |
+| Cluster verifier | mid model (Sonnet) | Runs every command and manifest on kind and k3s and records the output |
+| Reviser | mid model (Sonnet) | Fixes or removes what failed; writes `verification.yaml` |
+| Auditor | mid model (Sonnet) | Re-checks changed claims and the record's completeness |
+| Edit verifier | mid model (Sonnet), one per lesson | Checks only the paragraphs the orchestrator rewrote |
+
+Two rules hold throughout. The writer never verifies its own text. The small models get tasks so specific that they do not need to decide anything: what each step says, which source question backs each fact, which actors are on stage.
+
+## The steps for one chapter
+
+1. **Branch.** `git checkout -b content/<NN>-<chapter-slug>` from an up-to-date `main`.
+2. **Blueprints.** For each lesson, write the entry described under "The blueprint" below. This is where the teaching is designed; everything after it is execution.
+3. **Run the pipeline.** `content/pipeline/lesson-pipeline.js.txt` is a Claude Code Workflow script. Pass it `{ date, kube, lessons }` as arguments (see `content/pipeline/example-args-4-1.json`). It writes one folder per lesson.
+4. **Rerun what was refused.** A lesson is not written when a `required` source cannot be read. Fix the source URL (see "Known problems") and rerun only those lessons.
+5. **Read every package.** Read each `en.yaml` in full, in lesson order.
+6. **Edit the prose.** The checkers remove sentences that no page states, and those are often the sentences that carry the point of the lesson. Put the reasoning back, fix broken recaps, and make each lesson hand off to the next. Keep the limits in `README.md`.
+7. **Check the edits.** Run `content/pipeline/edit-check.js.txt` with the list of lessons and the step ids that were edited. Each rewritten sentence is classed as diagram, course pointer, fact or reasoning; facts need a quoted passage, reasoning needs confirmed premises.
+8. **Resolve what is left.** A sentence that still has no source is rewritten to say only what a source says, or removed and listed under `removed`. `open` is for a real choice between two things the learner would read differently; it should normally be empty.
+9. **Status and checks.** `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`, then `pnpm check`.
+10. **Pull request and report.** Conventional commit, pull request with a short plain overview and a `### Changes` list, no AI attribution in commits or pull requests. Report to Camilo: what is verified, what is not, what needs a decision. Then start the next chapter.
+
+## The blueprint
+
+One entry per lesson in the `lessons` argument:
+
+```
+id, chapter, slug, dir, title, purpose      from src/curriculum
+checkpoint                                  the chapter's exam domains, in words
+skipVerify                                  optional: ["exam"], ["cluster"] or both, when there is nothing for that checker to do
+research[]                                  { id, url, title, publisher, required?, questions[] }
+blueprint                                   one text block, sections below
+```
+
+Sections of the `blueprint` text, in this order: `FRESHNESS`, `MATURITY`, `EXAM`, `CODE` (the full manifest with line numbers, or `null`), which steps have a `cmd`, `TEACHING MOVE`, `FACTS`, `STEPS`, `SCENE`, `PRACTICE`.
+
+What makes a blueprint work:
+
+- **One teaching move.** State in two or three sentences what stays on screen, what changes, and what the reader counts. The lesson ends where the next one begins.
+- **Every fact has a question.** For each statement a step makes about the world, there is a numbered question on a named source, and the step text refers to it (`pods q3`). The writer may state only what the fact sheet returned. A fact with no question will be dropped.
+- **Questions ask for quotations.** "Does the page say X? Quote it." End a question with `(search allowed)` when a primary source elsewhere may be needed.
+- **Mark the core sources `required`.** The lesson is then not written without them, which is better than a hollow lesson.
+- **Say what needs no source.** Sentences that describe the diagram or the made-up example, and pointers to other lessons, are written freely. Say so in the step.
+- **Steps are one idea each**, with id, kind, short (24 characters at most), label, fact values, what it says and what it shows.
+- **The scene uses the visual vocabulary.** Name a box kind and icon for every actor. When nothing fits, write `NEW` and why. New elements asked for so far: `app`, `os`, `boundary`, `socket`, `core-ring`, `control-plane`, `namespace`, `identity`, `access`, and icons `vol`, `api`, `sa`, `role`, `rb`, `c-role`. Reuse these names.
+- **Exam mapping** only when the chapter's checkpoint and the current curriculum both support it. KCNA maps at domain level, because its curriculum lists no objectives. Lessons with no API get `MATURITY: []`; an API whose "since" version no primary page states gets no maturity entry.
+- **Freshness.** `verifiedAgainst: "1.37"` for lessons that follow Kubernetes; `checkedOn` with `maxAgeDays: 90` for history, governance, exam logistics and product news.
+
+## Sources
+
+Primary sources only: kubernetes.io for the course minor (1.37), the project's own site, the original paper or announcement, man7.org and kernel.org for Linux, lwn.net for kernel history, cncf.io and `github.com/cncf` for ecosystem status and curricula. An Internet Archive copy of a publisher's own removed page counts as that page; cite the archive URL. Wikipedia and vendor blogs about someone else's product do not count.
+
+Exam weights and objectives come from the current files in `github.com/cncf/curriculum` (`CKA_Curriculum_v1.37.pdf`, `CKAD_Curriculum_v1.37.pdf`, `KCNA_Curriculum.pdf`), never from memory.
+
+Simulator questions come from `~/Labs/kubestronaut-sim/banks/` (`cka-mock-01`, `ckad-mock-01`, `kcna-mock`). A practice note names a bank question only when it exercises what the lesson teaches.
+
+## Clusters for the cluster check
+
+Commands are run on two throwaway clusters at the course minor. A command that was not run is `unverified`, never `passed`.
+
+```sh
+# kubeadm-based: kind, 1 control plane + 2 workers
+kind create cluster --name ksl-verify --image kindest/node:v1.37.0 \
+  --config content/pipeline/kind.yaml --kubeconfig <SCRATCH>/kube/ksl-verify.kubeconfig
+
+# k3s: one privileged container
+docker run -d --name ksl-k3s --privileged -p 127.0.0.1:16443:6443 \
+  rancher/k3s:v1.37.0-k3s1 server --tls-san 127.0.0.1
+docker cp ksl-k3s:/etc/rancher/k3s/k3s.yaml <SCRATCH>/kube/ksl-k3s.kubeconfig
+# then change the server line in that file to https://127.0.0.1:16443
+```
+
+Put two wrappers in `<SCRATCH>/kube/`, and pass that folder as the `kube` argument:
+
+```sh
+# kc-kind
+exec kubectl --kubeconfig <SCRATCH>/kube/ksl-verify.kubeconfig "$@"
+# kc-k3s
+exec kubectl --kubeconfig <SCRATCH>/kube/ksl-k3s.kubeconfig "$@"
+```
+
+Safety rules, which the pipeline script repeats to every agent:
+
+- The machine's default kubectl context is a production cluster. Agents reach a cluster only through `kc-kind` and `kc-k3s`. No plain `kubectl`, `helm`, `--context`, `--kubeconfig` or `kubectl config`.
+- Each lesson works in its own namespace, `ksl-<chapter>-<lesson>`, and deletes it when done. A manifest that names namespaces is applied with them renamed to `ksl-<id>-<name>`, and the as-written apply is recorded as unverified.
+- Never touch the `lab-import` or `kubestronaut-sim-*` containers.
+- Agents never run git. Only the orchestrator commits.
+
+## Checks
+
+- `tests/unit/content-drafts.test.ts` runs with `pnpm test`. For every package it runs the published lesson rules and the draft rules, and fails when `STATUS.md` is stale.
+- The deploy on `main` runs the type check and the unit tests, so a draft that fails the check breaks the site's deploy.
+- Baseline when this file was written: chapter 00 complete, 13 of 148 lessons drafted, 677 unit tests and 402 browser tests passing.
+
+## Known problems and what to do
+
+| Problem | What to do |
+|---|---|
+| A page moved or returns 404 (Docker rewrote its docs; old `/get-started/` paths are gone) | Probe with `curl -s -o /dev/null -L -w '%{http_code} %{url_effective}' <url>` before launching; point the source at the current page |
+| A site refuses automated fetches (ACM Queue returns 403) | Use the author's or publisher's own copy (for Google papers, `research.google` and its PDF link) |
+| WebFetch truncates or summarises a long page | The agent downloads it with `curl -L -A 'Mozilla/5.0'` into the scratch folder and searches the text; `pdftotext` for PDFs |
+| A publisher removed its own post | Cite the Internet Archive copy |
+| The writer drops a statement | The blueprint had no question for that fact; add one |
+| Checkers delete reasoning and hand-off sentences | Expected. Restore them in the prose edit and run the edit check |
+| A lookup answered on a different URL than the one given | The pipeline accepts it when at least one answer was found; check the recorded `url` is primary |
+| `open` fills with housekeeping | The reviser is told to list only unconfirmed claims; the orchestrator empties the rest by deciding |
+| `defineLesson` needs a source on every step, but a step only describes the diagram | Cite the source of the fact the diagram illustrates; add no claim for it |
+| k3s documentation lags the course minor | Record what the k3s cluster printed; do not cite k3s docs for a version they do not cover |
+| The shell's working directory drifts | Use absolute paths |
+
+## Cost, for planning
+
+Chapter 00 (eleven lessons) took about 150 agent runs and 10.5 million tokens on the small and mid models, plus the orchestrator's blueprints and edit. A lesson with a manifest and commands costs more than a history lesson because the cluster check does real work.

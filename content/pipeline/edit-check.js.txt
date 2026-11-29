@@ -1,0 +1,53 @@
+export const meta = {
+  name: 'verify-chapter-edits',
+  description: 'Independent check of the editor\'s rewritten paragraphs in chapter 00 against primary sources',
+  phases: [{ title: 'Check edits', detail: 'one agent per lesson checks only the rewritten steps', model: 'sonnet' }],
+}
+const ROOT = '/Users/camilo.joga/Labs/kubestronaut-learn'
+const L = [
+  ['0.2', '0-2-chroot-jails-zones', 'one-os, chroot-limits, jail, zones, recap', ''],
+  ['0.3', '0-3-cgroups-namespaces-lxc', 'plain-process, cgroups (note only), recipe, recap', 'Two sentences need a primary source that the lesson does not cite yet: "Linux has no single feature like that" (no single kernel feature that is a container, unlike a jail or a zone) and "the kernel has no object by that name" (the Linux kernel has no container object or concept). Search lwn.net, kernel.org and man7.org for a page that says the kernel has no concept of a container (LWN has written this in articles about the audit container ID and about namespaces). If a page says it, add it to lesson.yaml sources (id kernel-no-container), cite it in the steps that use it, and record the claims. If none does after four searches, record the claims as unconfirmed with an open entry and leave the sentences.'],
+  ['0.4', '0-4-docker-makes-containers-usable', 'build, recap', ''],
+  ['0.5', '0-5-borg-omega', 'many-machines, recap', ''],
+  ['0.7', '0-7-cncf-neutral-home', 'one-owner, foundation, recap', ''],
+  ['0.8', '0-8-orchestration-wars', 'cost-of-choice, converge, recap', `The editor added Docker's own announcement: "in October 2017 Docker announced Kubernetes support in its own products, next to Swarm". The earlier draft had no source for it. Find Docker's own page: try https://www.docker.com/blog/docker-mac-kubernetes/ , a docker.com press release from October 2017, or the Internet Archive copy of https://www.docker.com/blog/kubernetes-docker-platform-and-moby-project/ (https://web.archive.org/web/2017*/https://blog.docker.com/2017/10/kubernetes-docker-platform-and-moby-project/ ; an archive copy of Docker's own post counts as primary, cite the archive URL).
+IF CONFIRMED, make exactly these changes: (1) correct the date wording in steps converge and recap to what the page says; (2) lesson.yaml: add source id docker-k8s with the page's title, URL and publisher "Docker", cite it in steps converge and recap, and set the fact adopters to 4 at steps converge, docker-after and recap; (3) en.yaml: facts.adopters.formula becomes "Mesosphere, Docker, Microsoft Azure, AWS"; in the sceneAlt of converge, docker-after and recap say four flags, one of them on the Docker Swarm lane; (4) scene.md: add actor flag-docker (same kind and label as flag-mesos, planted on the swarm block), add it to the Steps table, add a "stamp flag-docker" beat right after the flag-mesos beat in the cost-of-choice -> converge move and shift the later start times by 520 ms, change the counts to 0, 0, 4, 4, 4, and delete the sentences that say there is no flag-docker and the "Must not show" line about a flag on the Docker lane.
+IF NOT CONFIRMED after four attempts: delete the Docker sentence from step converge and the words "Docker in October, " from the recap, and change nothing else.`],
+  ['0.9', '0-9-oci-cri-cni-csi', 'recap', 'The recap now says lesson 0.10 follows "one such swap" (the dockershim removal as a consequence of the CRI). The page https://kubernetes.io/blog/2020/12/02/dont-panic-kubernetes-and-docker/ explains that dockershim existed because Docker is not CRI compliant; if you confirm that there, add it as source dont-panic and cite it in the recap.'],
+  ['0.10', '0-10-containerd-cri-o-dockershim', 'containerd, recap', ''],
+  ['0.11', '0-11-core-shrinks-edges-grow', 'read-the-course, recap', 'The editor removed the sentence about 88,000 contributors from the recap; move its claim to "removed" with the reason "off the topic of the recap".'],
+]
+const prompt = ([id, dir, steps, extra]) => `You are the edit verifier for lesson ${id} of a Kubernetes course. The lesson draft is in ${ROOT}/content/lessons/00-why-it-exists/${dir}/ (en.yaml, lesson.yaml, scene.md, practice.yaml, verification.yaml). The package format is described in ${ROOT}/content/README.md: read it first.
+
+An editor (not you) rewrote these steps of en.yaml after the draft was verified: ${steps}. Your job is to check ONLY those steps and bring verification.yaml in line. You did not write the text. Treat each sentence as unproven. Today is 2026-11-29. Your memory is not evidence: a fact is confirmed only by words you read on a page you open in this task.
+
+Rules:
+- You may read anything. You may write only inside that lesson folder. Do not run git. Do not use kubectl or any cluster.
+- If WebFetch cannot load a page, download it with curl -L -A 'Mozilla/5.0' into <SCRATCH>/edit-${id}/ and read the text.
+
+For every sentence in the body and note of the listed steps, decide which of four kinds it is, then act:
+1. DIAGRAM: it describes what the picture shows or the made-up example ("the tiles pulse", "in this picture nothing limits it"). No source needed. No claim.
+2. COURSE POINTER: it says what another lesson or chapter of this course covers. Check the lesson title in ${ROOT}/content/STATUS.md. If the title fits, no claim. If it does not fit, correct the lesson number.
+3. FACT: it states something about the world (a date, what a tool does, what a document says). Find the claim in verification.yaml that covers it. If one exists and still matches the sentence, update its "where" and "claim" text if the wording moved, and leave its status. If none exists, open the lesson's cited sources (lesson.yaml sources) and find the words that support it; if they do not, search for a primary source (the project's own site, the original paper or announcement, kubernetes.io, man7.org, lwn.net for kernel history). Then add a claim: next free id, where, claim, source, url, passage (a short exact quotation), check: docs, status: confirmed, verifiedBy: edit verifier, date: 2026-11-29. If you used a new page, add it to lesson.yaml sources and to that step's sources. If the page contradicts the sentence, change the sentence as little as possible to say what the page says, and record status: corrected with a note. If you cannot find support after four attempts, add the claim with status: unconfirmed and one entry in "open" that names the claim id and asks whether to keep the sentence; leave the sentence in place.
+4. REASONING: it draws a conclusion from facts the lesson already states ("so work done for one lane has to be done again", "so no member company owns them"). It is acceptable only if every fact it rests on is a confirmed claim. Add a claim for it with the source, url and passage of the fact it rests on most, status: confirmed, verifiedBy: edit verifier, and a note that starts "inference from" and lists the claim ids it rests on. If a premise is missing or the conclusion does not follow, treat the sentence as a FACT.
+
+Also:
+- A claim in verification.yaml whose sentence no longer exists in en.yaml (in any step): move it to "removed" as { claim, reason: "sentence rewritten by the editor" }.
+- In "open", delete every entry that is not tied to an unconfirmed claim (for example questions about keeping a cross-reference to another lesson). An empty list is the normal case: write "open: []".
+- Keep the limits: a body has at most 2 paragraphs and 85 words (a Recap 4 paragraphs and 120 words), a note at most 50 words, markup only <b> and <code>. Do not rewrite sentences you were not told to check, and do not polish style.
+${extra ? '\nSpecial instructions for this lesson:\n' + extra + '\n' : ''}
+When done, run in ${ROOT}: pnpm vitest run tests/unit/content-drafts.test.ts -t "draft ${id}" and fix what it reports in your lesson folder (ignore a failure about content/STATUS.md). 
+
+Report in the structured form.`
+const SCHEMA = { type: 'object', properties: {
+  testsPass: { type: 'boolean' },
+  sentencesChecked: { type: 'number' },
+  claimsAdded: { type: 'number' },
+  corrected: { type: 'array', items: { type: 'string' }, description: 'each sentence you changed: before -> after, and the page that required it' },
+  unconfirmed: { type: 'array', items: { type: 'string' }, description: 'each sentence you could not confirm and what you tried' },
+  newSources: { type: 'array', items: { type: 'string' } },
+  notes: { type: 'array', items: { type: 'string' } },
+}, required: ['testsPass', 'sentencesChecked', 'claimsAdded', 'corrected', 'unconfirmed', 'newSources', 'notes'] }
+phase('Check edits')
+const out = await parallel(L.map((l) => () => agent(prompt(l), { label: `edits ${l[0]}`, phase: 'Check edits', model: 'sonnet', agentType: 'general-purpose', schema: SCHEMA }).then((r) => ({ id: l[0], ...(r ?? { failed: true }) }))))
+return out
