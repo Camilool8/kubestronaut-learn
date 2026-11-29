@@ -1,0 +1,67 @@
+id: "1.2"
+chapter: "01"
+slug: images-layers-tags-digests
+verifiedAgainst: "1.37"
+maturity: []
+exam: { cert: KCNA, bank: kcna-mock, domain: Kubernetes Fundamentals, weight: 44, source: kcna-curriculum }
+
+sources:
+  - id: k8s-images
+    title: Images | Kubernetes
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    publisher: Kubernetes Documentation
+  - id: oci-manifest
+    title: OCI Image Manifest Specification (manifest.md)
+    url: https://github.com/opencontainers/image-spec/blob/main/manifest.md
+    publisher: Open Container Initiative
+  - id: oci-descriptor
+    title: OCI Content Descriptors (image-spec descriptor.md)
+    url: https://github.com/opencontainers/image-spec/blob/main/descriptor.md
+    publisher: Open Container Initiative
+  - id: oci-layer
+    title: Image Layer Filesystem Changeset (layer.md, opencontainers/image-spec)
+    url: https://github.com/opencontainers/image-spec/blob/main/layer.md
+    publisher: Open Container Initiative
+  - id: kcna-curriculum
+    title: Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/master/KCNA_Curriculum.pdf
+    publisher: Cloud Native Computing Foundation
+
+code:
+  file: web.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: v1'
+    - 'kind: Pod'
+    - 'metadata:'
+    - '  name: web'
+    - 'spec:'
+    - '  containers:'
+    - '  - name: nginx'
+    - '    image: nginx:1.27'
+
+facts:
+  - id: layers
+  - id: images
+  - id: downloads
+
+scene:
+  labelKeys: [refRegistry, refRepo, refTag, registry, tag, manifest, cfg, layer, dManifest, dLayer, node, pod, ctr]
+
+steps:
+  - { id: name, lines: [8], sources: [k8s-images], facts: { layers: 0, images: 0, downloads: 0 } }
+  - { id: manifest, lines: [8], sources: [k8s-images, oci-manifest, oci-layer], facts: { layers: 0, images: 0, downloads: 0 } }
+  - { id: digest, lines: [], sources: [oci-descriptor, oci-manifest, k8s-images], facts: { layers: 0, images: 0, downloads: 0 } }
+  - { id: pull, lines: [8], sources: [k8s-images, oci-manifest, oci-layer], facts: { layers: 3, images: 1, downloads: 3 } }
+  - { id: shared, lines: [], sources: [k8s-images], facts: { layers: 4, images: 2, downloads: 1 } }
+  - { id: tag-moves, lines: [8], sources: [k8s-images], facts: { layers: 4, images: 2, downloads: 0 } }
+  - id: pin
+    lines: [8]
+    sources: [k8s-images]
+    facts: { layers: 4, images: 2, downloads: 0 }
+    codeLines: { 8: '    image: nginx@sha256:4f2a...c9e1' }
+  - id: recap
+    lines: []
+    sources: [k8s-images, oci-manifest, oci-descriptor]
+    facts: { layers: 4, images: 2, downloads: 0 }
+    codeLines: { 8: '    image: nginx@sha256:4f2a...c9e1' }

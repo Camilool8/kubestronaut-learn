@@ -1,0 +1,15 @@
+simulator:
+  testable: false
+  reason: no bank question depends on the node's cgroup version
+ownCluster:
+  kubeadm: |
+    # on a node: which cgroup version does it use? cgroup2fs is v2, tmpfs is v1
+    stat -fc %T /sys/fs/cgroup/
+    # from your workstation: replace NODE with a name from kubectl get nodes, and look for cgroupDriver
+    kubectl get --raw /api/v1/nodes/NODE/proxy/configz
+  k3s: |
+    # on a node: which cgroup version does it use? cgroup2fs is v2, tmpfs is v1
+    stat -fc %T /sys/fs/cgroup/
+    # from your workstation: replace NODE with a name from kubectl get nodes, and look for cgroupDriver
+    kubectl get --raw /api/v1/nodes/NODE/proxy/configz
+  differences: "both clusters print cgroup2fs. The kubeadm (kind) nodes report cgroupDriver systemd; the k3s node reports cgroupDriver cgroupfs, so a working cgroup v2 node does not always use systemd"

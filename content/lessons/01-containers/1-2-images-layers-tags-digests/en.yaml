@@ -1,0 +1,165 @@
+title: Images, layers, tags and digests
+summary: >-
+  Read an image name from left to right, follow it to a manifest of layers named by digest, watch a second image reuse
+  layers, then pin a Pod to a digest so a moving tag cannot change what it runs.
+
+factsTitle: What the node stores
+
+facts:
+  layers:
+    short: layers on the node
+    label: Layers stored on the node
+  images:
+    short: images
+    label: Images on the node
+  downloads:
+    short: downloaded
+    label: Layers downloaded for the last pull
+
+sceneLabels:
+  refRegistry: default registry
+  refRepo: nginx
+  refTag: "1.27"
+  registry: Registry
+  tag: "1.27"
+  manifest: manifest
+  cfg: config
+  layer: layer
+  dManifest: "sha256:4f2a…"
+  dLayer: "sha256:9b1c…"
+  node: Node
+  pod: Pod web
+  ctr: nginx
+
+codeComments:
+  "8": registry and tag are filled in when you leave them out
+
+steps:
+  name:
+    short: The name
+    label: Read the image name
+    kind: Concept
+    body:
+      - >-
+        The <code>image</code> field on line 8 holds a <b>reference</b>. The large label in the diagram is that
+        reference cut into three parts: registry, repository and tag.
+      - >-
+        You gave no registry, so Kubernetes assumes the Docker public registry; the dimmed part stands for it. The part
+        after the colon is the <b>tag</b>, which picks one version of the image. Give no tag and Kubernetes assumes
+        <code>latest</code>.
+    sceneAlt: >-
+      One large label reads default registry, nginx, 1.27: the image reference split into registry, repository and tag.
+      The registry part is dimmed.
+
+  manifest:
+    short: Manifest
+    label: A name resolves to a manifest
+    kind: Concept
+    body:
+      - >-
+        Look inside the <b>Registry</b>. The tag <code>1.27</code> points to an image. A <b>manifest</b> describes that
+        image for one platform and links to one config tile and, here, three layer tiles.
+      - >-
+        Each layer records file changes, including files that were removed. The manifest lists the layers in order, base
+        layer first, and they are applied in that order.
+    sceneAlt: >-
+      Inside the Registry, the tag 1.27 has an arrow to a manifest card. The card is linked to one config tile and three
+      layer tiles.
+
+  digest:
+    short: Digests
+    label: Everything is named by its content
+    kind: Rule
+    body:
+      - >-
+        Every tile and the manifest card now carry a short digest. The manifest refers to its config by <b>digest</b>,
+        and each layer entry carries one too. A digest is a hash of the content, written as an algorithm and a value,
+        such as <code>sha256:</code> followed by the hash.
+      - >-
+        Change one byte and the digest changes, so a digest names one exact piece of content, and whoever fetches it can
+        check what arrived against the digest. The labels here are made up and shortened.
+    sceneAlt: >-
+      The config tile, the three layer tiles and the manifest card each carry a short, made-up digest label that starts
+      with sha256.
+
+  pull:
+    short: Pull
+    label: The node pulls the layers
+    kind: Process
+    body:
+      - >-
+        You apply the Pod. A <b>Node</b> appears under the registry, and the node downloads the three layer tiles, which
+        copy down onto it.
+      - >-
+        The Pod's container appears on top of the stack. Applied in order, the stacked layers make up the image's file
+        system.
+    cmd: kubectl apply -f web.yaml
+    sceneAlt: >-
+      A Node plate under the Registry holds three layer tiles, stacked. Pod web, with one nginx container, stands on top
+      of the stack.
+
+  shared:
+    short: Shared layers
+    label: A second image reuses layers
+    kind: Process
+    body:
+      - >-
+        A second manifest appears in the registry. Its first two links go to the same two layer tiles as the first
+        image, so they have the same digests, and a digest points at one exact piece of content.
+      - >-
+        Those two layers are already on the node, so the links pulse. The node downloads only layers it does not already
+        have, so only the layer the second image adds comes down.
+    sceneAlt: >-
+      A second manifest card links to the first two layer tiles of the first image and to one new layer tile. The new
+      layer has a copy beside the stack on the Node. The first image's layers are not copied again.
+
+  tag-moves:
+    short: Tags move
+    label: A tag is a pointer that can move
+    kind: Rule
+    body:
+      - >-
+        A patched build is pushed, and a new manifest card appears in the registry. The <code>1.27</code> arrow swings
+        from the old card to the new one: a tag can be repointed at a different image.
+      - >-
+        So <code>nginx:1.27</code> today and <code>nginx:1.27</code> next month can be different images. A reference by digest
+        still names the old one.
+    sceneAlt: >-
+      A new manifest card has appeared in the Registry, and the 1.27 arrow now points at it. The old manifest card is
+      still there with its digest label.
+
+  pin:
+    short: Pin
+    label: Pin the image by digest
+    kind: Action
+    body:
+      - >-
+        A reference by digest, <code>name@sha256:…</code>, always means the same content. A digest never changes; a tag
+        can. Line 8 now uses one. The digest shown is made up and shortened.
+      - >-
+        The command reads <code>imageID</code> from the first container's status in the Pod. In the diagram a second
+        arrow, labelled with the digest, points straight at the old manifest card and does not move.
+    cmd: "kubectl get pod web -o jsonpath='{.status.containerStatuses[0].imageID}'"
+    sceneAlt: >-
+      Line 8 now shows the digest form. A second arrow, labelled with the digest, points at the old manifest card, while
+      the 1.27 arrow still points at the new card.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: an image name is <b>registry</b>, <b>repository</b> and <b>tag</b>. Leave out the registry and
+        Kubernetes assumes the Docker public registry. Leave out the tag and it assumes <code>latest</code>.
+      - >-
+        The tag points to an image, whose <b>manifest</b> refers to a config and the layers, each with a <b>digest</b>.
+        In the diagram the second image reused two layers the node already held.
+      - >-
+        A tag can move to point at a different image. A digest is fixed. Pin by digest when you need the same image
+        every time.
+      - >-
+        Lesson 1.3 shows how to build an image worth shipping.
+    sceneAlt: >-
+      Line 8 shows the digest form. The 1.27 arrow points at the new manifest card, and the digest-labelled arrow points
+      at the old one. The Node holds four layer tiles.

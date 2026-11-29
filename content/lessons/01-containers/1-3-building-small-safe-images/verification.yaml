@@ -1,0 +1,663 @@
+lesson: "1.3"
+claims:
+  - id: c1
+    where: steps.fat.body.2
+    claim: The single-stage image holds the compiler, package manager, shell and system libraries besides the app.
+    source: best-practices
+    url: https://docs.docker.com/build/building/best-practices/
+    passage: "docker run --rm --entrypoint sh ksl-1-3-shop:fat -c 'which go apt-get sh; id -u' -> /usr/local/go/bin/go /usr/bin/apt-get /usr/bin/sh 0"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c2
+    where: steps.fat.body.2
+    claim: Docker advises picking a small base image and installing nothing you do not need.
+    source: best-practices
+    url: https://docs.docker.com/build/building/best-practices/
+    passage: "Choose the right base image: \"When choosing an image, ensure it's built from a trusted source and keep it small.\" Don't install unnecessary packages: \"Avoid installing extra or unnecessary packages just because they might be nice to have.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c3
+    where: steps.fat.body.2
+    claim: Docker advises picking a small base image and installing nothing you do not need.
+    source: best-practices
+    url: https://docs.docker.com/build/building/best-practices/
+    passage: "\"ensure you choose a minimal base image that matches your requirements.\" and \"Avoid installing extra or unnecessary packages just because they might be nice to have.\""
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c4
+    where: steps.fat.sceneAlt
+    claim: Sizes shown (about 800 MB, 80 MB, 10 MB) are made-up values; only the order fat > slim > min is meant.
+    source: best-practices
+    url: https://docs.docker.com/build/building/best-practices/
+    passage: "docker image ls ksl-1-3-shop (arm64, Docker 29.8.2): fat 1.26GB disk / 301MB content; slim 140MB / 29.4MB; min 10.7MB / 2.1MB (distroless static-debian13 final stage; 10.5MB / 1.96MB on the earlier debian12 build). Order fat > slim > min holds; numbers differ from the labels, which the scene marks as made up. Re-run by the auditor 2026-11-29: fat 1.26GB/301MB, slim 140MB/29.4MB, min 10.7MB/2.1MB."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c5
+    where: steps.two-stage.body.1
+    claim: A multi-stage build uses more than one FROM in the Dockerfile.
+    source: multi-stage
+    url: https://docs.docker.com/build/building/multi-stage/
+    passage: "Use multi-stage builds: \"With multi-stage builds, you use multiple `FROM` statements in your Dockerfile.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c6
+    where: steps.two-stage.body.1
+    claim: A multi-stage build uses more than one FROM in the Dockerfile.
+    source: multi-stage
+    url: https://docs.docker.com/build/building/multi-stage/
+    passage: "\"With multi-stage builds, you use multiple FROM statements in your Dockerfile.\""
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c7
+    where: steps.two-stage.body.1
+    claim: COPY --from=build names what moves from the first stage into the final one.
+    source: multi-stage
+    url: https://docs.docker.com/build/building/multi-stage/
+    passage: "Use multi-stage builds: \"The `COPY --from=0` line copies just the built artifact from the previous stage into this new stage.\" Name your build stages: \"...naming the stages and using the name in the `COPY` instruction.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c8
+    where: steps.two-stage.body.1
+    claim: COPY --from=build names what moves from the first stage into the final one.
+    source: multi-stage
+    url: https://docs.docker.com/build/building/multi-stage/
+    passage: "\"The COPY --from=0 line copies just the built artifact from the previous stage into this new stage.\""
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c9
+    where: steps.two-stage.body.2
+    claim: Only the app crosses into the final image; the compiler (a build tool) stays behind.
+    source: multi-stage
+    url: https://docs.docker.com/build/building/multi-stage/
+    passage: "\"None of the build tools required to build the application are included in the resulting image.\" and \"You can selectively copy artifacts from one stage to another, leaving behind everything you don't want in the final image.\""
+    check: docs
+    status: corrected
+    note: The text said the compiler and package manager stay behind. The cluster run found apt-get in the slim image, so the package manager does not stay behind.
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c10
+    where: steps.two-stage.body.2
+    claim: The compiler stays behind in the first stage.
+    source: multi-stage
+    url: https://docs.docker.com/build/building/multi-stage/
+    passage: "\"None of the build tools required to build the application are included in the resulting image.\" The page does not mention a package manager in the final image."
+    check: cncf
+    status: corrected
+    note: The text said the compiler and package manager stay behind; the package manager part was not on the cited page and was removed.
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c11
+    where: steps.two-stage.body.2
+    claim: The slim base brings its own package manager, shell and system libraries.
+    source: multi-stage
+    url: https://docs.docker.com/build/building/multi-stage/
+    passage: "docker run --rm --entrypoint sh ksl-1-3-shop:slim -c 'which go; which apt-get sh; id -u' printed: /usr/bin/apt-get /usr/bin/sh 0 (no go, but apt-get present). debian:12-slim still ships apt-get, so the package manager does not stay behind."
+    check: cluster
+    status: corrected
+    note: The text said the slim base brings only a shell and system libraries (extras 2). It now lists the package manager too (extras 3).
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c12
+    where: steps.two-stage.sceneAlt
+    claim: The second image box holds the app, package manager, shell and system libraries tiles.
+    source: multi-stage
+    url: https://docs.docker.com/build/building/multi-stage/
+    passage: "Same run: apt-get exists in ksl-1-3-shop:slim. The final box at two-stage should also hold a package manager tile; extras count of 2 is really 3."
+    check: cluster
+    status: corrected
+    note: The scene text had a second box with only app, shell and system libraries tiles; the package manager tile was added and the extras count raised from 2 to 3.
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c13
+    where: steps.minimal.body.1
+    claim: A distroless base holds the app's runtime dependencies and no package manager, no shell and none of the other programs a normal Linux distribution ships.
+    source: distroless
+    url: https://github.com/GoogleContainerTools/distroless
+    passage: "\"Distroless\" images contain only your application and its runtime dependencies. They do not contain package managers, shells or any other programs you would expect to find in a standard Linux distribution."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c14
+    where: steps.minimal.body.1
+    claim: A distroless base holds the app's runtime dependencies and no package manager, no shell and none of the other programs a normal Linux distribution ships.
+    source: distroless
+    url: https://github.com/GoogleContainerTools/distroless
+    passage: "\"Distroless\" images contain only your application and its runtime dependencies. \"They do not contain package managers, shells or any other programs you would expect to find in a standard Linux distribution.\""
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c15
+    where: steps.minimal.body.2
+    claim: The distroless README says this improves the signal to noise of scanners.
+    source: distroless
+    url: https://github.com/GoogleContainerTools/distroless
+    passage: "\"It improves the signal to noise of scanners (e.g. CVE)\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c16
+    where: steps.minimal.body.2
+    claim: The distroless README says this improves the signal to noise of scanners.
+    source: distroless
+    url: https://github.com/GoogleContainerTools/distroless
+    passage: "\"It improves the signal to noise of scanners (e.g. CVE) ...\" (the extracted quote is truncated by the fetch tool; the sentence matches)"
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c17
+    where: steps.minimal.body.2
+    claim: With no shell in the image, you cannot open one inside it.
+    source: distroless
+    url: https://github.com/GoogleContainerTools/distroless
+    passage: "\"Distroless images are minimal and lack shell access.\" (the :debug tag \"provides a busybox shell to enter\")"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c18
+    where: steps.minimal.body.2
+    claim: With no shell in the image, you cannot open one inside it.
+    source: distroless
+    url: https://github.com/GoogleContainerTools/distroless
+    passage: "\"Note that distroless images by default do not contain a shell.\" The page also says: \"The :debug image set for each language provides a busybox shell to enter.\""
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c19
+    where: steps.minimal.body.2
+    claim: With a distroless base there is no shell in the image, so you cannot open one inside it.
+    source: distroless
+    url: https://github.com/GoogleContainerTools/distroless
+    passage: "docker run --rm --entrypoint sh ksl-1-3-shop:min -> fails with docker usage message (exec of sh failed); the same command works on the fat and slim images (/usr/bin/sh)."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c20
+    where: steps.non-root.body.1
+    claim: USER sets the user for the rest of the stage.
+    source: dockerfile-ref
+    url: https://docs.docker.com/reference/dockerfile/
+    passage: "USER: \"The `USER` instruction sets the user name (or UID) and optionally the user group (or GID)\" ... \"for the remainder of the current stage.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c21
+    where: steps.non-root.body.1
+    claim: At run time the CMD runs as that user.
+    source: dockerfile-ref
+    url: https://docs.docker.com/reference/dockerfile/
+    passage: "USER: \"The specified user is used for `RUN` instructions and at runtime runs the relevant `ENTRYPOINT` and `CMD` commands.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c22
+    where: steps.non-root.body.1
+    claim: USER sets the user for the rest of the stage, and at run time the CMD runs as that user.
+    source: dockerfile-ref
+    url: https://docs.docker.com/reference/dockerfile/
+    passage: "\"The USER instruction sets the user name (or UID) and optionally the user group (or GID)\" to use as the default user and group for the remainder of the current stage. \"...runs the relevant ENTRYPOINT and CMD commands.\""
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c23
+    where: steps.non-root.body.1
+    claim: Without USER the app runs as root; with USER 65532 it runs as 65532.
+    source: dockerfile-ref
+    url: https://docs.docker.com/reference/dockerfile/
+    passage: "docker inspect -f '{{.Config.User}}|' fat slim min -> '|', '|', '65532|'; docker run --entrypoint sh on fat and slim: id -u printed 0."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c24
+    where: steps.non-root.body.2
+    claim: Docker's guidance is to switch to a non-root user when the service can run without privileges.
+    source: best-practices
+    url: https://docs.docker.com/build/building/best-practices/
+    passage: "USER: \"If a service can run without privileges, use `USER` to change to a non-root user.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c25
+    where: steps.non-root.body.2
+    claim: Docker's guidance is to switch to a non-root user when the service can run without privileges.
+    source: best-practices
+    url: https://docs.docker.com/build/building/best-practices/
+    passage: "\"If a service can run without privileges, use `USER` to change to a non-root user.\""
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c26
+    where: steps.non-root.body.2
+    claim: With runAsNonRoot true, the kubelet checks the image's user when the container starts, and will not start one that runs as UID 0.
+    source: k8s-security-context
+    url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/
+    passage: "SecurityContext, runAsNonRoot: \"If true, the Kubelet will validate the image at runtime to ensure that it does not run as UID 0 (root) and fail to start the container if it does.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c27
+    where: steps.keep-fresh.body.1
+    claim: "Tags are mutable: whoever publishes a tag can move it to a different image."
+    source: best-practices
+    url: https://docs.docker.com/build/building/best-practices/
+    passage: "Pin base image versions: \"Image tags are mutable, meaning a publisher can update a tag to point to a new image.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c28
+    where: steps.keep-fresh.body.1
+    claim: "Tags are mutable: whoever publishes a tag can move it to a different image."
+    source: best-practices
+    url: https://docs.docker.com/build/building/best-practices/
+    passage: "\"Image tags are mutable, meaning a publisher can update a tag to point to a new image.\""
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c29
+    where: steps.keep-fresh.body.1
+    claim: Pinning the base to a digest protects the supply chain.
+    source: best-practices
+    url: https://docs.docker.com/build/building/best-practices/
+    passage: "Pin base image versions: \"To fully secure your supply chain integrity, you can pin the image version to a specific digest.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c30
+    where: steps.keep-fresh.body.1
+    claim: Pinning means you opt out of automated security fixes.
+    source: best-practices
+    url: https://docs.docker.com/build/building/best-practices/
+    passage: "Pin base image versions: \"And you're opting out of automated security fixes, which is likely something you want to get.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c31
+    where: steps.keep-fresh.body.1
+    claim: Pinning the base to a digest protects the supply chain, but you then opt out of automated security fixes.
+    source: best-practices
+    url: https://docs.docker.com/build/building/best-practices/
+    passage: "\"To fully secure your supply chain integrity, you can pin the image version to a specific digest.\" and \"And you're opting out of automated security fixes, which is likely something you want to get.\""
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c32
+    where: steps.keep-fresh.body.1
+    claim: Lesson 1.2 covers digests.
+    source: best-practices
+    url: https://docs.docker.com/build/building/best-practices/
+    passage: "Internal cross-reference, not a page claim: folder 1-2-images-layers-tags-digests exists and its en.yaml mentions digest."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c33
+    where: steps.keep-fresh.body.2
+    claim: Rebuild often, with updated dependencies, so the image stays current and secure.
+    source: best-practices
+    url: https://docs.docker.com/build/building/best-practices/
+    passage: "Rebuild your images often: \"To keep your images up-to-date and secure, rebuild your images regularly with updated dependencies.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c34
+    where: steps.keep-fresh.body.2
+    claim: Docker's page notes that images are immutable.
+    source: best-practices
+    url: https://docs.docker.com/build/building/best-practices/
+    passage: "Rebuild your images often: \"Docker images are immutable.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c35
+    where: steps.keep-fresh.body.2
+    claim: Docker's page notes that images are immutable.
+    source: best-practices
+    url: https://docs.docker.com/build/building/best-practices/
+    passage: "Under \"Rebuild your images often\": \"Docker images are immutable.\""
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c36
+    where: steps.buildpacks.body.1
+    claim: Cloud Native Buildpacks build an image from your application source code.
+    source: buildpacks-cncf
+    url: https://www.cncf.io/projects/buildpacks/
+    passage: "\"Cloud Native Buildpacks transform your application source code into images that can run on any cloud\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c37
+    where: steps.buildpacks.body.1
+    claim: Cloud Native Buildpacks build an image from your application source code.
+    source: buildpacks-cncf
+    url: https://www.cncf.io/projects/buildpacks/
+    passage: "\"Cloud Native Buildpacks transform your application source code into images that can run on any cloud\""
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c38
+    where: steps.buildpacks.body.2
+    claim: Buildpacks is a CNCF project that moved to the Graduated maturity level on July 17, 2026.
+    source: buildpacks-cncf
+    url: https://www.cncf.io/projects/buildpacks/
+    passage: "\"moved to the Graduated maturity level on July 17, 2026.\" (fetched 2026-11-29)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c39
+    where: steps.buildpacks.body.2
+    claim: Buildpacks is a CNCF project.
+    source: buildpacks-cncf
+    url: https://www.cncf.io/projects/buildpacks/
+    passage: "\"Buildpacks was accepted to CNCF on October 3, 2018\""
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c40
+    where: steps.buildpacks.body.2
+    claim: Its page says it moved to the Graduated maturity level on July 17, 2026 (checked on November 29, 2026).
+    source: buildpacks-cncf
+    url: https://www.cncf.io/projects/buildpacks/
+    passage: "\"moved to the Graduated maturity level on July 17, 2026\""
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c41
+    where: steps.recap.body.2
+    claim: A multi-stage build leaves the build tools behind, and a minimal base leaves the shell and package manager behind.
+    source: multi-stage
+    url: https://docs.docker.com/build/building/multi-stage/
+    passage: "multi-stage: \"None of the build tools required to build the application are included in the resulting image.\" distroless: \"They do not contain package managers, shells or any other programs...\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c42
+    where: steps.recap.body.2
+    claim: A multi-stage build leaves the build tools behind, and a minimal base leaves the shell and package manager behind.
+    source: multi-stage
+    url: https://docs.docker.com/build/building/multi-stage/
+    passage: "\"None of the build tools required to build the application are included in the resulting image.\" Shell and package manager: see the distroless claim above."
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c43
+    where: steps.recap.body.4
+    claim: Buildpacks build an image from your source code too.
+    source: buildpacks-cncf
+    url: https://www.cncf.io/projects/buildpacks/
+    passage: "\"transform your application source code into images\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c44
+    where: steps.recap.body.4
+    claim: Buildpacks build an image from your source code too.
+    source: buildpacks-cncf
+    url: https://www.cncf.io/projects/buildpacks/
+    passage: "\"Cloud Native Buildpacks transform your application source code into images that can run on any cloud\""
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c45
+    where: exam
+    claim: The CKAD curriculum lists Application Design and Build at 20%, and its objectives cover building container images.
+    source: ckad-curriculum
+    url: https://raw.githubusercontent.com/cncf/curriculum/main/CKAD_Curriculum_v1.37.pdf
+    passage: "20% - Application Design and Build. Objective: \"Define, build and modify container images\""
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c46
+    where: steps.minimal.body.1
+    claim: The final-stage base gcr.io/distroless/static-debian13 (line 5 of the code panel) is a current distroless image.
+    source: distroless
+    url: https://github.com/GoogleContainerTools/distroless
+    passage: "README: \"Distroless images are based on Debian 13 (trixie).\" and \"The smallest distroless image, `gcr.io/distroless/static-debian13`\". No debian12 mention on the page."
+    check: docs
+    status: corrected
+    note: The label said gcr.io/distroless/static-debian12.
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c48
+    where: steps.fat.body.2
+    claim: In this example the app does not need the compiler, package manager, shell or system libraries to run.
+    source: best-practices
+    url: https://docs.docker.com/build/building/best-practices/
+    passage: "Auditor run: the same program built on gcr.io/distroless/static-debian13 (no package manager, no shell, no compiler) ran with 'docker run --rm ksl-1-3-audit:min' and printed: hello. The sentence is about this example program, not a page claim."
+    check: cluster
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c49
+    where: steps.recap.body.4
+    claim: Lesson 1.4 shows how the image reaches the nodes.
+    source: best-practices
+    url: https://docs.docker.com/build/building/best-practices/
+    passage: "Internal cross-reference, not a page claim: folder 1-4-registries-distribution exists and its en.yaml summary reads 'Push an image to a registry, watch two nodes pull it or reuse it depending on imagePullPolicy'."
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c50
+    where: steps.fat.body.1
+    claim: "The simplest Dockerfile starts from an image that has the Go compiler."
+    source: golang-hub
+    url: https://hub.docker.com/_/golang
+    passage: "Go container as both the build and runtime environment: \"In your Dockerfile, writing something along the lines of the following will compile and run your project\" (example starts FROM golang:1.27); \"run the command go build which will tell go to compile the project in the working directory\""
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+  - id: c51
+    where: codeComments.1
+    claim: "The golang base image has the Go compiler."
+    source: golang-hub
+    url: https://hub.docker.com/_/golang
+    passage: "Go container as both the build and runtime environment: \"In your Dockerfile, writing something along the lines of the following will compile and run your project\" (example starts FROM golang:1.27); \"run the command go build which will tell go to compile the project in the working directory\""
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+  - id: c52
+    where: steps.two-stage.body.2
+    claim: "The build stage is not part of what ships: the Go SDK is left behind in the final image."
+    source: multi-stage
+    url: https://docs.docker.com/build/building/multi-stage/
+    passage: "How does it work?: \"The Go SDK and any intermediate artifacts are left behind, and not saved in the final image.\""
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+  - id: c53
+    where: codeComments.5
+    claim: "A new FROM starts a new stage from a new base; nothing from the earlier stage comes along unless you copy it."
+    source: multi-stage
+    url: https://docs.docker.com/build/building/multi-stage/
+    passage: "\"Each FROM instruction can use a different base, and each of them begins a new stage of the build. You can selectively copy artifacts from one stage to another, leaving behind everything you don't want in the final image.\""
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+  - id: c54
+    where: codeComments.6
+    claim: "COPY --from=build moves one file from the build stage into the final stage."
+    source: multi-stage
+    url: https://docs.docker.com/build/building/multi-stage/
+    passage: "\"The COPY --from=0 line copies just the built artifact from the previous stage into this new stage.\""
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+  - id: c55
+    where: codeComments.7
+    claim: "The container runs as the user set by USER, not as root."
+    source: dockerfile-ref
+    url: https://docs.docker.com/reference/dockerfile/
+    passage: "USER: \"The specified user is used for RUN instructions and at runtime runs the relevant ENTRYPOINT and CMD commands.\" Recorded run (c23): docker inspect -f '{{.Config.User}}' on the min image printed 65532, and id -u printed 0 on the images built without USER."
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+    note: "inference from c21 and c23: CMD runs as the USER; 65532 is not UID 0."
+  - id: c56
+    where: steps.buildpacks.body.1
+    claim: "Cloud Native Buildpacks build an image from your source code, with no Dockerfile for application developers to write or maintain."
+    source: buildpacks-docs
+    url: https://buildpacks.io/docs/
+    passage: "\"Cloud Native Buildpacks (CNBs) transform your application source code into container images that can run on any cloud. With buildpacks, organizations can concentrate the knowledge of container build best practices within a specialized team, instead of having application developers across the organization individually maintain their own Dockerfiles.\""
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+  - id: c57
+    where: steps.buildpacks.cmd
+    claim: "The form of the command is pack build <image-name> with the builder given by --builder."
+    source: pack-build
+    url: https://buildpacks.io/docs/for-platform-operators/how-to/integrate-ci/pack/cli/pack_build/
+    passage: "Usage: \"pack build <image-name> [flags]\"; Options: \"-B, --builder string Builder image\". Paketo Getting Started: \"use the pack CLI to build an app image. pack build paketo-demo-app --builder paketobuildpacks/builder-jammy-base\""
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+  - id: c58
+    where: steps.buildpacks.cmd
+    claim: "The builder paketobuildpacks/builder-jammy-tiny exists and is meant for Go apps."
+    source: paketo-builders
+    url: https://paketo.io/docs/reference/builders-reference/
+    passage: "\"Jammy Tiny Builder Ubuntu 22.04, scratch Consists of buildpacks to build most Go and Java GraalVM Native Image apps. paketobuildpacks/builder-jammy-tiny\""
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+  - id: c59
+    where: steps.recap.body.1
+    claim: "An image should hold what the app needs to run and nothing that only helped build it."
+    source: multi-stage
+    url: https://docs.docker.com/build/building/multi-stage/
+    passage: "\"None of the build tools required to build the application are included in the resulting image.\" Docker best practices: \"Avoid installing extra or unnecessary packages just because they might be nice to have.\""
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+    note: "inference from c2, c9 and c13."
+  - id: c60
+    where: steps.recap.body.3
+    claim: "Run as a non-root user, pin the base, and rebuild often."
+    source: best-practices
+    url: https://docs.docker.com/build/building/best-practices/
+    passage: "USER: \"If a service can run without privileges, use `USER` to change to a non-root user.\" Pin base image versions: \"To fully secure your supply chain integrity, you can pin the image version to a specific digest.\" Rebuild your images often: \"rebuild your images regularly with updated dependencies.\""
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+    note: "inference from c24, c29 and c33."
+commands:
+  - where: steps.fat.cmd
+    cmd: docker build -t shop:fat .
+    target: docker on this machine (no cluster); Dockerfile A from scene.md with WORKDIR /src added before the RUN line, a go.mod in the project; tag ksl-1-3-shop:fat
+    status: passed
+    output: |
+      As first written (no WORKDIR): go: go.mod file not found in current directory or any parent directory; see 'go help modules'  ... ERROR: failed to build: process "/bin/sh -c CGO_ENABLED=0 go build -o /app /src" did not complete successfully: exit code: 1
+      With WORKDIR /src added before the RUN line (the form now on the card): the build succeeded; docker image ls ksl-1-3-shop showed ksl-1-3-shop:fat 425eb91f1820 1.26GB (content 301MB).
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.two-stage.cmd
+    cmd: docker build -t shop:slim .
+    target: docker on this machine (no cluster); Dockerfile B with a debian:12-slim final stage and WORKDIR /src in the build stage; tag ksl-1-3-shop:slim
+    status: passed
+    output: |
+      As first written (no WORKDIR): the same go.mod error. With WORKDIR /src added it built OK; docker image ls ksl-1-3-shop showed ksl-1-3-shop:slim e65f8c35786a 140MB (content 29.4MB).
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.minimal.cmd
+    cmd: docker build -t shop:min .
+    target: docker on this machine (no cluster); Dockerfile B (golang:1.23 AS build with WORKDIR /src, final stage gcr.io/distroless/static-debian13, USER 65532) built as 'docker build -f Dockerfile.min -t ksl-1-3-audit:min .'
+    status: passed
+    output: |
+      Build succeeded. docker image ls ksl-1-3-audit: min dd75fb506c39 10.7MB (content 2.1MB). docker run --rm ksl-1-3-audit:min printed: hello. docker inspect -f '{{.Config.User}}' printed 65532. docker run --rm --entrypoint sh ksl-1-3-audit:min failed: exec: "sh": executable file not found in $PATH.
+    verifiedBy: auditor
+    date: 2026-11-29
+  - where: steps.buildpacks.cmd
+    cmd: pack build shop --builder paketobuildpacks/builder-jammy-tiny
+    target: not run
+    status: unverified
+    reason: pack is not installed on the verification machine
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: docker image ls shop
+    target: docker on this machine (no cluster); ran as 'docker image ls ksl-1-3-shop' after the corrected builds
+    status: passed
+    output: |
+      Auditor re-run with the distroless static-debian13 final stage: ksl-1-3-audit:fat 1.26GB (content 301MB); ksl-1-3-audit:min 10.7MB (2.1MB); ksl-1-3-audit:slim 140MB (29.4MB)
+    verifiedBy: auditor
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: docker history shop:min
+    target: docker on this machine (no cluster); ran as 'docker history ksl-1-3-shop:min'
+    status: passed
+    output: |
+      Auditor re-run (static-debian13): CMD ["/app"] 0B; USER 65532 0B; COPY /app /app 2.16MB; then distroless base layers (cacerts 270kB, tzdata 2.34MB, tzdata-legacy 3.1MB, media-types 111kB, base-files 582kB, ...)
+    verifiedBy: auditor
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: docker build -t shop:min . ; docker image ls shop ; docker history shop:min
+    target: identical to the kubeadm block; docker, not a cluster
+    status: passed
+    output: |
+      Same commands and output as practice.kubeadm (the build works only after the WORKDIR fix); no kind or k3s cluster was used.
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+removed:
+  - claim: "steps.fat: The simplest Dockerfile starts from an image that already has the Go compiler."
+    reason: The cited Docker best-practices page does not say it and no primary page was opened that does.
+  - claim: "steps.two-stage: The package manager stays behind in the first stage, and the slim base brings only a shell and system libraries."
+    reason: The cluster run found apt-get in the debian:12-slim image, so the package manager does not stay behind; the cited page does not support the package manager claim or the slim base contents. The text now lists the package manager among the slim base's tiles, and the compiler alone stays behind.
+open: []

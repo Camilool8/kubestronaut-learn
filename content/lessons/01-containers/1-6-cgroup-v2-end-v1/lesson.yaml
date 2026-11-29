@@ -1,0 +1,71 @@
+id: "1.6"
+chapter: "01"
+slug: cgroup-v2-end-v1
+verifiedAgainst: "1.37"
+
+maturity: []
+
+exam: { cert: CKA, bank: cka-mock-01, domain: "Cluster Architecture, Installation and Configuration", weight: 25, source: cka-curriculum }
+
+sources:
+  - id: cgroups-docs
+    title: About cgroup v2
+    url: https://kubernetes.io/docs/concepts/architecture/cgroups/
+    publisher: Kubernetes Documentation
+  - id: cgroup-v1-maintenance
+    title: "Kubernetes 1.31: Moving cgroup v1 Support into Maintenance Mode"
+    url: https://kubernetes.io/blog/2024/08/14/kubernetes-1-31-moving-cgroup-v1-support-maintenance-mode/
+    publisher: Kubernetes Blog (2024)
+  - id: kubelet-config
+    title: Kubelet Configuration (v1beta1)
+    url: https://kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/
+    publisher: Kubernetes API reference
+  - id: v135-release
+    title: "Kubernetes v1.35: Timbernetes (The World Tree Release)"
+    url: https://kubernetes.io/blog/2025/12/17/kubernetes-v1-35-release/
+    publisher: Kubernetes Blog (2025)
+  - id: runtimes-docs
+    title: Container Runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    publisher: Kubernetes Documentation
+  - id: cgroup-v2-kernel
+    title: Control Group v2 — The Linux Kernel documentation
+    url: https://docs.kernel.org/admin-guide/cgroup-v2.html
+    publisher: The Linux Kernel documentation
+  - id: nodes-docs
+    title: Nodes
+    url: https://kubernetes.io/docs/concepts/architecture/nodes/
+    publisher: Kubernetes Documentation
+  - id: cka-curriculum
+    title: Certified Kubernetes Administrator (CKA) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKA_Curriculum_v1.37.pdf
+    publisher: Cloud Native Computing Foundation
+  - id: kubelet-config-file
+    title: Set Kubelet Parameters Via A Configuration File
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubelet-config-file/
+    publisher: Kubernetes Documentation
+
+code:
+  file: kubelet-config.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: kubelet.config.k8s.io/v1beta1'
+    - 'kind: KubeletConfiguration'
+    - 'cgroupDriver: systemd'
+    - 'failCgroupV1: true'
+
+facts:
+  - id: trees
+  - { id: ready, max: 2 }
+
+scene:
+  labelKeys: [api, nodeA, nodeB, outV2, outV1, notJoined, kubelet, runtime, driver, pod, tRoot, tPod, limit, vCpu, vMem, vPids, vIo, vMore]
+
+steps:
+  - { id: why, lines: [], sources: [cgroups-docs], facts: { trees: 1, ready: 1 } }
+  - { id: two-versions, lines: [], sources: [cgroups-docs, cgroup-v2-kernel], facts: { trees: 5, ready: 1 } }
+  - { id: check, lines: [], sources: [cgroups-docs], facts: { trees: 1, ready: 1 } }
+  - { id: driver, lines: [3], sources: [runtimes-docs, kubelet-config, kubelet-config-file], facts: { trees: 1, ready: 1 } }
+  - { id: end-of-v1, lines: [4], sources: [cgroup-v1-maintenance, cgroups-docs, kubelet-config, v135-release, nodes-docs], facts: { trees: 1, ready: 1 } }
+  - { id: fix, lines: [3, 4], sources: [cgroups-docs, kubelet-config, cgroup-v1-maintenance], facts: { trees: 1, ready: 2 } }
+  - { id: recap, lines: [], sources: [cgroups-docs, cgroup-v2-kernel, runtimes-docs, cgroup-v1-maintenance, v135-release, nodes-docs], facts: { trees: 1, ready: 2 } }

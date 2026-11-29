@@ -1,0 +1,129 @@
+id: "1.5"
+chapter: "01"
+slug: runtimes-on-node
+verifiedAgainst: "1.37"
+
+maturity:
+  - { api: node.k8s.io/v1 RuntimeClass, stage: GA, since: "1.20", source: runtime-class }
+
+exam: { cert: KCNA, bank: kcna-mock, domain: Kubernetes Fundamentals, weight: 44, source: kcna-curriculum }
+
+sources:
+  - id: cri-docs
+    title: Container Runtime Interface (CRI)
+    url: https://kubernetes.io/docs/concepts/architecture/cri/
+    publisher: Kubernetes Documentation
+  - id: cri-api
+    title: api.proto - kubernetes/cri-api (CRI API definition)
+    url: https://github.com/kubernetes/cri-api/blob/master/pkg/apis/runtime/v1/api.proto
+    publisher: Kubernetes
+  - id: runtimes-docs
+    title: Container Runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    publisher: Kubernetes Documentation
+  - id: pods-docs
+    title: Pods | Kubernetes
+    url: https://kubernetes.io/docs/concepts/workloads/pods/
+    publisher: Kubernetes Documentation
+  - id: runtime-class
+    title: Runtime Class
+    url: https://kubernetes.io/docs/concepts/containers/runtime-class/
+    publisher: Kubernetes Documentation
+  - id: gvisor
+    title: What is gVisor?
+    url: https://gvisor.dev/docs/
+    publisher: gVisor
+  - id: kata
+    title: Kata Containers
+    url: https://katacontainers.io/
+    publisher: Kata Containers
+  - id: runc
+    title: "GitHub - opencontainers/runc: CLI tool for spawning and running containers according to the OCI specification · GitHub"
+    url: https://github.com/opencontainers/runc
+    publisher: Open Container Initiative
+  - id: runtime-class-api
+    title: RuntimeClass | Kubernetes API reference
+    url: https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/runtime-class-v1/
+    publisher: Kubernetes Documentation
+  - id: cgroups-docs
+    title: About cgroup v2
+    url: https://kubernetes.io/docs/concepts/architecture/cgroups/
+    publisher: Kubernetes Documentation
+  - id: containerd-readme
+    title: containerd README
+    url: https://github.com/containerd/containerd/blob/main/README.md
+    publisher: containerd
+  - id: containerd-cri-config
+    title: CRI plugin config guide
+    url: https://github.com/containerd/containerd/blob/main/docs/cri/config.md
+    publisher: containerd
+  - id: runtime-spec
+    title: Open Container Initiative Runtime Specification
+    url: https://github.com/opencontainers/runtime-spec/blob/main/README.md
+    publisher: Open Container Initiative
+  - id: runtime-spec-runtime
+    title: Runtime and Lifecycle
+    url: https://github.com/opencontainers/runtime-spec/blob/main/runtime.md
+    publisher: Open Container Initiative
+  - id: kcna-curriculum
+    title: Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf
+    publisher: Cloud Native Computing Foundation
+
+code:
+  file: sandboxed.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: node.k8s.io/v1'
+    - 'kind: RuntimeClass'
+    - 'metadata:'
+    - '  name: sandboxed'
+    - 'handler: runsc'
+    - '---'
+    - 'apiVersion: v1'
+    - 'kind: Pod'
+    - 'metadata:'
+    - '  name: untrusted'
+    - 'spec:'
+    - '  runtimeClassName: sandboxed'
+    - '  containers:'
+    - '  - name: app'
+    - '    image: nginx:1.27'
+
+facts:
+  - id: hop
+    max: 4
+  - id: running
+
+scene:
+  labelKeys: [node, kubelet, cri, runtime, runc, runsc, runtimeClass, tokSandbox, tokCreate, tokStart, pod, sandbox, podIp, layers, ctr, pod2]
+
+steps:
+  - id: kubelet
+    lines: [8, 10, 14, 15]
+    sources: [cri-docs]
+    facts: { hop: 0, running: 0 }
+  - id: cri
+    lines: [8]
+    sources: [cri-docs, runtimes-docs]
+    facts: { hop: 1, running: 0 }
+  - id: sandbox
+    lines: [8, 10]
+    sources: [cri-api, pods-docs]
+    facts: { hop: 2, running: 0 }
+  - id: create-start
+    lines: [14, 15]
+    sources: [cri-api]
+    facts: { hop: 3, running: 0 }
+  - id: runc
+    lines: [14, 15]
+    sources: [runc, runtime-class-api, containerd-readme, containerd-cri-config, runtime-spec, runtime-spec-runtime]
+    facts: { hop: 4, running: 1 }
+  - id: runtime-class
+    lines: [2, 5, 12]
+    sources: [runtime-class, gvisor, kata]
+    facts: { hop: 4, running: 1 }
+  - id: recap
+    lines: []
+    sources: [cri-docs, cri-api, runtimes-docs, runc, runtime-class, gvisor, cgroups-docs, runtime-spec]
+    facts: { hop: 4, running: 1 }

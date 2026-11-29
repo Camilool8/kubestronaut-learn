@@ -1,0 +1,186 @@
+title: What a container really is
+summary: >-
+  Start from one shell process on a Linux node and, one command at a time, give it its own process IDs, hostname and
+  network, its own root file system and a memory limit.
+
+factsTitle: What the process has of its own
+
+facts:
+  private:
+    short: private namespaces
+    label: Namespaces private to the process
+    formula: pid, mount, uts, net
+  limits:
+    short: limits
+    label: Resource limits on the process
+
+sceneLabels:
+  node: Node
+  shell: sh
+  pid1: PID 1
+  pid1Sleep: "PID 1: sleep"
+  nsPid: pid
+  nsMnt: mnt
+  nsUts: uts
+  nsNet: net
+  host: host
+  private: private
+  hostProcs: other processes
+  hostNet: node network
+  lo: lo
+  hostFiles: node files
+  rootfs: rootfs
+  cgroup: cgroup
+  limit: 100M
+  config: config.json
+  cfgNs: namespaces
+  cfgCgroup: cgroup
+  cfgRoot: root
+  container: container
+  pod: Pod peek
+
+codeComments: {}
+
+steps:
+  shared:
+    short: Shared
+    label: Where the shell starts
+    kind: Concept
+    body:
+      - >-
+        Lesson 0.3 called a container a recipe. Here you cook it, one command per step. Start a shell on a Linux node:
+        in the diagram it is one <b>process</b>, and the four lamps under it, for <code>pid</code>, <code>mnt</code>,
+        <code>uts</code> and <code>net</code>, are unlit and read <b>host</b>.
+      - >-
+        The kernel lists a process's namespaces as entries under <code>/proc/PID/ns</code>. If two processes are in the
+        same namespace, the entries for it have the same device and inode number.
+    cmd: ls -l /proc/self/ns
+    sceneAlt: >-
+      A Linux node plate holds one shell process. Four unlit lamps under it, pid, mnt, uts and net, are each labelled
+      host.
+
+  pid:
+    short: Own PIDs
+    label: A private process list
+    kind: Action
+    body:
+      - >-
+        <code>unshare</code> runs a program in new namespaces. <code>--pid</code> creates a PID namespace,
+        <code>--fork</code> runs the shell as a child of <code>unshare</code>, and the first process of a new PID
+        namespace gets PID 1. See the <b>PID 1</b> tag.
+      - >-
+        <code>--mount-proc</code> mounts <code>proc</code> just before the shell starts and implies a new mount
+        namespace. The <b>pid</b> and <b>mnt</b> lamps now read <b>private</b>. The node's other processes fade behind a
+        thin ring: a child PID namespace cannot see its parent's processes.
+    cmd: unshare --pid --fork --mount-proc sh
+    sceneAlt: >-
+      The pid and mnt lamps are lit and read private, and the process carries a small PID 1 tag. The node's other
+      processes are faded behind a thin ring.
+
+  uts-net:
+    short: Own network
+    label: A private hostname and network
+    kind: Action
+    body:
+      - >-
+        Add <code>--uts</code> and <code>--net</code>. A UTS namespace isolates the hostname, so the shell can change
+        its own without touching the node's. A network namespace isolates network devices, routing tables, firewall
+        rules and port numbers.
+      - >-
+        The <b>uts</b> and <b>net</b> lamps now read private. The node network link is cut and a small <b>lo</b> tile
+        appears: <code>ip addr</code> in the new shell lists only a loopback device, still down. Connecting it to
+        anything is the CNI plugin's job in chapter 06.
+    cmd: unshare --pid --fork --mount-proc --uts --net sh
+    sceneAlt: >-
+      All four lamps are lit and read private. The link from the process to the node network is cut, and a small lo tile
+      sits beside the process.
+
+  rootfs:
+    short: Own files
+    label: A private root file system
+    kind: Action
+    body:
+      - >-
+        The shell still sees the node's files. <code>--root</code> runs a command with another directory as its root.
+        Fill that directory with the files of an image and the shell sees those files and none of the node's.
+      - >-
+        A stack of <b>rootfs</b> tiles slides under the process and the link to the node's file tree is cut. The four
+        lamps still read <b>private</b>. Lesson 1.2 shows where those files come from.
+    sceneAlt: >-
+      A stack of rootfs tiles sits under the process, and the link to the node's file tree is cut. All four lamps still
+      read private.
+
+  limit:
+    short: A limit
+    label: A cgroup limits what it uses
+    kind: Action
+    body:
+      - >-
+        Namespaces changed what the process sees. A <b>cgroup</b> restricts what it may use. Create a directory in the
+        cgroup hierarchy and you have a cgroup. Write a limit into its <code>memory.max</code> file and you have a hard
+        memory limit.
+      - >-
+        A band labelled <b>cgroup</b> closes around the process and its lamps, with a <b>100M</b> limit mark. If usage
+        reaches the limit and cannot be reduced, the kernel invokes the OOM killer in that cgroup.
+    note:
+      title: The last command
+      text: >-
+        Run echo PID > /sys/fs/cgroup/demo/cgroup.procs to move the process in, one PID per write. Lesson 1.6 covers
+        cgroup v2, and lesson 9.1 turns these files into requests and limits.
+    cmd: 'mkdir /sys/fs/cgroup/demo && echo 100M > /sys/fs/cgroup/demo/memory.max'
+    sceneAlt: >-
+      A band labelled cgroup closes around the process and its four lamps, and a limit mark reading 100M appears.
+
+  runtime:
+    short: The runtime
+    label: A runtime does this from a config file
+    kind: Concept
+    body:
+      - >-
+        Nobody types these commands for each container. A container runtime such as <b>runc</b> spawns containers
+        according to the OCI specification, and that specification describes a configuration. The <b>config.json</b>
+        card has three lines, each linked to a part around the process.
+      - >-
+        <b>namespaces</b> lists the namespaces to create, by type. <b>cgroup</b> covers the control groups that restrict
+        its resources. <b>root</b> names the container's root file system. The dashed outline labelled <b>container</b>
+        is drawn around all of it: the same parts you added by hand.
+    sceneAlt: >-
+      A config.json card with three lines, namespaces, cgroup and root, each linked to the matching part around the
+      process. A dashed outline labelled container is drawn around the process, its lamps, the rootfs and the band.
+
+  in-a-pod:
+    short: In a Pod
+    label: The same thing inside a Pod
+    kind: Action
+    body:
+      - >-
+        Now look inside a Pod. Create one named <b>peek</b> with <code>kubectl run peek --image=busybox:1.36
+        --restart=Never -- sleep 3600</code>, then list the processes in its container with the command below.
+      - >-
+        It prints two lines: <code>sleep</code> as PID 1, and <code>ps</code> itself. That is the private process list
+        of step 2, set up by the runtime on the node. In the diagram a <b>Pod</b> box now surrounds the dashed outline,
+        and the tag on the process reads <b>PID 1: sleep</b>.
+    cmd: kubectl exec peek -- ps
+    sceneAlt: >-
+      A Pod box named peek surrounds the dashed container outline on the node. The tag on the process reads PID 1: sleep.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You started from one shell process on a node and, step by step, isolated what it sees and limited what it uses.
+        It was the same process the whole time: a container is a process.
+      - >-
+        <b>Namespaces</b> give a process its own isolated instance of a resource. With <code>unshare</code> you made
+        four: process IDs, mount points, hostname and network.
+      - >-
+        A <b>cgroup</b> restricts how much it may use, memory in your case. A runtime such as runc starts a container
+        from a configuration that lists the namespaces, the control groups and the root file system, and inside a Pod
+        you found the result.
+      - >-
+        The root file system came from somewhere. Lesson 1.2 shows what an image is.
+    sceneAlt: >-
+      The Pod box surrounds the dashed container outline. Inside it are the process tagged PID 1: sleep, its four lamps
+      reading private, the rootfs stack and the cgroup band labelled 100M.

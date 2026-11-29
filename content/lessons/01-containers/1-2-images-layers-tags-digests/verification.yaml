@@ -1,0 +1,578 @@
+lesson: "1.2"
+claims:
+  - id: c1
+    where: steps.name.body.1
+    claim: "The image field holds a reference made of registry, repository and tag."
+    source: k8s-images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "Image names: \"Images can also include a registry hostname... After the image name part you can add a tag or digest\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c2
+    where: steps.name.body.2
+    claim: "With no registry, Kubernetes assumes the Docker public registry."
+    source: k8s-images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "Image names: \"If you don't specify a registry hostname, Kubernetes assumes that you mean the Docker public registry.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c3
+    where: steps.name.body.2
+    claim: "The tag picks one version of the image."
+    source: k8s-images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "Image names: \"Tags let you identify different versions of the same series of images.\""
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: "Said before: the tag names one version in a series of images (too close to the documentation sentence)."
+  - id: c4
+    where: steps.name.body.2
+    claim: "With no tag, Kubernetes assumes latest."
+    source: k8s-images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "Image names: \"If you don't specify a tag, Kubernetes assumes you mean the tag latest.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c5
+    where: codeComments.8
+    claim: "Registry and tag are filled in when you leave them out."
+    source: k8s-images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "Image names: registry default (Docker public registry) and tag default latest, quoted above. Note: page says the registry default can be changed in the container runtime configuration."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c6
+    where: steps.manifest.body.1
+    claim: "A manifest describes one image for one platform and links to one config and a set of layers."
+    source: oci-manifest
+    url: https://github.com/opencontainers/image-spec/blob/main/manifest.md
+    passage: "Image Manifest: \"an image manifest provides a configuration and set of layers for a single container image\"; config: \"references a configuration object for a container, by digest.\" The 'one platform' wording is not stated verbatim in the text I received (multi-platform handled by a separate index)."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c7
+    where: steps.manifest.body.1
+    claim: "The tag 1.27 points to an image."
+    source: k8s-images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "manifest.md does not define tags. k8s-images: 'Tags can be moved to point to different images' and 'resolves the image tag or name to a digest' (Image pull policy, Always) support it but are not cited in this step."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: "Said before: the tag 1.27 points to a manifest (manifest.md does not define tags). Now cites the Images page, which says tags point to images."
+  - id: c8
+    where: steps.manifest.body.2
+    claim: "Each layer records file changes, including files that were removed."
+    source: oci-layer
+    url: https://github.com/opencontainers/image-spec/blob/main/layer.md
+    passage: "Image Layer Filesystem Changeset: \"a filesystem and filesystem changes like removed files into a blob called a layer.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c9
+    where: steps.manifest.body.2
+    claim: "The manifest lists layers in order, base layer first."
+    source: oci-manifest
+    url: https://github.com/opencontainers/image-spec/blob/main/manifest.md
+    passage: "layers: \"The array MUST have the base layer at index 0.\" \"Subsequent layers MUST then follow in stack order\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c10
+    where: steps.manifest.body.2
+    claim: "The layers are applied in that order."
+    source: oci-manifest
+    url: https://github.com/opencontainers/image-spec/blob/main/manifest.md
+    passage: "layers: \"The final filesystem layout MUST match the result of applying the layers to an empty directory.\" and layer.md: \"One or more layers are applied on top of each other to create a complete filesystem.\" Order of application is implied by 'stack order', not spelled as a numbered procedure."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c11
+    where: steps.digest.body.1
+    claim: "The manifest refers to its config by digest and each layer entry carries one too; a digest is a hash of the content, written as an algorithm and a value."
+    source: oci-descriptor
+    url: https://github.com/opencontainers/image-spec/blob/main/descriptor.md
+    passage: "Digests: \"It uniquely identifies content by taking a collision-resistant hash of the bytes.\" \"a string consisting of an algorithm portion and an encoded portion.\" Manifest.md: config 'by digest'; 'Each item in the array MUST be a descriptor.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c12
+    where: steps.digest.body.1
+    claim: "Example algorithm prefix is sha256:."
+    source: k8s-images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "Image names: \"Image digests consists of a hash algorithm (such as sha256) and a hash value.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c14
+    where: steps.pull.body.1
+    claim: "The node downloads the three layers, which copy down onto it."
+    source: k8s-images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "manifest.md gives the base-first stack order of the manifest but says nothing about a node pulling or stacking. Closest primary page: k8s-images, Image pull policy: \"downloads any layers that are not already cached locally\" (covers download, not stacking)."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: "Said before: the three layer tiles copy down onto the node and stack in the manifest's order, base first (the cited page says nothing about a node pulling or stacking). Now says only that the node downloads the layers, citing the Images page."
+  - id: c15
+    where: steps.pull.body.2
+    claim: "Applied in order, the stacked layers make up the image's file system."
+    source: oci-layer
+    url: https://github.com/opencontainers/image-spec/blob/main/layer.md
+    passage: "layer.md: \"One or more layers are applied on top of each other to create a complete filesystem.\" manifest.md, layers: \"The final filesystem layout MUST match the result of applying the layers to an empty directory.\""
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: "Said before: that stack is the root file system you met in lesson 1.1. No cited page calls the stack the container's root file system, so the sentence now says what the specification states: applying the layers builds the image's file system."
+  - id: c17
+    where: steps.shared.body.1
+    claim: "Two manifests can link to the same layers, which then have the same digests; a digest points at one exact piece of content."
+    source: oci-descriptor
+    url: https://github.com/opencontainers/image-spec/blob/main/descriptor.md
+    passage: "Digests: \"It uniquely identifies content by taking a collision-resistant hash of the bytes.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c18
+    where: steps.shared.body.2
+    claim: "The node downloads only layers it does not already have, so only the new layer comes down."
+    source: k8s-images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "descriptor.md says nothing about nodes or caching. Correction: k8s-images, Updating images > Image pull policy (Always): \"downloads any layers that are not already cached locally.\" URL https://kubernetes.io/docs/concepts/containers/images/"
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: "Said before: layers already on the node are not pulled again (cited oci-descriptor, which says nothing about nodes or caching). Now cites the Images page."
+  - id: c19
+    where: steps.tag-moves.body.1
+    claim: "A tag can be repointed at a different image."
+    source: k8s-images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "Image names: \"Tags can be moved to point to different images, but digests are fixed.\" ('attached to a manifest' is not stated; page says 'point to different images')"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c20
+    where: steps.tag-moves.body.2
+    claim: "nginx:1.27 today and next month can be different images."
+    source: k8s-images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "Updating images: \"if the image registry were to change the code that the tag on that image represents, you might end up with a mix of Pods running the old and new code.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c21
+    where: steps.pin.body.1
+    claim: "A reference by digest, name@sha256:..., always means the same content; a digest never changes, a tag can."
+    source: k8s-images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "Updating images: \"replace <image-name>:<tag> with <image-name>@<digest>\"; Image names: \"Digests are hashes of the image's content, and are immutable.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c22
+    where: steps.pin.body.2
+    claim: "The command reads imageID from the first container's status in the Pod."
+    source: k8s-images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "docker.io/library/nginx@sha256:6784fb0834aa7dbbe12e3d7471e69c290df3e6ba810dc38b34ae33d3c1c05f7d"
+    check: cluster
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+    note: "from the recorded run of steps.pin.cmd (kubectl get pod web -o jsonpath='{.status.containerStatuses[0].imageID}'). The Pod v1 API reference page has no ContainerStatus imageID description, so the recorded output is the evidence."
+  - id: c24
+    where: steps.recap.body.1
+    claim: "Image name is registry, repository and tag; no registry means Docker public registry; no tag means latest."
+    source: k8s-images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "Image names: see the registry and latest passages above."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c25
+    where: steps.recap.body.2
+    claim: "The tag points to an image, whose manifest refers to a config and layers, each with a digest."
+    source: oci-manifest
+    url: https://github.com/opencontainers/image-spec/blob/main/manifest.md
+    passage: "manifest.md: config \"by digest\"; layers: \"Each item in the array MUST be a descriptor.\" descriptor.md: \"This REQUIRED property is the digest of the targeted content\". Images page: \"Tags can be moved to point to different images\"."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: "Said before: a tag points to a manifest, which lists a config and layers, each by digest. Now says the tag points to an image, as the Images page does."
+  - id: c26
+    where: steps.recap.body.3
+    claim: "A tag can move to point at a different image. A digest is fixed. Pin by digest for the same image every time."
+    source: k8s-images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "Updating images: \"To make sure the Pod always uses the same version of a container image, you can specify the image's digest\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c27
+    where: scene
+    claim: "The Pod v1 reference documents apiVersion v1, a kind field, a metadata field, and a container's name and image."
+    source: k8s-images
+    url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/
+    passage: "Pod v1 page: import \"k8s.io/api/core/v1\"; \"kind ... Kind is a string value representing the REST resource this object represents.\"; \"metadata ... Standard object's metadata.\"; Container name: \"Name of the container specified as a DNS_LABEL.\"; image: \"Container image name.\" The page lists v1.37 in its version selector but states no version for itself; the manifest itself was applied on Kubernetes v1.37.0 (see commands)."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: "Said before: all of these fields exist in the 1.37 API, including a literal kind: Pod and ObjectMeta.name. The page text did not show those, so the claim now says only what the page shows; the cluster apply on v1.37.0 covers the rest."
+  - id: c28
+    where: steps.pin.body.1
+    claim: "codeLines digest line 'image: nginx@sha256:4f2a...c9e1' is a valid reference form."
+    source: k8s-images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "Updating images: \"for example, image@sha256:45b23dee...\" The '...' in the example is a shortened placeholder and would not be a valid digest if applied; the step says so."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c29
+    where: exam
+    claim: "The KCNA curriculum lists Kubernetes Fundamentals at 44%, and its topics include Containerization."
+    source: kcna-curriculum
+    url: https://github.com/cncf/curriculum/blob/master/KCNA_Curriculum.pdf
+    passage: "\"44% - Kubernetes Fundamentals\" with bullets \"Kubernetes Core Concepts\", \"Administration\", \"Scheduling\", \"Containerization\". The PDF lists no finer objective lines."
+    check: cncf
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: "Said before: the objectives cover images, layers, tags and digests. The PDF names only Containerization, not images, layers, tags or digests."
+  - id: c30
+    where: steps.name.body.2
+    claim: "You gave no registry, so Kubernetes assumes the Docker public registry."
+    source: k8s-images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "\"If you don't specify a registry hostname, Kubernetes assumes that you mean the Docker public registry.\""
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c31
+    where: steps.name.body.2
+    claim: "Give no tag and Kubernetes assumes latest."
+    source: k8s-images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "\"If you don't specify a tag, Kubernetes assumes you mean the tag `latest`.\""
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c32
+    where: codeComments.8
+    claim: "registry and tag are filled in when you leave them out"
+    source: k8s-images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "\"If you don't specify a registry hostname, Kubernetes assumes that you mean the Docker public registry.\" and \"If you don't specify a tag, Kubernetes assumes you mean the tag `latest`.\""
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c33
+    where: steps.manifest.body.1
+    claim: "A manifest describes one image for one platform."
+    source: oci-manifest
+    url: https://github.com/opencontainers/image-spec/blob/main/manifest.md
+    passage: "\"an image manifest provides a configuration and set of layers for a single container image\" and \"for a specific architecture and operating system\""
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c34
+    where: steps.manifest.body.2
+    claim: "The manifest lists the layers in order, base layer first, and they are applied in that order."
+    source: oci-manifest
+    url: https://github.com/opencontainers/image-spec/blob/main/manifest.md
+    passage: "\"The array MUST have the base layer at index 0.\" \"Subsequent layers MUST then follow in stack order\" (layer.md: \"One or more layers are applied on top of each other to create a complete filesystem.\")"
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c35
+    where: steps.manifest.body.2
+    claim: "Each layer records file changes, including files that were removed."
+    source: oci-layer
+    url: https://github.com/opencontainers/image-spec/blob/main/layer.md
+    passage: "\"This document describes how to serialize a filesystem and filesystem changes like removed files into a blob called a layer.\""
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c36
+    where: steps.digest.body.1
+    claim: "The manifest refers to its config by digest, and each layer entry carries one too."
+    source: oci-descriptor
+    url: https://github.com/opencontainers/image-spec/blob/main/descriptor.md
+    passage: "manifest.md, config: \"references a configuration object for a container, by digest.\"; layers: \"Each item in the array MUST be a descriptor.\" descriptor.md: \"This REQUIRED property is the digest of the targeted content, conforming to the requirements outlined in Digests.\""
+    check: cncf
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: "Said before: the manifest lists each of its config and layers by a digest (manifest.md states this only for the config). Now cites descriptor.md: each layer item is a descriptor, and a descriptor's digest is a REQUIRED property."
+  - id: c37
+    where: steps.digest.body.1
+    claim: "A digest is a hash of the content, written as an algorithm and a value, such as sha256: followed by the hash."
+    source: oci-descriptor
+    url: https://github.com/opencontainers/image-spec/blob/main/descriptor.md
+    passage: "\"The value of the digest property is a string consisting of an algorithm portion and an encoded portion.\" \"It uniquely identifies content by taking a collision-resistant hash of the bytes.\""
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c39
+    where: steps.tag-moves.body.1
+    claim: "A tag can be repointed at a different image."
+    source: k8s-images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "\"Tags can be moved to point to different images, but digests are fixed.\" The page does not say a tag is attached to a manifest."
+    check: cncf
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: "Said before: a tag is a name attached to a manifest, and it can be moved to another."
+  - id: c40
+    where: steps.tag-moves.body.2
+    claim: "nginx:1.27 today and nginx:1.27 next month can be different images."
+    source: k8s-images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "\"Tags can be moved to point to different images, but digests are fixed.\""
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c41
+    where: steps.pin.body.1
+    claim: "A reference by digest, name@sha256:..., always means the same content; a digest never changes, a tag can."
+    source: k8s-images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "\"replace `<image-name>:<tag>` with `<image-name>@<digest>`\"; \"Digests are hashes of the image's content, and are immutable.\"; \"Tags can be moved to point to different images, but digests are fixed.\""
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c42
+    where: steps.recap.body.1
+    claim: "Leave out the registry and Kubernetes assumes the Docker public registry. Leave out the tag and it assumes latest."
+    source: k8s-images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "\"If you don't specify a registry hostname, Kubernetes assumes that you mean the Docker public registry.\" \"If you don't specify a tag, Kubernetes assumes you mean the tag `latest`.\""
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c43
+    where: steps.recap.body.2
+    claim: "The tag points to an image, whose manifest refers to a config and the layers, each with a digest."
+    source: oci-manifest
+    url: https://github.com/opencontainers/image-spec/blob/main/manifest.md
+    passage: "manifest.md: config \"by digest\"; layers: \"Each item in the array MUST be a descriptor.\" descriptor.md: \"This REQUIRED property is the digest of the targeted content\". Images page: \"Tags can be moved to point to different images\"."
+    check: cncf
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: "Said before: the tag points to a manifest, which lists a config and the layers, each by digest."
+  - id: c44
+    where: steps.recap.body.3
+    claim: "A tag can move to point at a different image. A digest is fixed."
+    source: k8s-images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "\"Tags can be moved to point to different images, but digests are fixed.\" The page says different images, not another manifest."
+    check: cncf
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: "Said before: a tag can move to another manifest."
+  - id: c45
+    where: steps.name.body.2
+    claim: "Give no tag and Kubernetes assumes latest."
+    source: k8s-images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "kc-kind run lt --image=nginx -n ksl-1-2, then status.containerStatuses[0].image = docker.io/library/nginx:latest"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c46
+    where: steps.name.body.2
+    claim: "You gave no registry, so Kubernetes assumes the Docker public registry."
+    source: k8s-images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "kc-kind get pod web -o jsonpath='{.status.containerStatuses[0].image}' -> docker.io/library/nginx:1.27 (spec image was nginx:1.27). This is the container runtime's resolution shown in the status, on kind and k3s alike."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c47
+    where: steps.pin.body.2
+    claim: "The imageID in the first container's status is a digest reference."
+    source: k8s-images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "kc-kind get pod web -o jsonpath='{.status.containerStatuses[0].imageID}' -> docker.io/library/nginx@sha256:6784fb0834aa7dbbe12e3d7471e69c290df3e6ba810dc38b34ae33d3c1c05f7d"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c48
+    where: steps.pin.body.1
+    claim: "A reference by digest, name@sha256:..., always means the same content (a Pod pinned to the digest runs that content)."
+    source: k8s-images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "kc-kind run pin --image=nginx@sha256:6784fb08...05f7d -> Ready; status.containerStatuses[0].imageID = docker.io/library/nginx@sha256:6784fb0834aa7dbbe12e3d7471e69c290df3e6ba810dc38b34ae33d3c1c05f7d (same digest). Note: status.image for this Pod printed docker.io/library/nginx:1.27, not the digest."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c50
+    where: summary
+    claim: "Pinning a Pod to a digest means a moving tag cannot change what it runs."
+    source: k8s-images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "Updating images: \"Specifying an image by digest pins the code that you run so that a change at the registry cannot lead to that mix of versions.\" The rest of the summary is covered by c1, c6, c17, c36."
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c51
+    where: steps.digest.body.2
+    claim: "Change one byte and the digest changes, so a digest names one exact piece of content, and whoever fetches it can check what arrived against the digest."
+    source: oci-descriptor
+    url: https://github.com/opencontainers/image-spec/blob/main/descriptor.md
+    passage: "Digests: \"It uniquely identifies content by taking a collision-resistant hash of the bytes.\" \"one can verify content from an insecure source by recalculating the digest independently, ensuring the content has not been modified.\" Verification: \"the byte content SHOULD be verified against the digest string.\""
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+  - id: c52
+    where: steps.tag-moves.body.2
+    claim: "A reference by digest still names the old one."
+    source: k8s-images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "\"Tags can be moved to point to different images, but digests are fixed.\""
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+    note: "inference from c21, c41, c19: a tag can move and a digest is fixed, so a digest reference keeps naming the image it named before. Replaces the sentence about the old manifest staying in the registry: the Images page and the OCI distribution spec (registries MAY delete manifests) do not support it."
+commands:
+  - where: manifest
+    cmd: "kubectl apply -n ksl-1-2 -f web.yaml  (Pod web, image nginx:1.27, from lesson.yaml code.lines)"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "pod/web created\npod/web condition met\nspec.containers[0].image = nginx:1.27, phase = Running"
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.pull.cmd
+    cmd: "kubectl apply -f web.yaml"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "pod/web unchanged (second apply of the same file named web.yaml; first apply: pod/web created). Pod Ready."
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.pin.cmd
+    cmd: "kubectl get pod web -o jsonpath='{.status.containerStatuses[0].imageID}'"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "docker.io/library/nginx@sha256:6784fb0834aa7dbbe12e3d7471e69c290df3e6ba810dc38b34ae33d3c1c05f7d"
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: "kubectl run web --image=nginx:1.27"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "pod/web created (Ready after wait). Pod web from the manifest step was deleted first because the name collides."
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: "kubectl get pod web -o jsonpath='{.status.containerStatuses[0].image}'"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "docker.io/library/nginx:1.27"
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: "kubectl get pod web -o jsonpath='{.status.containerStatuses[0].imageID}'"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "docker.io/library/nginx@sha256:6784fb0834aa7dbbe12e3d7471e69c290df3e6ba810dc38b34ae33d3c1c05f7d"
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: "kubectl delete pod web"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "pod \"web\" deleted from ksl-1-2 namespace"
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: "kubectl run web --image=nginx:1.27"
+    target: "k3s v1.37.0+k3s1"
+    status: passed
+    output: "pod/web created (Ready after wait)"
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: "kubectl get pod web -o jsonpath='{.status.containerStatuses[0].image}'"
+    target: "k3s v1.37.0+k3s1"
+    status: passed
+    output: "docker.io/library/nginx:1.27"
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: "kubectl get pod web -o jsonpath='{.status.containerStatuses[0].imageID}'"
+    target: "k3s v1.37.0+k3s1"
+    status: passed
+    output: "docker.io/library/nginx@sha256:6784fb0834aa7dbbe12e3d7471e69c290df3e6ba810dc38b34ae33d3c1c05f7d"
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: "kubectl delete pod web"
+    target: "k3s v1.37.0+k3s1"
+    status: passed
+    output: "pod \"web\" deleted from ksl-1-2 namespace"
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+removed:
+  - { claim: "Content fetched from an untrusted source should be checked against its digest.", reason: "sentence rewritten by the editor" }
+  - { claim: "Step tag-moves: \"The old manifest is still in the registry, under its digest, with nothing pointing at it by name.\"", reason: "sentence rewritten by the editor; no page says the old manifest remains (the OCI distribution spec lets a registry delete manifests)" }
+  - claim: "Step pull: \"That stack is the root file system you met in lesson 1.1.\""
+    reason: "No cited page calls the layer stack the container's root file system. Replaced by the specification wording: applying the layers builds the image's file system."
+  - claim: "Step manifest: \"The tag 1.27 points to a manifest\" (cited manifest.md, which does not define tags)"
+    reason: "Replaced by \"points to an image\", which the Images page supports."
+  - claim: "Step pull: the layers \"stack in the manifest's order, base first\" as part of the node pull"
+    reason: "The cited page says nothing about a node stacking; the stack order is covered in step manifest."
+  - claim: "Step tag-moves: \"The old card stays where it was, under its own digest.\""
+    reason: "The Images page does not say the old manifest stays in the registry (a registry can delete it). The diagram still draws the old card, because step pin points at it."
+  - claim: "Step digest: \"A digest points at content exactly, so a receiver can check what it got against it.\""
+    reason: "Replaced by the specification wording about verifying content from untrusted sources."
+open: []
