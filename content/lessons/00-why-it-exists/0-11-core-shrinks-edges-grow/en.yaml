@@ -1,0 +1,130 @@
+title: "Ten years on: the core shrinks, the edges grow"
+summary: >-
+  Watch vendor-specific code leave the Kubernetes core, watch new APIs attach from outside without touching it, and
+  learn three questions that place any feature of the course.
+
+factsTitle: A smaller core, a larger edge
+
+facts:
+  inside:
+    short: inside the core
+    label: Vendor integrations compiled into the core
+    formula: cloud providers, storage drivers, dockershim
+  outside:
+    short: attached outside
+    label: Kinds of things attached from outside
+
+sceneLabels:
+  core: Kubernetes core
+  cloud: cloud providers
+  storage: storage drivers
+  shim: dockershim
+  csi: CSI
+  ccm: cloud controller manager
+  crd: CRD
+  yourApi: your API
+  gateway: Gateway API
+  zoneCore: core
+  zoneInterface: behind an interface
+  zoneExtension: extension
+
+codeComments: {}
+
+steps:
+  grew-inside:
+    short: Inside
+    label: At first, everything went inside
+    kind: Concept
+    body:
+      - >-
+        Early Kubernetes built vendor-specific code into itself. The circle is the <b>core</b>, and three tiles sit
+        inside it: <b>cloud providers</b>, <b>storage drivers</b> and <b>dockershim</b>, the Docker Engine adapter from
+        lesson 0.10.
+      - >-
+        The cloud provider integrations helped the project grow in its early years. The in-tree storage plugins lived in
+        the core Kubernetes binary. Dockershim was part of Kubernetes too.
+    sceneAlt: >-
+      A circle labelled Kubernetes core holds three tiles: cloud providers, storage drivers and dockershim. Nothing is
+      outside the circle.
+
+  moved-out:
+    short: Moved out
+    label: One by one, they moved out
+    kind: Process
+    body:
+      - >-
+        Watch the tiles leave the circle. <b>Dockershim</b> just disappears: Kubernetes 1.24 removed it. <b>Storage</b>
+        goes behind CSI: CSI drivers take over storage operations, and the core migration reached GA in 1.25.
+      - >-
+        <b>Cloud providers</b> go behind the cloud controller manager, which took over the cloud-API work. Since 1.31
+        the in-tree providers are removed from the core components. The whole migration removed about 1.5 million lines
+        of code and cut binary sizes by roughly 40%.
+    sceneAlt: >-
+      The dockershim tile has gone. The storage drivers and cloud providers tiles are outside the circle, each behind a
+      labelled socket on its edge: storage drivers behind CSI, cloud providers behind cloud controller manager. The
+      circle is still there.
+
+  extend:
+    short: Extend
+    label: New APIs without touching the core
+    kind: Concept
+    body:
+      - >-
+        The other half of the pattern needs no move at all. A <b>CustomResourceDefinition</b> defines a new kind of
+        object, and the Kubernetes API serves and stores it, so nobody writes a separate API server. Watch the <b>your
+        API</b> tile attach outside the circle behind the CRD socket. The circle does not change.
+      - >-
+        On its own a custom resource only stores data. Add a controller and it becomes a declarative API. The command
+        lists the definitions in your cluster; a fresh kind cluster has none.
+    cmd: kubectl get crds
+    sceneAlt: >-
+      A new tile, your API, sits outside the circle on its left, attached to a socket labelled CRD. The circle and the
+      three tiles behind their sockets are unchanged.
+
+  gateway:
+    short: Example
+    label: "An example: Gateway API"
+    kind: Concept
+    body:
+      - >-
+        <b>Gateway API</b> is an official Kubernetes project from SIG Network, for L4 and L7 routing. Kubernetes does
+        not implement it natively: the specifications are defined as custom resources, and you install the Gateway API
+        CRDs. Watch its tile join <b>your API</b> on the same CRD socket and pulse.
+      - >-
+        Like your own API, it stays outside the circle. Chapter 07 teaches it.
+    sceneAlt: >-
+      A second tile, Gateway API, sits below your API on the same CRD socket, outside the circle, and pulses once.
+
+  read-the-course:
+    short: Three questions
+    label: How to read the rest of the course
+    kind: Rule
+    body:
+      - >-
+        The Kubernetes docs call it highly extensible and say you rarely need to fork or patch its code. The three
+        rings, centre outward, are <b>core</b>, <b>behind an interface</b> and <b>extension</b>.
+      - >-
+        For anything you meet from here on, ask three things. Is it part of the core? Is it behind an interface, a
+        choice made when your cluster was installed? Or is it an extension, which a default installation may not have?
+        The answer tells you where to look first when something is missing.
+    sceneAlt: >-
+      Three zones are labelled from the centre outward: core is the circle, behind an interface is the band around it
+      holding the two sockets and their tiles, extension is outside it, holding your API and Gateway API.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: vendor-specific code that once lived inside Kubernetes has left. The cloud providers and the storage
+        drivers moved out of the core, and dockershim was removed.
+      - >-
+        New capabilities are added from outside, as custom resources and controllers, like your API and Gateway API. So
+        the core got smaller while what a cluster can do kept growing.
+      - >-
+        That closes chapter 00. You followed the problem from one app per server to a system that is extended from
+        outside. Chapter 01 now goes down to a single node, to see what a container really is.
+    sceneAlt: >-
+      The circle is in the middle with the storage drivers and cloud providers tiles behind their sockets on one side,
+      and your API and Gateway API behind the CRD socket on the other. The circle pulses once.

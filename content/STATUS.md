@@ -7,23 +7,23 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 - **Cluster**: commands run with their output recorded, out of all commands. The rest are unverified.
 - **Simulator**: the bank questions that test the lesson, or `own cluster` when the practice note carries commands instead.
 
-3 of 148 lessons drafted.
+13 of 148 lessons drafted.
 
 ## 00 Why any of this exists
 
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
-| 0.1 | One app per server, then VMs | yes | 22/22 | none | nothing to run | 4 |
-| 0.2 | chroot, jails and zones | no | | | | |
-| 0.3 | Google's "containers" become cgroups; namespaces; LXC | no | | | | |
-| 0.4 | Docker makes containers usable | no | | | | |
-| 0.5 | Borg and Omega | no | | | | |
-| 0.6 | Kubernetes is born | no | | | | |
-| 0.7 | The CNCF: a neutral home | no | | | | |
-| 0.8 | The orchestration wars, and Docker after them | no | | | | |
-| 0.9 | Standards make the layers swappable: OCI, CRI, CNI, CSI | no | | | | |
-| 0.10 | containerd, CRI-O and the dockershim story | no | | | | |
-| 0.11 | Ten years on: the core shrinks, the edges grow | no | | | | |
+| 0.1 | One app per server, then VMs | yes | 22/22 | none | nothing to run |  |
+| 0.2 | chroot, jails and zones | yes | 22/22 | none | nothing to run |  |
+| 0.3 | Google's "containers" become cgroups; namespaces; LXC | yes | 26/26 | none | nothing to run |  |
+| 0.4 | Docker makes containers usable | yes | 25/25 | none | nothing to run |  |
+| 0.5 | Borg and Omega | yes | 32/32 | none | nothing to run |  |
+| 0.6 | Kubernetes is born | yes | 23/23 | none | nothing to run |  |
+| 0.7 | The CNCF: a neutral home | yes | 34/34 | none | kcna-mock q59, kcna-mock q72, kcna-mock q73, kcna-mock q74, kcna-mock q78 |  |
+| 0.8 | The orchestration wars, and Docker after them | yes | 28/28 | none | nothing to run |  |
+| 0.9 | Standards make the layers swappable: OCI, CRI, CNI, CSI | yes | 29/29 | 4/4 | kcna-mock q29, kcna-mock q30, kcna-mock q60 |  |
+| 0.10 | containerd, CRI-O and the dockershim story | yes | 30/30 | 3/3 | kcna-mock q30 |  |
+| 0.11 | Ten years on: the core shrinks, the edges grow | yes | 30/30 | 5/5 | own cluster |  |
 
 ## 01 Containers
 
@@ -264,10 +264,6 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 
 ## Open questions
 
-- **0.1**: The os count is 1 at shared-server and 3 at one-each, and the scene shows it, but no cited page says a physical server carries one operating system. Decide whether the count stays on the stage for those steps.
-- **0.1**: The recap says the next lesson looks at isolating processes inside one operating system. This describes the course (lesson 0.2 is "chroot, jails and zones"), not a world fact, so it has no claim. Confirm the wording.
-- **0.1**: scene.md asks for two NEW box kinds, `app` (a plain process outside Kubernetes) and `os` (an operating system layer); no icon is new. The artist may reuse `app` with a different sticker for `os`. Decide whether to add them to BOX_KINDS.
-- **0.1**: The 10 to 50 percent figure comes from the paper's Figure 1, which covers more than 5,000 Google servers over six months. The step says only that the paper reports it for servers. Decide whether the text should say it describes Google's fleet.
 - **4.1**: maturity of v1 Pod: no primary page found that states the stage GA or a since version. The since value was removed and the stage GA is kept without a source. Find a page that states it, or decide what the maturity entry should say. lesson.yaml still requires a since field in the published shape (defineLesson), so it is empty here.
 - **4.1**: The KCNA curriculum PDF lists only the heading Kubernetes Core Concepts under Kubernetes Fundamentals (44%); it does not name the Pod. The exam mapping is inferred, the PDF carries no version marker, and the source url uses the stale branch name master (it redirects to main). Decide whether to keep the mapping and update the url.
 - **4.1**: The Pod (v1) API reference says of the Unknown phase: 'Deprecated: It isn't being set since 2015', while the Pod Lifecycle page still lists it. The note in step conditions teaches Unknown without this caveat. Decide whether to add it.

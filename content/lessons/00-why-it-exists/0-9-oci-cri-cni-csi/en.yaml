@@ -1,0 +1,131 @@
+title: "Standards make the layers swappable: OCI, CRI, CNI, CSI"
+summary: >-
+  Watch a node with three parts welded onto its kubelet. One at a time, each weld becomes a named socket with a second
+  plug beside it.
+
+factsTitle: From built in to plugged in
+
+facts:
+  welded:
+    short: built in
+    label: Parts tied to the kubelet
+    formula: runtime, network, storage
+  interfaces:
+    short: standards
+    label: Standards named
+    formula: OCI, CRI, CNI, CSI
+
+sceneLabels:
+  node: Node
+  kubelet: kubelet
+  runtime: runtime
+  runtimeAlt: another runtime
+  net: network
+  netAlt: another plugin
+  stor: storage
+  storAlt: another driver
+  image: image
+  oci: OCI
+  cri: CRI
+  cni: CNI
+  csi: CSI
+
+codeComments: {}
+
+steps:
+  built-in:
+    short: Built in
+    label: Everything tied to the kubelet
+    kind: Concept
+    body:
+      - >-
+        Look at the node. The <b>kubelet</b> band along its front edge has three parts fused to it, with no gap: a
+        runtime, a network part and a storage driver.
+      - >-
+        Before CRI, Docker and rkt code lived inside the kubelet source, and volume plugins were built into the core
+        binaries. Before 1.24 the kubelet could also manage CNI plugins itself. Adding a runtime meant knowing kubelet
+        internals, and a storage vendor had to line up with Kubernetes releases.
+    sceneAlt: >-
+      A node plate with a kubelet band on its front edge. A runtime, a network part and a storage part touch the band,
+      with no gap.
+
+  oci:
+    short: OCI
+    label: "OCI: one image format, one way to run it"
+    kind: Concept
+    body:
+      - >-
+        An <b>image</b> tile appears beside the node, stamped <b>OCI</b>, and the runtime part gets a matching outline.
+        This stamp is not a socket on the node. It marks the standard the image follows.
+      - >-
+        The Open Container Initiative was launched in 2015 under the Linux Foundation, and Docker gave the project its
+        container format and its runtime, runC, as the base. It maintains specifications for creating an image, for
+        running an unpacked filesystem bundle, and for distributing images.
+    sceneAlt: >-
+      An image tile stands beside the node, stamped OCI. The runtime part pulses and now has an outline that matches the
+      image. The three parts are still fused to the kubelet.
+
+  cri:
+    short: CRI
+    label: "CRI: the kubelet and the runtime"
+    kind: Concept
+    body:
+      - >-
+        The runtime part detaches from the kubelet. A socket labelled <b>CRI</b> opens in the gap, and a dashed second
+        runtime appears beside the first. CRI, the Container Runtime Interface, arrived as alpha in Kubernetes 1.5.
+      - >-
+        The kubelet talks to the runtime over gRPC, as its client. A runtime can now be added or replaced without
+        recompiling the kubelet. Run the command and read its <code>CONTAINER-RUNTIME</code> column.
+    cmd: kubectl get nodes -o wide
+    sceneAlt: >-
+      The runtime stands one tile back from the kubelet, with a socket labelled CRI between them. A dashed second
+      runtime sits beside it. The network and storage parts are still fused to the kubelet.
+
+  cni:
+    short: CNI
+    label: "CNI: the Pod network"
+    kind: Concept
+    body:
+      - >-
+        The network part detaches and moves behind the runtime. A socket labelled <b>CNI</b> sits between them, and a
+        dashed second plugin appears beside the network part. CNI is the Container Network Interface.
+      - >-
+        Kubernetes cannot provide its network model without a CNI plugin. You set up the runtime to load the plugin,
+        which is why the socket sits on the runtime side. Chapter 06 shows what the plugin does.
+    sceneAlt: >-
+      The network part now stands behind the runtime, with a socket labelled CNI between them. A dashed second plugin
+      sits beside it. Only the storage part is still fused to the kubelet.
+
+  csi:
+    short: CSI
+    label: "CSI: storage drivers"
+    kind: Concept
+    body:
+      - >-
+        The storage part detaches from the kubelet. A socket labelled <b>CSI</b> opens in the gap, and a dashed second
+        driver appears beside it. CSI, the Container Storage Interface, became GA in Kubernetes 1.13.
+      - >-
+        A storage vendor can ship its driver on its own, with no change to core Kubernetes, where the old in-tree
+        plugins were part of it. Run the command to see what your cluster lists. Chapter 08 covers storage.
+    cmd: kubectl get csidrivers
+    sceneAlt: >-
+      The storage part stands one tile back from the kubelet, with a socket labelled CSI between them. A dashed second
+      driver sits beside it. No part touches the kubelet any more.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: <b>OCI</b> standardised the image and the way a container is run from it.
+      - >-
+        <b>CRI</b>, <b>CNI</b> and <b>CSI</b> each put a plugin interface between Kubernetes and one layer: the runtime,
+        the network and the storage driver.
+      - >-
+        Each one replaced a layer the kubelet or core Kubernetes handled itself with a plugin behind an agreed interface. That is why a cluster can
+        choose its runtime, its network plugin and its storage driver. Lesson 0.10 follows one such swap: Kubernetes
+        1.24 removed the dockershim.
+    sceneAlt: >-
+      The node shows the three sockets CRI, CNI and CSI, each with a part and a dashed alternative, and the image tile
+      stamped OCI beside it. The count reads 0 built in and 4 standards.

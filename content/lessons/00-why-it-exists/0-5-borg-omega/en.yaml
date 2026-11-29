@@ -1,0 +1,135 @@
+title: Borg and Omega
+summary: >-
+  Follow Google's cluster managers, Borg and Omega, and see four ideas that Kubernetes kept.
+
+factsTitle: Three systems, four ideas
+
+facts:
+  systems:
+    short: systems
+    label: Cluster managers Google had built
+  kept:
+    short: ideas kept
+    label: Ideas Kubernetes kept
+    formula: Pods, labels, an IP per Pod, one API in front of the state
+
+sceneLabels:
+  machine: machine
+  who: who decides?
+  borgmaster: Borgmaster
+  borglet: Borglet
+  job: job
+  jobName: ads-frontend-prod-eu-canary
+  task: task
+  portA: ":31001"
+  portB: ":31002"
+  hostIp: 10.0.0.7
+  store: cluster state
+  scheduler: scheduler
+  api: API server
+  tagPod: Pod
+  tagLabels: labels
+  tagIp: IP per Pod
+  tagApi: one API
+
+codeComments: {}
+
+steps:
+  many-machines:
+    short: Many machines
+    label: Who decides where it runs?
+    kind: Concept
+    body:
+      - >-
+        Lesson 0.4 ended with one container on one machine. Here is a row of four machines, with a few apps placed on
+        them by hand.
+      - >-
+        The question mark above the row asks who decides which machine runs each program. With four machines a person
+        can. Google's clusters had up to tens of thousands of machines each.
+    sceneAlt: >-
+      A row of four machine plates with a few apps scattered on them and a question mark above the row: who decides?
+
+  borg:
+    short: Borg
+    label: "Borg: a job made of tasks"
+    kind: Concept
+    body:
+      - >-
+        Google's answer was <b>Borg</b>. You submit a <b>job</b>, made of one or more identical <b>tasks</b>. The
+        <b>Borgmaster</b>, a central controller above the row, holds the cluster management logic for jobs, tasks and
+        machines. Each machine's band is its <b>Borglet</b>, the agent that runs there.
+      - >-
+        Watch the three tasks leave the job card for three machines. Borg ran hundreds of thousands of jobs in clusters
+        of up to tens of thousands of machines, with tasks in containers on shared machines.
+    sceneAlt: >-
+      A Borgmaster block above the row is linked to a Borglet band on each machine. A job card sends its three tasks to
+      three different machines, and each task is ready.
+
+  borg-pain:
+    short: What hurt
+    label: Two things that hurt in Borg
+    kind: Rule
+    body:
+      - >-
+        Two tasks now share one machine. Every container on a Borg machine shared the machine's IP address, so Borg gave
+        each one a unique port number. Ports and address are made up.
+      - >-
+        A task got a new port when it moved and sometimes when it restarted, clients had to be told the port, and port
+        numbers could not go in URLs. Watch the job card: with no easy way to add metadata like role or rollout status,
+        people put it in the job name.
+    sceneAlt: >-
+      Two tasks on the same machine shake. Each shows a different port, :31001 and :31002, on the one shared address
+      10.0.0.7. The job card's name has grown long.
+
+  omega:
+    short: Omega
+    label: "Omega: shared state, many peers"
+    kind: Concept
+    body:
+      - >-
+        Omega was built to improve the software engineering of Borg's ecosystem. The Borgmaster fades. A <b>cluster
+        state</b> store appears in the centre, with two <b>schedulers</b> beside it, both linked to it.
+      - >-
+        Omega's control-plane parts, such as schedulers, reach that central store using optimistic concurrency control.
+        Follow the two links: the first scheduler's pulses, then the second's shakes once for a conflict and pulses
+        again for a retry. The conflict is made up.
+    sceneAlt: >-
+      The Borgmaster is faded. A cluster state block stands in the centre with two scheduler blocks beside it, each
+      linked to it. The first scheduler's link pulses; the second's shakes once and pulses again.
+
+  inherited:
+    short: Inherited
+    label: What Kubernetes kept and what it changed
+    kind: Concept
+    body:
+      - >-
+        Kubernetes is the third system, after Borg and Omega, and many of its Google developers had worked on Borg.
+        Watch the <b>API server</b> drop in front of the store. Omega let trusted components use the store directly;
+        here every access goes through one API.
+      - >-
+        Four tags light up. A <b>Pod</b> is Borg's outermost container, the alloc, renamed. <b>Labels</b> group
+        containers where Borg used jobs. An <b>IP per Pod</b> answers the port trouble. The <b>one API</b> fronts the
+        state.
+    sceneAlt: >-
+      An API server block now stands in front of the cluster state block. Four tags light up one after another: Pod,
+      labels, IP per Pod and one API.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>Borg</b> showed that one central system can place work on tens of thousands of shared machines: you submit a
+        job, and the Borgmaster and the Borglets do the rest.
+      - >-
+        <b>Omega</b> reworked the design: control-plane parts such as schedulers work side by side on one central store.
+      - >-
+        <b>Kubernetes</b>, the third system, took Pods, labels and an IP per Pod from what Borg taught, and put one API
+        in front of an Omega-style store. The IP per Pod ends the port handouts, and labels replace metadata packed into
+        job names.
+      - >-
+        Borg and Omega stayed inside Google. Lesson 0.6 tells how the third system was built in the open.
+    sceneAlt: >-
+      The API server stands in front of the cluster state block, with schedulers beside it. The four tags Pod, labels,
+      IP per Pod and one API are lit together.
