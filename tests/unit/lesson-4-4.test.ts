@@ -103,14 +103,14 @@ test("each step cites the sources its text rests on", () => {
 });
 
 test("step one-rs highlights replicas: 3 and ready-retire highlights the readiness probe", () => {
-  const line = (n: number) => def.code.lines[n - 1]!;
+  const line = (n: number) => def.code!.lines[n - 1]!;
   expect(def.steps[0]!.lines.map(line)).toEqual(["  replicas: 3"]);
   const probe = def.steps.find((s) => s.id === "ready-retire")!.lines.map(line).join("\n");
   expect(probe).toContain("readinessProbe:");
   expect(probe).toContain("httpGet:");
   expect(probe).toContain("path: /");
   expect(probe).toContain("port: 80");
-  expect(def.code.lines).toContain("  revisionHistoryLimit: 10");
+  expect(def.code!.lines).toContain("  revisionHistoryLimit: 10");
 });
 
 test("the states tell the story: revisions, retirement and the rollback", () => {
@@ -303,7 +303,7 @@ test("the code panel shows the image of the current ReplicaSet", () => {
     expect(lines[23]).toBe(`        image: nginx:${step.state.current === "a" ? "1.27" : "1.28"}`);
     expect(lines[23]).toBe(`        image: nginx:${step.state.image}`);
   }
-  expect(def.code.lines[22]).toMatch(/^ {8}image: nginx:/);
+  expect(def.code!.lines[22]).toMatch(/^ {8}image: nginx:/);
 });
 
 describe("rendered scene", () => {
@@ -500,7 +500,7 @@ test("the text names the same addresses the scene shows", () => {
 });
 
 test("the Service selects the label the Pod template sets, and step service highlights both", () => {
-  const line = (n: number) => def.code.lines[n - 1]!.trim();
+  const line = (n: number) => def.code!.lines[n - 1]!.trim();
   expect(line(19)).toBe("app: web");
   expect(line(37)).toBe("app: web");
   expect(line(32)).toBe("kind: Service");

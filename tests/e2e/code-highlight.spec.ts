@@ -14,7 +14,7 @@ const URL = lessonPath(chapter, chapter.lessons.find((l) => l.id === "4.4")!);
 /** 4.4's image line, the one def.codeLines rewrites. */
 const IMAGE_LINE = 23;
 /** The first step whose image differs from the manifest's own line (new-template). */
-const NEW_IMAGE = lesson.steps.findIndex((s) => lesson.codeLines!(s.state)[IMAGE_LINE] !== lesson.code.lines[IMAGE_LINE - 1]) + 1;
+const NEW_IMAGE = lesson.steps.findIndex((s) => lesson.codeLines!(s.state)[IMAGE_LINE] !== lesson.code!.lines[IMAGE_LINE - 1]) + 1;
 const imageText = (n: number) => lesson.codeLines!(lesson.steps[n - 1]!.state)[IMAGE_LINE]!;
 
 const SIZES = [

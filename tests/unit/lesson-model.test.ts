@@ -222,6 +222,26 @@ describe("defineLesson", () => {
     );
     expect(() => defineLesson({ ...fixtureDef(), facts: (s) => [{ id: "pods", value: s, floor: 1 }] })).not.toThrow();
   });
+  it("accepts a lesson with no code, and then allows no highlighted, rewritten or commented line", () => {
+    const bare = (): LessonDef<number> => {
+      const d = fixtureDef();
+      d.code = null;
+      d.steps = d.steps.map((s) => ({ ...s, lines: [] }));
+      return d;
+    };
+    expect(() => defineLesson(bare())).not.toThrow();
+    expect(problemsOf(() => defineLesson({ ...fixtureDef(), code: null }))).toContain('step "one" highlights lines, but the lesson has no code');
+    expect(problemsOf(() => defineLesson({ ...bare(), codeLines: () => ({ 1: "a: 0" }) }))).toContain(
+      'codeLines rewrites lines in step "one", but the lesson has no code',
+    );
+    expect(textProblems((t) => { t.codeComments = { "1": "note" }; }, bare())).toContain(
+      'code comment "1" has no line to sit on: the lesson has no code',
+    );
+    expect(() => validateLessonText(bare() as LessonDef<unknown>, fixtureText())).not.toThrow();
+    expect(defProblems((d) => { d.code = { file: "empty.yaml", language: "yaml", lines: [] }; d.steps = d.steps.map((s) => ({ ...s, lines: [] })); })).toContain(
+      "code has no lines; use code: null for a lesson with no manifest",
+    );
+  });
   it("requires codeLines to replace lines inside the code, for every step", () => {
     expect(defProblems((d) => { d.codeLines = (s): Record<number, string> => (s === 2 ? { 9: "x" } : { 1: "a: 0" }); })).toContain(
       'codeLines line 9 is outside deployment.yaml (6 lines) in step "two"',

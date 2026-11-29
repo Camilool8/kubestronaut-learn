@@ -9,7 +9,7 @@ import { tokensFor, writeTokens, yamlLines, type Token, type YamlTok } from "../
 import { paintLines } from "../../src/client/lesson/cards/code";
 import lesson from "../../src/lessons/04-workloads/4-4-replicasets-deployments/lesson";
 
-const manifest = lesson.code.lines;
+const manifest = lesson.code!.lines;
 const EXTRAS = [
   "  # a comment",
   "key: 'quoted # not a comment'",

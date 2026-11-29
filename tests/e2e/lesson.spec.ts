@@ -985,11 +985,11 @@ test.describe("code panel, facts, sources and practise", () => {
     const rows = () => page.locator("[data-code] li[data-line]").evaluateAll((lis) => lis.filter((li) => (li as HTMLElement).offsetHeight > 0).length);
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await expect(toggle).toHaveText("Whole file");
-    expect(await rows()).toBeLessThan(lesson.code.lines.length);
+    expect(await rows()).toBeLessThan(lesson.code!.lines.length);
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(toggle).toHaveText("This step's lines");
-    expect(await rows()).toBe(lesson.code.lines.length);
+    expect(await rows()).toBe(lesson.code!.lines.length);
     // The whole file scrolls inside its box, to the step's lines (the box itself may sit below the rail's fold).
     await expect
       .poll(() =>
@@ -1004,7 +1004,7 @@ test.describe("code panel, facts, sources and practise", () => {
       .toBe(true);
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(await rows()).toBeLessThan(lesson.code.lines.length);
+    expect(await rows()).toBeLessThan(lesson.code!.lines.length);
   });
 
   test("390x844 phone: the browser toolbar showing or hiding (a height change) leaves the code panel where the reader scrolled it", async ({
