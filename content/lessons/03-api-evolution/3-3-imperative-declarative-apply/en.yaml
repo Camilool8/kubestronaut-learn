@@ -1,0 +1,174 @@
+title: Imperative, declarative and server-side apply
+summary: >-
+  Watch one Deployment change hands, from a command, to a file that overwrites, to apply, to server-side apply, where
+  each field you set carries the name of its owner and a second owner's value is not overwritten by accident.
+
+factsTitle: Deployment web
+
+facts:
+  managers:
+    short: managers
+    label: Field managers
+  conflicts:
+    short: conflicts
+    label: Conflicts
+
+sceneLabels:
+  you: you
+  other: someone else
+  file: web.yaml
+  rowImage: "image: nginx:1.27"
+  rowReplicas3: "replicas: 3"
+  rowReplicas5: "replicas: 5"
+  rowLabels: "labels: app: web"
+  rowStrategy: strategy
+  tagKubectl: kubectl
+  tagOther: someone else
+  lastApplied: last-applied
+  conflict: conflict
+
+codeComments:
+  "6": the field two managers will both want
+  "17": the field only you set
+
+steps:
+  imperative:
+    short: Commands
+    label: Tell the cluster what to do
+    kind: Concept
+    body:
+      - >-
+        An imperative command changes a live object directly. The arrow runs from <b>you</b> straight to the Deployment
+        <code>web</code>: one line, and no file on the stage.
+      - >-
+        The docs recommend commands for development projects. They do not fit into change review, leave no audit trail,
+        and keep no record except the live object. The cluster holds the only copy of what you did.
+    cmd: kubectl create deployment web --image=nginx:1.27 --replicas=3
+    sceneAlt: >-
+      The chip "you" points a hand-drawn arrow straight at the Deployment web. Its four rows, image, replicas, labels
+      and strategy, carry no tags. No file is on the stage.
+
+  replace:
+    short: Files, by hand
+    label: A file that overwrites
+    kind: Concept
+    body:
+      - >-
+        Now the object lives in a file, <code>web.yaml</code>, and the command names the operation to run on it:
+        <code>replace</code>. The file can be kept in source control and reviewed before a change. The docs recommend
+        this technique for production projects.
+      - >-
+        But <code>replace</code> puts the spec from the file in place of the live one, and drops any change that the
+        file lacks. Watch the row tagged <b>someone else</b>: when the file lands, that change is wiped.
+    cmd: kubectl replace -f web.yaml
+    sceneAlt: >-
+      The sheet web.yaml has appeared beside the Deployment. A row tagged "someone else" was wiped when the file landed,
+      so no row carries a tag now.
+
+  apply:
+    short: Apply
+    label: Declare, and let kubectl work out the change
+    kind: Process
+    body:
+      - >-
+        <code>apply</code> is declarative configuration: kubectl sends only the differences as a patch, so fields the
+        file does not mention keep whatever others set. The file and the object now stand side by side.
+      - >-
+        The note pinned to the object, <b>last-applied</b>, stands for an annotation: kubectl stores a copy of your file
+        on the object. A field that is in that copy but missing from your file is deleted.
+    cmd: kubectl apply -f web.yaml
+    sceneAlt: >-
+      The file web.yaml and the Deployment stand side by side. A small note reading "last-applied" is pinned to the
+      Deployment. No row carries a tag.
+
+  server-side:
+    short: Server-side apply
+    label: The API server keeps the ownership list
+    kind: Process
+    body:
+      - >-
+        Server-side apply records who owns each field in <code>metadata.managedFields</code>. Whoever last set a field's
+        value is recorded as its manager, so ownership is per field, not per object.
+      - >-
+        With kubectl, the manager is named <code>kubectl</code> unless you pass <code>--field-manager</code>. The pinned
+        note is gone: the image, replicas and labels rows each carry a tag reading <b>kubectl</b>. The strategy row has
+        none, because your file never sets it and nobody owns a default.
+    cmd: kubectl apply --server-side -f web.yaml
+    sceneAlt: >-
+      The "last-applied" note is gone. The image, replicas 3 and labels rows of the Deployment each carry a tag reading
+      "kubectl". The strategy row has no tag.
+
+  second-manager:
+    short: A second owner
+    label: Someone else takes one field
+    kind: Process
+    body:
+      - >-
+        Now something else sets <code>replicas</code> to 5. Here it is a person running <code>kubectl scale</code>; an
+        autoscaler can do the same (lesson 11.1). The row changes to 5 and its tag changes to <b>someone else</b>.
+      - >-
+        Whoever sets a field last becomes its manager, so that writer now owns <code>spec.replicas</code>. Every other
+        field you set in the file is still yours. The diagram says <b>someone else</b> to tell the two apart; in the
+        cluster both are named <code>kubectl</code>.
+    cmd: kubectl scale deployment web --replicas=5
+    sceneAlt: >-
+      A "someone else" chip has joined. The replicas row now reads 5 and its tag reads "someone else". The image and
+      labels rows still carry the "kubectl" tag, and strategy has none.
+
+  conflict:
+    short: Conflict
+    label: "Two owners, two values: the server refuses"
+    kind: Rule
+    body:
+      - >-
+        Apply the file again. It still says 3, but the live field says 5 and belongs to another manager. That is a
+        <b>conflict</b>: an apply tried to change a field that another manager also claims.
+      - >-
+        The server answers with a special status error, so you cannot overwrite the other value by accident. In the
+        diagram, the file bounces off the replicas row and a marker sits on it.
+    cmd: kubectl apply --server-side -f web.yaml
+    sceneAlt: >-
+      The replicas 3 line of the file has bounced off the replicas 5 row, which carries the "someone else" tag. A
+      conflict marker sits on that row.
+
+  resolve:
+    short: Three ways out
+    label: Take it, leave it, or share it
+    kind: Rule
+    body:
+      - >-
+        There are three ways out. <b>Take it</b>: apply with <code>--force-conflicts</code>; the value changes and you
+        become the only owner. <b>Leave it</b>: delete the line from your file; the value stays and your claim goes.
+        <b>Share it</b>: set the same value as the server; the value stays and ownership is shared.
+      - >-
+        Here the file drops line 6: the right way out when another controller should own the field. The Kubernetes
+        documentation hands <code>replicas</code> to an autoscaler this way. The marker clears.
+    note:
+      title: Dropping a field
+      text: >-
+        A field you applied and later leave out of an apply is deleted from the live object, or reset to its default if
+        it has one, unless another manager owns it. Here another manager owns replicas, so the 5 stays.
+    cmd: kubectl get deployment web --show-managed-fields -o yaml
+    sceneAlt: >-
+      The replicas line in the file is greyed out. The replicas 5 row keeps its "someone else" tag, and the conflict
+      marker is gone.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        Commands change the live object and keep no record except what is live. <code>replace</code> works from a file,
+        but swaps in the whole spec and drops what the file lacks.
+      - >-
+        <code>apply</code> also works from a file. It sends only the differences as a patch and stores a copy of the
+        file on the object, so a field in the copy but missing from the file is deleted.
+      - >-
+        Server-side apply records an owner for each field you apply in <code>metadata.managedFields</code>. If an apply
+        would change a field another manager owns, you get a conflict instead of an overwrite, unless you force it.
+      - >-
+        Next, lesson 3.4: what <code>apiVersion</code> on line 1 means, and how to ask the API what it serves.
+    sceneAlt: >-
+      The replicas line of the file is greyed out. The replicas 5 row of the Deployment keeps its "someone else" tag,
+      the image and labels rows read "kubectl", the strategy row has no tag, and no conflict marker is shown.

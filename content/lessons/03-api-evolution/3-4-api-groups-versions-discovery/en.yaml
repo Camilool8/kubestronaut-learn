@@ -1,0 +1,182 @@
+title: API groups, versions and discovery
+summary: >-
+  Walk down the API server's tree from the root to one Deployment, watch the request path grow one segment at a
+  time, and see how the cluster describes itself.
+
+factsTitle: One request path
+
+facts:
+  depth:
+    short: segments
+    label: Path segments
+    formula: limit = 7, the segments of the full path
+
+sceneLabels:
+  api: /api
+  apis: /apis
+  apps: apps
+  batch: batch
+  networking: networking.k8s.io
+  rbac: rbac.authorization.k8s.io
+  v1: v1
+  v1beta1: v1beta1 (not served)
+  deployments: deployments
+  web: web
+  seg1: /apis
+  seg2: /apps
+  seg3: /v1
+  seg4: /namespaces
+  seg5: /default
+  seg6: /deployments
+  seg7: /web
+  verbGet: GET
+  verbPost: POST
+  verbPut: PUT
+  verbPatch: PATCH
+  verbDelete: DELETE
+  tableHead: kubectl api-resources
+  explainCard: "spec.replicas: its type and description"
+
+codeComments:
+  "1": "no group name: the core group"
+  "11": "group apps, version v1"
+  "12": "the kind, found in that group and version"
+
+steps:
+  two-roots:
+    short: Two roots
+    label: apiVersion is a group and a version
+    kind: Concept
+    body:
+      - >-
+        Line 1 of a manifest names a group and a version. The Deployment on line 11 says <code>apps/v1</code>: group
+        <code>apps</code>, version <code>v1</code>. The Service on line 1 says only <code>v1</code>, because the core
+        group has no name.
+      - >-
+        The root of the tree has two branches, and the path strip reads <code>/apis</code>. Named groups are served under <code>/apis/GROUP/VERSION</code>. The
+        core group is served under <code>/api/v1</code>.
+    cmd: kubectl api-versions
+    sceneAlt: >-
+      The root of the API server tree has two branches, /api and /apis. The path strip along the bottom reads /apis.
+
+  groups:
+    short: Groups
+    label: Groups keep related kinds together
+    kind: Concept
+    body:
+      - >-
+        The first level under <code>/apis</code> is the group. The diagram shows four folders: <code>apps</code>,
+        <code>batch</code>, <code>networking.k8s.io</code> and <code>rbac.authorization.k8s.io</code>. The
+        <code>apps</code> folder opens, because line 11 names it. The path strip reads <code>/apis/apps</code>.
+      - >-
+        Groups make it easier to extend the Kubernetes API. The group is written twice: in the REST path and in the
+        <code>apiVersion</code> field. The command lists only the resources of one group, through
+        <code>--api-group</code>.
+    cmd: kubectl api-resources --api-group=apps
+    sceneAlt: >-
+      Under /apis a row of four group folders: apps, batch, networking.k8s.io and rbac.authorization.k8s.io. The apps
+      folder is open. The path strip reads /apis/apps.
+
+  versions:
+    short: Versions
+    label: One resource, several versions at once
+    kind: Concept
+    body:
+      - >-
+        Under <code>apps</code> the diagram opens a folder <code>v1</code>. Kubernetes supports several API versions,
+        each at its own path, and the API server may serve the same data through more than one. It converts between
+        them. The strip reads <code>/apis/apps/v1</code>. The dashed ghost folder is a version this tree does not serve.
+      - >-
+        An administrator can enable or disable API groups and resources with <code>--runtime-config</code> on the API
+        server. What <code>v1</code>, <code>v1beta1</code> and <code>v1alpha1</code> promise is lesson 3.5.
+    cmd: kubectl get --raw /apis/apps
+    sceneAlt: >-
+      Under apps a solid folder v1 and a dashed ghost folder v1beta1 (not served). The path strip reads
+      /apis/apps/v1.
+
+  resource:
+    short: Resources
+    label: The path to one object
+    kind: Concept
+    body:
+      - >-
+        Under a version come resource types, the names used in the URL: here <code>deployments</code>. One
+        Deployment is one resource, so the branch ends at <code>web</code>, and the object sheet appears there. The path strip now reads the full path.
+      - >-
+        A namespaced object lives at <code>/apis/GROUP/VERSION/namespaces/NAMESPACE/RESOURCETYPE/NAME</code>. A
+        cluster-wide one has the same path without the <code>namespaces</code> part.
+    cmd: kubectl get --raw /apis/apps/v1/namespaces/default/deployments/web
+    sceneAlt: >-
+      The branch continues from v1 to deployments and ends at the object sheet web. The path strip now reads
+      /apis/apps/v1/namespaces/default/deployments/web.
+
+  verbs:
+    short: Verbs
+    label: Every action is an HTTP method on that path
+    kind: Rule
+    body:
+      - >-
+        The path says which object. The HTTP method says what to do with it. A row of verb chips sits over the path,
+        and <code>GET</code> is lit.
+      - >-
+        <code>GET</code> reads (get, list, watch), <code>POST</code> creates, <code>PUT</code> updates or
+        creates, <code>PATCH</code> patches and <code>DELETE</code> deletes. A <code>GET</code> on the full path returns the
+        Deployment <code>web</code>.
+    cmd: kubectl get deployment web -v=6
+    sceneAlt: >-
+      Five verb chips over the path strip: GET, POST, PUT, PATCH and DELETE. GET is lit. The strip still reads the
+      full path.
+
+  discovery:
+    short: Discovery
+    label: How kubectl knows what exists
+    kind: Process
+    body:
+      - >-
+        The Discovery API tells you what the API offers: names, resources, versions and supported operations. The
+        list of every group version the cluster supports is published at <code>/api</code> and
+        <code>/apis</code>, the two branches at the root.
+      - >-
+        Aggregated discovery, stable since 1.30, publishes all the resources through those two endpoints. A pulse
+        runs down every branch and back, and a small table appears.
+    cmd: kubectl api-resources
+    sceneAlt: >-
+      A pulse runs from the root down every branch and returns. A small table with three rows and a header reading
+      kubectl api-resources appears at the left.
+
+  explain:
+    short: Explain
+    label: The schema is served too
+    kind: Process
+    body:
+      - >-
+        The server also offers OpenAPI v3. Its endpoint, <code>/openapi/v3</code>, lists all the group/versions
+        available and returns only JSON. OpenAPI v3 is stable, since 1.27.
+      - >-
+        The table is gone. The <code>replicas</code> line of the object sheet opens a small card with its type and
+        description: it stands for the documentation of the one field the command names, which kubectl reads from the server in OpenAPI
+        format.
+    cmd: kubectl explain deployment.spec.replicas
+    sceneAlt: >-
+      The table has gone. The replicas line of the object sheet web opens a small card that stands for the type and
+      description of spec.replicas.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: <code>apiVersion</code> is a group and a version, written <code>group/version</code>. The core group
+        has no name, so it is just <code>v1</code>, served under <code>/api/v1</code>.
+      - >-
+        A namespaced object lives at
+        <code>/apis/GROUP/VERSION/namespaces/NAMESPACE/RESOURCETYPE/NAME</code>. The diagram shows the full tree and the full path.
+      - >-
+        Every action on that path is an HTTP method: <code>GET</code>, <code>POST</code>, <code>PUT</code>,
+        <code>PATCH</code> or <code>DELETE</code>. The cluster describes itself through discovery and OpenAPI. The card for <code>spec.replicas</code> stays open.
+      - >-
+        Next, lesson 3.5: what alpha, beta and stable in a version name promise.
+    sceneAlt: >-
+      The full tree from the root to the object sheet web, with the full path along the bottom and the card for
+      spec.replicas still open.

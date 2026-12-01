@@ -1,0 +1,71 @@
+id: "3.8"
+chapter: "03"
+slug: request-path
+verifiedAgainst: "1.37"
+
+maturity: []
+
+exam: { cert: CKAD, bank: ckad-mock-01, domain: "Application Environment, Configuration and Security", weight: 25, source: ckad-curriculum }
+
+sources:
+  - id: controlling-access
+    title: Controlling Access to the Kubernetes API
+    url: https://kubernetes.io/docs/concepts/security/controlling-access/
+    publisher: Kubernetes Documentation
+  - id: admission
+    title: Admission Control in Kubernetes
+    url: https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/
+    publisher: Kubernetes Documentation
+  - id: authn
+    title: Authenticating
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    publisher: Kubernetes Documentation
+  - id: authz
+    title: Authorization
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authorization/
+    publisher: Kubernetes Documentation
+  - id: api-concepts
+    title: API Concepts
+    url: https://kubernetes.io/docs/reference/using-api/api-concepts/
+    publisher: Kubernetes Documentation
+  - id: service-accounts
+    title: Service Accounts
+    url: https://kubernetes.io/docs/concepts/security/service-accounts/
+    publisher: Kubernetes Documentation
+  - id: components
+    title: Kubernetes Components
+    url: https://kubernetes.io/docs/concepts/overview/components/
+    publisher: Kubernetes Documentation
+  - id: ckad-curriculum
+    title: Certified Kubernetes Application Developer (CKAD) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: web.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: v1'
+    - 'kind: Pod'
+    - 'metadata:'
+    - '  name: web'
+    - 'spec:'
+    - '  containers:'
+    - '  - name: nginx'
+    - '    image: nginx:1.27'
+
+facts:
+  - { id: passed, max: 5 }
+
+scene:
+  labelKeys: [apiServer, gateAuthn, gateAuthz, gateMutate, gateValidate, gateStore, req, who, canI, added, schema, policy, etcd, created, sender]
+
+steps:
+  - { id: request, lines: [1, 2, 4], sources: [controlling-access], facts: { passed: 0 } }
+  - { id: authn, lines: [1], sources: [controlling-access, authn], facts: { passed: 1 } }
+  - { id: authz, lines: [2, 4], sources: [controlling-access, authz], facts: { passed: 2 } }
+  - { id: mutate, lines: [5, 6], sources: [controlling-access, admission, api-concepts, service-accounts], facts: { passed: 3 } }
+  - { id: validate, lines: [5, 6, 7, 8], sources: [controlling-access, admission], facts: { passed: 4 } }
+  - { id: stored, lines: [1, 2, 4], sources: [controlling-access, components], facts: { passed: 5 } }
+  - { id: dry-run, lines: [1], sources: [api-concepts], facts: { passed: 4 } }
+  - { id: recap, lines: [1, 2, 5], sources: [controlling-access], facts: { passed: 5 } }

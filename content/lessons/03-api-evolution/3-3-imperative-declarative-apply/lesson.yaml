@@ -1,0 +1,66 @@
+id: "3.3"
+chapter: "03"
+slug: imperative-declarative-apply
+verifiedAgainst: "1.37"
+
+maturity:
+  - { api: Server-Side Apply, stage: GA, since: "1.22", source: ssa }
+
+exam: { cert: KCNA, bank: kcna-mock, domain: Kubernetes Fundamentals, weight: 44, source: kcna-curriculum }
+
+sources:
+  - id: object-management
+    title: Kubernetes Object Management
+    url: https://kubernetes.io/docs/concepts/overview/working-with-objects/object-management/
+    publisher: Kubernetes Documentation
+  - id: declarative-config
+    title: Declarative Management of Kubernetes Objects Using Configuration Files
+    url: https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/
+    publisher: Kubernetes Documentation
+  - id: ssa
+    title: Server-Side Apply
+    url: https://kubernetes.io/docs/reference/using-api/server-side-apply/
+    publisher: Kubernetes Documentation
+  - id: kcna-curriculum
+    title: Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/master/KCNA_Curriculum.pdf
+    publisher: CNCF
+
+code:
+  file: web.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: apps/v1'
+    - 'kind: Deployment'
+    - 'metadata:'
+    - '  name: web'
+    - 'spec:'
+    - '  replicas: 3'
+    - '  selector:'
+    - '    matchLabels:'
+    - '      app: web'
+    - '  template:'
+    - '    metadata:'
+    - '      labels:'
+    - '        app: web'
+    - '    spec:'
+    - '      containers:'
+    - '      - name: nginx'
+    - '        image: nginx:1.27'
+
+facts:
+  - { id: managers, max: 3 }
+  - { id: conflicts }
+
+scene:
+  labelKeys: [you, other, file, rowImage, rowReplicas3, rowReplicas5, rowLabels, rowStrategy, tagKubectl, tagOther, lastApplied, conflict]
+
+steps:
+  - { id: imperative, lines: [2, 4, 17], sources: [object-management], facts: { managers: 0, conflicts: 0 } }
+  - { id: replace, lines: [5, 6], sources: [object-management], facts: { managers: 0, conflicts: 0 } }
+  - { id: apply, lines: [5, 6, 17], sources: [object-management, declarative-config], facts: { managers: 1, conflicts: 0 } }
+  - { id: server-side, lines: [6, 17], sources: [ssa], facts: { managers: 1, conflicts: 0 } }
+  - { id: second-manager, lines: [6], sources: [ssa], facts: { managers: 2, conflicts: 0 } }
+  - { id: conflict, lines: [6], sources: [ssa], facts: { managers: 2, conflicts: 1 } }
+  - { id: resolve, lines: [6], sources: [ssa], facts: { managers: 2, conflicts: 1 }, codeLines: { 6: '  # replicas: left to the autoscaler' } }
+  - { id: recap, lines: [5, 6, 17], sources: [object-management, declarative-config, ssa], facts: { managers: 2, conflicts: 1 }, codeLines: { 6: '  # replicas: left to the autoscaler' } }

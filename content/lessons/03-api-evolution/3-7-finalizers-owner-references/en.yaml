@@ -1,0 +1,162 @@
+title: Finalizers, owner references, garbage collection
+summary: >-
+  Delete a Deployment three different ways and count what is left, then watch a delete on a claim wait until
+  something else lets go.
+
+factsTitle: Deleting web
+
+facts:
+  left:
+    short: objects left
+    label: Objects left
+    formula: every object drawn on the stage; at most 6
+  waiting:
+    short: waiting
+    label: Deletes waiting
+    formula: deletes accepted but not finished
+
+sceneLabels:
+  deploy: Deployment web
+  rs: ReplicaSet
+  writer: Pod writer
+  pvc: PVC data
+  finalizerTag: kubernetes.io/pvc-protection
+  terminating: terminating
+  gc: garbage collector
+  orphaned: orphan, no owner
+
+codeComments: {}
+
+steps:
+  owners:
+    short: Owners
+    label: Each object can name its owner
+    kind: Concept
+    body:
+      - >-
+        The diagram is a family tree: Deployment <code>web</code> on top, one ReplicaSet under it, three Pods under
+        that. Some objects <b>own</b> others. A ReplicaSet owns its Pods, and those Pods are its
+        <b>dependents</b>.
+      - >-
+        The link is stored on the dependent, in <code>metadata.ownerReferences</code>. Kubernetes fills it in for the
+        dependents of Deployments and ReplicaSets. The dotted lines run from each dependent
+        up to its owner.
+    cmd: kubectl get pods -o custom-columns=NAME:.metadata.name,OWNER:.metadata.ownerReferences[0].kind,OWNER_NAME:.metadata.ownerReferences[0].name
+    sceneAlt: >-
+      Deployment web at the top, one ReplicaSet under it and three Pods under that. Dotted owner links run from each
+      Pod up to the ReplicaSet and from the ReplicaSet up to the Deployment. A small garbage collector block sits at
+      the edge.
+
+  background:
+    short: Background
+    label: "Delete the owner: the rest follow"
+    kind: Process
+    body:
+      - >-
+        Delete the Deployment and its dependents go too. Kubernetes calls this <b>cascading deletion</b>. In the
+        <b>background</b> kind, the API server deletes the owner at once, and the garbage collector controller
+        cleans up the dependents afterwards.
+      - >-
+        Watch the order: the Deployment disappears first, then its dependents, the ReplicaSet and the three Pods,
+        follow. The garbage collector, the small block at the edge, pulses while it works.
+    cmd: kubectl delete deployment web
+    sceneAlt: >-
+      The stage is empty except the garbage collector block. The Deployment went first, then the ReplicaSet and the three Pods followed, while the
+      garbage collector block pulsed.
+
+  foreground:
+    short: Foreground
+    label: Dependents first, owner last
+    kind: Process
+    body:
+      - >-
+        In <b>foreground</b> deletion the order is reversed. The tree is back, and the API server marks the
+        Deployment instead of removing it: it sets a <code>deletionTimestamp</code> and a
+        <code>foregroundDeletion</code> finalizer. The Deployment stays on screen, labelled terminating.
+      - >-
+        The dependents, the ReplicaSet and the Pods, go. Only after they are deleted is the owner removed.
+    cmd: kubectl delete deployment web --cascade=foreground
+    sceneAlt: >-
+      The tree is drawn again and the Deployment is faded and labelled terminating. The ReplicaSet and the Pods
+      go, and the Deployment goes last. Only the garbage collector block is left on the stage.
+
+  orphan:
+    short: Orphan
+    label: Delete the owner, keep the rest
+    kind: Process
+    body:
+      - >-
+        With <code>--cascade=orphan</code> you delete the owner and leave its dependents behind. Kubernetes calls
+        them <b>orphan</b> objects. The tree is back again. This time only the Deployment disappears, and its owner
+        link with it.
+      - >-
+        The ReplicaSet is now an orphan: nothing owns it. It and its three Pods stay on screen.
+    cmd: kubectl delete deployment web --cascade=orphan
+    sceneAlt: >-
+      The tree is drawn again, then the Deployment disappears and the top owner link with it. The ReplicaSet,
+      labelled as an orphan with no owner, and its three Pods remain.
+
+  finalizer:
+    short: Finalizers
+    label: A finalizer is a hold on deletion
+    kind: Concept
+    body:
+      - >-
+        A <b>finalizer</b> is a key in <code>metadata.finalizers</code> that makes Kubernetes wait for a condition
+        before it fully removes an object marked for deletion. The new claim <code>data</code>, mounted by the Pod
+        <code>writer</code>, carries one: the tag <code>kubernetes.io/pvc-protection</code>.
+      - >-
+        Delete such an object and the API server only sets <code>deletionTimestamp</code>. The object stays, terminating, until its finalizers list is empty. Each controller removes its
+        own key once its cleanup is done.
+    sceneAlt: >-
+      Beside the ReplicaSet and its Pods, a PVC named data and a Pod named writer are joined by a mount link. A small
+      tag on the claim reads kubernetes.io/pvc-protection.
+
+  waiting:
+    short: Terminating
+    label: A delete that waits
+    kind: Process
+    body:
+      - >-
+        Delete the claim while <code>writer</code> still uses it. The claim does not go. It turns
+        <b>terminating</b>, and its tag, the finalizer <code>kubernetes.io/pvc-protection</code>, stays lit.
+      - >-
+        Removal of a claim in use is postponed until no Pod uses it. The delete is waiting for someone else: the
+        Pod still holds its mount link.
+    cmd: kubectl delete pvc data --wait=false
+    sceneAlt: >-
+      The PVC data is faded and labelled terminating, but still drawn. Its tag is lit and Pod writer keeps its
+      mount link to it.
+
+  released:
+    short: Released
+    label: Remove the reason, not the finalizer
+    kind: Process
+    body:
+      - >-
+        Delete the Pod <code>writer</code>. Now nothing uses the claim, so its removal can go ahead: the controller
+        removes its key, the tag drops off the claim, and the claim goes.
+      - >-
+        Nobody edited the finalizer here: its reason went away. Removing finalizers by hand to push a stuck delete
+        through is discouraged. They exist for a reason, and forcing them off can cause problems in your cluster.
+    cmd: kubectl delete pod writer
+    sceneAlt: >-
+      Pod writer goes, then the tag drops off the PVC and the PVC goes. The ReplicaSet and its three Pods remain.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        Dependents point at their owner through <code>ownerReferences</code>.
+      - >-
+        Deleting an owner cascades: in the background, in the foreground with dependents first, or not at all with
+        <code>--cascade=orphan</code>.
+      - >-
+        A finalizer keeps a deleted object until its controller has cleaned up. A delete that hangs is waiting for
+        something: find it before you touch the finalizer.
+      - >-
+        Next, lesson 3.8: the path every one of these requests took through the API server.
+    sceneAlt: >-
+      The ReplicaSet, labelled as an orphan, and its three Pods remain. Everything else has been deleted.

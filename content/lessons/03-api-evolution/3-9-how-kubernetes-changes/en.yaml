@@ -1,0 +1,173 @@
+title: How Kubernetes changes
+summary: >-
+  Watch releases land on a calendar strip, see which three are supported, then turn to one cluster and see how far apart
+  its parts may be. You finish able to read any "since 1.xx" badge in this course.
+
+factsTitle: Kubernetes releases
+
+facts:
+  supported:
+    short: supported
+    label: Supported minor releases
+    formula: limit = 3 (the most recent three minor releases)
+  skew:
+    short: behind
+    label: Minor versions behind the API server
+    formula: limit = 3 (kubelet); the scheduler and controller managers may be 1 behind
+
+sceneLabels:
+  sigA: API Machinery
+  sigB: Apps
+  sigC: Architecture
+  sigD: Auth
+  sigE: Autoscaling
+  kep: KEP
+  relA: "1.35"
+  relB: "1.36"
+  relC: "1.37"
+  relD: next
+  window: supported
+  eol: end of life 2027-02-28
+  api: API server {v}
+  kubelet: kubelet {v}
+  sched: scheduler {v}
+  kcm: controller manager {v}
+  kubectl: kubectl {v}
+  rangeKubelet: allowed {newest} to {oldest}
+  rangeControl: allowed {newest} to {oldest}
+  rangeKubectl: allowed {newest} to {oldest}
+  badge: stable since 1.36
+
+codeComments: {}
+
+steps:
+  who:
+    short: Who decides
+    label: Every part has a SIG owner
+    kind: Concept
+    body:
+      - >-
+        Kubernetes is organised into <b>Special Interest Groups</b>, SIGs. Each SIG has members from several
+        organizations and focuses on one topic. The five tiles around the strip are five of them: API Machinery, Apps,
+        Architecture, Auth and Autoscaling.
+      - >-
+        The project says every part of it should have a SIG owner. The strip in the middle is an empty calendar. The next
+        steps put releases on it.
+    sceneAlt: >-
+      Five labelled group tiles, API Machinery, Apps, Architecture, Auth and Autoscaling, stand around an empty
+      calendar strip with month ticks.
+
+  kep:
+    short: KEPs
+    label: Larger changes start as a proposal
+    kind: Process
+    body:
+      - >-
+        A <b>Kubernetes Enhancement Proposal</b>, a KEP, is a way to propose a new effort, communicate about
+        it and coordinate the work. On the strip, a sheet labelled KEP leaves one group tile
+        and lands on the calendar as a small crate.
+      - >-
+        Most non-trivial changes need one: anything controversial, most new features except the very smallest, and
+        major changes to existing features.
+    sceneAlt: >-
+      A sheet labelled KEP travels from one group tile onto the calendar strip and becomes a small crate that rests on
+      the strip.
+
+  cadence:
+    short: Three a year
+    label: About three minor releases a year
+    kind: Concept
+    body:
+      - >-
+        Kubernetes releases come out about <b>three times a year</b>. The three blocks on the strip are the current
+        minor releases, <code>1.35</code>, <code>1.36</code> and <code>1.37</code>.
+      - >-
+        A version is written <code>x.y.z</code>: <code>x</code> is the major version, <code>y</code> the minor and
+        <code>z</code> the patch. Each cycle has deadlines. Enhancements Freeze comes about 4 weeks in and is the
+        deadline for KEPs to be completed for that release. Code Freeze starts around week 12 and lets in only critical fixes.
+    sceneAlt: >-
+      Three release blocks, 1.35, 1.36 and 1.37, sit at even spacing on the calendar strip. The KEP crate rests on the
+      strip.
+
+  window:
+    short: Support window
+    label: Three releases are maintained at a time
+    kind: Rule
+    body:
+      - >-
+        The project keeps release branches for the three newest minor releases: today <code>1.37</code>,
+        <code>1.36</code> and <code>1.35</code>. The frame on the strip covers those three. Each gets patch releases,
+        typically monthly, for about 12 months, then two months of maintenance, then it ends.
+      - >-
+        The next end of life is 1.35, on 2027-02-28. In the diagram, when the next release lands, the frame slides one block right and
+        1.35 dims. Support lasts roughly 14 months, so a cluster left alone longer runs unsupported software.
+    sceneAlt: >-
+      A frame covers the blocks 1.35, 1.36 and 1.37. A new block, next, appears on the right, the frame slides one block
+      to the right, and 1.35 dims, with the label end of life 2027-02-28.
+
+  skew:
+    short: Skew
+    label: Parts of one cluster may differ, within limits
+    kind: Rule
+    body:
+      - >-
+        During an upgrade a cluster runs mixed versions, and the <b>skew policy</b> says how mixed. The strip gives
+        way to one cluster, with the API server in the middle as the reference. Each part has a version chip and a range bar.
+      - >-
+        The kubelet may not be newer than the API server, and may be up to three minor versions older. The scheduler and
+        controller managers may not be newer and may be one older. kubectl may be one older or one newer.
+    cmd: kubectl version
+    sceneAlt: >-
+      One cluster. The API server is in the middle at 1.36. Around it: two kubelets at 1.36 and 1.35, a scheduler and a
+      controller manager at 1.36, and kubectl at 1.37. Each has a version chip and a bar for its allowed range.
+
+  order:
+    short: Upgrade order
+    label: Control plane first, one minor at a time
+    kind: Process
+    body:
+      - >-
+        The limits give the order. The API server goes first; the kubelet, scheduler, controller manager and kubectl limits are all stated relative to it. Then
+        the controller manager and scheduler, in either order. Then the kubelets. Watch the chips flip in that
+        order.
+      - >-
+        The API server must not skip a minor version, even in a cluster with one API server. With several, the newest
+        and the oldest must be within one minor version while you upgrade.
+    cmd: kubectl get nodes
+    sceneAlt: >-
+      The chips flip in order. The API server goes from 1.36 to 1.37, then the scheduler and controller manager, then
+      the two kubelets, one by one. No part is ever newer than the API server.
+
+  read-a-badge:
+    short: Reading "since"
+    label: What "stable since 1.xx" tells you
+    kind: Rule
+    body:
+      - >-
+        The badge over the calendar says a made-up feature is stable since
+        <code>1.36</code>. The lit blocks are the supported releases at or after 1.36: 1.36 and 1.37. A stable feature is always on and
+        stays for many later versions. A badge at 1.35 or older would light all three.
+      - >-
+        A beta badge since the newest release means only the newest clusters have the feature. Beta features are usually on
+        by default, beta API groups are off, and details may change.
+    sceneAlt: >-
+      The calendar strip is back with the supported frame. A badge reading stable since 1.36 sits above it. The blocks
+      1.36 and 1.37 are lit, and 1.35 is not.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: <b>SIGs</b> own areas of the project, and a <b>KEP</b> is the proposal for a larger change.
+      - >-
+        Minor releases come about three times a year. Three are supported at a time, and each gets about a year of
+        patch releases.
+      - >-
+        The <b>skew policy</b> bounds how far the parts of a cluster may differ. Upgrades go control plane first, and
+        the API server moves one minor version at a time.
+      - >-
+        Chapter 4 is next: the workloads these APIs describe, starting from the Pod.
+    sceneAlt: >-
+      The calendar strip with the three supported blocks, 1.35, 1.36 and 1.37, inside the supported frame.
