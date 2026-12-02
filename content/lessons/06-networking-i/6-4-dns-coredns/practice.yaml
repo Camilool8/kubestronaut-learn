@@ -1,0 +1,35 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: cka-mock-01, question: q04, title: "Forward a private zone through cluster DNS", domain: Troubleshooting }
+    - { bank: kcna-mock, question: q16, title: "Call a Service in another namespace", domain: Kubernetes Fundamentals }
+  reason: "CKA q04 is step 6: a private zone forwarded through the coredns ConfigMap. KCNA q16 is step 3: reaching a Service in another namespace."
+ownCluster:
+  kubeadm: |
+    # Start a Pod that stays running.
+    kubectl run client --image=busybox:1.36 -- sleep infinity
+    # Read the resolver file the kubelet wrote into the Pod.
+    kubectl exec client -- cat /etc/resolv.conf
+    # Resolve a cluster name.
+    kubectl exec client -- nslookup kubernetes.default.svc.cluster.local
+    # Resolve an outside name.
+    kubectl exec client -- nslookup example.com
+    # Read the Corefile.
+    kubectl get configmap coredns -n kube-system -o yaml
+    # Clean up.
+    kubectl delete pod client
+  k3s: |
+    # Start a Pod that stays running.
+    kubectl run client --image=busybox:1.36 -- sleep infinity
+    # Read the resolver file the kubelet wrote into the Pod.
+    kubectl exec client -- cat /etc/resolv.conf
+    # Resolve a cluster name.
+    kubectl exec client -- nslookup kubernetes.default.svc.cluster.local
+    # Resolve an outside name.
+    kubectl exec client -- nslookup example.com
+    # Read the Corefile.
+    kubectl get configmap coredns -n kube-system -o yaml
+    # Clean up.
+    kubectl delete pod client
+  differences: >-
+    The Corefile differs. On k3s the coredns ConfigMap is managed by k3s (its header says not to edit it) and adds hosts and import lines; k3s runs one CoreDNS Pod, kubeadm two. The Service address also differs: 10.96.0.10 on kubeadm, 10.43.0.10 on k3s.

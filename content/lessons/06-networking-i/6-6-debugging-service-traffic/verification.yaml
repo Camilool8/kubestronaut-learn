@@ -1,0 +1,432 @@
+lesson: "6.6"
+claims:
+  - id: c1
+    where: "summary"
+    claim: "A failing request is followed along a chain of five links, in the same order every time, each found with one command."
+    source: "debug-service"
+    url: "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+    passage: "Table of contents (order of sections): Does the Service exist? > Any Network Policy Ingress rules... > Does the Service work by DNS name? > by IP? > defined correctly? > any EndpointSlices? > Are the Pods working? > kube-proxy. (Page gives an ordered walk; the 'five links' framing is the lesson's own.)"
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c2
+    where: "steps.symptom.body.1"
+    claim: "A client Pod calls the Service web and an error comes back."
+    source: "debug-service"
+    url: "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+    passage: "kind exec client -- wget -qO- -T 3 web => \"wget: can't connect to remote host (10.96.247.214): Connection refused\", exit 1, about 1.1 s. k3s: \"... (10.43.180.211): Connection refused\", about 1.1 s. Refused at once, no timeout, on both."
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - id: c3
+    where: "steps.name.body.1"
+    claim: "nslookup web returns an address."
+    source: "debug-service"
+    url: "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+    passage: "kind exec client -- nslookup web => 'Name: web.ksl-6-6.svc.cluster.local Address: 10.96.247.214'. k3s: 10.43.180.211. Note: busybox 1.36 also prints NXDOMAIN lines for the search-path variants and exits 1 ('command terminated with exit code 1'), though the address is returned."
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - id: c4
+    where: "steps.name.body.2"
+    claim: "If the full name works and the short one does not, check /etc/resolv.conf in the Pod."
+    source: "debug-service"
+    url: "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+    passage: "Does the Service work by DNS name?: 'If you are able to do a fully-qualified name lookup but not a relative one, you need to check that your /etc/resolv.conf file in your Pod is correct.'"
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c5
+    where: "steps.name.body.2"
+    claim: "If nothing resolves, look at cluster DNS itself."
+    source: "debug-service"
+    url: "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+    passage: "Does any Service work by DNS name?: 'instead of debugging your own Service, debug the DNS Service.'"
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c7
+    where: "steps.endpoints.body.1"
+    claim: "The EndpointSlice for web can be read with kubectl get endpointslices -l kubernetes.io/service-name=web, and it lists no addresses when no Pod is selected."
+    source: "debug-service"
+    url: "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+    passage: "Does the Service have any EndpointSlices?: 'kubectl get endpointslices -l kubernetes.io/service-name=hostnames' and 'If the ENDPOINTS column is <none>, you should check that the spec.selector field of your Service actually selects for metadata.labels values on your Pods.'"
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c8
+    where: "steps.endpoints.body.1"
+    claim: "The EndpointSlice for web lists no addresses, so the endpoints link turns red."
+    source: "debug-service"
+    url: "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+    passage: "Auditor re-run, kind and k3s, namespace ksl-6-6, Service with selector app=wbe: get endpointslices -l kubernetes.io/service-name=web => kind 'web-5t8rs IPv4 <unset> <unset> 2s'; k3s 'web-jcnc7 IPv4 <unset> <unset> 2s'. One slice, no addresses. The debug-service page (EndpointSlices section) says 'If the ENDPOINTS column is <none>, you should check that the spec.selector field of your Service actually selects for metadata.labels values on your Pods.'"
+    check: "cluster"
+    status: "corrected"
+    verifiedBy: "auditor"
+    date: 2026-11-29
+    note: "The text said the EndpointSlice list for web is empty."
+  - id: c9
+    where: "steps.endpoints.body.2"
+    claim: "No address means the selector matches no Pod, so compare it with the Pod labels."
+    source: "debug-service"
+    url: "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+    passage: "debug-service, EndpointSlices section: 'If the ENDPOINTS column is <none>, you should check that the spec.selector field ... selects for metadata.labels values on your Pods.' Readiness is not mentioned there."
+    check: "docs"
+    status: "corrected"
+    verifiedBy: "auditor"
+    date: 2026-11-29
+    note: "The text said an empty list means the selector finds no ready Pod, and that either the labels do not match or the Pods are not ready."
+  - id: c11
+    where: "steps.selector.body.1"
+    claim: "A Service selector that no Pod label matches (app=wbe vs app=web) selects no Pod, so the Service has no endpoints."
+    source: "debug-service"
+    url: "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+    passage: "EndpointSlices section: 'A common mistake is to have a typo or other error, such as the Service selecting for app=hostnames, but the Deployment specifying run=hostnames...'"
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c12
+    where: "steps.selector.body.1"
+    claim: "The Pods carry app=web; the Service selects app=wbe so nothing matches."
+    source: "debug-service"
+    url: "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+    passage: "kind get pods --show-labels => 'app=web,pod-template-hash=69c6f74b8b,...' for the 3 web Pods; get svc web -o jsonpath '{.spec.selector}' => {\"app\":\"wbe\"}. Same on k3s."
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - id: c13
+    where: "steps.selector.body.1"
+    claim: "After correcting line 7 and applying, the slice lists three addresses."
+    source: "debug-service"
+    url: "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+    passage: "Auditor re-run: after fixing line 7, get endpointslices => kind 'web-5t8rs IPv4 8080 10.244.1.130,10.244.1.131,10.244.2.53'; k3s 'web-jcnc7 IPv4 8080 10.42.0.14,10.42.0.15,10.42.0.16'. Three addresses in one slice."
+    check: "cluster"
+    status: "corrected"
+    verifiedBy: "auditor"
+    date: 2026-11-29
+    note: "The text said the table fills with three rows."
+  - id: c14
+    where: "steps.selector.body.2"
+    claim: "A Pod whose labels match but whose readiness probe fails stays in the slice, marked ready: false."
+    source: "debug-service"
+    url: "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+    passage: "Auditor re-run: extra Pod 'unready' (label app=web, readinessProbe exec false), 0/1 Running. get endpointslices -o yaml => kind: address 10.244.2.54 with 'ready: false' and targetRef name unready; k3s: 10.42.0.18 'ready: false'. The table shows '... + 1 more...'. The address is present, not removed."
+    check: "cluster"
+    status: "corrected"
+    verifiedBy: "auditor"
+    date: 2026-11-29
+    note: "The text said a Pod whose readiness probe fails is removed from the EndpointSlices."
+  - id: c15
+    where: "steps.port.body.1"
+    claim: "You can bypass the Service and call a Pod directly on the port its container listens on."
+    source: "debug-service"
+    url: "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+    passage: "Are the Pods working?: 'You can bypass the Service mechanism and go straight to the Pods' and 'These commands use the Pod port (9376), rather than the Service port (80).'"
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c16
+    where: "steps.port.body.1"
+    claim: "Calling one Pod directly on port 80 gets an answer."
+    source: "debug-service"
+    url: "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+    passage: "kind exec client -- wget -qO- -T 3 10.244.1.67:80 => '<!DOCTYPE html><html><head><title>Welcome to nginx!</title>'. k3s 10.42.0.209:80 same."
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - id: c17
+    where: "steps.port.body.2"
+    claim: "The Service sends requests to its targetPort."
+    source: "service"
+    url: "https://kubernetes.io/docs/concepts/services-networking/service/"
+    passage: "Defining a Service: 'A Service can map any incoming port to a targetPort.' API reference: 'Number or name of the port to access on the pods targeted by the service.'"
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c18
+    where: "steps.recap.body.3"
+    claim: "Compare targetPort with the port the container listens on (checklist item)."
+    source: "debug-service"
+    url: "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+    passage: "Is the Service defined correctly?: 'Is the targetPort correct for your Pods (some Pods use a different port than the Service)?'"
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "auditor"
+    date: 2026-11-29
+  - id: c19
+    where: "steps.port.body.2"
+    claim: "The Service sends requests to targetPort 8080 and nothing listens there; the request still fails after fix one."
+    source: "debug-service"
+    url: "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+    passage: "After fix one: EndpointSlice 'web-5dv9h IPv4 8080 10.244.1.67,10.244.2.19,10.244.1.69'; kind exec client -- wget -qO- -T 3 web => \"wget: can't connect to remote host (10.96.247.214): Connection refused\", rc=1, 0.08 s. k3s: refused, 0.07 s. Refused at once, not a hang."
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - id: c20
+    where: "steps.fixed.body.1"
+    claim: "You can name the container port and use the name in targetPort, if the Pods expose a port with that name."
+    source: "service"
+    url: "https://kubernetes.io/docs/concepts/services-networking/service/"
+    passage: "Port definitions: 'Port definitions in Pods have names, and you can reference these names in the targetPort attribute of a Service.' debug-service: 'If you meant to use a named port, do your Pods expose a port with the same name?'"
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c21
+    where: "steps.fixed.body.2"
+    claim: "After setting targetPort to 80 the request reaches a Pod and a reply returns."
+    source: "debug-service"
+    url: "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+    passage: "After fix two: 'web-5dv9h IPv4 80 10.244.1.67,10.244.2.19,10.244.1.69'; kind exec client -- wget -qO- -T 3 web => '<title>Welcome to nginx!</title>'. k3s same."
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - id: c22
+    where: "steps.beyond.body.2"
+    claim: "Node rules: check that kube-proxy is running on the nodes and read its logs for errors."
+    source: "debug-service"
+    url: "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+    passage: "Is the kube-proxy working?: 'Confirm that kube-proxy is running on your Nodes.' 'confirm that it is not failing something obvious, like contacting the master. To do this, you'll have to look at the logs.'"
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c23
+    where: "steps.beyond.body.2"
+    claim: "Once a NetworkPolicy isolates a Pod for ingress, that Pod takes in only what some policy allows, plus traffic from its own node."
+    source: "netpol"
+    url: "https://kubernetes.io/docs/concepts/services-networking/network-policies/"
+    passage: "The two sorts of pod isolation: 'When a pod is isolated for ingress, the only allowed connections into the pod are those from the pod's node and those allowed by the ingress list of some NetworkPolicy that applies to the pod for ingress.' Caveat: isolation applies only when the policy has Ingress in policyTypes; 'selects' alone is not enough."
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c25
+    where: "steps.recap.body.2"
+    claim: "List the EndpointSlices; if no address is listed, compare the selector with the labels."
+    source: "debug-service"
+    url: "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+    passage: "Selector half: 'you should check that the spec.selector field of your Service actually selects for metadata.labels values on your Pods.'"
+    check: "docs"
+    status: "corrected"
+    verifiedBy: "auditor"
+    date: 2026-11-29
+    note: "The text also said to check readiness when the list is empty."
+  - id: c28
+    where: "codeComments.7"
+    claim: "mistake one: no Pod carries this label."
+    source: "debug-service"
+    url: "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+    passage: "EndpointSlices section: 'A common mistake is to have a typo or other error, such as the Service selecting for app=hostnames, but the Deployment specifying run=hostnames'"
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c29
+    where: "codeComments.10"
+    claim: "mistake two: the containers listen on 80."
+    source: "debug-service"
+    url: "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+    passage: "Auditor re-run: with targetPort 8080 the client gets 'Connection refused' (about 1.1 s on both clusters); a direct call to a Pod on :80 returns the nginx welcome page. The debug-service page asks 'Is the targetPort correct for your Pods (some Pods use a different port than the Service)?'"
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "auditor"
+    date: 2026-11-29
+  - id: c30
+    where: "scene"
+    claim: "Manifest fields apiVersion v1, kind Service, metadata.name, spec.selector, spec.ports[].port, spec.ports[].targetPort exist in the Service API."
+    source: "service"
+    url: "https://kubernetes.io/docs/concepts/services-networking/service/"
+    passage: "service/web created (Service web with selector app=wbe, port 80, targetPort 8080; live spec confirmed {\"app\":\"wbe\"} / targetPort 8080). Later: service/web configured; slice PORTS 80."
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "edit verifier"
+    date: 2026-12-01
+    note: "from the recorded run of the manifest apply (service/web created, then configured) on kind v1.37.0 and k3s v1.37.0+k3s1"
+  - id: c31
+    where: "exam"
+    claim: "CKA domain Troubleshooting, weight 30, source cka-curriculum."
+    source: "cka-curriculum"
+    url: "https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf"
+    passage: "Curriculum PDF text (read from the downloaded PDF): '30% - Troubleshooting' and '• Troubleshoot services and networking'. The github.com blob URL itself did not yield the PDF text in WebFetch; the raw.githubusercontent.com URL returned the PDF."
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c32
+    where: "exam"
+    claim: "The CKA curriculum lists Troubleshooting at 30%, and its objectives cover troubleshooting Services and networking."
+    source: "cka-curriculum"
+    url: "https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf"
+    passage: "\"30% - Troubleshooting\" with objectives including \"Troubleshoot services and networking\" (CKA_Curriculum_v1.37.pdf, page 2). lesson.yaml: domain: Troubleshooting, weight: 30."
+    check: "cncf"
+    status: "confirmed"
+    verifiedBy: "exam and ecosystem verifier"
+    date: 2026-11-29
+  - id: c33
+    where: "steps.symptom.body.2"
+    claim: "The error from the failing request does not say where the request stopped."
+    source: "debug-service"
+    url: "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+    passage: "Auditor run, kind and k3s: kubectl exec client -- wget -qO- -T 3 web => \"wget: can't connect to remote host (10.96.34.216): Connection refused\" (k3s 10.43.156.228). The message names only the Service address and the refusal, about 1.1 s."
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "auditor"
+    date: 2026-11-29
+  - id: c34
+    where: "steps.beyond.body.1"
+    claim: "When the name resolves, endpoints exist and a Pod answers directly but the Service address still fails, the Service proxy and NetworkPolicy are what remain to check."
+    source: "debug-service"
+    url: "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+    passage: "Is the kube-proxy working?: 'If you get here, your Service is running, has EndpointSlices, and your Pods are actually serving. At this point, the whole Service proxy mechanism is suspect.' Any Network Policy Ingress rules affecting the target Pods?: 'If you have deployed any Network Policy Ingress rules which may affect incoming traffic to hostnames-* Pods, these need to be reviewed.'"
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "auditor"
+    date: 2026-11-29
+  - id: c35
+    where: "steps.recap.body.1"
+    claim: "The first check is to resolve the Service name from a client Pod."
+    source: "debug-service"
+    url: "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+    passage: "Does the Service work by DNS name?: 'From a Pod in the same Namespace: nslookup hostnames'."
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "auditor"
+    date: 2026-11-29
+  - id: c37
+    where: "steps.port.body.2"
+    claim: "Because a Pod answers directly on port 80 while the request through the Service fails, the application is fine and the fault lies between Service and Pod."
+    source: "debug-service"
+    url: "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+    passage: "Are the Pods working?: 'You can bypass the Service mechanism and go straight to the Pods'"
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "edit verifier"
+    date: 2026-12-01
+    note: "inference from c15, c16 and c19: the Pod answers directly on 80 (c16), and the same request through the Service is refused (c19)."
+  - id: c38
+    where: "steps.fixed.body.1"
+    claim: "With a named container port used as targetPort, the Service and the container port number cannot drift apart."
+    source: "service"
+    url: "https://kubernetes.io/docs/concepts/services-networking/service/"
+    passage: "Port definitions: 'you can change the port numbers that Pods expose in the next version of your backend software, without breaking clients.'"
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "edit verifier"
+    date: 2026-12-01
+    note: "inference from c20 and c17: the Service resolves the name to the number the Pod exposes (c20), and the Service sends requests to its targetPort (c17)."
+commands:
+  - where: "manifest"
+    cmd: "kubectl apply -f web-svc.yaml (selector app: wbe, targetPort: 8080)"
+    target: "kind v1.37.0 (kubeadm)"
+    status: "passed"
+    output: "service/web created (Service web with selector app=wbe, port 80, targetPort 8080; live spec confirmed {\"app\":\"wbe\"} / targetPort 8080)."
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - where: "steps.symptom.cmd"
+    cmd: "kubectl exec client -- wget -qO- -T 3 web"
+    target: "kind v1.37.0 (kubeadm)"
+    status: "passed"
+    output: "wget: can't connect to remote host (10.96.247.214): Connection refused; exit 1; 1.1 s"
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - where: "steps.symptom.cmd"
+    cmd: "kubectl exec client -- wget -qO- -T 3 web"
+    target: "k3s v1.37.0+k3s1"
+    status: "passed"
+    output: "wget: can't connect to remote host (10.43.180.211): Connection refused; exit 1; 1.1 s"
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - where: "steps.name.cmd"
+    cmd: "kubectl exec client -- nslookup web"
+    target: "kind v1.37.0 (kubeadm)"
+    status: "passed"
+    output: "Name: web.ksl-6-6.svc.cluster.local / Address: 10.96.247.214, followed by NXDOMAIN lines for web.svc.cluster.local and web.cluster.local; exit code 1 (busybox 1.36)"
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - where: "steps.endpoints.cmd"
+    cmd: "kubectl get endpointslices -l kubernetes.io/service-name=web"
+    target: "kind v1.37.0 (kubeadm)"
+    status: "passed"
+    output: "NAME web-5t8rs ADDRESSTYPE IPv4 PORTS <unset> ENDPOINTS <unset> AGE 2s (one slice, no addresses). Auditor re-run in ksl-6-6 with the Service as written (selector app=wbe, targetPort 8080)."
+    verifiedBy: "auditor"
+    date: 2026-11-29
+  - where: "steps.selector.cmd"
+    cmd: "kubectl get pods --show-labels"
+    target: "kind v1.37.0 (kubeadm)"
+    status: "passed"
+    output: "web-69c6f74b8b-57tsl 1/1 Running app=web,pod-template-hash=69c6f74b8b,topology.kubernetes.io/zone=ksl-a (x3); client run=client"
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - where: "steps.selector (fix one apply)"
+    cmd: "kubectl apply -f web-svc.yaml (app: web)"
+    target: "kind v1.37.0 (kubeadm)"
+    status: "passed"
+    output: "service/web configured; EndpointSlice: web-5dv9h IPv4 8080 10.244.1.67,10.244.2.19,10.244.1.69 (all ready true). Client error with selector fixed, targetPort 8080: Connection refused at once (0.08 s)."
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - where: "steps.port.cmd"
+    cmd: "kubectl exec client -- wget -qO- -T 3 <Pod IP>:80"
+    target: "kind v1.37.0 (kubeadm)"
+    status: "passed"
+    output: "10.244.1.67:80 returns '<title>Welcome to nginx!</title>'"
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - where: "steps.fixed (apply)"
+    cmd: "kubectl apply -f web-svc.yaml (targetPort: 80)"
+    target: "kind v1.37.0 (kubeadm)"
+    status: "passed"
+    output: "service/web configured; slice PORTS 80"
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - where: "steps.fixed.cmd"
+    cmd: "kubectl exec client -- wget -qO- -T 3 web"
+    target: "kind v1.37.0 (kubeadm)"
+    status: "passed"
+    output: "wget web => 'Welcome to nginx!' page (after targetPort: 80 applied)"
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - where: "practice.kubeadm"
+    cmd: "full ownCluster.kubeadm sequence (create deployment web 3 replicas, apply svc, run client, steps above, fixes, cleanup)"
+    target: "kind v1.37.0 (kubeadm)"
+    status: "passed"
+    output: "All commands ran in ksl-6-6 as listed; results as above. Cleanup done by deleting the namespace."
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - where: "practice.k3s"
+    cmd: "full ownCluster.k3s sequence"
+    target: "k3s v1.37.0+k3s1"
+    status: "passed"
+    output: "Same results: refused at once (10.43.180.211) at step 1 and after fix one; slice 8080 with 3 ready addresses after fix one, port 80 after fix two; Pod direct 10.42.0.209:80 answers; final wget web returns nginx page."
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - where: "steps.selector.body.2"
+    cmd: "Pod unready, label app=web, readinessProbe exec false, in the same namespace; get endpointslices -o yaml"
+    target: "kind v1.37.0 (kubeadm)"
+    status: "passed"
+    output: "Pod 0/1 Running; slice lists 10.244.2.26 with 'ready: false' (targetRef unready); table shows '... + 1 more...'. k3s: 10.42.0.217 ready: false. The address is present, not removed."
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+removed:
+  - { claim: "You walk the path a request takes, in the order the Kubernetes debugging guide follows (steps.symptom.body.2; the same claim at steps.symptom.body.1 and in the recap, 'Only then suspect kube-proxy or a NetworkPolicy').", reason: "The guide checks NetworkPolicy second, before DNS, and has steps the lesson leaves out, so the lesson does not follow its order. The text now makes no claim about the guide's order." }
+  - { claim: "The name link: nslookup web returning an address shows that the Service exists and DNS works (steps.name.body.1).", reason: "The page says how to run the lookup, not what a success proves. The sentence was cut to the result." }
+  - { claim: "If the Pod answers directly, the application works and the fault lies between the Service and the Pod (steps.port.body.1).", reason: "The page draws no conclusion for the success case, and the correction gave no page that does." }
+  - { claim: "A Pod whose readiness probe fails is removed from the EndpointSlices (steps.selector.body.2, Pod Lifecycle page).", reason: "On both test clusters the Pod stays in the slice with ready: false. The sentence was rewritten from the cluster output. The Pod Lifecycle page says 'removed', so the Pod Lifecycle source was dropped from lesson.yaml." }
+  - { claim: "Check readiness when the EndpointSlice list is empty (steps.recap.body.2).", reason: "A not-ready Pod does not empty the slice on the test clusters, so an empty list points to the selector only." }
+  - { claim: "A Pod that is not ready does not make the slice empty: only the case with no addresses points to a label mismatch (steps.endpoints.body.2, claim c10).", reason: "The sentence is no longer in the text; the readiness behaviour is covered by c14 in the selector step." }
+  - { claim: "Had the labels matched, readiness would be the next question (steps.selector.body.2).", reason: "No page states that readiness comes next. The sentence now says only what the cluster showed: a Pod whose labels match but whose readiness probe fails stays in the slice with ready: false." }
+  - { claim: "Next, chapter 7: bringing traffic in from outside the cluster (steps.recap.body.4).", reason: "Chapter 7 also covers TLS, NetworkPolicy, mesh and egress. The sentence now names Ingress, the Gateway API, TLS and NetworkPolicy, as the folder names show." }
+open: []

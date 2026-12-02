@@ -1,0 +1,15 @@
+simulator:
+  testable: false
+  reason: No bank question is about traffic policies or traffic distribution.
+ownCluster:
+  kubeadm: |
+    # needs at least two nodes in two zones; check with:
+    kubectl get nodes -L topology.kubernetes.io/zone
+    kubectl create deployment web --image=nginx:1.27 --replicas=4
+    kubectl apply -f web-svc.yaml
+    kubectl get endpointslices -l kubernetes.io/service-name=web -o yaml
+    # look for hints in the output
+  k3s: |
+    # one node: only the jsonpath command
+    kubectl get service web -o jsonpath='{.spec.internalTrafficPolicy}{"\n"}'
+  differences: A one-node cluster has one zone at most, so there is nothing to prefer.

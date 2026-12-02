@@ -1,0 +1,171 @@
+title: "kube-proxy: iptables, nftables, IPVS, eBPF"
+summary: >-
+  Follow one packet sent to a Service's cluster IP through the rule table on a node, and see how the same table is
+  rebuilt by iptables, nftables, IPVS and eBPF until the packet reaches a real Pod.
+
+factsTitle: One packet to Service web
+
+facts:
+  looked:
+    short: rules checked
+    label: Rules checked for this packet
+    formula: made-up numbers for a cluster of 1,000 Services
+
+sceneLabels:
+  node: Node
+  client: client Pod
+  toService: "to: Service web"
+  toPod: "to: Pod web-2"
+  table: rule table
+  kubeProxy: kube-proxy
+  api: API server
+  modeIptables: iptables rules
+  modeNftables: nftables table
+  modeIpvs: "IPVS: rr, wrr, lc, ..."
+  modeEbpf: eBPF program
+  lookup: lookup
+  row: "cluster IP : 80 -> three Pod addresses"
+
+codeComments: {}
+
+steps:
+  nowhere:
+    short: A virtual address
+    label: The cluster IP belongs to no machine
+    kind: Concept
+    body:
+      - >-
+        A client Pod sends one packet <code>to: Service web</code>, the Service's cluster IP. Look at the node plate:
+        the packet waits at its edge beside an empty rule table, and a question mark stands where the address should lead.
+      - >-
+        A cluster IP is a <b>virtual IP</b>. It works because each node is set up to capture traffic sent to it and
+        redirect that traffic to one of the Service's endpoints.
+    sceneAlt: >-
+      On a node plate, a client Pod has sent a packet addressed "to: Service web". The packet waits at the edge of the
+      plate beside an empty rule table, and a question mark stands where its address should lead.
+
+  kube-proxy:
+    short: kube-proxy
+    label: An agent on every node writes the rules
+    kind: Process
+    body:
+      - >-
+        The small <b>kube-proxy</b> block on the node is the agent. Every node runs one, unless another component
+        replaces it. Its watch line runs up to the API: it follows Service and EndpointSlice objects.
+      - >-
+        The pen writes into the rule table: kube-proxy configures the node to capture traffic for each cluster IP and
+        port and redirect it to an endpoint.
+    cmd: kubectl get pods -n kube-system -l k8s-app=kube-proxy -o wide
+    sceneAlt: >-
+      A kube-proxy block now stands on the node, with a watch line up to the API server chip and a pen writing rows
+      into the rule table. The packet still waits "to: Service web".
+
+  iptables:
+    short: iptables
+    label: Rewrite the destination, pick at random
+    kind: Process
+    body:
+      - >-
+        In <b>iptables</b> mode, kube-proxy installs rules in the kernel's netfilter subsystem that send each
+        endpoint's traffic to a backend Pod, chosen at random by default. The packet is checked against the list of
+        rules, then leaves readdressed <code>to: Pod web-2</code>; a faint copy of the old address stays at the
+        node's edge.
+      - >-
+        The weakness is size: checking a packet takes longer as Services grow, and with tens of thousands of Services
+        kube-proxy can be slow to program changes. Made-up count: 1,000 Services, 500 checked.
+    cmd: kubectl get configmap kube-proxy -n kube-system -o yaml
+    sceneAlt: >-
+      The packet has walked down a long list of rules in the table and left it readdressed "to: Pod web-2", now
+      standing at Pod web-2. A faint copy at the node's edge keeps the old address, "to: Service web". The count shows
+      500 rules checked.
+
+  nftables:
+    short: nftables
+    label: The same idea on a newer engine
+    kind: Process
+    body:
+      - >-
+        <b>nftables</b> is the newer replacement for the iptables API, built for better performance and scalability.
+        Its kube-proxy mode needs Linux kernel 5.13 or later; it applies endpoint changes and handles packets
+        more efficiently, though packet gains show mainly with tens of thousands of Services.
+      - >-
+        The long list folds into a compact table with one lookup arrow, so time stays about constant: 1 rule checked (made up). In Kubernetes 1.37 the default
+        mode is still <code>iptables</code>; a future version will change it to nftables.
+    cmd: kubectl logs -n kube-system -l k8s-app=kube-proxy --tail=20
+    sceneAlt: >-
+      The long list has folded into a compact table with one lookup arrow. The packet goes from the node's edge,
+      "to: Service web", to Pod web-2 in one step, now "to: Pod web-2". The count shows 1 rule checked.
+
+  ipvs:
+    short: IPVS
+    label: A hash table in the kernel
+    kind: Concept
+    body:
+      - >-
+        <b>IPVS</b> mode uses the kernel's IPVS together with the iptables API. It keeps its data in a hash table in
+        kernel space, and you choose a scheduling algorithm with <code>ipvs.scheduler</code>, such as
+        <code>rr</code>, <code>wrr</code> or <code>lc</code>. The table is redrawn as a dial of those names; the packet is already at Pod web-2, its old address shown at the
+        edge.
+      - >-
+        <b>Deprecated</b> since Kubernetes 1.35, it is disabled by default from 1.40 and removed in 1.43. The docs
+        recommend nftables instead.
+    sceneAlt: >-
+      The table is now drawn as a dial labelled with scheduler names such as rr, wrr and lc. The packet is at Pod
+      web-2, "to: Pod web-2", and its old address "to: Service web" is still shown at the edge.
+
+  ebpf:
+    short: Without kube-proxy
+    label: "eBPF: the network plugin does it all"
+    kind: Concept
+    body:
+      - >-
+        Some clusters run no kube-proxy: another component takes over its job. Cilium is one. Its documentation
+        describes a cluster without kube-proxy, where Cilium's eBPF replacement handles Services.
+      - >-
+        In the diagram the kube-proxy block, the API chip, the table and the dial are gone. A small program mark sits on the cable where the
+        packet leaves the Pod, and the packet hops straight to a Pod. eBPF has its own lesson, 7.7.
+    sceneAlt: >-
+      The kube-proxy block, the API chip, the table and the dial are gone. A small eBPF program mark sits on the cable
+      where the packet leaves the client Pod, and the packet goes straight from "to: Service web" to Pod web-2, now
+      "to: Pod web-2".
+
+  see-it:
+    short: See it
+    label: Find the rule for your Service
+    kind: Process
+    body:
+      - >-
+        In the diagram, a magnifier sits over one row of the table: the cluster IP and port 80, mapped to
+        three Pod addresses, made up here.
+      - >-
+        If connections fail although the Service has endpoints, lesson 6.6 puts the
+        checks in order.
+    note:
+      title: Sticky clients
+      text: >-
+        Setting <code>sessionAffinity: ClientIP</code> on a Service makes connections from one client go to the same
+        Pod each time. The default is <code>None</code>. The sticky time defaults to 10800 seconds, 3 hours.
+    cmd: kubectl get service web -o wide
+    sceneAlt: >-
+      The rule table is back, with a magnifier over one row: the cluster IP and port 80 mapped to three Pod
+      addresses. The packet is at Pod web-2, "to: Pod web-2".
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        A cluster IP is virtual. It works because every node is set up to redirect traffic sent to it to the Service's
+        endpoints.
+      - >-
+        kube-proxy runs on every node, watches Services and EndpointSlices, and writes that setup.
+      - >-
+        iptables mode picks a backend at random from a list of rules. nftables is its successor, built to scale
+        better. IPVS mode uses the kernel's IPVS and is deprecated. Plugins such as Cilium can replace
+        kube-proxy with eBPF.
+      - >-
+        Next, lesson 6.4: giving the Service a name.
+    sceneAlt: >-
+      The rule table with the magnifier over its row, and the packet at Pod web-2 now addressed "to: Pod web-2"; its
+      old address "to: Service web" is still shown at the node's edge.

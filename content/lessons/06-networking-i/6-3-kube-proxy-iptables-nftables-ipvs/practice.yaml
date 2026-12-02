@@ -1,0 +1,21 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: kcna-mock, question: q35, title: "What kube-proxy is responsible for", domain: Container Orchestration }
+  reason: The question asks what kube-proxy is responsible for, which is step 2 of this lesson.
+ownCluster:
+  kubeadm: |
+    kubectl get pods -n kube-system -l k8s-app=kube-proxy -o wide
+    kubectl get configmap kube-proxy -n kube-system -o yaml
+    kubectl logs -n kube-system -l k8s-app=kube-proxy --tail=20
+    # on a node, with the cluster IP from "kubectl get service web":
+    iptables-save | grep <cluster IP>
+    nft list ruleset | grep <cluster IP>
+    # when iptables uses the nf_tables backend, both listings match: they do not tell the modes apart
+  k3s: |
+    # k3s shows no kube-proxy Pod and no ConfigMap to read.
+    # on the node, with the cluster IP from "kubectl get service web":
+    iptables-save | grep <cluster IP>
+    nft list ruleset | grep <cluster IP>
+    # when iptables uses the nf_tables backend, both listings match: they do not tell the modes apart
+  differences: On kubeadm, kube-proxy runs as a Pod with a ConfigMap. On k3s there is no kube-proxy Pod, no ConfigMap and no kube-proxy log to read; only the rule listing on the node applies.

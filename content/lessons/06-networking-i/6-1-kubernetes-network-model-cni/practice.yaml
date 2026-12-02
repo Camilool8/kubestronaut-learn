@@ -1,0 +1,39 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: kcna-mock, question: q33, title: "How Pods on different nodes communicate", domain: Container Orchestration }
+    - { bank: kcna-mock, question: q32, title: "What a CNI plugin does", domain: Container Orchestration }
+  reason: "KCNA q33 is step 1, the rule that Pods reach each other directly. KCNA q32 is step 5, what a CNI plugin does."
+ownCluster:
+  kubeadm: |
+    # Start two Pods that stay running.
+    kubectl run a --image=busybox:1.36 -- sleep infinity
+    kubectl run b --image=busybox:1.36 -- sleep infinity
+    # Read each Pod's address.
+    kubectl get pods -o wide
+    # Ping b from a, using b's address.
+    kubectl exec a -- ping -c 1 <IP of b>
+    # Read the Pod address range each node carries.
+    kubectl get nodes -o custom-columns=NAME:.metadata.name,POD_CIDR:.spec.podCIDR
+    # List the Pods of the system namespace and look for the network plugin.
+    kubectl get pods -n kube-system -o wide
+    # Clean up.
+    kubectl delete pod a b
+  k3s: |
+    # Start two Pods that stay running.
+    kubectl run a --image=busybox:1.36 -- sleep infinity
+    kubectl run b --image=busybox:1.36 -- sleep infinity
+    # Read each Pod's address.
+    kubectl get pods -o wide
+    # Ping b from a, using b's address.
+    kubectl exec a -- ping -c 1 <IP of b>
+    # Read the Pod address range each node carries.
+    kubectl get nodes -o custom-columns=NAME:.metadata.name,POD_CIDR:.spec.podCIDR
+    # List the Pods of the system namespace and look for the network plugin.
+    kubectl get pods -n kube-system -o wide
+    # Clean up.
+    kubectl delete pod a b
+  differences: >-
+    The network plugin. On kubeadm run on kind, lesson 2.1 recorded one kindnet Pod per node in kube-system. On k3s,
+    lesson 2.1 recorded no network plugin Pod in kube-system. Check the output on your own cluster before relying on
+    either.

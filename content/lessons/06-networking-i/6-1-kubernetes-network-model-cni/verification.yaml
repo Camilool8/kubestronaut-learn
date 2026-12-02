@@ -1,0 +1,433 @@
+lesson: "6.1"
+claims:
+  - id: c1
+    where: steps.rule.body.1
+    claim: Every Pod is given an IP address no other Pod in the cluster has.
+    source: net-overview
+    url: https://kubernetes.io/docs/concepts/services-networking/
+    passage: 'The Kubernetes network model / Pod IP addresses and localhost: "Each pod in a cluster gets its own unique cluster-wide IP address."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c2
+    where: steps.rule.body.1
+    claim: Every Pod can reach every other Pod, on any node, directly, with no address translation.
+    source: net-overview
+    url: https://kubernetes.io/docs/concepts/services-networking/
+    passage: 'Pod network: "All pods can communicate with all other pods, whether they are on the same node or on different nodes. Pods can communicate with each other directly, without the use of proxies or address translation (NAT)." (The page adds "barring intentional network segmentation" and a Windows host-network exception; the draft states the rule without them.)'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c3
+    where: steps.rule.body.1
+    claim: Kubernetes sets a few rules for the network and leaves the work to others.
+    source: net-overview
+    url: https://kubernetes.io/docs/concepts/services-networking/
+    passage: 'What Kubernetes does not implement itself: "Only a few parts of this model are implemented by Kubernetes itself. For the other parts, Kubernetes defines the APIs, but the corresponding functionality is provided by external components"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c4
+    where: steps.rule.body.2
+    claim: Software on a node can reach the Pods on that node too.
+    source: net-overview
+    url: https://kubernetes.io/docs/concepts/services-networking/
+    passage: 'Pod network: "Agents on a node (such as system daemons, or kubelet) can communicate with all pods on that node."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c5
+    where: steps.same-pod.body.1
+    claim: Containers in a Pod reach each other over localhost.
+    source: net-overview
+    url: https://kubernetes.io/docs/concepts/services-networking/
+    passage: 'Pod IP addresses and localhost: "Processes running in different containers in the same pod can communicate with each other over `localhost`."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c6
+    where: steps.same-pod.body.2
+    claim: Each Pod gets its own address.
+    source: net-overview
+    url: https://kubernetes.io/docs/concepts/services-networking/
+    passage: net-overview says "its own unique cluster-wide IP address" but not 'one'.
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: The draft said "Each Pod has an address of its own", which the verifier read as "Each Pod has one address". The cluster-networking page says a pod can have multiple IP addresses on its interfaces. The text now says "its own address", the wording of net-overview, and does not say one.
+  - id: c7
+    where: steps.same-pod.body.2
+    claim: Each Pod gets its own address, and kubectl get pods -o wide lists the Pods with their addresses.
+    source: net-overview
+    url: https://kubernetes.io/docs/concepts/services-networking/
+    passage: "kubectl get pods -o wide -n ksl-6-1 (kind): a 10.244.1.246 ksl-verify-worker; b 10.244.1.247 ksl-verify-worker; c 10.244.2.206 ksl-verify-worker2; c2 10.244.2.207 ksl-verify-worker2. k3s: a 10.42.0.157, b 10.42.0.158, both on node d5fdaddad690."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c9
+    where: steps.same-node.body.1
+    claim: Pod a can send a packet to Pod b's address on the same node and it arrives.
+    source: net-overview
+    url: https://kubernetes.io/docs/concepts/services-networking/
+    passage: "kubectl exec a -- ping -c 1 10.244.1.247 (a and b both on ksl-verify-worker): '64 bytes from 10.244.1.247: seq=0 ttl=63 ... 1 packets received, 0% packet loss'. On k3s: '64 bytes from 10.42.0.158 ... ttl=64'."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c10
+    where: steps.same-node.body.2
+    claim: The model only asks that the packet arrives; a pod network implementation does the wiring, so the cables are a drawing, not a requirement.
+    source: net-overview
+    url: https://kubernetes.io/docs/concepts/services-networking/
+    passage: "What Kubernetes does not implement itself / CNI: \"The pod network itself is managed by a pod network implementation.\" (The 'cables are a drawing' part is about the made-up diagram.)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c11
+    where: steps.other-node.body.1
+    claim: Pod a reaches Pod c on the other node.
+    source: net-overview
+    url: https://kubernetes.io/docs/concepts/services-networking/
+    passage: "a on ksl-verify-worker, c on ksl-verify-worker2: kubectl exec a -- ping -c 1 10.244.2.206 -> '64 bytes from 10.244.2.206: seq=0 ttl=62 ... 0% packet loss'. (k3s has one node, so cross-node was not testable there.)"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c12
+    where: steps.other-node.body.2
+    claim: "Nothing rewrote the source address on the way: the model has Pods reach each other without address translation."
+    source: net-overview
+    url: https://kubernetes.io/docs/concepts/services-networking/
+    passage: 'Pod network: "Pods can communicate with each other directly, without the use of proxies or address translation (NAT)."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c13
+    where: steps.other-node.body.2
+    claim: Nothing rewrote the source address on the way.
+    source: net-overview
+    url: https://kubernetes.io/docs/concepts/services-networking/
+    passage: kubectl exec a -- wget -qO- http://10.244.2.207 (c2 nginx:1.27 on ksl-verify-worker2); kubectl logs c2 -> '10.244.1.246 - - [02/Dec/2026:00:00:21 +0000] "GET / HTTP/1.1" 200 615 "-" "Wget"'. 10.244.1.246 is Pod a's own IP, so the source address was preserved across nodes on kind (kindnet).
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c14
+    where: steps.other-node.body.2
+    claim: Each node has a podCIDR field (.spec.podCIDR) holding its Pod address range.
+    source: node-api
+    url: https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/node-v1/
+    passage: Cited net-overview does not mention podCIDR.
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: 'The claim was cited to net-overview, which does not mention podCIDR. It is now cited to the Node API reference, NodeSpec: "podCIDR string: PodCIDR represents the pod IP range assigned to the node." The text is unchanged.'
+  - id: c15
+    where: steps.other-node.body.2
+    claim: The command asks each node for its podCIDR field.
+    source: node-api
+    url: https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/node-v1/
+    passage: "kubectl get nodes -o custom-columns=NAME:.metadata.name,POD_CIDR:.spec.podCIDR -> kind: control-plane 10.244.0.0/24, worker 10.244.1.0/24, worker2 10.244.2.0/24. k3s: d5fdaddad690 10.42.0.0/24."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c16
+    where: steps.cni.body.1
+    claim: Kubernetes needs a CNI plugin to implement this network.
+    source: network-plugins
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/
+    passage: '"A CNI plugin is required to implement the Kubernetes network model."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c17
+    where: steps.cni.body.1
+    claim: The container runtime on each node is set up to load the CNI plugin.
+    source: network-plugins
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/
+    passage: '"the Container Runtime must be configured to load the CNI plugins required to implement the Kubernetes network model." Also lists containerd as an example runtime.'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c18
+    where: steps.cni.body.1
+    claim: The container runtime calls the plugin with an operation such as ADD.
+    source: cni-spec
+    url: https://www.cni.dev/docs/spec/
+    passage: 'Execution Protocol: "The CNI protocol is based on execution of binaries invoked by the container runtime." and "CNI defines 5 operations: ADD, DEL, CHECK, GC, and VERSION."'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: The exam and ecosystem verifier found this unsupported by network-plugins, which does not name ADD or say the runtime invokes the plugin. The text is unchanged; the claim is now cited to the CNI specification, which states both.
+  - id: c19
+    where: steps.cni.body.1
+    claim: The container runtime on each node, here containerd, is set up to load the CNI plugin.
+    source: network-plugins
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/
+    passage: "Nodes report containerd://2.3.4 (kind) and containerd://2.3.4-k3s1. docker exec ksl-verify-worker ls /etc/cni/net.d /opt/cni/bin -> '10-kindnet.conflist' and 'host-local loopback portmap ptp'. k3s: ls /var/lib/rancher/k3s/agent/etc/cni/net.d -> '10-flannel.conflist'. Wording 'here containerd' is true of both clusters; whether the Pod network is wired by the runtime calling the plugin was not shown by output."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c20
+    where: steps.cni.body.2
+    claim: On ADD, the plugin creates or adjusts a network interface inside the container.
+    source: cni-spec
+    url: https://www.cni.dev/docs/spec/
+    passage: 'ADD: "create the interface defined by CNI_IFNAME inside the container at CNI_NETNS" (heading: Add container to network, or apply modifications)'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c21
+    where: steps.cni.body.2
+    claim: The plugin is also what assigns Pod addresses.
+    source: cni-spec
+    url: https://www.cni.dev/docs/spec/
+    passage: 'CNI spec, Plugin Delegation: "a CNI plugin is expected to assign (and maintain) an IP address to the interface" (not in the ADD section itself); cluster-networking: "The network plugin is configured to assign IP addresses to Pods."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c22
+    where: steps.cni.body.2
+    claim: kubectl get pods -n kube-system -o wide lists the kube-system Pods with their nodes.
+    source: network-plugins
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/
+    passage: "kind: kindnet-5rzf9 (worker2), kindnet-bq7f8 (control-plane), kindnet-jgdnl (worker) 1/1 Running; kubectl get ds -n kube-system shows kindnet 3/3. k3s: no network plugin Pod in kube-system (coredns, helm-install-*, local-path-provisioner, metrics-server, svclb-traefik, traefik); only DaemonSet is svclb-traefik."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c23
+    where: steps.without.body.1
+    claim: Without a CNI plugin the model has nothing that implements it.
+    source: network-plugins
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/
+    passage: '"A CNI plugin is required to implement the Kubernetes network model."'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c24
+    where: steps.without.body.2
+    claim: With kubeadm you install the plugin yourself.
+    source: debug-node-net
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/troubleshooting-kubeadm/
+    passage: 'coredns is stuck in the Pending state: "kubeadm is network provider-agnostic, so the admin should install the pod network add-on of choice. You have to install a Pod Network before CoreDNS may be deployed fully."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c25
+    where: steps.without.body.2
+    claim: Until then CoreDNS stays Pending, and that is normal.
+    source: debug-node-net
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/troubleshooting-kubeadm/
+    passage: '"This is **expected** and part of the design." and "coredns (or kube-dns) should be in the Pending state until you have deployed the network add-on."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c26
+    where: steps.without.body.2
+    claim: kubeadm does not pick a network provider for you.
+    source: debug-node-net
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/troubleshooting-kubeadm/
+    passage: '"kubeadm is network provider-agnostic"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c28
+    where: steps.not-included.body.1
+    claim: Pod b is replaced by a new Pod, which here has a different address, and a packet to the old address is lost.
+    source: net-overview
+    url: https://kubernetes.io/docs/concepts/services-networking/
+    passage: "kind: old b 10.244.1.247 deleted, new b got 10.244.2.229; kubectl exec a -- ping -c 1 -W 2 <old IP> -> '1 packets transmitted, 0 packets received, 100% packet loss'. k3s: old b 10.42.0.158, new b 10.42.0.162, ping to 10.42.0.158 -> 100% packet loss. Note: the new Pod got a different address in both runs, but Kubernetes does not guarantee it; a replacement could in principle be reused."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c29
+    where: steps.not-included.body.1
+    claim: In the diagram the replacement Pod b has a different address (10.1.1.9 instead of 10.1.1.5), so a packet to the old address is lost; the cluster runs in c28 showed the same on kind and k3s.
+    source: net-overview
+    url: https://kubernetes.io/docs/concepts/services-networking/
+    passage: 'Auditor: the page does not say whether a replacement Pod gets a new address; the sentence is now scoped to the diagram and rests on the cluster runs in c28. Page text, Services: "where the individual pods making up the service can change over time." This supports that Pods change, not that a replacement has a new IP.'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: The draft said a replaced Pod gets a different address, as a general fact. The docs verifier found the page says only that the Pods behind a Service can change over time. The text now says the new Pod has a different address in this diagram (10.1.1.9 instead of 10.1.1.5), a claim about the diagram, and the cluster verifier saw it on kind and k3s.
+  - id: c30
+    where: steps.not-included.body.1
+    claim: The model gives each Pod an address and no more.
+    source: net-overview
+    url: https://kubernetes.io/docs/concepts/services-networking/
+    passage: The page lists Services, Gateway API/Ingress and NetworkPolicy as further pieces of the model, beyond "its own unique cluster-wide IP address"; so 'no more' holds for the address layer only. Acceptable.
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c31
+    where: steps.not-included.body.2
+    claim: A Service adds a fixed address or name in front of changing Pods.
+    source: net-overview
+    url: https://kubernetes.io/docs/concepts/services-networking/
+    passage: 'Services: "The Service API lets you provide a stable (long lived) IP address or hostname for a service implemented by one or more backend pods"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c32
+    where: steps.not-included.body.2
+    claim: A NetworkPolicy sets which traffic is allowed between Pods.
+    source: net-overview
+    url: https://kubernetes.io/docs/concepts/services-networking/
+    passage: 'NetworkPolicy: "NetworkPolicy is a built-in Kubernetes API that allows you to control traffic between pods, or between pods and the outside world."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c33
+    where: steps.recap.body.1
+    claim: Every Pod has its own cluster-wide IP address and reaches every other Pod without address translation.
+    source: net-overview
+    url: https://kubernetes.io/docs/concepts/services-networking/
+    passage: '"Each pod in a cluster gets its own unique cluster-wide IP address." / "without the use of proxies or address translation (NAT)."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c34
+    where: steps.recap.body.2
+    claim: Containers in one Pod reach each other over localhost.
+    source: net-overview
+    url: https://kubernetes.io/docs/concepts/services-networking/
+    passage: '"Processes running in different containers in the same pod can communicate with each other over `localhost`."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c35
+    where: steps.recap.body.3
+    claim: A CNI plugin, called by the container runtime, wires each Pod and assigns its address; without a plugin the model is not implemented.
+    source: cni-spec
+    url: https://www.cni.dev/docs/spec/
+    passage: '"A CNI plugin is required to implement the Kubernetes network model." plus cni-spec: "invoked by the container runtime" and "expected to assign (and maintain) an IP address".'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: The exam and ecosystem verifier found "called by the container runtime" is not on network-plugins. The text is unchanged; the runtime call and the address assignment are now cited to the CNI specification, and the requirement to network-plugins (see the confirmed claims for steps.cni and steps.without).
+  - id: c36
+    where: steps.recap.body.4
+    claim: The Pods behind an address can change over time, so lesson 6.2 puts a stable Service in front of them.
+    source: net-overview
+    url: https://kubernetes.io/docs/concepts/services-networking/
+    passage: Page says pods behind a Service "can change over time"; it does not say addresses change.
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: The draft said "Pod addresses change, so lesson 6.2 puts a stable Service in front of them." The text now says the Pods behind an address can change over time, as the page does. The 6.2 reference is internal and is not checked here.
+  - id: c37
+    where: exam
+    claim: The CKA curriculum lists the networking domain at 20% and its objectives cover the lesson's subject (how Pods reach each other). lesson.yaml names the domain "Services and Networking".
+    source: cka-curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKA_Curriculum_v1.37.pdf
+    passage: 'Page 2, CKA Curriculum: "20% - Servicing and Networking"; objective: "Understand connectivity between Pods"'
+    check: cncf
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-01
+    note: The PDF prints "Servicing and Networking"; the course uses its own spelling "Services and Networking" for the same 20% domain and the same objectives.
+commands:
+  - where: steps.same-pod.cmd
+    cmd: kubectl get pods -o wide
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: "Run with -n ksl-6-1. a 1/1 Running 10.244.1.246 ksl-verify-worker; b 10.244.1.247 ksl-verify-worker; c 10.244.2.206 ksl-verify-worker2; c2 10.244.2.207 ksl-verify-worker2. Output shows per-Pod IPs as the step says. Caveat: the command ran against single-container Pods a and b from practice.yaml, so it shows no two-container Pod and no localhost behaviour."
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.same-node.cmd
+    cmd: kubectl exec a -- ping -c 1 <IP of b>
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: "Run with -n ksl-6-1 and b = 10.244.1.247, same node as a. 64 bytes from 10.244.1.247: seq=0 ttl=63 time=2.439 ms; 1 packets transmitted, 1 packets received, 0% packet loss. Cross-node: ping to c 10.244.2.206 ttl=62, 0% packet loss."
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.same-node.cmd
+    cmd: kubectl exec a -- ping -c 1 <IP of b>
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: "Run with -n ksl-6-1. 64 bytes from 10.42.0.158: seq=0 ttl=64 time=0.168 ms; 0% packet loss (a and b on the single node d5fdaddad690)."
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.other-node.cmd
+    cmd: kubectl get nodes -o custom-columns=NAME:.metadata.name,POD_CIDR:.spec.podCIDR
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: ksl-verify-control-plane 10.244.0.0/24; ksl-verify-worker 10.244.1.0/24; ksl-verify-worker2 10.244.2.0/24
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.other-node.cmd
+    cmd: kubectl get nodes -o custom-columns=NAME:.metadata.name,POD_CIDR:.spec.podCIDR
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: d5fdaddad690 10.42.0.0/24 (one node, so no cross-node test on k3s)
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.cni.cmd
+    cmd: kubectl get pods -n kube-system -o wide
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: coredns x2, etcd, kindnet-5rzf9/bq7f8/jgdnl (one per node), kube-apiserver, kube-controller-manager, kube-proxy x3, kube-scheduler all Running, with node column.
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.cni.cmd
+    cmd: kubectl get pods -n kube-system -o wide
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: coredns, helm-install-* (Completed), local-path-provisioner, metrics-server, svclb-traefik, traefik. No CNI Pod; flannel runs inside the k3s process (config 10-flannel.conflist).
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: kubectl run a --image=busybox:1.36 -- sleep infinity; kubectl run b --image=busybox:1.36 -- sleep infinity; kubectl get pods -o wide; kubectl exec a -- ping -c 1 <IP of b>; kubectl get nodes -o custom-columns=NAME:.metadata.name,POD_CIDR:.spec.podCIDR; kubectl get pods -n kube-system -o wide; kubectl delete pod a b
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: Run with -n ksl-6-1 on namespaced commands. a and b created and Ready; ping 0% loss; podCIDR per node printed; kube-system listing printed; delete worked. Deleting a Pod running 'sleep infinity' takes about 30 s (grace period) on both clusters, so 'kubectl delete pod a b' appears to hang for that long.
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: kubectl run a --image=busybox:1.36 -- sleep infinity; kubectl run b --image=busybox:1.36 -- sleep infinity; kubectl get pods -o wide; kubectl exec a -- ping -c 1 <IP of b>; kubectl get nodes -o custom-columns=NAME:.metadata.name,POD_CIDR:.spec.podCIDR; kubectl get pods -n kube-system -o wide; kubectl delete pod a b
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: "Run with -n ksl-6-1 on namespaced commands. a 10.42.0.157, b 10.42.0.158 on d5fdaddad690; ping: 64 bytes from 10.42.0.158 ttl=64, 0% loss; podCIDR 10.42.0.0/24; no network plugin Pod in kube-system, matching the practice.yaml differences text."
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+removed:
+  - claim: "Lesson 6.2 starts with Services, lesson 6.4 covers DNS, and the rest of this chapter and the next add the others (steps.not-included.body.2)."
+    reason: Auditor found no claim covering it and no source page can state it; it is a course-plan statement. The sentence was deleted from en.yaml.
+  - claim: Without a CNI plugin the nodes are marked NotReady.
+    reason: The docs verifier found no page that states it, and the cluster verifier could not test it. The sentence was already absent from en.yaml when this revision began, so nothing was deleted now.
+  - claim: Without a CNI plugin the Pods turn pending.
+    reason: Only CoreDNS Pending is stated on the kubeadm troubleshooting page. The sentence was already absent from en.yaml when this revision began; the text keeps only the CoreDNS statement.
+  - claim: kubectl describe node <node-name> as the cmd of step without.
+    reason: The step has no cmd in en.yaml (already absent at the start of this revision); the describe run is recorded under commands for reference.
+open: []

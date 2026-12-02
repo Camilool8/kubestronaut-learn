@@ -1,0 +1,178 @@
+title: Services and EndpointSlices
+summary: >-
+  Watch a Service keep one stable address while the Pods behind it are replaced and its EndpointSlice is rewritten, then
+  open the same Service to the outside with NodePort and LoadBalancer.
+
+factsTitle: Service web
+
+facts:
+  endpoints:
+    short: endpoints
+    label: Ready endpoints
+    formula: endpoints whose ready condition is true; 3 here
+
+sceneLabels:
+  client: client
+  svc: Service web
+  clusterIp: "cluster IP 10.96.0.20"
+  slice: EndpointSlice
+  row1: "{ip}"
+  row2: "{ip}"
+  row3: "{ip}"
+  node1: node-1
+  node2: node-2
+  nodePort: "port 30080"
+  outside: outside client
+  lb: load balancer
+  externalIp: "external IP 203.0.113.10"
+  pending: pending
+
+codeComments:
+  "6": "the default type: an address inside the cluster only"
+  "7": "the Pods behind it: whatever matches right now"
+  "10": "the port clients call"
+  "11": "the port the containers listen on"
+
+steps:
+  moving:
+    short: Moving targets
+    label: Pod addresses do not last
+    kind: Concept
+    body:
+      - >-
+        Every Pod has its own IP address, and a replacement Pod gets a different one. The three <b>web</b> Pods at the
+        back each wear an address sticker, and one of them has just been replaced, so its address changed.
+      - >-
+        The client at the front remembered the old address. Its arrow now ends at an empty place. It needs one target
+        that stays put while the Pods behind it change.
+    cmd: kubectl get pods -l app=web -o wide
+    sceneAlt: >-
+      A client Pod on the left. Three web Pods stand on two nodes, each with an address sticker; web-1 has a new
+      address. The client's arrow ends, broken, at an empty place beside web-2.
+
+  service:
+    short: A Service
+    label: One stable address for a set of Pods
+    kind: Concept
+    body:
+      - >-
+        A <b>Service</b> is that target. It appears between the client and the Pods with a <b>cluster IP</b>, which
+        stays the same for as long as the Service exists. You may pick the cluster IP yourself, but it must fall inside
+        the range the API server is configured with for Services.
+      - >-
+        Clients call <code>port</code>. The Service forwards to <code>targetPort</code>, the port on the Pod, which
+        defaults to the value of <code>port</code>. <code>ClusterIP</code> is the default type: reachable only from
+        inside the cluster.
+    cmd: kubectl apply -f web-svc.yaml
+    sceneAlt: >-
+      Service web now stands between the client and the Pods, with its own cluster IP. The client's arrow points at the
+      Service. The Service has no links to the Pods yet.
+
+  slices:
+    short: EndpointSlices
+    label: The list of who is behind it
+    kind: Process
+    body:
+      - >-
+        The Service does not hold the Pod addresses itself. Its controller keeps checking which Pods match the
+        <code>selector</code> and updates the Service's <b>EndpointSlices</b>, the list beside it. Each slice is tied to
+        its Service by the label <code>kubernetes.io/service-name</code>.
+      - >-
+        Every entry has conditions, <b>ready</b> among them. Dashed selector links run from the Service to the three
+        matching Pods, and the list fills with their three addresses.
+    cmd: kubectl get endpointslices -l kubernetes.io/service-name=web
+    sceneAlt: >-
+      The EndpointSlice beside the Service lists three addresses, one per Pod. Dashed selector links run from the
+      Service to the three web Pods. The client's arrow still points at the Service.
+
+  follows:
+    short: It follows
+    label: Pods change, the list is rewritten
+    kind: Process
+    body:
+      - >-
+        Delete the Pods, then read the list again. In practice an entry is <b>ready</b> when it is serving and not
+        terminating. A Pod being deleted is marked terminating, and the list is updated to include its replacement.
+        Lesson 4.3 covers how a Pod becomes Ready.
+      - >-
+        Rows in the list blink out and come back with new addresses. The client's arrow to the Service never moves: it
+        only ever knew the Service.
+    cmd: kubectl delete pod -l app=web --wait=false
+    sceneAlt: >-
+      All three web Pods have been replaced, and the EndpointSlice lists their three new addresses. The selector links
+      now run to the new Pods. The client's arrow still points at the same Service.
+
+  nodeport:
+    short: NodePort
+    label: A port on every node
+    kind: Process
+    body:
+      - >-
+        To reach the Service from outside the cluster, change its type to <code>NodePort</code>. The control plane
+        allocates a port from the range in <code>--service-node-port-range</code> (default 30000 to 32767). Every node
+        then sends traffic that arrives on that number into the Service.
+      - >-
+        Both node plates now carry a door with the same number. An outside client's arrow enters through one of them.
+    cmd: kubectl get service web
+    sceneAlt: >-
+      Both nodes now have a door marked with the same port number. An outside client, beyond the cluster edge, has an
+      arrow entering through the door on node-1.
+
+  loadbalancer:
+    short: LoadBalancer
+    label: Ask the platform for a front door
+    kind: Process
+    body:
+      - >-
+        Type <code>LoadBalancer</code> asks the environment for an external load balancer. Where the cloud provider
+        supports them, one is created for the Service. It is not instant: the details appear later in the Service's
+        <code>status.loadBalancer</code>.
+      - >-
+        Usually the NodePort setup comes first, and then the cloud-controller-manager points the load balancer at that
+        node port. Kubernetes itself supplies no load balancer: on a cluster where nothing does,
+        <code>EXTERNAL-IP</code> stays pending.
+    cmd: kubectl get service web --watch
+    sceneAlt: >-
+      A load balancer block outside the cluster edge shows an external address and links to the doors on both nodes. The
+      outside client's arrow now goes to the load balancer.
+
+  variants:
+    short: Two variations
+    label: No selector, or no address
+    kind: Rule
+    body:
+      - >-
+        A Service <b>without a selector</b> gets no EndpointSlices automatically. You add them yourself, so the Service
+        can stand in front of a backend that runs outside the cluster.
+      - >-
+        A <b>headless</b> Service, <code>clusterIP: None</code>, gets no cluster IP. kube-proxy ignores it, and the
+        platform does not balance or proxy its traffic. The sketch draws it hollow, with lines straight to its Pods.
+        Lesson 4.6 used one for StatefulSets.
+    note:
+      title: Endpoints
+      text: >-
+        The older Endpoints API is deprecated, since Kubernetes v1.33. For a Service without a selector, create
+        EndpointSlice objects directly instead of Endpoints objects.
+    sceneAlt: >-
+      The main diagram fades back. Two small sketches appear: a Service with a hand-written list of addresses and no
+      link to any Pod, and a hollow Service with lines going straight to two Pods.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        A <b>Service</b> is a stable virtual address and port in front of a changing set of Pods. The client kept one
+        target while every Pod behind it was replaced.
+      - >-
+        <b>EndpointSlices</b> list the Pods that match the Service's selector, each with a ready condition, and the
+        controller keeps them current for you.
+      - >-
+        <code>NodePort</code> adds a port on every node. <code>LoadBalancer</code> adds an external load balancer from
+        the platform.
+      - >-
+        The address is virtual, so something must turn it into a real Pod. That is lesson 6.3.
+    sceneAlt: >-
+      The client's arrow points at Service web. Its EndpointSlice lists three ready addresses, with selector links to
+      three Pods on two nodes. Doors on both nodes link to a load balancer outside the cluster edge.

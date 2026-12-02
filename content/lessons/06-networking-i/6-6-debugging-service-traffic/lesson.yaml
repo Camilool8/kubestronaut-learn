@@ -1,0 +1,58 @@
+id: "6.6"
+chapter: "06"
+slug: debugging-service-traffic
+verifiedAgainst: "1.37"
+
+maturity: []
+
+exam: { cert: CKA, bank: cka-mock-01, domain: Troubleshooting, weight: 30, source: cka-curriculum }
+
+sources:
+  - id: debug-service
+    title: Debug Services
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
+    publisher: Kubernetes Documentation
+  - id: service
+    title: Service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    publisher: Kubernetes Documentation
+  - id: netpol
+    title: Network Policies
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    publisher: Kubernetes Documentation
+  - id: cka-curriculum
+    title: "curriculum/CKA_Curriculum_v1.37.pdf at main · cncf/curriculum · GitHub"
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: web-svc.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: v1'
+    - 'kind: Service'
+    - 'metadata:'
+    - '  name: web'
+    - 'spec:'
+    - '  selector:'
+    - '    app: wbe'
+    - '  ports:'
+    - '  - port: 80'
+    - '    targetPort: 8080'
+
+facts:
+  - { id: good, max: 5 }
+  - { id: endpoints, max: 3 }
+
+scene:
+  labelKeys: [client, linkName, linkService, linkEndpoints, linkPort, linkApp, svc, slice, tagWeb, selectorWrong, selectorRight, port8080, port80, bypass, linkRules, linkPolicy]
+
+steps:
+  - { id: symptom, lines: [2, 4], sources: [debug-service], facts: { good: 0, endpoints: 0 } }
+  - { id: name, lines: [4], sources: [debug-service], facts: { good: 1, endpoints: 0 } }
+  - { id: endpoints, lines: [6, 7], sources: [debug-service], facts: { good: 2, endpoints: 0 } }
+  - { id: selector, lines: [6, 7], sources: [debug-service], facts: { good: 3, endpoints: 3 }, codeLines: { 7: '    app: web' } }
+  - { id: port, lines: [9, 10], sources: [debug-service, service], facts: { good: 4, endpoints: 3 }, codeLines: { 7: '    app: web' } }
+  - { id: fixed, lines: [10], sources: [debug-service], facts: { good: 5, endpoints: 3 }, codeLines: { 7: '    app: web', 10: '    targetPort: 80' } }
+  - { id: beyond, lines: [6, 10], sources: [debug-service, netpol], facts: { good: 5, endpoints: 3 }, codeLines: { 7: '    app: web', 10: '    targetPort: 80' } }
+  - { id: recap, lines: [7, 10], sources: [debug-service], facts: { good: 5, endpoints: 3 }, codeLines: { 7: '    app: web', 10: '    targetPort: 80' } }

@@ -1,0 +1,166 @@
+title: Debugging Service traffic
+summary: >-
+  Follow one failing request along a chain of five links, from the name to the application. Two faults hide in the
+  example. Find each with one command, in the same order every time.
+
+factsTitle: client to Service web
+
+facts:
+  good:
+    short: links good
+    label: Links confirmed
+    formula: max 5 = name, Service, endpoints, Pod port, application
+  endpoints:
+    short: endpoints
+    label: Endpoints
+    formula: max 3 = one per Pod behind the Service
+
+sceneLabels:
+  client: client
+  linkName: name
+  linkService: Service
+  linkEndpoints: endpoints
+  linkPort: Pod port
+  linkApp: application
+  svc: Service web
+  slice: EndpointSlice
+  tagWeb: app=web
+  selectorWrong: "selector: app=wbe"
+  selectorRight: "selector: app=web"
+  port8080: "targetPort: 8080"
+  port80: "targetPort: 80"
+  bypass: direct call
+  linkRules: node rules
+  linkPolicy: policy
+
+codeComments:
+  "7": "mistake one: no Pod carries this label"
+  "10": "mistake two: the containers listen on 80"
+
+steps:
+  symptom:
+    short: The symptom
+    label: It does not answer
+    kind: Concept
+    body:
+      - >-
+        A client Pod calls the Service <code>web</code>. A page should come back. An error comes back instead.
+      - >-
+        The error does not say where the request stopped. So you do not guess. You walk the path a request takes, one
+        link at a time. The chain across the stage has five links, all grey because none is tested. The request stops
+        before the first.
+    cmd: kubectl exec client -- wget -qO- -T 3 web
+    sceneAlt: >-
+      A chain of five grey links runs across the stage: name, Service, endpoints, Pod port, application. The client
+      holds a request that has not reached the first link.
+
+  name:
+    short: The name
+    label: "Link 1: does the name resolve?"
+    kind: Process
+    body:
+      - >-
+        The first link is the name. <code>nslookup web</code> returns an address. The name link turns green and the
+        request moves on to the Service.
+      - >-
+        A different result points elsewhere. If the full name works and the short one does not, check
+        <code>/etc/resolv.conf</code> in the Pod. If nothing resolves, look at cluster DNS itself, in lesson 6.4.
+    cmd: kubectl exec client -- nslookup web
+    sceneAlt: >-
+      The name link is green, the other four are grey. The request has moved from the client to the Service web.
+
+  endpoints:
+    short: Endpoints
+    label: "Link 3: is anything behind the Service?"
+    kind: Process
+    body:
+      - >-
+        The Service link turns green. The next question is what stands behind it. The EndpointSlice for <code>web</code>
+        lists no addresses, so the endpoints link turns red.
+      - >-
+        No address means the selector matches no Pod. Lines 6 and 7 hold the selector: compare it with the Pod labels.
+    cmd: kubectl get endpointslices -l kubernetes.io/service-name=web
+    sceneAlt: >-
+      The name and Service links are green and the endpoints link is red. An EndpointSlice table beside the Service has
+      a header and no address rows. The request waits at the Service.
+
+  selector:
+    short: The selector
+    label: Compare the selector with the labels
+    kind: Process
+    body:
+      - >-
+        Compare the two sides. The Pods carry <code>app=web</code>. The Service selects <code>app=wbe</code>, so nothing
+        matches. You correct line 7 to <code>app: web</code> and apply it. The slice now lists three addresses and the
+        endpoints link turns green.
+      - >-
+        A Pod whose labels match but whose readiness probe fails stays in the slice, marked <code>ready: false</code>.
+    cmd: kubectl get pods --show-labels
+    sceneAlt: >-
+      The three web Pods carry the tag app=web. The Service selector now reads app=web. Three address rows fill the
+      EndpointSlice table and the endpoints link is green.
+
+  port:
+    short: The port
+    label: "Link 4: is it the right port?"
+    kind: Process
+    body:
+      - >-
+        The request still fails. Go around the Service and call one Pod directly, along the dashed line, on the port its
+        container listens on, 80. The Pod answers.
+      - >-
+        So the application is fine and the fault lies between Service and Pod. The Service sends requests to its
+        <code>targetPort</code>, 8080, and nothing listens there. The Pod port link turns red and the application link
+        turns green.
+    cmd: kubectl exec client -- wget -qO- -T 3 <Pod IP>:80
+    sceneAlt: >-
+      A dashed direct call runs from the client to the first Pod and gets an answer. The Pod port link is red, the
+      application link is green, and the Pod port link still shows targetPort 8080.
+
+  fixed:
+    short: Fixed
+    label: Correct targetPort and try again
+    kind: Process
+    body:
+      - >-
+        Set <code>targetPort</code> to 80 and apply. You can also name the container port and use the name, so the two
+        cannot drift apart.
+      - >-
+        Send the first request again. The Pod port link turns green. In the diagram the request now walks the whole
+        chain, reaches a Pod, and a reply returns.
+    cmd: kubectl exec client -- wget -qO- -T 3 web
+    sceneAlt: >-
+      All five links are green and the Pod port link shows targetPort 80. The request travels from the client through
+      the Service to a Pod, and a reply returns.
+
+  beyond:
+    short: If it still fails
+    label: Two more places to look
+    kind: Rule
+    body:
+      - >-
+        Suppose the name resolves, endpoints exist and a Pod answers directly, but the Service address still fails. Two
+        layers remain. They appear as two grey links under the chain, with a lens over them.
+      - >-
+        <b>Node rules</b>: check that kube-proxy is running on the nodes and read its logs for errors. Lesson 6.3 covers
+        it. <b>Policy</b>: once a NetworkPolicy isolates a Pod for ingress, that Pod takes in only what some policy
+        allows, plus traffic from its own node. Lesson 7.4 covers it.
+    sceneAlt: >-
+      The five links are green. Two grey links, node rules and policy, sit under the chain with a lens over them.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw the order, which is the same every time. First, resolve the name from a client Pod.
+      - >-
+        Second, list the EndpointSlices. If no address is listed, compare the selector with the labels.
+      - >-
+        Third, call a Pod directly, then compare <code>targetPort</code> with the port the container listens on.
+      - >-
+        Last come two layers beyond the chain: kube-proxy and NetworkPolicy. That ends chapter 6. Next, chapter 7:
+        Ingress, the Gateway API, TLS and NetworkPolicy.
+    sceneAlt: >-
+      The five links are green, with the node rules and policy links grey under them.
