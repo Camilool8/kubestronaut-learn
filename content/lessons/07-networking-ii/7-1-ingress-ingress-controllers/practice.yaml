@@ -1,0 +1,33 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: ckad-mock-01, question: q08, title: "Route two Services with one Ingress", domain: Services and Networking }
+    - { bank: cka-mock-01, question: q18, title: "Multi-path Ingress", domain: Services and Networking }
+    - { bank: ckad-mock-01, question: q37, title: "Terminate TLS at the Ingress", domain: Services and Networking }
+    - { bank: kcna-mock, question: q68, title: "What an applied Ingress does", domain: Container Orchestration }
+  reason: "ckad q08 and cka q18 ask for the host and path rules of step 2, q37 asks for the TLS section of step 6, and kcna q68 asks what an Ingress with no class and no default does (steps 3 and 4)."
+ownCluster:
+  kubeadm: |
+    # install an Ingress controller first, and put its class name on line 6 of shop-ingress.yaml
+    kubectl create deployment web --image=nginx:1.27
+    kubectl create deployment api --image=nginx:1.27
+    kubectl expose deployment web --port=80
+    kubectl expose deployment api --port=80
+    kubectl apply -f shop-ingress.yaml
+    kubectl get ingress shop
+    curl -H "Host: shop.example.com" http://<ADDRESS>/
+    kubectl delete -f shop-ingress.yaml
+    kubectl delete service web api
+    kubectl delete deployment web api
+  k3s: |
+    kubectl create deployment web --image=nginx:1.27
+    kubectl create deployment api --image=nginx:1.27
+    kubectl expose deployment web --port=80
+    kubectl expose deployment api --port=80
+    kubectl apply -f shop-ingress.yaml
+    kubectl get ingress shop
+    curl -H "Host: shop.example.com" http://<ADDRESS>/
+    kubectl delete -f shop-ingress.yaml
+    kubectl delete service web api
+    kubectl delete deployment web api
+  differences: "k3s ships an Ingress controller and kubeadm does not. Without a controller, kubectl get ingress shop shows no address."

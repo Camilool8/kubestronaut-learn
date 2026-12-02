@@ -1,0 +1,160 @@
+title: Service mesh and Pod-to-Pod encryption
+summary: >-
+  Watch one allowed connection between two Pods go from readable to encrypted, then count the proxies it takes to
+  protect it with a sidecar in every Pod, with one proxy per node, or with encryption below the Pods.
+
+factsTitle: api to db
+
+facts:
+  proxies:
+    short: proxies
+    label: Proxies for these two Pods
+  encrypted:
+    short: encrypted
+    label: Connection encrypted
+
+sceneLabels:
+  node1: Node 1
+  node2: Node 2
+  api: Pod api
+  db: Pod db
+  clear: readable
+  encrypted: encrypted
+  eye: anyone on the path
+  badge: identity
+  proxy: proxy
+  controlPlane: mesh control plane
+  sidecar: sidecar proxy
+  nodeProxy: node proxy
+  features: more features
+  wireOnly: encrypted between nodes only
+
+steps:
+  plain:
+    short: Allowed is not private
+    label: A permitted connection can still be read
+    kind: Concept
+    body:
+      - >-
+        Lesson 7.4 let <code>api</code> open a connection to <code>db</code>. A NetworkPolicy controls traffic at the IP
+        address or port level, so it decides which connections are allowed. The tube is drawn clear, its contents
+        visible, and an eye sits on the wire between the nodes.
+      - >-
+        In this picture nothing on the connection is encrypted and nothing proves who is calling. Two things are
+        missing: encryption, and proof of who is calling.
+    sceneAlt: >-
+      Pod api on node 1 and Pod db on node 2 are joined by one transparent tube whose contents are visible. An eye on
+      the wire between the nodes watches it.
+
+  mtls:
+    short: mTLS
+    label: Both ends prove who they are
+    kind: Concept
+    body:
+      - >-
+        <b>Mutual TLS</b> answers both. Ordinary TLS validates only one side of a connection. In mutual TLS both ends
+        are checked, and the messages between them are encrypted. The tube is now opaque, and a badge at each end marks
+        the two validated sides.
+      - >-
+        Without a mesh, each application builds in its own encryption, which creates friction between teams. A
+        <b>service mesh</b> moves that work into the platform.
+    sceneAlt: >-
+      The tube between api and db is now opaque, and the eye is gone. A small badge sits at each end of the tube.
+
+  mesh:
+    short: Proxies on the path
+    label: A mesh adds proxies to the path
+    kind: Concept
+    body:
+      - >-
+        A mesh has two parts. The <b>data plane</b> is a set of proxies that mediate the traffic between workloads. The
+        <b>control plane</b> manages and configures them. Here a proxy stands at each end of the tube, and the control
+        plane above hands a badge to each.
+      - >-
+        In Istio, a workload's identity is its Kubernetes service account (lesson 5.4), in an X.509 certificate that is
+        renewed periodically. Istio enables mutual TLS without service code changes. Linkerd turns it on automatically
+        for TCP between meshed Pods.
+    sceneAlt: >-
+      A proxy block stands at each end of the opaque tube, one beside api and one beside db. A mesh control plane block
+      above them hands a badge to each proxy. The proxy count is 2.
+
+  sidecar:
+    short: Sidecar
+    label: One proxy inside every Pod
+    kind: Process
+    body:
+      - >-
+        The original placement is the <b>sidecar</b>: Istio injects an Envoy proxy into each application Pod. The two
+        proxies move inside the Pods and sit beside each Pod's own container. Count: 2.
+      - >-
+        The price is one proxy per Pod. Capacity has to be sized for the busiest case of every single Pod, and Pods must
+        be restarted to receive a sidecar. Lesson 4.2 covers sidecar containers.
+    sceneAlt: >-
+      The two proxies now sit inside the api and db Pods, each as a second container beside the Pod's own. The tube
+      between the Pods is still opaque, and the proxy count is 2.
+
+  ambient:
+    short: Ambient
+    label: One proxy per node, shared
+    kind: Process
+    body:
+      - >-
+        The newer placement takes the proxy out of the Pod. In Istio's <b>ambient</b> mode, a Layer 4 proxy on each node
+        carries all traffic. A workload that needs Layer 7 features can add an Envoy proxy. The proxies now sit on the
+        node plates, and three more Pods per node appear and share them.
+      - >-
+        Joining the mesh takes a namespace label and no Pod restart. Istio's page calls ambient mode production-ready
+        for single-cluster use since Istio 1.22.
+    sceneAlt: >-
+      The proxies have left the Pods and stand on the node 1 and node 2 plates. Three more small Pods appear on each
+      node. Every Pod on a node shares that node's proxy, and the count is still 2.
+
+  more:
+    short: More than encryption
+    label: What else rides on the proxies
+    kind: Concept
+    body:
+      - >-
+        Once every connection passes a proxy, more can ride on it. The CNCF glossary names reliability, observability
+        and security features applied uniformly across services. Small icons light up on the proxies to show them.
+      - >-
+        Gateway API has a mesh model: a route names a Service as its parent instead of a Gateway. Compare the
+        <code>HTTPRoute</code> of lesson 7.2. CNCF lists both Istio and Linkerd as Graduated projects.
+    sceneAlt: >-
+      The two node proxies pulse and four small icons light up on them: a lock, a retry arrow, a split and a gauge. The
+      opaque tube and the extra Pods are unchanged.
+
+  without:
+    short: Without a mesh
+    label: Encrypting below the Pods
+    kind: Rule
+    body:
+      - >-
+        A mesh is not the only way to encrypt. Cilium's documentation says it can transparently encrypt traffic between
+        the endpoints it manages, with IPsec or WireGuard.
+      - >-
+        The proxies, control plane and badges are gone. With Cilium's WireGuard mode, the stretch of tube between the
+        two nodes is opaque and the short stretches inside each node stay clear. Choose by what you need: the wire
+        protected, or the wire protected and each caller proven.
+    sceneAlt: >-
+      No proxies, control plane or badges. The tube is opaque only between node 1 and node 2, and clear in the short
+      stretches inside each node. The extra Pods remain.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        A connection that a NetworkPolicy allows is still neither encrypted nor proven: policy works on addresses and
+        ports.
+      - >-
+        <b>Mutual TLS</b> validates both ends and encrypts the messages. A <b>service mesh</b> moves it out of the
+        application into proxies, and Istio takes workload identities from service accounts.
+      - >-
+        <b>Sidecar</b> mode puts a proxy in every Pod. <b>Ambient</b> mode shares one Layer 4 proxy per node. The Cilium
+        network plugin can encrypt traffic below the Pods.
+      - >-
+        Next, lesson 7.6: traffic that leaves the cluster.
+    sceneAlt: >-
+      The tube is opaque between node 1 and node 2 and clear inside each node. No proxies are drawn.

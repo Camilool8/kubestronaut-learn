@@ -1,0 +1,604 @@
+lesson: "7.3"
+claims:
+  - id: c1
+    where: summary
+    claim: cert-manager issues and renews a certificate by itself, while the entry point serves HTTPS from a Secret.
+    source: cm-intro
+    url: https://cert-manager.io/docs/
+    passage: 'cert-manager docs home: "cert-manager creates TLS certificates for workloads in your Kubernetes or OpenShift cluster" and "renews the certificates before they expire."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c3
+    where: steps.by-hand.body.0
+    claim: The bar is the certificate's life, issued on the left and expires on the right (duration 2160h, 90 days).
+    source: cm-cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: 'duration: "spec.duration sets how long the certificate is valid." 2160h = 90 days by arithmetic.'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c4
+    where: codeComments.6
+    claim: "selfSigned issuer: for a lab, signs its own certificates."
+    source: cm-selfsigned
+    url: https://cert-manager.io/docs/configuration/selfsigned/
+    passage: 'SelfSigned page: "the private key of the certificate will be used to sign the certificate itself." and "SelfSigned issuers are generally useful for bootstrapping a PKI locally or for otherwise creating simple ad-hoc certificates for a quick test."'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: The draft cited the Issuer and ACME pages, which do not describe SelfSigned. The SelfSigned page is now a source of the issuer step; it says the certificate's private key signs the certificate itself.
+  - id: c5
+    where: codeComments.13
+    claim: secretName is the Secret where cert-manager stores the certificate.
+    source: cm-cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: 'Required fields: "secretName names the Secret where the output is stored"; "The signed certificate will be stored in a Secret resource"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c6
+    where: codeComments.16
+    claim: duration 2160h is valid for 90 days.
+    source: cm-cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: 'duration: "spec.duration sets how long the certificate is valid." 2160h = 90 days by arithmetic.'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c7
+    where: codeComments.17
+    claim: renewBefore 720h renews 30 days before it expires.
+    source: cm-cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: "renewBefore: \"spec.renewBefore specifies an absolute duration.\" Go duration, no 'd' suffix, so 720h = 30 days by arithmetic."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c8
+    where: codeComments.18
+    claim: issuerRef says who should sign the certificate.
+    source: cm-cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: "Required fields: \"issuerRef points to the Issuer or ClusterIssuer. 'Issuer references are always required.'\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c9
+    where: steps.edge-tls.body.0
+    claim: HTTPS for a site behind an Ingress or Gateway is handled at the entry point.
+    source: ingress-tls
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: 'TLS: "assumes TLS termination at the ingress point (traffic to the Service and its Pods is in plaintext)". Gateway Terminate mode on the gw-tls page covers the Gateway half.'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c10
+    where: steps.edge-tls.body.0
+    claim: An Ingress points at a Secret in spec.tls, and its controller then secures the client's connection with TLS.
+    source: ingress-tls
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: 'TLS: "Referencing this secret in an Ingress tells the Ingress controller to secure the channel from the client to the load balancer using TLS." Example uses spec.tls with secretName.'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c11
+    where: steps.edge-tls.body.1
+    claim: The Secret holds tls.crt and tls.key, the certificate and its private key.
+    source: ingress-tls
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: 'TLS: "The TLS secret must contain keys named tls.crt and tls.key that contain the certificate and private key to use for TLS."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c12
+    where: steps.edge-tls.body.1
+    claim: A Gateway listener in Terminate mode reads its Secret through certificateRefs.
+    source: gw-tls
+    url: https://gateway-api.sigs.k8s.io/guides/user-guides/tls/
+    passage: 'Per fetch of the page: listener tls.certificateRefs point to a Secret (kind: Secret, name); mode: Terminate; "the Gateway serves the TLS certificate defined in the default-cert Secret resource". The page does not mention tls.crt/tls.key (not claimed for Gateway).'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c13
+    where: steps.cert-manager.body.0
+    claim: cert-manager creates TLS certificates for workloads in a cluster and renews them before they expire.
+    source: cm-intro
+    url: https://cert-manager.io/docs/
+    passage: '"cert-manager creates TLS certificates for workloads in your Kubernetes or OpenShift cluster." Renewal before expiry also stated on the page per fetch.'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c14
+    where: steps.cert-manager.body.1
+    claim: cert-manager has kinds Issuer and Certificate.
+    source: cm-intro
+    url: https://cert-manager.io/docs/
+    passage: 'Home page: Certificate resource stores key and certificate in a Secret; Issuers section; Issuer page: "Issuers and ClusterIssuers ... represent certificate authorities".'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c15
+    where: steps.cert-manager.note
+    claim: cert-manager is a CNCF project; the CNCF page lists it as Graduated since 29 September 2024.
+    source: cncf-cm
+    url: https://www.cncf.io/projects/cert-manager/
+    passage: '"moved to the Graduated maturity level on September 29, 2024."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c16
+    where: steps.issuer.body.0
+    claim: An Issuer stands for a certificate authority.
+    source: cm-issuer
+    url: https://cert-manager.io/docs/concepts/issuer/
+    passage: '"Issuers and ClusterIssuers are Kubernetes resources that represent certificate authorities (CAs)"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c17
+    where: steps.issuer.body.0
+    claim: A ClusterIssuer is almost the same but not namespaced, so it can issue Certificates in every namespace.
+    source: cm-issuer
+    url: https://cert-manager.io/docs/concepts/issuer/
+    passage: ClusterIssuer is "almost identical" but "non-namespaced", so one resource can issue certificates across all namespaces.
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c18
+    where: steps.issuer.body.1
+    claim: "The docs list these types: SelfSigned, CA, Vault, CyberArk and ACME."
+    source: cm-issuer
+    url: https://cert-manager.io/docs/concepts/issuer/
+    passage: "Listed in the page's navigation menu (not article body): SelfSigned, CA, Vault, CyberArk, ACME. Article body: supports in-tree and out-of-tree types and links to the configuration docs for the full list."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c19
+    where: steps.issuer.body.1
+    claim: An ACME issuer is an account with an ACME authority.
+    source: cm-acme
+    url: https://cert-manager.io/docs/configuration/acme/
+    passage: '"The ACME Issuer type represents a single account registered with the Automated Certificate Management Environment"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c20
+    where: steps.issuer.body.1
+    claim: An ACME issuer proves control of a domain with an HTTP01 or DNS01 challenge.
+    source: cm-acme
+    url: https://cert-manager.io/docs/configuration/acme/
+    passage: 'Solving Challenges: "cert-manager offers two challenge validations - HTTP01 and DNS01 challenges."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c21
+    where: steps.certificate.body.0
+    claim: A Certificate is a readable definition of a certificate request.
+    source: cm-cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: '"The Certificate resource represents a human readable definition of a certificate request." (near word-for-word, see other)'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c22
+    where: steps.certificate.body.0
+    claim: A Certificate needs a Secret name, an issuer reference and at least one identity such as dnsNames.
+    source: cm-cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: '"Secret names are always required." "Issuer references are always required." Plus at least one of commonName, dnsNames, uris, emailAddresses, ipAddresses, otherNames.'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c23
+    where: steps.certificate.body.1
+    claim: cert-manager writes the Secret with the certificate under tls.crt.
+    source: cm-cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: 'Secret contents: "tls.crt holds the certificate", "tls.key holds the private key".'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c24
+    where: steps.renew.body.0
+    claim: By default cert-manager renews two-thirds of the way through a certificate's duration.
+    source: cm-cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: "\"By default this will be 2/3 through the X.509 certificate's duration.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c25
+    where: steps.renew.body.0
+    claim: renewBefore sets an absolute time instead.
+    source: cm-cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: "\"spec.renewBefore specifies an absolute duration.\" (page says 'duration'; lesson says 'time', minor wording)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c26
+    where: steps.renew.body.1
+    claim: On renewal the Secret flips to the new certificate (cert-manager overwrites the Secret).
+    source: cm-cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: 'Certificate page: renewal happens automatically before expiry, and with rotationPolicy: Always "cert-manager waits until the Certificate object is correctly signed before overwriting the tls.key file in the Secret." The page does not say in so many words that tls.crt is replaced; that is inferred, and renewal was not observed on a cluster (see c54).'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c27
+    where: steps.annotation.body.0
+    claim: An annotation such as cert-manager.io/cluster-issuer on an Ingress with a tls section makes cert-manager ensure a Certificate exists with the name from tls.secretName, in the Ingress's namespace.
+    source: cm-ingress
+    url: https://cert-manager.io/docs/usage/ingress/
+    passage: "Ingress usage page: cert-manager will 'ensure a Certificate resource with the name provided in the tls.secretName field'; a Certificate configured as described on the Ingress 'exists in the Ingress's namespace.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c28
+    where: steps.annotation.body.1
+    claim: A Gateway takes the issuer or cluster-issuer annotation too, once Gateway API support is enabled.
+    source: cm-gateway
+    url: https://cert-manager.io/docs/usage/gateway/
+    passage: '"The annotations cert-manager.io/issuer or cert-manager.io/cluster-issuer tell cert-manager to create a Certificate for a Gateway." and "you still need to enable the Gateway API support."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c29
+    where: steps.annotation.body.1
+    claim: A ClusterIssuer works in all namespaces, so one can serve every application.
+    source: cm-issuer
+    url: https://cert-manager.io/docs/concepts/issuer/
+    passage: "ClusterIssuer is \"non-namespaced\" so one resource can issue certificates across all namespaces; cm-ingress: \"ClusterIssuers are non-namespaced resources.\" 'serve every application' is an inference."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c30
+    where: steps.recap.body.2
+    claim: cert-manager renews before expiry, 30 days before here.
+    source: cm-cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: Same passages as the renew and annotation steps; 30 days = renewBefore 720h by arithmetic.
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c31
+    where: steps.recap.body.3
+    claim: An annotation on the Ingress or Gateway creates the Certificate.
+    source: cm-ingress
+    url: https://cert-manager.io/docs/usage/ingress/
+    passage: 'Same passages as the annotation step: cert-manager will "ensure a Certificate resource with the name provided in the tls.secretName field".'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c33
+    where: code
+    claim: Manifest apiVersion/kind/fields (cert-manager.io/v1 Issuer selfSigned; Certificate secretName, dnsNames, duration, renewBefore, issuerRef.name/kind) are valid cert-manager resources.
+    source: cm-cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: 'SelfSigned page shows apiVersion cert-manager.io/v1, kind Issuer, spec selfSigned: {}. Certificate page shows issuerRef with name and "kind: Issuer" (comment: "The default value is Issuer"), duration: 2160h and renewBefore, and lists secretName and dnsNames. The manifest was also applied on kind v1.37.0 with cert-manager v1.21.3 and both objects became ready.'
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c35
+    where: exam
+    claim: The CKAD curriculum lists Services and Networking at 20%.
+    source: ckad-curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum_v1.37.pdf
+    passage: '"20% - Services and Networking" with objectives "Demonstrate basic understanding of NetworkPolicies", "Provide and troubleshoot access to applications via services", "Use Ingress rules to expose applications". No objective names TLS, certificates or cert-manager.'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+    note: "The verifier's original claim also said the objectives cover TLS at the edge with cert-manager and marked that part wrong. The lesson does not say so: lesson.yaml states only cert, domain and weight."
+  - id: c36
+    where: steps.cert-manager.note
+    claim: cert-manager is a CNCF project, and the CNCF project page lists it as Graduated since 29 September 2024.
+    source: cncf-cm
+    url: https://www.cncf.io/projects/cert-manager/
+    passage: '"cert-manager was accepted to CNCF on November 10, 2020, moved to the Incubating maturity level on September 19, 2022, and then moved to the Graduated maturity level on September 29, 2024."'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c37
+    where: steps.issuer.body.1
+    claim: "The docs list these types: SelfSigned, CA, Vault, CyberArk and ACME."
+    source: cm-issuer
+    url: https://cert-manager.io/docs/concepts/issuer/
+    passage: Navigation under "1. Configuring Issuers" lists "SelfSigned, CA, Vault, CyberArk, and ACME". The page body names only "An example of an Issuer type is CA." The list comes from the navigation menu as the fetch returned it, not from the body text.
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c38
+    where: steps.issuer.body.0
+    claim: A ClusterIssuer is almost the same as an Issuer but not namespaced, so it can issue Certificates in every namespace.
+    source: cm-issuer
+    url: https://cert-manager.io/docs/concepts/issuer/
+    passage: '"This is almost identical to the Issuer resource, however is non-namespaced" "so it can be used to issue Certificates across all namespaces."'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c39
+    where: steps.issuer.body.1
+    claim: An ACME issuer is an account with an ACME authority and proves control of a domain with an HTTP01 or DNS01 challenge.
+    source: cm-acme
+    url: https://cert-manager.io/docs/configuration/acme/
+    passage: '"The ACME Issuer type represents a single account registered with the Automated Certificate Management Environment" and "cert-manager offers two challenge validations - HTTP01 and DNS01 challenges."'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c40
+    where: steps.cert-manager.body.0
+    claim: cert-manager creates TLS certificates for workloads in a cluster and renews them before they expire.
+    source: cm-intro
+    url: https://cert-manager.io/docs/
+    passage: '"cert-manager creates TLS certificates for workloads in your Kubernetes or OpenShift cluster" and "renews the certificates before they expire."'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c41
+    where: steps.renew.body.0
+    claim: By default cert-manager renews two-thirds of the way through a certificate's duration.
+    source: cm-cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: "\"By default this will be 2/3 through the X.509 certificate's duration.\""
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c42
+    where: steps.renew.body.0
+    claim: renewBefore sets an absolute time instead of the two-thirds default.
+    source: cm-cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: "\"spec.renewBefore specifies an absolute duration, while spec.renewBeforePercentage computes the effective 'renewBefore'\""
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c43
+    where: steps.certificate.body.0
+    claim: A Certificate needs a Secret name, an issuer reference and at least one identity such as dnsNames.
+    source: cm-cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: '"Secret names are always required." "Issuer references are always required." "At least one of commonName (possibly through literalSubject), dnsNames, uris, emailAddresses, ipAddresses or otherNames" (is required).'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c44
+    where: steps.annotation.body.0
+    claim: A cert-manager annotation such as cert-manager.io/cluster-issuer on an Ingress with a tls section makes cert-manager ensure a Certificate exists with the name from tls.secretName, in the Ingress's namespace.
+    source: cm-ingress
+    url: https://cert-manager.io/docs/usage/ingress/
+    passage: "\"the name provided in the tls.secretName field\" and \"exists in the Ingress's namespace.\" The annotation is \"the name of a cert-manager.io ClusterIssuer to acquire the certificate required for this Ingress.\""
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c45
+    where: steps.annotation.body.1
+    claim: A Gateway takes the issuer or cluster-issuer annotation too, once Gateway API support is enabled.
+    source: cm-gateway
+    url: https://cert-manager.io/docs/usage/gateway/
+    passage: '"This feature requires the installation of the Gateway API bundle" and "you still need to enable the Gateway API support."'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c46
+    where: steps.edge-tls.body.1
+    claim: A Gateway listener in Terminate mode reads its Secret through certificateRefs.
+    source: gw-tls
+    url: https://gateway-api.sigs.k8s.io/guides/user-guides/tls/
+    passage: '"In the following example, the Gateway serves the TLS certificate defined in the default-cert Secret resource". The example sets mode: Terminate and lists the Secret under certificateRefs. The page has no sentence that defines Terminate mode.'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c47
+    where: steps.cert-manager.cmd
+    claim: cert-manager runs as pods in namespace cert-manager
+    source: cm-intro
+    url: https://cert-manager.io/docs/
+    passage: kc-kind get pods -n cert-manager -> cert-manager, cert-manager-cainjector, cert-manager-webhook all 1/1 Running
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c48
+    where: steps.issuer.cmd
+    claim: lab-issuer of type selfSigned becomes ready
+    source: cm-issuer
+    url: https://cert-manager.io/docs/concepts/issuer/
+    passage: kc-kind get issuer lab-issuer -n ksl-7-3 -> lab-issuer True 29s
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c49
+    where: steps.certificate.body.1
+    claim: cert-manager acts on the Certificate and the Secret appears with tls.crt
+    source: cm-cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: "get certificate shop: False at 0s, True at 4s; Secret shop-tls type kubernetes.io/tls, DATA 3; CertificateRequest shop-1 APPROVED True READY True"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c50
+    where: steps.edge-tls.body.1
+    claim: The Secret holds tls.crt and tls.key (two keys)
+    source: ingress-tls
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: "Secret shop-tls has keys ['ca.crt', 'tls.crt', 'tls.key'], type kubernetes.io/tls. tls.crt and tls.key are present. Note: a third key ca.crt is also present (DATA 3); the sceneAlt 'two rows' simplifies this. Not wrong, but incomplete."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c51
+    where: codeComments.16
+    claim: duration 2160h is 90 days and the certificate is valid for 90 days
+    source: cm-cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: "openssl: notBefore=Nov 29 18:15:49 2026 GMT notAfter=Feb 27 18:15:49 2027 GMT (90 days)"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c52
+    where: steps.renew.body.0
+    claim: "renewBefore: 720h means renew 30 days before expiry"
+    source: cm-cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: "status.renewalTime 2027-01-28T18:15:49Z, notAfter 2027-02-27T18:15:49Z: exactly 30 days (720h) before notAfter"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c53
+    where: steps.renew.body.0
+    claim: By default cert-manager renews two-thirds of the way through a certificate's duration
+    source: cm-cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: "Certificate dflt, duration 2160h, no renewBefore: notBefore 2026-11-29T18:16:19Z, renewalTime 2027-01-28T18:16:19Z = 60 days in = two-thirds of 90 days"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c54
+    where: steps.renew.body.1
+    claim: The controller renews and the Secret flips to a new certificate
+    source: cm-cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: '"cert-manager will ensure that the certificate is auto-renewed before it expires and re-issued if requested." "The signed certificate and private key are then stored in the specified Secret resource." On ca.crt: "it will be updated when the certificate is renewed".'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-01
+    note: Rests on the cert-manager documentation; renewal was not observed on a cluster. The renewal time was recorded in c52 and c53.
+  - id: c55
+    where: steps.certificate.body.0
+    claim: a Certificate needs a Secret name, an issuer reference and at least one identity
+    source: cm-cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: '"Secret names are always required." "Issuer references are always required." "At least one of commonName (possibly through literalSubject), dnsNames, uris, emailAddresses, ipAddresses or otherNames is required."'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-01
+commands:
+  - where: manifest
+    cmd: kubectl apply -f shop-cert.yaml
+    target: kind v1.37.0 (kubeadm) with cert-manager v1.21.3 (run with -n ksl-7-3 added; the lesson names no namespace); shop-cert.yaml is code.lines of lesson.yaml, 20 lines
+    status: passed
+    output: |-
+      issuer.cert-manager.io/lab-issuer created
+      certificate.cert-manager.io/shop created
+      (shop False 0s -> True at 4s)
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.cert-manager.cmd
+    cmd: kubectl get pods -n cert-manager
+    target: kind v1.37.0 (kubeadm) with cert-manager v1.21.3
+    status: passed
+    output: cert-manager-64497b768f-82png 1/1 Running; cert-manager-cainjector-b7d8cdb95-scmv5 1/1 Running; cert-manager-webhook-58fc97f776-kxsbf 1/1 Running
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.issuer.cmd
+    cmd: kubectl get issuer lab-issuer
+    target: kind v1.37.0 (kubeadm) with cert-manager v1.21.3 (run with -n ksl-7-3 added; the lesson names no namespace)
+    status: passed
+    output: |-
+      NAME         READY   AGE
+      lab-issuer   True    29s
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.certificate.cmd
+    cmd: kubectl get certificate shop
+    target: kind v1.37.0 (kubeadm) with cert-manager v1.21.3 (run with -n ksl-7-3 added; the lesson names no namespace)
+    status: passed
+    output: |-
+      NAME   READY   SECRET     AGE
+      shop   True    shop-tls   29s
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.renew.cmd
+    cmd: kubectl get secret shop-tls -o jsonpath='{.data.tls\.crt}' | base64 -d | openssl x509 -noout -dates
+    target: kind v1.37.0 (kubeadm) with cert-manager v1.21.3 (run with -n ksl-7-3 added; the lesson names no namespace)
+    status: passed
+    output: |-
+      notBefore=Nov 29 18:15:49 2026 GMT
+      notAfter=Feb 27 18:15:49 2027 GMT
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: kubectl get issuer,certificate
+    target: kind v1.37.0 (kubeadm) with cert-manager v1.21.3 (run with -n ksl-7-3 added; the lesson names no namespace)
+    status: passed
+    output: |-
+      issuer.cert-manager.io/lab-issuer True 29s
+      certificate.cert-manager.io/shop True shop-tls 29s
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: kubectl get secret shop-tls
+    target: kind v1.37.0 (kubeadm) with cert-manager v1.21.3 (run with -n ksl-7-3 added; the lesson names no namespace)
+    status: passed
+    output: shop-tls   kubernetes.io/tls   3   29s
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: kubectl delete -f shop-cert.yaml ; kubectl delete secret shop-tls
+    target: kind v1.37.0 (kubeadm) with cert-manager v1.21.3 (run with -n ksl-7-3 added; the lesson names no namespace)
+    status: passed
+    output: issuer lab-issuer deleted; certificate shop deleted; secret shop-tls deleted (the Secret still existed after the Certificate was deleted, so the second delete is needed)
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: kubectl apply -f shop-cert.yaml; get issuer,certificate; get secret shop-tls; openssl dates; delete
+    target: k3s v1.37.0+k3s1
+    status: unverified
+    reason: cert-manager.io CRDs do not exist on the k3s test cluster (grep -c cert-manager.io on "get crd" = 0), and installing was outside the allowed scope; the manifest would fail with no matches for kind. The practice.yaml differences line already says to install cert-manager first.
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+removed:
+  - claim: 'codeComments.14: "the names the certificate is valid for" (dnsNames)'
+    reason: The certificate page lists dnsNames as an identity field and does not say the certificate is valid for those names. The verifier gave no source for that wording, so the comment was deleted.
+open: []

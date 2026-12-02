@@ -1,0 +1,179 @@
+title: NetworkPolicy
+summary: >-
+  Start with three Pods that can all reach each other, apply policies one at a time, and watch the allowed
+  connections shrink to only the ones you allow.
+
+factsTitle: web, api, db
+
+facts:
+  allowed:
+    short: allowed
+    label: Connections allowed
+    formula: limit = 6, one arrow for each ordered pair of 3 Pods
+
+sceneLabels:
+  web: web
+  api: api
+  db: db
+  tagWeb: app=web
+  tagApi: app=api
+  tagDb: app=db
+  policyDb: db-from-api
+  policyDeny: default-deny
+  policyWebApi: api-from-web
+  monitor: monitor
+  dns: cluster DNS
+  port53: port 53
+  plugin: network plugin
+  allowed: allowed
+  blocked: blocked
+
+codeComments:
+  "6": the Pods this policy protects
+  "10": it speaks about traffic coming in
+  "12": "allowed senders: Pods labelled app=api in this namespace"
+  "16": and only on this port
+
+steps:
+  open:
+    short: Wide open
+    label: By default every Pod can reach every Pod
+    kind: Concept
+    body:
+      - >-
+        Three Pods stand in a row: <b>web</b>, <b>api</b> and <b>db</b>. The six green arrows are every possible
+        connection between them, one for each ordered pair, and all of them work.
+      - >-
+        A Pod starts <b>non-isolated</b> for traffic in and for traffic out, so all connections are allowed. That is
+        chapter 6's network model, with no walls. The command sends a request from <code>web</code> straight to
+        <code>db</code>.
+    cmd: kubectl exec web -- curl -s -m 2 db
+    sceneAlt: >-
+      Pods web, api and db stand in a row with six green arrows between them, one for each ordered pair. All six
+      connections are allowed.
+
+  select:
+    short: Select, then allow
+    label: A policy isolates the Pods it selects
+    kind: Process
+    body:
+      - >-
+        A NetworkPolicy has a <code>podSelector</code>. A Pod becomes <b>isolated</b> for a direction when a policy
+        selects it and lists that direction in <code>policyTypes</code>. From then on, only what some policy allows
+        gets through, apart from traffic from the Pod's own node.
+      - >-
+        This policy selects <code>db</code> for ingress and allows one sender: Pods labelled <code>app=api</code>, on
+        TCP port 80. It has no deny line. The ring around <code>db</code> is the selection, and the arrow from
+        <code>web</code> turns grey.
+    cmd: kubectl apply -f db-policy.yaml
+    sceneAlt: >-
+      A policy sheet db-from-api lies on db, and a ring surrounds it. The arrow from web to db is grey and marked
+      blocked. The other five arrows are still green.
+
+  test:
+    short: Test both
+    label: One gets through, one does not
+    kind: Process
+    body:
+      - >-
+        Two requests now run. The one from <code>api</code> reaches <code>db</code> and the answer returns. The one
+        from <code>web</code> stops at the ring, and the command fails.
+      - >-
+        You write no rule for the answer: replies to an allowed connection are let back automatically. A policy
+        works at the level of IP addresses and ports, layer 3 or 4.
+    cmd: kubectl exec web -- curl -s -m 2 db
+    sceneAlt: >-
+      A request chip travels from api to db and back. A second chip travels from web and stops at the ring around
+      db. The arrow from web to db stays grey.
+
+  additive:
+    short: Additive
+    label: Policies add up; none takes away
+    kind: Rule
+    body:
+      - >-
+        A second policy can select <code>db</code> too. The new sheet lets a <code>monitor</code> Pod in, and a
+        green arrow appears. A Pod is allowed the <b>union</b> of what its policies allow, so order does not matter
+        and policies never conflict.
+      - >-
+        To let monitoring in, you add a small second policy and leave the first alone. A connection also needs both
+        ends to agree: the sender's egress rules, if it is isolated for egress, and the receiver's ingress rules.
+    sceneAlt: >-
+      A second sheet lies beside the first on db. A monitor Pod has appeared in front of db with a green arrow into
+      it. The arrow from web to db is still grey.
+
+  default-deny:
+    short: Default deny
+    label: Isolate everything, then open what is needed
+    kind: Process
+    body:
+      - >-
+        Selecting Pods one at a time leaves the rest open. A policy with an empty <code>podSelector</code> selects
+        every Pod in the namespace. With no rules, it isolates all three for ingress, so rings close around them and
+        every arrow turns grey except <code>api</code> to <code>db</code>. The monitor leaves.
+      - >-
+        Then you add one allow policy per real connection: here <code>web</code> to <code>api</code> turns green. With
+        NetworkPolicy you cannot apply one default policy to all namespaces, so each namespace needs its own base.
+    cmd: kubectl get networkpolicy
+    sceneAlt: >-
+      A wide default-deny sheet lies under the row, and rings surround web, api and db. Only two arrows are green:
+      api to db and web to api. The other four are grey. The monitor Pod is gone.
+
+  egress:
+    short: Egress and DNS
+    label: Closing the way out closes DNS too
+    kind: Process
+    body:
+      - >-
+        The same model covers traffic leaving a Pod. A policy that selects <code>api</code> and lists
+        <code>Egress</code> in <code>policyTypes</code> isolates it for outbound traffic, and a double ring
+        appears. Its arrow to <code>db</code> turns grey too.
+      - >-
+        Then the lookup arrow to cluster DNS is cut. A default deny-all egress policy also blocks DNS, so you add a
+        separate policy that allows egress to the cluster DNS service, and the arrow returns. Outside addresses are
+        matched with <code>ipBlock</code>, other namespaces with a <code>namespaceSelector</code>.
+    sceneAlt: >-
+      A second, double ring surrounds api, and a cluster DNS block stands in front of it. The lookup arrow from api
+      to DNS is cut, then restored by a small port 53 sheet. Only the arrow from web to api between the Pods is
+      green; api to db is grey.
+
+  enforced-by:
+    short: Who enforces it
+    label: A policy needs a plugin that honours it
+    kind: Rule
+    body:
+      - >-
+        You can post a policy to the API server, but the network plugin implements it, and the policy has no effect
+        unless your networking solution supports NetworkPolicy. The plugin block under the Pods lights up: it is what
+        draws the rings.
+      - >-
+        Policies also cannot do some things: anything TLS related, targeting a Service by name, or logging blocked
+        connections. Lessons 7.5 and
+        7.7 go further.
+    note:
+      title: One dash
+      text: >-
+        Under <code>from</code>, a <code>namespaceSelector</code> and a <code>podSelector</code> in the same list
+        item select Pods with that label inside namespaces with that label. As two separate items they allow either:
+        local Pods with the pod label, or any Pod in namespaces with the namespace label.
+    sceneAlt: >-
+      A network plugin block lights up under the Pods, and the rings around web, api and db pulse. Only the arrow from
+      web to api between the Pods is green.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: Pods accept and send everything until a policy <b>selects</b> them.
+      - >-
+        A selected Pod allows only what some policy lists, and policies only add: none removes what another allows.
+      - >-
+        When you isolate egress, allow cluster DNS too.
+      - >-
+        The network plugin enforces all of it. Next, lesson 7.5: encrypting
+        and authenticating the connections you allowed.
+    sceneAlt: >-
+      Rings surround web, api and db, and the network plugin block stays lit. Only the arrow from web to api is
+      green.

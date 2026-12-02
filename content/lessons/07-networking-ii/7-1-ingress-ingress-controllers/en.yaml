@@ -1,0 +1,167 @@
+title: Ingress and Ingress controllers
+summary: >-
+  Watch one address sort requests to two Services by path: first as rules that do nothing, then with an Ingress
+  controller in the doorway, then with HTTPS and the news that the Ingress API is frozen.
+
+factsTitle: One address, two Services
+
+facts:
+  reachable:
+    short: services
+    label: Services reachable through the one address
+    formula: limit = 2 Services, web and api
+
+sceneLabels:
+  edge: cluster edge
+  client: client
+  svcWeb: Service web
+  svcApi: Service api
+  ingress: Ingress shop
+  ruleRoot: "shop.example.com /  →  web"
+  ruleApi: "shop.example.com /api  →  api"
+  proxy: Ingress controller (proxy)
+  ingressClass: IngressClass
+  address: "address 192.0.2.10"
+  noAddress: no address
+  tlsSecret: Secret shop-tls
+  frozen: frozen
+  annotation: annotation
+
+codeComments:
+  "6": the IngressClass, which names the controller that acts on this Ingress
+  "8": requests for this host name
+  "11": everything under / goes to Service web
+  "18": except /api, which goes to Service api
+
+steps:
+  one-door:
+    short: One door per Service
+    label: A load balancer each does not scale
+    kind: Concept
+    body:
+      - >-
+        Lesson 6.2 opened a Service to the outside with <code>NodePort</code> or <code>LoadBalancer</code>, one door
+        per Service. The <b>cluster edge</b> is the wall down the middle. The client stands outside it, Services
+        <code>web</code> and <code>api</code>, each with two Pods, stand inside, and the doorway in the wall is empty.
+      - >-
+        A site with twenty Services wants one address, with requests sorted by host name and path. <b>Ingress</b> is
+        the API object for that: it manages external access to the Services in a cluster, typically HTTP.
+    sceneAlt: >-
+      A wall, the cluster edge, runs down the middle. The client stands outside it. Services web and api, each with
+      two Pods, stand inside and cannot be reached. An empty outline in the wall marks a doorway.
+
+  rules:
+    short: Rules
+    label: An Ingress is a table of rules
+    kind: Concept
+    body:
+      - >-
+        Apply the file and a <b>rule sheet</b> appears at the edge with two rows. Each rule names a host and a list
+        of paths, and each path points at a backend: a Service and a port.
+      - >-
+        Here everything for <code>shop.example.com</code> goes to <code>web</code>, except paths under
+        <code>/api</code>, which go to <code>api</code>. <code>pathType</code> says how a path is compared:
+        <code>Prefix</code> compares path segments, split at each <code>/</code>, and <code>Exact</code> accepts
+        only the whole path.
+    cmd: kubectl apply -f shop-ingress.yaml
+    sceneAlt: >-
+      The rule sheet Ingress shop appears at the edge with two rows: one sends shop.example.com to Service web, the
+      other sends shop.example.com/api to Service api, and it shows no address. The doorway is still empty.
+
+  nothing:
+    short: Nothing happens
+    label: Rules need a controller
+    kind: Rule
+    body:
+      - >-
+        The client sends a request, and it stops at the wall. The rule sheet sits beside the empty doorway and shows
+        no address.
+      - >-
+        An Ingress needs an <b>Ingress controller</b> to take effect. Creating the Ingress resource alone has no
+        effect, so the rules stay as data.
+    cmd: kubectl get ingress shop
+    sceneAlt: >-
+      The rule sheet sits beside the empty doorway and shows no address. The client's request stops at the wall and
+      shakes.
+
+  controller:
+    short: The controller
+    label: A proxy that reads the rules
+    kind: Process
+    body:
+      - >-
+        A block labelled <b>Ingress controller (proxy)</b> now fills the doorway, and a line runs from it to the rule
+        sheet, which shows an address. K3s deploys Traefik by default when the server starts.
+      - >-
+        An <b>IngressClass</b> names a controller. <code>ingressClassName</code> on line 6 says which controller
+        should act on this Ingress, so several controllers can share a cluster. A class marked as the default goes
+        to each new Ingress that names none.
+    cmd: kubectl get ingressclass
+    sceneAlt: >-
+      A block labelled Ingress controller (proxy) fills the doorway, with a line to the rule sheet, which now shows
+      an address. An IngressClass chip stands beside the sheet.
+
+  routed:
+    short: Routed
+    label: One address, sorted by path
+    kind: Process
+    body:
+      - >-
+        Two requests for the same host enter by the one door, and the proxy sorts them. <code>/</code> goes to
+        Service <code>web</code> and lands on <code>web-1</code>. <code>/api</code> goes to Service <code>api</code>
+        and lands on <code>api-1</code>.
+      - >-
+        Ingress may provide name-based virtual hosting, so a rule can match the host name as well as the path. The
+        command asks for <code>shop.example.com</code> at the one address.
+    cmd: 'curl -H "Host: shop.example.com" http://<ADDRESS>/api'
+    sceneAlt: >-
+      Two requests enter through the proxy in the doorway. The proxy sends one to Service web, which delivers it to
+      web-1, and the other to Service api, which delivers it to api-1.
+
+  tls:
+    short: HTTPS
+    label: TLS ends at the door
+    kind: Concept
+    body:
+      - >-
+        A small lock appears on the door, and a Secret sheet stands beside the proxy. An Ingress is secured with a
+        Secret that holds a certificate and its key, under the names <code>tls.crt</code> and <code>tls.key</code>.
+        The hosts in its <code>tls</code> section must match the host in the rules, line 8 here.
+      - >-
+        TLS ends at the door: the Ingress assumes termination at the ingress point, and traffic to the Service and
+        its Pods is plain text. Getting and renewing that certificate is lesson 7.3.
+    sceneAlt: >-
+      A small lock sits on the door, and a Secret sheet labelled Secret shop-tls stands beside the proxy.
+
+  frozen:
+    short: Still standing
+    label: Ingress is frozen, not gone
+    kind: Rule
+    body:
+      - >-
+        The rule sheet gets a <b>frozen</b> mark. The Ingress page says the API is frozen: no more development and
+        no further changes. The project recommends Gateway instead. The CKA curriculum still lists Ingress.
+      - >-
+        The Kubernetes blog announced that Ingress NGINX maintenance would stop in March 2026, with no more releases
+        or security fixes. Coloured notes labelled <code>annotation</code> are pinned to the sheet: controllers frequently use
+        annotations to configure behavior. The Gateway API is lesson 7.2.
+    sceneAlt: >-
+      The rule sheet carries a frozen mark, and small notes labelled annotation are pinned to it, each in a
+      different colour.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        An <b>Ingress</b> routes outside traffic, typically HTTP, to Services by host and path.
+      - >-
+        It does nothing without an <b>Ingress controller</b>: creating the resource alone has no effect.
+      - >-
+        An <b>IngressClass</b> ties an Ingress to a controller, through <code>ingressClassName</code> on line 6.
+      - >-
+        The Ingress API is frozen, and the project recommends Gateway instead: the Gateway API, lesson 7.2.
+    sceneAlt: >-
+      The proxy fills the doorway, the rule sheet carries a frozen mark with annotation notes pinned to it, and the
+      client reaches both Services through the one address.

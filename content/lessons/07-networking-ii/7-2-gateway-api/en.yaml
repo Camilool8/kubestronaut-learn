@@ -1,0 +1,187 @@
+title: Gateway API
+summary: >-
+  Watch the single Ingress sheet of lesson 7.1 become three sheets with three owners, attach a route to a Gateway,
+  send one request in ten to a canary, and see how routes cross namespaces.
+
+factsTitle: Gateway shop
+
+facts:
+  attached:
+    short: routes
+    label: Routes attached to the Gateway
+  canary:
+    short: "% to canary"
+    label: Share sent to the canary
+    formula: weight 10 of 90 + 10
+
+sceneLabels:
+  edge: cluster edge
+  provider: infrastructure provider
+  operator: cluster operator
+  developer: application developer
+  gatewayClass: GatewayClass eg
+  gateway: Gateway shop
+  httpRoute: HTTPRoute web
+  controller: Gateway controller
+  proxy: proxy
+  programmed: Programmed
+  accepted: Accepted
+  svcWeb: Service web
+  svcCanary: Service web-canary
+  weight90: weight 90
+  weight10: weight 10
+  client: client
+  ns2: second namespace
+  grant: both sides agree
+  grpcRoute: GRPCRoute
+  tlsRoute: TLSRoute
+
+codeComments:
+  "6": the class this Gateway uses (see kubectl get gatewayclass)
+  "7": where the Gateway listens
+  "17": attach this route to the Gateway shop
+  "28": about nine requests in ten
+  "31": about one in ten to the canary
+
+steps:
+  three-roles:
+    short: Three roles
+    label: One sheet becomes three
+    kind: Concept
+    body:
+      - >-
+        In lesson 7.1 one Ingress sheet carried everything. Here it is cut into <b>three sheets</b>, stacked from the
+        cluster edge inward, each with an owner chip. Gateway API models its kinds on the roles of the people who
+        manage service networking.
+      - >-
+        The <b>infrastructure provider</b> defines the <code>GatewayClass</code>, a set of gateways that share
+        configuration. The <b>cluster operator</b> owns the <code>Gateway</code>, one entry point. The
+        <b>application developer</b> controls the <code>HTTPRoute</code>, which maps requests to Services.
+    sceneAlt: >-
+      Three owner chips, the infrastructure provider, the cluster operator and the application developer, stand at the
+      cluster edge. Three empty sheets are stacked inward from it: GatewayClass, Gateway and HTTPRoute.
+
+  add-on:
+    short: An add-on
+    label: Installed, not built in
+    kind: Concept
+    body:
+      - >-
+        Gateway API is an <b>add-on</b>. Its kinds are custom resources that you install, and its releases are
+        bundles with a version of their own and two release channels. The top sheet fills in: a
+        <code>GatewayClass</code> named <code>eg</code>.
+      - >-
+        A class is managed by a controller that implements it, so a controller block appears behind the sheet. Many
+        implementations exist. The command lists the classes in your cluster.
+    cmd: kubectl get gatewayclass
+    sceneAlt: >-
+      The top sheet is filled in: GatewayClass eg. A Gateway controller block stands behind it. The Gateway and
+      HTTPRoute sheets are still empty.
+
+  gateway:
+    short: Gateway
+    label: Ask for an entry point
+    kind: Process
+    body:
+      - >-
+        The middle sheet fills in. A <code>Gateway</code> defines an instance of traffic-handling infrastructure,
+        such as a cloud load balancer. Line 6 names the class, <code>eg</code>, and lines 7 to 10 declare one
+        listener: HTTP on port 80.
+      - >-
+        A proxy block appears in the doorway under the sheet: a Gateway may stand for an in-cluster proxy server. You
+        declare the entry point; the controller of the class manages it.
+    cmd: kubectl get gateway shop
+    sceneAlt: >-
+      The middle sheet is filled in: Gateway shop, linked to the class sheet above it. A proxy block stands in the
+      doorway under it. The HTTPRoute sheet is still empty.
+
+  route:
+    short: HTTPRoute
+    label: Attach a route
+    kind: Process
+    body:
+      - >-
+        The bottom sheet fills in and a link snaps up to the Gateway sheet. In <code>parentRefs</code> the route names
+        the Gateway it wants to attach to. The Gateway decides which routes it accepts: by default, only routes from
+        its own namespace.
+      - >-
+        A rule can match on a path, a header, a query parameter or a method. The route's status reports on each
+        parent, with conditions such as <b>Accepted</b>.
+    cmd: |-
+      kubectl get httproute web -o jsonpath='{range .status.parents[*].conditions[*]}{.type}={.status}{"\n"}{end}'
+    sceneAlt: >-
+      The bottom sheet is filled in: HTTPRoute web, with a link running up to the Gateway sheet. All three sheets are
+      now filled in.
+
+  weights:
+    short: Weights
+    label: A canary by percentage
+    kind: Process
+    body:
+      - >-
+        Requests fan out from the proxy: about nine in ten to <code>web</code>, one to <code>web-canary</code>. One rule
+        lists two <code>backendRefs</code>, and their <code>weight</code> fields split the traffic in proportion,
+        90 and 10, so 100 parts in all.
+      - >-
+        In lesson 4.5 a canary's share followed its Pod count. Here the manifest sets it. To finish the rollout, move
+        the weights step by step until the canary has all of it.
+    cmd: |-
+      for i in $(seq 1 20); do curl -si -H "Host: shop.example.com" http://<ADDRESS>/ | grep -i "^server:"; done
+    sceneAlt: >-
+      Ten requests fan out from the client through the proxy: nine go to Service web and one goes to Service
+      web-canary.
+
+  across:
+    short: Across namespaces
+    label: Both sides must agree
+    kind: Rule
+    body:
+      - >-
+        A second namespace appears with its own route sheet, and a handshake mark sits on its link to the Gateway. The
+        cluster operator owns the Gateway and an application developer controls a route, so they can live in different
+        namespaces.
+      - >-
+        A reference across namespaces needs consent from the other side. The Gateway's listener must allow routes
+        from that namespace. A <code>ReferenceGrant</code> enables references across namespaces too, and it lives in
+        the namespace of the object being referenced.
+    cmd: kubectl get httproute -A
+    sceneAlt: >-
+      A second namespace has its own route sheet, linked to the Gateway sheet. A handshake mark sits on that link.
+
+  beyond-http:
+    short: Beyond HTTP
+    label: Other routes, same Gateway
+    kind: Concept
+    body:
+      - >-
+        Two more route sheets, in other colours, attach to the same Gateway: <code>GRPCRoute</code> and
+        <code>TLSRoute</code>. <code>HTTPRoute</code> is one kind of route. Every route carries
+        <code>parentRefs</code>, so they all attach the way you just saw.
+      - >-
+        The overview also lists <code>TCPRoute</code> and <code>UDPRoute</code>. HTTPRoute, GRPCRoute and TLSRoute are
+        in the Standard channel. Every new feature starts in the Experimental channel. Lesson 3.5 covers the stage
+        ladder.
+    sceneAlt: >-
+      Two more route sheets, GRPCRoute and TLSRoute, in other colours, are linked to the same Gateway sheet as the
+      HTTPRoute.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>Gateway API</b> is an add-on made of custom resources, and it needs a controller that implements it.
+      - >-
+        A <code>GatewayClass</code>, a <code>Gateway</code> and an <code>HTTPRoute</code> split the entry point
+        between the provider, the operator and the developer.
+      - >-
+        A route attaches through <code>parentRefs</code>, and the Gateway decides which routes it accepts, from its own
+        namespace or others. HTTP, gRPC and TLS routes attach the same way. Status conditions tell you the result.
+        Rules match requests and split them by weight, and many implementations support the same API.
+      - >-
+        It is the successor to Ingress, but it has no Ingress kind, so existing Ingress resources need a one-time
+        conversion. Next, lesson 7.3: certificates for these entry points.
+    sceneAlt: >-
+      The three sheets are filled in and linked to the Gateway, with a second namespace's route and the gRPC and TLS
+      routes attached. The proxy sends nine requests in ten to web and one to web-canary.

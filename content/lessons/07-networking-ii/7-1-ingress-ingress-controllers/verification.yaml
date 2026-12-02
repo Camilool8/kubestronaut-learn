@@ -1,0 +1,592 @@
+lesson: "7.1"
+claims:
+  - id: c1
+    where: summary
+    claim: The Ingress API is frozen.
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: 'Intro Note: "The Kubernetes project recommends using Gateway instead of Ingress. The Ingress API has been
+      frozen."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c2
+    where: steps.one-door.body.2
+    claim: Ingress is the API object that manages external access to the Services in a cluster, typically HTTP.
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: 'Intro: "An API object that manages external access to the services in a cluster, typically HTTP."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c3
+    where: steps.one-door.body.2
+    claim: Requests can be sorted by host name and path to Services behind one address.
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: 'Ingress rules: "Both the host and path must match the content of an incoming request before the load balancer
+      directs traffic to the referenced Service." Simple fanout: "routes traffic from a single IP address to more than
+      one Service"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c4
+    where: steps.rules.body.1
+    claim: "Each rule names a host and a list of paths, and each path points at a backend: a Service and a port."
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: 'Ingress rules: "A list of paths (for example, /testpath), each of which has an associated backend defined with
+      a service.name and a service.port.name or service.port.number."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c5
+    where: steps.rules.body.2
+    claim: Everything for the host goes to web except paths under /api, which go to api (the longer path wins).
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: 'Multiple matches: "precedence will be given first to the longest matching path."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c6
+    where: steps.rules.body.2
+    claim: Prefix compares path segments, split at each /; Exact accepts only the whole path.
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: 'Path types: "Exact: Matches the URL path exactly and with case sensitivity. Prefix: Matches based on a URL
+      path prefix split by /. Matching is case sensitive and done on a path element by element basis."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c7
+    where: steps.rules.body.2
+    claim: pathType Prefix is used for both paths and the API accepts it as written.
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: kc-k3s get ingress shop -o jsonpath='{.spec.rules[0].http.paths[*].pathType}' -> 'Prefix Prefix'; manifest
+      applied cleanly on kind and k3s.
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c8
+    where: steps.nothing.body.1
+    claim: The rule sheet shows no address when no Ingress controller is present.
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: "kc-kind get ingress shop -n ksl-7-1 at 61s: 'shop traefik shop.example.com <empty ADDRESS> 80 61s'; status
+      {\"loadBalancer\":{}}; kc-kind get ingressclass: 'No resources found'"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+    note: The documentation verifier found no page that says this (the page says <pending> while a controller allocates an
+      address); the sentence is kept on the cluster output.
+  - id: c9
+    where: steps.nothing.body.2
+    claim: An Ingress needs an Ingress controller to take effect; creating the Ingress resource alone has no effect.
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: 'Prerequisites: "You must have an Ingress controller to satisfy an Ingress. Only creating an Ingress resource
+      has no effect."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c10
+    where: steps.nothing.body.2
+    claim: Creating the Ingress resource alone has no effect (no controller on kubeadm/kind).
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: "kind: the Ingress was accepted and stored (ingress.networking.k8s.io/shop created); no ingress/traefik Pods in
+      the cluster (grep count 0); ADDRESS stays empty after 61s."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c11
+    where: steps.controller.body.1
+    claim: K3s deploys Traefik by default when the server starts.
+    source: k3s-net
+    url: https://docs.k3s.io/networking/networking-services
+    passage: 'Traefik Ingress Controller: "Traefik is deployed by default when starting the server."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c12
+    where: steps.controller.body.1
+    claim: K3s deploys Traefik by default when the server starts, and the rule sheet shows an address.
+    source: k3s-net
+    url: https://docs.k3s.io/networking/networking-services
+    passage: "kc-k3s get pods,svc -n kube-system: 'pod/traefik-77b898c5c8-tr8jm 1/1 Running', 'service/traefik LoadBalancer
+      10.43.7.196 192.168.215.2 80:30435/TCP,443:31777/TCP', 'pod/svclb-traefik-... 2/2 Running'; get ingress shop:
+      ADDRESS 192.168.215.2. Image rancher/mirrored-library-traefik:3.7.13."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c13
+    where: steps.controller.body.2
+    claim: An IngressClass names a controller.
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: 'Deprecated annotation: "the field is a reference to an IngressClass resource that contains additional Ingress
+      configuration, including the name of the Ingress controller."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c14
+    where: steps.controller.body.2
+    claim: Several controllers can share a cluster, each selected by ingressClassName.
+    source: controllers
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress-controllers/
+    passage: 'Using multiple Ingress controllers: "You may deploy any number of ingress controllers using ingress class
+      within a cluster... specify the ingressClassName field on your Ingress object"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c15
+    where: steps.controller.body.2
+    claim: A class marked as the default goes to each new Ingress that names none.
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: 'Default IngressClass: "ensure that new Ingresses without an ingressClassName field specified will be assigned
+      this default IngressClass."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c16
+    where: steps.controller.body.2
+    claim: An IngressClass names a controller; a class marked default goes to each new Ingress that names none.
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: "kc-k3s get ingressclass: 'traefik (default) traefik.io/ingress-controller'; annotation
+      ingressclass.kubernetes.io/is-default-class: \"true\". Applying an Ingress with no ingressClassName on k3s gave
+      get ingress shop-noclass -o jsonpath='{.spec.ingressClassName}' = 'traefik'."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c17
+    where: steps.routed.body.1
+    claim: / goes to Service web and /api goes to Service api, through the one address, sorted by host and path.
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: "docker exec ksl-k3s wget -qO- --header 'Host: shop.example.com' http://192.168.215.2/ -> nginx 'Welcome to
+      nginx!' (web); same for /api -> 'NOW: 2026-12-02 00:06:42...' (agnhost, api); with Host other.example.com ->
+      'HTTP/1.1 404 Not Found'. describe ingress: '/ web:80 (10.42.0.215:80)', '/api api:80 (10.42.0.216:80)'."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c18
+    where: steps.routed.body.2
+    claim: Ingress may provide name-based virtual hosting, so a rule can match the host name as well as the path.
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: 'What is Ingress?: "An Ingress may be configured to give Services externally-reachable URLs, load balance
+      traffic, terminate SSL / TLS, and offer name-based virtual hosting."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c19
+    where: steps.routed.body.2
+    claim: Ingress may provide name-based virtual hosting, so a rule can match the host name as well as the path.
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: '"Ingress may provide load balancing, SSL termination and name-based virtual hosting."'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c20
+    where: steps.tls.body.1
+    claim: An Ingress is secured with a Secret that holds a certificate and its key, named tls.crt and tls.key.
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: 'TLS: "You can secure an Ingress by specifying a Secret that contains a TLS private key and certificate." and
+      "The TLS secret must contain keys named tls.crt and tls.key"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c21
+    where: steps.tls.body.1
+    claim: The hosts in the tls section must match the host in the rules.
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: 'TLS: "hosts in the tls section need to explicitly match the host in the rules section."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c22
+    where: steps.tls.body.2
+    claim: TLS ends at the ingress point; traffic to the Service and its Pods is plain text.
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: 'TLS: "assumes TLS termination at the ingress point (traffic to the Service and its Pods is in plaintext)."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c24
+    where: steps.frozen.body.1
+    claim: "The Ingress page says the API is frozen: no more development and no further changes; the project recommends
+      Gateway instead."
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: 'Intro Note: "The Ingress API is no longer being developed, and will have no further changes or updates made to
+      it." and "The Kubernetes project recommends using Gateway instead of Ingress."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c25
+    where: steps.frozen.body.1
+    claim: The Ingress API is frozen and the project recommends Gateway instead.
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: '"The Ingress API is no longer being developed, and will have no further changes or updates made to it." and
+      "The Ingress API has been frozen." / "The Kubernetes project recommends using Gateway instead of Ingress."'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c26
+    where: steps.frozen.body.1
+    claim: The CKA curriculum still lists Ingress.
+    source: cka-curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKA_Curriculum_v1.37.pdf
+    passage: 'Text of CKA_Curriculum_v1.37.pdf (read via raw.githubusercontent.com; the blob URL redirects to /blob/main/
+      and returns 200): "Know how to use Ingress controllers and Ingress resources", next to "Use the Gateway API to
+      manage Ingress traffic"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c27
+    where: steps.frozen.body.1
+    claim: The CKA curriculum still lists Ingress.
+    source: cka-curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKA_Curriculum_v1.37.pdf
+    passage: 'Page 2: "Know how to use Ingress controllers and Ingress resources"'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c28
+    where: steps.frozen.body.2
+    claim: The Kubernetes blog announced that Ingress NGINX maintenance would stop in March 2026, with no more releases or
+      security fixes.
+    source: nginx-retire
+    url: https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/
+    passage: '"Best-effort maintenance will continue until March 2026. Afterward, there will be no further releases, no
+      bugfixes, and no updates to resolve any security vulnerabilities that may be discovered."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c29
+    where: steps.frozen.body.2
+    claim: The Kubernetes blog announced that Ingress NGINX maintenance would stop in March 2026, with no more releases or
+      security fixes.
+    source: nginx-retire
+    url: https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/
+    passage: '"Best-effort maintenance will continue until March 2026." and "Afterward, there will be no further releases,
+      no bugfixes, and no updates to resolve any security vulnerabilities that may be discover[ed]" (text cut off by the
+      fetch tool at that word)'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c30
+    where: steps.frozen.body.2
+    claim: Controllers frequently use annotations to configure behavior (the coloured notes labelled annotation).
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: 'Ingress page: "Ingress controllers frequently use annotations to configure behavior." No page links
+      annotations to the freeze.'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: The text said only that coloured notes labelled annotation are pinned to the sheet, with no stated meaning; the
+      documentation verifier found no page tying them to the freeze. Reworded to the Ingress page's sentence.
+  - id: c31
+    where: steps.recap.body.1
+    claim: An Ingress routes outside traffic, typically HTTP, to Services by host and path.
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: 'Intro: "manages external access to the services in a cluster, typically HTTP"; Ingress rules: "Both the host
+      and path must match..."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c32
+    where: steps.recap.body.4
+    claim: The Ingress API is frozen and the project recommends Gateway instead.
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: 'Intro Note: "The Kubernetes project recommends using Gateway instead of Ingress. The Ingress API has been
+      frozen."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c33
+    where: codeComments.6
+    claim: ingressClassName names the IngressClass, which names the controller that acts on this Ingress.
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: "Page: \"the field is a reference to an IngressClass resource that contains additional Ingress configuration,
+      including the name of the Ingress controller.\" No cited page says the controller registers the class, and the K3s
+      page does not mention an IngressClass or the name 'traefik'."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: "The comment said: which controller should act on this (the class your controller registered). No cited page says
+      the controller registers the class; reworded to the page's sentence. The class name traefik on line 6 is confirmed
+      on k3s by claim for steps.controller.body.2."
+  - id: c34
+    where: codeComments.8
+    claim: Line 8 matches requests for this host name.
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: 'Ingress rules: "If a host is provided (for example, foo.bar.com), the rules apply to that host."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c35
+    where: codeComments.11
+    claim: Everything under / goes to Service web.
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: 'Path types table: "Prefix / (all paths) Yes"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c36
+    where: codeComments.18
+    claim: Except /api, which goes to Service api.
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: 'Multiple matches: "precedence will be given first to the longest matching path."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c38
+    where: scene
+    claim: "Manifest: apiVersion networking.k8s.io/v1, kind Ingress, and fields metadata.name, spec.ingressClassName, rules,
+      host, http.paths, path, pathType, backend.service.name, backend.service.port.number all exist."
+    source: ingress
+    url: https://kubernetes.io/docs/reference/kubernetes-api/service-resources/ingress-v1/
+    passage: "from the recorded run of manifest: kc-kind apply -n ksl-7-1 -f shop-ingress.yaml -> ingress.networking.k8s.io/shop
+      created (kind v1.37.0); also created on k3s v1.37.0+k3s1 (steps.rules.cmd)"
+    check: cluster
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-01
+  - id: c39
+    where: scene
+    claim: The Ingress object carries no traffic; the proxy does.
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: '"An Ingress controller is responsible for fulfilling the Ingress, usually with a load balancer, though it may
+      also configure your edge router or additional frontends to help handle the traffic."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c40
+    where: exam
+    claim: The CKA curriculum lists Services and Networking at 20%, and its objectives cover Ingress.
+    source: cka-curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKA_Curriculum_v1.37.pdf
+    passage: 'Page 2: "20% - Servicing and Networking"; objective "Know how to use Ingress controllers and Ingress resources"'
+    check: cncf
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-01
+    note: The PDF prints the domain as "Servicing and Networking" with the same 20% and the same objectives; the course
+      uses its own spelling, Services and Networking, for the same domain.
+  - id: c41
+    where: steps.one-door.body.1
+    claim: A Service can be opened to the outside with type NodePort or LoadBalancer, one door per Service.
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: 'Alternatives: "You can expose a Service in multiple ways that don''t directly involve the Ingress resource: Use
+      Service.Type=LoadBalancer, Use Service.Type=NodePort". Simple fanout: "An Ingress allows you to keep the number of
+      load balancers down to a minimum." The reference to lesson 6.2 is course-internal: its en.yaml opens the same Service
+      to the outside with NodePort and LoadBalancer.'
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c42
+    where: steps.frozen.label
+    claim: Ingress is frozen but not gone; the project has no plans to remove it.
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: 'Intro Note: "The Ingress API has been frozen. This means that: The Ingress API is generally available, and is
+      subject to the stability guarantees for generally available APIs. The Kubernetes project has no plans to remove
+      Ingress from Kubernetes."'
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+commands:
+  - where: manifest
+    cmd: kc-kind apply -n ksl-7-1 -f shop-ingress.yaml
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: ingress.networking.k8s.io/shop created (namespace ksl-7-1 created first; Deployments web nginx:1.27 and api
+      agnhost:2.53 netexec --http-port=80 plus ClusterIP Services web and api on port 80 applied on both clusters, all
+      Available)
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.rules.cmd
+    cmd: kubectl apply -f shop-ingress.yaml
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: ingress.networking.k8s.io/shop created; also created on k3s v1.37.0+k3s1 (run with -n ksl-7-1)
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.nothing.cmd
+    cmd: kubectl get ingress shop
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      NAME CLASS HOSTS ADDRESS PORTS AGE
+      shop traefik shop.example.com 80 61s   (ADDRESS empty; run with -n ksl-7-1)
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.controller.cmd
+    cmd: kubectl get ingressclass
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      No resources found  (matches the lesson's no-controller case on kubeadm)
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.controller.cmd
+    cmd: kubectl get ingressclass
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: |
+      NAME CONTROLLER PARAMETERS AGE
+      traefik (default) traefik.io/ingress-controller <none> 2d21h
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.nothing.cmd
+    cmd: kubectl get ingress shop
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: |
+      NAME CLASS HOSTS ADDRESS PORTS AGE
+      shop traefik shop.example.com 192.168.215.2 80 4s  (address appeared within a few seconds; run with -n ksl-7-1)
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: kubectl create deployment web --image=nginx:1.27; kubectl create deployment api --image=nginx:1.27; kubectl expose
+      deployment web --port=80; kubectl expose deployment api --port=80; kubectl apply -f shop-ingress.yaml; kubectl get
+      ingress shop
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: deployment.apps/web created; deployment.apps/api created; service/web exposed; service/api exposed;
+      ingress.networking.k8s.io/shop created; shop traefik shop.example.com 192.168.215.2 80 8s (all run with -n
+      ksl-7-1)
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: 'curl -H "Host: shop.example.com" http://<ADDRESS>/'
+    target: k3s v1.37.0+k3s1
+    status: passed
+    note: 'Form used: docker exec ksl-k3s wget -qO- --header "Host: shop.example.com" http://192.168.215.2/ (wget from inside the node). The /api line was removed from practice.yaml: with both Deployments nginx:1.27, /api reaches Service api but nginx has no /api page.'
+    output: '/ -> nginx "Welcome to nginx!" page (Service web, nginx:1.27)'
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: kubectl create deployment web --image=nginx:1.27; kubectl create deployment api --image=nginx:1.27; kubectl expose
+      deployment web --port=80; kubectl expose deployment api --port=80; kubectl apply -f shop-ingress.yaml; kubectl get
+      ingress shop
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: "All created; get ingress shop: shop traefik shop.example.com <empty> 80 9s. Comment line 'install an Ingress
+      controller first' is correct: none exists on kind."
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: 'curl -H "Host: shop.example.com" http://<ADDRESS>/'
+    target: kind v1.37.0 (kubeadm)
+    status: unverified
+    reason: No Ingress controller installed on the kind cluster and none may be installed here, so there is no ADDRESS to
+      call. The /api line was removed from practice.yaml for the same reason as on k3s.
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm / practice.k3s
+    cmd: kubectl delete -f shop-ingress.yaml; kubectl delete service web api; kubectl delete deployment web api
+    target: kind v1.37.0 (kubeadm) and k3s v1.37.0+k3s1
+    status: passed
+    output: Each deletion succeeded (run with -n ksl-7-1; I first ran an equivalent cleanup by hand, then deleted the
+      namespace).
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.nothing.cmd
+    cmd: 'kc-kind -n ksl-7-1 get ingress shop (and get ingressclass), after 60 seconds'
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      get ingressclass: No resources found
+      get ingress shop at 70s: shop traefik shop.example.com <empty ADDRESS> 80 70s; status {"loadBalancer":{}}
+    verifiedBy: auditor
+    date: 2026-11-29
+  - where: steps.controller.cmd
+    cmd: 'kc-k3s get ingressclass; kc-k3s -n ksl-7-1 get ingress shop; kc-k3s -n kube-system get pods,svc'
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: |
+      traefik (default) traefik.io/ingress-controller <none> 2d21h
+      shop traefik shop.example.com 192.168.215.2 80 1s (address present at the first read)
+      pod/traefik-77b898c5c8-tr8jm 1/1 Running; pod/svclb-traefik-27dfbb9b-s6zrf 2/2 Running;
+      service/traefik LoadBalancer 10.43.7.196 192.168.215.2 80:30435/TCP,443:31777/TCP
+    verifiedBy: auditor
+    date: 2026-11-29
+  - where: steps.routed.cmd
+    cmd: 'curl -H "Host: shop.example.com" http://<ADDRESS>/api'
+    target: k3s v1.37.0+k3s1
+    status: passed
+    note: 'Form used: docker exec ksl-k3s wget -qO- --header "Host: shop.example.com" http://192.168.215.2/api (wget from inside the node, same Host header and path), and the same for /.'
+    output: |
+      /    -> nginx "Welcome to nginx!" page (Service web, nginx:1.27)
+      /api -> "NOW: 2026-12-02 00:15:44.18 +0000 UTC" (Service api, agnhost:2.53 netexec; /api alone returns 200, /api/hostname returns the same reply)
+      The two paths reach different Services.
+    verifiedBy: auditor
+    date: 2026-11-29
+removed:
+  - claim: "codeComments.6: the class your controller registered"
+    reason: No cited page says the controller registers the class. Reworded to the Ingress page's sentence.
+  - claim: practice.yaml simulator questions cka-mock-01 q15 and kcna-mock q34
+    reason: The cluster verifier found they test lesson 7.2 (Gateway API migration; the successor API), not host and path
+      rules or TLS. Replaced by cka-mock-01 q18, with titles taken from the bank's exam.yaml.
+  - claim: 'practice.yaml: curl -H "Host: shop.example.com" http://<ADDRESS>/api (kubeadm and k3s)'
+    reason: "Failed on k3s: both Deployments are nginx:1.27, so /api reaches Service api but nginx returns 404. The verifier
+      gave no working form, so the line is removed."
+open: []

@@ -1,0 +1,75 @@
+id: "7.1"
+chapter: "07"
+slug: ingress-ingress-controllers
+verifiedAgainst: "1.37"
+
+maturity: []
+
+exam: { cert: CKA, bank: cka-mock-01, domain: "Services and Networking", weight: 20, source: cka-curriculum }
+
+sources:
+  - id: ingress
+    title: Ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    publisher: Kubernetes Documentation
+  - id: controllers
+    title: Ingress Controllers
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress-controllers/
+    publisher: Kubernetes Documentation
+  - id: nginx-retire
+    title: "Ingress NGINX Retirement: What You Need to Know"
+    url: https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/
+    publisher: Kubernetes Blog
+  - id: k3s-net
+    title: Networking Services
+    url: https://docs.k3s.io/networking/networking-services
+    publisher: K3s Documentation
+  - id: cka-curriculum
+    title: Certified Kubernetes Administrator (CKA) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKA_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: shop-ingress.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: networking.k8s.io/v1'
+    - 'kind: Ingress'
+    - 'metadata:'
+    - '  name: shop'
+    - 'spec:'
+    - '  ingressClassName: traefik'
+    - '  rules:'
+    - '  - host: shop.example.com'
+    - '    http:'
+    - '      paths:'
+    - '      - path: /'
+    - '        pathType: Prefix'
+    - '        backend:'
+    - '          service:'
+    - '            name: web'
+    - '            port:'
+    - '              number: 80'
+    - '      - path: /api'
+    - '        pathType: Prefix'
+    - '        backend:'
+    - '          service:'
+    - '            name: api'
+    - '            port:'
+    - '              number: 80'
+
+facts:
+  - { id: reachable, max: 2 }
+
+scene:
+  labelKeys: [edge, client, svcWeb, svcApi, ingress, ruleRoot, ruleApi, proxy, ingressClass, address, noAddress, tlsSecret, frozen, annotation]
+
+steps:
+  - { id: one-door, lines: [2, 4], sources: [ingress], facts: { reachable: 0 } }
+  - { id: rules, lines: [7, 8, 9, 10, 11, 12, 18, 19], sources: [ingress], facts: { reachable: 0 } }
+  - { id: nothing, lines: [2, 6], sources: [ingress], facts: { reachable: 0 } }
+  - { id: controller, lines: [6], sources: [ingress, controllers, k3s-net], facts: { reachable: 2 } }
+  - { id: routed, lines: [8, 11, 15, 18, 22], sources: [ingress], facts: { reachable: 2 } }
+  - { id: tls, lines: [5, 7, 8], sources: [ingress], facts: { reachable: 2 } }
+  - { id: frozen, lines: [1, 2], sources: [ingress, nginx-retire, cka-curriculum], facts: { reachable: 2 } }
+  - { id: recap, lines: [6, 8, 11, 18], sources: [ingress, controllers], facts: { reachable: 2 } }

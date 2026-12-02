@@ -1,0 +1,62 @@
+id: "7.4"
+chapter: "07"
+slug: networkpolicy
+verifiedAgainst: "1.37"
+
+maturity: []
+
+exam: { cert: CKA, bank: cka-mock-01, domain: "Services and Networking", weight: 20, source: cka-curriculum }
+
+sources:
+  - id: netpol
+    title: Network Policies
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    publisher: Kubernetes Documentation
+  - id: declare
+    title: Declare Network Policy
+    url: https://kubernetes.io/docs/tasks/administer-cluster/declare-network-policy/
+    publisher: Kubernetes Documentation
+  - id: cka-curriculum
+    title: CKA Curriculum v1.37
+    url: https://github.com/cncf/curriculum/blob/master/CKA_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: db-policy.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: networking.k8s.io/v1'
+    - 'kind: NetworkPolicy'
+    - 'metadata:'
+    - '  name: db-from-api'
+    - 'spec:'
+    - '  podSelector:'
+    - '    matchLabels:'
+    - '      app: db'
+    - '  policyTypes:'
+    - '  - Ingress'
+    - '  ingress:'
+    - '  - from:'
+    - '    - podSelector:'
+    - '        matchLabels:'
+    - '          app: api'
+    - '    ports:'
+    - '    - protocol: TCP'
+    - '      port: 80'
+
+facts:
+  - { id: allowed, max: 6 }
+
+scene:
+  labelKeys: [web, api, db, tagWeb, tagApi, tagDb, policyDb, policyDeny, policyWebApi, monitor, dns, port53, plugin, allowed, blocked]
+  labelParams: {}
+
+steps:
+  - { id: open, lines: [2], sources: [netpol], facts: { allowed: 6 } }
+  - { id: select, lines: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], sources: [netpol], facts: { allowed: 5 } }
+  - { id: test, lines: [12, 13, 14, 15, 16, 17, 18], sources: [netpol, declare], facts: { allowed: 5 } }
+  - { id: additive, lines: [11, 12], sources: [netpol], facts: { allowed: 5 } }
+  - { id: default-deny, lines: [6], sources: [netpol], facts: { allowed: 2 } }
+  - { id: egress, lines: [9], sources: [netpol], facts: { allowed: 1 } }
+  - { id: enforced-by, lines: [1, 2], sources: [netpol], facts: { allowed: 1 } }
+  - { id: recap, lines: [6, 10, 12, 16], sources: [netpol], facts: { allowed: 1 } }

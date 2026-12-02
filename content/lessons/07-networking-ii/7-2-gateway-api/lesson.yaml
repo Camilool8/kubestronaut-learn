@@ -1,0 +1,95 @@
+id: "7.2"
+chapter: "07"
+slug: gateway-api
+verifiedAgainst: "1.37"
+
+maturity: []
+
+exam: { cert: CKA, bank: cka-mock-01, domain: "Services and Networking", weight: 20, source: cka-curriculum }
+
+sources:
+  - id: gateway-k8s
+    title: Gateway API
+    url: https://kubernetes.io/docs/concepts/services-networking/gateway/
+    publisher: Kubernetes Documentation
+  - id: gw-overview
+    title: API Overview
+    url: https://gateway-api.sigs.k8s.io/docs/concepts/api-overview/
+    publisher: Kubernetes Gateway API
+  - id: httproute
+    title: HTTPRoute | Gateway API
+    url: https://gateway-api.sigs.k8s.io/reference/api-types/httproute/
+    publisher: Kubernetes Gateway API
+  - id: split
+    title: HTTP traffic splitting
+    url: https://gateway-api.sigs.k8s.io/guides/user-guides/traffic-splitting/
+    publisher: Kubernetes Gateway API
+  - id: refgrant
+    title: ReferenceGrant | Gateway API
+    url: https://gateway-api.sigs.k8s.io/reference/api-types/referencegrant/
+    publisher: Kubernetes Gateway API
+  - id: versioning
+    title: Versioning
+    url: https://gateway-api.sigs.k8s.io/docs/concepts/versioning/
+    publisher: Kubernetes Gateway API
+  - id: gatewayclass
+    title: GatewayClass | Gateway API
+    url: https://gateway-api.sigs.k8s.io/reference/api-types/gatewayclass/
+    publisher: Kubernetes Gateway API
+  - id: cka-curriculum
+    title: CKA Curriculum v1.37
+    url: https://github.com/cncf/curriculum/blob/master/CKA_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: shop-gateway.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: gateway.networking.k8s.io/v1'
+    - 'kind: Gateway'
+    - 'metadata:'
+    - '  name: shop'
+    - 'spec:'
+    - '  gatewayClassName: eg'
+    - '  listeners:'
+    - '  - name: http'
+    - '    protocol: HTTP'
+    - '    port: 80'
+    - '---'
+    - 'apiVersion: gateway.networking.k8s.io/v1'
+    - 'kind: HTTPRoute'
+    - 'metadata:'
+    - '  name: web'
+    - 'spec:'
+    - '  parentRefs:'
+    - '  - name: shop'
+    - '  hostnames: ["shop.example.com"]'
+    - '  rules:'
+    - '  - matches:'
+    - '    - path:'
+    - '        type: PathPrefix'
+    - '        value: /'
+    - '    backendRefs:'
+    - '    - name: web'
+    - '      port: 80'
+    - '      weight: 90'
+    - '    - name: web-canary'
+    - '      port: 80'
+    - '      weight: 10'
+
+facts:
+  - { id: attached, max: 1 }
+  - { id: canary, max: 100 }
+
+scene:
+  labelKeys: [edge, provider, operator, developer, gatewayClass, gateway, httpRoute, controller, proxy, programmed, accepted, svcWeb, svcCanary, weight90, weight10, client, ns2, grant, grpcRoute, tlsRoute]
+
+steps:
+  - { id: three-roles, lines: [2, 6, 13], sources: [gateway-k8s, gw-overview, gatewayclass], facts: { attached: 0, canary: 0 } }
+  - { id: add-on, lines: [1, 6], sources: [gateway-k8s, versioning], facts: { attached: 0, canary: 0 } }
+  - { id: gateway, lines: [2, 6, 7, 8, 9, 10], sources: [gateway-k8s], facts: { attached: 0, canary: 0 } }
+  - { id: route, lines: [13, 17, 18, 19, 21, 22, 23, 24], sources: [gateway-k8s, gw-overview, httproute], facts: { attached: 1, canary: 0 } }
+  - { id: weights, lines: [25, 26, 27, 28, 29, 30, 31], sources: [httproute, split], facts: { attached: 1, canary: 10 } }
+  - { id: across, lines: [17, 18, 25, 26], sources: [gateway-k8s, gw-overview, refgrant], facts: { attached: 1, canary: 10 } }
+  - { id: beyond-http, lines: [12, 13], sources: [gw-overview, versioning], facts: { attached: 1, canary: 10 } }
+  - { id: recap, lines: [6, 17, 28, 31], sources: [gateway-k8s, gw-overview, httproute], facts: { attached: 1, canary: 10 } }

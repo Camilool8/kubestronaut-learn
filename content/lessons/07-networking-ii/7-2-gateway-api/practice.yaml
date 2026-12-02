@@ -1,0 +1,33 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: cka-mock-01, question: q14, title: "Expose via Gateway", domain: Services and Networking }
+  reason: "It is steps 3 and 4 of this lesson: a Gateway with one HTTP listener on port 80, and an HTTPRoute that attaches to it and sends requests to a Service."
+ownCluster:
+  kubeadm: |
+    # Install a Gateway API implementation first. The lesson was checked with Envoy Gateway, whose class is named eg.
+    kubectl create deployment web --image=nginx:1.27 --port=80
+    kubectl expose deployment web --port=80
+    kubectl create deployment web-canary --image=nginx:1.28 --port=80
+    kubectl expose deployment web-canary --port=80
+    kubectl apply -f shop-gateway.yaml
+    kubectl get gateway shop
+    kubectl get httproute web
+    for i in $(seq 1 20); do curl -si -H "Host: shop.example.com" http://<ADDRESS>/ | grep -i "^server:"; done
+    kubectl delete -f shop-gateway.yaml
+    kubectl delete deployment web web-canary
+    kubectl delete service web web-canary
+  k3s: |
+    # Install a Gateway API implementation first. The lesson was checked with Envoy Gateway, whose class is named eg.
+    kubectl create deployment web --image=nginx:1.27 --port=80
+    kubectl expose deployment web --port=80
+    kubectl create deployment web-canary --image=nginx:1.28 --port=80
+    kubectl expose deployment web-canary --port=80
+    kubectl apply -f shop-gateway.yaml
+    kubectl get gateway shop
+    kubectl get httproute web
+    for i in $(seq 1 20); do curl -si -H "Host: shop.example.com" http://<ADDRESS>/ | grep -i "^server:"; done
+    kubectl delete -f shop-gateway.yaml
+    kubectl delete deployment web web-canary
+    kubectl delete service web web-canary
+  differences: "On the k3s test cluster the Gateway API CRDs were already installed, but there was no controller and no GatewayClass, so an implementation is still needed. A clean kubeadm cluster was not checked."

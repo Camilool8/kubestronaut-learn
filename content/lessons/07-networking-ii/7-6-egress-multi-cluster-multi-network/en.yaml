@@ -1,0 +1,177 @@
+title: Egress, multi-cluster and multi-network
+summary: >-
+  Follow Pod api out of its cluster: see what address the outside sees, limit where it may go, then reach a Service in
+  another cluster and a second network.
+
+factsTitle: Pod api leaves the cluster
+
+facts:
+  ways:
+    short: ways out
+    label: Ways out opened on purpose
+    formula: limit = 3 ways in the diagram
+
+sceneLabels:
+  cluster: Cluster
+  node: Node
+  api: Pod api
+  podIp: 10.1.0.11
+  nodeIp: 198.51.100.21
+  outside: outside service
+  fromPod: from 10.1.0.11
+  fromNode: from {ip}
+  ring: egress limit
+  dns: DNS
+  allowedNet: 203.0.113.0/24
+  other: anywhere else
+  gateway: egress gateway
+  fixedIp: 198.51.100.50
+  externalName: db (ExternalName)
+  cluster2: Cluster 2
+  export: ServiceExport
+  import: ServiceImport
+  clusterset: ClusterSet
+  secondNet: second network
+  net1: net1
+
+codeComments:
+  "10": this policy is about traffic leaving the selected Pods
+  "12": name lookups, on port 53
+  "18": one outside network, as an example
+  "22": and only TCP port 443
+
+steps:
+  leaving:
+    short: Leaving
+    label: Outside, a Pod wears its node's address
+    kind: Concept
+    body:
+      - >-
+        Pod <code>api</code> calls a service outside the cluster. Watch the <b>from</b> line on the packet at the
+        outside service: it shows the node's address, not the Pod's.
+      - >-
+        Masquerading puts many source addresses behind one, which in Kubernetes is the node's. By default the agent
+        leaves private and link-local destinations alone and masquerades the rest. The outside service sees a node, not
+        the Pod.
+    cmd: kubectl get pod api -o wide
+    sceneAlt: >-
+      Pod api stands on a node inside an island that stands for the cluster. Outside it, on the right, is the outside
+      service, and the packet there reads "from 198.51.100.21", the node's address, not the Pod's 10.1.0.11.
+
+  limit:
+    short: Limit it
+    label: Say where a Pod may go
+    kind: Process
+    body:
+      - >-
+        Lesson 7.4's egress rules name outside destinations with <code>ipBlock</code>, a range of addresses. This policy
+        selects <code>api</code> and lists <code>Egress</code>: one rule opens port 53 for DNS, another opens port 443
+        to <code>203.0.113.0/24</code>.
+      - >-
+        An outbound ring now closes around <code>api</code>. The DNS and allowed-network arrows are open; the arrow to
+        anywhere else is cut. Address rewriting may happen before or after policy checks, depending on the plugin, so
+        test.
+    cmd: kubectl apply -f egress-policy.yaml
+    sceneAlt: >-
+      An outbound ring surrounds Pod api. Three arrows leave the island: DNS and the allowed network 203.0.113.0/24 are
+      drawn open, and the arrow to anywhere else is dimmed and cut.
+
+  test:
+    short: Test it
+    label: One destination answers, the rest do not
+    kind: Process
+    body:
+      - >-
+        Send a request to an address outside the allowed range. Watch it travel along the <b>anywhere else</b> arrow and
+        stop at the ring. The DNS arrow stays open, because the policy opens port 53.
+      - >-
+        A request that should fail, and does, shows that a policy is enforced.
+    cmd: kubectl exec api -- wget -qO- -T 3 http://example.com
+    sceneAlt: >-
+      The outbound ring is still round Pod api; the DNS and allowed-network arrows are open and the anywhere-else arrow
+      is cut. During the step a request along the anywhere-else arrow stops at the ring, and a second one along the DNS
+      arrow goes out and comes back.
+
+  fixed-address:
+    short: A fixed address
+    label: An egress gateway gives a stable source
+    kind: Concept
+    body:
+      - >-
+        Cilium's Egress Gateway routes outbound connections from Pods through gateway nodes and masquerades them with
+        selected, predictable addresses. Its page says you can use it with legacy firewalls to allow traffic to legacy
+        infrastructure.
+      - >-
+        A gateway node now sits at the edge with one fixed address. The allowed arrow from <code>api</code> bends
+        through it, and the outside service sees that one address.
+    sceneAlt: >-
+      An egress gateway node at the island's edge carries the fixed address 198.51.100.50. The allowed arrow from Pod
+      api bends through it, and the packet at the outside service reads "from 198.51.100.50".
+
+  naming-outside:
+    short: A name for outside
+    label: Give an outside service an inside name
+    kind: Concept
+    body:
+      - >-
+        An <b>ExternalName</b> Service named <code>db</code> maps to an outside host name. The cluster's DNS answers a
+        lookup of <code>db</code> with a CNAME record for that name. No proxying is set up.
+      - >-
+        The hollow <code>db</code> block inside the island has a dotted line to the outside service. Lesson 6.2's
+        Service without a selector does the same job with addresses.
+    sceneAlt: >-
+      A hollow Service block labelled db (ExternalName) stands inside the island. A dotted line runs from it to the
+      outside service.
+
+  multi-cluster:
+    short: Another cluster
+    label: Services across clusters
+    kind: Concept
+    body:
+      - >-
+        The Multi-Cluster Services API extends Services across clusters. A <code>ServiceExport</code> marks a Service
+        for export, and a controller creates a <code>ServiceImport</code> for it in the clusters of the set.
+      - >-
+        A second island slides in. Its Service <code>db</code> is exported, a twin appears on the first island, and the
+        arrow from <code>api</code> follows the twin across.
+    sceneAlt: >-
+      A second island, Cluster 2, holds a Service db stamped ServiceExport. A twin stamped ServiceImport appears on the
+      first island, and an arrow runs from Pod api across to it.
+
+  multi-network:
+    short: A second network
+    label: More than one interface per Pod
+    kind: Concept
+    body:
+      - >-
+        Multus is a CNI plugin that attaches several network interfaces to a Pod, as a meta-plugin that calls other CNI
+        plugins. The Pod keeps <code>eth0</code> for the cluster network; extra interfaces, such as <code>net1</code>,
+        reach other networks.
+      - >-
+        Each extra interface is described by a <code>NetworkAttachmentDefinition</code> and requested with an annotation
+        that lists the names of those definitions. Pod <code>api</code> gains a second cable to a separate network,
+        drawn in another colour.
+    sceneAlt: >-
+      Pod api has a second cable, labelled net1, that leads to a separate network strip in another colour below the
+      island. Its first interface still reaches the island's network.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: outside the cluster, <code>api</code> is seen as its node, because masquerading hides the Pod's address
+        behind the node's.
+      - >-
+        Egress rules with <code>ipBlock</code> name the outside ranges a Pod may reach, with DNS allowed first. An
+        egress gateway, such as Cilium's, gives connections a predictable source address.
+      - >-
+        An ExternalName Service brings an outside name in. The Multi-Cluster Services API extends Services across
+        clusters.
+      - >-
+        Multus, a meta-plugin, attaches a second network interface. Next, lesson 7.7: what eBPF changes about all of
+        this.
+    sceneAlt: >-
+      Pod api has three ways out: the allowed arrow through the egress gateway, the twin of Cluster 2's db Service, and
+      the net1 cable to the second network. The anywhere-else arrow stays cut.
