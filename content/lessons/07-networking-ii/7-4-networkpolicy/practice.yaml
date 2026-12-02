@@ -1,0 +1,53 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: cka-mock-01, question: q16, title: "Least-privilege NetworkPolicy", domain: "Services and Networking" }
+    - { bank: ckad-mock-01, question: q03, title: "NetworkPolicy lockdown", domain: "Services and Networking" }
+    - { bank: ckad-mock-01, question: q38, title: "Deny everything, then allow one path", domain: "Services and Networking" }
+    - { bank: kcna-mock, question: q37, title: "Default traffic with no NetworkPolicy", domain: Container Orchestration }
+    - { bank: kcna-mock, question: q61, title: "Reading a db-allow-api policy", domain: Container Orchestration }
+    - { bank: kcna-mock, question: q71, title: "Connection hangs to a Service with endpoints", domain: Container Orchestration }
+  reason: "KCNA q37 is step 1, what is allowed before any policy. KCNA q61 and CKAD q03 are step 2, a policy that selects the api or db Pods and lists its senders (q03 also adds the DNS egress of step 6; q61 uses another port than the lesson). KCNA q71 is step 3, a connection that hangs because a policy drops it. CKA q16 and CKAD q38 are step 5, a default deny followed by one allowed path."
+ownCluster:
+  kubeadm: |
+    # Create three Pods, each with a Service.
+    kubectl run web --image=nginx:1.27 --labels=app=web --port=80
+    kubectl run api --image=nginx:1.27 --labels=app=api --port=80
+    kubectl run db --image=nginx:1.27 --labels=app=db --port=80
+    kubectl expose pod web --port=80
+    kubectl expose pod api --port=80
+    kubectl expose pod db --port=80
+    # Before any policy: web reaches db.
+    kubectl exec web -- curl -s -m 2 db
+    # Save the manifest from the lesson as db-policy.yaml, then apply it.
+    kubectl apply -f db-policy.yaml
+    # The same request from web, then from api.
+    kubectl exec web -- curl -s -m 2 db
+    kubectl exec api -- curl -s -m 2 db
+    # Clean up.
+    kubectl delete networkpolicy db-from-api
+    kubectl delete pod web api db
+    kubectl delete service web api db
+  k3s: |
+    # Create three Pods, each with a Service.
+    kubectl run web --image=nginx:1.27 --labels=app=web --port=80
+    kubectl run api --image=nginx:1.27 --labels=app=api --port=80
+    kubectl run db --image=nginx:1.27 --labels=app=db --port=80
+    kubectl expose pod web --port=80
+    kubectl expose pod api --port=80
+    kubectl expose pod db --port=80
+    # Before any policy: web reaches db.
+    kubectl exec web -- curl -s -m 2 db
+    # Save the manifest from the lesson as db-policy.yaml, then apply it.
+    kubectl apply -f db-policy.yaml
+    # The same request from web, then from api.
+    kubectl exec web -- curl -s -m 2 db
+    kubectl exec api -- curl -s -m 2 db
+    # Clean up.
+    kubectl delete networkpolicy db-from-api
+    kubectl delete pod web api db
+    kubectl delete service web api db
+  differences: >-
+    The network plugin. A policy has no effect unless the plugin supports NetworkPolicy, so on a cluster whose plugin
+    does not, the request from web still succeeds after the apply. Check which plugin each of your clusters runs
+    before you trust the result. The blocked request from web also fails differently: on kind it times out, on k3s it is refused at once.

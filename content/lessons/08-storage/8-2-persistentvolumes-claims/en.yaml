@@ -1,0 +1,174 @@
+title: PersistentVolumes and claims
+summary: >-
+  Watch a PersistentVolume and a claim bind, a Pod use the claim, and then see what is left on the shelf when the Pod
+  and the claim are deleted.
+
+factsTitle: PV disk-1 and claim data
+
+facts:
+  bound:
+    short: bound
+    label: Claims bound
+    formula: limit = 1, the binding is one to one
+  data:
+    short: data kept
+    label: Copies of the data
+    formula: 1 while the file exists on the volume
+
+sceneLabels:
+  cluster: cluster
+  namespace: namespace
+  pv: PV disk-1
+  pvc: PVC data
+  available: Available, 5Gi
+  bound: Bound
+  released: Released
+  pending: Pending
+  pod: Pod app
+  file: file
+  rwo: ReadWriteOnce
+  rox: ReadOnlyMany
+  rwx: ReadWriteMany
+  rwop: ReadWriteOncePod
+
+codeComments:
+  "2": a piece of storage the cluster knows about
+  "8": how nodes may mount it
+  "9": what happens to it when its claim is deleted
+  "11": "for a one-node lab, not production: a directory on the node"
+  "15": a request for storage, made in a namespace
+  "23": how much storage you ask for
+
+steps:
+  two-objects:
+    short: Two objects
+    label: Storage and the request for it are separate
+    kind: Concept
+    body:
+      - >-
+        Persistent storage uses two objects. A <b>PersistentVolume</b> (PV) is a piece of storage
+        in the cluster, provisioned by an administrator or dynamically. It is a cluster resource, like a node. The
+        empty shelf on the left is where PVs will sit.
+      - >-
+        A <b>PersistentVolumeClaim</b> (PVC) is a user's request for storage, kept in a namespace: the empty plot on
+        the right. A Pod draws on a node's resources; a claim draws on a PV's.
+    sceneAlt: >-
+      On the left, an empty shelf labelled cluster. On the right, an empty plot labelled namespace.
+
+  available:
+    short: Available
+    label: A volume on the shelf
+    kind: Process
+    body:
+      - >-
+        Create the PersistentVolume. The manifest records a capacity, an access mode, a class name and where the
+        storage really is. A disk tagged <code>Available, 5Gi</code> appears on the shelf.
+      - >-
+        <code>STATUS</code> reads Available: a free volume, not yet bound to a claim. The source here is
+        <code>hostPath</code>, a directory on one node. The Kubernetes tutorial suggests it only for
+        development and testing on one node, not for production.
+    cmd: kubectl get pv
+    sceneAlt: >-
+      A disk, PV disk-1, sits on the shelf with the tag Available, 5Gi. The namespace plot is still empty.
+
+  bound:
+    short: Bound
+    label: A claim finds a volume
+    kind: Process
+    body:
+      - >-
+        Create the claim. A control-plane loop sees the new claim, finds a volume that fits and
+        ties the two. Only a volume of the claim's class, <code>manual</code>, can bind. A ticket appears in the
+        namespace and a cord ties it to the disk.
+      - >-
+        Both tags now read <code>Bound</code>. The binding is exclusive and one to one: <code>disk-1</code> serves
+        this claim and no other, though the claim asks for 2Gi of 5Gi. Without a match,
+        a claim stays unbound indefinitely.
+    cmd: kubectl get pvc data
+    sceneAlt: >-
+      A ticket, PVC data, appears in the namespace. A cord ties it to the disk, and both carry the tag Bound.
+
+  used:
+    short: Used by a Pod
+    label: The Pod names the claim, never the volume
+    kind: Process
+    body:
+      - >-
+        A Pod uses storage by naming the claim as a volume, and the claim has to live in the Pod's namespace. The
+        cluster looks it up there, follows it to the volume and mounts that volume into the Pod. In the diagram the
+        mount link of the new Pod ends at the ticket, never at the disk.
+      - >-
+        The command writes a file through the claim, and a file mark appears on the disk.
+    cmd: "kubectl exec app -- sh -c 'echo saved > /data/note; cat /data/note'"
+    sceneAlt: >-
+      A Pod, app, appears in the namespace with a mount link to the ticket. A file mark appears on the disk. Both
+      tags still read Bound.
+
+  access-modes:
+    short: Access modes
+    label: How many nodes may mount it
+    kind: Rule
+    body:
+      - >-
+        An access mode says how a volume may be mounted, and it counts nodes, with one exception. The four tiles
+        show each mode as nodes and Pods attached to one disk. <code>ReadWriteOnce</code> is read-write by a single
+        node, and several Pods on that node may still use it.
+      - >-
+        <code>ReadOnlyMany</code> is read-only by many nodes, <code>ReadWriteMany</code> read-write by many nodes.
+        <code>ReadWriteOncePod</code> is read-write by a single Pod across the whole cluster. A mode does not
+        write-protect a mounted volume.
+    sceneAlt: >-
+      Four small tiles appear in a row: ReadWriteOnce, ReadOnlyMany, ReadWriteMany and ReadWriteOncePod. Each has a
+      tiny sketch of nodes and Pods attached to one disk. The disk, ticket and Pod stay as they were.
+
+  pod-gone:
+    short: The Pod goes
+    label: Delete the Pod and watch the claim
+    kind: Process
+    body:
+      - >-
+        Delete the Pod. In the diagram the Pod and the four tiles leave: the ticket, the cord and the disk with its
+        file mark stay where they were, and both tags still read <code>Bound</code>.
+      - >-
+        The Pod was only a user of the claim. It is the claim that consumes the volume.
+    cmd: kubectl delete pod app
+    sceneAlt: >-
+      The tiles are gone and the Pod has left. The ticket, the cord and the disk with its file mark remain, both
+      tags reading Bound.
+
+  released:
+    short: The claim goes
+    label: Reclaim policy decides the ending
+    kind: Process
+    body:
+      - >-
+        Delete the claim. The ticket and the cord go, and the volume's reclaim policy applies. With
+        <code>Retain</code>, the PV still exists and its <code>STATUS</code> becomes <code>Released</code>: the
+        claim is gone, but the storage is not yet reclaimed. The disk keeps its file mark.
+      - >-
+        Released is not Available. The previous claimant's data remains, so no other claim can take the volume, and
+        an administrator reclaims it by hand. With <code>Delete</code>, the PV and its storage are removed, for
+        plugins that support it.
+    cmd: kubectl get pv disk-1
+    sceneAlt: >-
+      The ticket and the cord are gone. The disk stays on the shelf with its file mark and the tag Released.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        A <b>PersistentVolume</b> is a cluster resource, and a <b>claim</b> is a user's request in a namespace. A
+        control loop binds them one to one, and the class has to match.
+      - >-
+        A Pod names the claim in its own namespace, never the volume. In the diagram, deleting the Pod left the
+        ticket and the disk where they were. Access modes count nodes, except <code>ReadWriteOncePod</code>, which
+        allows one Pod across the whole cluster.
+      - >-
+        Deleting the claim triggers the reclaim policy. <code>Retain</code> keeps a <code>Released</code> volume for
+        manual reclamation, and <code>Delete</code> removes it.
+      - >-
+        Lesson 8.3 covers having the cluster create volumes on demand.
+    sceneAlt: >-
+      The disk stays on the shelf with its file mark and the tag Released. The namespace plot is empty.

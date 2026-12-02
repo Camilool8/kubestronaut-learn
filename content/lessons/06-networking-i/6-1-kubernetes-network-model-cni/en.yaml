@@ -1,0 +1,158 @@
+title: The Kubernetes network model and CNI
+summary: >-
+  Send one packet three distances across two nodes and watch its address stay the same, then take the CNI plugin away
+  to see what it was building.
+
+factsTitle: Three Pods, two nodes
+
+facts:
+  reach:
+    short: reachable
+    label: Pods reachable from Pod a
+    formula: limit = 3 Pods in the diagram
+
+sceneLabels:
+  node1: Node 1
+  node2: Node 2
+  podA: Pod a
+  podB: Pod b
+  podC: Pod c
+  ipA: 10.1.1.4
+  ipB: 10.1.1.5
+  ipC: 10.1.2.4
+  ipB2: 10.1.1.9
+  localhost: localhost
+  envelope: from {from}, to {to}
+  cni: CNI plugin
+  runtime: containerd
+  add: ADD
+
+codeComments: {}
+
+steps:
+  rule:
+    short: The model
+    label: Every Pod gets its own IP address
+    kind: Rule
+    body:
+      - >-
+        Kubernetes sets a few rules for the network and leaves the work to others. Every Pod is given an IP address no
+        other Pod in the cluster has. Every Pod can reach every other Pod, on any node, directly, with no address
+        translation.
+      - >-
+        Software on a node can reach the Pods on that node too. You see two nodes and three Pods, each with its own
+        address. The addresses are made up.
+    sceneAlt: >-
+      Two node plates. Pods a and b stand on node 1 and Pod c on node 2. Each Pod carries its own address: 10.1.1.4,
+      10.1.1.5 and 10.1.2.4.
+
+  same-pod:
+    short: Inside the Pod
+    label: "Distance zero: localhost"
+    kind: Process
+    body:
+      - >-
+        Pod <b>a</b> is opened: it holds two containers. They reach each other over <code>localhost</code>, the short
+        loop drawn between them. This is distance zero. Lesson 4.1 showed it.
+      - >-
+        Each Pod gets its own address. The command lists the Pods with their addresses.
+    cmd: kubectl get pods -o wide
+    sceneAlt: >-
+      Pod a is opened and shows two containers with a short loop between them, labelled localhost. Pods b and c are
+      closed, and each still carries one address.
+
+  same-node:
+    short: Same node
+    label: "Next door: through the node"
+    kind: Process
+    body:
+      - >-
+        Pod <b>a</b> sends one packet to Pod <b>b</b>'s address. The envelope reads <code>from a, to b</code>. In the
+        diagram it goes down a's cable into node 1 and up b's cable.
+      - >-
+        The model only asks that the packet arrives. A pod network implementation does the wiring, so the cables are
+        a drawing, not a requirement.
+    cmd: kubectl exec a -- ping -c 1 <IP of b>
+    sceneAlt: >-
+      Two short cables run from Pods a and b down into node 1. The packet, an envelope marked from a, to b, goes down
+      one cable and up the other.
+
+  other-node:
+    short: Another node
+    label: "Across nodes: same envelope"
+    kind: Process
+    body:
+      - >-
+        Now Pod <b>a</b> sends to Pod <b>c</b> on the other node. The packet leaves node 1, crosses the link between
+        the nodes and climbs into c. The envelope reads <code>from a, to c</code> at both ends.
+      - >-
+        Nothing rewrote the source address on the way: the model has Pods reach each other without address
+        translation. The command asks each node for its <code>podCIDR</code> field.
+    cmd: kubectl get nodes -o custom-columns=NAME:.metadata.name,POD_CIDR:.spec.podCIDR
+    sceneAlt: >-
+      A link joins the two node plates. The packet leaves node 1 and climbs into Pod c on node 2. Its envelope reads
+      from a, to c, both when it leaves and when it arrives.
+
+  cni:
+    short: CNI
+    label: A plugin does the wiring
+    kind: Concept
+    body:
+      - >-
+        Kubernetes needs a <b>CNI plugin</b> to implement this network. The container runtime on each node, here
+        <code>containerd</code>, is set up to load it and calls it with an operation such as <code>ADD</code>. The
+        plug on each node plate is that plugin.
+      - >-
+        On <code>ADD</code>, the plugin creates or adjusts a network interface inside the container. The plugin is
+        also what assigns Pod addresses. The command lists the <code>kube-system</code> Pods with their nodes.
+    cmd: kubectl get pods -n kube-system -o wide
+    sceneAlt: >-
+      A plug block labelled CNI plugin sits on each node plate, with the cables coming out of it. Beside the plug on
+      node 1, containerd points an arrow labelled ADD at it.
+
+  without:
+    short: Without one
+    label: No plugin, no model
+    kind: Rule
+    body:
+      - >-
+        The plugs are lifted off and the cables vanish. Without a CNI plugin the model has nothing that implements it.
+      - >-
+        With kubeadm you install the plugin yourself. Until then CoreDNS stays Pending, and that is normal, because
+        kubeadm does not pick a network provider for you. A lesson in chapter 14 installs one.
+    sceneAlt: >-
+      The plug blocks and cables are gone and the node plates and Pods are dimmed. The plugs then return.
+
+  not-included:
+    short: What is missing
+    label: An address is not a name
+    kind: Rule
+    body:
+      - >-
+        Pod <b>b</b> is replaced by a new Pod, which here has a different address: 10.1.1.9 instead of 10.1.1.5. Pod a's
+        packet to the old address falls on the floor. The model gives each Pod an address and no more.
+      - >-
+        A <b>Service</b> adds a fixed address or name in front of changing Pods. A <b>NetworkPolicy</b> sets which
+        traffic is allowed between Pods.
+    sceneAlt: >-
+      Pod b is gone and a new Pod b2 stands in its place at 10.1.1.9. The packet from Pod a, still addressed to
+      10.1.1.5, drops to the floor.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: every Pod has its own cluster-wide IP address and reaches every other Pod without address
+        translation.
+      - >-
+        Containers in one Pod reach each other over <code>localhost</code>.
+      - >-
+        A <b>CNI plugin</b>, called by the container runtime, wires each Pod and assigns its address. Without a
+        plugin the model is not implemented.
+      - >-
+        The Pods behind an address can change over time, so lesson 6.2 puts a stable Service in front of them.
+    sceneAlt: >-
+      Pod a and the replacement Pod b stand on node 1 and Pod c on node 2, with their plugs and cables back. The
+      packet path from a to c is marked, and the addresses read 10.1.1.4, 10.1.1.9 and 10.1.2.4.

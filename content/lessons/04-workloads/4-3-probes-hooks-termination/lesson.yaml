@@ -1,0 +1,81 @@
+id: "4.3"
+chapter: "04"
+slug: probes-hooks-termination
+verifiedAgainst: "1.37"
+
+maturity: []
+
+exam: { cert: CKAD, bank: ckad-mock-01, domain: Application Observability and Maintenance, weight: 15, source: ckad-curriculum }
+
+sources:
+  - id: probes
+    title: Liveness, Readiness, and Startup Probes
+    url: https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/
+    publisher: Kubernetes Documentation
+  - id: lifecycle
+    title: Pod Lifecycle
+    url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
+    publisher: Kubernetes Documentation
+  - id: hooks
+    title: Container Lifecycle Hooks
+    url: https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/
+    publisher: Kubernetes Documentation
+  - id: termination
+    title: Pod Termination
+    url: https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/
+    publisher: Kubernetes Documentation
+  - id: configure-probes
+    title: Configure Liveness, Readiness and Startup Probes
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/
+    publisher: Kubernetes Documentation
+  - id: ckad-curriculum
+    title: Certified Kubernetes Application Developer (CKAD) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: web.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: v1'
+    - 'kind: Pod'
+    - 'metadata:'
+    - '  name: web'
+    - '  labels:'
+    - '    app: web'
+    - 'spec:'
+    - '  terminationGracePeriodSeconds: 30'
+    - '  containers:'
+    - '  - name: nginx'
+    - '    image: nginx:1.27'
+    - '    startupProbe:'
+    - '      httpGet: { path: /, port: 80 }'
+    - '      periodSeconds: 2'
+    - '      failureThreshold: 30'
+    - '    readinessProbe:'
+    - '      httpGet: { path: /, port: 80 }'
+    - '      periodSeconds: 5'
+    - '    livenessProbe:'
+    - '      httpGet: { path: /, port: 80 }'
+    - '      periodSeconds: 5'
+    - '      failureThreshold: 3'
+    - '    lifecycle:'
+    - '      preStop:'
+    - '        sleep: { seconds: 5 }'
+
+facts:
+  - { id: inService, max: 1 }
+  - { id: restarts }
+
+scene:
+  labelKeys: [kubelet, pod, svc, lampStarted, lampReady, lampAlive, term, grace, preStop]
+
+steps:
+  - { id: blind, lines: [10, 11], sources: [probes], facts: { inService: 0, restarts: 0 } }
+  - { id: startup, lines: [12, 13, 14, 15], sources: [probes, lifecycle, configure-probes], facts: { inService: 0, restarts: 0 } }
+  - { id: ready, lines: [16, 17, 18], sources: [probes, lifecycle], facts: { inService: 1, restarts: 0 } }
+  - { id: not-ready, lines: [16, 17], sources: [configure-probes], facts: { inService: 0, restarts: 0 } }
+  - { id: liveness, lines: [19, 20, 21, 22], sources: [probes, configure-probes], facts: { inService: 1, restarts: 1 } }
+  - { id: leaving, lines: [23, 24, 25], sources: [hooks, termination], facts: { inService: 0, restarts: 1 } }
+  - { id: grace, lines: [8], sources: [hooks], facts: { inService: 0, restarts: 1 } }
+  - { id: recap, lines: [12, 16, 19, 24], sources: [probes, hooks], facts: { inService: 0, restarts: 1 } }

@@ -24,9 +24,13 @@ RULES (no exceptions):
 - Plain, direct English. No hype, no filler.
 `
 
+const NOCLUSTER = `
+NO CLUSTER ACCESS (critical): the kubectl contexts on this machine point at clusters that are not yours; one is a production cluster and it runs a different Kubernetes version. In this task you do not use any cluster. Never run kubectl (except "kubectl version --client"), helm, kind, k3s, crictl or "docker exec", and never pass --context or --kubeconfig. If a statement can only be settled by running something, do not run it: report it as "needs the cluster check". Output from any cluster other than the two course test clusters is not evidence and must not be quoted.
+`
+
 const CLUSTER = (l) => `
 CLUSTER RULES (critical: the machine's default kubectl context is a PRODUCTION cluster):
-- The ONLY two commands you may use to reach a cluster are these wrappers. Never type plain "kubectl", "helm", "kind" or "k3s", never use --context or --kubeconfig, never run "kubectl config", never read ~/.kube.
+- The ONLY two commands you may use to reach a cluster are these wrappers. Never type plain "kubectl", "helm", "kind" or "k3s", never use --context or --kubeconfig, never run "kubectl config", never read ~/.kube. Output from any other cluster or context is not evidence: it is a different version.
     ${kube}/kc-kind <kubectl arguments>    a kubeadm-built cluster (kind): 1 control plane + 2 workers, Kubernetes v1.37.0
     ${kube}/kc-k3s <kubectl arguments>     a k3s cluster: 1 node, v1.37.0+k3s1
   Node shells, read-only use: docker exec ksl-verify-control-plane <cmd> ; docker exec ksl-k3s <cmd>. Touch no other container.
@@ -79,6 +83,7 @@ ${s.questions.map((q, i) => `${i + 1}. ${q}`).join('\n')}`
 
 const writerPrompt = (l, sheet) => `You write the content package for lesson ${l.id} "${l.title}" (purpose: "${l.purpose}"). The lesson is already designed: the BLUEPRINT below fixes the steps, what each one says, the diagram and the practice note. The FACT SHEET below is the only source of facts. Your job is to turn them into four files, precisely.
 ${RULES}
+${NOCLUSTER}
 Read first, in full:
 - ${REPO}/content/README.md  (the four files you write, their exact shape, the limits)
 - ${REPO}/src/lessons/04-workloads/4-4-replicasets-deployments/en.yaml  (the reference for shape and voice. Its longest steps are too long: yours are shorter)
@@ -150,6 +155,7 @@ const verifierIntro = (l, role) => `You are the ${role} for a lesson draft: less
 ${RULES}`
 
 const docsPrompt = (l) => `${verifierIntro(l, 'DOCUMENTATION VERIFIER')}
+${NOCLUSTER}
 Procedure, in this order:
 1. Read the four files. Read lesson.yaml "sources": these are the pages.
 2. Make the claim list yourself. Go through en.yaml in order: summary, then for each step every sentence of body, the note, the sceneAlt; then every facts formula and every codeComments entry; then each maturity entry in lesson.yaml. Each sentence that states something about the world (how a thing behaves, a default, a name, a date, a number, a version) is one claim. Sentences that only describe the made-up example ("the diagram shows three Pods") are not claims.
@@ -163,6 +169,7 @@ Procedure, in this order:
 A claim is confirmed only when you quote the page. When unsure, do not confirm.`
 
 const examPrompt = (l) => `${verifierIntro(l, 'EXAM AND ECOSYSTEM VERIFIER')}
+${NOCLUSTER}
 Procedure, in this order:
 1. Read lesson.yaml: the "exam" entry and the source it cites, and practice.yaml.
 2. If "exam" is not null: the current curriculum files are in https://github.com/cncf/curriculum (files named like CKA_Curriculum_v1.37.pdf, CKAD_Curriculum_v1.37.pdf, KCNA_Curriculum.pdf). Run  gh api repos/cncf/curriculum/contents --jq '.[].name'  to list the files, and confirm the file in the cited URL exists. Download it with  gh api repos/cncf/curriculum/contents/<file> --jq .download_url  then fetch that URL with curl into /tmp-free scratch space: use  curl -sL <download_url> -o "${kube}/../curriculum-${l.id}.pdf"  and read it with the Read tool (it reads PDFs). Find the domain: its exact name, its percentage, and the objective lines under it. Report ONE claim with where "exam": "The <cert> curriculum lists <domain> at <weight>%, and its objectives cover <the lesson's subject>". confirmed only if name and percentage match lesson.yaml exactly AND an objective line under that domain covers this lesson's subject (quote that objective line in the passage). Otherwise wrong, with the correct values.
@@ -184,6 +191,7 @@ If the lesson has nothing that can run (lesson.yaml code is null and en.yaml has
 
 const revisePrompt = (l, v) => `You are the REVISER of the draft of lesson ${l.id} "${l.title}" in ${dirOf(l)}/ . Someone else wrote it. Three independent verifiers checked it; their findings are below as JSON. You make the draft agree with the findings and you write the verification record. You decide nothing new.
 ${RULES}
+${NOCLUSTER}
 Read first: ${REPO}/content/README.md (the rules and the exact shape of verification.yaml), ${REPO}/tests/unit/content-drafts.test.ts, then the four draft files.
 
 Procedure, in this order:

@@ -1,0 +1,157 @@
+title: Downward API and projected volumes
+summary: >-
+  Watch a Pod's own object feed its container, first through variables, then through files, and see how one directory
+  can gather files from several sources, including the one Pods get by default.
+
+factsTitle: The Pod app
+
+facts:
+  known:
+    short: facts
+    label: Facts the container can read
+    formula: limit = 6 in this example
+
+sceneLabels:
+  sheet: Pod app, as the API holds it
+  rowName: name
+  rowIp: status.podIP
+  rowLimit: limits.memory
+  rowLabels: labels
+  tagName: POD_NAME
+  tagIp: POD_IP
+  tagLimit: MEMORY_LIMIT
+  trayInfo: /etc/podinfo
+  pieceLabels: labels
+  pieceCa: ca.crt
+  cm: kube-root-ca.crt
+  traySa: /var/run/secrets/kubernetes.io/serviceaccount
+  pieceToken: token
+  pieceNamespace: namespace
+
+codeComments:
+  "19": a field of this Pod, copied into a variable
+  "27": a field of this container
+  "34": several sources, one directory
+  "36": the Pod's labels as a file
+  "41": a ConfigMap beside it, in the same directory
+
+steps:
+  itself:
+    short: About itself
+    label: An app sometimes needs to know where it is
+    kind: Concept
+    body:
+      - >-
+        A process may need its own Pod name for a log line, its IP address to tell its peers, or its memory limit to
+        size a cache. The container in the diagram knows none of these yet.
+      - >-
+        It could ask the API server through a client. The <b>downward API</b> skips that: the container gets facts
+        about itself, as variables or files, with nothing to call or fetch. Above the Pod floats its object sheet, with
+        rows for name, podIP, limits.memory and labels.
+    sceneAlt: >-
+      The Pod app with its object sheet floating above it, listing name, podIP, limits.memory and labels. The
+      container inside the Pod knows nothing yet, and the count is 0.
+
+  field-env:
+    short: Fields as variables
+    label: A field becomes a variable
+    kind: Process
+    body:
+      - >-
+        A <code>fieldRef</code> names one field of the Pod object and hands it to the container as an environment
+        variable. Two lines run from the name and podIP rows of the sheet to two tags on the container.
+      - >-
+        The name, the namespace, the UID and a single label can be read this way. A few fields exist only as variables:
+        the node name, the service account name and the Pod's IP.
+    cmd: kubectl exec app -- printenv POD_NAME POD_IP
+    sceneAlt: >-
+      Two lines run from the name and status.podIP rows of the sheet down to two tags on the container, POD_NAME and
+      POD_IP. The count is 2.
+
+  resource-env:
+    short: Its own limits
+    label: A container can read its limits
+    kind: Process
+    body:
+      - >-
+        <code>resourceFieldRef</code> does the same for the container's own requests and limits, for CPU, memory and
+        other resources. Here <code>limits.memory</code> becomes <code>MEMORY_LIMIT</code>: a third line runs from the
+        limits row to a third tag.
+      - >-
+        If a container has no CPU or memory limit, the kubelet exposes the largest value the node can allocate
+        instead.
+    cmd: kubectl exec app -- printenv MEMORY_LIMIT
+    sceneAlt: >-
+      A third line runs from the limits.memory row of the sheet to a third tag on the container, MEMORY_LIMIT. The
+      two earlier lines and tags stay. The count is 3.
+
+  files:
+    short: Fields as files
+    label: All the labels, in a file
+    kind: Process
+    body:
+      - >-
+        Variables carry single fields. A whole map, all the labels or all the annotations, is offered only through a
+        <code>downwardAPI</code> volume.
+      - >-
+        The volume writes one line per label, as <code>key="value"</code>. In the diagram a volume appears in the Pod
+        with a file named <code>labels</code>, and a line runs to it from the labels block of the sheet.
+    cmd: kubectl exec app -- cat /etc/podinfo/labels
+    sceneAlt: >-
+      A tray labelled /etc/podinfo appears in the Pod with one piece, labels, and a line from the labels row of the
+      sheet to it. The three tags stay on the container. The count is 4.
+
+  projected:
+    short: Projected
+    label: Several sources, one directory
+    kind: Concept
+    body:
+      - >-
+        The volume in this manifest is a <b>projected</b> volume: it gathers files from several sources into a single directory. The tray
+        shows two pieces of different colour, <code>labels</code> from the sheet and <code>ca.crt</code> from a
+        ConfigMap that enters at the side.
+      - >-
+        It accepts six kinds of source: <code>secret</code>, <code>downwardAPI</code>, <code>configMap</code>,
+        <code>serviceAccountToken</code>, <code>clusterTrustBundle</code> (stable since 1.37) and
+        <code>podCertificate</code>. All must be in the Pod's namespace.
+    cmd: kubectl exec app -- ls /etc/podinfo
+    sceneAlt: >-
+      The ConfigMap kube-root-ca.crt appears beside the Pod, and its ca.crt piece moves into the tray /etc/podinfo.
+      The tray now holds two pieces of different colour, labels and ca.crt. The count is 5.
+
+  built-in:
+    short: The one you already have
+    label: Pods get one by default
+    kind: Process
+    body:
+      - >-
+        By default, a volume like this is already in your Pod. The control plane adds a projected volume and mounts it,
+        in Linux containers, at <code>/var/run/secrets/kubernetes.io/serviceaccount</code>. A second tray appears in the
+        diagram with three pieces.
+      - >-
+        They are a token for the Pod's service account, the cluster's CA certificate from the ConfigMap
+        <code>kube-root-ca.crt</code>, and the namespace, read through the downward API. What the token is for is the
+        next lesson.
+    cmd: kubectl exec app -- ls /var/run/secrets/kubernetes.io/serviceaccount
+    sceneAlt: >-
+      A second tray, /var/run/secrets/kubernetes.io/serviceaccount, appears in the Pod with three pieces: token,
+      ca.crt and namespace. The first tray and the ConfigMap stay. The count is 6.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        The <b>downward API</b> gives a container facts about its own Pod, with nothing for the container to fetch.
+      - >-
+        <code>fieldRef</code> and <code>resourceFieldRef</code> fill environment variables from single fields of the
+        Pod and of the container.
+      - >-
+        A <code>downwardAPI</code> volume also writes the whole labels or annotations map as a file.
+      - >-
+        A <b>projected</b> volume combines several sources in one directory, and Pods get one by default, holding their
+        token, the CA and the namespace unless automounting is turned off. Next, lesson 5.4: that token and the identity behind it.
+    sceneAlt: >-
+      The Pod app under its object sheet holds a container with three tags and two trays: /etc/podinfo with labels and
+      ca.crt, and the service account tray with token, ca.crt and namespace. The count is 6.

@@ -1,0 +1,594 @@
+lesson: "3.8"
+claims:
+  - id: c2
+    where: steps.request.body.1
+    claim: The server's port is protected by TLS, and by default it is 6443.
+    source: controlling-access
+    url: https://kubernetes.io/docs/concepts/security/controlling-access/
+    passage: "Transport security: 'By default, the Kubernetes API server listens on port 6443 on the first non-localhost network interface, protected by TLS.' Cluster output also showed https://10.99.0.10:6443."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c3
+    where: steps.request.body.1
+    claim: kubectl apply sends your file to the API server as a request (every change is an HTTP request).
+    source: controlling-access
+    url: https://kubernetes.io/docs/concepts/security/controlling-access/
+    passage: "Authentication: 'The input to the authentication step is the entire HTTP request; however, it typically examines the headers and/or client certificate.' Cluster -v=6 output showed POST https://10.99.0.10:6443/api/v1/namespaces/default/pods."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c4
+    where: steps.authn.body.1
+    claim: Authentication works out who is calling, from the headers or the client certificate of the request.
+    source: controlling-access
+    url: https://kubernetes.io/docs/concepts/security/controlling-access/
+    passage: "Authentication: 'it typically examines the headers and/or client certificate.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c5
+    where: steps.authn.body.1
+    claim: Kubernetes accepts client certificates, bearer tokens or an authenticating proxy, and the result is a username, a UID and groups.
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "Authentication strategies: 'Kubernetes uses client certificates, bearer tokens, or an authenticating proxy to authenticate API requests through authentication plugins.' Also 'Username: a string which identifies the end user', 'UID: a string which identifies the end user...', 'Groups: a set of strings...'. Note: the cited controlling-access page does not mention UID or proxy; the authn page does."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c6
+    where: steps.authn.body.2
+    claim: Kubernetes keeps no User object and no user details in its API.
+    source: controlling-access
+    url: https://kubernetes.io/docs/concepts/security/controlling-access/
+    passage: "'it does not have a User object nor does it store usernames or other information about users in its API.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c7
+    where: steps.authn.body.2
+    claim: A request whose caller cannot be identified is rejected with 401.
+    source: controlling-access
+    url: https://kubernetes.io/docs/concepts/security/controlling-access/
+    passage: "Authentication: 'If the request cannot be authenticated, it is rejected with HTTP status code 401.' Caveat: authn page, Anonymous requests, says with anonymous access enabled a request with no valid bearer token may be treated as anonymous and proceed to authorization; 401 is for an invalid credential."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c8
+    where: steps.authn.cmd
+    claim: kubectl auth whoami reports who you are.
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "API access to authentication information for a client: 'Feature state: Stable since Kubernetes v1.28' and 'For convenience, the kubectl auth whoami subcommand is also available:'. Recorded run on kind: Username kubernetes-admin, Groups [kubeadm:cluster-admins system:authenticated] (see c39)."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c9
+    where: steps.authz.body.1
+    claim: Authorization decides from the caller, the action and the object that action touches.
+    source: authz
+    url: https://kubernetes.io/docs/concepts/security/controlling-access/
+    passage: "Authorization: 'A request must include the username of the requester, the requested action, and the object affected by the action.' (controlling-access; the authz page lists request attributes user, group, verb, resource instead.)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c10
+    where: steps.authz.body.1
+    claim: The authorization modes include RBAC, Node, Webhook and ABAC.
+    source: authz
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authorization/
+    passage: "Authorization modes: 'Node: A special-purpose authorization mode that grants permissions to kubelets based on the pods they are scheduled to run.' plus entries for ABAC, RBAC and 'Webhook'; controlling-access lists 'ABAC mode, RBAC Mode, and Webhook mode'."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c11
+    where: steps.authz.body.2
+    claim: With several modules configured, Kubernetes asks each one, and a single yes lets the request go on.
+    source: controlling-access
+    url: https://kubernetes.io/docs/concepts/security/controlling-access/
+    passage: "Authorization: 'If more than one authorization modules are configured, Kubernetes checks each module, and if any module authorizes the request, then the request can proceed.' Caveat: authz page, Authorization verdicts: 'If any authorizer approves or denies a request, that decision is immediately returned and no other authorizer is consulted.' so an explicit deny by an earlier module also ends the chain."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c12
+    where: steps.authz.body.2
+    claim: If all modules deny the request, the answer is 403.
+    source: authz
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authorization/
+    passage: "'If all of the modules deny the request, then the request is denied (HTTP status code 403).' (controlling-access); authz page: 'An overall deny verdict means that the API server rejects the request and responds with an HTTP 403 (Forbidden) status.' Note authz page also says 'If all modules have no opinion on the request, then the request is denied.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c13
+    where: steps.authz.cmd
+    claim: kubectl auth can-i create pods checks the authorization layer.
+    source: authz
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authorization/
+    passage: "Checking API access: 'kubectl provides the auth can-i subcommand for quickly querying the API authorization layer.' Cluster output: yes."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c14
+    where: steps.mutate.body.1
+    claim: Admission controllers run on requests that write (create, change, delete or connect to an object); a request that only reads skips them.
+    source: admission
+    url: https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/
+    passage: "'Admission controllers apply to requests that create, delete, or modify objects. Admission controllers can also block custom verbs, such as a request to connect to a pod via an API server proxy.' and 'reads bypass the admission control layer.' Also controlling-access: 'Admission controllers do not act on requests that merely read objects.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c15
+    where: steps.mutate.body.1
+    claim: The mutating ones run first, and they may change the object.
+    source: admission
+    url: https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/
+    passage: "'In the first phase, mutating admission controllers are run. In the second phase, validating admission controllers are run.' and 'Mutating controllers may modify the data for the resource being modified; validating controllers may not.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c16
+    where: steps.mutate.body.2
+    claim: A file that names no service account gets the default service account of the namespace (the new line marked added).
+    source: service-accounts
+    url: https://kubernetes.io/docs/concepts/security/service-accounts/
+    passage: "Service Accounts page: 'If you deploy a Pod in a namespace, and you don't manually assign a ServiceAccount to the Pod, Kubernetes assigns the default ServiceAccount for that namespace to the Pod.' The text does not name the component that does it. Admission page, ServiceAccount section: 'This admission controller implements automation for serviceAccounts.' (type: Mutating and Validating). Auditor re-ran the server dry run on kind and k3s: serviceAccountName: default present, absent from the file."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: "Before: 'A new line is written onto the sheet' with the claim that a mutating step adds a service account, cited to the admission page, which does not say it sets serviceAccountName. Now says the server assigns the default service account of the namespace, per the service-accounts page ('Kubernetes assigns the default ServiceAccount for that namespace to the Pod'); the page does not name admission as the component."
+  - id: c17
+    where: steps.mutate.body.2
+    claim: A server dry run returns the object as it would be stored, and the command prints it as YAML.
+    source: api-concepts
+    url: https://kubernetes.io/docs/reference/using-api/api-concepts/
+    passage: "Dry-run: 'The changes are not persisted to the underlying storage, but the final object which would have been persisted is still returned to the user, along with the normal status code.' kubectl apply reference: '--dry-run ... If server strategy, submit server-side request without persisting the resource.' -o yaml is an accepted output format. Cluster output confirmed YAML."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c18
+    where: steps.validate.body.1
+    claim: The object is checked against the validation rules of its kind.
+    source: controlling-access
+    url: https://kubernetes.io/docs/concepts/security/controlling-access/
+    passage: "'Once a request passes all admission controllers, it is validated using the validation routines for the corresponding API object, and then written to the object store.' Note the page puts validation after admission; the lesson's gate 4 groups schema validation with validating admission, which the page does not state as one gate."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c19
+    where: steps.validate.body.1
+    claim: Validating admission controllers run in the second admission phase.
+    source: admission
+    url: https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/
+    passage: "'In the second phase, validating admission controllers are run.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c20
+    where: steps.validate.body.2
+    claim: The ResourceQuota controller checks that the request stays within the quota of its namespace.
+    source: admission
+    url: https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/
+    passage: "ResourceQuota: 'This admission controller will observe the incoming request and ensure that it does not violate any of the constraints enumerated in the ResourceQuota object in a Namespace.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c21
+    where: steps.validate.body.2
+    claim: If one admission controller rejects the request, the whole request is refused on the spot.
+    source: admission
+    url: https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/
+    passage: "'If any of the controllers in either phase reject the request, the entire request is rejected immediately and an error is returned to the end-user.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c22
+    where: steps.validate.note
+    claim: Admission webhooks and admission policies, mutating and validating, are on the default plugin list of Kubernetes 1.37.
+    source: admission
+    url: https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/
+    passage: "'In Kubernetes 1.37, the default ones are: CertificateApproval, ... MutatingAdmissionPolicy, MutatingAdmissionWebhook, NamespaceLifecycle, ... ValidatingAdmissionPolicy, ValidatingAdmissionWebhook'. Note: the same page's ValidatingAdmissionPolicy and MutatingAdmissionPolicy sections still say 'It is enabled when both feature gate ... and admissionregistration.k8s.io/v1alpha1 group/version are enabled', which conflicts in tone with the default list. The feature-gates reference page was not opened, so no gate-level version claim (stable since) is confirmed; the lesson makes none."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c23
+    where: steps.stored.body.1
+    claim: Once the request has cleared admission and validation, the object is saved in the object store.
+    source: controlling-access
+    url: https://kubernetes.io/docs/concepts/security/controlling-access/
+    passage: "'Once a request passes all admission controllers, it is validated using the validation routines for the corresponding API object, and then written to the object store.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c24
+    where: steps.stored.label
+    claim: Gate 5 is 'written to etcd' (the object store is etcd).
+    source: components
+    url: https://kubernetes.io/docs/concepts/overview/components/
+    passage: "Components page, under etcd: 'Consistent and highly-available key value store for all API server data.' Controlling-access page: 'written to the object store'. The text says the object is saved in the object store, etcd; the two pages together support it."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: "Before: the step cited only controlling-access, which says 'object store' and does not name etcd. The components page (added to lesson.yaml and the stored step) says: 'Consistent and highly-available key value store for all API server data.' under etcd; the body now names etcd."
+  - id: c25
+    where: steps.stored.body.1
+    claim: A chip labelled 201 returns to you when the object is created.
+    source: controlling-access
+    url: https://kubernetes.io/releases/
+    passage: "POST /api/v1/namespaces/ksl-3-8/pods?fieldManager=kubectl-client-side-apply&fieldValidation=Strict 201 Created"
+    check: cluster
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+    note: from the recorded run of steps.stored.cmd (kubectl apply -f web.yaml -v=6) on kind and k3s
+  - id: c26
+    where: steps.dry-run.body.1
+    claim: "A server dry run takes the request through every stage except storage: admission runs, validating controllers look at the mutated object, defaults are filled in, the schema is checked, and nothing is saved."
+    source: api-concepts
+    url: https://kubernetes.io/docs/reference/using-api/api-concepts/
+    passage: "Dry-run: 'Dry run mode helps to evaluate a request through the typical request stages (admission chain, validation, merge conflicts) up until persisting objects to storage.' and 'validating admission controllers check the request post-mutation, merge is performed on PATCH, fields are defaulted, and schema validation occurs.'; 'Every stage runs as normal, except for the final storage stage where side effects are prevented.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c27
+    where: steps.dry-run.body.2
+    claim: A server dry run asks the cluster that decides whether the request would be accepted, though generated values, such as the UID, may differ from a real create.
+    source: api-concepts
+    url: https://kubernetes.io/docs/reference/using-api/api-concepts/
+    passage: "The page states the stages a dry run runs, and warns: 'It is important not to rely upon the values of these fields set by a dry-run request' (generated fields such as name with generateName, UID, resourceVersion, creationTimestamp, mutated fields may differ)."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: "Before: 'So it is the honest way to ask whether the request would be accepted: it asks the cluster that decides.' The page does not say 'honest way'; the text now drops it and adds the page's warning that generated values may differ ('The response would look the same as for non-dry-run request, but the values of some generated fields may differ.')."
+  - id: c28
+    where: steps.dry-run.cmd
+    claim: kubectl apply --dry-run=server -f web.yaml is the server-side dry run.
+    source: api-concepts
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/
+    passage: "kubectl apply reference, --dry-run: 'If server strategy, submit server-side request without persisting the resource.' The cited api-concepts page does not mention --dry-run=server (it documents dryRun=All); the kubectl page is not in the step's sources. Cluster output: 'pod/web created (server dry run)'."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c29
+    where: steps.recap.body.1
+    claim: Every change is one HTTP request to the API server, sent over TLS.
+    source: controlling-access
+    url: https://kubernetes.io/docs/concepts/security/controlling-access/
+    passage: "'The input to the authentication step is the entire HTTP request' and 'protected by TLS'."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c30
+    where: steps.recap.body.2
+    claim: Authentication says who is calling and a failure is 401; authorization says whether that user may do this and a refusal is 403.
+    source: controlling-access
+    url: https://kubernetes.io/docs/concepts/security/controlling-access/
+    passage: "'it is rejected with HTTP status code 401.' and 'the request is denied (HTTP status code 403).'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c31
+    where: steps.recap.body.3
+    claim: Admission acts on writes only, never on reads; mutating controllers run first and may change the object, then validating controllers check it, and one rejection fails the whole request.
+    source: controlling-access
+    url: https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/
+    passage: "'reads bypass the admission control layer.'; 'In the first phase, mutating admission controllers are run. In the second phase, validating admission controllers are run.'; 'the entire request is rejected immediately'. The recap step cites only controlling-access, which does not state the phase order; admission is not in the recap sources."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c32
+    where: steps.recap.body.4
+    claim: A valid object is written to the store.
+    source: controlling-access
+    url: https://kubernetes.io/docs/concepts/security/controlling-access/
+    passage: "'validated using the validation routines for the corresponding API object, and then written to the object store'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c33
+    where: codeComments.5
+    claim: A Pod manifest with no serviceAccountName gets the default one added by the server.
+    source: service-accounts
+    url: https://kubernetes.io/docs/concepts/security/service-accounts/
+    passage: "Service Accounts page: 'Kubernetes assigns the default ServiceAccount for that namespace to the Pod.' Auditor cluster dry run on kind and k3s: serviceAccountName: default present, absent from web.yaml."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: "Before: 'watch a gate add one', cited to the admission page, which does not say it sets serviceAccountName. Now says the server adds the default one, per the service-accounts page ('Kubernetes assigns the default ServiceAccount for that namespace to the Pod'). Cluster dry-run output showed serviceAccountName: default added."
+  - id: c35
+    where: scene
+    claim: "Manifest apiVersion: v1, kind: Pod, metadata.name, spec.containers[].name, spec.containers[].image all exist in the 1.37 API reference."
+    source: controlling-access
+    url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/
+    passage: "Pod v1 page: 'apiVersion: v1'; PodSpec 'containers * ... There must be at least one container in a Pod'; Container 'name * ... Name of the container specified as a DNS_LABEL'; 'image ... Container image name.' ObjectMeta page (https://kubernetes.io/docs/reference/kubernetes-api/common-definitions/object-meta/): 'name ... Name must be unique within a namespace. Is required when creating resources'. Kind: field listed as 'kind'; the literal 'kind: Pod' string was not on the fetched excerpt. nginx:1.27 is just an image tag, not checked."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c36
+    where: exam
+    claim: CKAD domain 'Application Environment, Configuration and Security' weighs 25%.
+    source: ckad-curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum_v1.37.pdf
+    passage: "PDF text (pdftotext of CKAD_Curriculum_v1.37.pdf): '25% - Application Environment, Configuration and Security'. Simulator ckad-mock-01 exam.yaml domainWeights agrees: 25, kubernetesVersion 1.37."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c37
+    where: exam
+    claim: The CKAD curriculum lists Application Environment, Configuration and Security at 25%, and its objectives cover authentication, authorization and admission control, which this lesson teaches.
+    source: ckad-curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum_v1.37.pdf
+    passage: "Page 2 of CKAD_Curriculum_v1.37.pdf: '25% - Application Environment, Configuration and Security' and 'Understand authentication, authorization and admission control'. The cited blob URL returns HTTP 200. The PDF was read from the cncf/curriculum main branch (raw download)."
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c38
+    where: steps.stored.label
+    claim: Gate 5 is labelled 'written to etcd', and the scene names etcd as the store.
+    source: components
+    url: https://kubernetes.io/docs/concepts/overview/components/
+    passage: "Components page, under etcd: 'Consistent and highly-available key value store for all API server data.' The page body does not use the words 'object store' for it."
+    check: cncf
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: "Before: the step's cited source named only the object store. The components page (added to lesson.yaml and the stored step) says: 'Consistent and highly-available key value store for all API server data.' under etcd; the label and scene keep the name etcd."
+  - id: c39
+    where: steps.authn.cmd
+    claim: kubectl auth whoami reports the caller's username and groups
+    source: authn
+    url: https://kubernetes.io/releases/
+    passage: kc-kind auth whoami -> Username kubernetes-admin, Groups [kubeadm:cluster-admins system:authenticated]; kc-k3s -> Username system:admin, Groups [system:masters system:authenticated]
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c40
+    where: steps.authz.cmd
+    claim: "Gate 2 card reads create pods: yes (kubectl auth can-i create pods)"
+    source: authz
+    url: https://kubernetes.io/releases/
+    passage: kc-kind auth can-i create pods -n ksl-3-8 -> yes (kc-k3s -> yes). Both are cluster-admin credentials.
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c41
+    where: steps.mutate.body.2
+    claim: Your file names no service account; a server dry run returns the object with one added
+    source: admission
+    url: https://kubernetes.io/releases/
+    passage: "kc-kind apply -n ksl-3-8 --dry-run=server -f web.yaml -o yaml | grep -> '  serviceAccount: default' and '  serviceAccountName: default' (same on k3s). Source file had no serviceAccountName."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c42
+    where: steps.stored.body.1
+    claim: A chip labelled 201 returns to you when the object is stored
+    source: controlling-access
+    url: https://kubernetes.io/releases/
+    passage: "kc-kind apply -n ksl-3-8 -f web.yaml -v=6: GET .../pods/web 404 Not Found; GET .../namespaces/ksl-3-8 200 OK; POST .../namespaces/ksl-3-8/pods?fieldManager=kubectl-client-side-apply&fieldValidation=Strict 201 Created. Same on k3s. Real sequence is GET 404 then POST 201; the POST 201 created the Pod. (-v=6 also prints two openapi GETs 200 and a namespaces GET 200.)"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c43
+    where: steps.validate.note
+    claim: Admission webhooks and admission policies, mutating and validating, are on the default plugin list of Kubernetes 1.37
+    source: admission
+    url: https://kubernetes.io/releases/
+    passage: kind apiserver flag is only --enable-admission-plugins=NodeRestriction (the rest are defaults). /metrics apiserver_admission_controller_admission_duration_seconds_count lists name="MutatingAdmissionPolicy", "MutatingAdmissionWebhook", "ValidatingAdmissionPolicy", "ValidatingAdmissionWebhook", also ResourceQuota, ServiceAccount, LimitRanger. These are active, not the docs' default-list statement itself.
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c44
+    where: steps.request.body.1
+    claim: API server port is protected by TLS, and by default it is 6443
+    source: controlling-access
+    url: https://kubernetes.io/releases/
+    passage: "kind kube-apiserver.yaml: --secure-port=6443 (set explicitly by kubeadm, so it shows the port in use, not that 6443 is the built-in default). k3s node: only 10250 appeared in ps output; k3s API port not checked."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c45
+    where: steps.authz.body.2
+    claim: If all authorization modules deny, the answer is 403
+    source: authz
+    url: https://kubernetes.io/releases/
+    passage: "kc-kind auth can-i create pods --as=system:anonymous -n ksl-3-8 -> 'Error from server (Forbidden): selfsubjectaccessreviews.authorization.k8s.io is forbidden: User \"system:anonymous\" cannot create resource \"selfsubjectaccessreviews\" ...' (same on k3s). Authorization mode on kind: Node,RBAC. 403 shown by the word Forbidden; HTTP code not printed at this verbosity."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c46
+    where: steps.authn.body.2
+    claim: A request whose caller cannot be identified is rejected with 401
+    source: controlling-access
+    url: https://kubernetes.io/docs/concepts/security/controlling-access/
+    passage: "Authentication: 'If the request cannot be authenticated, it is rejected with HTTP status code 401.'"
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-11-29
+  - id: c47
+    where: steps.dry-run.body.1
+    claim: A server dry run goes through every stage except storage and nothing is persisted
+    source: api-concepts
+    url: https://kubernetes.io/releases/
+    passage: kc-kind apply -n ksl-3-8 --dry-run=server -f web.yaml -> 'pod/web unchanged (server dry run)' when the Pod existed; the dry-run -o yaml run (Pod absent) printed the defaulted object (uid, serviceAccountName) and a later 'get' showed no Pod created by it (the following apply -v=6 returned GET 404 then POST 201).
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c48
+    where: steps.stored.body.2
+    claim: The watchers (controllers) pick up the stored object.
+    source: components
+    url: https://kubernetes.io/docs/concepts/overview/components/
+    passage: "Components page, tooltip of 'controllers' under kube-controller-manager: 'A control loop that watches the shared state of the cluster through the apiserver and makes changes attempting to move the current state towards the desired state.' The page does not say the watch starts from the moment of the write."
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c49
+    where: steps.recap.body.4
+    claim: The watchers react to the stored record.
+    source: components
+    url: https://kubernetes.io/docs/concepts/overview/components/
+    passage: "Same tooltip as c48: controllers watch the shared state of the cluster through the apiserver and move current state towards desired state."
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+commands:
+  - where: manifest
+    cmd: kubectl apply -n ksl-3-8 -f web.yaml; kubectl wait --for=condition=Ready pod --all -n ksl-3-8 --timeout=120s
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      pod/web created
+      pod/web condition met
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.authn.cmd
+    cmd: kubectl auth whoami
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      Username kubernetes-admin; Groups [kubeadm:cluster-admins system:authenticated]; Extra authentication.kubernetes.io/credential-id [X509SHA256=...]
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.authz.cmd
+    cmd: kubectl auth can-i create pods
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      yes
+      (run with -n ksl-3-8)
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.mutate.cmd
+    cmd: kubectl apply --dry-run=server -f web.yaml -o yaml
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      spec.serviceAccount: default; spec.serviceAccountName: default (present, value default); dnsPolicy ClusterFirst; restartPolicy Always; schedulerName default-scheduler; tolerations and serviceAccountToken projected volume added. Source file has no serviceAccountName.
+      (run with -n ksl-3-8)
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.stored.cmd
+    cmd: kubectl apply -f web.yaml -v=6
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      GET /openapi/v3 200 OK
+      GET /openapi/v3/api/v1?hash=... 
+      GET /api/v1/namespaces/ksl-3-8/pods/web 404 Not Found
+      GET /api/v1/namespaces/ksl-3-8 200 OK
+      POST /api/v1/namespaces/ksl-3-8/pods?fieldManager=kubectl-client-side-apply&fieldValidation=Strict 201 Created
+      pod/web created
+      Run with -n ksl-3-8 after deleting the Pod first. Real sequence: GET 404 then POST 201; the POST 201 created the Pod. If the Pod already exists the output is 'pod/web unchanged' with no 201. The -v=6 lines are in 'round_trippers.go ... "Response" verb=... url=... status=...' form, plus feature-gate noise lines.
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.dry-run.cmd
+    cmd: kubectl apply --dry-run=server -f web.yaml
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      pod/web unchanged (server dry run)
+      (run with -n ksl-3-8; the Pod already existed. Auditor run with no Pod on kind and k3s: 'pod/web created (server dry run)')
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: kubectl delete pod web
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      pod "web" deleted from ksl-3-8 namespace
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: kubectl auth whoami
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: |
+      Username system:admin; Groups [system:masters system:authenticated]
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: kubectl auth can-i create pods
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: |
+      yes
+      (run with -n ksl-3-8)
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: kubectl apply --dry-run=server -f web.yaml -o yaml
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: |
+      serviceAccount: default; serviceAccountName: default present (same as kind)
+      (run with -n ksl-3-8)
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: kubectl apply -f web.yaml -v=6
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: |
+      GET .../pods/web 404 Not Found; GET .../namespaces/ksl-3-8 200 OK; POST .../pods?fieldManager=kubectl-client-side-apply&fieldValidation=Strict 201 Created; pod/web created
+      (run with -n ksl-3-8)
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: kubectl delete pod web
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: |
+      pod "web" deleted from ksl-3-8 namespace
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+removed:
+  - claim: "practice.yaml: 'kubectl auth can-i create pods --as=system:anonymous' (kubeadm and k3s lists)"
+    reason: It failed on both clusters. It prints a Forbidden error on selfsubjectaccessreviews instead of 'no'. The cluster verifier's working form used a placeholder and was not run, so the command was removed.
+  - claim: "dry-run body: 'the honest way to ask whether the request would be accepted'"
+    reason: The documentation does not say it. Reworded as a statement of what the dry run asks, with the page's warning that generated values may differ.
+open: []

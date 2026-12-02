@@ -1,0 +1,102 @@
+id: "5.1"
+chapter: "05"
+slug: configmaps
+verifiedAgainst: "1.37"
+
+maturity:
+  - { api: Immutable ConfigMaps, stage: GA, since: "1.21", source: configmap }
+
+exam: { cert: CKAD, bank: ckad-mock-01, domain: "Application Environment, Configuration and Security", weight: 25, source: ckad-curriculum }
+
+sources:
+  - id: configmap
+    title: ConfigMaps
+    url: https://kubernetes.io/docs/concepts/configuration/configmap/
+    publisher: Kubernetes Documentation
+  - id: configure-pod-configmap
+    title: Configure a Pod to Use a ConfigMap
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/
+    publisher: Kubernetes Documentation
+  - id: rollout-restart
+    title: kubectl rollout restart | Kubernetes
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_restart/
+    publisher: Kubernetes Documentation
+  - id: kubectl-quick-reference
+    title: kubectl Quick Reference | Kubernetes
+    url: https://kubernetes.io/docs/reference/kubectl/quick-reference/
+    publisher: Kubernetes Documentation
+  - id: ckad-curriculum
+    title: CKAD Curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKAD_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: app.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: v1'
+    - 'kind: ConfigMap'
+    - 'metadata:'
+    - '  name: app-config'
+    - 'data:'
+    - '  LOG_LEVEL: info'
+    - '  app.properties: |'
+    - '    greeting=hello'
+    - '    colour=blue'
+    - '---'
+    - 'apiVersion: v1'
+    - 'kind: Pod'
+    - 'metadata:'
+    - '  name: app'
+    - 'spec:'
+    - '  containers:'
+    - '  - name: app'
+    - '    image: busybox:1.36'
+    - '    command: ["sh", "-c", "sleep infinity"]'
+    - '    env:'
+    - '    - name: LOG_LEVEL'
+    - '      valueFrom:'
+    - '        configMapKeyRef:'
+    - '          name: app-config'
+    - '          key: LOG_LEVEL'
+    - '    volumeMounts:'
+    - '    - name: config'
+    - '      mountPath: /etc/app'
+    - '  volumes:'
+    - '  - name: config'
+    - '    configMap:'
+    - '      name: app-config'
+
+facts:
+  - { id: fresh, max: 2 }
+
+scene:
+  labelKeys: [image, cm, pod, rowLevelInfo, rowLevelDebug, rowFile, tagInfo, tagDebug, stale, fileProps, cm2, immutable]
+  labelParams:
+    fileProps: [colour]
+
+steps:
+  - { id: out, lines: [2, 4], sources: [configmap], facts: { fresh: 0 } }
+  - { id: data, lines: [5, 6, 7, 8, 9], sources: [configmap, configure-pod-configmap], facts: { fresh: 0 } }
+  - { id: env, lines: [20, 21, 22, 23, 24, 25], sources: [configure-pod-configmap], facts: { fresh: 0 } }
+  - { id: files, lines: [26, 27, 28, 29, 30, 31, 32], sources: [configure-pod-configmap], facts: { fresh: 0 } }
+  - id: update
+    lines: [6, 9]
+    sources: [configmap]
+    facts: { fresh: 1 }
+    codeLines: { 6: "  LOG_LEVEL: debug", 9: "    colour=green" }
+  - id: restart
+    lines: [20, 21]
+    sources: [configmap, rollout-restart, kubectl-quick-reference]
+    facts: { fresh: 2 }
+    codeLines: { 6: "  LOG_LEVEL: debug", 9: "    colour=green" }
+  - id: guard
+    lines: [23, 24, 31, 32]
+    sources: [configure-pod-configmap, configmap]
+    facts: { fresh: 2 }
+    codeLines: { 6: "  LOG_LEVEL: debug", 9: "    colour=green" }
+  - id: recap
+    lines: [5, 23, 31]
+    sources: [configmap, configure-pod-configmap]
+    facts: { fresh: 2 }
+    codeLines: { 6: "  LOG_LEVEL: debug", 9: "    colour=green" }

@@ -1,0 +1,89 @@
+id: "5.3"
+chapter: "05"
+slug: downward-api-projected-volumes
+verifiedAgainst: "1.37"
+
+maturity:
+  - { api: clusterTrustBundle, stage: GA, since: "1.37", source: projected }
+
+exam: null
+
+sources:
+  - id: downward
+    title: Downward API
+    url: https://kubernetes.io/docs/concepts/workloads/pods/downward-api/
+    publisher: Kubernetes Documentation
+  - id: downward-volume
+    title: Expose Pod Information to Containers Through Files
+    url: https://kubernetes.io/docs/tasks/inject-data-application/downward-api-volume-expose-pod-information/
+    publisher: Kubernetes Documentation
+  - id: projected
+    title: Projected Volumes
+    url: https://kubernetes.io/docs/concepts/storage/projected-volumes/
+    publisher: Kubernetes Documentation
+  - id: sa-admin
+    title: Managing Service Accounts
+    url: https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/
+    publisher: Kubernetes Documentation
+
+code:
+  file: app.yaml
+  language: yaml
+  lines:
+    - "apiVersion: v1"
+    - "kind: Pod"
+    - "metadata:"
+    - "  name: app"
+    - "  labels:"
+    - "    app: shop"
+    - "    tier: frontend"
+    - "spec:"
+    - "  containers:"
+    - "  - name: app"
+    - "    image: busybox:1.36"
+    - "    command: [\"sh\", \"-c\", \"sleep infinity\"]"
+    - "    resources:"
+    - "      limits:"
+    - "        memory: 128Mi"
+    - "    env:"
+    - "    - name: POD_NAME"
+    - "      valueFrom:"
+    - "        fieldRef:"
+    - "          fieldPath: metadata.name"
+    - "    - name: POD_IP"
+    - "      valueFrom:"
+    - "        fieldRef:"
+    - "          fieldPath: status.podIP"
+    - "    - name: MEMORY_LIMIT"
+    - "      valueFrom:"
+    - "        resourceFieldRef:"
+    - "          resource: limits.memory"
+    - "    volumeMounts:"
+    - "    - name: info"
+    - "      mountPath: /etc/podinfo"
+    - "  volumes:"
+    - "  - name: info"
+    - "    projected:"
+    - "      sources:"
+    - "      - downwardAPI:"
+    - "          items:"
+    - "          - path: labels"
+    - "            fieldRef:"
+    - "              fieldPath: metadata.labels"
+    - "      - configMap:"
+    - "          name: kube-root-ca.crt"
+
+facts:
+  - { id: known, max: 6 }
+
+scene:
+  labelKeys: [sheet, rowName, rowIp, rowLimit, rowLabels, tagName, tagIp, tagLimit, trayInfo, pieceLabels, pieceCa, cm, traySa, pieceToken, pieceNamespace]
+
+steps:
+  - { id: itself, lines: [2, 4], sources: [downward], facts: { known: 0 } }
+  - { id: field-env, lines: [16, 17, 18, 19, 20, 21, 22, 23, 24], sources: [downward], facts: { known: 2 } }
+  - { id: resource-env, lines: [13, 14, 15, 25, 26, 27, 28], sources: [downward], facts: { known: 3 } }
+  - { id: files, lines: [36, 37, 38, 39, 40], sources: [downward, downward-volume], facts: { known: 4 } }
+  - { id: projected, lines: [32, 33, 34, 35, 36, 41, 42], sources: [projected], facts: { known: 5 } }
+  - { id: built-in, lines: [33, 34, 35], sources: [sa-admin], facts: { known: 6 } }
+  - { id: recap, lines: [19, 27, 34, 36], sources: [downward, projected, sa-admin], facts: { known: 6 } }

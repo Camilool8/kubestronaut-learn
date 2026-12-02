@@ -1,0 +1,586 @@
+lesson: "4.6"
+claims:
+  - id: c1
+    where: "summary"
+    claim: "Pods fill in order, one Pod leaves and returns to the same seat and disk, and on scale-down the highest ordinal goes while its disk stays."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "Deployment and Scaling Guarantees: \"When Pods are being deleted, they are terminated in reverse order, from {N-1..0}.\" / Stable Storage: \"PersistentVolumes associated with the Pods' PersistentVolume Claims are not deleted when the Pods, or StatefulSet are deleted.\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c2
+    where: "facts.pods"
+    claim: "A StatefulSet has one Pod per ordinal, numbered from 0."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "Ordinal Index: \"By default, pods will be assigned ordinals from 0 up through N-1.\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c3
+    where: "facts.claims"
+    claim: "One PVC per Pod, kept when a Pod goes."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "Stable Storage: \"each Pod receives one PersistentVolumeClaim ... not deleted when the Pods, or StatefulSet are deleted.\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c4
+    where: "steps.identity.body.1"
+    claim: "A Deployment treats its Pods as interchangeable."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "intro: \"Unlike a Deployment, a StatefulSet maintains a sticky identity for each of its Pods. These pods are created from the same spec, but are not interchangeable\" (the page states the StatefulSet side; the Deployment side is implied)."
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c5
+    where: "steps.identity.body.1"
+    claim: "A database replica holds its own data."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "Using StatefulSets: \"Stable, unique network identifiers. Stable, persistent storage.\""
+    check: "docs"
+    status: "corrected"
+    verifiedBy: "auditor"
+    date: 2026-11-29
+    note: "The text also said that the other replicas know the replica by name; the page does not say so, and that clause was deleted."
+  - id: c6
+    where: "steps.identity.body.2"
+    claim: "A StatefulSet builds its Pods from one spec, as a Deployment does, and keeps a sticky identity for each, which stays with the Pod when rescheduled."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "Intro: \"Like a Deployment, a StatefulSet manages Pods that are based on an identical container spec. Unlike a Deployment, a StatefulSet maintains a sticky identity for each of its Pods.\" Pod Identity: \"The identity sticks to the Pod, regardless of which node it's (re)scheduled on.\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c7
+    where: "steps.in-order.body.1"
+    claim: "Pods are named after the set and an ordinal: db-0, db-1, db-2."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "Stable Network ID: \"The pattern for the constructed hostname is $(statefulset name)-$(ordinal).\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c8
+    where: "steps.in-order.body.1"
+    claim: "Each Pod is Running and Ready before the next one is started."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "Deployment and Scaling Guarantees: \"Before a scaling operation is applied to a Pod, all of its predecessors must be Running and Ready.\" Tutorial: \"the web-1 Pod is not launched until the web-0 Pod is Running ... and Ready\"."
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c9
+    where: "steps.in-order.body.1"
+    claim: "Pods are created one at a time, lowest ordinal first; each is Running and Ready before the next starts."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "kubectl get pods -l app=db --watch (kind): db-0 1/1 Running at 6s, then db-1 first appears (Pending 0s) only after that, db-1 1/1 Running, then db-2 Pending, db-2 1/1 Running. Order Running: db-0, db-1, db-2."
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - id: c10
+    where: "steps.dns.body.1"
+    claim: "A headless Service has clusterIP: None, so it has no virtual address and DNS returns the Pods themselves."
+    source: "headless"
+    url: "https://kubernetes.io/docs/concepts/services-networking/service/"
+    passage: "Headless Services: \"a cluster IP is not allocated ... headless Services report the endpoint IP addresses of the individual pods via internal DNS records\"; \"you additionally set .spec.clusterIP to None.\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c11
+    where: "steps.dns.body.1"
+    claim: "The Service named on the StatefulSet (line 17, serviceName) governs the Pods' DNS."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "Stable Network ID: \"the governing service is defined by the serviceName field on the StatefulSet.\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c12
+    where: "steps.dns.body.1"
+    claim: "The Service db was created with clusterIP: None (no virtual IP)."
+    source: "headless"
+    url: "https://kubernetes.io/docs/concepts/services-networking/service/"
+    passage: "The Service db applied from lesson.yaml was created with spec.clusterIP: None; pod DNS and EndpointSlice behave as headless (db-1.db.ksl-4-6.svc.cluster.local resolves to the Pod IP, not a virtual IP)."
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - id: c13
+    where: "steps.dns.body.2"
+    claim: "Each Pod gets a DNS name starting with its own name and the Service's, e.g. db-1.db; in full $(podname).$(service).$(namespace).svc.cluster.local."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "Stable Network ID: \"As each Pod is created, it gets a matching DNS subdomain, taking the form: $(podname).$(governing service domain)\" with domain \"$(service name).$(namespace).svc.cluster.local\". The page's table shows web-{0..N-1}.nginx.default.svc.cluster.local."
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c14
+    where: "steps.dns.body.2"
+    claim: "A headless Service (clusterIP: None) gives each Pod a DNS name db-1.db; full form $(podname).$(service).$(namespace).svc.cluster.local."
+    source: "headless"
+    url: "https://kubernetes.io/docs/concepts/services-networking/service/"
+    passage: "nslookup db-1.db.ksl-4-6.svc.cluster.local -> 'Name: db-1.db.ksl-4-6.svc.cluster.local Address: 10.244.2.230' (db-1's IP); EndpointSlice db lists the three Pod IPs; pod spec hostname=db-1 subdomain=db; ping db-1.db resolves to 10.244.2.230. NOTE: the short name with busybox:1.36 nslookup returns NXDOMAIN (see commands)."
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - id: c15
+    where: "steps.storage.body.1"
+    claim: "volumeClaimTemplates gives each Pod its own PersistentVolumeClaim."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "Stable Storage: \"For each VolumeClaimTemplate entry defined in a StatefulSet, each Pod receives one PersistentVolumeClaim.\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c16
+    where: "steps.storage.body.1"
+    claim: "Claim names are the template name, then the Pod name (data-db-0)."
+    source: "sts-basics"
+    url: "https://kubernetes.io/docs/tutorials/stateful-application/basic-stateful-set/"
+    passage: "No page states the naming rule in words. The tutorial's PVC listing shows www-web-0 and www-web-1 for template www and StatefulSet web (template name, then Pod name). Cluster output seen by the auditor (kind and k3s, v1.37.0): template data and StatefulSet db give data-db-0, data-db-1, data-db-2."
+    check: "docs"
+    status: "corrected"
+    verifiedBy: "auditor"
+    date: 2026-11-29
+    note: "The text also said the tutorial's claims follow the same shape, www-web-0; that sentence was deleted. The naming is confirmed by the cluster claim below."
+  - id: c17
+    where: "steps.storage.body.1"
+    claim: "volumeClaimTemplates gives each Pod its own PVC named template-name then Pod name: data-db-0, data-db-1, data-db-2."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "kubectl get pvc -n ksl-4-6: data-db-0, data-db-1, data-db-2, all Bound, 1Gi, RWO."
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - id: c18
+    where: "steps.storage.body.2"
+    claim: "Each Pod mounts its own claim via volumeMounts."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "Stable Storage: \"When a Pod is (re)scheduled onto a node, its volumeMounts mount the PersistentVolumes associated with its PersistentVolume Claims.\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c19
+    where: "steps.comes-back.body.1"
+    claim: "After deleting db-1 a new db-1 arrives with the same name and same DNS name."
+    source: "sts-basics"
+    url: "https://kubernetes.io/docs/tutorials/stateful-application/basic-stateful-set/"
+    passage: "Delete Pods: \"The Pods' ordinals, hostnames, SRV records, and A record names have not changed\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c20
+    where: "steps.comes-back.body.1"
+    claim: "Deleting db-1 brings back a Pod with the same name; what the old Pod wrote is still there."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "exec db-1 'echo one > /usr/share/nginx/html/index.html'; delete pod db-1; after Ready, exec db-1 cat /usr/share/nginx/html/index.html -> 'one'. Pod name db-1 unchanged."
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - id: c21
+    where: "steps.comes-back.body.2"
+    claim: "Its IP address may change; its name does not."
+    source: "sts-basics"
+    url: "https://kubernetes.io/docs/tutorials/stateful-application/basic-stateful-set/"
+    passage: "\"but the IP addresses associated with the Pods may have changed. In the cluster used for this tutorial, they have.\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c22
+    where: "steps.comes-back.body.2"
+    claim: "The IP address may change; the name does not."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "db-1 podIP before delete 10.244.2.216, after 10.244.2.230 (also node changed in another run: worker2 -> worker). Name db-1 unchanged."
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - id: c23
+    where: "steps.comes-back.body.2"
+    claim: "Wherever it lands, the volume behind data-db-1 is mounted again and what the old Pod wrote is still there."
+    source: "sts-basics"
+    url: "https://kubernetes.io/docs/tutorials/stateful-application/basic-stateful-set/"
+    passage: "\"they continue to serve their hostnames because the PersistentVolumes associated with their PersistentVolumeClaims are remounted to their volumeMounts. No matter what node web-0and web-1 are scheduled on, their PersistentVolumes will be mounted\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c24
+    where: "steps.scale-down.body.1"
+    claim: "Scaling down removes Pods from the highest ordinal first."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "Deployment and Scaling Guarantees: \"When Pods are being deleted, they are terminated in reverse order, from {N-1..0}.\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c25
+    where: "steps.scale-down.body.1"
+    claim: "Scaling to replicas: 2 removes the highest ordinal, db-2; db-0 and db-1 stay."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "kubectl scale statefulset db --replicas=2 then get pods: db-0 1/1 Running, db-1 1/1 Running (db-2 gone). Same on k3s."
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - id: c26
+    where: "steps.scale-down.body.2"
+    claim: "Scaling down does not delete the volumes; by default a StatefulSet leaves its claims alone."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "Limitations: \"Deleting and/or scaling a StatefulSet down will not delete the volumes associated with the StatefulSet.\" PVC retention: \"Retain (default)\"."
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c27
+    where: "steps.scale-down.body.2"
+    claim: "Scaling down does not delete the volumes; by default a StatefulSet leaves its claims alone."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "After scale to 2, get pvc still lists data-db-0, data-db-1, data-db-2 Bound (kind and k3s). get sts db -o jsonpath persistentVolumeClaimRetentionPolicy -> {\"whenDeleted\":\"Retain\",\"whenScaled\":\"Retain\"}. kubectl delete -f db.yaml also left all three PVCs."
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - id: c28
+    where: "steps.updates.body.1"
+    claim: "A rolling update replaces Pods one at a time from the highest ordinal down."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "Rolling Updates: \"from the largest ordinal to the smallest, updating each Pod one at a time.\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c29
+    where: "steps.updates.body.1"
+    claim: "A partition limits the update to Pods at or above that ordinal."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "Partitioned rolling updates: \"all Pods with an ordinal that is greater than or equal to the partition will be updated\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c30
+    where: "steps.updates.body.1"
+    claim: "A rolling update replaces Pods one at a time from the highest ordinal down."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "kubectl set image statefulset/db nginx=nginx:1.27-alpine with a pod watch: db-1 got deletionTimestamp, was replaced and Running, only then db-0 was deleted and replaced. rollout status ended 'partitioned roll out complete: 2 new pods have been updated...'."
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - id: c31
+    where: "steps.updates.body.1"
+    claim: "A partition limits the update to Pods at or above that ordinal."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "patch rollingUpdate.partition=1, set image nginx:1.27 (db-0 was nginx:1.27-alpine): afterwards db-0 nginx:1.27-alpine, db-1 nginx:1.27."
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - id: c32
+    where: "steps.updates.body.2"
+    claim: "Leftover storage is deleted by hand, or you set persistentVolumeClaimRetentionPolicy."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "Stable Storage: \"are not deleted when the Pods, or StatefulSet are deleted. This must be done manually.\" PVC retention: \"The optional .spec.persistentVolumeClaimRetentionPolicy field controls if and how PVCs are deleted\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c33
+    where: "steps.updates.body.2"
+    claim: "whenDeleted and whenScaled each take Delete or Retain, default Retain."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "PersistentVolumeClaim retention: \"you can set the value to either Delete or Retain.\" \"The default for policies is Retain\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c34
+    where: "steps.updates.body.2"
+    claim: "persistentVolumeClaimRetentionPolicy: whenDeleted and whenScaled each take Delete or Retain (the default)."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "kubectl explain statefulset.spec.persistentVolumeClaimRetentionPolicy: whenDeleted 'default policy of Retain ... The Delete policy causes those PVCs to be deleted'; whenScaled same with Retain default. Live object shows Retain/Retain. The 'stable since 1.32' part is not observable on a cluster (not checked)."
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - id: c35
+    where: "steps.updates.body.2"
+    claim: "persistentVolumeClaimRetentionPolicy is stable since Kubernetes 1.32."
+    source: "sts"
+    url: "https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/"
+    passage: "StatefulSet page: \"Stable since Kubernetes v1.32; enabled by default\". Feature-gates table: \"StatefulSetAutoDeletePVC true Stable 1.32\" (Beta 1.27-1.31)."
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c36
+    where: "steps.updates.body.2"
+    claim: "persistentVolumeClaimRetentionPolicy is stable since Kubernetes 1.32."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "StatefulSet page, PersistentVolumeClaim retention: \"Feature state: Stable since Kubernetes v1.32; enabled by default\". Feature-gates page, graduated table: StatefulSetAutoDeletePVC, true, Stable, since 1.32 (Beta 1.27 to 1.31)."
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "auditor"
+    date: 2026-11-29
+  - id: c37
+    where: "steps.updates.note"
+    claim: "podManagementPolicy: Parallel launches or terminates all Pods at once, without waiting for Running and Ready or full termination."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "Parallel Pod Management: \"launch or terminate all Pods in parallel, and to not wait for Pods to become Running and Ready or completely terminated prior to launching or terminating another Pod.\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c38
+    where: "steps.updates.note"
+    claim: "The default podManagementPolicy is OrderedReady."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "OrderedReady Pod Management: \"OrderedReady pod management is the default for StatefulSets.\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c39
+    where: "steps.updates.note"
+    claim: "podManagementPolicy: Parallel launches or terminates all Pods at once; the default OrderedReady keeps the order."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "get sts db -o jsonpath podManagementPolicy -> OrderedReady. A scratch StatefulSet with podManagementPolicy: Parallel (3 replicas): par-0, par-1, par-2 all Pending at 0s and all 1/1 Running within 1s; on delete all three went Terminating at 16s together."
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - id: c40
+    where: "steps.recap.body.1"
+    claim: "StatefulSet Pods have ordinals, are created in order lowest first and removed in reverse."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "Deployment and Scaling Guarantees: \"created sequentially, in order from {0..N-1}. When Pods are being deleted, they are terminated in reverse order, from {N-1..0}.\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c41
+    where: "steps.recap.body.2"
+    claim: "A headless Service gives each Pod a stable DNS name."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "Stable Network ID: \"A StatefulSet can use a Headless Service to control the domain of its Pods ... As each Pod is created, it gets a matching DNS subdomain\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c42
+    where: "steps.recap.body.3"
+    claim: "A claim per Pod follows the name, not the Pod: the new db-1 came back to data-db-1."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "Stable Storage: \"When a Pod is (re)scheduled onto a node, its volumeMounts mount the PersistentVolumes associated with its PersistentVolume Claims.\" PVC retention: \"the StatefulSet retains the existing PVC ... the cluster will attach it to the node where the new Pod is about to launch.\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c43
+    where: "steps.recap.body.4"
+    claim: "Storage outlives Pods and scale-downs unless you say otherwise."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "Limitations: \"Deleting and/or scaling a StatefulSet down will not delete the volumes\"; PVC retention policy allows Delete."
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c44
+    where: "codeComments.6"
+    claim: "headless: no virtual IP, DNS answers with the Pods themselves."
+    source: "headless"
+    url: "https://kubernetes.io/docs/concepts/services-networking/service/"
+    passage: "Headless Services: \"a cluster IP is not allocated ... report the endpoint IP addresses of the individual pods via internal DNS records\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c45
+    where: "codeComments.17"
+    claim: "serviceName names the Service that gives each Pod its DNS name."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "Stable Network ID: \"the governing service is defined by the serviceName field on the StatefulSet.\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c46
+    where: "codeComments.18"
+    claim: "A StatefulSet with N replicas has Pods numbered from 0 up through N-1."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "Ordinal Index: \"ordinals from 0 up through N-1.\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c47
+    where: "codeComments.33"
+    claim: "volumeClaimTemplates makes one claim per Pod from the template."
+    source: "sts"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "Stable Storage: \"each Pod receives one PersistentVolumeClaim.\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c48
+    where: "maturity.persistentVolumeClaimRetentionPolicy"
+    claim: "GA (Stable) since 1.32."
+    source: "sts"
+    url: "https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/"
+    passage: "\"StatefulSetAutoDeletePVC true Stable 1.32 –\"; StatefulSet page: \"Stable since Kubernetes v1.32; enabled by default\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c49
+    where: "exam"
+    claim: "CKAD domain Application Design and Build, weight 20."
+    source: "ckad-curriculum"
+    url: "https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum_v1.37.pdf"
+    passage: "\"20% - Application Design and Build ... Choose and use the right workload resource (Deployment, DaemonSet, CronJob, etc.)\" (StatefulSet is not named; weight and domain match)."
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+  - id: c50
+    where: "exam"
+    claim: "The CKAD curriculum lists Application Design and Build at 20%."
+    source: "ckad-curriculum"
+    url: "https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum_v1.37.pdf"
+    passage: "20% - Application Design and Build. Objectives under it: \"Choose and use the right workload resource (Deployment, DaemonSet, CronJob, etc.)\"; \"Utilize persistent and ephemeral volumes\". StatefulSet is not named in any objective line."
+    check: "cncf"
+    status: "corrected"
+    verifiedBy: "auditor"
+    date: 2026-11-29
+    note: "The claim also said its objectives cover StatefulSets; no objective names them, and the lesson text does not make that claim."
+  - id: c51
+    where: "scene"
+    claim: "Manifest apiVersion v1 Service and apps/v1 StatefulSet; fields clusterIP, selector, ports, port, serviceName, replicas, selector.matchLabels, template, volumeClaimTemplates, accessModes, resources.requests.storage, volumeMounts, mountPath all exist."
+    source: "sts"
+    url: "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/stateful-set-v1/"
+    passage: "API reference pages for StatefulSet (apps/v1; serviceName, replicas, selector, template, volumeClaimTemplates), Service (clusterIP, selector, ports, port), PersistentVolumeClaim (accessModes), LabelSelector (matchLabels), Pod (volumeMounts, mountPath) all list these names. Not checked as 1.37-specific beyond the current docs set."
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: 2026-11-29
+commands:
+  - where: manifest
+    cmd: "kubectl apply -n ksl-4-6 -f db.yaml"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "service/db created\nstatefulset.apps/db created\nwait --for=condition=Ready pod --all: pod/db-0, db-1, db-2 condition met. Default StorageClass on kind: standard (rancher.io/local-path, WaitForFirstConsumer, Delete). On k3s: local-path (rancher.io/local-path, WaitForFirstConsumer, Delete). The 40 lines of lesson.yaml code.lines were applied."
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.in-order.cmd
+    cmd: "kubectl get pods -l app=db --watch"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "db-0 Pending -> ContainerCreating -> 1/1 Running (6s)\ndb-1 Pending 0s ... 1/1 Running (4s)\ndb-2 Pending 0s ... 1/1 Running (5s)\nOrder Running: db-0, db-1, db-2. Each next Pod appears only after the previous is Running. The watch never exits by itself; it needs Ctrl-C."
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.dns.cmd
+    cmd: "kubectl run dns --rm -i --image=busybox:1.36 --restart=Never -- nslookup db-1.db.default.svc.cluster.local"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "Run without a terminal (-i, no -t) in namespace ksl-4-6, so the name was db-1.db.ksl-4-6.svc.cluster.local instead of .default. Answer: 'Server: 10.96.0.10 / Name: db-1.db.ksl-4-6.svc.cluster.local / Address: 10.244.2.51', which was db-1's Pod IP (kubectl get pod db-1 -o jsonpath podIP = 10.244.2.51). Same on k3s v1.37.0+k3s1: Address 10.42.0.25 = db-1's Pod IP. The short form 'nslookup db-1.db' returned 'server can't find db-1.db: NXDOMAIN' on both clusters, which is why the step uses the full name. kubectl printed a 'couldn't attach to pod/dns, falling back to streaming logs' warning on some runs; the answer was still shown."
+    verifiedBy: auditor
+    date: 2026-11-29
+  - where: steps.storage.cmd
+    cmd: "kubectl get pvc"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "data-db-0 Bound 1Gi RWO standard\ndata-db-1 Bound 1Gi RWO standard\ndata-db-2 Bound 1Gi RWO standard"
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.comes-back.cmd
+    cmd: "kubectl delete pod db-1"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "Run as: kubectl exec db-1 -- sh -c \"echo one > /usr/share/nginx/html/index.html\"; kubectl delete pod db-1; kubectl exec db-1 -- cat /usr/share/nginx/html/index.html\nIP before: 10.244.2.216\npod \"db-1\" deleted\ncat index.html -> one\nIP after: 10.244.2.230"
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.scale-down.cmd
+    cmd: "kubectl scale statefulset db --replicas=2"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "statefulset.apps/db scaled\npods: db-0, db-1\nget pvc: data-db-0, data-db-1, data-db-2 all Bound, 1Gi, RWO, standard"
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.updates.cmd
+    cmd: "kubectl rollout status statefulset db"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "With no update in progress: 'partitioned roll out complete: 2 new pods have been updated...'. During an image change it printed 'Waiting for partitioned roll out to finish: 0 out of 2 new pods have been updated...' and ended with the same complete line."
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: "kubectl apply -f db.yaml; kubectl get pods -l app=db; kubectl get pvc; kubectl delete pod db-1; kubectl get pods -l app=db -o wide; kubectl scale statefulset db --replicas=2; kubectl get pvc; kubectl delete -f db.yaml; kubectl delete pvc -l app=db"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "All commands ran (with -n ksl-4-6). Immediately after apply, 'get pods' showed only db-0 Running and db-1 Pending, and get pvc showed data-db-1 Pending, because the Pods start in order. After delete pod db-1 and scale: pvc data-db-0/1/2 Bound (standard). 'delete -f db.yaml' removed Service and StatefulSet and left the 3 PVCs; 'delete pvc -l app=db' deleted data-db-0, data-db-1, data-db-2 (the claims carry the label app=db, inherited from the template labels); a final get pvc shows none."
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: "kubectl apply -f db.yaml; kubectl get pods -l app=db; kubectl get pvc; kubectl delete pod db-1; kubectl get pods -l app=db -o wide; kubectl scale statefulset db --replicas=2; kubectl get pvc; kubectl delete -f db.yaml; kubectl delete pvc -l app=db"
+    target: "k3s v1.37.0+k3s1"
+    status: passed
+    output: "3 Pods Running in order (25s/20s/15s ages); pvc data-db-0/1/2 Bound 1Gi RWO local-path. db-1 recreated with new IP (10.42.0.195). After scale to 2: pods db-0, db-1; pvc still 3 Bound. delete -f removed Service and StatefulSet; delete pvc -l app=db removed the three claims; no resources left. Single node, so all Pods on the same node."
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+removed:
+  - { claim: "A database replica ... the other replicas know it by name (steps.identity).", reason: "The documentation verifier found no page that says replicas know each other by name; the clause was deleted and the rest of the sentence kept." }
+  - { claim: "That order lets db-0 be the Pod that initialises a cluster, and the others can count on finding it (steps.in-order, second paragraph).", reason: "No page in the StatefulSet documentation says this. The paragraph was replaced by one that describes the diagram (a disk per seat, the StatefulSet linked to all three Pods), to match sceneAlt." }
+  - { claim: "The tutorial's claims follow the same shape, www-web-0 (steps.storage).", reason: "The tutorial states no naming rule in words (unsupported by the cited source); the data-db-N names rest on the cluster run." }
+  - { claim: "Next, lesson 4.7: DaemonSets, where the number of Pods is decided by the number of nodes (steps.recap, last paragraph).", reason: "Auditor: no page cited by the step (StatefulSets, Service) says how many DaemonSet Pods there are; the clause after 'DaemonSets' was deleted and the pointer to lesson 4.7 kept." }
+  - { claim: "kubectl run -it --rm dns --image=busybox:1.36 --restart=Never -- nslookup db-1.db (steps.dns.cmd)", reason: "It returned NXDOMAIN on the cluster run. Replaced by the full-name form without -t: kubectl run dns --rm -i ... nslookup db-1.db.default.svc.cluster.local." }
+open: []

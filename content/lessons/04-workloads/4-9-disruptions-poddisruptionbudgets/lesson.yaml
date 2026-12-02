@@ -1,0 +1,63 @@
+id: "4.9"
+chapter: "04"
+slug: disruptions-poddisruptionbudgets
+verifiedAgainst: "1.37"
+
+maturity: []
+
+exam: null
+
+sources:
+  - id: disruptions
+    title: Disruptions
+    url: https://kubernetes.io/docs/concepts/workloads/pods/disruptions/
+    publisher: Kubernetes Documentation
+  - id: pdb-task
+    title: Specifying a Disruption Budget for your Application
+    url: https://kubernetes.io/docs/tasks/run-application/configure-pdb/
+    publisher: Kubernetes Documentation
+  - id: drain
+    title: Safely Drain a Node
+    url: https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/
+    publisher: Kubernetes Documentation
+  - id: eviction-api
+    title: API-initiated Eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/api-eviction/
+    publisher: Kubernetes Documentation
+  - id: drain-ref
+    title: kubectl drain
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_drain/
+    publisher: Kubernetes Documentation
+
+code:
+  file: pdb.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: policy/v1'
+    - 'kind: PodDisruptionBudget'
+    - 'metadata:'
+    - '  name: web'
+    - 'spec:'
+    - '  minAvailable: 2'
+    - '  selector:'
+    - '    matchLabels:'
+    - '      app: web'
+
+facts:
+  - { id: ready, floor: 2 }
+  - { id: allowed, max: 1 }
+
+scene:
+  labelKeys: [worker1, worker2, deploy, meter, admin, cordoned, refused]
+  labelParams:
+    meter: [n]
+
+steps:
+  - { id: two-kinds, lines: [2], sources: [disruptions], facts: { ready: 3, allowed: 0 } }
+  - { id: drain, lines: [2], sources: [drain-ref, drain, disruptions, eviction-api], facts: { ready: 3, allowed: 0 } }
+  - { id: budget, lines: [5, 6, 7, 8, 9], sources: [pdb-task, disruptions], facts: { ready: 3, allowed: 1 } }
+  - { id: first, lines: [6], sources: [eviction-api, drain, disruptions, pdb-task], facts: { ready: 2, allowed: 0 } }
+  - { id: refused, lines: [6], sources: [eviction-api, disruptions], facts: { ready: 2, allowed: 0 } }
+  - { id: proceeds, lines: [6], sources: [eviction-api, drain], facts: { ready: 3, allowed: 1 } }
+  - { id: limits, lines: [6], sources: [disruptions, pdb-task, drain], facts: { ready: 3, allowed: 1 } }
+  - { id: recap, lines: [2, 6, 7], sources: [disruptions, pdb-task, drain, eviction-api], facts: { ready: 3, allowed: 1 } }

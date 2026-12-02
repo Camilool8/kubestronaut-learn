@@ -1,0 +1,514 @@
+lesson: "5.1"
+claims:
+  - id: c1
+    where: "steps.out.body.1"
+    claim: "A ConfigMap keeps non-confidential settings outside the image as keys and values; Pods read it as environment variables, command-line arguments or files."
+    source: configmap
+    url: https://kubernetes.io/docs/concepts/configuration/configmap/
+    passage: "ConfigMaps, intro: \"A ConfigMap is an API object used to store non-confidential data in key-value pairs. Pods can consume ConfigMaps as environment variables, command-line arguments, or as configuration files in a volume.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c2
+    where: "steps.out.body.2"
+    claim: "A ConfigMap gives no secrecy and no encryption."
+    source: configmap
+    url: https://kubernetes.io/docs/concepts/configuration/configmap/
+    passage: "ConfigMaps, Caution: \"ConfigMap does not provide secrecy or encryption.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c3
+    where: "steps.data.body.1"
+    claim: "Under data, a ConfigMap holds UTF-8 text under keys."
+    source: configmap
+    url: https://kubernetes.io/docs/concepts/configuration/configmap/
+    passage: "ConfigMap object: \"The data field is designed to contain UTF-8 strings while the binaryData field is designed to contain binary data as base64-encoded strings.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c4
+    where: "steps.data.body.1"
+    claim: "kubectl create configmap can build a ConfigMap from --from-literal, --from-file or --from-env-file."
+    source: configure-pod-configmap
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/
+    passage: "Create ConfigMaps from literal values: \"You can use kubectl create configmap with the --from-literal argument to define a literal value from the command line\"; \"Use the option --from-env-file to create a ConfigMap from an env-file\"; \"You can use kubectl create configmap to create a ConfigMap from an individual file, or from multiple files.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c5
+    where: "steps.data.body.1"
+    claim: "kubectl create configmap with --from-literal and --from-file builds the same data as the manifest."
+    source: configure-pod-configmap
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/
+    passage: "kc-kind create configmap app-config-cli --from-literal=LOG_LEVEL=info --from-file=app.properties; get cm -o jsonpath='{.data}' gave {\"LOG_LEVEL\":\"info\",\"app.properties\":\"greeting=hello\\ncolour=blue\\n\"}, identical to app-config from the manifest"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c6
+    where: "steps.data.body.2"
+    claim: "The ConfigMap limit is 1 MiB."
+    source: configmap
+    url: https://kubernetes.io/docs/concepts/configuration/configmap/
+    passage: "Motivation, Note: \"The data stored in a ConfigMap cannot exceed 1 MiB.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c7
+    where: "steps.data.body.2"
+    claim: "The ConfigMap limit is 1 MiB."
+    source: configmap
+    url: https://kubernetes.io/docs/concepts/configuration/configmap/
+    passage: "kc-kind create cm big --from-file=big.txt (1,100,000 bytes): 'ConfigMap \"big\" is invalid: []: Too long: may not be more than 1048576 bytes'"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c8
+    where: "steps.env.body.1"
+    claim: "configMapKeyRef names the ConfigMap and the key, and defines one environment variable from it."
+    source: configure-pod-configmap
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/
+    passage: "Define a container environment variable with data from a single ConfigMap: \"Assign the special.how value defined in the ConfigMap to the SPECIAL_LEVEL_KEY environment variable in the Pod specification.\" with env/valueFrom/configMapKeyRef name+key example."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c9
+    where: "steps.env.body.1"
+    claim: "configMapKeyRef defines one environment variable from a ConfigMap key (LOG_LEVEL=info in the container)."
+    source: configure-pod-configmap
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/
+    passage: "kc-kind exec -n ksl-5-1 app -- printenv LOG_LEVEL printed: info (same on k3s)"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c10
+    where: "steps.env.body.2"
+    claim: "envFrom makes each key a variable with the same name."
+    source: configure-pod-configmap
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/
+    passage: "Configure all key-value pairs in a ConfigMap as container environment variables: \"Use envFrom to define all of the ConfigMap's data as container environment variables. The key from the ConfigMap becomes the environment variable name in the Pod.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c11
+    where: "steps.env.body.2"
+    claim: "envFrom makes each key a variable with the same name."
+    source: configure-pod-configmap
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/
+    passage: "Pod with envFrom configMapRef envf (keys A, B); logs of 'env | grep -E ^(A|B)=' printed A=1 and B=2"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c12
+    where: "steps.files.body.1"
+    claim: "Each key of the ConfigMap becomes a file in the mount directory."
+    source: configmap
+    url: https://kubernetes.io/docs/concepts/configuration/configmap/
+    passage: "ConfigMaps and Pods: \"If you omit the items array entirely, every key in the ConfigMap becomes a file with the same name as the key\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c13
+    where: "steps.files.body.1"
+    claim: "Each key becomes a file, so /etc/app holds LOG_LEVEL and app.properties."
+    source: configure-pod-configmap
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/
+    passage: "kc-kind exec app -- ls /etc/app printed: LOG_LEVEL and app.properties (entries are symlinks via ..data)"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c14
+    where: "steps.files.body.1"
+    claim: "Text values are written as UTF-8."
+    source: configure-pod-configmap
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/
+    passage: "Populate a Volume with data stored in a ConfigMap: \"Text data is exposed as files using the UTF-8 character encoding.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c15
+    where: "steps.files.body.2"
+    claim: "The mount hides whatever the image already had in that directory."
+    source: configure-pod-configmap
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/
+    passage: "Populate a Volume with data stored in a ConfigMap, Note: \"If there are any files in the /etc/config directory of that container image, the volume mount will make those files from the image inaccessible.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c16
+    where: "steps.update.body.1"
+    claim: "The file in the volume changes after a pause: the kubelet checks on each periodic sync, from a local cache, so the delay can reach the sync period plus the cache delay."
+    source: configmap
+    url: https://kubernetes.io/docs/concepts/configuration/configmap/
+    passage: "Mounted ConfigMaps are updated automatically: \"The kubelet checks whether the mounted ConfigMap is fresh on every periodic sync. However, the kubelet uses its local cache... can be as long as the kubelet sync period + cache propagation delay\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c17
+    where: "steps.update.body.1"
+    claim: "The mounted file changes after a pause following a ConfigMap edit."
+    source: configmap
+    url: https://kubernetes.io/docs/concepts/configuration/configmap/
+    passage: "kubectl apply of edited ConfigMap, polled every 10s: file showed colour=green at ~60s on kind and ~60s on k3s (10s polling granularity); within the 150s window"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c18
+    where: "steps.update.body.2"
+    claim: "An environment variable is not updated automatically."
+    source: configmap
+    url: https://kubernetes.io/docs/concepts/configuration/configmap/
+    passage: "Using Configmaps as environment variables: \"ConfigMaps consumed as environment variables are not updated automatically and require a pod restart.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c19
+    where: "steps.update.body.2"
+    claim: "An environment variable is not updated automatically."
+    source: configmap
+    url: https://kubernetes.io/docs/concepts/configuration/configmap/
+    passage: "After the ConfigMap changed to debug and the file changed, kc-kind/kc-k3s exec app -- printenv LOG_LEVEL still printed: info"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c20
+    where: "steps.restart.body.1"
+    claim: "A changed variable needs a Pod restart."
+    source: configmap
+    url: https://kubernetes.io/docs/concepts/configuration/configmap/
+    passage: "\"ConfigMaps consumed as environment variables are not updated automatically and require a pod restart.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c21
+    where: "steps.restart.body.1"
+    claim: "Deleting a bare Pod and applying the edited manifest gives the new value in both doors."
+    source: rollout-restart
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_restart/
+    passage: "With the edited manifest (LOG_LEVEL: debug, colour=green): delete pod app && apply; after Ready, printenv LOG_LEVEL printed debug and the file showed colour=green, on kind and k3s. With the original app.yaml the apply reverted the ConfigMap to info."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c22
+    where: "steps.restart.body.2"
+    claim: "kubectl rollout restart restarts a resource's rollout, so one command restarts a Deployment."
+    source: rollout-restart
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_restart/
+    passage: "Description: \"Restart a resource. Resource rollout will be restarted.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c23
+    where: "steps.restart.body.2"
+    claim: "kubectl rollout restart is used on a Deployment (the kubectl reference's first examples)."
+    source: rollout-restart
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_restart/
+    passage: "Examples: \"# Restart a deployment\\nkubectl rollout restart deployment/nginx\" (the page also has a daemonset example, so 'use a Deployment' is true but not exclusive)."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c24
+    where: "steps.guard.body.1"
+    claim: "A Pod that refers to a ConfigMap or a key that does not exist does not start, unless the reference is marked optional."
+    source: configure-pod-configmap
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/
+    passage: "Restrictions: \"If you reference a ConfigMap that doesn't exist and you don't mark the reference as optional, the Pod won't start.\" and \"references to keys that don't exist in the ConfigMap will also prevent the Pod from starting, unless you mark the key references as optional.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c25
+    where: "steps.guard.body.1"
+    claim: "A Pod referring to a missing ConfigMap or key does not start; with optional: true it does."
+    source: configure-pod-configmap
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/
+    passage: "Pod referencing missing-config via envFrom: STATUS CreateContainerConfigError, event 'Error: configmap \"missing-config\" not found' (kind and k3s). Missing key nokey: CreateContainerConfigError, 'couldn't find key nokey in ConfigMap'. Pod with configMapKeyRef name missing-config, optional: true: pod Ready, logs printed X=[]"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c26
+    where: "steps.guard.body.2"
+    claim: "Setting immutable: true locks a ConfigMap and stops accidental edits."
+    source: configmap
+    url: https://kubernetes.io/docs/concepts/configuration/configmap/
+    passage: "Immutable ConfigMaps: \"protects you from accidental (or unwanted) updates that could cause applications outages\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c27
+    where: "steps.guard.body.2"
+    claim: "Immutable lowers the load on kube-apiserver because watches are closed."
+    source: configmap
+    url: https://kubernetes.io/docs/concepts/configuration/configmap/
+    passage: "Immutable ConfigMaps: \"improves performance of your cluster by significantly reducing load on kube-apiserver, by closing watches for ConfigMaps marked as immutable.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c28
+    where: "steps.guard.body.2"
+    claim: "An immutable ConfigMap cannot be reverted: you delete and recreate it."
+    source: configmap
+    url: https://kubernetes.io/docs/concepts/configuration/configmap/
+    passage: "Immutable ConfigMaps: \"it is not possible to revert this change nor to mutate the contents of the data or the binaryData field. You can only delete and recreate the ConfigMap.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c29
+    where: "steps.guard.body.2"
+    claim: "Setting immutable: true locks a ConfigMap and it cannot be reverted."
+    source: configmap
+    url: https://kubernetes.io/docs/concepts/configuration/configmap/
+    passage: "patch data on immutable ConfigMap: 'data: Forbidden: field is immutable when `immutable` is set'; patch immutable=false: 'immutable: Forbidden: field is immutable when `immutable` is set'"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c30
+    where: "steps.recap.body.1"
+    claim: "A ConfigMap holds non-secret settings outside the image, up to 1 MiB."
+    source: configmap
+    url: https://kubernetes.io/docs/concepts/configuration/configmap/
+    passage: "\"store non-confidential data in key-value pairs\"; \"The data stored in a ConfigMap cannot exceed 1 MiB.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c31
+    where: "steps.recap.body.3"
+    claim: "Mounted files follow edits after a delay; variables change only with a new container."
+    source: configmap
+    url: https://kubernetes.io/docs/concepts/configuration/configmap/
+    passage: "\"projected keys are eventually updated as well\"; \"ConfigMaps consumed as environment variables are not updated automatically and require a pod restart.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c32
+    where: "steps.recap.body.4"
+    claim: "An immutable ConfigMap cannot drift."
+    source: configmap
+    url: https://kubernetes.io/docs/concepts/configuration/configmap/
+    passage: "Immutable ConfigMaps: \"it is not possible to revert this change nor to mutate the contents of the data or the binaryData field.\" ('Drift' is the lesson's wording.)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c33
+    where: "maturity.Immutable ConfigMaps"
+    claim: "Immutable ConfigMaps are GA (stable) since 1.21."
+    source: configmap
+    url: https://kubernetes.io/docs/concepts/configuration/configmap/
+    passage: "Immutable ConfigMaps: \"Feature state: Stable since Kubernetes v1.21\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c34
+    where: "exam"
+    claim: "The CKAD curriculum lists Application Environment, Configuration and Security at 25%, and its objectives cover ConfigMaps."
+    source: ckad-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKAD_Curriculum_v1.37.pdf
+    passage: "\"25% - Application Environment, Configuration and Security\" with objective \"Understand ConfigMaps\" (CKAD_Curriculum_v1.37.pdf, page 2)"
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c36
+    where: "codeComments.5"
+    claim: "plain keys and values"
+    source: configmap
+    url: https://kubernetes.io/docs/concepts/configuration/configmap/
+    passage: "\"store non-confidential data in key-value pairs\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c37
+    where: "codeComments.7"
+    claim: "a value can be a whole file"
+    source: configure-pod-configmap
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/
+    passage: "configmap page example: \"game.properties: |\\n enemy.types=aliens,monsters\"; configure page: \"the value defaults to the file content\"."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c38
+    where: "codeComments.23"
+    claim: "one key becomes one environment variable"
+    source: configure-pod-configmap
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/
+    passage: "\"Assign the special.how value defined in the ConfigMap to the SPECIAL_LEVEL_KEY environment variable\" via configMapKeyRef."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c39
+    where: "codeComments.31"
+    claim: "every key becomes a file in the mounted directory"
+    source: configmap
+    url: https://kubernetes.io/docs/concepts/configuration/configmap/
+    passage: "\"If you omit the items array entirely, every key in the ConfigMap becomes a file with the same name as the key\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c40
+    where: scene
+    claim: "scene.md manifest fields: ConfigMap apiVersion v1, kind ConfigMap, metadata.name, data; Pod containers env/valueFrom/configMapKeyRef(name,key), volumeMounts(name,mountPath), volumes.configMap.name; immutable."
+    source: configure-pod-configmap
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/
+    passage: "kubectl apply -f app.yaml; kubectl wait --for=condition=Ready pod --all printed: configmap/app-config created, pod/app created, pod/app condition met. patch immutable=false on an immutable ConfigMap printed: 'immutable: Forbidden: field is immutable when `immutable` is set'"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+    note: "from the recorded run of the manifest command on kind v1.37.0 and the immutable patch run (c29)"
+  - id: c41
+    where: "steps.recap.body.2"
+    claim: "A key reaches the container as an environment variable or as a file in a mounted directory."
+    source: configmap
+    url: https://kubernetes.io/docs/concepts/configuration/configmap/
+    passage: "Intro: \"Pods can consume ConfigMaps as environment variables, command-line arguments, or as configuration files in a volume.\" Using ConfigMaps as files: \"Each key in the ConfigMap data map becomes the filename under mountPath.\""
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c42
+    where: "steps.recap.body.4"
+    claim: "A Pod that refers to a ConfigMap that does not exist does not start."
+    source: configure-pod-configmap
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/
+    passage: "Restrictions: \"If you reference a ConfigMap that doesn't exist and you don't mark the reference as optional, the Pod won't start.\""
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c43
+    where: "steps.files.body.2"
+    claim: "The program has to look for its settings in the mount directory."
+    source: configmap
+    url: https://kubernetes.io/docs/concepts/configuration/configmap/
+    passage: "Using ConfigMaps as files: \"Modify your image or command line so that the program looks for files in that directory. Each key in the ConfigMap data map becomes the filename under mountPath.\""
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c44
+    where: "steps.restart.body.2"
+    claim: "For a Deployment, kubectl rollout restart restarts its Pods in one command."
+    source: kubectl-quick-reference
+    url: https://kubernetes.io/docs/reference/kubectl/quick-reference/
+    passage: "\"kubectl rollout restart deployment/frontend # Rolling restart of the \"frontend\" deployment\""
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-01
+    note: "The page says rolling restart of the deployment; 'every Pod' rests on the rolling update replacing all old Pods (see c22, c23)."
+  - id: c45
+    where: "steps.restart.body.2"
+    claim: "Both doors now show the new value."
+    source: rollout-restart
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_restart/
+    passage: "With app.yaml edited to debug/green: configmap/app-config unchanged, pod recreated, printenv printed debug, file colour=green."
+    check: cluster
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-01
+    note: "from the recorded run of steps.restart.cmd"
+commands:
+  - where: manifest
+    cmd: "kubectl apply -f app.yaml; kubectl wait --for=condition=Ready pod --all"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "configmap/app-config created\npod/app created\npod/app condition met"
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.data.cmd
+    cmd: "kubectl create configmap app-config --from-literal=LOG_LEVEL=info --from-file=app.properties"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    note: "Run with the name app-config-cli, because app-config already existed from the manifest; local app.properties used."
+    output: "Run as app-config-cli (app-config already existed from the manifest) with local app.properties: configmap/app-config-cli created; data equals the manifest's {\"LOG_LEVEL\":\"info\",\"app.properties\":\"greeting=hello\\ncolour=blue\\n\"}."
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.env.cmd
+    cmd: "kubectl exec app -- printenv LOG_LEVEL"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "info"
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.files.cmd
+    cmd: "kubectl exec app -- ls /etc/app"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "LOG_LEVEL\napp.properties"
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.update.cmd
+    cmd: "kubectl exec app -- cat /etc/app/app.properties"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "After kubectl apply of the edited ConfigMap, polled every 10s: changed after ~60s to greeting=hello, colour=green; printenv LOG_LEVEL still info. k3s: also ~60s."
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.restart.cmd
+    cmd: "kubectl delete pod app && kubectl apply -f app.yaml"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "With app.yaml edited to debug/green: configmap/app-config unchanged, pod recreated, printenv printed debug, file colour=green. With the original app.yaml the apply reverted the ConfigMap to info/blue; the step text now says to apply the edited file."
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: "kubectl apply -f app.yaml; printenv; cat; edit app.yaml and apply; wait; repeat exec; kubectl delete pod app && kubectl apply -f app.yaml; kubectl delete -f app.yaml"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "apply ok; printenv info; file colour=blue; after apply of edited manifest and about 60s file colour=green, printenv info; delete pod && apply of the edited manifest gave debug and colour=green. delete -f not run separately; namespace deleted instead."
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: "same as practice.kubeadm"
+    target: "k3s v1.37.0+k3s1"
+    status: passed
+    output: "apply ok; printenv info; file colour=green at ~60s, printenv info; delete pod && apply of the edited manifest gave debug and colour=green."
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+removed:
+  - { claim: "The command reads app.properties from the current directory", reason: "Auditor: no cited page says how the --from-file path is resolved; sentence deleted from steps.data.body.2" }
+  - { claim: "kubectl create configmap fails if app-config already exists", reason: "Auditor: no cited page states it; sentence deleted from steps.data.body.2" }
+  - { claim: "The application reads /etc/app/app.properties as if it had been in the image", reason: "Auditor: no cited page states it; replaced by the claim c43 wording" }
+  - { claim: "A container image that carries its own settings must be rebuilt for every environment", reason: "The configmap page does not say it; the sentence is no longer in en.yaml" }
+  - { claim: "limit = 2, the variable and the file", reason: "Describes the lesson's own diagram; no claim needed" }
+  - { claim: "A ConfigMap is meant for configuration, not bulk data", reason: "The page states only the 1 MiB limit; sentence not in en.yaml" }
+  - { claim: "The sheet (ConfigMap object) changes at once when edited", reason: "No page says it; sentence not in en.yaml" }
+  - { claim: "Naming the new ConfigMap app-config-v2 means a rollout carries the change and a rollback undoes it", reason: "No primary page says it; sentence not in en.yaml" }
+  - { claim: "Secrets look the same as ConfigMaps and must be treated differently", reason: "Not stated on the page; sentence not in en.yaml" }
+open: []

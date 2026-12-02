@@ -1,0 +1,112 @@
+id: "5.5"
+chapter: "05"
+slug: kubeconfig-contexts-kuberc
+verifiedAgainst: "1.37"
+
+maturity:
+  - { api: kubectl user preferences (kuberc), stage: Beta, since: "1.34", source: kuberc }
+
+exam: { cert: KCNA, bank: kcna-mock, domain: Kubernetes Fundamentals, weight: 44, source: kcna-curriculum }
+
+sources:
+  - id: kubeconfig
+    title: Organizing Cluster Access Using kubeconfig Files
+    url: https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/
+    publisher: Kubernetes Documentation
+  - id: multi
+    title: Configure Access to Multiple Clusters
+    url: https://kubernetes.io/docs/tasks/access-application-cluster/configure-access-multiple-clusters/
+    publisher: Kubernetes Documentation
+  - id: authn
+    title: Authenticating
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    publisher: Kubernetes Documentation
+  - id: kuberc
+    title: Kubectl user preferences (kuberc)
+    url: https://kubernetes.io/docs/reference/kubectl/kuberc/
+    publisher: Kubernetes Documentation
+  - id: access-from-pod
+    title: Accessing the API from within a Pod
+    url: https://kubernetes.io/docs/tasks/run-application/access-api-from-pod/
+    publisher: Kubernetes Documentation
+  - id: quick-reference
+    title: kubectl Quick Reference
+    url: https://kubernetes.io/docs/reference/kubectl/quick-reference/
+    publisher: Kubernetes Documentation
+  - id: kubectl
+    title: kubectl
+    url: https://kubernetes.io/docs/reference/kubectl/kubectl/
+    publisher: Kubernetes Documentation
+  - id: kcna-curriculum
+    title: Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/master/KCNA_Curriculum.pdf
+    publisher: CNCF
+
+code:
+  file: config
+  language: yaml
+  lines:
+    - 'apiVersion: v1'
+    - 'kind: Config'
+    - 'clusters:'
+    - '- name: dev'
+    - '  cluster:'
+    - '    server: https://dev.example.com:6443'
+    - '    certificate-authority-data: LS0t...'
+    - '- name: prod'
+    - '  cluster:'
+    - '    server: https://prod.example.com:6443'
+    - '    certificate-authority-data: LS0t...'
+    - 'users:'
+    - '- name: ana'
+    - '  user:'
+    - '    client-certificate-data: LS0t...'
+    - '    client-key-data: LS0t...'
+    - 'contexts:'
+    - '- name: dev'
+    - '  context:'
+    - '    cluster: dev'
+    - '    user: ana'
+    - '    namespace: shop'
+    - '- name: prod'
+    - '  context:'
+    - '    cluster: prod'
+    - '    user: ana'
+    - 'current-context: dev'
+
+facts:
+  - { id: contexts, max: 2 }
+
+scene:
+  labelKeys: [you, file, sectionClusters, sectionUsers, sectionContexts, cardDev, cardProd, cardAna, ctxDev, ctxProd, current, clusterDev, clusterProd, nsShop, file2, kuberc, alias, default]
+
+steps:
+  - { id: three-questions, lines: [3, 12, 17], sources: [kubeconfig, multi], facts: { contexts: 0 } }
+  - { id: clusters-users, lines: [4, 5, 6, 7, 13, 14, 15, 16], sources: [multi, authn], facts: { contexts: 0 } }
+  - { id: context, lines: [17, 18, 19, 20, 21, 22], sources: [kubeconfig, multi], facts: { contexts: 2 } }
+  - { id: current, lines: [27], sources: [kubeconfig, multi, quick-reference], facts: { contexts: 2 } }
+  - id: switch
+    lines: [27]
+    sources: [kubeconfig, multi, kubectl]
+    facts: { contexts: 2 }
+    codeLines: { "27": "current-context: prod" }
+  - id: namespace
+    lines: [22]
+    sources: [kubeconfig, multi, quick-reference]
+    facts: { contexts: 2 }
+    codeLines: { "27": "current-context: prod" }
+  - id: many-files
+    lines: [1, 2]
+    sources: [kubeconfig, multi, access-from-pod]
+    facts: { contexts: 2 }
+    codeLines: { "27": "current-context: prod" }
+  - id: kuberc
+    lines: [1]
+    sources: [kuberc]
+    facts: { contexts: 2 }
+    codeLines: { "27": "current-context: prod" }
+  - id: recap
+    lines: [3, 12, 17, 27]
+    sources: [kubeconfig, multi, kuberc]
+    facts: { contexts: 2 }
+    codeLines: { "27": "current-context: prod" }

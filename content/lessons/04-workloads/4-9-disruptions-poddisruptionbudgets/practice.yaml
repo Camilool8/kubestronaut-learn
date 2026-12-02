@@ -1,0 +1,18 @@
+simulator:
+  testable: false
+  questions: []
+  reason: "The only drain question in the banks, cka-mock-01 q06 (Drain a worker for maintenance), tests skipping DaemonSet Pods and handling an emptyDir on a node with no PodDisruptionBudget, so it does not test the budget or the refused eviction this lesson teaches."
+ownCluster:
+  kubeadm: |
+    kubectl create deployment web --image=nginx:1.27 --replicas=3
+    kubectl apply -f pdb.yaml
+    kubectl get pdb web
+    kubectl drain <a worker> --ignore-daemonsets
+    kubectl get pods -l app=web -o wide
+    kubectl uncordon <the worker>
+  k3s: |
+    # A single-node cluster has nowhere to move Pods. Run only these:
+    kubectl create deployment web --image=nginx:1.27 --replicas=3
+    kubectl apply -f pdb.yaml
+    kubectl get pdb web
+  differences: "On a kubeadm cluster with a second worker the drain can move Pods there. On one-node k3s it has nowhere to move them, so the k3s list stops at kubectl get pdb web."

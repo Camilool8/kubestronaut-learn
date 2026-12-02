@@ -6,7 +6,7 @@ Read these first: `content/README.md`, `docs/LESSONS.md`, `docs/visual-vocabular
 
 ## Where things stand
 
-`content/STATUS.md` lists every lesson and whether it is drafted. It is generated; never edit it by hand. Chapters are done in course order, one branch and one pull request per chapter.
+`content/STATUS.md` lists every lesson and whether it is drafted. It is generated; never edit it by hand. Chapters are done in course order. Since chapter 03 a run covers several chapters (03 to 08 was one branch and one pull request): one pipeline per chapter, launched as soon as its blueprints are written, with a local commit per chapter as each one passes its edit check.
 
 ## What may and may not be changed
 
@@ -40,11 +40,11 @@ Two rules hold throughout. The writer never verifies its own text. The small mod
    node -e 'const s=require("fs").readFileSync("src/curriculum/chapters.ts","utf8");for(const m of s.matchAll(/"id": "([\d.]+)",\s*"slug": "([^"]+)"/g))console.log(m[1],m[2])'
    ```
 2. **Blueprints.** For each lesson, write the entry described under "The blueprint" below. This is where the teaching is designed; everything after it is execution.
-3. **Run the pipeline.** `content/pipeline/lesson-pipeline.js.txt` is a Claude Code Workflow script. Pass it `{ date, kube, lessons }` as arguments (see `content/pipeline/example-args-4-1.json`). It writes one folder per lesson.
+3. **Run the pipeline.** `content/pipeline/lesson-pipeline.js.txt` is a Claude Code Workflow script. Pass it `{ date, kube, lessons }` as arguments (see `content/pipeline/example-args-4-1.json`). It writes one folder per lesson. The arguments for a whole chapter are too large to pass inline: write them to a JSON file and build a runnable script with `content/pipeline/embed-args.mjs.txt` (it replaces the `args` line of the pipeline with the JSON; adjust the paths at its top). `blueprint-helpers.mjs.txt` holds the helpers the chapter 03 to 08 blueprints were written with. A run cut off by a usage limit is resumed with the same script and its run id: finished agents come back from cache.
 4. **Rerun what was refused.** A lesson is not written when a `required` source cannot be read. Fix the source URL (see "Known problems") and rerun only those lessons.
 5. **Read every package.** Read each `en.yaml` in full, in lesson order.
 6. **Edit the prose.** The checkers remove sentences that no page states, and those are often the sentences that carry the point of the lesson. Put the reasoning back, fix broken recaps, and make each lesson hand off to the next. Keep the limits in `README.md`.
-7. **Check the edits.** Run `content/pipeline/edit-check.js.txt` with `{ root, chapterDir, date, scratch, lessons: [{ id, dir, steps, extra }] }`: the step ids that were edited, and in `extra` any lesson-specific instruction (which pages to try, which stale claims to delete). Each rewritten sentence is classed as diagram, course pointer, command output, fact or reasoning. Facts need a quoted passage, command output needs a passed run already on record, reasoning needs confirmed premises.
+7. **Check the edits.** Run `content/pipeline/edit-check.js.txt` with `{ root, chapterDir, date, scratch, lessons: [{ id, dir, steps, extra }] }`: the step ids that were edited, and in `extra` any lesson-specific instruction (which pages to try, which stale claims to delete). Each rewritten sentence is classed as diagram, course pointer, command output, fact or reasoning. Facts need a quoted passage, command output needs a passed run already on record, reasoning needs confirmed premises. `embed-edit-args.mjs.txt` builds that script for a chapter and appends `record-housekeeping.txt` to every lesson's `extra`: the standing rules for course pointers, diagram counts, manifest-field claims, renamed-namespace command records and foreign-cluster text. Run the edit check on every lesson that has an open item or an unverified command, even when no text was edited.
 8. **Resolve what is left.** A sentence that still has no source is rewritten to say only what a source says, or removed and listed under `removed`. `open` is for a real choice between two things the learner would read differently; it should normally be empty.
 9. **Status and checks.** `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`, then `pnpm check`.
 10. **Pull request and report.** Conventional commit, pull request with a short plain overview and a `### Changes` list, no AI attribution in commits or pull requests. Report to Camilo: what is verified, what is not, what needs a decision. Then start the next chapter.
@@ -109,18 +109,23 @@ exec kubectl --kubeconfig <SCRATCH>/kube/ksl-verify.kubeconfig "$@"
 exec kubectl --kubeconfig <SCRATCH>/kube/ksl-k3s.kubeconfig "$@"
 ```
 
+Add-ons installed on the kind cluster only, for chapters 07 and 08 (record the versions in the lesson): Envoy Gateway v1.10.0 (`helm install eg oci://docker.io/envoyproxy/gateway-helm --version v1.10.0 -n envoy-gateway-system --create-namespace`, then a GatewayClass named `eg` with controller `gateway.envoyproxy.io/gatewayclass-controller`) and cert-manager v1.21.3 (the release's `cert-manager.yaml`). Always pass the kind kubeconfig explicitly to `helm`. For lesson 8.5: the external-snapshotter v8.7.1 CRDs and snapshot controller (`kubectl apply -k` of its `client/config/crd` and `deploy/kubernetes/snapshot-controller`), then the CSI hostpath driver v1.19.0 (`deploy/kubernetes-latest/deploy.sh` from its repository, run with `KUBECONFIG` set to the kind kubeconfig) and its example StorageClass `csi-hostpath-sc`. That driver gives a volume no file system of its own, so `df` does not show an expansion: use the claim's CAPACITY and its events.
+
 Safety rules, which the pipeline script repeats to every agent:
 
 - The machine's default kubectl context is a production cluster. Agents reach a cluster only through `kc-kind` and `kc-k3s`. No plain `kubectl`, `helm`, `--context`, `--kubeconfig` or `kubectl config`.
 - Each lesson works in its own namespace, `ksl-<chapter>-<lesson>`, and deletes it when done. A manifest that names namespaces is applied with them renamed to `ksl-<id>-<name>`, and the as-written apply is recorded as unverified.
 - Never touch the `lab-import` or `kubestronaut-sim-*` containers.
 - Agents never run git. Only the orchestrator commits.
+- Only the cluster verifier and the auditor may touch a cluster. Every other agent's prompt carries a "no cluster access" rule (`NOCLUSTER` in the pipeline script). This was added after writers and docs verifiers, which had no cluster rule at all, found the machine's default context and used it: reads, server dry runs, and once a throwaway namespace with a Deployment on a cluster that was not a test cluster and ran another Kubernetes version. After every run, list what reached a cluster outside the wrappers with `content/pipeline/audit-clusters.py.txt`, and search the drafts for foreign output (`grep -rn -i -E 'oidc|@|v1\.3[0-6]\.' content/lessons/*/*/verification.yaml`) before committing. A record must never contain a person's name, an e-mail address or the name of a cluster other than the two test clusters.
+- Lessons that edit a kubeconfig (5.5) use a third wrapper, `kc-cfg`, which sets `KUBECONFIG` to scratch copies of the two test kubeconfigs and `KUBERC` to a scratch file. Never let an agent run `kubectl config` without it.
+- Node-level tests on the shared test clusters must not disturb other lessons running at the same time: drain with `--pod-selector` on a label unique to the lesson and uncordon at once (4.9); add and remove a zone label (6.5); write one named file to the static Pod directory and remove it (4.7). Say exactly this in the lesson's `clusterNote`.
 
 ## Checks
 
 - `tests/unit/content-drafts.test.ts` runs with `pnpm test`. For every package it runs the published lesson rules and the draft rules, and fails when `STATUS.md` is stale.
 - The deploy on `main` runs the type check and the unit tests, so a draft that fails the check breaks the site's deploy.
-- Baseline after chapter 01: 19 of 148 lessons drafted. Run `pnpm check` on `main` for the current test counts.
+- Baseline after chapter 08: 66 of 148 lessons drafted. Run `pnpm check` on `main` for the current test counts.
 
 ## Known problems and what to do
 
@@ -142,7 +147,15 @@ Safety rules, which the pipeline script repeats to every agent:
 | A command needs something the reader must prepare (a root file system directory, a Go module) | The cluster check reports it as failed as written; give the step a form that runs, or drop the `cmd` and describe it |
 | The example cannot succeed on the test clusters (a private registry that does not exist, a gVisor handler, a cgroup v1 node) | Say so in `clusterNote`; record the failure the reader should see, and treat the success path as a diagram statement |
 | The docs verifier lists commands as "not run" | Ignore it for commands the cluster verifier ran; only the cluster verifier's records count |
+| Documentation moved (kubernetes.io task pages became tutorials; the Gateway API site moved its concept and reference pages; volume types moved to `/docs/reference/storage/volume-types/`) | Probe every URL before launching; when a lookup returns `found=false` for a core question, find the page that now holds the text and give it to the edit check |
+| The cluster verifier marks a command `unverified` because it added `-n` or renamed a cluster-scoped object | Housekeeping rule (e): it counts as passed with a note. The same for `wget` in place of `curl`, and a bounded form of `--watch` or `-it` |
+| `open` fills with course pointers, diagram counts and "docs say it but no cluster showed it" | Housekeeping rules (b), (c), (d); documentation alone is enough for a statement the docs verifier quoted |
+| The CKA curriculum prints "Servicing and Networking"; the course config says "Services and Networking" | Keep the course's name in `lesson.yaml`; quote the PDF line in the exam claim and note the spelling |
+| The editor's own advice ("a managed database is a sound choice when...") cannot be sourced | Keep reasoning that follows from facts in the lesson; replace free-standing advice with a sentence about the example |
+| Several pipelines at once exhaust the usage limit | Agents fail with a limit message and the run ends; resume each run with its id when the limit resets, after deleting leftover `ksl-*` namespaces on both test clusters |
 
 ## Cost, for planning
 
 Chapter 00 (eleven lessons) took about 150 agent runs and 10.5 million tokens on the small and mid models, plus the orchestrator's blueprints and edit. Chapter 01 (six lessons with manifests and commands) took about 110 agent runs and 8 million tokens. A lesson with a manifest and commands costs more than a history lesson because the cluster check does real work.
+
+Chapters 03 to 08 (40 lessons, six pipelines run side by side) took about 560 agent runs for the pipelines and 40 for the edit checks, roughly 45 million tokens on the small and mid models, including what was repeated after an interrupted run.

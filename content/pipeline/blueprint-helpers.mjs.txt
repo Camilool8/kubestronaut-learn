@@ -1,0 +1,54 @@
+import fs from "node:fs";
+export const K = "https://kubernetes.io";
+export const KD = "Kubernetes Documentation";
+export const SCRATCH = "/private/tmp/claude-502/-Users-camilo-joga-Labs-kubestronaut-learn/2e267ebb-d939-4309-bf6d-8ca0c8bcc4ad/scratchpad";
+
+/** A research source. Questions are numbered from 1 in the order given. */
+export const R = (id, url, title, questions, o = {}) => ({
+  id, url: url.startsWith("http") ? url : K + url, title, publisher: o.publisher ?? KD,
+  ...(o.optional ? {} : { required: true }), questions,
+});
+
+const cur = (id, file, title, q) => ({
+  id, url: `https://github.com/cncf/curriculum/blob/master/${file}`, title, publisher: "CNCF",
+  questions: [`The file is also on this machine at ${SCRATCH}/kube/${file} (read it with pdftotext). ${q} Quote the line with the percentage and the bullet points under it.`],
+});
+export const CKA = (domain) => cur("cka-curriculum", "CKA_Curriculum_v1.37.pdf", "CKA Curriculum v1.37", `What weight does the domain '${domain}' have and which objectives does it list?`);
+export const CKAD = (domain) => cur("ckad-curriculum", "CKAD_Curriculum_v1.37.pdf", "CKAD Curriculum v1.37", `What weight does the domain '${domain}' have and which objectives does it list?`);
+export const KCNA = (domain) => cur("kcna-curriculum", "KCNA_Curriculum.pdf", "KCNA Curriculum", `What weight does the domain '${domain}' have and which topics does it list?`);
+
+export const EXAM = {
+  kcnaKF: "EXAM: cert KCNA, bank kcna-mock, domain 'Kubernetes Fundamentals', weight 44, source kcna-curriculum (the fact sheet must confirm 44%).",
+  kcnaCO: "EXAM: cert KCNA, bank kcna-mock, domain 'Container Orchestration', weight 28, source kcna-curriculum (the fact sheet must confirm 28%).",
+  kcnaCA: "EXAM: cert KCNA, bank kcna-mock, domain 'Cloud Native Architecture', weight 12, source kcna-curriculum (the fact sheet must confirm 12%).",
+  none: "EXAM: null (no curriculum objective covers this lesson).",
+  cka: (d, w) => `EXAM: cert CKA, bank cka-mock-01, domain '${d}', weight ${w}, source cka-curriculum (the fact sheet must confirm ${w}%).`,
+  ckad: (d, w) => `EXAM: cert CKAD, bank ckad-mock-01, domain '${d}', weight ${w}, source ckad-curriculum (the fact sheet must confirm ${w}%).`,
+};
+
+export const SCENE_RULES = `Scene vocabulary: box kinds controller, set, pod, pod-alt, network, node, storage, config, container, ghost; icons pod, rs, deploy, svc, node, ds, sts, job, cronjob, cm, secret, pvc, pv, sc, ing, ns; link styles owner, selector, mount. New elements already asked for in earlier lessons, reuse these names when needed and mark them NEW in Actors: app, os, boundary, socket, core-ring, control-plane, namespace, identity, access, lamp, token, tree, loop-ring, mini-table; icons vol, api, sa, role, rb, c-role. Anything else that nothing fits: write NEW and one line on why.`;
+
+export const FREE = "Sentences that only describe the diagram or the made-up example, and pointers to other lessons, need no source.";
+
+export function lesson(chapter, chapterSlug, checkpoint, id, slug, title, purpose, research, blueprint, extra = {}) {
+  return { id, chapter, slug, dir: `${chapter}-${chapterSlug}/${id.replace(".", "-")}-${slug}`, title, purpose, checkpoint, research, blueprint: blueprint.trim() + "\n\n" + SCENE_RULES + "\n" + FREE, ...extra };
+}
+
+export function emit(name, lessons) {
+  const out = `${SCRATCH}/bp/args-${name}.json`;
+  fs.writeFileSync(out, JSON.stringify({ date: "2026-11-29", kube: `${SCRATCH}/kube`, lessons }, null, 1));
+  const urls = [...new Set(lessons.flatMap((l) => l.research.map((r) => r.url)))];
+  fs.writeFileSync(`${SCRATCH}/bp/urls-${name}.txt`, urls.join("\n") + "\n");
+  for (const l of lessons) {
+    const ids = new Set(l.research.map((r) => r.id));
+    const refs = [...l.blueprint.matchAll(/\b([a-z][a-z0-9-]+) q(\d+)/g)];
+    for (const [, sid, n] of refs) {
+      const r = l.research.find((x) => x.id === sid);
+      if (!r) console.log(`${l.id}: reference to unknown source "${sid}"`);
+      else if (+n > r.questions.length) console.log(`${l.id}: ${sid} q${n} does not exist (${r.questions.length} questions)`);
+    }
+    for (const r of l.research) if (!l.blueprint.includes(r.id + " q") && !r.id.endsWith("curriculum")) console.log(`${l.id}: source ${r.id} is never referenced`);
+    console.log(l.id, l.dir, "sources", ids.size, "questions", l.research.reduce((a, r) => a + r.questions.length, 0), "blueprint words", l.blueprint.split(/\s+/).length);
+  }
+  console.log("wrote", out, urls.length, "urls");
+}

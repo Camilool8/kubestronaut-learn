@@ -1,0 +1,165 @@
+title: ConfigMaps
+summary: >-
+  Watch one image run with settings that live outside it, see them reach a Pod as an environment variable and as a
+  mounted file, then edit the ConfigMap and see which of the two follows.
+
+factsTitle: ConfigMap app-config
+
+facts:
+  fresh:
+    short: updated
+    label: Places showing the new value
+    formula: limit = 2, the variable and the file
+
+sceneLabels:
+  image: image app:1.0
+  cm: ConfigMap app-config
+  pod: Pod app
+  rowLevelInfo: "LOG_LEVEL: info"
+  rowLevelDebug: "LOG_LEVEL: debug"
+  rowFile: app.properties
+  tagInfo: LOG_LEVEL=info
+  tagDebug: LOG_LEVEL=debug
+  stale: stale
+  fileProps: "app.properties: colour={colour}"
+  cm2: ConfigMap app-config-v2
+  immutable: immutable
+
+codeComments:
+  "5": plain keys and values
+  "7": a value can be a whole file
+  "23": one key becomes one environment variable
+  "31": every key becomes a file in the mounted directory
+
+steps:
+  out:
+    short: Out of the image
+    label: One image, many environments
+    kind: Concept
+    body:
+      - >-
+        A <b>ConfigMap</b> keeps non-confidential settings outside the image, as keys and values. Pods read it as
+        environment variables, command-line arguments or files.
+      - >-
+        It is not for passwords: a ConfigMap gives no secrecy and no encryption. That is lesson 5.2. Here the image
+        stays on the left, the ConfigMap sheet sits in the middle, and the Pod on the right is still empty.
+    sceneAlt: >-
+      A sealed block labelled image app:1.0 stands on the left, a ConfigMap sheet app-config in the middle, and an empty
+      Pod app on the right.
+
+  data:
+    short: Keys and values
+    label: What goes in
+    kind: Concept
+    body:
+      - >-
+        Under <code>data</code>, a ConfigMap holds UTF-8 text under keys. The sheet has two rows: <code>LOG_LEVEL</code>
+        holds one word, <code>app.properties</code> holds a whole file. Write the manifest, or let <code>kubectl create
+        configmap</code> build it from <code>--from-literal</code>, <code>--from-file</code> or
+        <code>--from-env-file</code>.
+      - >-
+        The limit is 1 MiB.
+    cmd: kubectl create configmap app-config --from-literal=LOG_LEVEL=info --from-file=app.properties
+    sceneAlt: >-
+      The ConfigMap sheet pulses and shows two rows: LOG_LEVEL: info and app.properties. The image and the empty Pod are
+      unchanged.
+
+  env:
+    short: As a variable
+    label: "Door one: an environment variable"
+    kind: Process
+    body:
+      - >-
+        The container now stands in the Pod, and a link runs from the <code>LOG_LEVEL</code> row to a tag on it,
+        <code>LOG_LEVEL=info</code>. <code>configMapKeyRef</code> names the ConfigMap and the key, and defines one
+        environment variable from it.
+      - >-
+        To bring every key at once, use <code>envFrom</code>: each key becomes a variable with the same name.
+    cmd: kubectl exec app -- printenv LOG_LEVEL
+    sceneAlt: >-
+      The container is inside Pod app. A link runs from the LOG_LEVEL row on the sheet to a tag on the container reading
+      LOG_LEVEL=info.
+
+  files:
+    short: As files
+    label: "Door two: a directory of files"
+    kind: Process
+    body:
+      - >-
+        The Pod gains a volume holding two small files, joined to the container by a mount link. Each key of the
+        ConfigMap becomes a file in the mount directory, so <code>/etc/app</code> holds <code>LOG_LEVEL</code> and
+        <code>app.properties</code>. Text values are written as UTF-8.
+      - >-
+        The program has to look for its settings in that directory. The mount hides whatever the image already had there.
+    cmd: kubectl exec app -- ls /etc/app
+    sceneAlt: >-
+      A volume block inside the Pod holds two small files, one showing colour=blue. A mount link joins it to the
+      container, which still carries the tag LOG_LEVEL=info.
+
+  update:
+    short: Change it
+    label: "Edit the ConfigMap: one door updates"
+    kind: Process
+    body:
+      - >-
+        You edit <code>app.yaml</code> and apply it: <code>LOG_LEVEL</code> becomes <code>debug</code>,
+        <code>colour</code> becomes <code>green</code>, and the sheet reads <code>debug</code>. The file in the volume
+        changes after a pause: the kubelet checks on each periodic sync, from a local cache, so the delay can reach the
+        sync period plus the cache delay.
+      - >-
+        The tag on the container still reads <code>info</code>, dimmed as stale. An environment variable is not updated
+        automatically.
+    cmd: kubectl exec app -- cat /etc/app/app.properties
+    sceneAlt: >-
+      The sheet now reads LOG_LEVEL: debug. After a pause the file in the volume shows colour=green. The tag on the
+      container still reads LOG_LEVEL=info, dimmed and marked stale.
+
+  restart:
+    short: Restart to be sure
+    label: Variables change only with a new container
+    kind: Rule
+    body:
+      - >-
+        A changed variable needs a Pod restart. This is a bare Pod, so you delete it and apply the edited
+        <code>app.yaml</code> again; the original file would put the old values back. The Pod is replaced, and the new
+        tag reads <code>debug</code>.
+      - >-
+        For a Deployment, one command does it for every Pod: <code>kubectl rollout restart</code>. Both doors now show
+        the new value.
+    cmd: kubectl delete pod app && kubectl apply -f app.yaml
+    sceneAlt: >-
+      A new Pod app stands on the right. Its container carries the tag LOG_LEVEL=debug, and its volume holds the file
+      showing colour=green.
+
+  guard:
+    short: Two guards
+    label: Missing and immutable
+    kind: Rule
+    body:
+      - >-
+        A Pod that refers to a ConfigMap or a key that does not exist does not start, unless the reference is marked
+        <code>optional</code>.
+      - >-
+        Setting <code>immutable: true</code> locks a ConfigMap. It stops accidental edits, and it lowers the load on
+        kube-apiserver because watches on it are closed. It cannot be reverted: you delete and recreate it. The diagram
+        shows a second sheet, <code>app-config-v2</code>, with a lock on both sheets.
+    sceneAlt: >-
+      A second sheet, app-config-v2, stands beside the first. Both sheets carry a lock, and the new one is marked
+      immutable. The Pod is unchanged.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        A <b>ConfigMap</b> holds non-secret settings outside the image, up to 1 MiB.
+      - >-
+        A key reaches the container as an environment variable or as a file in a mounted directory.
+      - >-
+        Mounted files follow edits after a delay. Variables change only with a new container.
+      - >-
+        A missing reference stops a Pod, and an immutable ConfigMap cannot drift. Next, lesson 5.2: Secrets.
+    sceneAlt: >-
+      Both sheets, app-config and app-config-v2, are locked. The Pod's container shows LOG_LEVEL=debug and its volume
+      shows colour=green.

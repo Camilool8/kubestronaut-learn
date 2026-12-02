@@ -1,0 +1,69 @@
+id: "4.8"
+chapter: "04"
+slug: jobs-cronjobs
+verifiedAgainst: "1.37"
+
+maturity:
+  - { api: batch/v1 CronJob, stage: GA, since: "1.21", source: cronjob }
+
+exam: { cert: CKAD, bank: ckad-mock-01, domain: Application Design and Build, weight: 20, source: ckad-curriculum }
+
+sources:
+  - id: job
+    title: Jobs
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/job/
+    publisher: Kubernetes Documentation
+  - id: cronjob
+    title: CronJob
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/
+    publisher: Kubernetes Documentation
+  - id: kubectl-create-job
+    title: kubectl create job
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_job/
+    publisher: Kubernetes Documentation
+  - id: pod-lifecycle
+    title: Pod Lifecycle
+    url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
+    publisher: Kubernetes Documentation
+  - id: ckad-curriculum
+    title: Certified Kubernetes Application Developer (CKAD) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: job.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: batch/v1'
+    - 'kind: Job'
+    - 'metadata:'
+    - '  name: resize'
+    - 'spec:'
+    - '  completions: 6'
+    - '  parallelism: 2'
+    - '  backoffLimit: 4'
+    - '  ttlSecondsAfterFinished: 600'
+    - '  template:'
+    - '    spec:'
+    - '      restartPolicy: Never'
+    - '      containers:'
+    - '      - name: worker'
+    - '        image: busybox:1.36'
+    - '        command: ["sh", "-c", "sleep 5; echo done"]'
+
+facts:
+  - { id: succeeded, max: 6 }
+  - { id: failed }
+
+scene:
+  labelKeys: [job, complete, cron, schedule, tick, allow, forbid, replace, suspended]
+
+steps:
+  - { id: finish, lines: [2, 12], sources: [job, pod-lifecycle], facts: { succeeded: 0, failed: 0 } }
+  - { id: parallel, lines: [6, 7], sources: [job], facts: { succeeded: 2, failed: 0 } }
+  - { id: failure, lines: [8, 12], sources: [job], facts: { succeeded: 3, failed: 1 } }
+  - { id: complete, lines: [6, 9], sources: [job], facts: { succeeded: 6, failed: 1 } }
+  - { id: cron, lines: [1, 2], sources: [cronjob], facts: { succeeded: 0, failed: 0 } }
+  - { id: overlap, lines: [2], sources: [cronjob], facts: { succeeded: 0, failed: 0 } }
+  - { id: by-hand, lines: [2], sources: [cronjob, kubectl-create-job], facts: { succeeded: 0, failed: 0 } }
+  - { id: recap, lines: [6, 7, 8, 12], sources: [job, cronjob], facts: { succeeded: 0, failed: 0 } }

@@ -1,0 +1,779 @@
+lesson: "4.2"
+claims:
+  - id: c1
+    where: steps.one-envelope.body.2
+    claim: Some containers run before the application, some run beside it for its whole life, and one kind can be
+      added later to a running Pod.
+    source: ephemeral
+    url: https://kubernetes.io/docs/concepts/workloads/pods/ephemeral-containers/
+    passage: 'Ephemeral Containers: "a special type of container that runs temporarily in an existing Pod";
+      Sidecar: "it will start and remain running during the entire life of the Pod."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c2
+    where: steps.init.body.1
+    claim: Init containers run before the app containers, one at a time, and each must finish successfully before
+      the next starts.
+    source: init
+    url: https://kubernetes.io/docs/concepts/workloads/pods/init-containers/
+    passage: 'Differences from regular containers: "kubelet runs each init container sequentially. Each init
+      container must succeed before the next can run."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c3
+    where: steps.init.body.2
+    claim: While fetch runs, the status reads Init:0/2, the form the docs show for a Pod with two init containers.
+    source: init
+    url: https://kubernetes.io/docs/concepts/workloads/pods/init-containers/
+    passage: 'Init containers in use: "myapp-pod   0/1       Init:0/2   0          6m" (example Pod defines two
+      init containers)'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c4
+    where: steps.init.body.2
+    claim: "Use init containers for setup the app image should not carry: tools, scripts, waiting for a dependency."
+    source: init
+    url: https://kubernetes.io/docs/concepts/workloads/pods/init-containers/
+    passage: 'Using init containers: "Init containers can contain utilities or custom code for setup that are not
+      present in an app image." Examples: "Wait for a Service to be created"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c5
+    where: steps.init.sceneAlt
+    claim: With fetch finished (check mark) and logger starting, the Pod sticker reads Init:1/2.
+    source: init
+    url: https://kubernetes.io/releases/
+    passage: "Auditor run, kind v1.37.0, 'kubectl get pod web --watch' while applying the lesson manifest: STATUS
+      values in order Init:0/2 (x3), Init:1/2, PodInitializing, Running; READY 0/2, 0/2, 0/2, 0/2, 1/2, 2/2. The
+      init-containers docs page shows Init:0/2 only and does not state the status after one init container has
+      finished, so the cluster is the evidence."
+    check: cluster
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: The text said the sticker reads Init:0/2 with fetch finished. The sticker label and the scene brief now
+      say Init:1/2. The docs page does not settle it, so the auditor re-checked it on the kind cluster.
+  - id: c6
+    where: steps.init-fails.body.1
+    claim: A failing init container is retried by the kubelet until it succeeds.
+    source: init
+    url: https://kubernetes.io/docs/concepts/workloads/pods/init-containers/
+    passage: "Understanding init containers: \"If a Pod's init container fails, the kubelet repeatedly restarts
+      that init container until it succeeds.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c7
+    where: steps.init-fails.body.1
+    claim: "If the Pod has restartPolicy: Never, the whole Pod is marked as failed instead."
+    source: init
+    url: https://kubernetes.io/docs/concepts/workloads/pods/init-containers/
+    passage: '"if the Pod has a restartPolicy of Never, and an init container fails during startup of that Pod,
+      Kubernetes treats the overall Pod as failed."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c8
+    where: steps.init-fails.body.2
+    claim: The app containers do not start in the meantime.
+    source: init
+    url: https://kubernetes.io/docs/concepts/workloads/pods/init-containers/
+    passage: "Page supports the first half (\"the main container does not start until all the init containers have
+      successfully completed\"). 'Waiting for exactly one container' is the lesson's own inference from
+      sequential execution; no page states it. Correction: remove or reword to 'waiting for the first init
+      container that has not succeeded'."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: The text also said a Pod stuck in Init is waiting for exactly one container. That half was removed.
+  - id: c9
+    where: steps.sidecar.body.1
+    claim: "An init container with restartPolicy: Always is a sidecar."
+    source: sidecar
+    url: https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/
+    passage: 'Example application: "the sidecar container is intentionally defined under initContainers with
+      restartPolicy: Always. Kubernetes treats such containers as sidecars"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c10
+    where: steps.sidecar.body.1
+    claim: A sidecar keeps the same start order as other init containers but once started runs for the Pod's whole
+      life.
+    source: sidecar
+    url: https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/
+    passage: 'Sidecar containers and Pod lifecycle: "it will start and remain running during the entire life of
+      the Pod." and "the kubelet then starts the next init container from the ordered .spec.initContainers
+      list."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c11
+    where: steps.sidecar.body.2
+    claim: The kubelet can restart a sidecar independently of the app containers.
+    source: sidecar
+    url: https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/
+    passage: "Differences from application containers: \"They can be started, stopped, and restarted independently
+      of app containers.\" (page says this of sidecars generally; 'the kubelet' is the lesson's wording)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c12
+    where: steps.sidecar.body.2
+    claim: The sidecar feature went Stable in Kubernetes v1.33.
+    source: sidecar
+    url: https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/
+    passage: '"This is a stable feature in Kubernetes, and has been since version v1.33." Feature gates page:
+      SidecarContainers | true | Stable | 1.33 | –'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c13
+    where: "maturity.Sidecar containers (restartPolicy: Always on an init container)"
+    claim: "Sidecar containers (restartPolicy: Always on an init container) are GA since 1.33."
+    source: sidecar
+    url: https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/
+    passage: 'Graduated/Deprecated table: "SidecarContainers | true | Stable | 1.33 | –"; Alpha 1.28, Beta 1.29 to
+      1.32'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c14
+    where: codeComments.6
+    claim: initContainers run before the app containers, in this order.
+    source: init
+    url: https://kubernetes.io/docs/concepts/workloads/pods/init-containers/
+    passage: "\"the kubelet runs the Pod's init containers in the order they appear in the Pod's spec.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c15
+    where: codeComments.7
+    claim: The init container runs to completion and must succeed.
+    source: init
+    url: https://kubernetes.io/docs/concepts/workloads/pods/init-containers/
+    passage: "\"Init containers always run to completion.\" / \"Each init container must complete successfully
+      before the next one starts.\" (note: with a failure it is restarted, so 'runs once' is loose)"
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: The comment said the init container runs once, which is loose because a failing one is restarted.
+  - id: c16
+    where: codeComments.15
+    claim: "restartPolicy: Always on an init container makes it a sidecar that starts there and keeps running."
+    source: sidecar
+    url: https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/
+    passage: 'manifest comment: "# Setting restartPolicy: Always makes this a sidecar container."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c17
+    where: steps.shutdown.body.1
+    claim: When the Pod is deleted, the app container is stopped first, and only once it has fully stopped does
+      the kubelet stop the sidecar.
+    source: sidecar
+    url: https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/
+    passage: '"Upon Pod termination, the kubelet postpones terminating sidecar containers until the main
+      application container has fully stopped."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c18
+    where: steps.shutdown.body.2
+    claim: In a Job, a sidecar does not stop the Job from completing once the main container is done.
+    source: sidecar
+    url: https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/
+    passage: 'Jobs with sidecar containers: "the sidecar container in each Pod does not prevent the Job from
+      completing after the main container has finished."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c19
+    where: steps.ephemeral.body.1
+    claim: An ephemeral container is added to an already running Pod for troubleshooting, which helps when the app
+      image has no shell.
+    source: ephemeral
+    url: https://kubernetes.io/docs/concepts/workloads/pods/ephemeral-containers/
+    passage: "\"useful for interactive troubleshooting when kubectl exec is insufficient because ... a container
+      image doesn't include debugging utilities.\" and \"Since distroless images do not include a shell\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c20
+    where: steps.ephemeral.body.1
+    claim: An ephemeral container is not in the manifest.
+    source: ephemeral
+    url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/
+    passage: "PodSpec ephemeralContainers: \"This list cannot be specified when creating a pod ... use the pod's
+      ephemeralcontainers subresource.\" (cited ephemeral page itself was not found to state this; API
+      reference does)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c21
+    where: steps.ephemeral.body.2
+    claim: --target puts the ephemeral container in the process namespace of the named container.
+    source: debug
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/
+    passage: 'Example debugging using ephemeral containers: "The --target parameter targets the process namespace
+      of another container."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c22
+    where: steps.ephemeral.body.2
+    claim: An ephemeral container has no ports or probes.
+    source: ephemeral
+    url: https://kubernetes.io/docs/concepts/workloads/pods/ephemeral-containers/
+    passage: 'What is an ephemeral container?: "Ephemeral containers may not have ports, so fields such as ports,
+      livenessProbe, readinessProbe are disallowed."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c23
+    where: steps.ephemeral.body.2
+    claim: The kubelet never restarts an ephemeral container automatically.
+    source: ephemeral
+    url: https://kubernetes.io/docs/concepts/workloads/pods/ephemeral-containers/
+    passage: '"they will never be automatically restarted"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c24
+    where: steps.ephemeral.body.2
+    claim: An ephemeral container cannot be taken out once added.
+    source: ephemeral
+    url: https://kubernetes.io/docs/concepts/workloads/pods/ephemeral-containers/
+    passage: '"you may not change or remove an ephemeral container after you have added it to a Pod."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c25
+    where: steps.ephemeral.cmd
+    claim: kubectl debug -it web --image=busybox:1.36 --target=nginx adds an interactive debug container targeting
+      nginx.
+    source: debug
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/
+    passage: '"kubectl debug -it ephemeral-demo --image=busybox:1.28 --target=ephemeral-demo" ; "If you specify
+      the -i/--interactive argument, kubectl will automatically attach to the console"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c26
+    where: steps.recap.body.1-3
+    claim: "Init containers run in order and each must succeed; restartPolicy: Always makes a sidecar that starts
+      early, keeps running and stops after the app; ephemeral container joins a running Pod and is never
+      automatically restarted."
+    source: sidecar
+    url: https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/
+    passage: Same passages as steps init, sidecar, shutdown and ephemeral above.
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c27
+    where: steps.recap.note
+    claim: A sidecar extends the main container.
+    source: patterns
+    url: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
+    passage: 'Sidecar containers: "Sidecar containers extend and enhance the "main" container"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c28
+    where: steps.recap.note
+    claim: An ambassador proxies a local connection to the outside world.
+    source: patterns
+    url: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
+    passage: 'Ambassador containers: "Ambassador containers proxy a local connection to the world."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c29
+    where: steps.recap.note
+    claim: An adapter standardizes the main container's output.
+    source: patterns
+    url: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
+    passage: 'Adapter containers: "Adapter containers standardize and normalize output."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c30
+    where: steps.recap.note
+    claim: Sidecar, ambassador and adapter are three patterns for composite containers.
+    source: patterns
+    url: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
+    passage: The blog describes the three patterns but the sentences read do not say they are 'the classic
+      reasons'. Wording is the lesson's own; reword to 'three patterns for composite containers' (the blog
+      title).
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: The text said sidecar, ambassador and adapter are the classic reasons for a second container.
+  - id: c31
+    where: scene
+    claim: "Manifest apiVersion v1, kind Pod, metadata.name, spec.initContainers, spec.containers, spec.volumes,
+      container name/image/command, init container restartPolicy: Always, emptyDir exist in the API
+      reference."
+    source: sidecar
+    url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/
+    passage: "PodSpec fields: \"initContainers\", \"containers\", \"volumes\"; Container: \"restartPolicy ...
+      setting the RestartPolicy as \"Always\" for the init container\", \"command\", \"image\",
+      \"volumeMounts\"; EmptyDirVolumeSource page section present. Not individually quoted (page text
+      truncation): volumeMounts[].name and mountPath, the 'emptyDir' key on Volume, metadata.name."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c32
+    where: exam
+    claim: The CKAD curriculum lists Application Design and Build at 20%, and its objectives cover multi-container
+      Pod design (init and sidecar).
+    source: ckad-curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum_v1.37.pdf
+    passage: '"20% - Application Design and Build" and "Understand multi-container Pod design patterns (e.g.
+      sidecar, init and others)" (page 2 of CKAD_Curriculum_v1.37.pdf, file found via gh api
+      repos/cncf/curriculum/contents, download_url
+      raw.githubusercontent.com/cncf/curriculum/main/CKAD_Curriculum_v1.37.pdf)'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c33
+    where: steps.sidecar.body.2
+    claim: The sidecar feature went Stable in Kubernetes v1.33.
+    source: sidecar
+    url: https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/
+    passage: '"Feature state: Stable since Kubernetes v1.33" and "This is a stable feature in Kubernetes, and has
+      been since version v1.33. It was first available in the v1.28 release." (raw HTML fetched with curl)'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c34
+    where: steps.recap.note
+    claim: A sidecar extends the main container, an ambassador proxies a local connection to the outside world,
+      and an adapter standardizes the main container's output.
+    source: patterns
+    url: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
+    passage: '"Sidecar containers extend and enhance the \"main\" container"; "Ambassador containers proxy a local
+      connection to the world."; "Adapter containers standardize and normalize output." ("outside world" is a
+      paraphrase of "the world")'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c35
+    where: steps.init.body.2
+    claim: While an init container runs, the Pod status reads Init:0/2 for a Pod with two init containers (the
+      lesson manifest has fetch, then a sidecar logger).
+    source: init
+    url: https://kubernetes.io/releases/
+    passage: "kind v1.37.0 'get pod web --watch': Init:0/2 (3 lines), Init:1/2, PodInitializing, Running. Order of
+      STATUS values seen: Init:0/2 -> Init:1/2 -> PodInitializing -> Running. Note Init:1/2 appears once fetch
+      is done and the sidecar is starting; READY went 0/2, 0/2, 1/2, 2/2."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c36
+    where: steps.init-fails.body.1
+    claim: A failing init container is retried by the kubelet until it succeeds, and the app containers do not
+      start meanwhile.
+    source: init
+    url: https://kubernetes.io/releases/
+    passage: "kind: web-fail (fetch = 'exit 1'): 'get pod' -> STATUS Init:Error, READY 0/2, RESTARTS 3 (33s ago)
+      at 45s. fetch Restart Count 3, Terminated Reason Error Exit Code 1; logger State Waiting Reason
+      PodInitializing; Containers section empty of started containers. Events: Normal Started x4, Warning
+      BackOff 'Back-off restarting failed container fetch'. phase Pending."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c37
+    where: steps.init-fails.body.1
+    claim: "With restartPolicy: Never, Kubernetes marks the whole Pod as failed instead of restarting the init
+      container."
+    source: init
+    url: https://kubernetes.io/releases/
+    passage: "kind: same failing manifest with spec.restartPolicy: Never, name web-never: 'get pod' -> Init:Error
+      RESTARTS 0 at 12s; jsonpath .status.phase -> Failed."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c38
+    where: steps.sidecar.body.1
+    claim: "An init container with restartPolicy: Always is a sidecar: it keeps the same start order as other init
+      containers but once started runs for the Pod's whole life."
+    source: sidecar
+    url: https://kubernetes.io/releases/
+    passage: "kind and k3s v1.37.0+k3s1: web 2/2 Running, RESTARTS 0; describe: fetch Terminated Completed Exit
+      Code 0, logger State Running Ready True, nginx Running; events show fetch started, then logger, then
+      nginx. READY 2/2 counts logger and nginx."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c39
+    where: steps.app.cmd
+    claim: "'kubectl logs web -c logger' shows the nginx access log lines through the sidecar."
+    source: sidecar
+    url: https://kubernetes.io/releases/
+    passage: "kind: after 'exec web -c nginx -- curl -s localhost' (prints 'hello'), 'logs web -c logger' printed:
+      \"tail: can't open '/logs/access.log': No such file or directory\" / \"tail: /logs/access.log has
+      appeared; following end of new file\" / '127.0.0.1 - - [02/Dec/2026:00:06:05 +0000] \"GET / HTTP/1.1\"
+      200 6 \"-\" \"curl/7.88.1\" \"-\"'. Caveat: on the very first run, logs was called right after curl and
+      the access line was not yet present (only the two tail messages); it appeared on the next call 2 s
+      later. Readers will see the two tail: lines first; the step text does not mention them."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c40
+    where: steps.shutdown.body.1
+    claim: On Pod deletion the kubelet postpones stopping the sidecar until the app container has fully stopped;
+      nginx stops first, then logger, then the Pod.
+    source: sidecar
+    url: https://kubernetes.io/releases/
+    passage: "kind: 'kubectl delete pod web' then polled containerStatuses: nginx terminated finishedAt 00:06:43Z
+      reason Completed; logger terminated finishedAt 00:07:13Z reason Error; then pod NotFound. So nginx
+      stopped first, logger 30 s later, then the Pod was gone."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c41
+    where: steps.ephemeral.body.1
+    claim: An ephemeral container is added to a running Pod with kubectl debug; --target puts it in the process
+      namespace of the named container.
+    source: ephemeral
+    url: https://kubernetes.io/releases/
+    passage: "kind and k3s: 'kubectl debug web --image=busybox:1.36 --target=nginx -- sleep 300' printed
+      'Targeting container \"nginx\"...' and 'Defaulting debug container name to debugger-4dz4c'. jsonpath
+      {.spec.ephemeralContainers[*].name} -> debugger-4dz4c (k3s: debugger-dplrz). ephemeralContainerStatuses
+      state running. spec has targetContainerName nginx and securityContext.capabilities.add SYS_PTRACE. 'exec
+      -c debugger-4dz4c -- ps' lists PID 1 'nginx: master process nginx -g daemon off;'. Pod stayed 2/2
+      Running, restartPolicy Always; containerStatuses lists only nginx (ephemeral is under
+      ephemeralContainerStatuses, not counted in READY 2/2)."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c42
+    where: steps.ephemeral.body.2
+    claim: An ephemeral container cannot be taken out once added.
+    source: ephemeral
+    url: https://kubernetes.io/releases/
+    passage: "kind: 'patch pod web --subresource=ephemeralcontainers --type=json -p [remove
+      /spec/ephemeralContainers/0]' -> 'The Pod \"web\" is invalid: spec.ephemeralContainers: Forbidden:
+      existing ephemeral containers \"debugger-4dz4c\" may not be removed'."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c48
+    where: steps.one-envelope.body.1
+    claim: Containers in a Pod share the Pod's network address and its volumes.
+    source: init
+    url: https://kubernetes.io/docs/concepts/workloads/pods/
+    passage: 'Pod networking: "Every container in a Pod shares the network namespace, including the IP address and
+      network ports." Storage in Pods: "All containers in the Pod can access the shared volumes, allowing those
+      containers to share data."'
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c49
+    where: summary
+    claim: A sidecar starts before the main application container and keeps running; this is also what the sidecar step label says.
+    source: init
+    url: https://kubernetes.io/docs/concepts/workloads/pods/init-containers/
+    passage: 'Intro: "a sidecar container is a container that starts before the main application container and
+      continues to run."'
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c50
+    where: steps.app.label
+    claim: Sidecar containers run alongside the app containers in the same Pod (also used in the Recap).
+    source: sidecar
+    url: https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/
+    passage: 'Differences from application containers: "Sidecar containers run alongside app containers in the same
+      pod."'
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+commands:
+  - where: manifest
+    cmd: kubectl apply -n ksl-4-2 -f web.yaml (lesson.yaml code.lines, saved to scratchpad/ksl-4-2-work/web.yaml)
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |-
+      namespace/ksl-4-2 created
+      pod/web created
+      pod/web condition met (wait --for=condition=Ready pod --all). get pod: web 2/2 Running 0.
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.init.cmd
+    cmd: kubectl get pod web --watch
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: >-
+      NAME READY STATUS RESTARTS AGE
+
+      web 0/2 Init:0/2 0 0s
+
+      web 0/2 Init:0/2 0 0s
+
+      web 0/2 Init:0/2 0 1s
+
+      web 0/2 Init:1/2 0 1s
+
+      web 1/2 PodInitializing 0 1s
+
+      web 2/2 Running 0 1s
+
+      STATUS sequence: Init:0/2, Init:1/2, PodInitializing, Running. (Ran with a 40 s alarm; the Pod completes
+      in 1 s so Init:0/2 is visible only for a moment.)
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.app.cmd
+    cmd: kubectl logs web -c logger
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: >-
+      After kubectl exec web -c nginx -- curl -s localhost (printed 'hello'):
+
+      tail: can't open '/logs/access.log': No such file or directory
+
+      tail: /logs/access.log has appeared; following end of new file
+
+      127.0.0.1 - - [02/Dec/2026:00:06:05 +0000] "GET / HTTP/1.1" 200 6 "-" "curl/7.88.1" "-"
+
+      First call, immediately after curl, showed only the two tail: lines; the access line showed on the next
+      call.
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.ephemeral.cmd
+    cmd: kubectl debug web --image=busybox:1.36 --target=nginx -- sleep 300 (non-interactive stand-in)
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: >-
+      Targeting container "nginx". ... Defaulting debug container name to debugger-4dz4c.
+
+      name: debugger-4dz4c
+
+      ephemeralContainerStatuses: debugger-4dz4c {"running":{"startedAt":"2026-12-02T00:06:18Z"}}
+
+      containerStatuses: nginx ready=true restarts=0 (ephemeral container is not listed here)
+
+      get pod: web 2/2 Running
+
+      exec -c debugger-4dz4c -- ps: PID 1 root 'nginx: master process nginx -g daemon off;', workers, sleep
+      300, ps
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.ephemeral.cmd
+    cmd: kubectl debug -it web --image=busybox:1.36 --target=nginx
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |-
+      Non-interactive form ran: ephemeral container added, Pod 2/2 Running, ps from the debugger lists nginx as PID 1.
+    note: Run as 'kubectl debug web --image=busybox:1.36 --target=nginx -- sleep 300' (no -it, with a bounded command).
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.shutdown.cmd
+    cmd: kubectl delete pod web
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: 'pod "web" deleted. Timed: about 31 s (NotFound at t=32 s). Container stop order by terminated
+      finishedAt: nginx 00:06:43Z reason Completed; logger 00:07:13Z reason Error (tail ignores SIGTERM as PID
+      1, killed after the default 30 s grace); fetch Completed earlier.'
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: kubectl apply -f web.yaml
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: pod/web created (same manifest, -n ksl-4-2)
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: kubectl get pod web
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: web 2/2 Running 0 2m29s
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: kubectl exec web -c nginx -- curl -s localhost
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: hello
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: kubectl logs web -c logger
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |-
+      tail: can't open '/logs/access.log': No such file or directory
+      tail: /logs/access.log has appeared; following end of new file
+      127.0.0.1 - - [02/Dec/2026:00:06:05 +0000] "GET / HTTP/1.1" 200 6 "-" "curl/7.88.1" "-"
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: kubectl debug -it web --image=busybox:1.36 --target=nginx
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |-
+      Non-interactive form ran: ephemeral container added, Pod 2/2 Running, ps from the debugger lists nginx as PID 1.
+    note: Run as 'kubectl debug web --image=busybox:1.36 --target=nginx -- sleep 300' (no -it, with a bounded command).
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: kubectl delete pod web
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: pod "web" deleted from ksl-4-2 namespace (took ~31 s)
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: kubectl apply -f web.yaml
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: namespace/ksl-4-2 created; pod/web created; pod/web condition met
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: kubectl get pod web
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: web 2/2 Running 0 1s
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: kubectl exec web -c nginx -- curl -s localhost
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: hello
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: kubectl logs web -c logger
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: |-
+      tail: can't open '/logs/access.log': No such file or directory
+      tail: /logs/access.log has appeared; following end of new file
+      127.0.0.1 - - [02/Dec/2026:00:07:27 +0000] "GET / HTTP/1.1" 200 6 "-" "curl/7.88.1" "-"
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: kubectl debug -it web --image=busybox:1.36 --target=nginx
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: |-
+      Non-interactive form ran: ephemeral container added, Pod 2/2 Running, ps from the debugger lists nginx as PID 1.
+    note: Run as 'kubectl debug web --image=busybox:1.36 --target=nginx -- sleep 300' (no -it, with a bounded command).
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: kubectl delete pod web
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: pod "web" deleted from ksl-4-2 namespace; 'k3s delete took 31s'
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: manifest
+    cmd: gh api repos/cncf/curriculum/contents --jq '.[].name' (lists CKAD_Curriculum_v1.37.pdf); curl -sL
+      <download_url> -o scratchpad/curriculum-4.2.pdf; Read of that PDF
+    target: CKAD Curriculum v1.37 (CNCF repo, main branch)
+    status: passed
+    output: 'CKAD_Curriculum_v1.37.pdf present in cncf/curriculum; PDF page 2: "20% - Application Design and
+      Build" with objective "Understand multi-container Pod design patterns (e.g. sidecar, init and others)"'
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - where: steps.init.cmd
+    cmd: kubectl get pod web --watch (auditor re-run, namespace ksl-4-2)
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: >-
+      web 0/2 Init:0/2 0 0s (three lines)
+
+      web 0/2 Init:1/2 0 1s
+
+      web 1/2 PodInitializing 0 1s
+
+      web 2/2 Running 0 1s
+    verifiedBy: auditor
+    date: 2026-11-29
+removed:
+  - claim: A Pod stuck in Init is waiting for exactly one container.
+    reason: "Docs verifier: no page states it; it is the lesson's own inference. Only the first half (the app
+      containers do not start in the meantime) stays."
+  - claim: The app containers start after the init containers, so logger was already running when nginx started
+      (steps.app.body.2).
+    reason: "Docs verifier: no page read says the app containers wait for a sidecar to start. The cluster run
+      showed the start events in that order but in the same second, so the sentence was deleted as the
+      procedure requires."
+  - claim: "Code comment on line 20: the app containers start after every init container has finished or, for a
+      sidecar, started."
+    reason: "Docs verifier: not stated for app containers in the text read; same reason as the app step sentence."
+  - claim: A log shipper or a proxy outlives the app it serves (steps.shutdown.body.1).
+    reason: "Docs verifier: the page does not state it; it is an inference from the termination rule."
+  - claim: The Pod's sticker still reads Init:0/2 while fetch fails and restarts (steps.init-fails.sceneAlt).
+    reason: "Cluster verifier: a failing fetch shows Init:Error, not Init:0/2. The sentence and the status line at
+      this step were removed from the text and the scene brief."
+  - claim: Watch fetch shake and restart twice (steps.init-fails.body.1).
+    reason: "Cluster verifier: the real cluster showed 3 restarts at 45 s, so the count is only a diagram detail.
+      The word twice was dropped from the body; the scene brief still draws two shakes."
+  - claim: Command kubectl describe pod web on step init-fails.
+    reason: "Cluster verifier: the lesson manifest never fails, so the reader sees a healthy Pod and no failure.
+      The command was removed from the step."
+  - claim: Sidecar, ambassador and adapter are the classic reasons for a second container (steps.recap.note).
+    reason: "Docs verifier: the blog never says classic. Reworded to three patterns for composite containers (the
+      blog title)."
+  - claim: "Step labels and recap: the init step label said it runs once; the app step label and the recap said the
+      app starts last; the summary said the sidecar starts first."
+    reason: "Auditor: a failing init container is restarted, so 'once' is loose; no page states that app containers
+      start after a sidecar has started; 'first' is wrong because fetch starts before logger. Reworded to what the
+      pages state (to completion; runs beside the sidecar; starts before the app)."
+  - claim: "Recap: next lesson is about how a container tells the kubelet it is alive and ready."
+    reason: "Auditor: not stated by any source this lesson cites. Reworded to the title of lesson 4.3."
+open: []

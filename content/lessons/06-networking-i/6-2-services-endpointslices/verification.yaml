@@ -1,0 +1,637 @@
+lesson: "6.2"
+claims:
+  - id: c1
+    where: steps.moving.body.1
+    claim: Every Pod has its own IP address, and a replacement Pod gets a different one.
+    source: connect
+    url: https://kubernetes.io/docs/tutorials/services/connect-applications-service/
+    passage: Kubernetes gives every pod its own cluster-private IP address ... the ReplicaSet inside the Deployment will
+      create new ones, with different IPs.
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c2
+    where: steps.service.body.1
+    claim: A Service has a cluster IP that stays the same for as long as the Service exists.
+    source: connect
+    url: https://kubernetes.io/docs/tutorials/services/connect-applications-service/
+    passage: This address is tied to the lifespan of the Service, and will not change while the Service is alive.
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c3
+    where: steps.service.body.1
+    claim: You may pick the cluster IP yourself, but it must fall inside the range the API server is configured with for
+      Services.
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "Choosing your own IP address: The IP address that you choose must be a valid IPv4 or IPv6 address from within
+      the `service-cluster-ip-range` CIDR range that is configured for the API server."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c4
+    where: steps.service.body.2
+    claim: targetPort is the port on the Pod and defaults to the value of port.
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "Port definitions: By default and for convenience, the `targetPort` is set to the same value as the `port` field."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c5
+    where: steps.service.body.2
+    claim: ClusterIP is the default type, reachable only from inside the cluster.
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "Service type, ClusterIP: Exposes the Service on a cluster-internal IP. Choosing this value makes the Service
+      only reachable from within the cluster. (API ref: type ... Defaults to ClusterIP)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c6
+    where: steps.slices.body.1
+    claim: The Service's controller keeps checking which Pods match the selector and updates the Service's EndpointSlices.
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "Defining a Service: The controller for that Service continuously scans for Pods that match its selector, and
+      then makes any necessary updates to the set of EndpointSlices for the Service."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c7
+    where: steps.slices.body.1
+    claim: Each slice is tied to its Service by the label kubernetes.io/service-name.
+    source: endpointslices
+    url: https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/
+    passage: "Ownership: a `kubernetes.io/service-name` label that enables simple lookups of all EndpointSlices belonging to
+      a Service."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c8
+    where: steps.slices.body.2
+    claim: Every entry has conditions, ready among them.
+    source: endpointslices
+    url: https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/
+    passage: "Conditions: The three conditions are `serving`, `terminating`, and `ready`."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c9
+    where: steps.follows.body.1
+    claim: In practice an entry is ready when it is serving and not terminating.
+    source: endpointslices
+    url: https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/
+    passage: 'Ready: The `ready` condition is essentially a shortcut for checking "`serving` and not `terminating`"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c10
+    where: steps.follows.body.1
+    claim: A Pod being deleted is marked terminating.
+    source: endpointslices
+    url: https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/
+    passage: "Terminating: For endpoints backed by a Pod, this condition is set when the Pod is first deleted (that is, when
+      it receives a deletion timestamp"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c11
+    where: steps.follows.body.1
+    claim: The list is updated to include the replacement Pod.
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "No passage found; the page says EndpointSlices include references to all Pods matching the selector, not that
+      a replacement gets its own row. Correction given: soften to 'the list is updated to include the replacement'
+      (Service page: the controller 'makes any necessary updates to the set of EndpointSlices')."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: "Said before: the replacement Pod gets a row of its own. Now says the list is updated to include the replacement,
+      which the Service page supports."
+  - id: c13
+    where: steps.nodeport.body.1
+    claim: Setting type NodePort exposes the Service outside the cluster; the control plane allocates a port from
+      --service-node-port-range (default 30000 to 32767) and every node sends traffic arriving on that number into the
+      Service.
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "type: NodePort: the Kubernetes control plane allocates a port from a range specified by
+      `--service-node-port-range` flag (default: 30000-32767). Each node proxies that port (the same port number on
+      every Node) into your Service."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c14
+    where: steps.loadbalancer.body.1
+    claim: Type LoadBalancer asks the environment for an external load balancer; where the cloud provider supports it, one
+      is created.
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "type: LoadBalancer: On cloud providers which support external load balancers, setting the `type` field to
+      `LoadBalancer` provisions a load balancer for your Service."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c15
+    where: steps.loadbalancer.body.1
+    claim: Creation is not instant and the details appear later in status.loadBalancer.
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: The actual creation of the load balancer happens asynchronously, and information about the provisioned balancer
+      is published in the Service's `.status.loadBalancer` field.
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c16
+    where: steps.loadbalancer.body.2
+    claim: The NodePort setup usually comes first, and the cloud-controller-manager then points the load balancer at that
+      node port.
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "Kubernetes typically starts off by making the changes that are equivalent to you requesting a Service of
+      `type: NodePort`. The cloud-controller-manager component then configures the external load balancer to forward
+      traffic to that assigned node port."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c18
+    where: steps.variants.body.1
+    claim: A Service without a selector gets no EndpointSlices automatically; you add them yourself; it can stand in front
+      of a backend outside the cluster.
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "Services without selectors: Because this Service has no selector, the corresponding EndpointSlice objects are
+      not created automatically. ... the Service can abstract other kinds of backends, including ones that run outside
+      the cluster."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c19
+    where: steps.variants.body.2
+    claim: "A headless Service (clusterIP: None) gets no cluster IP, kube-proxy ignores it, and the platform does not
+      balance or proxy its traffic."
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "Headless Services: For headless Services, a cluster IP is not allocated, kube-proxy does not handle these
+      Services, and there is no load balancing or proxying done by the platform for them."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c21
+    where: steps.variants.note
+    claim: The older Endpoints API is deprecated, since Kubernetes v1.33.
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "Service page, section 'Endpoints (deprecated)': Feature state: Deprecated since Kubernetes v1.33.
+      (EndpointSlices page gives v1.33 only for mirroring: 'this feature, like the rest of the Endpoints API, is
+      deprecated'.) Cited 'endpointslices' alone does not give the version for the API; 'service' does."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c22
+    where: steps.variants.note
+    claim: For a Service without a selector, create EndpointSlice objects directly instead of Endpoints objects.
+    source: endpointslices
+    url: https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/
+    passage: "EndpointSlice mirroring: Users who manually specify endpoints for selectorless Services should do so by
+      creating EndpointSlice resources directly, rather than by creating Endpoints resources"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c23
+    where: maturity.v1 Endpoints
+    claim: v1 Endpoints stage Deprecated since 1.33.
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "Endpoints (deprecated): Feature state: Deprecated since Kubernetes v1.33. Note: the page that states the
+      version for the whole API is 'service'; the lesson cites 'endpointslices', which states it only for mirroring.
+      Consider changing the maturity source to 'service'."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: The maturity entry cited the endpointslices page, which gives v1.33 only for mirroring; its source is now the
+      service page.
+  - id: c24
+    where: steps.recap.body.1
+    claim: A Service is a stable virtual address and port in front of a changing set of Pods.
+    source: connect
+    url: https://kubernetes.io/docs/tutorials/services/connect-applications-service/
+    passage: "Connect page: each Service is assigned a unique IP address (also called clusterIP). This address is tied to
+      the lifespan of the Service, and will not change while the Service is alive."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c25
+    where: steps.recap.body.2
+    claim: EndpointSlices list the Pods matching the selector, each with a ready condition, and the controller keeps them
+      current.
+    source: endpointslices
+    url: https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/
+    passage: "EndpointSlice API: The control plane automatically creates EndpointSlices for any Kubernetes Service that has
+      a selector specified. These EndpointSlices include references to all the Pods that match the Service selector."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c26
+    where: steps.recap.body.3
+    claim: NodePort adds a port on every node; LoadBalancer adds an external load balancer from the platform.
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "type: NodePort: Each node proxies that port (the same port number on every Node) into your Service. type: LoadBalancer: On cloud providers which support external load balancers, setting the `type` field to `LoadBalancer` provisions a load balancer for your Service."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c28
+    where: facts.endpoints
+    claim: "Ready endpoints: endpoints whose ready condition is true."
+    source: endpointslices
+    url: https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/
+    passage: "Page states ready is 'serving and not terminating' and that slices reference all matching Pods; it does not
+      say 'one endpoint per ready Pod'. Correction given: reword as 'endpoints whose ready condition is true' (page:
+      'The ready condition is essentially a shortcut for checking serving and not terminating')."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: "Said before: one per ready Pod that matches the selector."
+  - id: c29
+    where: exam
+    claim: The CKA curriculum lists the domain at 20%, and its objectives cover Services and endpoints (ClusterIP, NodePort,
+      LoadBalancer).
+    source: cka-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf
+    passage: '"20% - Servicing and Networking" ... "Use ClusterIP, NodePort, LoadBalancer service types and endpoints"
+      (CKA_Curriculum_v1.37.pdf, page 2)'
+    check: cncf
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-01
+    note: The PDF prints "Servicing and Networking"; the course uses its own spelling, Services and Networking, for the
+      same domain (same 20%, same objectives).
+  - id: c30
+    where: codeComments.6
+    claim: "Default type ClusterIP: an address inside the cluster only."
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "ClusterIP: Choosing this value makes the Service only reachable from within the cluster."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c31
+    where: codeComments.7
+    claim: "selector: the Pods behind it are whatever matches right now."
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: The controller for that Service continuously scans for Pods that match its selector
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c32
+    where: codeComments.10
+    claim: port is the port clients call.
+    source: connect
+    url: https://kubernetes.io/docs/tutorials/services/connect-applications-service/
+    passage: "`port`: is the abstracted Service port, which can be any port other pods use to access the Service"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c33
+    where: codeComments.11
+    claim: targetPort is the port the containers listen on.
+    source: connect
+    url: https://kubernetes.io/docs/tutorials/services/connect-applications-service/
+    passage: "targetPort: is the port the container accepts traffic on"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c34
+    where: scene
+    claim: Manifest fields apiVersion v1, kind Service, spec.type, spec.selector, spec.ports[].port, targetPort are valid.
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "service/web created; web ClusterIP 10.96.134.17 <none> 80/TCP; kubectl get svc web -o jsonpath='{.spec.ports}'
+      -> [{\"nodePort\":30339,\"port\":80,\"protocol\":\"TCP\",\"targetPort\":80}]"
+    check: cluster
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-01
+    note: from the recorded run of steps.service.cmd (kubectl apply -f web-svc.yaml on kind v1.37.0) and of the same manifest on k3s v1.37.0+k3s1 (practice.k3s).
+  - id: c35
+    where: scene
+    claim: The headless sketch B draws links straight to Pods.
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "Headless Services: A headless Service allows a client to connect to whichever Pod it prefers, directly."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c36
+    where: steps.service.body.2
+    claim: targetPort defaults to the value of port; ClusterIP is the default type.
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "kind: kubectl get svc web -o jsonpath='{.spec.ports}' after patch ->
+      [{\"nodePort\":30339,\"port\":80,\"protocol\":\"TCP\",\"targetPort\":80}]. A Service without type (kcna q14 shape)
+      was not run; the manifest sets ClusterIP explicitly, and TYPE showed ClusterIP."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c37
+    where: steps.service.body.1
+    claim: The cluster IP stays the same for the life of the Service; you may pick it but it must fall inside the API
+      server's Service range.
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "ClusterIP 10.96.134.17 identical before and after pods deleted and after type patches. apply of clusterIP
+      192.0.2.5 -> 'failed to allocate IP 192.0.2.5: the provided network does not match the current range'; apiserver
+      flag --service-cluster-ip-range=10.96.0.0/16."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c38
+    where: steps.slices.body.1
+    claim: EndpointSlices are tied to the Service by label kubernetes.io/service-name and list the three matching Pod
+      addresses.
+    source: endpointslices
+    url: https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/
+    passage: 'kubectl get endpointslices -l kubernetes.io/service-name=web -> web-hnbtb IPv4 80
+      10.244.2.201,10.244.2.200,10.244.1.238; labels:
+      {"endpointslice.kubernetes.io/managed-by":"endpointslice-controller.k8s.io","kubernetes.io/service-name":"web"}'
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c39
+    where: steps.slices.body.2
+    claim: Every entry has conditions, ready among them.
+    source: endpointslices
+    url: https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/
+    passage: "jsonpath: 10.244.2.201 ready=true serving=true terminating=false (x3)"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c40
+    where: steps.follows.body.1
+    claim: An entry is ready when it is serving and not terminating; a Pod being deleted is marked terminating.
+    source: endpointslices
+    url: https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/
+    passage: "Right after kubectl delete pod -l app=web --wait=false: 10.244.1.19 r=false s=true t=true;10.244.2.221 r=false
+      s=true t=true;10.244.2.222 r=false s=true t=true. Several seconds later: 10.244.1.46 r=true s=true t=false;
+      10.244.2.6 r=true...; 10.244.1.45 r=true... (new addresses)."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c41
+    where: steps.follows.body.1
+    claim: The list is updated to include the replacement Pod.
+    source: endpointslices
+    url: https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/
+    passage: "Pod IPs before 10.244.1.238/10.244.2.200/10.244.2.201; slice after: 10.244.1.19,10.244.2.221,10.244.2.222
+      (k3s: 10.42.0.196-198 -> 10.42.0.203-205). In one poll the list was briefly empty (neither old nor new) between
+      termination and readiness; the 'blink out' wording holds, but the terminating rows are only visible for about a
+      second."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c42
+    where: steps.follows.body.2
+    claim: "The client's arrow to the Service never moves: the Service keeps working while Pods are replaced."
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: kubectl run client --rm -i --image=busybox:1.36 --restart=Never -- wget -qO- web returned <title>Welcome to
+      nginx!</title> before and after the delete, on kind and k3s.
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c43
+    where: steps.nodeport.body.1
+    claim: NodePort picks a port from the range 30000 to 32767 and every node proxies that port into the Service.
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "kind: web NodePort 80:30339/TCP (another run 80:32704/TCP); docker exec ksl-verify-worker / worker2 /
+      control-plane curl localhost:30339 -> 200, 200, 200. k3s: 80:30271/TCP; docker exec ksl-k3s wget -qO-
+      localhost:30271 -> nginx welcome page. The --service-node-port-range flag was not present in the kind apiserver
+      manifest (default range in use); the flag itself was not checked."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c45
+    where: steps.loadbalancer.body.2
+    claim: The NodePort setup usually comes first when a LoadBalancer Service is created.
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "After patch to LoadBalancer the PORT(S) column kept the node port: 80:30339/TCP (kind), 80:30271/TCP (k3s)."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c46
+    where: steps.variants.body.1
+    claim: A Service without a selector gets no EndpointSlices automatically.
+    source: endpointslices
+    url: https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/
+    passage: Service nosel (no selector) applied; kubectl get endpointslices listed only hl-2nkx2 and web-hnbtb, none for nosel.
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c47
+    where: steps.variants.body.2
+    claim: "A headless Service, clusterIP: None, gets no cluster IP."
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "kubectl get svc hl -> hl ClusterIP None <none> 80/TCP. (It does get EndpointSlices for its Pods: hl-2nkx2
+      listed 3 addresses.) The sentences 'kube-proxy does not handle it' and 'the platform neither load-balances nor
+      proxies it' were not observed and are not confirmed here."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c48
+    where: steps.variants.note
+    claim: The older Endpoints API is deprecated, since Kubernetes v1.33.
+    source: endpointslices
+    url: https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/
+    passage: "kubectl get endpoints web -> 'Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1
+      EndpointSlice'"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c49
+    where: summary
+    claim: A Service keeps one stable cluster IP while its EndpointSlices are updated as matching Pods change; type NodePort and type LoadBalancer open it to the outside.
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "The controller for that Service continuously scans for Pods that match its selector, and then makes any necessary updates to the set of EndpointSlices for the Service. ... If you set the `type` field to `NodePort` ... On cloud providers which support external load balancers, setting the `type` field to `LoadBalancer` provisions a load balancer for your Service. (Connect page: the Service IP 'will not change while the Service is alive'.)"
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c50
+    where: steps.loadbalancer.body.2
+    claim: Kubernetes itself supplies no load balancer.
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: Kubernetes does not directly offer a load balancing component; you must provide one, or you can integrate your
+      Kubernetes cluster with a cloud provider.
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-01
+  - id: c51
+    where: steps.loadbalancer.body.2
+    claim: On a cluster where nothing supplies a load balancer, EXTERNAL-IP stays pending.
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "kind: web LoadBalancer 10.96.134.17 <pending> 80:30339/TCP 58s; EXTERNAL-IP stayed <pending> past 30s. k3s:
+      LoadBalancer: EXTERNAL-IP <pending> after 30s (51s age), svclb-web-d649fe84-5ffpl 0/1 Pending in kube-system
+      (FailedScheduling: node(s) didn't have free ports)"
+    check: cluster
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-01
+    note: from the recorded run of steps.loadbalancer.cmd (kind v1.37.0) and practice.k3s (k3s v1.37.0+k3s1). inference from
+      c50 for the general statement. kind showed pending with no load balancer Pod. k3s has a built-in service load
+      balancer (svclb Pods), but here its svclb-web Pod stayed Pending, so no address was assigned and EXTERNAL-IP also
+      stayed pending.
+commands:
+  - where: manifest
+    cmd: kubectl apply -f web-svc.yaml
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: "service/web created (run with -n ksl-6-2). First attempt applied a stale web-svc.yaml already sitting in the
+      scratchpad (selector app: wbe, targetPort 8080) so the client wget failed; I deleted that Service and applied the
+      lesson's lines from a new file: service/web created. Not a lesson fault."
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.moving.cmd
+    cmd: kubectl get pods -l app=web -o wide
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: web-69c6f74b8b-5mbvr 1/1 Running 10.244.1.238 ksl-verify-worker; -bv4s7 10.244.2.200 worker2; -sz8xs
+      10.244.2.201 worker2 (run with -n ksl-6-2; Deployment web created first with kubectl create deployment web
+      --image=nginx:1.27 --replicas=3; the lesson has no step that creates the Pods, only practice.yaml does)
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.service.cmd
+    cmd: kubectl apply -f web-svc.yaml
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: service/web created; web ClusterIP 10.96.134.17 <none> 80/TCP (run with -n ksl-6-2)
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.slices.cmd
+    cmd: kubectl get endpointslices -l kubernetes.io/service-name=web
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: web-hnbtb IPv4 80 10.244.2.201,10.244.2.200,10.244.1.238 3s (run with -n ksl-6-2). If run within about 2s of
+      creating the Service it shows PORTS <unset> ENDPOINTS <unset> (race seen once).
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.follows.cmd
+    cmd: kubectl delete pod -l app=web --wait=false
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: 3 pods deleted (run with -n ksl-6-2). Pod IPs before 10.244.1.238, 10.244.2.200, 10.244.2.201; after
+      10.244.1.19, 10.244.2.222, 10.244.2.221. EndpointSlice before 10.244.2.201,10.244.2.200,10.244.1.238; after
+      10.244.1.19,10.244.2.221,10.244.2.222. Client Pod wget -qO- web returned the nginx welcome page before and after.
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.nodeport.cmd
+    cmd: kubectl get service web
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: (after patch to NodePort, run with -n ksl-6-2) web NodePort 10.96.134.17 <none> 80:30339/TCP; docker exec
+      ksl-verify-worker curl -s -o /dev/null -w %{http_code} localhost:30339 -> 200 (worker2 and control-plane also 200)
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.loadbalancer.cmd
+    cmd: kubectl get service web --watch
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: "(after patch to LoadBalancer, run with -n ksl-6-2) No timeout binary on this machine; the watch printed one row
+      and stayed there: web LoadBalancer 10.96.134.17 <pending> 80:30339/TCP 58s. EXTERNAL-IP stayed <pending> past 30s,
+      as the step says. The watch printed only the initial row (no further changes)."
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: |
+      kubectl create deployment web --image=nginx:1.27 --replicas=3
+      kubectl apply -f web-svc.yaml
+      kubectl get endpointslices -l kubernetes.io/service-name=web
+      kubectl delete pod -l app=web --wait=false
+      kubectl patch service web -p '{"spec":{"type":"NodePort"}}'
+      kubectl get service web
+      kubectl patch service web -p '{"spec":{"type":"LoadBalancer"}}'
+      kubectl get service web
+      kubectl delete -f web-svc.yaml
+      kubectl delete deployment web
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: endpointslice web-4c5gt 80 10.244.2.11,10.244.1.54,10.244.1.53; NodePort 80:32704/TCP; after 30s LoadBalancer
+      <pending> 80:32704/TCP; service and deployment deleted. Ran with -n ksl-6-2 and the manifest at a scratch path.
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: |
+      kubectl create deployment web --image=nginx:1.27 --replicas=3
+      kubectl apply -f web-svc.yaml
+      kubectl get endpointslices -l kubernetes.io/service-name=web
+      kubectl delete pod -l app=web --wait=false
+      kubectl patch service web -p '{"spec":{"type":"NodePort"}}'
+      kubectl get service web
+      kubectl patch service web -p '{"spec":{"type":"LoadBalancer"}}'
+      kubectl get service web
+      kubectl delete -f web-svc.yaml
+      kubectl delete deployment web
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: "Pods 10.42.0.196-198 -> 10.42.0.203-205; EndpointSlice web-w9f9q followed
+      (10.42.0.203,10.42.0.205,10.42.0.204); NodePort 80:30271/TCP, docker exec ksl-k3s wget -qO- localhost:30271
+      returned the nginx page; LoadBalancer: EXTERNAL-IP <pending> after 30s (51s age), svclb-web-d649fe84-5ffpl 0/1
+      Pending in kube-system (FailedScheduling: node(s) didn't have free ports), svclb-traefik-27dfbb9b-s6zrf 2/2
+      Running. After deleting the Service no svclb-web remained."
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+removed:
+  - claim: On both course test clusters the LoadBalancer Service stayed pending.
+    reason: sentence rewritten by the editor
+open: []

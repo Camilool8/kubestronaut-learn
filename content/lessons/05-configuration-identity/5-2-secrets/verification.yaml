@@ -1,0 +1,563 @@
+{
+ "lesson": "5.2",
+ "claims": [
+  {
+   "id": "c1",
+   "where": "steps.same-shape.body.0",
+   "claim": "A Secret is an object for a small amount of sensitive data (password, token, key) kept out of a Pod spec and image.",
+   "source": "secret",
+   "url": "https://kubernetes.io/docs/concepts/configuration/secret/",
+   "passage": "Secrets intro: \"A Secret is an object that contains a small amount of sensitive data such as a password, a token, or a key. Such information might otherwise be put in a Pod specification or in a container image.\"",
+   "check": "docs",
+   "status": "confirmed",
+   "verifiedBy": "docs verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c2",
+   "where": "steps.same-shape.body.1",
+   "claim": "A Secret, like a ConfigMap, holds keys and values and reaches a Pod as a variable or a file.",
+   "source": "secret",
+   "url": "https://kubernetes.io/docs/concepts/configuration/secret/",
+   "passage": "Intro: \"Secrets are similar to ConfigMaps but are specifically intended to hold confidential data.\" Uses for Secrets: \"Set environment variables for a container.\"; Information security: \"define environment variables or map a volume into a container\"",
+   "check": "docs",
+   "status": "confirmed",
+   "verifiedBy": "docs verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c3",
+   "where": "steps.create.body.0",
+   "claim": "Every value under data must be a base64 string.",
+   "source": "secret",
+   "url": "https://kubernetes.io/docs/concepts/configuration/secret/",
+   "passage": "Constraints on Secret names and data: \"The values for all keys in the `data` field have to be base64-encoded strings.\"",
+   "check": "docs",
+   "status": "confirmed",
+   "verifiedBy": "docs verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c4",
+   "where": "steps.create.body.0",
+   "claim": "kubectl create secret generic --from-literal creates the Secret and the manifest is the same Secret (use one or the other).",
+   "source": "managing-kubectl",
+   "url": "https://kubernetes.io/docs/tasks/configmap-secret/managing-secret-using-kubectl/",
+   "passage": "Create a Secret: \"You can create the Secret by passing the raw data in the command, or by storing the credentials in files\"; example uses kubectl create secret generic ... --from-literal=password=...",
+   "check": "docs",
+   "status": "confirmed",
+   "verifiedBy": "docs verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c5",
+   "where": "steps.create.body.0",
+   "claim": "The Secret holds the value under data as base64 czNjcjN0 (base64 of s3cr3t).",
+   "source": "managing-kubectl",
+   "url": "https://kubernetes.io/docs/tasks/configmap-secret/managing-secret-using-kubectl/",
+   "passage": "echo -n s3cr3t | base64 -> czNjcjN0; kubectl get secret db -o yaml -> 'data:\\n  password: czNjcjN0'",
+   "check": "cluster",
+   "status": "confirmed",
+   "verifiedBy": "cluster verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c6",
+   "where": "steps.create.body.1",
+   "claim": "kubectl describe prints only key names and sizes, and the plain kubectl get table prints no content of a Secret; get -o yaml prints it base64-encoded.",
+   "source": "managing-kubectl",
+   "url": "https://kubernetes.io/docs/tasks/configmap-secret/managing-secret-using-kubectl/",
+   "passage": "Page: \"The commands `kubectl get` and `kubectl describe` avoid showing the contents of a `Secret` by default.\" Auditor cluster run (kind and k3s v1.37.0): describe secret db -> 'Data ==== password:  6 bytes'; get secrets -> 'NAME TYPE DATA AGE / db Opaque 1'; get secret db -o yaml -> 'data:\\n  password: czNjcjN0'.",
+   "check": "cluster",
+   "status": "corrected",
+   "note": "The text said that by default kubectl get and kubectl describe do not print the content, and that this keeps it out of a terminal log. It was too broad: get -o yaml prints the base64 value. The auditor also reworded the sentence so that only describe is said to show key names and sizes; the get table shows a name, type and count.",
+   "verifiedBy": "auditor",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c7",
+   "where": "steps.create.body.1",
+   "claim": "kubectl get and kubectl describe avoid showing the content of a Secret by default; describe shows key names and byte sizes.",
+   "source": "managing-kubectl",
+   "url": "https://kubernetes.io/docs/tasks/configmap-secret/managing-secret-using-kubectl/",
+   "passage": "\"The commands `kubectl get` and `kubectl describe` avoid showing the contents of a `Secret` by default. This is to protect the `Secret` from being exposed accidentally, or from being stored in a terminal log.\" Example describe output: \"Data ==== password: 12 bytes username: 5 bytes\"",
+   "check": "docs",
+   "status": "confirmed",
+   "verifiedBy": "docs verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c8",
+   "where": "steps.not-encryption.body.0",
+   "claim": "Base64 obscures a value but gives it no confidentiality.",
+   "source": "secret",
+   "url": "https://kubernetes.io/docs/concepts/configuration/secret/",
+   "passage": "TLS example: \"values are base64 encoded, which obscures them but does NOT provide any useful level of confidentiality\"; Docker config section: \"it is obscured but not secret.\"",
+   "check": "cncf",
+   "status": "corrected",
+   "note": "The text said \"Base64 is an encoding, not encryption\", which the page does not say in those words.",
+   "verifiedBy": "auditor",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c9",
+   "where": "steps.not-encryption.body.0",
+   "claim": "The jsonpath command reads .data.password and decodes it with no key, printing s3cr3t.",
+   "source": "managing-kubectl",
+   "url": "https://kubernetes.io/docs/tasks/configmap-secret/managing-secret-using-kubectl/",
+   "passage": "kubectl get secret db -o jsonpath='{.data.password}' | base64 -d -> s3cr3t",
+   "check": "cluster",
+   "status": "confirmed",
+   "verifiedBy": "cluster verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c10",
+   "where": "steps.not-encryption.body.1",
+   "claim": "Anyone who can retrieve this Secret from the API can read it.",
+   "source": "secret",
+   "url": "https://kubernetes.io/docs/concepts/configuration/secret/",
+   "passage": "Caution: \"Anyone with API access can retrieve or modify a Secret, and so can anyone with access to etcd.\"",
+   "check": "docs",
+   "status": "corrected",
+   "note": "The sentence also said that anyone who sees the manifest can read it and that a manifest in Git is a password in Git; that part was removed.",
+   "verifiedBy": "auditor",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c11",
+   "where": "steps.at-rest.body.0",
+   "claim": "By default the API server stores Secrets in etcd with no encryption.",
+   "source": "encrypt",
+   "url": "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
+   "passage": "\"By default, the API server stores plain-text representations of resources into etcd, with no at-rest encryption.\" Secret page Caution: \"stored unencrypted in the API server's underlying data store (etcd)\"",
+   "check": "docs",
+   "status": "confirmed",
+   "verifiedBy": "docs verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c12",
+   "where": "steps.at-rest.body.0",
+   "claim": "On a default cluster the value s3cr3t is readable in clear in the etcd record.",
+   "source": "encrypt",
+   "url": "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
+   "passage": "On kind (kubeadm, default config), etcdctl get /registry/secrets/ksl-5-2/db piped through strings: the text s3cr3t appears in clear in the stored value.",
+   "check": "cluster",
+   "status": "confirmed",
+   "verifiedBy": "cluster verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c13",
+   "where": "steps.at-rest.body.0",
+   "claim": "Whoever can reach etcd can read or change a Secret.",
+   "source": "secret",
+   "url": "https://kubernetes.io/docs/concepts/configuration/secret/",
+   "passage": "Caution: \"Anyone with API access can retrieve or modify a Secret, and so can anyone with access to etcd.\"",
+   "check": "docs",
+   "status": "corrected",
+   "note": "The text repeated the page's Caution almost word for word; it was rephrased.",
+   "verifiedBy": "auditor",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c14",
+   "where": "steps.at-rest.body.1",
+   "claim": "Encryption at rest is turned on by giving the API server an EncryptionConfiguration file through --encryption-provider-config.",
+   "source": "encrypt",
+   "url": "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
+   "passage": "\"The `kube-apiserver` process accepts an argument `--encryption-provider-config` that specifies a path to a configuration file.\" Example: \"kind: EncryptionConfiguration\"",
+   "check": "docs",
+   "status": "confirmed",
+   "verifiedBy": "docs verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c15",
+   "where": "steps.at-rest.body.1",
+   "claim": "The docs call kms v2 a good choice when a third-party tool manages keys, and do not recommend aescbc.",
+   "source": "encrypt",
+   "url": "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
+   "passage": "Providers table, kms v2: \"A good choice if using a third party tool for key management.\"; aescbc: \"Not recommended due to CBC's vulnerability to padding oracle attacks.\"",
+   "check": "cncf",
+   "status": "confirmed",
+   "verifiedBy": "exam and ecosystem verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c16",
+   "where": "steps.consume.body.0",
+   "claim": "The Pod reads the Secret as variable DB_PASSWORD and as a file under /etc/db, with the plain value in the container.",
+   "source": "secret",
+   "url": "https://kubernetes.io/docs/concepts/configuration/secret/",
+   "passage": "kubectl exec app -- printenv DB_PASSWORD -> s3cr3t; kubectl exec app -- cat /etc/db/password -> s3cr3t (both clusters) Auditor re-ran both on kind and k3s v1.37.0: printenv -> s3cr3t; cat -> s3cr3t.",
+   "check": "cluster",
+   "status": "corrected",
+   "note": "The text also said \"the application has to use it\", which the docs verifier found unsupported; that clause was removed.",
+   "verifiedBy": "auditor",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c17",
+   "where": "steps.consume.body.0",
+   "claim": "A Pod can read a Secret as an environment variable (secretKeyRef) and as a file in a mounted volume.",
+   "source": "secret",
+   "url": "https://kubernetes.io/docs/concepts/configuration/secret/",
+   "passage": "\"add an environment variable for each Secret key that you want to use to the `env[].valueFrom.secretKeyRef` field.\"; \"when the following Secret is mounted into a volume, `secret-volume`, the volume will contain a single file.\"",
+   "check": "docs",
+   "status": "confirmed",
+   "verifiedBy": "docs verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c18",
+   "where": "steps.consume.body.1",
+   "claim": "A Secret goes only to a node that runs a Pod needing it; the kubelet keeps a mounted copy in a tmpfs, not on durable storage, and deletes it with the Pod.",
+   "source": "secret",
+   "url": "https://kubernetes.io/docs/concepts/configuration/secret/",
+   "passage": "\"A Secret is only sent to a node if a Pod on that node requires it. For mounting Secrets into Pods, the kubelet stores a copy of the data into a `tmpfs` so that the confidential data is not written to durable storage. Once the Pod that depends on the Secret is deleted, the kubelet deletes its local copy of the confidential data from the Secret.\"",
+   "check": "cncf",
+   "status": "confirmed",
+   "verifiedBy": "exam and ecosystem verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c19",
+   "where": "steps.consume.body.1",
+   "claim": "The mounted Secret is on a tmpfs.",
+   "source": "secret",
+   "url": "https://kubernetes.io/docs/concepts/configuration/secret/",
+   "passage": "kubectl exec app -- df /etc/db -> 'tmpfs 12304236 4 12304232 0% /etc/db'; mount -> 'tmpfs on /etc/db type tmpfs (ro,relatime,size=12304236k,noswap)'. k3s: identical.",
+   "check": "cluster",
+   "status": "confirmed",
+   "verifiedBy": "cluster verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c20",
+   "where": "steps.types.body.0",
+   "claim": "type Opaque is described by the docs as arbitrary user-defined data.",
+   "source": "secret",
+   "url": "https://kubernetes.io/docs/concepts/configuration/secret/",
+   "passage": "Built-in types table, Opaque: \"arbitrary user-defined data\"",
+   "check": "docs",
+   "status": "confirmed",
+   "verifiedBy": "docs verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c21",
+   "where": "steps.types.cmd",
+   "claim": "Line 5 sets type: Opaque; kubectl get secrets lists the type.",
+   "source": "secret",
+   "url": "https://kubernetes.io/docs/concepts/configuration/secret/",
+   "passage": "kubectl get secrets -> 'db  Opaque  1' and 'db-cli  Opaque  1' (db.yaml type: Opaque applied as written).",
+   "check": "cluster",
+   "status": "confirmed",
+   "verifiedBy": "cluster verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c22",
+   "where": "steps.types.body.1",
+   "claim": "kubernetes.io/tls is data for a TLS client or server.",
+   "source": "secret",
+   "url": "https://kubernetes.io/docs/concepts/configuration/secret/",
+   "passage": "Built-in types table: \"data for a TLS client or server\"",
+   "check": "docs",
+   "status": "confirmed",
+   "verifiedBy": "docs verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c23",
+   "where": "steps.types.body.1",
+   "claim": "kubernetes.io/dockerconfigjson is a serialized ~/.docker/config.json file.",
+   "source": "secret",
+   "url": "https://kubernetes.io/docs/concepts/configuration/secret/",
+   "passage": "Built-in types table: \"`kubernetes.io/dockerconfigjson` | serialized `~/.docker/config.json` file\"",
+   "check": "cncf",
+   "status": "confirmed",
+   "verifiedBy": "exam and ecosystem verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c24",
+   "where": "steps.close.body.0",
+   "claim": "list and watch also show all Secret data in a namespace.",
+   "source": "secret",
+   "url": "https://kubernetes.io/docs/concepts/configuration/secret/",
+   "passage": "Information security for Secrets: \"granting list or watch permissions on Secrets allows a subject to read all Secret data in that namespace, not only the Secrets explicitly referenced by its Pods.\"",
+   "check": "docs",
+   "status": "confirmed",
+   "verifiedBy": "docs verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c25",
+   "where": "steps.close.body.0",
+   "claim": "Anyone allowed to create a Pod in the namespace can read its Secrets.",
+   "source": "secret",
+   "url": "https://kubernetes.io/docs/concepts/configuration/secret/",
+   "passage": "Caution: \"anyone who is authorized to create a Pod in a namespace can use that access to read any Secret in that namespace\"",
+   "check": "docs",
+   "status": "confirmed",
+   "verifiedBy": "docs verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c26",
+   "where": "steps.close.body.0",
+   "claim": "Protection is RBAC limits and encryption at rest.",
+   "source": "secret",
+   "url": "https://kubernetes.io/docs/concepts/configuration/secret/",
+   "passage": "Caution lists \"Enable Encryption at Rest for Secrets\" and \"Enable or configure RBAC rules with least-privilege access to Secrets\"",
+   "check": "docs",
+   "status": "corrected",
+   "note": "The text also said to keep manifests with real values out of Git; that part was not on the cited page and was removed.",
+   "verifiedBy": "auditor",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c28",
+   "where": "steps.recap.body.1",
+   "claim": "Base64 obscures the value and gives it no confidentiality.",
+   "source": "secret",
+   "url": "https://kubernetes.io/docs/concepts/configuration/secret/",
+   "passage": "TLS example: \"values are base64 encoded, which obscures them but does NOT provide any useful level of confidentiality\"",
+   "check": "docs",
+   "status": "confirmed",
+   "verifiedBy": "docs verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c29",
+   "where": "steps.recap.body.2",
+   "claim": "etcd stores a Secret in clear unless encryption at rest is on; a node keeps a mounted copy in a tmpfs.",
+   "source": "encrypt",
+   "url": "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
+   "passage": "\"If you are running the kube-apiserver without the `--encryption-provider-config` command line argument, you do not have encryption at rest enabled.\" plus the tmpfs passage above",
+   "check": "docs",
+   "status": "confirmed",
+   "verifiedBy": "docs verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c30",
+   "where": "steps.recap.body.3",
+   "claim": "Real protection is RBAC and encryption at rest.",
+   "source": "secret",
+   "url": "https://kubernetes.io/docs/concepts/configuration/secret/",
+   "passage": "Caution lists \"Enable Encryption at Rest for Secrets\" and \"Enable or configure RBAC rules with least-privilege access to Secrets\"",
+   "check": "docs",
+   "status": "corrected",
+   "note": "The text also named real values kept out of Git; removed (no supporting page).",
+   "verifiedBy": "auditor",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c31",
+   "where": "codeComments.7",
+   "claim": "czNjcjN0 is base64 of s3cr3t, obscured, not secret.",
+   "source": "managing-kubectl",
+   "url": "https://kubernetes.io/docs/tasks/configmap-secret/managing-secret-using-kubectl/",
+   "passage": "echo -n s3cr3t | base64 -> czNjcjN0 (cluster verifier run); page: \"obscured but not secret\"",
+   "check": "cluster",
+   "status": "confirmed",
+   "verifiedBy": "cluster verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c32",
+   "where": "codeComments.5",
+   "claim": "Opaque: any data you like.",
+   "source": "secret",
+   "url": "https://kubernetes.io/docs/concepts/configuration/secret/",
+   "passage": "Built-in types table, Opaque: \"arbitrary user-defined data\"",
+   "check": "docs",
+   "status": "confirmed",
+   "verifiedBy": "docs verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c33",
+   "where": "codeComments.30",
+   "claim": "A Secret mounted as a file is kept in memory on the node.",
+   "source": "secret",
+   "url": "https://kubernetes.io/docs/concepts/configuration/secret/",
+   "passage": "mount output shows type tmpfs for /etc/db on both clusters.",
+   "check": "cluster",
+   "status": "confirmed",
+   "verifiedBy": "cluster verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c34",
+   "where": "exam",
+   "claim": "The CKAD curriculum lists Application Environment, Configuration and Security at 25%, and its objectives cover Create & consume Secrets.",
+   "source": "ckad-curriculum",
+   "url": "https://github.com/cncf/curriculum/blob/main/CKAD_Curriculum_v1.37.pdf",
+   "passage": "\"25% - Application Environment, Configuration and Security\" with objective \"Create & consume Secrets\" (CKAD_Curriculum_v1.37.pdf, page 2)",
+   "check": "cncf",
+   "status": "confirmed",
+   "verifiedBy": "exam and ecosystem verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c35",
+   "where": "summary",
+   "claim": "A password rests in the API object, etcd, the node and the container, and base64 hides nothing.",
+   "source": "secret",
+   "url": "https://kubernetes.io/docs/concepts/configuration/secret/",
+   "passage": "Secret page: \"values are base64 encoded, which obscures them but does NOT provide any useful level of confidentiality\"; Caution: stored unencrypted in etcd",
+   "check": "docs",
+   "status": "confirmed",
+   "verifiedBy": "docs verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c36",
+   "where": "steps.recap.body.0",
+   "claim": "A Secret holds sensitive values and is similar to a ConfigMap.",
+   "source": "secret",
+   "url": "https://kubernetes.io/docs/concepts/configuration/secret/",
+   "passage": "Intro: \"A Secret is an object that contains a small amount of sensitive data such as a password, a token, or a key.\" and \"Secrets are similar to ConfigMaps but are specifically intended to hold confidential data.\"",
+   "check": "docs",
+   "status": "confirmed",
+   "verifiedBy": "auditor",
+   "date": "2026-11-29"
+  },
+  {
+   "id": "c37",
+   "where": "codeComments.21",
+   "claim": "secretKeyRef puts a Secret key into an environment variable of the container.",
+   "source": "secret",
+   "url": "https://kubernetes.io/docs/concepts/configuration/secret/",
+   "passage": "\"For each container in your Pod specification, add an environment variable for each Secret key that you want to use to the `env[].valueFrom.secretKeyRef` field.\" Cluster: kubectl exec app -- printenv DB_PASSWORD -> s3cr3t on kind and k3s.",
+   "check": "docs",
+   "status": "confirmed",
+   "verifiedBy": "auditor",
+   "date": "2026-11-29"
+  }
+ ],
+ "commands": [
+  {
+   "where": "steps.create.cmd",
+   "cmd": "kubectl create secret generic db --from-literal=password=s3cr3t",
+   "target": "kind v1.37.0 (kubeadm)",
+   "status": "passed",
+   "output": "secret/db-cli created (tested as db-cli, since db already exists from db.yaml); type Opaque, DATA 1; describe shows 'password:  6 bytes'. Also run under name db in the practice sequence: secret/db created.\n",
+   "verifiedBy": "cluster verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "where": "steps.not-encryption.cmd",
+   "cmd": "kubectl get secret db -o jsonpath='{.data.password}' | base64 -d",
+   "target": "kind v1.37.0 (kubeadm)",
+   "status": "passed",
+   "output": "s3cr3t\n",
+   "verifiedBy": "cluster verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "where": "steps.consume.cmd",
+   "cmd": "kubectl exec app -- cat /etc/db/password",
+   "target": "kind v1.37.0 (kubeadm)",
+   "status": "passed",
+   "output": "s3cr3t\n",
+   "verifiedBy": "cluster verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "where": "steps.types.cmd",
+   "cmd": "kubectl get secrets",
+   "target": "kind v1.37.0 (kubeadm)",
+   "status": "passed",
+   "output": "NAME     TYPE     DATA   AGE\ndb       Opaque   1      1s\ndb-cli   Opaque   1      7s\n(re-run by the auditor on kind and k3s, same rows)\n",
+   "verifiedBy": "cluster verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "where": "practice.kubeadm",
+   "cmd": "create secret db; get secret db -o yaml; get -o jsonpath | base64 -d; apply pod.yaml (db.yaml line 9 onward); exec printenv DB_PASSWORD; exec cat /etc/db/password; exec df /etc/db; delete pod app; delete secret db",
+   "target": "kind v1.37.0 (kubeadm)",
+   "status": "passed",
+   "output": "All ran, twice. get -o yaml shows data.password: czNjcjN0; jsonpath -> s3cr3t; printenv -> s3cr3t; cat -> s3cr3t; df /etc/db -> tmpfs; deletes ok.\n",
+   "verifiedBy": "cluster verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "where": "practice.k3s",
+   "cmd": "same sequence as practice.kubeadm",
+   "target": "k3s v1.37.0+k3s1",
+   "status": "passed",
+   "output": "secret/db created; data.password czNjcjN0; jsonpath s3cr3t; pod/app created and Ready; printenv s3cr3t; cat s3cr3t; df /etc/db -> tmpfs; deletes ok. Identical to kind.\n",
+   "verifiedBy": "cluster verifier",
+   "date": "2026-11-29"
+  },
+  {
+   "where": "steps.create.cmd",
+   "cmd": "echo -n s3cr3t | base64",
+   "target": "local shell",
+   "status": "passed",
+   "output": "czNjcjN0\n",
+   "verifiedBy": "auditor",
+   "date": "2026-11-29"
+  },
+  {
+   "where": "steps.at-rest",
+   "cmd": "etcdctl get /registry/secrets/ksl-5-2/db (read-only, one key, via crictl exec in ksl-verify-control-plane), piped through strings",
+   "target": "kind v1.37.0 (kubeadm)",
+   "status": "passed",
+   "output": "The text s3cr3t appears in clear in the stored value: yes.\n",
+   "verifiedBy": "auditor",
+   "date": "2026-11-29"
+  },
+  {
+   "where": "practice.kubeadm",
+   "cmd": "kubectl exec app -- df /etc/db",
+   "target": "kind v1.37.0 (kubeadm)",
+   "status": "passed",
+   "output": "Filesystem           1K-blocks      Used Available Use% Mounted on\ntmpfs                 12304236         4  12304232   0% /etc/db\nmount | grep /etc/db: tmpfs on /etc/db type tmpfs (ro,relatime,size=12304236k,noswap)\n",
+   "verifiedBy": "auditor",
+   "date": "2026-11-29"
+  },
+  {
+   "where": "practice.k3s",
+   "cmd": "kubectl exec app -- df /etc/db",
+   "target": "k3s v1.37.0+k3s1",
+   "status": "passed",
+   "output": "Filesystem           1K-blocks      Used Available Use% Mounted on\ntmpfs                 12304236         4  12304232   0% /etc/db\nmount | grep /etc/db: tmpfs on /etc/db type tmpfs (ro,relatime,size=12304236k,noswap)\n",
+   "verifiedBy": "auditor",
+   "date": "2026-11-29"
+  }
+ ],
+ "removed": [
+  {
+   "claim": "Anyone who sees the manifest can read the value; a Secret manifest in Git is a password in Git.",
+   "reason": "Unsupported by the cited source; no correction with a page was given."
+  },
+  {
+   "claim": "Keep manifests with real values out of Git (steps.close and steps.recap).",
+   "reason": "Unsupported by the cited source; no correction with a page was given."
+  },
+  {
+   "claim": "There the value is plain: the application has to use it. (second half)",
+   "reason": "Docs verifier found no support; the cluster verifier confirmed only that the value is plain, so only that is kept."
+  },
+  {
+   "claim": "Base64 is an encoding, not encryption (as wording; also in the step short and the code comment)",
+   "reason": "Not on the page in those words; replaced with the wording of the page."
+  },
+  {
+   "claim": "practice.yaml: ckad-mock-01 q28, Registry credentials as a Secret",
+   "reason": "Needs create secret docker-registry and imagePullSecrets, which no step teaches."
+  },
+  {
+   "claim": "The container eye stays open: the application needs the value.",
+   "reason": "No page states it, and an earlier version of the same clause (the application has to use it) was already removed for the same reason; the sentence now only says the eye stays open."
+  }
+ ],
+ "open": []
+}

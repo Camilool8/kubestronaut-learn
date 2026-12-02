@@ -1,0 +1,155 @@
+title: Snapshots, expansion and populators
+summary: >-
+  Watch one volume get a frozen copy, a second volume grown from that copy and a taller original, and see that
+  snapshots and cloning depend on a CSI driver that implements them, and expansion on a class that allows it.
+
+factsTitle: The claim data
+
+facts:
+  copies:
+    short: volumes
+    label: Volumes holding the data
+  size:
+    short: Gi
+    label: Size of the original, in Gi
+
+sceneLabels:
+  data: PVC data
+  snapshot: VolumeSnapshot data-monday
+  restored: PVC data-restored
+  lampSnapshot: snapshot
+  lampRestore: restore
+  lampExpand: expand
+  driver: CSI driver
+  snapshotController: snapshot controller
+  crd: snapshot CRDs
+  noSuchKind: no such kind
+  size2: 2Gi
+  size4: 4Gi
+  srcSnapshot: snapshot
+  srcClaim: claim
+  srcAny: any custom resource
+
+codeComments:
+  "2": a snapshot of one claim's volume
+  "6": the class holds attributes for the snapshot (the class names here are examples)
+  "8": the claim to copy
+  "16": start this new volume from existing data
+  "19": "here, from the snapshot"
+
+steps:
+  three-wishes:
+    short: Three wishes
+    label: Copy it, start from it, grow it
+    kind: Concept
+    body:
+      - >-
+        A claim gives an application a volume. Sooner or later you want three more things: a copy of the data as it
+        was at one moment, a new volume that starts with data, and more space. The cylinder is the claim's
+        volume, 2Gi and half full.
+      - >-
+        Snapshots and cloning go to the CSI driver of lesson 8.4, and a driver may not implement them. Expansion
+        needs a class that allows it. The three dark lamps are snapshot, restore and expand.
+    sceneAlt: >-
+      One cylinder, PVC data, is 2Gi and half full. Three dark lamps beside it read snapshot, restore and expand.
+
+  not-core:
+    short: Snapshots are an add-on
+    label: The snapshot kinds are not built in
+    kind: Rule
+    body:
+      - >-
+        <code>VolumeSnapshot</code> is not part of the core API. Its kinds are custom resource definitions.
+      - >-
+        Kubernetes provides a snapshot controller for the control plane, and a <code>csi-snapshotter</code> sidecar
+        that runs with the CSI driver. Snapshots work only with CSI drivers, and a driver may not implement them.
+        The controller and a CRD sheet appear beside the driver. On the ghost cluster, which has neither, the same
+        request bounces.
+    cmd: kubectl get volumesnapshotclass
+    sceneAlt: >-
+      A small snapshot controller and a sheet of CRDs now stand beside the CSI driver. Beside them a dimmed ghost
+      cluster bounces a request labelled no such kind. The cylinder is still 2Gi and half full.
+
+  snapshot:
+    short: Snapshot
+    label: A frozen copy of one moment
+    kind: Process
+    body:
+      - >-
+        A <b>VolumeSnapshot</b> is a request for a snapshot of a volume, like a claim. A
+        <b>VolumeSnapshotContent</b> is the snapshot taken from the volume, a cluster resource like a PersistentVolume.
+        A <b>VolumeSnapshotClass</b> holds attributes for snapshots.
+      - >-
+        Creating <code>data-monday</code> lifts a thin slice off the cylinder and sets it beside it, and the snapshot
+        lamp turns on. Removing a source claim that is in use is postponed until the snapshot is readyToUse or aborted.
+    sceneAlt: >-
+      A thin frozen slice labelled VolumeSnapshot data-monday rests beside the cylinder. The snapshot lamp is on.
+      The restore and expand lamps are dark.
+
+  restore:
+    short: Start from a snapshot
+    label: A new claim, already full
+    kind: Process
+    body:
+      - >-
+        You create a new claim, <code>data-restored</code>, whose <code>dataSource</code> names the snapshot. The new
+        volume is provisioned already holding the snapshot's data. A second cylinder grows out of the slice, half
+        full, and the restore lamp turns on.
+      - >-
+        A claim can also name another claim as its <code>dataSource</code>. That is a clone, a duplicate of an
+        existing volume, and the source claim must be in the same namespace.
+    sceneAlt: >-
+      A second cylinder, PVC data-restored, grows out of the slice and is already half full. Two cylinders now hold
+      the data. The snapshot and restore lamps are on.
+
+  expand:
+    short: Grow
+    label: Ask for more space
+    kind: Process
+    body:
+      - >-
+        To grow a volume, edit the claim and request a larger size. Here <code>data</code> goes from 2Gi to 4Gi. The original cylinder gets taller, its fill level unchanged, and the expand lamp turns on.
+      - >-
+        It works only if the claim's StorageClass has <code>allowVolumeExpansion: true</code>. The file system is
+        resized when a Pod uses the claim in ReadWrite mode: at start, or while the Pod runs if the file system
+        supports online expansion. A volume never shrinks.
+    cmd: kubectl patch pvc data -p '{"spec":{"resources":{"requests":{"storage":"4Gi"}}}}'
+    sceneAlt: >-
+      The original cylinder is now taller, 4Gi, with the same fill level. PVC data-restored is unchanged. All three
+      lamps are on.
+
+  populators:
+    short: Populators
+    label: Start from anything
+    kind: Concept
+    body:
+      - >-
+        Snapshots and clones are two built-in sources of starting data. <b>Volume populators</b> extend the idea: a
+        claim can be pre-populated from other kinds of source, such as a custom resource, named through its
+        <code>dataSourceRef</code> field.
+      - >-
+        The <code>dataSource</code> lines of the manifest light up, the field a snapshot or a claim uses. Three source tiles point at a new, empty
+        cylinder: a snapshot, a claim and any custom resource.
+    sceneAlt: >-
+      Three small tiles labelled snapshot, claim and any custom resource point at a new empty cylinder outline. The
+      two cylinders that hold data are unchanged.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        Snapshots and cloning go to the CSI driver, and a driver may not implement them. Expansion needs a class
+        that allows it.
+      - >-
+        The snapshot kinds are add-on CRDs that come with a controller. A VolumeSnapshot is like a claim, and a
+        VolumeSnapshotContent is like a volume.
+      - >-
+        A restore or a clone is a new claim with a <code>dataSource</code>. A claim grows when you raise its size
+        where the class allows expansion, and it never shrinks.
+      - >-
+        Next, lesson 8.6: the software that uses all of this to run a database for you.
+    sceneAlt: >-
+      Two cylinders hold the data: the original, now 4Gi and half full, and PVC data-restored beside it. The
+      snapshot slice sits between them. All three lamps are on.

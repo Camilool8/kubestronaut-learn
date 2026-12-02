@@ -1,0 +1,79 @@
+id: "3.1"
+chapter: "03"
+slug: objects-spec-status
+verifiedAgainst: "1.37"
+
+maturity: []
+
+exam: { cert: KCNA, bank: kcna-mock, domain: Kubernetes Fundamentals, weight: 44, source: kcna-curriculum }
+
+sources:
+  - id: objects
+    title: Objects In Kubernetes
+    url: https://kubernetes.io/docs/concepts/overview/working-with-objects/
+    publisher: Kubernetes Documentation
+  - id: api-conventions
+    title: API Conventions
+    url: https://github.com/kubernetes/community/blob/master/contributors/devel/sig-architecture/api-conventions.md
+    publisher: Kubernetes community repository
+  - id: deployment
+    title: Deployments
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+    publisher: Kubernetes Documentation
+  - id: k8s-objects
+    title: Kubernetes Objects
+    url: https://kubernetes.io/docs/concepts/overview/working-with-objects/kubernetes-objects/
+    publisher: Kubernetes Documentation
+  - id: deployment-api
+    title: Deployment (API reference)
+    url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/deployment-v1/
+    publisher: Kubernetes Documentation
+  - id: kcna-curriculum
+    title: curriculum/KCNA_Curriculum.pdf at main · cncf/curriculum · GitHub
+    url: https://github.com/cncf/curriculum/blob/master/KCNA_Curriculum.pdf
+    publisher: CNCF
+
+code:
+  file: web.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: apps/v1'
+    - 'kind: Deployment'
+    - 'metadata:'
+    - '  name: web'
+    - 'spec:'
+    - '  replicas: 3'
+    - '  selector:'
+    - '    matchLabels:'
+    - '      app: web'
+    - '  template:'
+    - '    metadata:'
+    - '      labels:'
+    - '        app: web'
+    - '    spec:'
+    - '      containers:'
+    - '      - name: nginx'
+    - '        image: nginx:1.27'
+
+facts:
+  - { id: desired, max: 5 }
+  - { id: ready, max: 5 }
+  - { id: gen }
+
+scene:
+  labelKeys: [specTitle, statusTitle, stored, deploy, uid, resourceVersion, creationTimestamp, generation, observedGeneration, readyReplicas, stale]
+  labelParams:
+    generation: [n]
+    observedGeneration: [n]
+    readyReplicas: [n]
+
+steps:
+  - { id: record, lines: [1, 2, 3, 4], sources: [objects, k8s-objects], facts: { desired: 0, ready: 0, gen: 0 } }
+  - { id: four-fields, lines: [1, 2, 3, 5], sources: [objects], facts: { desired: 0, ready: 0, gen: 0 } }
+  - { id: spec, lines: [5, 6], sources: [objects, deployment], facts: { desired: 3, ready: 0, gen: 1 } }
+  - { id: status, lines: [6], sources: [objects, deployment, deployment-api], facts: { desired: 3, ready: 3, gen: 1 } }
+  - { id: added, lines: [3, 4], sources: [api-conventions, deployment-api], facts: { desired: 3, ready: 3, gen: 1 } }
+  - { id: generation, lines: [6], sources: [api-conventions, deployment], facts: { desired: 5, ready: 3, gen: 2 }, codeLines: { 6: '  replicas: 5' } }
+  - { id: caught-up, lines: [6], sources: [deployment], facts: { desired: 5, ready: 5, gen: 2 }, codeLines: { 6: '  replicas: 5' } }
+  - { id: status-is-theirs, lines: [5], sources: [api-conventions], facts: { desired: 5, ready: 5, gen: 2 }, codeLines: { 6: '  replicas: 5' } }
+  - { id: recap, lines: [1, 2, 5, 6], sources: [objects, api-conventions], facts: { desired: 5, ready: 5, gen: 2 }, codeLines: { 6: '  replicas: 5' } }

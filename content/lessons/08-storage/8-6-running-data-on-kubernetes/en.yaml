@@ -1,0 +1,168 @@
+title: Running data on Kubernetes
+summary: >-
+  Watch a PostgreSQL cluster of three move its chores from a person to an operator, one at a time, then see the same
+  idea applied to the storage underneath.
+
+factsTitle: A PostgreSQL cluster of three
+
+facts:
+  byHand:
+    short: by hand
+    label: Chores done by a person
+    formula: limit = 4 chores on the list
+
+sceneLabels:
+  primary: primary
+  replica: replica
+  person: person
+  choreReplicas: set up replicas
+  choreFailover: fail over
+  choreBackup: back up
+  choreUpgrade: upgrade and understand
+  operator: operator
+  cluster: Cluster shop-db
+  svcRw: read-write
+  svcRo: read-only
+  objectStorage: object storage
+  restored: restored
+  storageOperator: storage operator
+  pool: storage pool
+  managedDb: managed database
+
+codeComments:
+  "2": a kind added by the operator, not by Kubernetes
+  "6": the number of instances in the cluster
+  "8": the size of the storage
+
+steps:
+  not-enough:
+    short: Storage is not enough
+    label: People still run the database
+    kind: Concept
+    body:
+      - >-
+        Chapter 4 and this chapter gave a database what it needs to exist: stable names, ordered Pods and a volume for
+        each. In the diagram, three database Pods stand on their volumes, and one is marked <b>primary</b>.
+      - >-
+        Beside them a <b>person</b> holds a list of four chores: set up replicas, fail over, back up, upgrade and
+        understand. The Kubernetes documentation names backups, restores, upgrades and choosing a leader among the tasks
+        an operator can automate. Here, a person does them by hand.
+    sceneAlt: >-
+      Three database Pods, each standing on a volume, one marked primary. Beside them a person chip holds a list of four
+      chores: set up replicas, fail over, back up, upgrade and understand.
+
+  operator:
+    short: An operator
+    label: Runbooks written as a controller
+    kind: Concept
+    body:
+      - >-
+        An <b>operator</b> is a software extension that manages an application through custom resources. It follows the
+        control loop of lesson 2.2 and aims to capture the key aim of a human operator. In the diagram, a controller
+        enters, with a watch line to an empty custom resource.
+      - >-
+        You deploy an operator by adding its CustomResourceDefinition and its controller to the cluster. Then you manage
+        the application by creating, editing or deleting objects of the kind the operator defines. Writing one is lesson
+        13.2.
+    sceneAlt: >-
+      A controller labelled operator has entered, with a dashed watch line to an empty sheet. The three database Pods,
+      the volumes and the person with four chores are unchanged.
+
+  declare:
+    short: Eight lines
+    label: Declare the database you want
+    kind: Process
+    body:
+      - >-
+        With a PostgreSQL operator such as CloudNativePG, the database is one <code>Cluster</code> object: here, three
+        instances with 10Gi each. The sheet fills in, the operator's links reach the three Pods, and two Services
+        appear, <b>read-write</b> and <b>read-only</b>. The first routes to the primary, the second spreads reads over
+        the replicas.
+      - >-
+        CloudNativePG does not use a StatefulSet for the data. The CNCF lists it as Incubating since November 2, 2026.
+        The chore <b>set up replicas</b> is struck off.
+    sceneAlt: >-
+      The sheet Cluster shop-db is filled in. The operator links to the three Pods. A read-write Service points at the
+      primary and a read-only Service at the two replicas. One chore is struck off the person's list.
+
+  failover:
+    short: Failover
+    label: The primary dies; a replica takes over
+    kind: Process
+    body:
+      - >-
+        The primary Pod goes dark and is dimmed. A replica is promoted to primary, and the <b>read-write</b> Service now
+        points at it. CloudNativePG documents that the <code>-rw</code> Service is updated to point at the promoted
+        primary.
+      - >-
+        CloudNativePG documents that a failover or a switchover needs no manual step. Applications connect through the
+        read-write Service, which routes to the primary. The chore <b>fail over</b> is struck off.
+    sceneAlt: >-
+      The former primary is dimmed. A replica now carries the primary mark and the read-write Service points at it. The
+      read-only Service points at the remaining replica. Two chores are struck off the list.
+
+  backup:
+    short: Backups
+    label: Backed up, and tested by restoring
+    kind: Process
+    body:
+      - >-
+        A backup arrow runs from the primary's volume to an <b>object storage</b> block outside the cluster edge. A
+        small ghost cluster, labelled <b>restored</b>, grows from it.
+      - >-
+        CloudNativePG documents continuous backup and recovery from volume snapshots, which depend on the storage class
+        (lesson 8.5), and lists archiving to object stores under its Barman Cloud Plugin. The chore <b>back up</b> is
+        struck off.
+    sceneAlt: >-
+      An object storage block stands outside the cluster edge. An arrow from the primary's volume leads to it, and a
+      small ghost cluster, labelled restored, grows from it. Three chores are struck off.
+
+  storage-too:
+    short: Storage too
+    label: The disks themselves can be run this way
+    kind: Concept
+    body:
+      - >-
+        The camera pulls back. Under the node plates, a second controller, the <b>storage operator</b>, deploys and
+        manages the storage system, drawn as a <b>storage pool</b>.
+      - >-
+        Rook is an open source storage orchestrator for Ceph, a distributed system that provides file, block and object
+        storage. The CNCF lists Rook as Graduated since October 7, 2020. Longhorn, distributed storage, is Incubating,
+        and Vitess, a MySQL-compatible database, is Graduated.
+    sceneAlt: >-
+      The view is wider. Under the three nodes, a storage pool drawn as three storage Pods, managed by a second
+      controller labelled storage operator. The database and its chores are as before.
+
+  should-you:
+    short: Should you?
+    label: An operator moves the work, it does not remove it
+    kind: Rule
+    body:
+      - >-
+        Three chores are struck off. <b>Upgrade and understand</b> stays on the person's list in this example: the
+        operator took over the routine chores, and the list is shorter, not empty.
+      - >-
+        The dotted block outside the cluster edge is a managed database, the alternative to running the data inside the
+        cluster. The storage pool is gone from the diagram.
+    sceneAlt: >-
+      The storage pool is gone. Beside the person, three chores are struck and upgrade and understand remains. A dotted
+      link runs from the application to a managed database block outside the cluster edge.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        An <b>operator</b> is a custom resource plus a controller, built to capture the key aim of a human operator of
+        the service.
+      - >-
+        A database operator such as CloudNativePG handles failover and backups for a cluster declared in a few lines. A
+        storage operator such as Rook runs the storage system itself.
+      - >-
+        In the example the person's list got shorter, and one chore stayed on it.
+      - >-
+        That ends chapter 8. Next, chapter 9: how much CPU and memory each of these Pods may use.
+    sceneAlt: >-
+      The database of three stands with its volumes, the operator and the two Services. The person's list shows three
+      struck chores and upgrade and understand left, beside a dotted managed database outside the edge.

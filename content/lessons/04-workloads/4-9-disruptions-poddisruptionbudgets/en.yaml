@@ -1,0 +1,164 @@
+title: Disruptions and PodDisruptionBudgets
+summary: >-
+  Watch an administrator drain a node while a PodDisruptionBudget decides which evictions may go ahead, then see what a
+  budget does not cover.
+
+factsTitle: Deployment web, minAvailable 2
+
+facts:
+  ready:
+    short: ready
+    label: Ready Pods
+    formula: floor = minAvailable = 2
+  allowed:
+    short: allowed
+    label: Evictions allowed now
+    formula: limit = 1 in this example
+
+sceneLabels:
+  worker1: Node worker-1
+  worker2: Node worker-2
+  deploy: Deployment web
+  meter: "may be evicted now: {n}"
+  admin: administrator
+  cordoned: cordoned
+  refused: "429"
+
+codeComments:
+  "6": never fewer than two ready Pods through evictions
+  "7": the same labels the Deployment selects
+
+steps:
+  two-kinds:
+    short: Two kinds
+    label: Not every outage is an accident
+    kind: Concept
+    body:
+      - >-
+        Pods leave a node for two kinds of reason. <b>Involuntary</b> disruptions cannot be avoided: the machine
+        fails, the kernel panics, or the node runs out of resources. <b>Voluntary</b> ones are somebody's decision,
+        such as an administrator draining a node to repair or upgrade it.
+      - >-
+        A budget cannot prevent the first kind. For the second it applies to evictions, which is what a drain uses.
+        Here <code>web-1</code> and <code>web-2</code> run on worker-1, and <code>web-3</code> on worker-2. There is no
+        meter yet: it starts at step 3.
+    sceneAlt: >-
+      Two node plates. Pods web-1 and web-2 are ready on worker-1, and web-3 is ready on worker-2. The Deployment
+      stands above them. There is no meter yet.
+
+  drain:
+    short: Drain
+    label: Draining asks, it does not kill
+    kind: Concept
+    body:
+      - >-
+        <code>kubectl drain</code> marks the node unschedulable, which is the <b>cordoned</b> band on worker-1. Then
+        it evicts the node's Pods through the Eviction API instead of deleting them.
+      - >-
+        An eviction is a request, and the API server can refuse it. Both Pods on worker-1 flash: they are about to be
+        asked to leave, and they are two of the three.
+    sceneAlt: >-
+      Worker-1 now carries a cordoned band on its front edge. Its two Pods, web-1 and web-2, pulse as about to leave.
+      Web-3 stays ready on worker-2.
+
+  budget:
+    short: The budget
+    label: Say how many you can lose
+    kind: Process
+    body:
+      - >-
+        A <b>PodDisruptionBudget</b> limits how many Pods of an application can be down at once through voluntary
+        disruptions. For the Pods its <code>selector</code> matches, you give either how many must stay available
+        (<code>minAvailable</code>) or how many may be unavailable (<code>maxUnavailable</code>), as a number or a
+        percentage.
+      - >-
+        This one needs at least two of the three. Once all three are ready, the meter shows what that leaves:
+        <b>1</b>. The ALLOWED DISRUPTIONS column of the output holds it.
+    cmd: kubectl get pdb web
+    sceneAlt: >-
+      The meter has appeared beside the nodes, reading 1: one eviction is allowed now. Worker-1 is still cordoned and
+      all three Pods are ready.
+
+  first:
+    short: First eviction
+    label: One may go
+    kind: Process
+    body:
+      - >-
+        The drain asks to evict the Pods on worker-1. The request for <code>web-1</code> fits the budget, so the API
+        server allows it and the Pod terminates. A replacement, <code>web-4</code>, appears on worker-2, because
+        worker-1 is cordoned, and is not ready yet.
+      - >-
+        Two Pods are ready now, which is the minimum, so the meter drops to <b>0</b>.
+    cmd: kubectl drain worker-1 --ignore-daemonsets
+    sceneAlt: >-
+      Web-1 has left worker-1. A replacement, web-4, not ready yet, has appeared on worker-2 beside web-3. Web-2 is still on
+      worker-1. The meter reads 0.
+
+  refused:
+    short: Refused
+    label: The second must wait
+    kind: Rule
+    body:
+      - >-
+        The request for <code>web-2</code> would leave one ready Pod, below the budget, so the Eviction API answers
+        <b>429 Too Many Requests</b>: not allowed now, but you may try again later.
+      - >-
+        <code>web-2</code> shakes and stays, and the 429 chip bounces back to the administrator. Nothing is broken:
+        <code>kubectl drain</code> does not print 429, it says it cannot evict the Pod and retries.
+    cmd: kubectl get pdb web
+    sceneAlt: >-
+      Web-2 shakes and stays on worker-1. A 429 chip bounces back to the administrator. Web-4 is still not ready on
+      worker-2, and the meter reads 0.
+
+  proceeds:
+    short: It proceeds
+    label: Ready again, so the drain continues
+    kind: Process
+    body:
+      - >-
+        <code>web-4</code> becomes ready: three Pods are ready, and one eviction is allowed again, so
+        <code>web-2</code> can go. Its replacement, <code>web-5</code>, appears on worker-2 and turns ready too.
+      - >-
+        Worker-1 is now empty of this application, and at no moment were fewer than two Pods ready. After the
+        maintenance, <code>kubectl uncordon</code> lets Kubernetes schedule Pods onto the node again.
+    cmd: kubectl get pods -l app=web -o wide
+    sceneAlt: >-
+      Web-4 has turned green and the meter reads 1. Web-2 has left, and web-5 appeared on worker-2 and turned green.
+      Worker-1 is empty, and worker-2 holds web-3, web-4 and web-5.
+
+  limits:
+    short: What it does not stop
+    label: A budget covers evictions, nothing else
+    kind: Rule
+    body:
+      - >-
+        <code>kubectl uncordon</code> removes the band from worker-1. The three crossed-out icons beside the meter
+        are what a budget does not stop: a node failing, still counted against it; deleting Pods or the Deployment
+        directly; and a rolling update, which is limited in the workload's own spec.
+      - >-
+        If a budget allows zero evictions, for example <code>minAvailable</code> set to the replica count, a drain
+        cannot finish on a node that runs one of those Pods.
+    cmd: kubectl uncordon worker-1
+    sceneAlt: >-
+      Worker-1 has lost its cordoned band. Three small crossed-out icons sit beside the meter, for node failure,
+      direct delete and rollout. Three Pods are ready on worker-2 and the meter reads 1.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        Disruptions are <b>involuntary</b>, like failures, or <b>voluntary</b>, like a drain.
+      - >-
+        A drain cordons the node and evicts Pods through an API that can say no.
+      - >-
+        A <b>PodDisruptionBudget</b> is the rule that API checks, so a drain moves only as fast as replacements
+        become ready.
+      - >-
+        It covers evictions only, and a budget that allows zero means a drain never finishes. That ends chapter 4. Next,
+        chapter 5 gives these workloads their configuration and identity.
+    sceneAlt: >-
+      Three ready Pods on worker-2, an empty worker-1 with no band, and the meter reading 1. The three crossed-out
+      icons stay beside it.

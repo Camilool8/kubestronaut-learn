@@ -1,0 +1,173 @@
+title: StatefulSets
+summary: >-
+  Watch three numbered seats fill in order, one Pod leave and return to the same seat and disk, and the highest seat
+  empty on a scale-down while its disk stays.
+
+factsTitle: StatefulSet db
+
+facts:
+  pods:
+    short: pods
+    label: Pods
+    formula: one per seat, numbered from 0
+  claims:
+    short: claims
+    label: Claims
+    formula: one PersistentVolumeClaim per Pod, kept when a Pod goes
+
+sceneLabels:
+  sts: StatefulSet db
+  svc: Service db (headless)
+  plate0: db-0.db
+  plate1: db-1.db
+  plate2: db-2.db
+  claim0: data-db-0
+  claim1: data-db-1
+  claim2: data-db-2
+  orphan: left behind
+
+codeComments:
+  "6": "headless: no virtual IP, DNS answers with the Pods themselves"
+  "17": the Service that gives each Pod its DNS name
+  "18": "one Pod per replica, numbered from 0"
+  "33": one claim per Pod, made from this template
+
+steps:
+  identity:
+    short: Not interchangeable
+    label: Some Pods must be somebody
+    kind: Concept
+    body:
+      - >-
+        A Deployment treats its Pods as interchangeable: any one can stand in for any other. A database replica
+        cannot. It holds its own data.
+      - >-
+        A <b>StatefulSet</b> builds its Pods from one spec, as a Deployment does, but keeps a sticky identity for each
+        of them, one that stays with the Pod when it is rescheduled. The diagram shows three numbered seats, each with
+        a dark name plate and an empty disk bay.
+    sceneAlt: >-
+      Three empty numbered seats, 0, 1 and 2, each with a dark name plate and an empty disk bay beneath it. The
+      StatefulSet db stands at the back.
+
+  in-order:
+    short: In order
+    label: Created one at a time, lowest number first
+    kind: Process
+    body:
+      - >-
+        Pods are named after the set and an ordinal: <code>db-0</code>, <code>db-1</code>, <code>db-2</code>. Watch the
+        seats fill from 0 upwards. Each Pod turns green, which means Running and Ready, before the next one is started.
+      - >-
+        Each Pod arrives with a disk of its own under its seat, and a dotted link joins the StatefulSet to all three
+        Pods.
+    cmd: kubectl get pods -l app=db --watch
+    sceneAlt: >-
+      Seat 0 fills first with a green db-0, then seat 1 with db-1, then seat 2 with db-2, each one with its own disk
+      under the seat. The StatefulSet is linked to all three Pods.
+
+  dns:
+    short: A name each
+    label: Every Pod has its own DNS name
+    kind: Concept
+    body:
+      - >-
+        Line 17 names a <b>headless</b> Service: line 6 sets <code>clusterIP: None</code>, so the Service has no
+        virtual address and DNS returns the Pods themselves.
+      - >-
+        Through it, each Pod gets a DNS name that starts with its own name and the Service's: <code>db-1.db</code>. In
+        full it is <code>$(podname).$(service).$(namespace).svc.cluster.local</code>. The plates light up with these
+        names, and the Service stands behind the seats with a thin link to each Pod.
+    cmd: kubectl run dns --rm -i --image=busybox:1.36 --restart=Never -- nslookup db-1.db.default.svc.cluster.local
+    sceneAlt: >-
+      The three name plates light up and read db-0.db, db-1.db and db-2.db. Service db, headless, stands behind the
+      seats with a thin link to each of the three Pods.
+
+  storage:
+    short: A disk each
+    label: Every Pod has its own claim
+    kind: Concept
+    body:
+      - >-
+        <code>volumeClaimTemplates</code> gives each Pod its own PersistentVolumeClaim. The disks now carry the labels
+        <code>data-db-0</code>, <code>data-db-1</code> and <code>data-db-2</code>: the template name, then the Pod
+        name.
+      - >-
+        Each Pod mounts its own, and the mount links run from each disk up to its Pod. In the diagram the disk sits
+        under the seat, not inside the Pod. Claims and the volumes behind them are the subject of chapter 8.
+    cmd: kubectl get pvc
+    sceneAlt: >-
+      The three disks are labelled data-db-0, data-db-1 and data-db-2, and a mount link runs from each disk up to the
+      Pod in the seat above it.
+
+  comes-back:
+    short: Same seat
+    label: "Delete one: the same one returns"
+    kind: Process
+    body:
+      - >-
+        Delete <code>db-1</code>. The Pod terminates and leaves, but seat 1 keeps its plate and its disk. A new
+        <code>db-1</code> arrives in the same seat, with the same name and the same DNS name.
+      - >-
+        Its IP address may change; its name does not. Wherever it lands, the volume behind <code>data-db-1</code> is
+        mounted again, so the mount link returns and what the old Pod wrote is still there.
+    cmd: kubectl delete pod db-1
+    sceneAlt: >-
+      The Pod db-1 fades and leaves seat 1, which keeps its lit plate and its disk data-db-1. A new db-1 arrives in the
+      same seat and its mount link to the disk returns.
+
+  scale-down:
+    short: Scale down
+    label: The highest number goes first, its disk stays
+    kind: Process
+    body:
+      - >-
+        Line 18 now reads <code>replicas: 2</code>. Scaling down removes Pods from the highest ordinal first, so
+        <code>db-2</code> leaves and the other two stay.
+      - >-
+        Its disk does not go. Scaling down does not delete the volumes, and by default a StatefulSet leaves its claims
+        alone. Under the empty seat 2, <code>data-db-2</code> is still there.
+    cmd: kubectl scale statefulset db --replicas=2
+    sceneAlt: >-
+      Seat 2 is empty: the Pod db-2 has left. Its disk data-db-2 stays under the empty seat, labelled as left behind.
+      Seats 0 and 1 are still occupied.
+
+  updates:
+    short: Updates and cleanup
+    label: Rolling updates run backwards
+    kind: Rule
+    body:
+      - >-
+        A rolling update replaces Pods one at a time from the highest ordinal down: the arrow sweeps from seat 1 to
+        seat 0. A <code>partition</code> limits the update to Pods at or above that ordinal.
+      - >-
+        The pulsing disk is the leftover claim. Leftover storage is yours to delete by hand, or you set
+        <code>persistentVolumeClaimRetentionPolicy</code>: <code>whenDeleted</code> and <code>whenScaled</code> each
+        take <code>Delete</code> or <code>Retain</code> (the default). It is stable since Kubernetes 1.32.
+    note:
+      title: Parallel
+      text: >-
+        <code>podManagementPolicy: Parallel</code> launches or terminates all Pods at once, without waiting for each
+        one to be Running and Ready or fully terminated. The default, <code>OrderedReady</code>, keeps the order you
+        saw.
+    cmd: kubectl rollout status statefulset db
+    sceneAlt: >-
+      An arrow sweeps from seat 1 to seat 0, the order of a rolling update, while the disk data-db-2 under the empty
+      seat 2 pulses. Seats 0 and 1 hold db-0 and db-1.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: StatefulSet Pods have ordinals. They are created in order, lowest first, and removed in reverse.
+      - >-
+        A <b>headless Service</b> gives each of them a stable DNS name.
+      - >-
+        A claim per Pod follows the name, not the Pod: the new <code>db-1</code> came back to <code>data-db-1</code>.
+      - >-
+        Storage outlives Pods and scale-downs unless you say otherwise: seat 2 is empty, but <code>data-db-2</code> is
+        still there. Next, lesson 4.7: DaemonSets.
+    sceneAlt: >-
+      Seats 0 and 1 hold db-0 and db-1, each with its disk and lit plate. Seat 2 is empty, with its disk data-db-2 still
+      in place. Service db stands behind the seats.

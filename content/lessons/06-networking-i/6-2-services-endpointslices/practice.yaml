@@ -1,0 +1,35 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: cka-mock-01, question: q03, title: "Service with no endpoints", domain: Troubleshooting }
+    - { bank: cka-mock-01, question: q17, title: "NodePort with a named port", domain: Services and Networking }
+    - { bank: ckad-mock-01, question: q19, title: "A Service that reaches nothing", domain: Services and Networking }
+    - { bank: ckad-mock-01, question: q20, title: "Expose a Deployment on a node port", domain: Services and Networking }
+    - { bank: kcna-mock, question: q14, title: "Default Service type", domain: Kubernetes Fundamentals }
+    - { bank: kcna-mock, question: q15, title: "Service type on a managed cloud", domain: Kubernetes Fundamentals }
+    - { bank: kcna-mock, question: q67, title: "A selector that matches no Pods", domain: Container Orchestration }
+  reason: "They exercise selectors, ports, endpoints and Service types, as in steps 2 to 6 of this lesson."
+ownCluster:
+  kubeadm: |
+    kubectl create deployment web --image=nginx:1.27 --replicas=3
+    kubectl apply -f web-svc.yaml
+    kubectl get endpointslices -l kubernetes.io/service-name=web
+    kubectl delete pod -l app=web --wait=false
+    kubectl patch service web -p '{"spec":{"type":"NodePort"}}'
+    kubectl get service web
+    kubectl patch service web -p '{"spec":{"type":"LoadBalancer"}}'
+    kubectl get service web
+    kubectl delete -f web-svc.yaml
+    kubectl delete deployment web
+  k3s: |
+    kubectl create deployment web --image=nginx:1.27 --replicas=3
+    kubectl apply -f web-svc.yaml
+    kubectl get endpointslices -l kubernetes.io/service-name=web
+    kubectl delete pod -l app=web --wait=false
+    kubectl patch service web -p '{"spec":{"type":"NodePort"}}'
+    kubectl get service web
+    kubectl patch service web -p '{"spec":{"type":"LoadBalancer"}}'
+    kubectl get service web
+    kubectl delete -f web-svc.yaml
+    kubectl delete deployment web
+  differences: "On both test clusters EXTERNAL-IP stayed pending after the patch to LoadBalancer. On k3s a svclb-web Pod appeared in kube-system and stayed Pending, because the node port 80 was already held by the svclb-traefik Pod; that depends on that cluster's Traefik, not on k3s in general."

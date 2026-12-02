@@ -1,0 +1,65 @@
+id: "8.6"
+chapter: "08"
+slug: running-data-on-kubernetes
+checkedOn: 2026-11-29
+maxAgeDays: 90
+maturity: []
+exam: null
+sources:
+  - id: operator
+    title: Operator pattern
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/operator/
+    publisher: Kubernetes Documentation
+  - id: cnpg
+    title: CloudNativePG (documentation for version 1.30)
+    url: https://cloudnative-pg.io/docs/1.30/
+    publisher: CloudNativePG (CNCF)
+  - id: cnpg-arch
+    title: CloudNativePG architecture
+    url: https://cloudnative-pg.io/docs/1.30/architecture/
+    publisher: CloudNativePG (CNCF)
+  - id: cncf-cnpg
+    title: CloudNativePG
+    url: https://www.cncf.io/projects/cloudnativepg/
+    publisher: CNCF
+  - id: rook
+    title: Rook
+    url: https://rook.io/docs/rook/latest-release/Getting-Started/intro/
+    publisher: Rook (CNCF)
+  - id: cncf-rook
+    title: Rook | CNCF
+    url: https://www.cncf.io/projects/rook/
+    publisher: CNCF
+  - id: cncf-vitess
+    title: Vitess | CNCF
+    url: https://www.cncf.io/projects/vitess/
+    publisher: CNCF
+  - id: cncf-longhorn
+    title: Longhorn
+    url: https://www.cncf.io/projects/longhorn/
+    publisher: CNCF
+code:
+  file: pg.yaml
+  language: yaml
+  lines:
+    - "apiVersion: postgresql.cnpg.io/v1"
+    - "kind: Cluster"
+    - "metadata:"
+    - "  name: shop-db"
+    - "spec:"
+    - "  instances: 3"
+    - "  storage:"
+    - "    size: 10Gi"
+facts:
+  - { id: byHand, max: 4 }
+scene:
+  labelKeys: [primary, replica, person, choreReplicas, choreFailover, choreBackup, choreUpgrade, operator, cluster, svcRw, svcRo, objectStorage, restored, storageOperator, pool, managedDb]
+steps:
+  - { id: not-enough, lines: [2], sources: [operator], facts: { byHand: 4 } }
+  - { id: operator, lines: [1, 2], sources: [operator], facts: { byHand: 4 } }
+  - { id: declare, lines: [1, 2, 4, 5, 6, 7, 8], sources: [cnpg, cncf-cnpg], facts: { byHand: 3 } }
+  - { id: failover, lines: [6], sources: [cnpg, cnpg-arch], facts: { byHand: 2 } }
+  - { id: backup, lines: [7, 8], sources: [cnpg], facts: { byHand: 1 } }
+  - { id: storage-too, lines: [7], sources: [rook, cncf-rook, cncf-longhorn, cncf-vitess], facts: { byHand: 1 } }
+  - { id: should-you, lines: [2], sources: [operator], facts: { byHand: 1 } }
+  - { id: recap, lines: [2, 6, 8], sources: [operator, cnpg, rook], facts: { byHand: 1 } }

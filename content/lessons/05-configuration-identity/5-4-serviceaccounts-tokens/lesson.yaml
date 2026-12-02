@@ -1,0 +1,75 @@
+id: "5.4"
+chapter: "05"
+slug: serviceaccounts-tokens
+verifiedAgainst: "1.37"
+
+maturity: []
+
+exam: { cert: CKAD, bank: ckad-mock-01, domain: "Application Environment, Configuration and Security", weight: 25, source: ckad-curriculum }
+
+sources:
+  - id: sa
+    title: Service Accounts
+    url: https://kubernetes.io/docs/concepts/security/service-accounts/
+    publisher: Kubernetes Documentation
+  - id: sa-admin
+    title: Managing Service Accounts
+    url: https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/
+    publisher: Kubernetes Documentation
+  - id: configure-sa
+    title: Configure Service Accounts for Pods
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/
+    publisher: Kubernetes Documentation
+  - id: access-from-pod
+    title: Accessing the Kubernetes API from a Pod
+    url: https://kubernetes.io/docs/tasks/run-application/access-api-from-pod/
+    publisher: Kubernetes Documentation
+  - id: authn
+    title: Authenticating
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    publisher: Kubernetes Documentation
+  - id: ckad-curriculum
+    title: CKAD Curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: runner.yaml
+  language: yaml
+  lines:
+    - "apiVersion: v1"
+    - "kind: ServiceAccount"
+    - "metadata:"
+    - "  name: runner"
+    - "---"
+    - "apiVersion: v1"
+    - "kind: Pod"
+    - "metadata:"
+    - "  name: app"
+    - "spec:"
+    - "  serviceAccountName: runner"
+    - "  containers:"
+    - "  - name: app"
+    - "    image: curlimages/curl:8.11.1"
+    - "    command: [\"sh\", \"-c\", \"sleep infinity\"]"
+    - "  # automountServiceAccountToken: false"
+
+facts:
+  - { id: accounts, max: 2 }
+  - { id: status }
+
+scene:
+  labelKeys: [pod, api, gateWho, gateMay, saDefault, saRunner, badge, timer, caCrt, namespace, ci, legacy, forbidden]
+
+steps:
+  - { id: who, lines: [2], sources: [sa], facts: { accounts: 1, status: 0 } }
+  - { id: create, lines: [1, 2, 3, 4, 11], sources: [sa, configure-sa], facts: { accounts: 2, status: 0 } }
+  - { id: token, lines: [11], sources: [sa, sa-admin, access-from-pod], facts: { accounts: 2, status: 0 } }
+  - { id: call, lines: [11, 14], sources: [sa, access-from-pod, authn], facts: { accounts: 2, status: 403 } }
+  - { id: mint, lines: [2, 4], sources: [sa, sa-admin, configure-sa], facts: { accounts: 2, status: 403 } }
+  - id: opt-out
+    lines: [10, 11, 16]
+    sources: [sa]
+    facts: { accounts: 2, status: 0 }
+    codeLines: { 16: "  automountServiceAccountToken: false" }
+  - { id: recap, lines: [2, 11], sources: [sa, sa-admin, configure-sa], facts: { accounts: 2, status: 403 } }

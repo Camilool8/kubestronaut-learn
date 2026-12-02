@@ -1,0 +1,189 @@
+title: "Objects: spec and status"
+summary: >-
+  Watch a sheet you wrote and a sheet the cluster writes: the right one catches up with the left, and a generation
+  number tells you when it has.
+
+factsTitle: Deployment web
+
+facts:
+  desired:
+    short: desired
+    label: Replicas you asked for
+  ready:
+    short: ready
+    label: Replicas ready
+  gen:
+    short: generation
+    label: Generation
+
+sceneLabels:
+  specTitle: web (spec)
+  statusTitle: status
+  stored: stored
+  deploy: Deployment controller
+  uid: "uid: (made-up value)"
+  resourceVersion: "resourceVersion: (made-up value)"
+  creationTimestamp: "creationTimestamp: (made-up date)"
+  generation: "generation: {n}"
+  observedGeneration: "observedGeneration: {n}"
+  readyReplicas: "readyReplicas: {n}"
+  stale: stale
+
+codeComments:
+  "1": which API and version this object belongs to
+  "2": what kind of object
+  "4": its name
+  "5": "spec: the state you want"
+  "6": how many Pods you want
+
+steps:
+  record:
+    short: A record of intent
+    label: An object is a record of what you want
+    kind: Concept
+    body:
+      - >-
+        What you run in Kubernetes is described by an <b>object</b>: a persistent record of intent. Once you
+        create it, the system works constantly to make what it describes exist.
+      - >-
+        One sheet, <code>web</code>, lies on the left half of the stage. The right half is blank. <code>kubectl</code>
+        converts your YAML into JSON and sends it to the API server.
+    sceneAlt: >-
+      A single sheet named web lies on the left half of the stage, with the first four lines of the manifest
+      highlighted. The right half is an empty dashed outline.
+
+  four-fields:
+    short: Four fields
+    label: Every manifest has the same four parts
+    kind: Rule
+    body:
+      - >-
+        The four parts of the left sheet light up one after another. <code>apiVersion</code> is the version of the
+        Kubernetes API you use to create the object. <code>kind</code> is what you want to create. <code>metadata</code>
+        identifies it: a name, a UID and, optionally, a namespace. <code>spec</code> is the state you want.
+      - >-
+        The shape of <code>spec</code> is different for every kind of object.
+    sceneAlt: >-
+      The left sheet lights up its four required parts in turn: apiVersion, kind, metadata and spec. The right half is
+      still an empty outline.
+
+  spec:
+    short: Spec
+    label: You write the spec
+    kind: Process
+    body:
+      - >-
+        <code>spec</code> is the desired state, and you are the one who sets it. Here it asks for three replicas.
+        Applying the file stores the object, and its Pods are not ready yet.
+      - >-
+        The left sheet is stamped <b>stored</b>. An empty sheet titled <code>status</code> appears on the right.
+    cmd: kubectl apply -f web.yaml
+    sceneAlt: >-
+      The left sheet carries a stored stamp. The right half now shows an empty sheet titled status, with the Deployment
+      controller block between the two sheets. No Pods are drawn yet.
+
+  status:
+    short: Status
+    label: The cluster writes the status
+    kind: Process
+    body:
+      - >-
+        <code>status</code> is the current state. The system and its components supply it and keep it up to date, not
+        you. The Deployment controller, the block between the sheets, is the component at work here.
+      - >-
+        Three Pods appear under the right sheet one by one, and its <code>readyReplicas</code> line counts up with them.
+        In <code>kubectl get</code>, the READY column follows the pattern ready/desired, so it goes from 0/3 to 3/3. If
+        you run it a second after applying, you may already see 3/3.
+    cmd: kubectl get deployment web
+    sceneAlt: >-
+      Three ready Pods stand under the right sheet, and its readyReplicas line reads 3. The left sheet still shows the
+      spec with replicas 3.
+
+  added:
+    short: What the API added
+    label: The stored object is longer than your file
+    kind: Concept
+    body:
+      - >-
+        Read the object back and it has fields you never wrote. Four new lines slide into the left sheet's
+        <code>metadata</code>, each with a small <code>api</code> tag. The right sheet is now full.
+      - >-
+        <code>uid</code> is unique in time and space. <code>resourceVersion</code> is opaque to you: pass it back to the
+        server unchanged. <code>creationTimestamp</code> is when the object was created. <code>generation</code> is a
+        sequence number for the desired state, set by the system, that only goes up.
+    note:
+      title: Defaults
+      text: >-
+        The spec grew too. The <code>spec</code> in the command output contains defaults your file did not, such as
+        <code>revisionHistoryLimit</code>.
+    cmd: kubectl get deployment web -o yaml
+    sceneAlt: >-
+      Four new lines, uid, resourceVersion, creationTimestamp and generation, sit in the left sheet's metadata, each
+      with a small api tag. The right sheet is full, with readyReplicas and the Pods under it.
+
+  generation:
+    short: Generation
+    label: Has the controller seen my change?
+    kind: Process
+    body:
+      - >-
+        The command changes the spec to five replicas, and line 6 now reads that. A new spec is a new generation of the
+        desired state: the left sheet shows <code>generation: 2</code>.
+      - >-
+        <code>observedGeneration</code> is the generation the responsible component last observed. Use it to check that
+        the status reflects your latest desired state. The scene pauses before the controller reacts: the right sheet is
+        dimmed and still says 1, because it describes the old spec. On a real cluster that pause is very short.
+    cmd: kubectl scale deployment web --replicas=5
+    sceneAlt: >-
+      The left sheet reads generation 2 and replicas 5. The right sheet is dimmed and marked stale: it still reads
+      observedGeneration 1, with three ready Pods under it.
+
+  caught-up:
+    short: Caught up
+    label: Status catches up
+    kind: Process
+    body:
+      - >-
+        The Deployment controller moves the actual state toward the new spec, and two more Pods appear. The right sheet
+        brightens and reports generation 2 as observed, with five ready.
+      - >-
+        Spec and status agree again. The gap between them, and the work to close it, is the reconciliation loop from
+        lesson 2.2, seen from the object's side.
+    cmd: kubectl get deployment web -o jsonpath='{.metadata.generation} {.status.observedGeneration}
+      {.status.readyReplicas}{"\n"}'
+    sceneAlt: >-
+      Five ready Pods stand under the right sheet, which is no longer dimmed. It reads observedGeneration 2 and
+      readyReplicas 5, matching the left sheet's generation 2.
+
+  status-is-theirs:
+    short: Status is not yours
+    label: Your writes do not reach the status
+    kind: Rule
+    body:
+      - >-
+        A <code>status:</code> line dropped on the left sheet bounces off. The API ignores <code>status</code> values in
+        POST and PUT requests, so you cannot overwrite it by accident.
+      - >-
+        System components update it through a separate <code>/status</code> path. The right sheet pulses: it is theirs.
+    sceneAlt: >-
+      A status line dropped on the left sheet bounces off it. The left sheet is unchanged, and the right sheet pulses.
+      Both still show five.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: an <b>object</b> is a stored record of intent, with <code>apiVersion</code>, <code>kind</code>,
+        <code>metadata</code> and <code>spec</code>.
+      - >-
+        You write the <code>spec</code>. The system and its controllers write the <code>status</code>.
+      - >-
+        <code>generation</code> and <code>observedGeneration</code> tell you whether the status is about your latest
+        change.
+      - >-
+        Next, lesson 3.2: names, namespaces and labels, which is how you find one object among many.
+    sceneAlt: >-
+      Both sheets side by side. The left sheet reads generation 2 and replicas 5. The right sheet reads
+      observedGeneration 2 and readyReplicas 5, with five ready Pods under it.

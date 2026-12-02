@@ -7,7 +7,7 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 - **Cluster**: commands run with their output recorded, out of all commands. The rest are unverified.
 - **Simulator**: the bank questions that test the lesson, or `own cluster` when the practice note carries commands instead.
 
-26 of 148 lessons drafted.
+66 of 148 lessons drafted.
 
 ## 00 Why any of this exists
 
@@ -52,73 +52,73 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
-| 3.1 | Objects: spec and status | no | | | | |
-| 3.2 | Names, namespaces, labels, annotations, selectors | no | | | | |
-| 3.3 | Imperative, declarative and server-side apply | no | | | | |
-| 3.4 | API groups, versions and discovery | no | | | | |
-| 3.5 | Alpha, beta, GA and feature gates | no | | | | |
-| 3.6 | Deprecation policy and API migrations | no | | | | |
-| 3.7 | Finalizers, owner references, garbage collection | no | | | | |
-| 3.8 | The request path | no | | | | |
-| 3.9 | How Kubernetes changes | no | | | | |
+| 3.1 | Objects: spec and status | yes | 47/47 | 8/8 | own cluster |  |
+| 3.2 | Names, namespaces, labels, annotations, selectors | yes | 50/50 | 7/7 | kcna-mock q12, kcna-mock q86, kcna-mock q88, kcna-mock q11 |  |
+| 3.3 | Imperative, declarative and server-side apply | yes | 46/46 | 10/10 | kcna-mock q22, kcna-mock q92 |  |
+| 3.4 | API groups, versions and discovery | yes | 50/50 | 16/16 | ckad-mock-01 q29, cka-mock-01 q11 |  |
+| 3.5 | Alpha, beta, GA and feature gates | yes | 33/33 | 6/6 | own cluster |  |
+| 3.6 | Deprecation policy and API migrations | yes | 58/58 | 11/11 | ckad-mock-01 q18 |  |
+| 3.7 | Finalizers, owner references, garbage collection | yes | 38/38 | 8/8 | own cluster |  |
+| 3.8 | The request path | yes | 47/47 | 12/12 | own cluster |  |
+| 3.9 | How Kubernetes changes | yes | 40/40 | 6/6 | own cluster |  |
 
 ## 04 Workloads
 
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
 | 4.1 | The Pod | yes | 51/52 | 9/9 | kcna-mock q04, kcna-mock q06 | 7 |
-| 4.2 | Multi-container Pods: init, sidecar, ephemeral | no | | | | |
-| 4.3 | Probes, hooks and termination | no | | | | |
+| 4.2 | Multi-container Pods: init, sidecar, ephemeral | yes | 45/45 | 20/20 | ckad-mock-01 q05, ckad-mock-01 q25, cka-mock-01 q19, kcna-mock q91, kcna-mock q05, kcna-mock q85 |  |
+| 4.3 | Probes, hooks and termination | yes | 45/45 | 8/8 | ckad-mock-01 q16, ckad-mock-01 q43, kcna-mock q94, kcna-mock q31, kcna-mock q42 |  |
 | 4.4 | ReplicaSets and Deployments | published | | | | |
-| 4.5 | Deployment strategies | no | | | | |
-| 4.6 | StatefulSets | no | | | | |
-| 4.7 | DaemonSets and static Pods | no | | | | |
-| 4.8 | Jobs and CronJobs | no | | | | |
-| 4.9 | Disruptions and PodDisruptionBudgets | no | | | | |
+| 4.5 | Deployment strategies | yes | 41/41 | 9/9 | ckad-mock-01 q23, ckad-mock-01 q33, kcna-mock q52, kcna-mock q51, kcna-mock q84 |  |
+| 4.6 | StatefulSets | yes | 51/51 | 9/9 | ckad-mock-01 q39, ckad-mock-01 q40, kcna-mock q10, kcna-mock q70 |  |
+| 4.7 | DaemonSets and static Pods | yes | 51/51 | 11/11 | kcna-mock q08, kcna-mock q90, cka-mock-01 q05 |  |
+| 4.8 | Jobs and CronJobs | yes | 50/50 | 10/10 | ckad-mock-01 q04, ckad-mock-01 q44, kcna-mock q09 |  |
+| 4.9 | Disruptions and PodDisruptionBudgets | yes | 43/43 | 8/10 | own cluster |  |
 
 ## 05 Configuration and identity
 
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
-| 5.1 | ConfigMaps | no | | | | |
-| 5.2 | Secrets | no | | | | |
-| 5.3 | Downward API and projected volumes | no | | | | |
-| 5.4 | ServiceAccounts and tokens | no | | | | |
-| 5.5 | kubeconfig, contexts and kuberc | no | | | | |
+| 5.1 | ConfigMaps | yes | 44/44 | 8/8 | ckad-mock-01 q06, ckad-mock-01 q32, kcna-mock q17 |  |
+| 5.2 | Secrets | yes | 36/36 | 10/10 | ckad-mock-01 q14, kcna-mock q18, kcna-mock q87 |  |
+| 5.3 | Downward API and projected volumes | yes | 37/37 | 8/8 | own cluster |  |
+| 5.4 | ServiceAccounts and tokens | yes | 41/41 | 8/8 | ckad-mock-01 q15 |  |
+| 5.5 | kubeconfig, contexts and kuberc | yes | 38/38 | 8/8 | kcna-mock q23 |  |
 
 ## 06 Networking I: the pod network, Services and DNS
 
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
-| 6.1 | The Kubernetes network model and CNI | no | | | | |
-| 6.2 | Services and EndpointSlices | no | | | | |
-| 6.3 | kube-proxy: iptables, nftables, IPVS, eBPF | no | | | | |
-| 6.4 | DNS and CoreDNS | no | | | | |
-| 6.5 | Traffic locality | no | | | | |
-| 6.6 | Debugging Service traffic | no | | | | |
+| 6.1 | The Kubernetes network model and CNI | yes | 35/35 | 9/9 | kcna-mock q33, kcna-mock q32 |  |
+| 6.2 | Services and EndpointSlices | yes | 46/46 | 9/9 | cka-mock-01 q03, cka-mock-01 q17, ckad-mock-01 q19, ckad-mock-01 q20, kcna-mock q14, kcna-mock q15, kcna-mock q67 |  |
+| 6.3 | kube-proxy: iptables, nftables, IPVS, eBPF | yes | 49/49 | 9/9 | kcna-mock q35 |  |
+| 6.4 | DNS and CoreDNS | yes | 58/58 | 11/11 | cka-mock-01 q04, kcna-mock q16 |  |
+| 6.5 | Traffic locality | yes | 33/33 | 9/9 | own cluster |  |
+| 6.6 | Debugging Service traffic | yes | 32/32 | 13/13 | cka-mock-01 q03, ckad-mock-01 q19, kcna-mock q67, kcna-mock q42, kcna-mock q71 |  |
 
 ## 07 Networking II: traffic in, out and between
 
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
-| 7.1 | Ingress and Ingress controllers | no | | | | |
-| 7.2 | Gateway API | no | | | | |
-| 7.3 | TLS at the edge with cert-manager | no | | | | |
-| 7.4 | NetworkPolicy | no | | | | |
-| 7.5 | Service mesh and Pod-to-Pod encryption | no | | | | |
-| 7.6 | Egress, multi-cluster and multi-network | no | | | | |
-| 7.7 | eBPF networking and network observability | no | | | | |
+| 7.1 | Ingress and Ingress controllers | yes | 40/40 | 13/14 | ckad-mock-01 q08, cka-mock-01 q18, ckad-mock-01 q37, kcna-mock q68 |  |
+| 7.2 | Gateway API | yes | 56/56 | 9/10 | cka-mock-01 q14 |  |
+| 7.3 | TLS at the edge with cert-manager | yes | 52/52 | 8/9 | ckad-mock-01 q37 |  |
+| 7.4 | NetworkPolicy | yes | 46/46 | 7/7 | cka-mock-01 q16, ckad-mock-01 q03, ckad-mock-01 q38, kcna-mock q37, kcna-mock q61, kcna-mock q71 |  |
+| 7.5 | Service mesh and Pod-to-Pod encryption | yes | 30/30 | none | nothing to run |  |
+| 7.6 | Egress, multi-cluster and multi-network | yes | 40/40 | 10/10 | own cluster |  |
+| 7.7 | eBPF networking and network observability | yes | 27/27 | none | nothing to run |  |
 
 ## 08 Storage
 
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
-| 8.1 | Volumes | no | | | | |
-| 8.2 | PersistentVolumes and claims | no | | | | |
-| 8.3 | StorageClasses and dynamic provisioning | no | | | | |
-| 8.4 | CSI and the in-tree migration | no | | | | |
-| 8.5 | Snapshots, expansion and populators | no | | | | |
-| 8.6 | Running data on Kubernetes | no | | | | |
+| 8.1 | Volumes | yes | 53/53 | 9/9 | own cluster |  |
+| 8.2 | PersistentVolumes and claims | yes | 42/42 | 8/8 | cka-mock-01 q24, ckad-mock-01 q10, kcna-mock q19, kcna-mock q63 |  |
+| 8.3 | StorageClasses and dynamic provisioning | yes | 42/42 | 9/9 | cka-mock-01 q25, kcna-mock q20, kcna-mock q63 |  |
+| 8.4 | CSI and the in-tree migration | yes | 47/47 | 13/13 | kcna-mock q60 |  |
+| 8.5 | Snapshots, expansion and populators | yes | 34/34 | 16/17 | own cluster |  |
+| 8.6 | Running data on Kubernetes | yes | 27/27 | none | nothing to run |  |
 
 ## 09 Resources
 

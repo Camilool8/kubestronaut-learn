@@ -1,0 +1,17 @@
+// usage: node mkedit.mjs <chapterDir> '<json: {"5.1": ["steps text", "extra text"], ...}>'  -> run-edit-<NN>.js (edit check with arguments embedded)
+import fs from "node:fs";
+const [chapterDir, json] = process.argv.slice(2);
+const S = "/private/tmp/claude-502/-Users-camilo-joga-Labs-kubestronaut-learn/2e267ebb-d939-4309-bf6d-8ca0c8bcc4ad/scratchpad";
+const root = "/Users/camilo.joga/Labs/kubestronaut-learn";
+const common = fs.readFileSync(`${S}/bp/extra.txt`, "utf8");
+const dirs = fs.readdirSync(`${root}/content/lessons/${chapterDir}`);
+const spec = JSON.parse(json);
+const lessons = Object.entries(spec).map(([id, [steps, extra]]) => {
+  const dir = dirs.find((d) => d.startsWith(id.replace(".", "-") + "-")); if (!dir) throw new Error("no dir for " + id);
+  return { id, dir, steps: steps || "none (no text was rewritten: do only the record tasks below)", extra: (extra ? extra + "\n" : "") + common };
+});
+let s = fs.readFileSync(`${root}/content/pipeline/edit-check.js.txt`, "utf8");
+const line = "const { root, chapterDir, date, scratch, lessons } = args";
+if (!s.includes(line)) throw new Error("args line not found");
+s = s.replace(line, `const { root, chapterDir, date, scratch, lessons } = ${JSON.stringify({ root, chapterDir, date: "2026-12-01", scratch: S, lessons })}`);
+const out = `${S}/bp/run-edit-${chapterDir.slice(0, 2)}.js`; fs.writeFileSync(out, s); console.log(out, lessons.length, "lessons");

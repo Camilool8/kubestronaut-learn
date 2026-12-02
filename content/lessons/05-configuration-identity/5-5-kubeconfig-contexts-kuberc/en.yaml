@@ -1,0 +1,190 @@
+title: kubeconfig, contexts and kuberc
+summary: >-
+  Watch one pointer, current-context, decide which cluster a kubectl command reaches, move it with one command, and meet
+  the second file that holds your habits instead of your credentials.
+
+factsTitle: One kubeconfig, two clusters
+
+facts:
+  contexts:
+    short: contexts
+    label: Contexts in the file
+    formula: limit = 2 (dev, prod)
+
+sceneLabels:
+  you: you
+  file: kubeconfig
+  sectionClusters: clusters
+  sectionUsers: users
+  sectionContexts: contexts
+  cardDev: dev
+  cardProd: prod
+  cardAna: ana
+  ctxDev: dev
+  ctxProd: prod
+  current: current-context
+  clusterDev: Cluster dev
+  clusterProd: Cluster prod
+  nsShop: shop
+  file2: second kubeconfig
+  kuberc: kuberc
+  alias: "alias: getn = get, output json"
+  default: "default: delete, interactive true"
+
+codeComments:
+  "3": "where: the address of a cluster"
+  "12": "who: a credential"
+  "17": a context pairs one cluster with one user, and a namespace
+  "27": the context kubectl uses when you name none
+
+steps:
+  three-questions:
+    short: Three questions
+    label: kubectl needs to know where, who and which
+    kind: Concept
+    body:
+      - >-
+        kubectl is a client. To run a command it needs a cluster to call, a credential to present and a namespace. A
+        <b>kubeconfig</b> file holds that information. Unless you say otherwise, kubectl reads the file named
+        <code>config</code> in <code>$HOME/.kube</code>.
+      - >-
+        On the left is your laptop. On the right are two clusters, <code>dev</code> and <code>prod</code>. The file
+        between them has three lists: clusters, users and contexts. They are empty for now.
+    sceneAlt: >-
+      Your laptop on the left, two clusters, dev and prod, on the right, and between them one kubeconfig file with three
+      empty sections: clusters, users and contexts.
+
+  clusters-users:
+    short: Places and people
+    label: Clusters and users are separate lists
+    kind: Concept
+    body:
+      - >-
+        Two cluster cards and one user card appear in the file. A cluster entry holds a server address, as line 6 shows.
+        A user entry holds a credential: here a client certificate and key. It could also be a command that kubectl runs
+        to get one.
+      - >-
+        No user object in the cluster matches this entry. Kubernetes has no API object that represents an ordinary user,
+        and an API call cannot create one.
+    cmd: kubectl config view
+    sceneAlt: >-
+      In the file, the clusters section now holds two cards, dev and prod, and the users section holds one card, ana.
+      Nothing links them yet.
+
+  context:
+    short: Contexts
+    label: A context is a pairing
+    kind: Concept
+    body:
+      - >-
+        A <b>context</b> groups access parameters under one name: a cluster, a user and a namespace. Two strings appear
+        in the file. The one labelled <code>dev</code> joins the dev card to the <code>ana</code> card. The one labelled
+        <code>prod</code> joins the prod card to the same <code>ana</code> card.
+      - >-
+        The <code>dev</code> context also names a namespace, <code>shop</code>, on line 22. The <code>prod</code>
+        context names none.
+    sceneAlt: >-
+      Two strings join the cards inside the file. The string labelled dev links the dev card to the ana card, and the
+      string labelled prod links the prod card to the same ana card.
+
+  current:
+    short: The pointer
+    label: current-context decides where a command goes
+    kind: Process
+    body:
+      - >-
+        Line 27, <code>current-context</code>, names the context kubectl uses by default. In the diagram, a pointer sits
+        on the <code>dev</code> string, and a command arrow from your laptop travels to cluster dev.
+      - >-
+        A command that names no context goes where the pointer says. The command in the box lists the contexts in your
+        file.
+    cmd: kubectl config get-contexts
+    sceneAlt: >-
+      A pointer labelled current-context sits on the dev string. An arrow from the laptop, the command, reaches cluster
+      dev.
+
+  switch:
+    short: Switch
+    label: Same command, other cluster
+    kind: Process
+    body:
+      - >-
+        <code>use-context</code> moves the pointer. Line 27 now reads <code>prod</code>, and the pointer jumps from the
+        <code>dev</code> string to the <code>prod</code> string.
+      - >-
+        Nothing else in the file changes. The command arrow, sent exactly as before, now reaches cluster prod. This is
+        how a command meant for dev lands in production: look at the pointer before a command that matters, or name the
+        context on it with <code>--context</code>.
+    cmd: kubectl config use-context prod
+    sceneAlt: >-
+      The pointer now sits on the prod string. The same command arrow from the laptop reaches cluster prod instead of
+      cluster dev.
+
+  namespace:
+    short: A default namespace
+    label: A context can carry a namespace
+    kind: Process
+    body:
+      - >-
+        A context's namespace is the one kubectl uses when a command names none. <code>set-context --current
+        --namespace</code> writes it into the current context, which is now <code>prod</code>.
+      - >-
+        In the diagram, a plot named <code>shop</code> lights up inside cluster prod, and the command arrow now lands on
+        it.
+    cmd: kubectl config set-context --current --namespace=shop
+    sceneAlt: >-
+      Inside cluster prod, a namespace plot named shop is lit. The command arrow from the laptop ends on that plot. The
+      pointer still sits on the prod string.
+
+  many-files:
+    short: Several files
+    label: KUBECONFIG merges files
+    kind: Rule
+    body:
+      - >-
+        The <code>KUBECONFIG</code> variable can list several files, and kubectl then uses their merged result. The
+        <code>--kubeconfig</code> flag uses only the one file it names. The diagram splits the file in two, joined by a
+        bracket.
+      - >-
+        <code>--minify</code> shows only the current context's configuration. Load only a kubeconfig you trust: a
+        specially built one can run code or leak files. Inside a Pod, the official client libraries use the Pod's
+        service account token instead, see lesson 5.4.
+    cmd: kubectl config view --minify
+    sceneAlt: >-
+      The kubeconfig now sits beside a second kubeconfig file, joined to it by a bracket. The pointer is still on prod,
+      and the command arrow still ends on the shop plot.
+
+  kuberc:
+    short: kuberc
+    label: A second file for your habits
+    kind: Concept
+    body:
+      - >-
+        Under the laptop, a small second sheet appears: <code>kuberc</code>. It holds kubectl preferences, such as
+        command aliases and default option values. Unlike the kubeconfig, it holds no cluster details, usernames or
+        passwords. On Linux its default place is <code>$HOME/.kube/kuberc</code>.
+      - >-
+        The feature is Beta since Kubernetes v1.34. The sheet shows two lines: an alias and a default.
+    sceneAlt: >-
+      A small sheet named kuberc sits under the laptop with two lines, an alias and a default. The kubeconfig files and
+      the pointer on prod stay as before.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        A <b>kubeconfig</b> lists clusters (an address), users (credentials) and contexts (a cluster, a user and a
+        namespace under one name).
+      - >-
+        <code>current-context</code> decides where a command that names no context goes, and <code>use-context</code>
+        moves it.
+      - >-
+        <code>KUBECONFIG</code> merges several files, and <code>--kubeconfig</code> uses exactly one.
+      - >-
+        <code>kuberc</code> holds aliases and defaults, and no cluster details, usernames or passwords. That ends
+        chapter 5. Next, chapter 6: how Pods reach each other over the network.
+    sceneAlt: >-
+      The pointer sits on the prod string, the command arrow ends on the shop plot in cluster prod, and the two
+      kubeconfig files and the kuberc sheet are all in view.

@@ -1,0 +1,63 @@
+id: "6.2"
+chapter: "06"
+slug: services-endpointslices
+verifiedAgainst: "1.37"
+
+maturity:
+  - { api: v1 Endpoints, stage: Deprecated, since: "1.33", source: service }
+
+exam: { cert: CKA, bank: cka-mock-01, domain: "Services and Networking", weight: 20, source: cka-curriculum }
+
+sources:
+  - id: service
+    title: Service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    publisher: Kubernetes Documentation
+  - id: endpointslices
+    title: EndpointSlices
+    url: https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/
+    publisher: Kubernetes Documentation
+  - id: connect
+    title: Connecting Applications with Services
+    url: https://kubernetes.io/docs/tutorials/services/connect-applications-service/
+    publisher: Kubernetes Documentation
+  - id: cka-curriculum
+    title: CKA Curriculum v1.37 (CNCF)
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: web-svc.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: v1'
+    - 'kind: Service'
+    - 'metadata:'
+    - '  name: web'
+    - 'spec:'
+    - '  type: ClusterIP'
+    - '  selector:'
+    - '    app: web'
+    - '  ports:'
+    - '  - port: 80'
+    - '    targetPort: 80'
+
+facts:
+  - { id: endpoints, max: 3 }
+
+scene:
+  labelKeys: [client, svc, clusterIp, slice, row1, row2, row3, node1, node2, nodePort, outside, lb, externalIp, pending]
+  labelParams:
+    row1: [ip]
+    row2: [ip]
+    row3: [ip]
+
+steps:
+  - { id: moving, lines: [2, 4], sources: [service, connect], facts: { endpoints: 0 } }
+  - { id: service, lines: [5, 6, 9, 10, 11], sources: [service, connect], facts: { endpoints: 0 } }
+  - { id: slices, lines: [7, 8], sources: [service, endpointslices], facts: { endpoints: 3 } }
+  - { id: follows, lines: [7, 8], sources: [endpointslices], facts: { endpoints: 3 } }
+  - { id: nodeport, lines: [6], sources: [service], facts: { endpoints: 3 }, codeLines: { 6: '  type: NodePort' } }
+  - { id: loadbalancer, lines: [6], sources: [service], facts: { endpoints: 3 }, codeLines: { 6: '  type: LoadBalancer' } }
+  - { id: variants, lines: [6, 7], sources: [service, endpointslices], facts: { endpoints: 3 } }
+  - { id: recap, lines: [6, 7, 10, 11], sources: [service, endpointslices], facts: { endpoints: 3 }, codeLines: { 6: '  type: LoadBalancer' } }

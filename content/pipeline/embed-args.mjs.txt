@@ -1,0 +1,12 @@
+// usage: node mkrun.mjs <name>   -> run-<name>.js : the repo pipeline with the arguments embedded (they are too large to pass inline)
+import fs from "node:fs";
+const name = process.argv[2];
+const repo = "/Users/camilo.joga/Labs/kubestronaut-learn/content/pipeline/lesson-pipeline.js.txt";
+let s = fs.readFileSync(repo, "utf8");
+const line = "const { lessons, date, kube } = args";
+if (!s.includes(line)) throw new Error("args line not found");
+const a = JSON.parse(fs.readFileSync(`args-${name}.json`, "utf8"));
+s = s.replace(line, `const { lessons, date, kube } = ${JSON.stringify(a)}`);
+s = s.replace(/name: '[^']*'/, `name: 'lessons-${name}'`);
+fs.writeFileSync(`run-${name}.js`, s);
+console.log("run-" + name + ".js", s.length, "chars", a.lessons.length, "lessons");

@@ -1,0 +1,172 @@
+title: CSI and the in-tree migration
+summary: >-
+  Watch storage drivers leave the Kubernetes frame and come back as ordinary Pods behind one plug, then follow a
+  single volume request through the pieces outside.
+
+factsTitle: Where storage drivers live
+
+facts:
+  inTree:
+    short: built in
+    label: Vendor drivers built into Kubernetes
+    formula: limit = 3 drivers in the picture, floor = 0
+
+sceneLabels:
+  kubernetes: Kubernetes
+  kubelet: kubelet
+  kcm: controller manager
+  driver: driver
+  csi: CSI
+  controllerPlugin: controller
+  nodePlugin: node plugin
+  provisioner: provisioner
+  attacher: attacher
+  resizer: resizer
+  registrar: registrar
+  socket: socket
+  storageSystem: storage system
+  claim: claim
+  pv: volume
+  pod: Pod
+  redirect: redirect
+  builtIn: built-in types
+  flexVolume: FlexVolume
+
+codeComments: {}
+
+steps:
+  in-tree:
+    short: Built in
+    label: Drivers used to be part of Kubernetes
+    kind: Concept
+    body:
+      - >-
+        The large frame is Kubernetes itself. Inside it, three small blocks are bolted to the <b>kubelet</b> and the
+        <b>controller manager</b>. Each is a storage driver that is <b>in-tree</b>: its code lives in the core
+        Kubernetes binary.
+      - >-
+        That has a price. The maintainers carry all of that code, and the more of it sits in the core, the more room
+        there is for vulnerabilities. A driver kept outside the core can follow its own release cycle.
+    sceneAlt: >-
+      A large frame labelled Kubernetes holds a kubelet block and a controller manager block. Three small driver
+      blocks are bolted to them, inside the frame.
+
+  csi:
+    short: CSI
+    label: One interface, drivers outside
+    kind: Concept
+    body:
+      - >-
+        A plug shape labelled <b>CSI</b> appears on the frame's edge. The <b>Container Storage Interface</b> is a
+        standard that lets an orchestrator such as Kubernetes offer any storage system to its container workloads. A
+        driver that speaks it is a plugin developed apart from the Kubernetes code.
+      - >-
+        Storage vendors can write and deploy such plugins without touching the core code. The three driver blocks are
+        still inside the frame. CSI has been generally available since Kubernetes 1.13.
+    sceneAlt: >-
+      A plug shape labelled CSI now sits on the edge of the Kubernetes frame. The three driver blocks are still
+      inside the frame.
+
+  two-parts:
+    short: Two parts
+    label: A driver is a Deployment and a DaemonSet
+    kind: Concept
+    body:
+      - >-
+        Outside the frame, a driver is deployed with ordinary workload objects, in two parts. The <b>controller</b>
+        block can run as a Deployment or a StatefulSet, on any node. A <b>node plugin</b> block runs on every node,
+        through a DaemonSet.
+      - >-
+        On each node, the kubelet reaches the node plugin through a Unix socket on the host, exposed with a
+        <code>hostPath</code> volume. The socket mark between the two shows that link.
+    sceneAlt: >-
+      Outside the Kubernetes frame there is now a controller block, and two node plates, each with a node plugin
+      block. A socket mark joins the kubelet and the node plugin on each node.
+
+  sidecars:
+    short: Sidecars
+    label: Helpers translate Kubernetes into CSI calls
+    kind: Concept
+    body:
+      - >-
+        The controller block opens into a Pod: the driver plus its <b>sidecars</b> (three are drawn), standard helper
+        containers from the Kubernetes development team. They watch the API and call the driver. The node block holds the driver and a
+        <b>registrar</b>, which registers it with the kubelet.
+      - >-
+        The provisioner reacts to claims, the attacher to VolumeAttachment objects, the resizer to claim edits. A
+        snapshotter, not drawn, reacts to VolumeSnapshotContent objects.
+    sceneAlt: >-
+      The controller block has opened into a Pod with four containers: driver, provisioner, attacher and resizer. Each
+      node plugin block now shows a driver container and a registrar.
+
+  one-volume:
+    short: One volume
+    label: From claim to mounted directory
+    kind: Process
+    body:
+      - >-
+        Follow one request. It hops from the <b>claim</b> to the <b>provisioner</b>, on to the storage system, and
+        ends at a <b>volume</b>. Then the <b>attacher</b> calls the controller driver, and the <b>kubelet</b> calls the node plugin. A mount link
+        joins the volume to the Pod.
+      - >-
+        The command lists the CSIDriver and CSINode objects of your cluster. What it prints depends on how your cluster
+        was set up.
+    cmd: kubectl get csidrivers,csinodes
+    sceneAlt: >-
+      A claim, a Pod and a volume join the picture. A request travels from the claim through the provisioner and the
+      storage system to the volume. A second request goes from the attacher to the controller driver, then from the
+      kubelet to the node plugin, and a mount link appears.
+
+  migration:
+    short: The move
+    label: Old names, new drivers
+    kind: Process
+    body:
+      - >-
+        The three driver blocks are lifted out of the frame and set down outside as Pods behind the plug. Three thin
+        <b>redirect</b> arrows stay inside. Old manifests keep working: Kubernetes sends operations for an in-tree
+        type to a matching CSI driver, which you must have installed.
+      - >-
+        Kubernetes 1.37 does not include these in-tree drivers, each removed in its own release:
+        <code>awsElasticBlockStore</code> (1.27), <code>azureDisk</code> (1.27), <code>azureFile</code> (1.30),
+        <code>cinder</code> (1.26), <code>gcePersistentDisk</code> (1.28), <code>portworxVolume</code> (1.36) and
+        <code>vsphereVolume</code> (1.30). Each is redirected to a CSI driver.
+    cmd: kubectl get storageclass
+    sceneAlt: >-
+      The three driver blocks now stand outside the Kubernetes frame as Pods, behind the CSI plug. Three thin redirect
+      arrows remain inside the frame, where the blocks were.
+
+  what-stays:
+    short: What stays
+    label: Not everything left the tree
+    kind: Rule
+    body:
+      - >-
+        Inside the frame, a small tray of volume types stays lit: <code>emptyDir</code>,
+        <code>configMap</code> and <code>secret</code>. None of them is on the list of removed types.
+      - >-
+        Outside, a ghost <b>FlexVolume</b> block is crossed out. It is another out-of-tree mechanism, deprecated since
+        Kubernetes 1.23. For external storage, Kubernetes recommends a CSI driver.
+    sceneAlt: >-
+      Inside the Kubernetes frame, a small tray of built-in volume types is lit. Outside the frame, a ghost block
+      labelled FlexVolume is crossed out.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        Storage drivers once lived inside Kubernetes. Now they live outside it, behind the Container Storage
+        Interface.
+      - >-
+        A driver has a controller part and a per-node part, with helper sidecars that turn API objects into CSI calls.
+      - >-
+        Old in-tree names are redirected to CSI drivers that you must install. The built-in types tray stays lit
+        inside the frame, and the three drivers sit outside behind the plug.
+      - >-
+        FlexVolume is deprecated, and CSI is the recommended way to add external storage. Next, lesson 8.5:
+        snapshots, expansion and populators.
+    sceneAlt: >-
+      The three driver blocks stand outside the Kubernetes frame as Pods behind the CSI plug. The built-in types tray
+      is lit inside the frame, and the FlexVolume ghost is crossed out.

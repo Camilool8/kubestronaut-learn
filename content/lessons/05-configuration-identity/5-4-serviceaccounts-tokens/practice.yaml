@@ -1,0 +1,21 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: ckad-mock-01, question: q15, title: "ServiceAccounts and tokens", domain: "Application Environment, Configuration and Security" }
+  reason: Question q15 creates a ServiceAccount, runs a Deployment as it, makes a Pod with no token mounted and requests a token, which are the steps create, mint and opt-out.
+ownCluster:
+  kubeadm: |
+    kubectl apply -f runner.yaml
+    kubectl get serviceaccounts
+    kubectl exec app -- ls /var/run/secrets/kubernetes.io/serviceaccount
+    kubectl exec app -- sh -c 'curl -s --cacert /var/run/secrets/kubernetes.io/serviceaccount/ca.crt -H "Authorization: Bearer $(cat /var/run/secrets/kubernetes.io/serviceaccount/token)" https://kubernetes.default.svc/api/v1/namespaces/default/pods'
+    kubectl create token runner --duration=10m
+    kubectl delete -f runner.yaml
+  k3s: |
+    kubectl apply -f runner.yaml
+    kubectl get serviceaccounts
+    kubectl exec app -- ls /var/run/secrets/kubernetes.io/serviceaccount
+    kubectl exec app -- sh -c 'curl -s --cacert /var/run/secrets/kubernetes.io/serviceaccount/ca.crt -H "Authorization: Bearer $(cat /var/run/secrets/kubernetes.io/serviceaccount/token)" https://kubernetes.default.svc/api/v1/namespaces/default/pods'
+    kubectl create token runner --duration=10m
+    kubectl delete -f runner.yaml
+  differences: none expected

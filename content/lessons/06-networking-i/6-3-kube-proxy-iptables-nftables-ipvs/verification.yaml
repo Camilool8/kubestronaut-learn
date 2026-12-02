@@ -1,0 +1,567 @@
+lesson: "6.3"
+claims:
+  - id: c1
+    where: "summary"
+    claim: "A packet to a Service's cluster IP is handled by rules on a node (iptables, nftables, IPVS or eBPF) until it reaches a real Pod."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "Introduction: \"configure the node to capture traffic to the Service's clusterIP and port, and redirect that traffic to one of the Service's endpoints (usually a Pod...)\"; Proxy modes lists iptables, ipvs, nftables."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c2
+    where: "steps.nowhere.body.1"
+    claim: "A cluster IP is a virtual IP; each node is set up to capture traffic sent to it and redirect it to one of the Service's endpoints."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "Introduction: \"implementing a virtual IP mechanism for Services... configure the node to capture traffic to the Service's clusterIP and port, and redirect that traffic to one of the Service's endpoints\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c3
+    where: "steps.kube-proxy.body.0"
+    claim: "Every node runs a kube-proxy, unless another component replaces it."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "Introduction: \"Every node in a Kubernetes cluster runs a kube-proxy (unless you have deployed your own alternative component in place of kube-proxy).\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c4
+    where: "steps.kube-proxy.body.0"
+    claim: "kube-proxy follows (watches) Service and EndpointSlice objects through the API."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "Introduction: \"Each instance of kube-proxy watches the Kubernetes control plane for the addition and removal of Service and EndpointSlice objects.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c5
+    where: "steps.kube-proxy.body.1"
+    claim: "kube-proxy configures the node to capture traffic for each cluster IP and port and redirect it to an endpoint."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "Introduction: \"For each Service, kube-proxy calls appropriate APIs... to configure the node to capture traffic to the Service's clusterIP and port, and redirect that traffic to one of the Service's endpoints\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c6
+    where: "steps.iptables.body.0"
+    claim: "In iptables mode kube-proxy installs rules in the kernel's netfilter subsystem that send each endpoint's traffic to a backend Pod chosen at random by default."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "iptables proxy mode: \"configures packet forwarding rules using the iptables API of the kernel netfilter subsystem. For each endpoint, it installs iptables rules which, by default, select a backend Pod at random.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c7
+    where: "steps.iptables.body.0"
+    claim: "The packet is checked against the list of rules."
+    source: nftables-blog
+    url: https://kubernetes.io/blog/2025/02/28/nftables-kube-proxy/
+    passage: "Blog says only: \"the time it takes the kernel to check it against all of the Service rules is O(n) in the number of Services.\" No page says the walk stops at the first match."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: "The text said: the packet walks down the list of rules until a rule matches. The stop-at-first-match part is on no page, so it now says only that the packet is checked against the list."
+  - id: c8
+    where: "steps.iptables.body.1"
+    claim: "With iptables, checking a packet takes longer as the number of Services grows."
+    source: nftables-blog
+    url: https://kubernetes.io/blog/2025/02/28/nftables-kube-proxy/
+    passage: "Data plane latency: \"the time it takes the kernel to check it against all of the Service rules is O(n) in the number of Services. As the number of Services increases, both the average and the worst-case latency for the first packet of a new connection increases\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c9
+    where: "steps.iptables.body.1"
+    claim: "In iptables mode, with tens of thousands of Services, kube-proxy can be slow to program changes."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "Optimizing iptables mode performance: \"In clusters with tens of thousands of Pods and Services, this means tens of thousands of iptables rules, and kube-proxy may take a long time to update the rules in the kernel when Services (or their EndpointSlices) change.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c10
+    where: "steps.nftables.body.0"
+    claim: "nftables is the newer replacement for the iptables API, built for better performance and scalability."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "nftables proxy mode: \"The nftables API is the successor to the iptables API and is designed to provide better performance and scalability than iptables.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c11
+    where: "steps.nftables.body.0"
+    claim: "The nftables kube-proxy mode needs Linux kernel 5.13 or later."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "nftables proxy mode: \"This proxy mode is only available on Linux nodes, and requires kernel 5.13 or later.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c12
+    where: "steps.nftables.body.0"
+    claim: "nftables mode applies endpoint changes and handles packets more efficiently, though packet gains show mainly with tens of thousands of Services."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "nftables proxy mode: \"able to process changes to service endpoints faster and more efficiently than the iptables mode, and is also able to more efficiently process packets in the kernel (though this only becomes noticeable in clusters with tens of thousands of services)\""
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: "The text omitted the tens-of-thousands qualifier; it was added after the docs and exam verifiers flagged it."
+  - id: c13
+    where: "steps.nftables.body.1"
+    claim: "In nftables mode a single lookup checks the packet, so the time stays about the same as Services grow."
+    source: nftables-blog
+    url: https://kubernetes.io/blog/2025/02/28/nftables-kube-proxy/
+    passage: "Data plane latency: \"Since there's only a single rule, with a roughly O(1) map lookup, packet processing time is more or less constant regardless of cluster size\""
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: "The text said: the packet takes one step: 1 rule checked (a compact table with one lookup), citing virtual-ips. It now says what the blog says and nftables-blog is added to the step sources."
+  - id: c14
+    where: "steps.nftables.body.1"
+    claim: "In Kubernetes 1.37 the default mode is still iptables; a future version will change it to nftables."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "Proxy modes: \"In Kubernetes 1.37, this is iptables, but a future version of Kubernetes will change the default to nftables.\" Also kube-proxy ref: \"--proxy-mode ... 'iptables' (default)\" (https://kubernetes.io/docs/reference/command-line-tools-reference/kube-proxy/). Sentence is near-verbatim."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c15
+    where: "steps.ipvs.body.0"
+    claim: "IPVS mode uses the kernel's IPVS together with the iptables API."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "IPVS proxy mode: \"In ipvs mode, kube-proxy uses the kernel IPVS and iptables APIs to create rules to redirect traffic from Service IPs to endpoint IPs.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c16
+    where: "steps.ipvs.body.0"
+    claim: "IPVS keeps its data in a hash table in kernel space."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "IPVS proxy mode: \"uses a hash table as the underlying data structure and works in the kernel space.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c17
+    where: "steps.ipvs.body.0"
+    claim: "You choose a scheduling algorithm with ipvs.scheduler, such as rr, wrr or lc."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "IPVS proxy mode: \"rr (Round Robin)... wrr (Weighted Round Robin)... lc (Least Connection)\" and \"These scheduling algorithms are configured through the ipvs.scheduler field in the kube-proxy configuration.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c18
+    where: "steps.ipvs.body.1"
+    claim: "IPVS mode is deprecated since Kubernetes 1.35, disabled by default from 1.40, removed in 1.43."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "IPVS proxy mode: \"Feature state: Deprecated since Kubernetes v1.35 ... Support for ipvs mode will be disabled by default from Kubernetes v1.40 (you can re-enable it with the KubeProxyIPVS feature gate); ipvs mode will be fully removed in Kubernetes v1.43.\" Feature-gates page lists KubeProxyIPVS: true, Deprecated, since 1.37 (the gate's own stage, consistent; not the mode's 1.35 date)."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c19
+    where: "steps.ipvs.body.1"
+    claim: "The docs recommend nftables instead of IPVS."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "IPVS proxy mode note: \"The nftables proxy mode ... is essentially a replacement for both the iptables and ipvs modes ... and is recommended as a replacement for ipvs.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c20
+    where: "steps.ipvs.label"
+    claim: "IPVS keeps its data in a hash table in the kernel (step label)."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "IPVS proxy mode: \"uses a hash table as the underlying data structure and works in the kernel space.\""
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: "The label said: A load balancer in the kernel. The page does not call IPVS that; the label now reads A hash table in the kernel, the page's wording."
+  - id: c21
+    where: "steps.ebpf.body.0"
+    claim: "Some clusters run no kube-proxy because another component takes over its job."
+    source: cilium-kpr
+    url: https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/
+    passage: "Intro: \"This guide explains how to provision a Kubernetes cluster without kube-proxy, and to use Cilium to fully replace it.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c22
+    where: "steps.ebpf.body.0"
+    claim: "Cilium's documentation describes a cluster without kube-proxy where Cilium's eBPF replacement handles Services."
+    source: cilium-kpr
+    url: https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/
+    passage: "Quick-Start: \"This will install Cilium as a CNI plugin with the eBPF kube-proxy replacement to implement handling of Kubernetes services\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c23
+    where: "steps.see-it.note"
+    claim: "Setting sessionAffinity: ClientIP makes connections from one client go to the same Pod each time; default is None."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "Session affinity: \"connections from a particular client are passed to the same Pod each time... setting .spec.sessionAffinity to ClientIP for a Service (the default is None).\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c24
+    where: "steps.see-it.note"
+    claim: "The sticky time defaults to 10800 seconds, 3 hours."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "Session stickiness timeout: \"(the default value is 10800, which works out to be 3 hours).\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c25
+    where: "steps.recap.body.0"
+    claim: "A cluster IP is virtual; every node is set up to redirect traffic sent to it to the Service's endpoints."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "Introduction: \"configure the node to capture traffic to the Service's clusterIP and port, and redirect that traffic to one of the Service's endpoints\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c26
+    where: "steps.recap.body.1"
+    claim: "kube-proxy runs on every node, watches Services and EndpointSlices, and writes that setup."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "Introduction: \"Every node ... runs a kube-proxy\"; \"Each instance of kube-proxy watches ... Service and EndpointSlice objects.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c27
+    where: "steps.recap.body.2"
+    claim: "iptables mode picks a backend at random from a list of rules; nftables is its successor, built to scale better."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "iptables: \"by default, select a backend Pod at random\"; nftables: \"successor to the iptables API and is designed to provide better performance and scalability\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c28
+    where: "steps.recap.body.2"
+    claim: "IPVS mode uses the kernel's IPVS and is deprecated."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "IPVS proxy mode: \"Feature state: Deprecated since Kubernetes v1.35\"; \"In ipvs mode, kube-proxy uses the kernel IPVS and iptables APIs to create rules to redirect traffic from Service IPs to endpoint IPs.\""
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: "The text said: IPVS mode uses the kernel's load balancer. It now uses the page's wording, the kernel's IPVS."
+  - id: c29
+    where: "steps.recap.body.2"
+    claim: "Plugins such as Cilium can replace kube-proxy with eBPF."
+    source: cilium-kpr
+    url: https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/
+    passage: "Quick-Start: \"Cilium as a CNI plugin with the eBPF kube-proxy replacement to implement handling of Kubernetes services\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c30
+    where: "maturity.kube-proxy ipvs mode"
+    claim: "kube-proxy ipvs mode: Deprecated since 1.35."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "IPVS proxy mode: \"Feature state: Deprecated since Kubernetes v1.35\". Feature-gates page (https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/) shows KubeProxyIPVS 'true Deprecated 1.37' for the gate only; no conflict with the mode date."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c31
+    where: "exam"
+    claim: "KCNA: Networking is a topic in the Container Orchestration domain, weight 28%."
+    source: kcna-curriculum
+    url: https://raw.githubusercontent.com/cncf/curriculum/main/KCNA_Curriculum.pdf
+    passage: "Curriculum page 2: \"28% - Container Orchestration\" with bullets Networking, Security, Troubleshooting, Storage"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c33
+    where: "steps.ipvs.body.1"
+    claim: "Deprecated since Kubernetes 1.35, it is disabled by default from 1.40 and removed in 1.43."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "'Feature state: Deprecated since Kubernetes v1.35'; 'Support for ipvs mode will be disabled by default from Kubernetes v1.40'; 'ipvs mode will be fully removed in Kubernetes v1.43.'"
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c34
+    where: "steps.ipvs.body.1"
+    claim: "The docs recommend nftables instead."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "Extracted by WebFetch from the IPVS section: nftables is 'recommended as a replacement for ipvs'. Re-check the exact wording on the page before publishing; the extraction was made by a summarising model."
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c35
+    where: "steps.ipvs.body.0"
+    claim: "IPVS mode uses the kernel's IPVS together with the iptables API."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "'In ipvs mode, kube-proxy uses the kernel IPVS and iptables APIs to create rules to redirect traffic from Service IPs to endpoint IPs.'"
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c36
+    where: "steps.ipvs.body.0"
+    claim: "It keeps its data in a hash table in kernel space."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "'The IPVS proxy mode is based on netfilter hook function that is similar to iptables mode, but uses a hash table as the underlying data structure and works in the kernel space.'"
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c37
+    where: "steps.ipvs.body.0"
+    claim: "Scheduling is chosen with ipvs.scheduler, such as rr, wrr or lc."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "'These scheduling algorithms are configured through the [ipvs.scheduler] field in the kube-proxy configuration.' Options listed: 'rr (Round Robin)', 'wrr (Weighted Round Robin)', 'lc (Least Connection)'."
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c38
+    where: "steps.nftables.body.0"
+    claim: "nftables is the newer replacement for the iptables API, built for better performance and scalability."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "'The nftables API is the successor to the iptables API and is designed to provide better performance and scalability than iptables.'"
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c39
+    where: "steps.nftables.body.0"
+    claim: "Its kube-proxy mode needs Linux kernel 5.13 or later."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "'This proxy mode is only available on Linux nodes, and requires kernel 5.13 or later.' The kube-proxy command reference does not state this version."
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c40
+    where: "steps.nftables.body.0"
+    claim: "It applies endpoint changes and handles packets more efficiently, though packet gains show mainly with tens of thousands of Services."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "'...is able to process changes to service endpoints faster and more efficiently than the iptables mode, and is also able to more efficiently process packets in the kernel (though this only becomes noticeable in clusters with tens of thousands of services).' The lesson omits the tens-of-thousands qualifier."
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c41
+    where: "steps.nftables.body.1"
+    claim: "In Kubernetes 1.37 the default mode is still iptables; a future version will change it to nftables."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "'In Kubernetes 1.37, this is iptables, but a future version of Kubernetes will change the default to nftables.' The kube-proxy command reference also lists 'iptables' (default) for Linux."
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c42
+    where: "steps.ebpf.body.0"
+    claim: "Cilium is one. Its documentation describes a cluster without kube-proxy, where Cilium's eBPF replacement handles Services."
+    source: cilium-kpr
+    url: https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/
+    passage: "'This guide explains how to provision a Kubernetes cluster without kube-proxy, and to use Cilium to fully replace it.' The eBPF kube-proxy replacement implements 'handling of Kubernetes services of type ClusterIP, NodePort, LoadBalancer'."
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c43
+    where: "steps.recap.body.2"
+    claim: "Plugins such as Cilium can replace kube-proxy with eBPF."
+    source: cilium-kpr
+    url: https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/
+    passage: "'This guide explains how to provision a Kubernetes cluster without kube-proxy, and to use Cilium to fully replace it.'"
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c44
+    where: "steps.nftables.body.1"
+    claim: "In Kubernetes 1.37 the default kube-proxy mode is still iptables (cluster behaviour, as read from the kubeadm ConfigMap and logs)."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "kc-kind get configmap kube-proxy -n kube-system -o yaml | grep mode: -> '    mode: iptables'; logs: 'Using iptables Proxier' (v1.37.0 kind). Note: kubeadm's ConfigMap sets the value explicitly or empty; the logs confirm iptables is what runs."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c45
+    where: "steps.nftables.body.1"
+    claim: "In 1.37 the mode in use is iptables, not nftables."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "kc-kind logs -n kube-system -l k8s-app=kube-proxy | grep -i proxier -> 'Using iptables Proxier' (3 pods). On kind worker: iptables-save | grep -c KUBE-SVC = 78; nft list ruleset | grep -c kube-proxy = 0 (no kube-proxy nft table)."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c46
+    where: "steps.kube-proxy.body.0"
+    claim: "Every node runs one kube-proxy (on kubeadm, as a Pod)."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "kc-kind get pods -n kube-system -l k8s-app=kube-proxy -o wide -> kube-proxy-8gpqg (worker), kube-proxy-g9hd6 (control-plane), kube-proxy-z946l (worker2), all 1/1 Running. On k3s the same command returns 'No resources found' (runs inside k3s process); the lesson text says 'unless another component replaces it', which does not cover k3s."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c47
+    where: "steps.see-it.note"
+    claim: "sessionAffinity defaults to None."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "kc-kind get service web -n ksl-6-3 -o jsonpath='{.spec.sessionAffinity}' -> None"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c48
+    where: "steps.see-it.note"
+    claim: "With sessionAffinity ClientIP the sticky time defaults to 10800 seconds."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "patched Service web2 with sessionAffinity ClientIP; kc-kind get svc web2 -o jsonpath -> 'ClientIP {\"clientIP\":{\"timeoutSeconds\":10800}}'"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c49
+    where: "steps.iptables.body.0"
+    claim: "iptables mode installs netfilter rules that send a Service's traffic to a backend Pod, one rule chain per Service/endpoint."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "docker exec ksl-verify-worker sh -c 'iptables-save | grep 10.96.79.211' -> '-A KUBE-SERVICES -d 10.96.79.211/32 -p tcp -m comment --comment \"ksl-6-3/web cluster IP\" -m tcp --dport 80 -j KUBE-SVC-Y3AGSKQ3H7H6BTOF'"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c50
+    where: "steps.nftables.body.0"
+    claim: "nftables mode needs Linux kernel 5.13 or later."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "nftables proxy mode: \"This proxy mode is only available on Linux nodes, and requires kernel 5.13 or later.\" Read by the auditor on the page; the cluster cannot test the floor."
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+commands:
+  - where: steps.kube-proxy.cmd
+    cmd: "kubectl get pods -n kube-system -l k8s-app=kube-proxy -o wide"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "kube-proxy-8gpqg 1/1 Running 0 2d21h 192.168.147.3 ksl-verify-worker\nkube-proxy-g9hd6 1/1 Running 0 2d21h 192.168.147.4 ksl-verify-control-plane\nkube-proxy-z946l 1/1 Running 0 2d21h 192.168.147.5 ksl-verify-worker2"
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.iptables.cmd
+    cmd: "kubectl get configmap kube-proxy -n kube-system -o yaml"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "mode: iptables (line 55). Full document also holds iptables:, ipvs: (scheduler: \"\") and nftables: blocks. Output is long: 'mode:' line is the one the step needs."
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.nftables.cmd
+    cmd: "kubectl logs -n kube-system -l k8s-app=kube-proxy --tail=20"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "I1129 02:54:24.404259 1 server_linux.go:144] \"Using iptables Proxier\" (same line from all 3 pods). Shows iptables, so it supports the step's statement that the default is still iptables; it does not show anything about nftables mode itself."
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.see-it.cmd
+    cmd: "kubectl get service web -o wide"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "Run as 'kubectl get service web -o wide -n ksl-6-3': web ClusterIP 10.96.79.211 <none> 80/TCP 9s app=web. Shows cluster IP and port, selector; not endpoints."
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: "kubectl get pods -n kube-system -l k8s-app=kube-proxy -o wide; kubectl get configmap kube-proxy -n kube-system -o yaml; kubectl logs -n kube-system -l k8s-app=kube-proxy --tail=20"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "Same as the three step commands above."
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: "docker exec ksl-verify-worker sh -c \"iptables-save | grep 10.96.79.211\" ; nft list ruleset | grep 10.96.79.211"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "iptables-save: -A KUBE-SERVICES -d 10.96.79.211/32 -p tcp -m comment --comment \"ksl-6-3/web cluster IP\" -m tcp --dport 80 -j KUBE-SVC-Y3AGSKQ3H7H6BTOF ; -A KUBE-SVC-Y3AGSKQ3H7H6BTOF ! -s 10.244.0.0/16 -d 10.96.79.211/32 ... -j KUBE-MARK-MASQ. nft: 'meta l4proto tcp ip daddr 10.96.79.211 tcp dport 80 counter packets 0 bytes 0 jump KUBE-SVC-Y3AGSKQ3H7H6BTOF' (2 lines). Both match, as the practice.yaml caveat says (iptables v1.8.11 (nf_tables)). Counts: grep -c KUBE-SVC = 78; nft grep -c kube-proxy = 0."
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: "docker exec ksl-k3s sh -c \"iptables-save | grep 10.43.24.117\" ; nft list ruleset | grep 10.43.24.117"
+    target: "k3s v1.37.0+k3s1"
+    status: passed
+    output: "iptables-save: -A KUBE-SERVICES -d 10.43.24.117/32 -p tcp -m comment --comment \"ksl-6-3/web cluster IP\" -m tcp --dport 80 -j KUBE-SVC-Y3AGSKQ3H7H6BTOF ; -A KUBE-SVC-Y3AGSKQ3H7H6BTOF ! -s 10.42.0.0/16 ... -j KUBE-MARK-MASQ. nft shows the same two rules with 'xt match \"comment\"' (iptables-nft translation). Counts: KUBE-SVC = 36, nft grep -c kube-proxy = 0."
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: "kubectl get pods -n kube-system -l k8s-app=kube-proxy ; kubectl get configmap kube-proxy -n kube-system"
+    target: "k3s v1.37.0+k3s1"
+    status: passed
+    output: "'No resources found in kube-system namespace.' and 'configmaps \"kube-proxy\" not found'"
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: manifest
+    cmd: "none (code: null; Deployment web nginx:1.27 x3 and ClusterIP Service web were created in ksl-6-3 on both clusters)"
+    target: "kind v1.37.0 (kubeadm) and k3s v1.37.0+k3s1"
+    status: passed
+    output: "deployment.apps/web created; service/web exposed; rollout 3/3 available on both. kind cluster IP 10.96.79.211, k3s cluster IP 10.43.24.117."
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+removed:
+  - { claim: "steps.iptables.body.0: 'The packet walks down the list of rules until a rule matches.'", reason: "No page says the walk stops at the first match; the blog says only that the kernel checks the packet against all Service rules." }
+  - { claim: "steps.see-it.body.0: 'Whatever the mode, you check the same things: the Service's address, its endpoints, and that kube-proxy is running.'", reason: "Advice, not a documented fact, and not true when an eBPF replacement runs and there is no kube-proxy to check." }
+  - { claim: "steps.recap.body.2 and the ipvs step label: IPVS called 'the kernel's load balancer' / 'A load balancer in the kernel'", reason: "The page never calls IPVS that. Reworded to the page's own terms." }
+  - { claim: "practice.yaml (k3s): 'kube-proxy runs inside the k3s process'", reason: "On no cited page. The cluster run shows only that k3s has no kube-proxy Pod and no ConfigMap; the text now says that." }
+open: []

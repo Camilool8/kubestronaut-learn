@@ -1,0 +1,29 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: ckad-mock-01, question: q04, title: "CronJob and Job", domain: Application Design and Build }
+    - { bank: ckad-mock-01, question: q44, title: "A Job that never finishes", domain: Application Observability and Maintenance }
+    - { bank: kcna-mock, question: q09, title: "Workloads that run to completion", domain: Kubernetes Fundamentals }
+  reason: "They use the fields of steps 2, 3, 4, 5 and 6: completions, parallelism, the retry limit, the deadline note, a CronJob schedule and concurrencyPolicy."
+ownCluster:
+  kubeadm: |
+    kubectl apply -f job.yaml
+    kubectl get pods -l job-name=resize
+    kubectl get job resize
+    kubectl logs job/resize
+    kubectl create cronjob report --image=busybox:1.36 --schedule="*/1 * * * *" -- date
+    kubectl get jobs
+    kubectl create job report-now --from=cronjob/report
+    kubectl delete cronjob report
+    kubectl delete job resize
+  k3s: |
+    kubectl apply -f job.yaml
+    kubectl get pods -l job-name=resize
+    kubectl get job resize
+    kubectl logs job/resize
+    kubectl create cronjob report --image=busybox:1.36 --schedule="*/1 * * * *" -- date
+    kubectl get jobs
+    kubectl create job report-now --from=cronjob/report
+    kubectl delete cronjob report
+    kubectl delete job resize
+  differences: none expected

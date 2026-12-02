@@ -1,0 +1,96 @@
+id: "7.3"
+chapter: "07"
+slug: tls-cert-manager
+checkedOn: "2026-11-29"
+maxAgeDays: 90
+
+maturity: []
+
+exam: { cert: CKAD, bank: ckad-mock-01, domain: "Services and Networking", weight: 20, source: ckad-curriculum }
+
+sources:
+  - id: ingress-tls
+    title: Ingress | Kubernetes
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    publisher: Kubernetes Documentation
+  - id: gw-tls
+    title: TLS Configuration
+    url: https://gateway-api.sigs.k8s.io/guides/user-guides/tls/
+    publisher: Kubernetes Gateway API
+  - id: cm-intro
+    title: cert-manager
+    url: https://cert-manager.io/docs/
+    publisher: cert-manager (CNCF)
+  - id: cm-issuer
+    title: Issuer
+    url: https://cert-manager.io/docs/concepts/issuer/
+    publisher: cert-manager (CNCF)
+  - id: cm-selfsigned
+    title: SelfSigned
+    url: https://cert-manager.io/docs/configuration/selfsigned/
+    publisher: cert-manager (CNCF)
+  - id: cm-cert
+    title: Certificate resource
+    url: https://cert-manager.io/docs/usage/certificate/
+    publisher: cert-manager (CNCF)
+  - id: cm-acme
+    title: ACME
+    url: https://cert-manager.io/docs/configuration/acme/
+    publisher: cert-manager (CNCF)
+  - id: cm-ingress
+    title: Annotated Ingress resource - cert-manager Documentation
+    url: https://cert-manager.io/docs/usage/ingress/
+    publisher: cert-manager (CNCF)
+  - id: cm-gateway
+    title: Annotated Gateway resource
+    url: https://cert-manager.io/docs/usage/gateway/
+    publisher: cert-manager (CNCF)
+  - id: cncf-cm
+    title: cert-manager | CNCF
+    url: https://www.cncf.io/projects/cert-manager/
+    publisher: CNCF
+  - id: ckad-curriculum
+    title: CKAD_Curriculum_v1.37.pdf
+    url: https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: shop-cert.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: cert-manager.io/v1'
+    - 'kind: Issuer'
+    - 'metadata:'
+    - '  name: lab-issuer'
+    - 'spec:'
+    - '  selfSigned: {}'
+    - '---'
+    - 'apiVersion: cert-manager.io/v1'
+    - 'kind: Certificate'
+    - 'metadata:'
+    - '  name: shop'
+    - 'spec:'
+    - '  secretName: shop-tls'
+    - '  dnsNames:'
+    - '  - shop.example.com'
+    - '  duration: 2160h'
+    - '  renewBefore: 720h'
+    - '  issuerRef:'
+    - '    name: lab-issuer'
+    - '    kind: Issuer'
+
+facts:
+  - { id: days, max: 90 }
+
+scene:
+  labelKeys: [door, secret, tlsCrt, tlsKey, issued, renew, expires, person, certManager, issuer, selfSigned, acme, certificate, ready, annotation]
+
+steps:
+  - { id: edge-tls, lines: [13], sources: [ingress-tls, gw-tls], facts: { days: 90 } }
+  - { id: by-hand, lines: [16], sources: [cm-cert], facts: { days: 0 } }
+  - { id: cert-manager, lines: [1, 2, 8, 9], sources: [cm-intro, cncf-cm], facts: { days: 90 } }
+  - { id: issuer, lines: [2, 4, 5, 6], sources: [cm-issuer, cm-selfsigned, cm-acme], facts: { days: 90 } }
+  - { id: certificate, lines: [9, 11, 13, 14, 15, 18, 19, 20], sources: [cm-cert, ingress-tls], facts: { days: 90 } }
+  - { id: renew, lines: [16, 17], sources: [cm-cert], facts: { days: 30 } }
+  - { id: annotation, lines: [9, 13], sources: [cm-ingress, cm-gateway, cm-issuer], facts: { days: 90 } }
+  - { id: recap, lines: [6, 13, 17, 18], sources: [ingress-tls, cm-cert, cm-issuer, cm-ingress, cm-gateway], facts: { days: 90 } }

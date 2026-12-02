@@ -1,0 +1,170 @@
+title: Jobs and CronJobs
+summary: >-
+  Watch a Job run six Pods two at a time, replace one that fails and stop when six have succeeded, then see a CronJob
+  stamp out Jobs on a clock.
+
+factsTitle: Job resize
+
+facts:
+  succeeded:
+    short: succeeded
+    label: Pods succeeded
+    formula: limit = completions = 6
+  failed:
+    short: failed
+    label: Pods failed
+
+sceneLabels:
+  job: Job resize
+  complete: Complete
+  cron: CronJob report
+  schedule: "*/1 * * * *"
+  tick: tick
+  allow: Allow
+  forbid: Forbid
+  replace: Replace
+  suspended: suspended
+
+codeComments:
+  "6": finished when six Pods have succeeded
+  "7": at most two at a time
+  "8": the retry limit (the default is 6)
+  "9": clean up the finished Job after 600 seconds
+  "12": Never and OnFailure are the only values a Job allows
+
+steps:
+  finish:
+    short: Meant to finish
+    label: Some work is meant to end
+    kind: Concept
+    body:
+      - >-
+        Everything so far keeps Pods running: a container that exits is started again. A batch task is the opposite:
+        exiting is success. A <b>Job</b> creates Pods and keeps going until enough of them have finished successfully.
+      - >-
+        The six empty boxes are the work to be done. A Job's Pod template can use only <code>restartPolicy: Never</code>
+        or <code>OnFailure</code>.
+    sceneAlt: >-
+      The Job resize block stands below a row of six empty boxes. No Pods exist yet.
+
+  parallel:
+    short: Two at a time
+    label: completions and parallelism
+    kind: Process
+    body:
+      - >-
+        <code>completions: 6</code> is how many Pods must succeed. <code>parallelism: 2</code> is how many may run at
+        once. Watch two Pods run, turn grey with a check mark and tick two boxes, then two more start.
+      - >-
+        Leave both fields out and each defaults to 1: one Pod, run once.
+    cmd: kubectl get pods -l job-name=resize --watch
+    sceneAlt: >-
+      Two grey Pods with check marks stand finished, and two boxes are ticked. Two more Pods are starting.
+
+  failure:
+    short: A failure
+    label: A failed Pod is replaced, up to a limit
+    kind: Process
+    body:
+      - >-
+        Suppose one Pod fails, which this example Job would not do by itself: it turns red and stays on stage. The Job
+        controller creates a replacement after a pause. The pause grows with each retry, from 10 seconds, doubling, up
+        to ten minutes.
+      - >-
+        <code>backoffLimit</code> is 6 by default and 4 here. Past that limit the Job gets the <code>Failed</code>
+        condition.
+    cmd: kubectl describe job resize
+    sceneAlt: >-
+      One Pod is red and crossed out. Three others have finished, grey with check marks, and three boxes are ticked. A
+      replacement Pod is starting.
+
+  complete:
+    short: Complete
+    label: Six successes, the Job is done
+    kind: Process
+    body:
+      - >-
+        The sixth Pod succeeds and the Job gets the <code>Complete</code> condition: that is the stamp on the Job. Six
+        grey Pods with check marks and the one red failed Pod are still on stage. <code>kubectl get pods</code> lists
+        completed Pods.
+      - >-
+        With <code>ttlSecondsAfterFinished</code> set, the TTL controller cleans up the finished Job. Without it, the
+        TTL controller leaves the Job alone.
+    note:
+      title: A deadline
+      text: >-
+        <code>activeDeadlineSeconds</code> limits how long a Job may run. Once it is reached, the running Pods are
+        terminated and the Job becomes <code>Failed</code> with reason <code>DeadlineExceeded</code>. It takes
+        precedence over <code>backoffLimit</code>.
+    cmd: kubectl get job resize
+    sceneAlt: >-
+      All six boxes are ticked. Six grey Pods with check marks remain, and one red Pod is crossed out. The Job block is
+      stamped Complete.
+
+  cron:
+    short: On a schedule
+    label: A CronJob makes Jobs on a clock
+    kind: Concept
+    body:
+      - >-
+        A <b>CronJob</b> creates Jobs on a repeating schedule. The clock above is the CronJob. On each tick it drops a
+        small Job with one Pod below it. It makes Jobs, not Pods.
+      - >-
+        The schedule has five fields: minute, hour, day of month, month and day of week. With no
+        <code>spec.timeZone</code>, the kube-controller-manager reads it in its own local time zone.
+    cmd: kubectl create cronjob report --image=busybox:1.36 --schedule="*/1 * * * *" -- date
+    sceneAlt: >-
+      A clock labelled CronJob report stands above the earlier Job, shown faded. On each of three ticks it drops a small
+      Job with one Pod.
+
+  overlap:
+    short: When runs overlap
+    label: What if the last one is still running?
+    kind: Rule
+    body:
+      - >-
+        Say a Job is still running when the next tick comes. <code>concurrencyPolicy</code> decides: <code>Allow</code>,
+        the default, runs both; <code>Forbid</code> skips the new run; <code>Replace</code> swaps the old Job for the
+        new one. The three sketches show each outcome.
+      - >-
+        <code>startingDeadlineSeconds</code> sets how late a missed run may still start. The CronJob keeps 3 successful
+        Jobs and 1 failed one by default. A Job may be created twice, or not at all, so make it idempotent.
+    cmd: kubectl get jobs --watch
+    sceneAlt: >-
+      The last small Job still has a running Pod as the next tick comes. Three sketches show the outcomes: both Jobs
+      run, the new one is skipped, the old one is replaced.
+
+  by-hand:
+    short: Run it now
+    label: Trigger or pause by hand
+    kind: Process
+    body:
+      - >-
+        <code>kubectl create job --from=cronjob/report</code> makes a Job from a CronJob. Only a CronJob is accepted as
+        the source. Watch the new Job drop from the clock between two ticks.
+      - >-
+        <code>suspend: true</code> pauses future runs and leaves Jobs that have already started alone. The clock dims:
+        it is suspended.
+    cmd: kubectl create job report-now --from=cronjob/report
+    sceneAlt: >-
+      A new small Job drops from the clock between two ticks. The clock is then dimmed and labelled suspended.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: a <b>Job</b> runs Pods until enough have succeeded. <code>completions</code> and
+        <code>parallelism</code> shape it, and <code>backoffLimit</code> bounds the retries.
+      - >-
+        Completed Pods can be listed with <code>kubectl get pods</code>. The TTL controller cleans up a finished Job
+        only if you set <code>ttlSecondsAfterFinished</code>.
+      - >-
+        A <b>CronJob</b> stamps out Jobs on a cron schedule, and <code>concurrencyPolicy</code> says what happens when
+        they overlap.
+      - >-
+        Next, lesson 4.9: keeping an application up while its nodes are drained.
+    sceneAlt: >-
+      Six ticked boxes sit above the Job resize block, stamped Complete. Above it, the CronJob report clock is dimmed
+      and suspended, with its small Jobs below.

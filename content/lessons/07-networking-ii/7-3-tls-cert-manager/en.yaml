@@ -1,0 +1,179 @@
+title: TLS at the edge with cert-manager
+summary: >-
+  Watch a certificate run out when a person looks after it, then watch cert-manager issue and renew it by itself,
+  while the entry point keeps serving HTTPS from a Secret.
+
+factsTitle: Certificate for shop.example.com
+
+facts:
+  days:
+    short: days left
+    label: Days until the certificate expires
+    formula: limit = duration = 2160h = 90 days; counts down to 0
+
+sceneLabels:
+  door: Entry point
+  secret: Secret shop-tls
+  tlsCrt: tls.crt
+  tlsKey: tls.key
+  issued: issued
+  renew: renew
+  expires: expires
+  person: person
+  certManager: cert-manager
+  issuer: Issuer lab-issuer
+  selfSigned: self-signed
+  acme: ACME issuer
+  certificate: Certificate shop
+  ready: ready
+  annotation: cert-manager.io/cluster-issuer
+
+codeComments:
+  "6": "for a lab: signs its own certificates"
+  "13": the Secret where cert-manager stores the certificate
+  "16": valid for 90 days
+  "17": renew 30 days before it expires
+  "18": who should sign it
+
+steps:
+  edge-tls:
+    short: TLS at the door
+    label: The entry point holds the certificate
+    kind: Concept
+    body:
+      - >-
+        HTTPS for a site behind an Ingress or a Gateway is handled at the entry point: the door in the diagram. An
+        Ingress points at a Secret in <code>spec.tls</code>, and its controller then secures the client's connection
+        with TLS.
+      - >-
+        The Secret beside the door holds <code>tls.crt</code> and <code>tls.key</code>, the certificate and its
+        private key. A Gateway listener in <code>Terminate</code> mode reads its Secret through
+        <code>certificateRefs</code>. The bar below is the certificate's life: 90 days left.
+    sceneAlt: >-
+      The entry point door has a lock. Beside it is the Secret shop-tls with two rows, tls.crt and tls.key. The
+      calendar bar along the bottom is full, with the marker at issued.
+
+  by-hand:
+    short: By hand
+    label: Certificates expire
+    kind: Rule
+    body:
+      - >-
+        In this example a person looks after the certificate by hand. The bar is its life, issued on the left and
+        expires on the right, and nobody renews it.
+      - >-
+        The marker slides to the right end: 0 days left. The lock on the door turns red, and the person chip arrives
+        too late.
+    sceneAlt: >-
+      The marker has reached expires at the right end of the bar. The lock on the door is red, and a person chip has
+      arrived beside the bar, too late.
+
+  cert-manager:
+    short: cert-manager
+    label: A controller for certificates
+    kind: Concept
+    body:
+      - >-
+        <b>cert-manager</b> creates TLS certificates for workloads in a cluster and renews them before they expire.
+        It is the controller block that enters the diagram.
+      - >-
+        This lesson uses two of its kinds, <code>Issuer</code> and <code>Certificate</code>. A watch line runs from
+        the controller to two empty sheets, where they will appear.
+    note:
+      title: Maturity
+      text: >-
+        cert-manager is a CNCF project. The CNCF project page lists it as Graduated since 29 September 2024. That is
+        not a Kubernetes API stage, so this lesson lists none.
+    cmd: kubectl get pods -n cert-manager
+    sceneAlt: >-
+      The marker is back at issued and the bar is full. The controller block cert-manager has entered, with a watch
+      line to two empty sheets. The Secret and the person are gone.
+
+  issuer:
+    short: Issuer
+    label: Who signs
+    kind: Process
+    body:
+      - >-
+        An <code>Issuer</code> stands for a certificate authority. A <code>ClusterIssuer</code> is almost the same
+        but not namespaced, so it can issue Certificates in every namespace. The first sheet fills in:
+        <code>lab-issuer</code>, of type <code>selfSigned</code>.
+      - >-
+        The docs list these types: SelfSigned, CA, Vault, CyberArk and ACME. An ACME issuer is an account with an
+        ACME authority and proves control of a domain with an HTTP01 or DNS01 challenge. The ghost sheet stands for
+        one.
+    cmd: kubectl get issuer lab-issuer
+    sceneAlt: >-
+      The first sheet is filled in: Issuer lab-issuer, self-signed. A dashed ghost sheet, ACME issuer, stands beside
+      it. The second sheet is still empty.
+
+  certificate:
+    short: Certificate
+    label: What you want, declared
+    kind: Process
+    body:
+      - >-
+        A <code>Certificate</code> is a readable definition of a certificate request. It needs a Secret name, an
+        issuer reference and at least one identity, here <code>dnsNames</code>. The second sheet fills in with
+        <code>shop-tls</code>, <code>shop.example.com</code> and <code>lab-issuer</code>.
+      - >-
+        cert-manager acts on it: the controller pulses and the Secret appears, with the certificate under
+        <code>tls.crt</code>. Point the entry point's TLS at that Secret and the lock turns green.
+    cmd: kubectl get certificate shop
+    sceneAlt: >-
+      Both sheets are filled in. The controller has written the Secret shop-tls, with tls.crt and tls.key rows. The
+      lock on the door is green and the bar is full.
+
+  renew:
+    short: Renewal
+    label: It renews before the end
+    kind: Process
+    body:
+      - >-
+        By default cert-manager renews two-thirds of the way through a certificate's duration, and
+        <code>renewBefore</code> sets an absolute time instead. Here it is 30 days, so the marker reaches the
+        <b>renew</b> point while days remain.
+      - >-
+        The controller pulses, the Secret flips to the new certificate and the bar refills to 90. Nobody had to
+        remember. The command decodes the certificate in the Secret and prints its dates with <code>openssl</code>.
+    cmd: kubectl get secret shop-tls -o jsonpath='{.data.tls\.crt}' | base64 -d | openssl x509 -noout -dates
+    sceneAlt: >-
+      The marker has reached the renew point and gone back to issued. The controller has pulsed and the Secret shop-tls
+      has been replaced. The lock is green.
+
+  annotation:
+    short: One annotation
+    label: Let the entry point ask for it
+    kind: Concept
+    body:
+      - >-
+        You do not have to write the Certificate. Put a cert-manager annotation such as
+        <code>cert-manager.io/cluster-issuer</code> on an Ingress, with a <code>tls</code> section, and cert-manager
+        makes sure a Certificate exists with the name from <code>tls.secretName</code>, in the Ingress's namespace.
+      - >-
+        A Gateway takes the issuer or cluster-issuer annotation too, once Gateway API support is enabled. A
+        ClusterIssuer works in all namespaces, so one can serve every application. The tag on the door points to a
+        Certificate made for you.
+    sceneAlt: >-
+      A small tag, cert-manager.io/cluster-issuer, sits on the door's rule sheet. An arrow runs from it to the
+      Certificate sheet. The lock is green.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        TLS for a site ends at the entry point, which reads a Secret holding <code>tls.crt</code> and
+        <code>tls.key</code>.
+      - >-
+        Kept by hand, the certificate ran out in the example: the bar reached 0 and the lock turned red.
+      - >-
+        cert-manager adds <code>Issuer</code>, who signs, and <code>Certificate</code>, what you want. It renews
+        before expiry, 30 days before here.
+      - >-
+        An annotation on the Ingress or Gateway creates the Certificate for you. Next, lesson 7.4: deciding which
+        Pods may talk to which.
+    sceneAlt: >-
+      The door has a green lock. The Secret shop-tls, the Certificate and Issuer sheets and the controller are in
+      place, and the calendar bar is full.

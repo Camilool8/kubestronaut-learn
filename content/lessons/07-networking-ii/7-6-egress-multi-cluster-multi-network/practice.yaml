@@ -1,0 +1,35 @@
+simulator:
+  testable: false
+  reason: No bank question is about outside destinations, multi-cluster Services or multiple networks. ckad-mock-01 q03 has an egress rule, but it only allows DNS, which lesson 7.4 covers. ckad-mock-01 q36 uses ExternalName only for an in-cluster name, so it is not a fit.
+ownCluster:
+  kubeadm: |
+    # Start a Pod labelled app=api that stays running.
+    kubectl run api --image=busybox:1.36 -l app=api -- sleep infinity
+    # Call an outside address (works if the cluster has internet access).
+    kubectl exec api -- wget -qO- -T 3 http://example.com
+    # Save the manifest from the code panel as egress-policy.yaml, then apply it.
+    kubectl apply -f egress-policy.yaml
+    # The same request again (now fails: times out or is refused, depending on the plugin).
+    kubectl exec api -- wget -qO- -T 3 http://example.com
+    # A name lookup (still answers).
+    kubectl exec api -- nslookup example.com
+    # Clean up.
+    kubectl delete pod api
+    kubectl delete networkpolicy api-egress
+  k3s: |
+    # Start a Pod labelled app=api that stays running.
+    kubectl run api --image=busybox:1.36 -l app=api -- sleep infinity
+    # Call an outside address (works if the cluster has internet access).
+    kubectl exec api -- wget -qO- -T 3 http://example.com
+    # Save the manifest from the code panel as egress-policy.yaml, then apply it.
+    kubectl apply -f egress-policy.yaml
+    # The same request again (now fails: times out or is refused, depending on the plugin).
+    kubectl exec api -- wget -qO- -T 3 http://example.com
+    # A name lookup (still answers).
+    kubectl exec api -- nslookup example.com
+    # Clean up.
+    kubectl delete pod api
+    kubectl delete networkpolicy api-egress
+  differences: >-
+    It depends on the network plugin enforcing egress policies. On kind the blocked request times out; on k3s it is
+    refused at once.

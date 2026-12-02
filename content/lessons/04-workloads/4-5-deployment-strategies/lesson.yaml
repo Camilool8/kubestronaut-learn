@@ -1,0 +1,98 @@
+id: "4.5"
+chapter: "04"
+slug: deployment-strategies
+verifiedAgainst: "1.37"
+
+maturity: []
+
+exam: { cert: CKAD, bank: ckad-mock-01, domain: Application Deployment, weight: 20, source: ckad-curriculum }
+
+sources:
+  - id: deployment
+    title: Deployments
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+    publisher: Kubernetes Documentation
+  - id: management
+    title: Managing Workloads
+    url: https://kubernetes.io/docs/concepts/workloads/management/
+    publisher: Kubernetes Documentation
+  - id: service
+    title: Service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    publisher: Kubernetes Documentation
+  - id: glossary-bg
+    title: Blue Green Deployment
+    url: https://glossary.cncf.io/blue-green-deployment/
+    publisher: CNCF Cloud Native Glossary
+  - id: glossary-canary
+    title: Canary Deployment
+    url: https://glossary.cncf.io/canary-deployment/
+    publisher: CNCF Cloud Native Glossary
+  - id: gw-split
+    title: HTTP traffic splitting
+    url: https://gateway-api.sigs.k8s.io/guides/traffic-splitting/
+    publisher: Kubernetes Gateway API
+  - id: statefulset
+    title: StatefulSets
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/
+    publisher: Kubernetes Documentation
+  - id: labels
+    title: Labels and Selectors
+    url: https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/
+    publisher: Kubernetes Documentation
+  - id: ckad-curriculum
+    title: CKAD Curriculum v1.37 (Certified Kubernetes Application Developer (CKAD) Exam Curriculum)
+    url: https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: service.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: v1'
+    - 'kind: Service'
+    - 'metadata:'
+    - '  name: web'
+    - 'spec:'
+    - '  selector:'
+    - '    app: web'
+    - '    version: blue'
+    - '  ports:'
+    - '  - port: 80'
+
+facts:
+  - { id: newShare, max: 100 }
+  - { id: pods }
+
+scene:
+  labelKeys: [svc, selBlue, selGreen, selBoth, depBlue, depGreen, you, testLink]
+
+steps:
+  - { id: two-built-in, lines: [2, 4], sources: [deployment], facts: { newShare: 0, pods: 4 } }
+  - { id: green-up, lines: [6, 7, 8], sources: [glossary-bg, service, labels], facts: { newShare: 0, pods: 8 } }
+  - { id: test-green, lines: [8], sources: [glossary-bg], facts: { newShare: 0, pods: 8 } }
+  - id: switch
+    lines: [8]
+    sources: [service]
+    facts: { newShare: 100, pods: 8 }
+    codeLines:
+      "8": "    version: green"
+  - { id: back, lines: [8], sources: [service], facts: { newShare: 0, pods: 8 } }
+  - id: canary
+    lines: [6, 7, 8]
+    sources: [deployment, management, glossary-canary]
+    facts: { newShare: 20, pods: 5 }
+    codeLines:
+      "8": "    # no version label: both releases match"
+  - id: widen
+    lines: [7]
+    sources: [management, gw-split]
+    facts: { newShare: 60, pods: 5 }
+    codeLines:
+      "8": "    # no version label: both releases match"
+  - id: recap
+    lines: [6, 7, 8]
+    sources: [deployment, glossary-bg, management, statefulset]
+    facts: { newShare: 60, pods: 5 }
+    codeLines:
+      "8": "    # no version label: both releases match"

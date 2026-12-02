@@ -1,0 +1,23 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: ckad-mock-01, question: q37, title: "Terminate TLS at the Ingress", domain: Services and Networking }
+  reason: "The question tests step 1 only: a TLS Secret of type kubernetes.io/tls used by an Ingress. It does not use cert-manager, Issuer or Certificate."
+ownCluster:
+  kubeadm: |
+    # install cert-manager first (the lesson was checked with v1.21.3)
+    kubectl apply -f shop-cert.yaml
+    kubectl get issuer,certificate
+    kubectl get secret shop-tls
+    kubectl get secret shop-tls -o jsonpath='{.data.tls\.crt}' | base64 -d | openssl x509 -noout -dates
+    kubectl delete -f shop-cert.yaml
+    kubectl delete secret shop-tls
+  k3s: |
+    # install cert-manager first (the lesson was checked with v1.21.3)
+    kubectl apply -f shop-cert.yaml
+    kubectl get issuer,certificate
+    kubectl get secret shop-tls
+    kubectl get secret shop-tls -o jsonpath='{.data.tls\.crt}' | base64 -d | openssl x509 -noout -dates
+    kubectl delete -f shop-cert.yaml
+    kubectl delete secret shop-tls
+  differences: neither kubeadm nor k3s installs cert-manager by default, so install it on both first.

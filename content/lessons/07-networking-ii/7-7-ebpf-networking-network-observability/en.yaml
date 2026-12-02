@@ -1,0 +1,161 @@
+title: eBPF networking and network observability
+summary: >-
+  Follow one packet through one node's kernel, watch small eBPF programs clip onto its path, then see the same programs feed Hubble's list of flows.
+
+factsTitle: One packet through one node
+
+facts:
+  hooks:
+    short: hooks
+    label: Kernel hooks with a program attached
+    formula: made-up example; limit = 3 on this packet's path
+
+sceneLabels:
+  node: Node
+  kernel: kernel
+  nic: network card
+  tables: rule tables
+  podA: Pod web-1
+  podB: Pod web-2
+  program: eBPF program
+  map: map
+  agent: Cilium agent
+  api: API server
+  identity: one identity
+  rule: "rule: allow from identity"
+  flowsHead: "flows: source, destination, verdict"
+  flow1: "shop/web-1 -> shop/api:8080"
+  flow2: "shop/web-2 -> shop/api:8080"
+  flow3: "shop/web-1 -> shop/db:5432"
+  forwarded: FORWARDED
+  dropped: DROPPED
+  policyName: "policy: db-only-from-api"
+
+codeComments: {}
+
+steps:
+  kernel-path:
+    short: The long way
+    label: Every packet crosses the kernel
+    kind: Concept
+    body:
+      - >-
+        The diagram cuts one node open. The Pods stand on top, and under them lies the Linux <b>kernel</b>. One
+        packet waits at the network card, and its path climbs through a tall stack of rule tables to a Pod.
+      - >-
+        Chapters 6 and 7 built Pod networking, Service addresses and network policy. Traditional Linux filters such as
+        iptables match on IP address and port. This packet stays on stage.
+    sceneAlt: >-
+      A node cut open, with two Pods on top and the kernel as a wide layer below. A packet at the network card has a
+      path that climbs through a tall stack of rule tables to a Pod. No program is attached.
+
+  ebpf:
+    short: eBPF
+    label: Small programs inside the kernel
+    kind: Concept
+    body:
+      - >-
+        A small program clips onto the path where the packet enters, and a <b>map</b> sits beside it. <b>eBPF</b>
+        runs sandboxed programs inside the kernel, with no kernel source change and no kernel module.
+      - >-
+        A program attaches to a <b>hook</b>, a place the kernel or an application passes through, and runs each time it is reached. A verifier checks that it is safe, and a JIT step turns its bytecode into machine instructions. A
+        map stores state, readable by programs and user-space applications.
+    sceneAlt: >-
+      The same node and path. One eBPF program is clipped onto the path at the network card, with a map block beside
+      it. The packet still faces the tall stack of rule tables.
+
+  shortcut:
+    short: The shortcut
+    label: Three programs on the path
+    kind: Process
+    body:
+      - >-
+        Two more clips join the path, so it now carries programs at three points. The rule tables fade, and the
+        packet jumps from the first clip straight to the Pod without climbing through them.
+      - >-
+        A network plugin built on eBPF can use such programs for Service traffic. Cilium rewrites Service
+        connections between containers at the socket level, and the page says this fully replaces kube-proxy.
+    sceneAlt: >-
+      Three eBPF program clips sit on the packet's path. The rule tables are dimmed, and the packet has moved from
+      the first clip straight to the Pod, past them.
+
+  cilium:
+    short: Cilium
+    label: A network plugin made of eBPF
+    kind: Concept
+    body:
+      - >-
+        An agent block now stands on the node. A watch line runs from it to the API server. This is the <b>Cilium agent</b>. It runs on every node, listens
+        for Kubernetes events, and manages the eBPF programs that control
+        network access. Cilium is a CNCF project, graduated since October 11, 2023.
+      - >-
+        It is also a CNI plugin (lesson 6.1): Kubernetes invokes <code>cilium-cni</code> when a Pod is scheduled to a node or terminated there. The Cilium
+        docs recommend kernel 5.10 or later.
+    sceneAlt: >-
+      An agent block on the node, labelled Cilium agent, with a watch line up to the API server. The three program clips and the shortcut path stay in place.
+
+  identity:
+    short: Identity, not addresses
+    label: Rules follow labels
+    kind: Rule
+    body:
+      - >-
+        Two Pods share one identity badge, and a rule sheet points at the badge, not at any address. IP addresses
+        change often in dynamic microservice environments, and iptables-style filters match on address and port. Cilium instead
+        assigns one <b>security identity</b> to every group of containers with identical policies.
+      - >-
+        Its policies can match on labels, protocols and ports. Policies that read the application protocol go
+        further: they can filter on the HTTP verb and the path, such as allowing only GET requests to
+        <code>/public/.*</code>.
+    sceneAlt: >-
+      Both Pods now carry the same identity badge. A rule sheet points at the badge. No address appears on the
+      sheet. The agent, programs and map are still on the node.
+
+  hubble:
+    short: Hubble
+    label: The same programs keep a record
+    kind: Process
+    body:
+      - >-
+        The stage turns from the path to a list of flows: three rows, each with a source, a destination and a
+        verdict mark. <b>Hubble</b> is a distributed observability platform built on Cilium and eBPF. Each node
+        runs a Hubble server that takes its visibility from Cilium.
+      - >-
+        <code>hubble observe</code> prints one line per flow: the source Pod, the destination Pod and port, a flow
+        type, and a verdict, <code>FORWARDED</code> or <code>DROPPED</code>. Pods appear with their namespace and
+        name, not as bare addresses.
+    sceneAlt: >-
+      The path is gone. A flow list shows three rows with source, destination and a verdict mark each. Two are
+      marked forwarded and one, the last, is marked dropped.
+
+  answers:
+    short: Questions it answers
+    label: From guessing to reading
+    kind: Rule
+    body:
+      - >-
+        A filter is applied to the list. The forwarded rows dim, and the dropped row stays bright, with a made-up
+        policy name beside it. Hubble is meant to answer two questions: what services are talking, and is any
+        traffic failing?
+      - >-
+        Lesson 6.6 ended with two layers you could not see into: the node's rules and policy. A flow record lets you
+        read them. Filter by verdict: <code>hubble observe --pod deathstar --verdict DROPPED</code>.
+    sceneAlt: >-
+      The flow list with the two forwarded rows dimmed. The dropped row stays bright, with a policy name beside it.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>eBPF</b> runs small programs inside the kernel, at hooks, after a verifier has checked that they are safe.
+      - >-
+        A plugin such as <b>Cilium</b> uses them for Pod networking and policy, and for Services without kube-proxy.
+      - >-
+        Its rules are written against identities, not addresses, and can reach into HTTP. <b>Hubble</b> turns the same
+        programs into a record of flows, each with names and a verdict.
+      - >-
+        That ends chapter 7. Next, chapter 8: storage that outlives a Pod.
+    sceneAlt: >-
+      The flow list with the dropped row bright and its policy name beside it, the forwarded rows dimmed.

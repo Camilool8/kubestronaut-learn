@@ -1,0 +1,166 @@
+title: DaemonSets and static Pods
+summary: >-
+  Watch a DaemonSet put one Pod on each eligible node, let a toleration bring it onto the control plane node, then
+  see a static Pod that a kubelet runs from a file, and the mirror the API server shows of it.
+
+factsTitle: DaemonSet node-agent
+
+facts:
+  agents:
+    short: agent Pods
+    label: DaemonSet Pods
+    formula: one per eligible node
+  nodes:
+    short: nodes
+    label: Nodes
+    formula: limit = 3 (a fourth appears only as an example)
+
+sceneLabels:
+  cp: control plane
+  worker1: worker-1
+  worker2: worker-2
+  worker3: worker-3
+  ds: DaemonSet node-agent
+  taint: taint
+  file: manifests/web.yaml
+  staticPod: static Pod web
+  mirror: mirror Pod
+  api: API
+
+codeComments:
+  "2": the nodes decide how many Pods there are
+  "14": allowed onto control plane nodes too
+
+steps:
+  per-node:
+    short: One per node
+    label: Some software belongs on every node
+    kind: Concept
+    body:
+      - >-
+        A Deployment (lesson 4.4) asks for a number of Pods. Some software is about the node itself: a log
+        collector, a monitoring agent, a storage daemon. For those, the right number is one on each node, however
+        many nodes there are today.
+      - >-
+        That is a <b>DaemonSet</b>: it keeps a copy of a Pod running on every node, or on the nodes you pick. The three
+        empty plates are the nodes: one control plane node and two workers.
+    sceneAlt: >-
+      Three empty node plates: the control plane node and worker-1 and worker-2. No Pods yet.
+
+  lands:
+    short: It lands
+    label: One Pod for each eligible node
+    kind: Process
+    body:
+      - >-
+        You apply the manifest with the toleration lines still commented out. The DaemonSet controller makes one
+        Pod for each node that qualifies and fixes it to that node with a node affinity. The scheduler then places it.
+      - >-
+        Two Pods land, on <code>worker-1</code> and <code>worker-2</code>. The control plane plate stays empty and
+        carries a <b>taint</b> mark: kubeadm puts a NoSchedule taint on control plane nodes.
+    cmd: kubectl get pods -l app=node-agent -o wide
+    sceneAlt: >-
+      DaemonSet node-agent has put one agent Pod on worker-1 and one on worker-2. The control plane plate has a small
+      taint mark and stays empty.
+
+  tolerate:
+    short: Every node
+    label: A toleration lets it onto the control plane
+    kind: Process
+    body:
+      - >-
+        Remove the comment marks on lines 14 to 16 and apply again. The toleration matches the control plane taint,
+        so a third Pod lands on the control plane plate. The worker Pod may be replaced during the update.
+      - >-
+        The controller also adds tolerations: <code>not-ready</code> and <code>unreachable</code> (NoExecute);
+        <code>disk-pressure</code>, <code>memory-pressure</code>, <code>pid-pressure</code> and
+        <code>unschedulable</code> (NoSchedule); <code>network-unavailable</code> only with
+        <code>hostNetwork: true</code>.
+    cmd: kubectl apply -f agent.yaml
+    sceneAlt: >-
+      An agent Pod has landed on the control plane plate as well. All three node plates carry one agent Pod each.
+
+  follows:
+    short: It follows the nodes
+    label: Add a node, get a Pod
+    kind: Rule
+    body:
+      - >-
+        The set follows the cluster. A node that joins gets its Pod, and a node that leaves has its Pod
+        removed. The fourth plate that slides in is only an example: the node count stays at 3.
+      - >-
+        To cover only some nodes, give the Pod template a <code>nodeSelector</code> or an <code>affinity</code>.
+        With neither, every node gets a Pod.
+    cmd: kubectl get daemonset node-agent
+    sceneAlt: >-
+      A hypothetical fourth plate, worker-3, slides in and an agent Pod lands on it at once. Then the plate leaves
+      with its Pod, and the three original plates remain, each with one agent Pod.
+
+  static:
+    short: Static Pods
+    label: A Pod the kubelet runs from a file
+    kind: Concept
+    body:
+      - >-
+        A <b>static Pod</b> has no controller managing it and does not depend on the API server. The kubelet scans a
+        directory on its own disk, set by <code>staticPodPath</code>, and creates a Pod for each manifest file it
+        finds. It is bound to that one kubelet.
+      - >-
+        On the control plane plate, a Pod rises straight out of a file inside the node, with no controller above it.
+        The kubeadm docs name <code>/etc/kubernetes/manifests</code> as the kubelet's path and list
+        <code>kube-apiserver.yaml</code> there.
+    sceneAlt: >-
+      On the control plane plate, a file labelled manifests/web.yaml sits inside the node and a static Pod rises
+      directly out of it. Nothing outside the node is linked to it.
+
+  mirror:
+    short: Mirror Pods
+    label: What the API shows is a reflection
+    kind: Process
+    body:
+      - >-
+        The static Pod is still visible through the API server, as a <b>mirror Pod</b>. In the diagram the ghost
+        at the API side is the mirror, joined to the real Pod by a dashed line. The static Pod's labels are copied
+        onto it.
+      - >-
+        You cannot manage it from there: deleting the mirror does not remove the static Pod. A static Pod also
+        cannot refer to a ServiceAccount, a ConfigMap or a Secret.
+    cmd: kubectl get pods -n kube-system -o wide
+    sceneAlt: >-
+      Beside the API marker, a faint ghost copy of the static Pod appears, joined to the real Pod on the control
+      plane plate by a dashed line.
+
+  remove:
+    short: Change the file
+    label: To change it, change the file
+    kind: Rule
+    body:
+      - >-
+        The ghost goes out and comes back: <code>kubectl delete</code> on the mirror left the real Pod running.
+        Then the file is removed, and the Pod and its ghost both go. The kubelet removes a static Pod when its file
+        leaves the directory.
+      - >-
+        Static Pods do not depend on the API server, which suits cluster
+        bootstrapping, but kubectl cannot manage them. For your own software on every node, use a DaemonSet.
+    cmd: kubectl delete pod static-web-<node-name>
+    sceneAlt: >-
+      The ghost flickers out and returns while the real static Pod stays. Then the file is removed from the control
+      plane plate, and the static Pod and its ghost both disappear.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        A <b>DaemonSet</b> runs one Pod on each eligible node, and it follows nodes as they join and leave.
+      - >-
+        You can add your own tolerations in the Pod template; here one lets the DaemonSet run on the control plane
+        node.
+      - >-
+        A <b>static Pod</b> is run by one kubelet from a file on its own disk and does not depend on the API server.
+      - >-
+        The API server shows it but cannot control it. Next, lesson 4.8: Jobs.
+    sceneAlt: >-
+      The three node plates each carry an agent Pod. On the control plane plate, the file and the static Pod stay
+      gone, and so does the ghost.
