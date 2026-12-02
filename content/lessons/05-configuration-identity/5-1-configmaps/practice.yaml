@@ -1,0 +1,33 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: ckad-mock-01, question: q06, title: "ConfigMaps, as env and as a volume", domain: "Application Environment, Configuration and Security" }
+    - { bank: ckad-mock-01, question: q32, title: "Restart a Deployment in place", domain: Application Deployment }
+    - { bank: kcna-mock, question: q17, title: "How a Pod consumes a ConfigMap", domain: Kubernetes Fundamentals }
+  reason: q06 tests steps 2 to 4 (variables and mounted files), kcna q17 tests steps 3 and 4 (how a Pod consumes a ConfigMap), and q32 tests the rollout restart in step 6 for a Deployment.
+ownCluster:
+  kubeadm: |
+    kubectl apply -f app.yaml
+    kubectl exec app -- printenv LOG_LEVEL
+    kubectl exec app -- cat /etc/app/app.properties
+    # edit app.yaml: LOG_LEVEL: debug and colour=green, then apply it
+    kubectl apply -f app.yaml
+    # wait up to two minutes, then repeat the two exec commands
+    kubectl exec app -- printenv LOG_LEVEL
+    kubectl exec app -- cat /etc/app/app.properties
+    # app.yaml still holds the edited values
+    kubectl delete pod app && kubectl apply -f app.yaml
+    kubectl delete -f app.yaml
+  k3s: |
+    kubectl apply -f app.yaml
+    kubectl exec app -- printenv LOG_LEVEL
+    kubectl exec app -- cat /etc/app/app.properties
+    # edit app.yaml: LOG_LEVEL: debug and colour=green, then apply it
+    kubectl apply -f app.yaml
+    # wait up to two minutes, then repeat the two exec commands
+    kubectl exec app -- printenv LOG_LEVEL
+    kubectl exec app -- cat /etc/app/app.properties
+    # app.yaml still holds the edited values
+    kubectl delete pod app && kubectl apply -f app.yaml
+    kubectl delete -f app.yaml
+  differences: none expected

@@ -1,0 +1,159 @@
+title: ServiceAccounts and tokens
+summary: >-
+  Watch a Pod get an identity of its own and a token that proves it, show that token to the API server, and see that
+  knowing who a caller is does not give it permission to do anything.
+
+factsTitle: Pod app calls the API
+
+facts:
+  accounts:
+    short: accounts
+    label: ServiceAccounts in the namespace
+    formula: limit = 2 in this example
+  status:
+    short: HTTP status
+    label: Status of the Pod's API request
+    formula: 0 = no request made yet
+
+sceneLabels:
+  pod: Pod app
+  api: API server
+  gateWho: who are you?
+  gateMay: may you?
+  saDefault: default
+  saRunner: runner
+  badge: token
+  timer: expires
+  caCrt: ca.crt
+  namespace: namespace
+  ci: CI job
+  legacy: token Secret, no expiry
+  forbidden: "403"
+
+codeComments:
+  "2": an identity for software, not for a person
+  "11": the Pod runs as this identity
+
+steps:
+  who:
+    short: Software needs a name
+    label: People have users; Pods have service accounts
+    kind: Concept
+    body:
+      - >-
+        Lesson 3.8's first gate asks every caller who it is. Here the Pod <code>app</code> stands on one side of that
+        gate and the API server on the other. A second gate, <code>may you?</code>, waits behind it.
+      - >-
+        People are managed outside the cluster. Software gets a <b>ServiceAccount</b>, an ordinary object that lives
+        in a namespace. The chip <code>default</code> exists in every namespace, and a Pod that names no account
+        runs as it.
+    sceneAlt: >-
+      The Pod app stands on the left and the API server on the right, with two closed gates between them, "who are
+      you?" and "may you?". One identity chip, default, sits in the namespace. No request has been made.
+
+  create:
+    short: Its own identity
+    label: Give the workload its own account
+    kind: Process
+    body:
+      - >-
+        You create a ServiceAccount named <code>runner</code>. A second chip appears in the namespace, linked to the
+        Pod, because the Pod names it with <code>serviceAccountName</code> on line 11.
+      - >-
+        Every Pod that names no account gets <code>default</code>. The field is fixed when the Pod is created, so
+        an existing Pod cannot be pointed at another account.
+    cmd: kubectl get serviceaccounts
+    sceneAlt: >-
+      A second identity chip, runner, now stands beside default, and a line links it to the Pod. The Pod has no token
+      yet and no request has been made.
+
+  token:
+    short: The badge
+    label: A short-lived token, mounted for you
+    kind: Process
+    body:
+      - >-
+        Kubernetes requests a short-lived token for this Pod and mounts it as a projected volume, the kind from
+        lesson 5.3. The badge travels from the API server into a tray in the Pod, beside <code>ca.crt</code> and
+        <code>namespace</code>.
+      - >-
+        The token is tied to this Pod. It expires, and the kubelet refreshes it before then. When the Pod is
+        deleted, the token expires with it. The timer on the badge marks this.
+    cmd: kubectl exec app -- ls /var/run/secrets/kubernetes.io/serviceaccount
+    sceneAlt: >-
+      A badge with a small timer has travelled from the API server into a tray inside the Pod. The tray also holds
+      ca.crt and namespace. The Pod is still linked to runner, and both gates are closed.
+
+  call:
+    short: Show it
+    label: Authenticated, and refused
+    kind: Process
+    body:
+      - >-
+        The Pod sends the token in an <code>Authorization: Bearer</code> header to
+        <code>https://kubernetes.default.svc</code>, and checks the server with <code>ca.crt</code>.
+      - >-
+        Gate 1 opens: the API server knows this caller as <code>system:serviceaccount:default:runner</code>. Gate 2,
+        <code>may you?</code>, stays shut and a <b>403</b> chip comes back. Nothing in this lesson grants
+        <code>runner</code> any permission. That is RBAC, lesson 12.3.
+    cmd: >-
+      kubectl exec app -- sh -c 'curl -s --cacert /var/run/secrets/kubernetes.io/serviceaccount/ca.crt -H
+      "Authorization: Bearer $(cat /var/run/secrets/kubernetes.io/serviceaccount/token)"
+      https://kubernetes.default.svc/api/v1/namespaces/default/pods'
+    sceneAlt: >-
+      A copy of the badge passes the open gate "who are you?" and stops at the shut gate "may you?". A 403 chip
+      returns to the Pod, which still holds its badge.
+
+  mint:
+    short: A token by hand
+    label: Tokens for use outside a Pod
+    kind: Process
+    body:
+      - >-
+        <code>kubectl create token</code> returns a time-limited token for <code>runner</code>. A CI job, drawn
+        outside the cluster edge, can use it to authenticate as that account. <code>--duration</code> asks for a
+        lifetime, but the lifetime you get may differ from the one you ask for.
+      - >-
+        The older way was a Secret holding a token that never expires. Since 1.24 Kubernetes no longer generates
+        those on its own, and the docs advise against them. You can still create one by hand: weigh the risk first.
+    cmd: kubectl create token runner --duration=10m
+    sceneAlt: >-
+      A second badge with a timer has gone to a CI job chip outside the cluster edge. A faded sheet, "token Secret,
+      no expiry", is crossed out. The Pod keeps its own badge and the 403 chip.
+
+  opt-out:
+    short: No badge mounted
+    label: Turn the token mount off
+    kind: Rule
+    body:
+      - >-
+        Set <code>automountServiceAccountToken: false</code> in the Pod spec, as line 16 now shows, and Kubernetes
+        does not inject the credentials. Recreate the Pod with that line before you run the command.
+      - >-
+        The tray disappears from the Pod, and the directory is not there. The Pod stays linked to
+        <code>runner</code>, the <b>403</b> chip goes, and the Pod never approaches the gate.
+    cmd: kubectl exec app -- ls /var/run/secrets/kubernetes.io/serviceaccount
+    sceneAlt: >-
+      The Pod no longer has a tray or a badge, and the 403 chip is gone. It is still linked to runner, and the gate
+      "who are you?" is shut again. The CI job, its badge and the crossed-out sheet stay outside the cluster edge.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        A <b>ServiceAccount</b> is an identity for software, held as an object in a namespace. A Pod that names none
+        runs as <code>default</code>.
+      - >-
+        Kubernetes mounts a token for the Pod. It is tied to that Pod, it expires, and the kubelet refreshes it.
+      - >-
+        The token proves who the Pod is. It does not say what the Pod may do: that is granted separately, and the
+        403 shows the difference.
+      - >-
+        Create a token on demand for use outside a Pod, such as a CI job, or turn the mount off with
+        <code>automountServiceAccountToken: false</code>. Next, lesson 5.5: how you, outside the cluster, tell
+        <code>kubectl</code> who you are.
+    sceneAlt: >-
+      The Pod holds its badge in the tray and is linked to runner. The gate "who are you?" is open, the gate "may
+      you?" is shut, and a 403 chip sits at the Pod. A CI job outside the cluster edge holds a second badge.

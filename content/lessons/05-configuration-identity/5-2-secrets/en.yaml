@@ -1,0 +1,168 @@
+title: Secrets
+summary: >-
+  Follow one password through every place it rests, the API object, etcd, the node and the container, see where it can
+  be read, and learn why base64 hides nothing.
+
+factsTitle: Secret db
+
+facts:
+  readable:
+    short: readable in
+    label: Places the password can be read
+    formula: limit = 4 (API object, etcd, node, container)
+
+sceneLabels:
+  secret: Secret db
+  rowHidden: "password: ••••••"
+  rowBase64: "password: czNjcjN0"
+  rowPlain: "password: s3cr3t"
+  api: API server
+  etcd: etcd
+  node: Node
+  pod: Pod app
+  memory: memory (tmpfs)
+  typeOpaque: Opaque
+  typeTls: kubernetes.io/tls
+  typeDocker: kubernetes.io/dockerconfigjson
+  rbac: RBAC
+  encrypted: encrypted
+
+codeComments:
+  "5": "Opaque: any data you like"
+  "7": "base64 of s3cr3t: obscured, not secret"
+  "21": "into a variable"
+  "30": "or into a file, kept in memory on the node"
+
+steps:
+  same-shape:
+    short: Same shape
+    label: A Secret looks like a ConfigMap
+    kind: Concept
+    body:
+      - >-
+        A <b>Secret</b> is an object for a small amount of sensitive data: a password, a token, a key. You use it so
+        that data stays out of a Pod spec and out of an image.
+      - >-
+        The sheet is the Secret <code>db</code>, with one row, <code>password</code>, hidden as dots. Like the
+        ConfigMap in lesson 5.1, it holds keys and values and reaches a Pod as a variable or a file. How the cluster
+        treats it differs. No eye is open yet.
+    sceneAlt: >-
+      A sheet labelled Secret db with one row, password, its value hidden as dots. No eye is shown yet.
+
+  create:
+    short: Create it
+    label: Create a Secret
+    kind: Process
+    body:
+      - >-
+        You give <code>kubectl</code> the plain value <code>s3cr3t</code>. The Secret holds it under
+        <code>data</code>, where every value must be a base64 string, so the row now shows <code>czNjcjN0</code>. The
+        manifest in the code is the same Secret: use the command or the manifest, not both.
+      - >-
+        <code>kubectl describe</code> prints only key names and sizes, and the plain <code>kubectl get</code> table
+        prints no content. <code>get -o yaml</code> does print it, base64-encoded. The eye on the API object is half
+        open.
+    cmd: kubectl create secret generic db --from-literal=password=s3cr3t
+    sceneAlt: >-
+      The Secret db sheet now shows the row password: czNjcjN0. An eye on the API object is half open. One place can
+      read the password.
+
+  not-encryption:
+    short: Obscured, not secret
+    label: Base64 hides nothing
+    kind: Rule
+    body:
+      - >-
+        Base64 obscures a value but gives it no confidentiality. The command reads <code>.data.password</code> and
+        decodes it with no key at all. It prints <code>s3cr3t</code>. In the diagram the dots turn into the plain value and the eye on
+        the API object opens fully.
+      - >-
+        Anyone who can retrieve this Secret from the API can read it.
+    cmd: "kubectl get secret db -o jsonpath='{.data.password}' | base64 -d"
+    sceneAlt: >-
+      The Secret db row now reads password: s3cr3t in plain text. The eye on the API object is fully open. One place
+      can read the password.
+
+  at-rest:
+    short: In etcd
+    label: Stored in the clear unless you change that
+    kind: Rule
+    body:
+      - >-
+        By default the API server stores Secrets in etcd with no encryption. The <code>etcd</code> block now stands
+        behind the API server and holds the same row in clear. A second eye opens on it: whoever can reach etcd can
+        read or change a Secret.
+      - >-
+        An administrator turns on encryption at rest by giving the API server an <code>EncryptionConfiguration</code>
+        file through <code>--encryption-provider-config</code>. The docs call <code>kms</code> v2 a good choice when a
+        third-party tool manages keys, and do not recommend <code>aescbc</code>.
+    sceneAlt: >-
+      A block labelled etcd stands behind the API server and holds the row password: s3cr3t in plain text. A second
+      eye, on etcd, is open. Two places can read the password.
+
+  consume:
+    short: Into the Pod
+    label: A variable or a file
+    kind: Process
+    body:
+      - >-
+        The Pod <code>app</code> reads the Secret as the variable <code>DB_PASSWORD</code> and as a file under
+        <code>/etc/db</code>. The value travels to the node, where a third eye opens, and into the container, where a
+        fourth opens. There the value is plain.
+      - >-
+        A Secret goes only to a node that runs a Pod needing it. The kubelet keeps a mounted copy in a tmpfs, not on
+        durable storage, and deletes it with the Pod. The volume is drawn as memory.
+    cmd: kubectl exec app -- cat /etc/db/password
+    sceneAlt: >-
+      A node plate holds the Pod app. A copy of the row travels to the node, where a third eye opens, and into the
+      container, where a fourth eye opens. The mounted volume is drawn as memory. Four places can read the password.
+
+  types:
+    short: Types
+    label: Some Secrets have a fixed shape
+    kind: Concept
+    body:
+      - >-
+        Line 5 sets <code>type: Opaque</code>, which the docs describe as arbitrary user-defined data. The docs list
+        built-in types too. Three small sheets fan out, each with its type.
+      - >-
+        <code>kubernetes.io/tls</code> is data for a TLS client or server. <code>kubernetes.io/dockerconfigjson</code>
+        is a serialized <code>~/.docker/config.json</code> file.
+    cmd: kubectl get secrets
+    sceneAlt: >-
+      Three small sheets fan out, labelled Opaque, kubernetes.io/tls and kubernetes.io/dockerconfigjson. The four eyes
+      stay as they were.
+
+  close:
+    short: Close the eyes
+    label: What actually protects a Secret
+    kind: Rule
+    body:
+      - >-
+        Protection comes from around the object. Limit who can read Secrets with RBAC: <code>list</code> and
+        <code>watch</code> also show all the Secret data in a namespace. Anyone allowed to create a Pod there can read
+        its Secrets. Turn on encryption at rest.
+      - >-
+        Shutters close on the etcd eye and narrow the API eye. The container eye stays open. Lesson 12.7 takes this further, with external secret stores.
+    sceneAlt: >-
+      The three sheets are gone. Shutters, labelled RBAC and encrypted, close the etcd eye and narrow the API eye. The
+      container eye stays open. Four places are still counted.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: a <b>Secret</b> holds sensitive values, with the shape of a ConfigMap.
+      - >-
+        Base64 obscures the value and gives it no confidentiality. Anyone who can read the object can read the value.
+      - >-
+        etcd stores a Secret in clear unless encryption at rest is on. A node keeps a mounted copy in a tmpfs, not on
+        durable storage.
+      - >-
+        Real protection is RBAC and encryption at rest. Next, lesson 5.3: letting a Pod
+        read facts about itself.
+    sceneAlt: >-
+      The Secret db sheet, the API server with its narrowed eye, etcd with its shuttered eye, and the node with the
+      Pod and its open container eye.

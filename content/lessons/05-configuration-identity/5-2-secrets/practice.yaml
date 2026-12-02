@@ -1,0 +1,31 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: ckad-mock-01, question: q14, title: "Secrets, and a Deployment that cannot read one", domain: "Application Environment, Configuration and Security" }
+    - { bank: kcna-mock, question: q18, title: "Is a Secret already protected?", domain: Kubernetes Fundamentals }
+    - { bank: kcna-mock, question: q87, title: "ConfigMap versus Secret", domain: Kubernetes Fundamentals }
+  reason: "KCNA q18 matches the base64 step, and the CKAD task creates and consumes a Secret as in steps 2 and 5."
+ownCluster:
+  kubeadm: |
+    kubectl create secret generic db --from-literal=password=s3cr3t
+    kubectl get secret db -o yaml
+    kubectl get secret db -o jsonpath='{.data.password}' | base64 -d
+    # save the Pod part of db.yaml (line 9 onward) as pod.yaml, then:
+    kubectl apply -f pod.yaml
+    kubectl exec app -- printenv DB_PASSWORD
+    kubectl exec app -- cat /etc/db/password
+    kubectl exec app -- df /etc/db
+    kubectl delete pod app
+    kubectl delete secret db
+  k3s: |
+    kubectl create secret generic db --from-literal=password=s3cr3t
+    kubectl get secret db -o yaml
+    kubectl get secret db -o jsonpath='{.data.password}' | base64 -d
+    # save the Pod part of db.yaml (line 9 onward) as pod.yaml, then:
+    kubectl apply -f pod.yaml
+    kubectl exec app -- printenv DB_PASSWORD
+    kubectl exec app -- cat /etc/db/password
+    kubectl exec app -- df /etc/db
+    kubectl delete pod app
+    kubectl delete secret db
+  differences: none expected

@@ -1,0 +1,506 @@
+lesson: "5.4"
+claims:
+  - id: c1
+    where: steps.who.body.2
+    claim: "The ServiceAccount named default exists in every namespace, and a Pod that names no account runs as it."
+    source: sa
+    url: https://kubernetes.io/docs/concepts/security/service-accounts/
+    passage: "Default service accounts: \"Kubernetes automatically creates a ServiceAccount object named default for every namespace\"; \"if you don't manually assign a ServiceAccount to the Pod, Kubernetes assigns the default ServiceAccount for that namespace\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c2
+    where: steps.who.body.2
+    claim: "People are managed outside the cluster; software gets a ServiceAccount, an object in the Kubernetes API."
+    source: sa
+    url: https://kubernetes.io/docs/concepts/security/service-accounts/
+    passage: "Users vs. service accounts: \"By default, user accounts don't exist in the Kubernetes API server\"; table: ServiceAccount \"Kubernetes API (ServiceAccount object)\", user or group \"External\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c3
+    where: steps.who.body.2
+    claim: "A ServiceAccount is an ordinary object that lives in a namespace."
+    source: sa
+    url: https://kubernetes.io/docs/concepts/security/service-accounts/
+    passage: "Default service accounts: \"a ServiceAccount object named default for every namespace in your cluster\"; \"Each service account is bound to a Kubernetes namespace.\""
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c4
+    where: steps.who.body.2
+    claim: "A ServiceAccount named default exists in every namespace; a Pod that names no account runs as it."
+    source: sa
+    url: https://kubernetes.io/releases/
+    passage: "kubectl get serviceaccounts -n ksl-5-4 on a fresh namespace -> NAME default AGE 30s (before runner finished showing, default was present on both clusters). The 'Pod names none runs as default' half was not run."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c5
+    where: steps.create.body.1
+    claim: "A Pod names its ServiceAccount with serviceAccountName."
+    source: sa
+    url: https://kubernetes.io/docs/concepts/security/service-accounts/
+    passage: "Assign a ServiceAccount to a Pod: \"you set the spec.serviceAccountName field in the Pod specification\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c6
+    where: steps.create.body.2
+    claim: "Every Pod that names no account gets default."
+    source: configure-sa
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/
+    passage: "Use the default service account: \"If you do not specify a ServiceAccount when you create a Pod, Kubernetes automatically assigns the ServiceAccount named default in that namespace.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c7
+    where: steps.create.body.2
+    claim: "The field is fixed when the Pod is created, so an existing Pod cannot be pointed at another account."
+    source: configure-sa
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/
+    passage: "Use more than one ServiceAccount: \"You can only set the serviceAccountName field when creating a Pod, or in a template for a new Pod. You cannot update the .spec.serviceAccountName field of a Pod that already exists.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+    note: "Reworded because the first text was close to the page's sentence; the fact is unchanged."
+  - id: c8
+    where: steps.create.body.2
+    claim: "serviceAccountName cannot be changed on a Pod that already exists."
+    source: configure-sa
+    url: https://kubernetes.io/releases/
+    passage: "kubectl patch pod app -p '{\"spec\":{\"serviceAccountName\":\"default\"}}' -> The Pod \"app\" is invalid: spec: Forbidden: pod updates may not change fields other than spec.containers[*].image, ... (same on kind and k3s)."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c9
+    where: steps.token.body.1
+    claim: "Kubernetes requests a short-lived token for the Pod and mounts it as a projected volume."
+    source: sa
+    url: https://kubernetes.io/docs/concepts/security/service-accounts/
+    passage: "Assign a ServiceAccount to a Pod: \"In v1.22 and later, Kubernetes gets a short-lived, automatically rotating token using the TokenRequest API and mounts the token as a projected volume.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c10
+    where: steps.token.body.1
+    claim: "The token sits in the Pod beside ca.crt and namespace files."
+    source: access-from-pod
+    url: https://kubernetes.io/docs/tasks/run-application/access-api-from-pod/
+    passage: "Directly accessing the REST API: token at \".../serviceaccount/token\"; \"a certificate bundle is placed ... at /var/run/secrets/kubernetes.io/serviceaccount/ca.crt\"; \"default namespace ... in a file at .../serviceaccount/namespace\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c11
+    where: steps.token.body.1
+    claim: "The token is mounted as a projected volume beside ca.crt and namespace."
+    source: access-from-pod
+    url: https://kubernetes.io/releases/
+    passage: "kubectl exec app -- ls /var/run/secrets/kubernetes.io/serviceaccount -> ca.crt namespace token; pod volumes: projected sources serviceAccountToken, configMap kube-root-ca.crt (ca.crt), downwardAPI (namespace)."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c12
+    where: steps.token.body.2
+    claim: "The token is tied to this Pod."
+    source: sa-admin
+    url: https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/
+    passage: "Bound service account tokens: \"Supported object types ... Pod: (used for projected volume mounts, see below)\"; \"Deleting a Pod expires its bound service account tokens.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c13
+    where: steps.token.body.2
+    claim: "The kubelet refreshes the token before it expires."
+    source: sa-admin
+    url: https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/
+    passage: "\"The kubelet also refreshes that token before the token expires.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c14
+    where: steps.token.body.2
+    claim: "When the Pod is deleted, the token expires with it."
+    source: sa-admin
+    url: https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/
+    passage: "\"Deleting a Pod expires its bound service account tokens.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c15
+    where: steps.call.body.1
+    claim: "The Pod sends the token in an Authorization: Bearer header to https://kubernetes.default.svc."
+    source: access-from-pod
+    url: https://kubernetes.io/docs/tasks/run-application/access-api-from-pod/
+    passage: "Without using a proxy: APISERVER=https://kubernetes.default.svc ... curl --cacert ${CACERT} --header \"Authorization: Bearer ${TOKEN}\" -X GET ${APISERVER}/api"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c16
+    where: steps.call.body.1
+    claim: "The Pod checks the server with ca.crt."
+    source: access-from-pod
+    url: https://kubernetes.io/docs/tasks/run-application/access-api-from-pod/
+    passage: "\"a certificate bundle is placed into the filesystem tree of each container at .../ca.crt, and should be used to verify the serving certificate of the API server.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c17
+    where: steps.call.body.2
+    claim: "The API server knows this caller as system:serviceaccount:default:runner."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "Service account tokens: \"Service accounts authenticate with the username system:serviceaccount:(NAMESPACE):(SERVICEACCOUNT), and are assigned to the groups system:serviceaccounts and system:serviceaccounts:(NAMESPACE).\""
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: "The cited pages did not state the username format. The sentence is kept and the Authenticating page was added as a source; there it reads: \"Service accounts authenticate with the username system:serviceaccount:(NAMESPACE):(SERVICEACCOUNT)\"."
+  - id: c18
+    where: steps.call.body.2
+    claim: "The API server knows the caller as system:serviceaccount:default:runner and answers 403 because runner has no permission."
+    source: access-from-pod
+    url: https://kubernetes.io/releases/
+    passage: "Run with namespace ksl-5-4: curl -s ... https://kubernetes.default.svc/api/v1/namespaces/ksl-5-4/pods -> message: \"pods is forbidden: User \\\"system:serviceaccount:ksl-5-4:runner\\\" cannot list resource \\\"pods\\\" in API group \\\"\\\" in the namespace \\\"ksl-5-4\\\"\", code 403. With -o /dev/null -w %{http_code} -> 403. Same on k3s."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c19
+    where: steps.mint.body.1
+    claim: "kubectl create token returns a time-limited token for runner that can authenticate as that account (a CI job can use it)."
+    source: configure-sa
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/
+    passage: "Manually create an API token for a ServiceAccount: \"You can get a time-limited API token for that ServiceAccount using kubectl\"; \"a token that you can use to authenticate as that ServiceAccount\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c20
+    where: steps.mint.body.1
+    claim: "--duration asks for a lifetime, but the lifetime you get may differ from the one you ask for."
+    source: configure-sa
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/
+    passage: "\"You can request a specific token duration using the --duration command line argument to kubectl create token (the actual duration of the issued token might be shorter, or could even be longer).\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+    note: "Reworded because the first text was close to the page's sentence; the fact is unchanged."
+  - id: c21
+    where: steps.mint.body.1
+    claim: "kubectl create token returns a time-limited token for runner; --duration requests a lifetime."
+    source: sa-admin
+    url: https://kubernetes.io/releases/
+    passage: "kubectl create token runner --duration=10m -n ksl-5-4 -> first 20 chars eyJhbGciOiJSUzI1NiIs, length 928 (kind) / 936 (k3s); sub = system:serviceaccount:ksl-5-4:runner; exp - iat = 600 on both. The 'issued one can be shorter or longer' half was not tested."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c22
+    where: steps.mint.body.2
+    claim: "The older way was a Secret holding a token that never expires."
+    source: sa-admin
+    url: https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/
+    passage: "\"To create a non-expiring, persisted API token for a ServiceAccount, create a Secret of type kubernetes.io/service-account-token with an annotation referencing the ServiceAccount.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c23
+    where: steps.mint.body.2
+    claim: "Since 1.24 Kubernetes no longer generates those token Secrets on its own."
+    source: sa
+    url: https://kubernetes.io/docs/concepts/security/service-accounts/
+    passage: "\"In versions prior to v1.24, a permanent token was automatically created for each service account.\" Also: the LegacyServiceAccountTokenNoAutoGeneration gate \"prevented Kubernetes from automatically creating these tokens\" (enabled by default from v1.24 to v1.26). Feature-gates page not opened; the body does not name the gate."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c24
+    where: steps.mint.body.2
+    claim: "Since 1.24 Kubernetes no longer generates token Secrets automatically."
+    source: sa-admin
+    url: https://kubernetes.io/releases/
+    passage: "kubectl get secrets -n ksl-5-4 after creating ServiceAccount runner -> No resources found in ksl-5-4 namespace (kind and k3s). The 1.24 version number was not checked."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c25
+    where: steps.mint.body.2
+    claim: "Since 1.24 Kubernetes no longer generates long-lived token Secrets on its own, and the docs advise against them."
+    source: sa-admin
+    url: https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/
+    passage: "Auto-generated legacy ServiceAccount token clean up: \"Before version 1.24, Kubernetes automatically generated Secret-based tokens for ServiceAccounts.\" Service Accounts page (read past the 100000-character cut, offset 100000): \"In versions prior to v1.24, a permanent token was automatically created for each service account.\" and \"This method is not recommended anymore, especially at scale, because of the risks associated with static, long-lived credentials.\" Neither page states 'no longer generated' in those words; it follows from the 'before 1.24' wording."
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c26
+    where: steps.mint.body.2
+    claim: "The docs advise against long-lived tokens."
+    source: sa
+    url: https://kubernetes.io/docs/concepts/security/service-accounts/
+    passage: "\"This method is not recommended anymore, especially at scale, because of the risks associated with static, long-lived credentials.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c27
+    where: steps.mint.body.2
+    claim: "You can still create such a Secret by hand."
+    source: sa-admin
+    url: https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/
+    passage: "\"Only create long-lived API tokens if the token request mechanism is not suitable.\" (configure-sa: \"You can still manually create a service account token Secret; for example, if you need a token that never expires.\")"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c28
+    where: steps.opt-out.body.1
+    claim: "Setting automountServiceAccountToken: false in the Pod spec stops Kubernetes injecting the credentials."
+    source: sa
+    url: https://kubernetes.io/docs/concepts/security/service-accounts/
+    passage: "\"To prevent Kubernetes from automatically injecting credentials for a specified ServiceAccount or the default ServiceAccount, set the automountServiceAccountToken field in your Pod specification to false.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c29
+    where: steps.opt-out.body.1
+    claim: "automountServiceAccountToken is a Pod spec field."
+    source: sa
+    url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/
+    passage: "PodSpec: \"automountServiceAccountToken (boolean): AutomountServiceAccountToken indicates whether a service account token should be automatically mounted.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c30
+    where: steps.opt-out.body.1
+    claim: "The text says line 16 now shows the automount setting, and the codeLines override replaces line 16 (a comment) with automountServiceAccountToken: false, so the Pod keeps serviceAccountName: runner on line 11."
+    source: sa
+    url: https://kubernetes.io/releases/
+    passage: "Checked against the files, not a web page: lesson.yaml code line 16 is '  # automountServiceAccountToken: false'; step opt-out has lines [10, 11, 16] and codeLines {16: '  automountServiceAccountToken: false'}; line 11 stays '  serviceAccountName: runner'. Auditor run on kind v1.37.0: the manifest with line 16 uncommented, applied after deleting the first Pod, gave a Pod with serviceAccountName runner and automountServiceAccountToken false, and ls of the serviceaccount directory failed with No such file or directory."
+    check: cluster
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: "The text said line 11 now shows the setting, and codeLines replaced line 11 (serviceAccountName: runner). A commented line 16 now holds the setting and the opt-out step rewrites that line, so line 11 stays."
+  - id: c31
+    where: steps.opt-out.body.2
+    claim: "With automountServiceAccountToken: false the directory is not there."
+    source: sa
+    url: https://kubernetes.io/releases/
+    passage: "Pod app-no-token (serviceAccountName runner, automountServiceAccountToken: false) on kind: kubectl exec app-no-token -- ls /var/run/secrets/kubernetes.io/serviceaccount -> ls: /var/run/secrets/kubernetes.io/serviceaccount: No such file or directory, exit 1. Pod volumes empty."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c32
+    where: steps.recap.body.1
+    claim: "A ServiceAccount is an identity for software held as an object in a namespace; a Pod naming none runs as default."
+    source: sa
+    url: https://kubernetes.io/docs/concepts/security/service-accounts/
+    passage: "\"Kubernetes assigns the default ServiceAccount for that namespace to the Pod.\"; table: \"Workloads, automation\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c33
+    where: steps.recap.body.2
+    claim: "The token is tied to the Pod, expires, and the kubelet refreshes it."
+    source: sa-admin
+    url: https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/
+    passage: "\"The kubelet also refreshes that token before the token expires.\"; \"Deleting a Pod expires its bound service account tokens.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c34
+    where: steps.recap.body.3
+    claim: "The token proves who the Pod is; what it may do is granted separately (RBAC)."
+    source: sa
+    url: https://kubernetes.io/docs/concepts/security/service-accounts/
+    passage: "Grant permissions to a ServiceAccount: \"You can use the built-in Kubernetes role-based access control (RBAC) mechanism to grant the minimum permissions required by each service account.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c35
+    where: steps.recap.body.4
+    claim: "Create a token on demand for use outside a Pod, such as a CI job."
+    source: configure-sa
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/
+    passage: "\"The output from that command is a token that you can use to authenticate as that ServiceAccount.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c36
+    where: codeComments.2
+    claim: "A ServiceAccount is an identity for software, not for a person."
+    source: sa
+    url: https://kubernetes.io/docs/concepts/security/service-accounts/
+    passage: "Table: ServiceAccount intended use \"Workloads, automation\"; user or group \"People\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c37
+    where: codeComments.11
+    claim: "The Pod runs as the named ServiceAccount."
+    source: sa
+    url: https://kubernetes.io/docs/concepts/security/service-accounts/
+    passage: "\"To assign a ServiceAccount to a Pod, you set the spec.serviceAccountName field in the Pod specification.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c38
+    where: steps.create.cmd
+    claim: "Manifest fields apiVersion v1, kind ServiceAccount, metadata.name, kind Pod, spec.serviceAccountName, containers[].name/image/command all exist in the 1.37 API reference."
+    source: sa
+    url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/
+    passage: "PodSpec: \"serviceAccountName (string): ServiceAccountName is the name of the ServiceAccount to use to run this pod.\"; Container: name, image, command listed. ServiceAccount page: \"apiVersion: v1\"; metadata described as ObjectMeta. Navigation lists v1.37."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c39
+    where: exam
+    claim: "The CKAD curriculum lists Application Environment, Configuration and Security at 25%, and its objectives cover ServiceAccounts."
+    source: ckad-curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum_v1.37.pdf
+    passage: "\"25% - Application Environment, Configuration and Security\" with the objectives \"Understand ConfigMaps\", \"Create & consume Secrets\", \"Understand ServiceAccounts\", \"Understand Application Security (SecurityContexts, Capabilities, etc.)\" (CKAD_Curriculum_v1.37.pdf, page 2; the PDF is the file in cncf/curriculum main, read after download)."
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-11-29
+  - id: c40
+    where: practice
+    claim: "practice.yaml lists ckad-mock-01 q15 titled 'ServiceAccounts and tokens' and no other question."
+    source: ckad-curriculum
+    url: https://kubernetes.io/releases/
+    passage: "Auditor read banks/ckad-mock-01/exam.yaml: q15 title 'ServiceAccounts and tokens'; practice.yaml lists only ckad-mock-01 q15 with that title. Earlier note: exam.yaml: ckad-mock-01 q15 title 'ServiceAccounts and tokens'; cka-mock-01 q08 title 'RBAC for a CI ServiceAccount'. Both practice.yaml titles differ from the bank titles."
+    check: cluster
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: "practice.yaml titled q15 'A ServiceAccount for a pipeline Deployment' and also listed cka-mock-01 q08 as 'An identity scoped to what the pipeline does'. The title now matches the bank and q08 was dropped."
+  - id: c41
+    where: summary
+    claim: "A token proves which account a caller is, but what that account may do is granted separately, so knowing who a caller is does not give it permission."
+    source: sa
+    url: https://kubernetes.io/docs/concepts/security/service-accounts/
+    passage: "Grant permissions to a ServiceAccount: \"You can use the built-in Kubernetes role-based access control (RBAC) mechanism to grant the minimum permissions required by each service account.\" Cluster run in claim c18: the authenticated request as system:serviceaccount:ksl-5-4:runner returned 403."
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+commands:
+  - where: manifest
+    cmd: "kubectl apply -f runner.yaml"
+    target: "kind v1.37.0 (kubeadm) and k3s v1.37.0+k3s1"
+    status: passed
+    output: |
+      Run by the auditor in namespace ksl-5-4 with the manifest built from lesson.yaml code lines (16 lines, line 16 a comment), on both clusters:
+      serviceaccount/runner created
+      pod/app created
+      pod/app condition met
+      kubectl get serviceaccounts -> default and runner listed; kubectl exec app -- ls /var/run/secrets/kubernetes.io/serviceaccount -> ca.crt namespace token.
+      On kind, with line 16 uncommented and the Pod recreated: serviceaccount/runner unchanged, pod/app created, ls -> No such file or directory, exit code 1; Pod spec serviceAccountName runner, automountServiceAccountToken false.
+    verifiedBy: auditor
+    date: 2026-11-29
+  - where: steps.create.cmd
+    cmd: "kubectl get serviceaccounts"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: |
+      NAME      AGE
+      default   39s
+      runner    32s
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.token.cmd
+    cmd: "kubectl exec app -- ls /var/run/secrets/kubernetes.io/serviceaccount"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: |
+      ca.crt
+      namespace
+      token
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.call.cmd
+    cmd: "kubectl exec app -- sh -c 'curl -s --cacert /var/run/secrets/kubernetes.io/serviceaccount/ca.crt -H \"Authorization: Bearer $(cat /var/run/secrets/kubernetes.io/serviceaccount/token)\" https://kubernetes.default.svc/api/v1/namespaces/default/pods'"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: |
+      {"kind":"Status","status":"Failure","message":"pods is forbidden: User \"system:serviceaccount:ksl-5-4:runner\" cannot list resource \"pods\" in API group \"\" in the namespace \"ksl-5-4\"","code":403}
+      (with -o /dev/null -w %{http_code}: 403; same on k3s)
+    note: "Run with the namespace segment of the URL changed from default to ksl-5-4; the account name in the output follows the scratch namespace."
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.mint.cmd
+    cmd: "kubectl create token runner --duration=10m"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: |
+      token starts eyJhbGciOiJSUzI1NiIs, length 928; payload sub system:serviceaccount:ksl-5-4:runner, exp-iat = 600
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.opt-out.cmd
+    cmd: "kubectl exec app -- ls /var/run/secrets/kubernetes.io/serviceaccount"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: |
+      ls: /var/run/secrets/kubernetes.io/serviceaccount: No such file or directory
+      command terminated with exit code 1
+      (run against a Pod with serviceAccountName runner and automountServiceAccountToken: false; run on the original Pod app, which still has the token, it prints ca.crt namespace token)
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: "kubectl delete -f runner.yaml"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: |
+      serviceaccount "runner" deleted from ksl-5-4 namespace
+      pod "app" deleted from ksl-5-4 namespace
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: "kubectl apply -f runner.yaml; kubectl get serviceaccounts; kubectl exec app -- ls ...; kubectl exec app -- curl ...; kubectl create token runner --duration=10m"
+    target: "k3s v1.37.0+k3s1"
+    status: passed
+    output: |
+      default and runner listed; ls -> ca.crt namespace token; curl 403 with message naming system:serviceaccount:ksl-5-4:runner; create token length 936, exp-iat 600. Behaviour identical to kind.
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+removed:
+  - { claim: "Do this for each workload. (steps.create.body.2)", reason: "Advice that none of the cited pages states; the Service Accounts page only describes creating accounts for specific tasks." }
+  - { claim: "A Pod that never calls the API does not need the token. (steps.opt-out.body.1)", reason: "The Service Accounts page gives the automount setting but does not say a Pod without API needs should skip the token." }
+  - { claim: "Recap: mount none where the API is not needed. Step label: Skip the token when it is not needed; short: No badge needed.", reason: "Same unstated advice. Replaced with the automountServiceAccountToken: false field, which claim c28 covers." }
+  - { claim: "By default the token expires after one hour (docs claim, confirmed on the Service Accounts admin page).", reason: "The cluster verifier decoded the mounted token on kind and k3s 1.37 and found exp minus iat = 31536000 (one year), although the volume requests 3607 seconds. The text and the scene timer would not match what the learner decodes. The figure was removed; the text now says only that the token expires and is refreshed." }
+  - { claim: "The opt-out step replaced line 11 (serviceAccountName: runner) with automountServiceAccountToken: false.", reason: "The Pod would no longer name runner, contradicting the scene and recap. Replaced by a commented line 16 that the step rewrites." }
+  - { claim: "The label 'Most Pods never call the API'.", reason: "A generalisation that no cited page states. Replaced with 'Skip the token when it is not needed'." }
+  - { claim: "practice.yaml question cka-mock-01 q08 (An identity scoped to what the pipeline does).", reason: "It is a Role and RoleBinding question (lesson 12.3) and does not test tokens or automount." }
+  - { claim: "The command kubectl auth can-i list pods --as=system:serviceaccount:default:runner in practice.yaml (kubeadm and k3s).", reason: "No step teaches it or says what it should answer." }
+open: []
