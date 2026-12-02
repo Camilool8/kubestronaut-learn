@@ -1,0 +1,67 @@
+id: "8.2"
+chapter: "08"
+slug: persistentvolumes-claims
+verifiedAgainst: "1.37"
+
+maturity: []
+
+exam: { cert: CKA, bank: cka-mock-01, domain: Storage, weight: 10, source: cka-curriculum }
+
+sources:
+  - id: pv
+    title: Persistent Volumes
+    url: https://kubernetes.io/docs/concepts/storage/persistent-volumes/
+    publisher: Kubernetes Documentation
+  - id: pv-task
+    title: Configure a Pod to Use a PersistentVolume for Storage
+    url: https://kubernetes.io/docs/tutorials/configuration/configure-persistent-volume-storage/
+    publisher: Kubernetes Documentation
+  - id: cka-curriculum
+    title: CKA Curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: data.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: v1'
+    - 'kind: PersistentVolume'
+    - 'metadata:'
+    - '  name: disk-1'
+    - 'spec:'
+    - '  capacity:'
+    - '    storage: 5Gi'
+    - '  accessModes: ["ReadWriteOnce"]'
+    - '  persistentVolumeReclaimPolicy: Retain'
+    - '  storageClassName: manual'
+    - '  hostPath:'
+    - '    path: /mnt/disk-1'
+    - '---'
+    - 'apiVersion: v1'
+    - 'kind: PersistentVolumeClaim'
+    - 'metadata:'
+    - '  name: data'
+    - 'spec:'
+    - '  accessModes: ["ReadWriteOnce"]'
+    - '  storageClassName: manual'
+    - '  resources:'
+    - '    requests:'
+    - '      storage: 2Gi'
+
+facts:
+  - { id: bound, max: 1 }
+  - { id: data, max: 1 }
+
+scene:
+  labelKeys: [cluster, namespace, pv, pvc, available, bound, released, pending, pod, file, rwo, rox, rwx, rwop]
+
+steps:
+  - { id: two-objects, lines: [2, 15], sources: [pv], facts: { bound: 0, data: 0 } }
+  - { id: available, lines: [2, 4, 6, 7, 8, 10, 11], sources: [pv, pv-task], facts: { bound: 0, data: 0 } }
+  - { id: bound, lines: [15, 17, 19, 20, 21, 22, 23], sources: [pv], facts: { bound: 1, data: 0 } }
+  - { id: used, lines: [17], sources: [pv], facts: { bound: 1, data: 1 } }
+  - { id: access-modes, lines: [8, 19], sources: [pv], facts: { bound: 1, data: 1 } }
+  - { id: pod-gone, lines: [15, 17], sources: [pv], facts: { bound: 1, data: 1 } }
+  - { id: released, lines: [9], sources: [pv], facts: { bound: 0, data: 1 } }
+  - { id: recap, lines: [2, 8, 9, 15], sources: [pv], facts: { bound: 0, data: 1 } }

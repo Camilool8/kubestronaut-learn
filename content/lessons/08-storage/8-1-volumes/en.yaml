@@ -1,0 +1,188 @@
+title: Volumes
+summary: >-
+  Watch one container gain three kinds of volume, one after another, and see what each one holds, who fills it and what
+  happens to it when the Pod is deleted.
+
+factsTitle: The Pod app
+
+facts:
+  mounted:
+    short: volumes
+    label: Volumes mounted
+    formula: limit = 3 in this Pod
+  survive:
+    short: outlive the Pod
+    label: Volumes that outlive the Pod
+    formula: none of the volumes in this lesson does
+
+sceneLabels:
+  node: Node
+  pod: Pod app
+  app: container app
+  scratch: emptyDir scratch
+  settings: configMap settings
+  assets: image assets
+  lampFilledBy: Filled by
+  lampWritable: Container can write
+  lampAfter: After the Pod is deleted
+  byContainers: your containers
+  byKubelet: the kubelet, from a ConfigMap
+  byRuntime: an image, from a registry
+  "yes": "yes"
+  "no": "no"
+  deleted: deleted
+  cm: ConfigMap app-config
+  registry: registry
+  hostPath: hostPath
+  warning: warning
+
+codeComments:
+  "10": where each volume appears inside the container
+  "17": the volumes this Pod has
+  "19": empty at start, gone with the Pod
+  "22": files made from a ConfigMap, read-only
+  "25": the contents of an image or artifact
+
+steps:
+  layer:
+    short: A thin layer
+    label: What a container writes is lost
+    kind: Concept
+    body:
+      - >-
+        You are watching one container, drawn open so you can see its files. A file is written inside it, the container
+        restarts, and the file is gone. A crashed or stopped container is started again by the kubelet from scratch, so
+        what it wrote is lost.
+      - >-
+        A <b>volume</b> answers this. The Pod declares it and mounts it into its containers. Volumes also help
+        containers in one Pod that need to share files, which is hard to set up without one.
+    cmd: kubectl exec app -- sh -c 'echo hi > /tmp/note; ls /tmp'
+    sceneAlt: >-
+      The Pod app on a node holds one open container with a small file tree. A dashed empty slot marks where a written
+      file used to be.
+
+  declare-mount:
+    short: Declare, then mount
+    label: Two places in the manifest
+    kind: Rule
+    body:
+      - >-
+        A volume appears twice in the manifest, and the lit blocks show both. Under <code>spec.volumes</code> the Pod
+        says which volumes it provides, each with a name. Under a container's <code>volumeMounts</code> it says where
+        that volume shows up inside the container.
+      - >-
+        The line joins the name <code>scratch</code> in both places, because the mount's name must match the name of a
+        volume. Lesson 4.1 used the same idea when its two containers shared files.
+    sceneAlt: >-
+      The open container is highlighted. In the manifest, the volumeMounts block and the volumes block are lit, and a
+      line joins the name scratch in both.
+
+  emptydir:
+    short: emptyDir
+    label: Scratch space for the life of the Pod
+    kind: Process
+    body:
+      - >-
+        The first drawer slides into the container: an <code>emptyDir</code>. It is created empty when the Pod is
+        assigned to a node, survives container crashes and restarts, and is deleted when the Pod leaves that node.
+      - >-
+        Read its three lamps: your containers fill it, the container can write to it, and it is deleted with the Pod. It
+        suits a cache, or files that containers hand to each other. <code>sizeLimit</code> caps it, and <code>medium:
+        Memory</code> keeps it in RAM.
+    cmd: kubectl exec app -- df -h /scratch
+    sceneAlt: >-
+      An empty drawer, emptyDir scratch, sits in the container. Its lamps read: filled by your containers, container can
+      write yes, after the Pod is deleted: deleted.
+
+  config:
+    short: Config volumes
+    label: Filled for you from an object
+    kind: Process
+    body:
+      - >-
+        The second drawer arrives with its files already inside, and the ConfigMap <code>app-config</code> stands beside
+        it as the source. A <code>configMap</code> volume shows the data of a ConfigMap as a directory the container can
+        only read.
+      - >-
+        <code>secret</code> and <code>downwardAPI</code> belong to the same family, covered in chapter 5. They put
+        Kubernetes data into a Pod. Applications use them for read-only input such as settings or keys, not to keep what
+        they write.
+    cmd: kubectl exec app -- ls /etc/app
+    sceneAlt: >-
+      A second drawer, configMap settings, holds files and is linked to the ConfigMap app-config. Its lamps read: filled
+      by the kubelet, from a ConfigMap; container can write no; after the Pod is deleted: deleted.
+
+  image:
+    short: Image volumes
+    label: Mount an image as files
+    kind: Process
+    body:
+      - >-
+        The third drawer arrives full: an <b>image volume</b>. It puts the contents of a container image or artifact
+        into the Pod, named under <code>image.reference</code>. The registry beside the node is where those files come
+        from.
+      - >-
+        The container reads them at the mount path and cannot change them. It ships files, such as a model, apart from
+        the program that uses them. Image volumes are stable since Kubernetes 1.36, and the container runtime must
+        support them.
+    cmd: kubectl exec app -- ls /assets
+    sceneAlt: >-
+      A third drawer, image assets, is full and linked to a registry outside the node. Its lamps read: filled by an
+      image, from a registry; container can write no; after the Pod is deleted: deleted.
+
+  hostpath:
+    short: hostPath
+    label: The node's own disk, and why to avoid it
+    kind: Rule
+    body:
+      - >-
+        A dashed fourth drawer reaches out of the Pod and down into the node plate, with a warning mark on it. A
+        <code>hostPath</code> volume mounts a file or directory of the node itself into the Pod. It is not added to the
+        count.
+      - >-
+        The data does stay when the Pod goes, but only on that one node, and the mount opens the node's own files to the
+        container. The Kubernetes reference warns of the security risks and says to avoid hostPath when you can.
+    sceneAlt: >-
+      A dashed fourth drawer, hostPath, reaches from the Pod down into the node plate and carries a warning mark. The
+      three real drawers are unchanged.
+
+  all-ephemeral:
+    short: All ephemeral
+    label: Delete the Pod and all three are gone
+    kind: Rule
+    body:
+      - >-
+        Delete the Pod and watch all three drawers go with it, leaving dashed slots behind. The <code>emptyDir</code> is
+        deleted, and the config and image volumes have no Pod left to serve. All three are ephemeral volume types, so
+        their lifetime is the Pod's.
+      - >-
+        That suits caches and read-only inputs. Data that has to outlive a Pod needs a persistent volume, which is not
+        tied to any one Pod's life. Lesson 8.2 covers them.
+    note:
+      title: Generic ephemeral
+      text: >-
+        A Pod can also use a generic ephemeral volume: a scratch directory per Pod, made from a claim template. When the
+        Pod is deleted, the garbage collector deletes the claim, and the volume usually goes with it.
+    sceneAlt: >-
+      The Pod, its container and all three drawers are gone from the node. Three dashed slots remain where the drawers
+      were, each with a lamp that reads after the Pod is deleted: deleted.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: what a container writes is lost when it restarts. A <b>volume</b> is declared under
+        <code>spec.volumes</code> and mounted into containers.
+      - >-
+        An <code>emptyDir</code> starts empty and lasts as long as the Pod. Config volumes mount Kubernetes data as
+        read-only directories. An image volume mounts the files of an image, if your runtime supports it.
+      - >-
+        All three are ephemeral: delete the Pod and they go. <code>hostPath</code> reaches into the node itself and is
+        best avoided.
+      - >-
+        Next, lesson 8.2: PersistentVolumes and claims, for data that has to outlive a Pod.
+    sceneAlt: >-
+      The Pod is gone. Three dashed slots remain where the drawers were, labelled scratch, settings and assets, each
+      with a lamp that reads: deleted.

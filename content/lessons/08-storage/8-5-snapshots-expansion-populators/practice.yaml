@@ -1,0 +1,23 @@
+simulator:
+  testable: false
+  reason: "No bank question is about snapshots, cloning or expansion."
+ownCluster:
+  kubeadm: |
+    kubectl get volumesnapshotclass     # fails if the snapshot CRDs are not installed
+    kubectl get storageclass            # look at ALLOWVOLUMEEXPANSION
+    # only on a cluster whose CSI driver supports snapshots and expansion,
+    # with your own class names in snap.yaml:
+    kubectl apply -f snap.yaml
+    kubectl get volumesnapshot
+    kubectl get pvc
+    kubectl patch pvc data -p '{"spec":{"resources":{"requests":{"storage":"4Gi"}}}}'
+  k3s: |
+    kubectl get volumesnapshotclass     # fails if the snapshot CRDs are not installed
+    kubectl get storageclass            # look at ALLOWVOLUMEEXPANSION
+    # only on a cluster whose CSI driver supports snapshots and expansion,
+    # with your own class names in snap.yaml:
+    kubectl apply -f snap.yaml
+    kubectl get volumesnapshot
+    kubectl get pvc
+    kubectl patch pvc data -p '{"spec":{"resources":{"requests":{"storage":"4Gi"}}}}'
+  differences: "Neither kind nor k3s ships a driver that can snapshot or resize, so only the first two commands were run on the test clusters."

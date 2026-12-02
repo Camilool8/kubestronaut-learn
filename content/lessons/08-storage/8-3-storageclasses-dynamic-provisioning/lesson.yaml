@@ -1,0 +1,69 @@
+id: "8.3"
+chapter: "08"
+slug: storageclasses-dynamic-provisioning
+verifiedAgainst: "1.37"
+
+maturity: []
+
+exam: { cert: CKA, bank: cka-mock-01, domain: Storage, weight: 10, source: cka-curriculum }
+
+sources:
+  - id: sc
+    title: Storage Classes
+    url: https://kubernetes.io/docs/concepts/storage/storage-classes/
+    publisher: Kubernetes Documentation
+  - id: dynamic
+    title: Dynamic Volume Provisioning
+    url: https://kubernetes.io/docs/concepts/storage/dynamic-provisioning/
+    publisher: Kubernetes Documentation
+  - id: pv
+    title: Persistent Volumes
+    url: https://kubernetes.io/docs/concepts/storage/persistent-volumes/
+    publisher: Kubernetes Documentation
+  - id: change-default
+    title: Change the default StorageClass
+    url: https://kubernetes.io/docs/tasks/administer-cluster/change-default-storage-class/
+    publisher: Kubernetes Documentation
+  - id: cka-curriculum
+    title: CKA Curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKA_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: keep.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: storage.k8s.io/v1'
+    - 'kind: StorageClass'
+    - 'metadata:'
+    - '  name: keep'
+    - 'provisioner: rancher.io/local-path'
+    - 'reclaimPolicy: Retain'
+    - 'volumeBindingMode: WaitForFirstConsumer'
+    - '---'
+    - 'apiVersion: v1'
+    - 'kind: PersistentVolumeClaim'
+    - 'metadata:'
+    - '  name: data'
+    - 'spec:'
+    - '  storageClassName: keep'
+    - '  accessModes: ["ReadWriteOnce"]'
+    - '  resources:'
+    - '    requests:'
+    - '      storage: 1Gi'
+
+facts:
+  - { id: made, max: 1 }
+  - { id: byHand, max: 0 }
+
+scene:
+  labelKeys: [cluster, provisioner, classKeep, classDefault, namespace, pvc, pending, bound, released, node, pod, pvName, noClass, emptyClass, deletedWithClaim]
+
+steps:
+  - { id: by-hand, lines: [10, 12], sources: [dynamic], facts: { made: 0, byHand: 0 } }
+  - { id: class, lines: [2, 4, 5, 6, 7], sources: [sc], facts: { made: 0, byHand: 0 } }
+  - { id: waiting, lines: [7, 14], sources: [sc, dynamic], facts: { made: 0, byHand: 0 } }
+  - { id: provisioned, lines: [5, 14], sources: [dynamic, sc], facts: { made: 1, byHand: 0 } }
+  - { id: default, lines: [14], sources: [sc, change-default, dynamic, pv], facts: { made: 1, byHand: 0 } }
+  - { id: reclaim, lines: [6], sources: [sc, pv], facts: { made: 1, byHand: 0 } }
+  - { id: recap, lines: [2, 5, 6, 7, 14], sources: [sc, dynamic, pv], facts: { made: 1, byHand: 0 } }

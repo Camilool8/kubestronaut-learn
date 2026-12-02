@@ -1,0 +1,87 @@
+id: "8.1"
+chapter: "08"
+slug: volumes
+verifiedAgainst: "1.37"
+
+maturity:
+  - { api: 'image volume (Pod spec.volumes[].image)', stage: GA, since: "1.36", source: image-task }
+
+exam: { cert: CKAD, bank: ckad-mock-01, domain: "Application Design and Build", weight: 20, source: ckad-curriculum }
+
+sources:
+  - id: volumes
+    title: Volumes
+    url: https://kubernetes.io/docs/concepts/storage/volumes/
+    publisher: Kubernetes Documentation
+  - id: ephemeral
+    title: Ephemeral Volumes
+    url: https://kubernetes.io/docs/concepts/storage/ephemeral-volumes/
+    publisher: Kubernetes Documentation
+  - id: image-task
+    title: Use an Image Volume With a Pod
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/image-volumes/
+    publisher: Kubernetes Documentation
+  - id: pod-api
+    title: Pod
+    url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/
+    publisher: Kubernetes Documentation
+  - id: volume-types
+    title: Volume Types
+    url: https://kubernetes.io/docs/reference/storage/volume-types/
+    publisher: Kubernetes Documentation
+  - id: image-blog
+    title: "Kubernetes 1.31: Read Only Volumes Based On OCI Artifacts (alpha)"
+    url: https://kubernetes.io/blog/2024/08/16/kubernetes-1-31-image-volume-source/
+    publisher: Kubernetes Blog
+  - id: ckad-curriculum
+    title: Certified Kubernetes Application Developer (CKAD) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: app.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: v1'
+    - 'kind: Pod'
+    - 'metadata:'
+    - '  name: app'
+    - 'spec:'
+    - '  containers:'
+    - '  - name: app'
+    - '    image: busybox:1.36'
+    - '    command: ["sh", "-c", "sleep infinity"]'
+    - '    volumeMounts:'
+    - '    - name: scratch'
+    - '      mountPath: /scratch'
+    - '    - name: settings'
+    - '      mountPath: /etc/app'
+    - '    - name: assets'
+    - '      mountPath: /assets'
+    - '  volumes:'
+    - '  - name: scratch'
+    - '    emptyDir:'
+    - '      sizeLimit: 100Mi'
+    - '  - name: settings'
+    - '    configMap:'
+    - '      name: app-config'
+    - '  - name: assets'
+    - '    image:'
+    - '      reference: nginx:1.27'
+
+facts:
+  - { id: mounted, max: 3 }
+  - { id: survive, max: 0 }
+
+scene:
+  labelKeys: [node, pod, app, scratch, settings, assets, lampFilledBy, lampWritable, lampAfter, byContainers, byKubelet, byRuntime, "yes", "no", deleted, cm, registry, hostPath, warning]
+
+steps:
+  - { id: layer, lines: [6, 7, 8], sources: [volumes], facts: { mounted: 0, survive: 0 } }
+  - { id: declare-mount, lines: [10, 11, 12, 17, 18], sources: [volumes, pod-api], facts: { mounted: 0, survive: 0 } }
+  - { id: emptydir, lines: [18, 19, 20], sources: [volumes, ephemeral, volume-types], facts: { mounted: 1, survive: 0 } }
+  - { id: config, lines: [21, 22, 23], sources: [volumes, ephemeral], facts: { mounted: 2, survive: 0 } }
+  - { id: image, lines: [24, 25, 26], sources: [volumes, ephemeral, image-task, volume-types, image-blog], facts: { mounted: 3, survive: 0 } }
+  - { id: hostpath, lines: [17], sources: [volumes, volume-types], facts: { mounted: 3, survive: 0 } }
+  - { id: all-ephemeral, lines: [17, 19, 22, 25], sources: [volumes, ephemeral], facts: { mounted: 0, survive: 0 } }
+  - { id: recap, lines: [10, 17, 19, 22, 25], sources: [volumes, ephemeral, image-task, volume-types], facts: { mounted: 0, survive: 0 } }

@@ -1,0 +1,64 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: cka-mock-01, question: q24, title: "Rescue the retained PV", domain: Storage }
+    - { bank: ckad-mock-01, question: q10, title: "Persistent and ephemeral storage", domain: Application Design and Build }
+    - { bank: kcna-mock, question: q19, title: "PV and PVC relationship", domain: Kubernetes Fundamentals }
+    - { bank: kcna-mock, question: q63, title: "PVC naming a StorageClass that does not exist", domain: Container Orchestration }
+  reason: Question q10 asks for steps 2 to 4 and the Retain point, q24 starts from the Released state of step 7 (clearing the claim reference is not taught here), kcna q19 asks how a PV and a PVC relate, and kcna q63 touches the unmatched-class point (StorageClass behaviour itself is lesson 8.3).
+ownCluster:
+  kubeadm: |
+    kubectl apply -f data.yaml
+    kubectl get pv,pvc
+    kubectl apply -f - <<'EOF'
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      name: app
+    spec:
+      containers:
+      - name: app
+        image: busybox:1.36
+        command: ["sh", "-c", "sleep infinity"]
+        volumeMounts:
+        - name: data
+          mountPath: /data
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: data
+    EOF
+    kubectl wait --for=condition=Ready pod/app
+    kubectl exec app -- sh -c 'echo saved > /data/note; cat /data/note'
+    kubectl delete pod app
+    kubectl delete pvc data
+    kubectl get pv disk-1
+    kubectl delete pv disk-1
+  k3s: |
+    kubectl apply -f data.yaml
+    kubectl get pv,pvc
+    kubectl apply -f - <<'EOF'
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      name: app
+    spec:
+      containers:
+      - name: app
+        image: busybox:1.36
+        command: ["sh", "-c", "sleep infinity"]
+        volumeMounts:
+        - name: data
+          mountPath: /data
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: data
+    EOF
+    kubectl wait --for=condition=Ready pod/app
+    kubectl exec app -- sh -c 'echo saved > /data/note; cat /data/note'
+    kubectl delete pod app
+    kubectl delete pvc data
+    kubectl get pv disk-1
+    kubectl delete pv disk-1
+  differences: none

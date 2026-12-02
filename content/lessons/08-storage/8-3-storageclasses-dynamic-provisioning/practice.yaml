@@ -1,0 +1,32 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: cka-mock-01, question: q25, title: "Dynamic provisioning", domain: Storage }
+    - { bank: kcna-mock, question: q20, title: "What a StorageClass provides", domain: Kubernetes Fundamentals }
+    - { bank: kcna-mock, question: q63, title: "A claim that names a missing class", domain: Container Orchestration }
+  reason: "q25 builds this lesson's manifest: a Retain, WaitForFirstConsumer class and a claim on it. q20 asks what a StorageClass provides. q63 tests that only an omitted storageClassName gets the default."
+ownCluster:
+  kubeadm: |
+    # line 5 of keep.yaml must name a provisioner your cluster has
+    kubectl get storageclass
+    kubectl apply -f keep.yaml
+    kubectl get pvc data            # Pending
+    # create a Pod named app that mounts the claim data
+    kubectl get pvc,pv
+    kubectl delete pod app
+    kubectl delete pvc data
+    kubectl get pv                  # Released
+    kubectl delete pv <PV-NAME>
+    kubectl delete storageclass keep
+  k3s: |
+    kubectl get storageclass
+    kubectl apply -f keep.yaml
+    kubectl get pvc data            # Pending
+    # create a Pod named app that mounts the claim data
+    kubectl get pvc,pv
+    kubectl delete pod app
+    kubectl delete pvc data
+    kubectl get pv                  # Released
+    kubectl delete pv <PV-NAME>
+    kubectl delete storageclass keep
+  differences: "The provisioner on line 5 must be one your cluster has. kind and k3s both ship rancher.io/local-path. Run kubectl get storageclass to see which provisioner yours has."
