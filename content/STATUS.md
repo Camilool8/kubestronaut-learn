@@ -117,7 +117,7 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 | 8.2 | PersistentVolumes and claims | yes | 42/42 | 8/8 | cka-mock-01 q24, ckad-mock-01 q10, kcna-mock q19, kcna-mock q63 |  |
 | 8.3 | StorageClasses and dynamic provisioning | yes | 42/42 | 9/9 | cka-mock-01 q25, kcna-mock q20, kcna-mock q63 |  |
 | 8.4 | CSI and the in-tree migration | yes | 47/47 | 13/13 | kcna-mock q60 |  |
-| 8.5 | Snapshots, expansion and populators | yes | 34/34 | 7/10 | own cluster |  |
+| 8.5 | Snapshots, expansion and populators | yes | 34/34 | 16/17 | own cluster |  |
 | 8.6 | Running data on Kubernetes | yes | 27/27 | none | nothing to run |  |
 
 ## 09 Resources

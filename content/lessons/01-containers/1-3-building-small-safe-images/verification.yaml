@@ -5,11 +5,11 @@ claims:
     claim: The single-stage image holds the compiler, package manager, shell and system libraries besides the app.
     source: best-practices
     url: https://docs.docker.com/build/building/best-practices/
-    passage: "docker run --rm --entrypoint sh ksl-1-3-shop:fat -c 'which go apt-get sh; id -u' -> /usr/local/go/bin/go /usr/bin/apt-get /usr/bin/sh 0"
+    passage: "docker run --rm --entrypoint sh ksl13-v13:fat -c 'which go apt-get sh; id -u' -> /usr/local/go/bin/go /usr/bin/apt-get /usr/bin/sh 0 (golang:1.27 build, 2026-12-01)"
     check: cluster
     status: confirmed
     verifiedBy: cluster verifier
-    date: 2026-11-29
+    date: 2026-12-01
   - id: c2
     where: steps.fat.body.2
     claim: Docker advises picking a small base image and installing nothing you do not need.
@@ -35,11 +35,11 @@ claims:
     claim: Sizes shown (about 800 MB, 80 MB, 10 MB) are made-up values; only the order fat > slim > min is meant.
     source: best-practices
     url: https://docs.docker.com/build/building/best-practices/
-    passage: "docker image ls ksl-1-3-shop (arm64, Docker 29.8.2): fat 1.26GB disk / 301MB content; slim 140MB / 29.4MB; min 10.7MB / 2.1MB (distroless static-debian13 final stage; 10.5MB / 1.96MB on the earlier debian12 build). Order fat > slim > min holds; numbers differ from the labels, which the scene marks as made up. Re-run by the auditor 2026-11-29: fat 1.26GB/301MB, slim 140MB/29.4MB, min 10.7MB/2.1MB."
+    passage: "docker image ls (arm64, Docker, golang:1.27 = go1.27.4, 2026-12-01): fat 1.34GB disk / 318MB content; slim 140MB / 29.5MB; min 11MB / 2.2MB (distroless static-debian13 final stage, same with USER 65532). Order fat > slim > min holds; numbers differ from the labels, which the scene marks as made up."
     check: cluster
     status: confirmed
     verifiedBy: cluster verifier
-    date: 2026-11-29
+    date: 2026-12-01
   - id: c5
     where: steps.two-stage.body.1
     claim: A multi-stage build uses more than one FROM in the Dockerfile.
@@ -107,23 +107,23 @@ claims:
     claim: The slim base brings its own package manager, shell and system libraries.
     source: multi-stage
     url: https://docs.docker.com/build/building/multi-stage/
-    passage: "docker run --rm --entrypoint sh ksl-1-3-shop:slim -c 'which go; which apt-get sh; id -u' printed: /usr/bin/apt-get /usr/bin/sh 0 (no go, but apt-get present). debian:12-slim still ships apt-get, so the package manager does not stay behind."
+    passage: "docker run --rm --entrypoint sh ksl13-v13:slim -c 'which go; which apt-get sh; id -u' printed (golang:1.27 build, 2026-12-01): /usr/bin/apt-get /usr/bin/sh 0 (no go, but apt-get present). debian:12-slim still ships apt-get, so the package manager does not stay behind."
     check: cluster
     status: corrected
     note: The text said the slim base brings only a shell and system libraries (extras 2). It now lists the package manager too (extras 3).
     verifiedBy: auditor
-    date: 2026-11-29
+    date: 2026-12-01
   - id: c12
     where: steps.two-stage.sceneAlt
     claim: The second image box holds the app, package manager, shell and system libraries tiles.
     source: multi-stage
     url: https://docs.docker.com/build/building/multi-stage/
-    passage: "Same run: apt-get exists in ksl-1-3-shop:slim. The final box at two-stage should also hold a package manager tile; extras count of 2 is really 3."
+    passage: "Same run: apt-get exists in ksl13-v13:slim (golang:1.27 build, 2026-12-01). The final box at two-stage should also hold a package manager tile; extras count of 2 is really 3."
     check: cluster
     status: corrected
     note: The scene text had a second box with only app, shell and system libraries tiles; the package manager tile was added and the extras count raised from 2 to 3.
     verifiedBy: auditor
-    date: 2026-11-29
+    date: 2026-12-01
   - id: c13
     where: steps.minimal.body.1
     claim: A distroless base holds the app's runtime dependencies and no package manager, no shell and none of the other programs a normal Linux distribution ships.
@@ -189,11 +189,11 @@ claims:
     claim: With a distroless base there is no shell in the image, so you cannot open one inside it.
     source: distroless
     url: https://github.com/GoogleContainerTools/distroless
-    passage: "docker run --rm --entrypoint sh ksl-1-3-shop:min -> fails with docker usage message (exec of sh failed); the same command works on the fat and slim images (/usr/bin/sh)."
+    passage: "docker run --rm --entrypoint sh ksl13-v13:min -> fails with docker usage message (exec of sh failed: executable file not found in $PATH; golang:1.27 build, 2026-12-01); the same command works on the fat and slim images (/usr/bin/sh)."
     check: cluster
     status: confirmed
     verifiedBy: cluster verifier
-    date: 2026-11-29
+    date: 2026-12-01
   - id: c20
     where: steps.non-root.body.1
     claim: USER sets the user for the rest of the stage.
@@ -470,11 +470,11 @@ claims:
     claim: In this example the app does not need the compiler, package manager, shell or system libraries to run.
     source: best-practices
     url: https://docs.docker.com/build/building/best-practices/
-    passage: "Auditor run: the same program built on gcr.io/distroless/static-debian13 (no package manager, no shell, no compiler) ran with 'docker run --rm ksl-1-3-audit:min' and printed: hello. The sentence is about this example program, not a page claim."
+    passage: "Auditor run: the same program built on gcr.io/distroless/static-debian13 (no package manager, no shell, no compiler) ran with 'docker run --rm ksl13-v13:full' (golang:1.27 build stage) and printed: hello. The sentence is about this example program, not a page claim."
     check: cluster
     status: confirmed
     verifiedBy: auditor
-    date: 2026-11-29
+    date: 2026-12-01
   - id: c49
     where: steps.recap.body.4
     claim: Lesson 1.4 shows how the image reaches the nodes.
@@ -601,29 +601,29 @@ claims:
 commands:
   - where: steps.fat.cmd
     cmd: docker build -t shop:fat .
-    target: docker on this machine (no cluster); Dockerfile A from scene.md with WORKDIR /src added before the RUN line, a go.mod in the project; tag ksl-1-3-shop:fat
+    target: docker on this machine (no cluster); golang:1.27 (go1.27.4, arm64); Dockerfile A (golang:1.27 base, COPY, WORKDIR /src, RUN go build, CMD) with a go.mod and a one-line main.go printing hello; tag ksl13-v13:fat
     status: passed
     output: |
-      As first written (no WORKDIR): go: go.mod file not found in current directory or any parent directory; see 'go help modules'  ... ERROR: failed to build: process "/bin/sh -c CGO_ENABLED=0 go build -o /app /src" did not complete successfully: exit code: 1
-      With WORKDIR /src added before the RUN line (the form now on the card): the build succeeded; docker image ls ksl-1-3-shop showed ksl-1-3-shop:fat 425eb91f1820 1.26GB (content 301MB).
+      Build succeeded. docker image ls showed ksl13-v13:fat 64089b20a15b 1.34GB (content 318MB). docker run --rm ksl13-v13:fat printed: hello.
     verifiedBy: cluster verifier
-    date: 2026-11-29
+    date: 2026-12-01
   - where: steps.two-stage.cmd
     cmd: docker build -t shop:slim .
-    target: docker on this machine (no cluster); Dockerfile B with a debian:12-slim final stage and WORKDIR /src in the build stage; tag ksl-1-3-shop:slim
+    target: docker on this machine (no cluster); golang:1.27 AS build with WORKDIR /src, final stage debian:12-slim, CMD ["/app"]; tag ksl13-v13:slim
     status: passed
     output: |
-      As first written (no WORKDIR): the same go.mod error. With WORKDIR /src added it built OK; docker image ls ksl-1-3-shop showed ksl-1-3-shop:slim e65f8c35786a 140MB (content 29.4MB).
+      Build succeeded. docker image ls showed ksl13-v13:slim 61d7dbdaab87 140MB (content 29.5MB).
     verifiedBy: cluster verifier
-    date: 2026-11-29
+    date: 2026-12-01
   - where: steps.minimal.cmd
     cmd: docker build -t shop:min .
-    target: docker on this machine (no cluster); Dockerfile B (golang:1.23 AS build with WORKDIR /src, final stage gcr.io/distroless/static-debian13, USER 65532) built as 'docker build -f Dockerfile.min -t ksl-1-3-audit:min .'
+    target: docker on this machine (no cluster); golang:1.27 AS build with WORKDIR /src, final stage gcr.io/distroless/static-debian13, CMD ["/app"] (no USER, as on the minimal step); tag ksl13-v13:min
     status: passed
     output: |
-      Build succeeded. docker image ls ksl-1-3-audit: min dd75fb506c39 10.7MB (content 2.1MB). docker run --rm ksl-1-3-audit:min printed: hello. docker inspect -f '{{.Config.User}}' printed 65532. docker run --rm --entrypoint sh ksl-1-3-audit:min failed: exec: "sh": executable file not found in $PATH.
-    verifiedBy: auditor
-    date: 2026-11-29
+      Build succeeded. docker image ls showed ksl13-v13:min 3ee360509853 11MB (content 2.2MB).
+      The full file (with USER 65532, the final card) also built: ksl13-v13:full 24476a7de07c 11MB (content 2.2MB). docker run --rm ksl13-v13:full printed: hello. docker inspect -f '{{.Config.User}}' printed 65532. docker run --rm --entrypoint sh ksl13-v13:full failed: exec: "sh": executable file not found in $PATH.
+    verifiedBy: cluster verifier
+    date: 2026-12-01
   - where: steps.buildpacks.cmd
     cmd: pack build shop --builder paketobuildpacks/builder-jammy-tiny
     target: not run
@@ -633,28 +633,28 @@ commands:
     date: 2026-11-29
   - where: practice.kubeadm
     cmd: docker image ls shop
-    target: docker on this machine (no cluster); ran as 'docker image ls ksl-1-3-shop' after the corrected builds
+    target: docker on this machine (no cluster); ran as 'docker images ksl13-v13' after the four builds with golang:1.27
     status: passed
     output: |
-      Auditor re-run with the distroless static-debian13 final stage: ksl-1-3-audit:fat 1.26GB (content 301MB); ksl-1-3-audit:min 10.7MB (2.1MB); ksl-1-3-audit:slim 140MB (29.4MB)
-    verifiedBy: auditor
-    date: 2026-11-29
+      ksl13-v13:fat 1.34GB (content 318MB); ksl13-v13:full 11MB (2.2MB); ksl13-v13:min 11MB (2.2MB); ksl13-v13:slim 140MB (29.5MB)
+    verifiedBy: cluster verifier
+    date: 2026-12-01
   - where: practice.kubeadm
     cmd: docker history shop:min
-    target: docker on this machine (no cluster); ran as 'docker history ksl-1-3-shop:min'
+    target: docker on this machine (no cluster); ran as 'docker history ksl13-v13:full' (golang:1.27 build, distroless static-debian13 final stage)
     status: passed
     output: |
-      Auditor re-run (static-debian13): CMD ["/app"] 0B; USER 65532 0B; COPY /app /app 2.16MB; then distroless base layers (cacerts 270kB, tzdata 2.34MB, tzdata-legacy 3.1MB, media-types 111kB, base-files 582kB, ...)
-    verifiedBy: auditor
-    date: 2026-11-29
+      CMD ["/app"] 0B; USER 65532 0B; COPY /app /app 2.34MB; then distroless base layers (cacerts 270kB, os_release 4.1kB, nsswitch 4.1kB, tmp 0B, group 4.1kB, home 0B, passwd 4.1kB, rootfs 0B, media-types 111kB, tzdata-legacy 3.1MB, tzdata 2.34MB, netbase 45.1kB, base-files 582kB)
+    verifiedBy: cluster verifier
+    date: 2026-12-01
   - where: practice.k3s
     cmd: docker build -t shop:min . ; docker image ls shop ; docker history shop:min
     target: identical to the kubeadm block; docker, not a cluster
     status: passed
     output: |
-      Same commands and output as practice.kubeadm (the build works only after the WORKDIR fix); no kind or k3s cluster was used.
+      Same commands and output as practice.kubeadm; no kind or k3s cluster was used.
     verifiedBy: cluster verifier
-    date: 2026-11-29
+    date: 2026-12-01
 removed:
   - claim: "steps.fat: The simplest Dockerfile starts from an image that already has the Go compiler."
     reason: The cited Docker best-practices page does not say it and no primary page was opened that does.

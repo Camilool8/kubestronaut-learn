@@ -76,7 +76,7 @@ claims:
     claim: "VolumeSnapshot kinds are custom resource definitions, not part of the core API; on a cluster without them the request fails"
     source: "snapshots"
     url: "https://kubernetes.io/docs/concepts/storage/volume-snapshots/"
-    passage: "kc-kind apply of snap.yaml: 'no matches for kind \"VolumeSnapshot\" in version \"snapshot.storage.k8s.io/v1\" ensure CRDs are installed first'; same on k3s"
+    passage: "kc-kind apply of snap.yaml: 'no matches for kind \"VolumeSnapshot\" in version \"snapshot.storage.k8s.io/v1\" ensure CRDs are installed first'; same on k3s Also observed on the k3s and on kind before the CSI driver and snapshot CRDs were installed; once the driver and CRDs were installed on kind, the same get volumesnapshotclass succeeded (records for steps.not-core.cmd)."
     check: "cluster"
     status: "confirmed"
     verifiedBy: "cluster verifier"
@@ -106,7 +106,7 @@ claims:
     claim: "A VolumeSnapshotContent is the snapshot taken from the volume, a cluster resource like a PersistentVolume."
     source: "snapshots"
     url: "https://kubernetes.io/docs/concepts/storage/volume-snapshots/"
-    passage: "Introduction: \"A VolumeSnapshotContent is a snapshot taken from a volume in the cluster ... It is a resource in the cluster just like a PersistentVolume is a cluster resource.\""
+    passage: "Introduction: \"A VolumeSnapshotContent is a snapshot taken from a volume in the cluster ... It is a resource in the cluster just like a PersistentVolume is a cluster resource.\" Cluster run 2026-12-01 (kind v1.37.0 with CSI hostpath driver v1.19.0, see the commands records for the output): kubectl get volumesnapshotcontent listed one cluster-scoped snapcontent object, READYTOUSE true, RESTORESIZE 2147483648, VOLUMESNAPSHOT data-monday, created by the controller from the VolumeSnapshot."
     check: "docs"
     status: "confirmed"
     verifiedBy: "docs verifier"
@@ -137,7 +137,7 @@ claims:
     claim: "A new claim whose dataSource names the snapshot is provisioned already holding the snapshot's data."
     source: "snapshots"
     url: "https://kubernetes.io/docs/concepts/storage/volume-snapshots/"
-    passage: "Provisioning Volumes from Snapshots: \"You can provision a new volume, pre-populated with data from a snapshot, by using the dataSource field in the PersistentVolumeClaim object.\""
+    passage: "Provisioning Volumes from Snapshots: \"You can provision a new volume, pre-populated with data from a snapshot, by using the dataSource field in the PersistentVolumeClaim object.\" Cluster run 2026-12-01 (kind v1.37.0 with CSI hostpath driver v1.19.0, see the commands records for the output): PVC data-restored with dataSource VolumeSnapshot data-monday went Bound in seconds; its file /data/note read monday, the content at snapshot time, while the source read tuesday after the change."
     check: "docs"
     status: "confirmed"
     verifiedBy: "docs verifier"
@@ -147,7 +147,7 @@ claims:
     claim: "A claim can name another claim as its dataSource; that is a clone, a duplicate of an existing volume."
     source: "cloning"
     url: "https://kubernetes.io/docs/concepts/storage/volume-pvc-datasource/"
-    passage: "Introduction: \"A Clone is defined as a duplicate of an existing Kubernetes Volume\"; Provisioning: \"adding a dataSource that references an existing PVC in the same namespace.\""
+    passage: "Introduction: \"A Clone is defined as a duplicate of an existing Kubernetes Volume\"; Provisioning: \"adding a dataSource that references an existing PVC in the same namespace.\" Cluster run 2026-12-01 (kind v1.37.0 with CSI hostpath driver v1.19.0, see the commands records for the output): PVC data-clone with dataSource kind PersistentVolumeClaim name data went Bound; its /data/note read tuesday, a duplicate of the source as it was at cloning."
     check: "docs"
     status: "confirmed"
     verifiedBy: "docs verifier"
@@ -187,7 +187,7 @@ claims:
     claim: "Growing a claim works only if the StorageClass has allowVolumeExpansion: true"
     source: "sc"
     url: "https://kubernetes.io/docs/concepts/storage/storage-classes/"
-    passage: "get storageclass shows ALLOWVOLUMEEXPANSION false for standard (kind) and local-path (k3s). kc-kind patch pvc data to 4Gi: Forbidden: only dynamically provisioned pvc can be resized and the storageclass that provisions the pvc must support resize; same on k3s. PVC stayed 1Gi."
+    passage: "get storageclass shows ALLOWVOLUMEEXPANSION false for standard (kind) and local-path (k3s). kc-kind patch pvc data to 4Gi: Forbidden: only dynamically provisioned pvc can be resized and the storageclass that provisions the pvc must support resize; same on k3s. PVC stayed 1Gi. Cluster run 2026-12-01 (kind v1.37.0 with CSI hostpath driver v1.19.0, see the commands records for the output): on the class csi-hostpath-sc (ALLOWVOLUMEEXPANSION true) the same patch to 4Gi was accepted and CAPACITY became 4Gi; the refusal above is for a class without expansion."
     check: "cluster"
     status: "confirmed"
     verifiedBy: "cluster verifier"
@@ -197,7 +197,7 @@ claims:
     claim: "The file system is resized when a Pod uses the claim in ReadWrite mode: at start, or while running if the file system supports online expansion."
     source: "pv"
     url: "https://kubernetes.io/docs/concepts/storage/persistent-volumes/"
-    passage: "Resizing a volume containing a file system: \"the file system is only resized when a new Pod is using the PersistentVolumeClaim in ReadWrite mode. File system expansion is either done when a Pod is starting up or when a Pod is running and the underlying file system supports online expansion.\""
+    passage: "Resizing a volume containing a file system: \"the file system is only resized when a new Pod is using the PersistentVolumeClaim in ReadWrite mode. File system expansion is either done when a Pod is starting up or when a Pod is running and the underlying file system supports online expansion.\" Cluster run 2026-12-01 (kind v1.37.0 with CSI hostpath driver v1.19.0, see the commands records for the output): the claim data grew from 2Gi to 4Gi while Pod app kept running (0 restarts, same Pod); events show Resizing, FileSystemResizeRequired, then FileSystemResizeSuccessful from the kubelet while the Pod used the claim. df -h inside the Pod showed the host disk both times because the hostpath driver does not size a file system."
     check: "docs"
     status: "confirmed"
     verifiedBy: "docs verifier"
@@ -207,7 +207,7 @@ claims:
     claim: "A volume never shrinks."
     source: "sc"
     url: "https://kubernetes.io/docs/concepts/storage/storage-classes/"
-    passage: "Volume expansion: \"You can only use the volume expansion feature to grow a Volume, not to shrink it.\" PV page: \"Kubernetes does not support shrinking a PVC to less than its current size.\""
+    passage: "Volume expansion: \"You can only use the volume expansion feature to grow a Volume, not to shrink it.\" PV page: \"Kubernetes does not support shrinking a PVC to less than its current size.\" Cluster run 2026-12-01 (kind v1.37.0 with CSI hostpath driver v1.19.0, see the commands records for the output): patching data back from 4Gi to 2Gi was refused: spec.resources.requests.storage: Forbidden: field can not be less than status.capacity."
     check: "docs"
     status: "confirmed"
     verifiedBy: "docs verifier"
@@ -345,14 +345,6 @@ claims:
     date: "2026-11-29"
     id: "c34"
 commands:
-  - where: "manifest"
-    cmd: "kubectl apply -n ksl-8-5 -f snap.yaml"
-    target: "kind v1.37.0 (kubeadm)"
-    status: "unverified"
-    output: "persistentvolumeclaim/data-restored created\nerror: resource mapping not found for name: \"data-monday\" ... no matches for kind \"VolumeSnapshot\" in version \"snapshot.storage.k8s.io/v1\"\nensure CRDs are installed first"
-    reason: "no snapshot-capable CSI driver on the test clusters. The restore claim (second document) was created and stayed Pending with storageclass csi, which does not exist on the cluster. Same on k3s."
-    verifiedBy: "cluster verifier"
-    date: "2026-11-29"
   - where: "steps.not-core.cmd"
     cmd: "kubectl get volumesnapshotclass"
     target: "kind v1.37.0 (kubeadm)"
@@ -397,20 +389,13 @@ commands:
     output: "local-path (default)   rancher.io/local-path   Delete   WaitForFirstConsumer   ALLOWVOLUMEEXPANSION=false"
     verifiedBy: "cluster verifier"
     date: "2026-11-29"
-  - where: "practice.kubeadm"
-    cmd: "kubectl apply -f snap.yaml; kubectl get volumesnapshot"
-    target: "kind v1.37.0 (kubeadm)"
-    status: "unverified"
-    reason: "no snapshot-capable CSI driver on the test clusters. get volumesnapshot: error: the server doesn't have a resource type \"volumesnapshot\""
-    verifiedBy: "cluster verifier"
-    date: "2026-11-29"
   - where: "practice.k3s"
     cmd: "kubectl apply -f snap.yaml; kubectl get volumesnapshot"
     target: "k3s v1.37.0+k3s1"
     status: "unverified"
-    reason: "no snapshot-capable CSI driver on the test clusters. get volumesnapshot: error: the server doesn't have a resource type \"volumesnapshot\""
+    reason: "the k3s test cluster has no snapshot-capable CSI driver"
     verifiedBy: "cluster verifier"
-    date: "2026-11-29"
+    date: "2026-12-01"
   - where: "practice.kubeadm"
     cmd: "kubectl get pvc"
     target: "kind v1.37.0 (kubeadm)"
@@ -418,6 +403,125 @@ commands:
     output: "data Bound 1Gi RWO standard; data-restored Pending csi"
     verifiedBy: "cluster verifier"
     date: "2026-11-29"
+  - where: "manifest"
+    cmd: "kubectl apply -n ksl-8-5 -f snap.yaml"
+    target: "kind v1.37.0 with CSI hostpath driver v1.19.0"
+    status: "passed"
+    output: |
+      volumesnapshot.snapshot.storage.k8s.io/data-monday created
+      persistentvolumeclaim/data-restored created
+      # afterwards, kubectl get volumesnapshot data-monday:
+      NAME          READYTOUSE   SOURCEPVC   SOURCESNAPSHOTCONTENT   RESTORESIZE   SNAPSHOTCLASS            SNAPSHOTCONTENT                                    CREATIONTIME   AGE
+      data-monday   true         data                                2Gi           csi-hostpath-snapclass   snapcontent-d13a6a2a-49ba-48cb-adb3-5dc5640b1020   3s             3s
+    note: "Run with the real class names substituted (volumeSnapshotClassName csi-hostpath-snapclass, storageClassName csi-hostpath-sc) in place of the lesson's example names csi-snapclass and csi. The two documents were applied one after the other, with a file change in between. The earlier refusal (no such kind) was observed before the driver was installed."
+    verifiedBy: "cluster verifier"
+    date: "2026-12-01"
+  - where: "steps.not-core.cmd"
+    cmd: "kubectl get volumesnapshotclass"
+    target: "kind v1.37.0 with CSI hostpath driver v1.19.0"
+    status: "passed"
+    output: |
+      NAME                     DRIVER                DELETIONPOLICY   AGE
+      csi-hostpath-snapclass   hostpath.csi.k8s.io   Delete           104s
+    note: "After the CSI hostpath driver v1.19.0, the external-snapshotter v8.7.1 CRDs and the snapshot controller were installed on kind, the command succeeds. The records above show the error on kind and on k3s without them, which is where the ghost-cluster sentence comes from."
+    verifiedBy: "cluster verifier"
+    date: "2026-12-01"
+  - where: "practice.kubeadm"
+    cmd: "kubectl apply -f snap.yaml; kubectl get volumesnapshot"
+    target: "kind v1.37.0 with CSI hostpath driver v1.19.0"
+    status: "passed"
+    output: |
+      volumesnapshot.snapshot.storage.k8s.io/data-monday created
+      data-monday   false   data               csi-hostpath-snapclass   snapcontent-d13a6a2a-49ba-48cb-adb3-5dc5640b1020         0s
+      data-monday   true    data         2Gi   csi-hostpath-snapclass   snapcontent-d13a6a2a-49ba-48cb-adb3-5dc5640b1020   3s    3s
+      # kubectl get volumesnapshotcontent:
+      NAME                                               READYTOUSE   RESTORESIZE   DELETIONPOLICY   DRIVER                VOLUMESNAPSHOTCLASS      VOLUMESNAPSHOT   VOLUMESNAPSHOTNAMESPACE   AGE
+      snapcontent-d13a6a2a-49ba-48cb-adb3-5dc5640b1020   true         2147483648    Delete           hostpath.csi.k8s.io   csi-hostpath-snapclass   data-monday      ksl-8-5                   3s
+    note: "Run with the real class names substituted (volumeSnapshotClassName csi-hostpath-snapclass, storageClassName csi-hostpath-sc) in place of the lesson's example names csi-snapclass and csi. READYTOUSE turned true within 3 s. The source claim data was Bound with a Pod writing /data/note (monday) before the snapshot."
+    verifiedBy: "cluster verifier"
+    date: "2026-12-01"
+  - where: "steps.snapshot"
+    cmd: 'kubectl apply -f snap.yaml (first document), then kubectl exec app -- sh -c ''echo tuesday > /data/note; cat /data/note'''
+    target: "kind v1.37.0 with CSI hostpath driver v1.19.0"
+    status: "passed"
+    output: |
+      # before: echo monday > /data/note, cat /data/note
+      monday
+      # snapshot data-monday: READYTOUSE true after 3 s (output above)
+      # after the snapshot:
+      tuesday
+    note: "Run with the real class names substituted (volumeSnapshotClassName csi-hostpath-snapclass, storageClassName csi-hostpath-sc) in place of the lesson's example names csi-snapclass and csi. The snapshot was taken while Pod app kept running; the file was changed afterwards."
+    verifiedBy: "cluster verifier"
+    date: "2026-12-01"
+  - where: "steps.restore"
+    cmd: "kubectl apply -f snap.yaml (second document); kubectl exec app2 -- cat /data/note; kubectl exec app -- cat /data/note"
+    target: "kind v1.37.0 with CSI hostpath driver v1.19.0"
+    status: "passed"
+    output: |
+      persistentvolumeclaim/data-restored created
+      data-restored   Pending   csi-hostpath-sc      (0s after creation)
+      persistentvolumeclaim/data-restored   Bound   pvc-73b69008-d8b4-4faa-aaba-55e718540047   2Gi   RWO   csi-hostpath-sc
+      # Pod app2 mounts data-restored, Running 5 s after creation
+      app2: monday
+      app:  tuesday
+    note: "Run with the real class names substituted (volumeSnapshotClassName csi-hostpath-snapclass, storageClassName csi-hostpath-sc) in place of the lesson's example names csi-snapclass and csi. The restored claim holds the data as it was at the snapshot, not the later change."
+    verifiedBy: "cluster verifier"
+    date: "2026-12-01"
+  - where: "steps.restore"
+    cmd: "kubectl apply -f clone.yaml (PVC data-clone: storageClassName csi-hostpath-sc, dataSource kind PersistentVolumeClaim name data, 2Gi; Pod app3 mounts it); kubectl exec app3 -- cat /data/note"
+    target: "kind v1.37.0 with CSI hostpath driver v1.19.0"
+    status: "passed"
+    output: |
+      persistentvolumeclaim/data-clone   Bound   pvc-e233fec8-2f82-47c7-a44b-c5505c44c83c   2Gi   RWO   csi-hostpath-sc
+      app3: tuesday
+    note: "The clone is a duplicate of the source as it was when cloned (the later content)."
+    verifiedBy: "cluster verifier"
+    date: "2026-12-01"
+  - where: "steps.expand.cmd"
+    cmd: 'kubectl patch pvc data -p ''{"spec":{"resources":{"requests":{"storage":"4Gi"}}}}'''
+    target: "kind v1.37.0 with CSI hostpath driver v1.19.0"
+    status: "passed"
+    output: |
+      persistentvolumeclaim/data patched
+      # kubectl get pvc data, polled every 3 s: CAPACITY stayed 2Gi for about 35 s, then:
+      NAME   STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS      VOLUMEATTRIBUTESCLASS   AGE
+      data   Bound    pvc-7db7513d-80dd-4921-aa04-4bb599c4513b   4Gi        RWO            csi-hostpath-sc   <unset>                 2m38s
+      # kubectl get pod app: 1/1 Running, RESTARTS 0, same Pod as before the patch
+      # kubectl describe pvc data, Conditions and Events (provisioning events omitted):
+      Conditions:
+        Type     Status  Reason        Message
+        Unused   False   PodUsingPVC   A pod is currently referencing this PVC
+      Events:
+        Normal  Resizing                    external-resizer hostpath.csi.k8s.io   External resizer is resizing volume pvc-7db7513d-80dd-4921-aa04-4bb599c4513b
+        Normal  FileSystemResizeRequired    external-resizer hostpath.csi.k8s.io   Require file system resize of volume on node
+        Normal  ExternalExpanding           volume_expand                          waiting for an external controller to expand this PVC
+        Normal  FileSystemResizeSuccessful  kubelet                                MountVolume.NodeExpandVolume succeeded for volume "pvc-7db7513d-80dd-4921-aa04-4bb599c4513b" <node>
+      # df -h /data inside Pod app, before and after (identical):
+      Filesystem                Size      Used Available Use% Mounted on
+      /dev/vdb1               556.3G     76.3G    479.9G  14% /data
+      # cat /data/note after the resize: tuesday
+    note: "Expansion succeeded on the class csi-hostpath-sc (ALLOWVOLUMEEXPANSION true) while Pod app kept running. df shows the host disk, not the claim size, because the hostpath driver does not give each volume its own file system, so the size seen by the Pod cannot confirm the resize on this driver; the claim capacity and the FileSystemResizeSuccessful event do. Node name replaced by <node>."
+    verifiedBy: "cluster verifier"
+    date: "2026-12-01"
+  - where: "steps.expand.body.2"
+    cmd: 'kubectl patch pvc data -p ''{"spec":{"resources":{"requests":{"storage":"2Gi"}}}}'' (after growing to 4Gi)'
+    target: "kind v1.37.0 with CSI hostpath driver v1.19.0"
+    status: "passed"
+    output: |
+      The PersistentVolumeClaim "data" is invalid: spec.resources.requests.storage: Forbidden: field can not be less than status.capacity
+    note: "A volume never shrinks: the shrink request was refused."
+    verifiedBy: "cluster verifier"
+    date: "2026-12-01"
+  - where: "cleanup"
+    cmd: "kubectl delete namespace ksl-8-5; kubectl get pv,volumesnapshotcontent"
+    target: "kind v1.37.0 with CSI hostpath driver v1.19.0"
+    status: "passed"
+    output: |
+      namespace "ksl-8-5" deleted
+      No resources found
+    note: "Nothing left over after the namespace was deleted."
+    verifiedBy: "cluster verifier"
+    date: "2026-12-01"
 removed:
   - claim: "steps.expand.cmd: kubectl patch pvc data -p '{\"spec\":{\"resources\":{\"requests\":{\"storage\":\"4Gi\"}}}}' and the sentence 'The command raises data from 2Gi to 4Gi'"
     reason: "sentence rewritten by the editor"

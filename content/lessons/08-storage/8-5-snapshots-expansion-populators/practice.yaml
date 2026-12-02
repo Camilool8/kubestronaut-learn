@@ -3,14 +3,28 @@ simulator:
   reason: "No bank question is about snapshots, cloning or expansion."
 ownCluster:
   kubeadm: |
+    # needs a CSI driver with snapshots, cloning and expansion, the snapshot CRDs and the snapshot controller.
+    # Put your own class names in snap.yaml (volumeSnapshotClassName, storageClassName); the class must allow expansion.
     kubectl get volumesnapshotclass     # fails if the snapshot CRDs are not installed
     kubectl get storageclass            # look at ALLOWVOLUMEEXPANSION
-    # only on a cluster whose CSI driver supports snapshots and expansion,
-    # with your own class names in snap.yaml:
-    kubectl apply -f snap.yaml
-    kubectl get volumesnapshot
-    kubectl get pvc
+    # 1. a claim named data (2Gi, ReadWriteOnce, your class) and a Pod named app that mounts it at /data
+    kubectl exec app -- sh -c 'echo monday > /data/note'
+    # 2. snapshot: apply the first document of snap.yaml, wait for READYTOUSE true
+    kubectl apply -f snap.yaml          # the second document stays Pending until the snapshot is ready
+    kubectl get volumesnapshot data-monday
+    kubectl get volumesnapshotcontent
+    # 3. change the file after the snapshot
+    kubectl exec app -- sh -c 'echo tuesday > /data/note'
+    # 4. restore: a Pod app2 that mounts data-restored
+    kubectl get pvc data-restored
+    kubectl exec app2 -- cat /data/note    # monday; the original still reads tuesday
+    # 5. clone: a claim data-clone with dataSource kind PersistentVolumeClaim, name data, and a Pod app3 that mounts it
+    kubectl exec app3 -- cat /data/note    # tuesday
+    # 6. expand while app runs, then try to shrink
     kubectl patch pvc data -p '{"spec":{"resources":{"requests":{"storage":"4Gi"}}}}'
+    kubectl get pvc data                # CAPACITY changes to 4Gi after some seconds
+    kubectl describe pvc data           # events: Resizing, FileSystemResizeSuccessful
+    kubectl patch pvc data -p '{"spec":{"resources":{"requests":{"storage":"2Gi"}}}}'   # refused: can not be less than status.capacity
   k3s: |
     kubectl get volumesnapshotclass     # fails if the snapshot CRDs are not installed
     kubectl get storageclass            # look at ALLOWVOLUMEEXPANSION
@@ -20,4 +34,4 @@ ownCluster:
     kubectl get volumesnapshot
     kubectl get pvc
     kubectl patch pvc data -p '{"spec":{"resources":{"requests":{"storage":"4Gi"}}}}'
-  differences: "Neither kind nor k3s ships a driver that can snapshot or resize, so only the first two commands were run on the test clusters."
+  differences: "Neither kind nor k3s ships a CSI driver that can snapshot, clone or resize, and their default classes do not allow expansion, so the snapshot request fails with no such kind and the patch is refused. The lesson was run on kind with the CSI hostpath driver v1.19.0, the external-snapshotter v8.7.1 CRDs and the snapshot controller added, with that driver's class names in place of the examples. That driver gives every volume the host's disk, so df inside the Pod does not show the new size; read the claim's CAPACITY and its events instead."

@@ -109,7 +109,7 @@ exec kubectl --kubeconfig <SCRATCH>/kube/ksl-verify.kubeconfig "$@"
 exec kubectl --kubeconfig <SCRATCH>/kube/ksl-k3s.kubeconfig "$@"
 ```
 
-Add-ons installed on the kind cluster only, for chapters 07 and 08 (record the versions in the lesson): Envoy Gateway v1.10.0 (`helm install eg oci://docker.io/envoyproxy/gateway-helm --version v1.10.0 -n envoy-gateway-system --create-namespace`, then a GatewayClass named `eg` with controller `gateway.envoyproxy.io/gatewayclass-controller`) and cert-manager v1.21.3 (the release's `cert-manager.yaml`). Always pass the kind kubeconfig explicitly to `helm`. Not installed: a CSI driver with snapshot and resize support, so lesson 8.5's snapshot, restore and expansion steps rest on documentation.
+Add-ons installed on the kind cluster only, for chapters 07 and 08 (record the versions in the lesson): Envoy Gateway v1.10.0 (`helm install eg oci://docker.io/envoyproxy/gateway-helm --version v1.10.0 -n envoy-gateway-system --create-namespace`, then a GatewayClass named `eg` with controller `gateway.envoyproxy.io/gatewayclass-controller`) and cert-manager v1.21.3 (the release's `cert-manager.yaml`). Always pass the kind kubeconfig explicitly to `helm`. For lesson 8.5: the external-snapshotter v8.7.1 CRDs and snapshot controller (`kubectl apply -k` of its `client/config/crd` and `deploy/kubernetes/snapshot-controller`), then the CSI hostpath driver v1.19.0 (`deploy/kubernetes-latest/deploy.sh` from its repository, run with `KUBECONFIG` set to the kind kubeconfig) and its example StorageClass `csi-hostpath-sc`. That driver gives a volume no file system of its own, so `df` does not show an expansion: use the claim's CAPACITY and its events.
 
 Safety rules, which the pipeline script repeats to every agent:
 
