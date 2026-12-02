@@ -1,0 +1,103 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: ckad-mock-01, question: q23, title: "Blue/green cutover", domain: Application Deployment }
+    - { bank: ckad-mock-01, question: q33, title: "A canary split by replica count", domain: Application Deployment }
+    - { bank: kcna-mock, question: q52, title: "Switch all users at once, and back", domain: Cloud Native Application Delivery }
+    - { bank: kcna-mock, question: q51, title: "Five percent first", domain: Cloud Native Application Delivery }
+    - { bank: kcna-mock, question: q84, title: "Five percent first", domain: Cloud Native Application Delivery }
+  reason: The two CKAD tasks are steps 4 and 6 of this lesson, and the three KCNA questions ask which strategy matches a description. The exam checker opens each and drops any that does not fit.
+ownCluster:
+  kubeadm: |
+    cat <<'EOF2' | kubectl apply -f -
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: web-blue
+    spec:
+      replicas: 4
+      selector:
+        matchLabels: { app: web, version: blue }
+      template:
+        metadata:
+          labels: { app: web, version: blue }
+        spec:
+          containers:
+          - name: nginx
+            image: nginx:1.27
+    ---
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: web-green
+    spec:
+      replicas: 4
+      selector:
+        matchLabels: { app: web, version: green }
+      template:
+        metadata:
+          labels: { app: web, version: green }
+        spec:
+          containers:
+          - name: nginx
+            image: nginx:1.28
+    EOF2
+    kubectl apply -f service.yaml
+    kubectl get pods --show-labels
+    kubectl port-forward deployment/web-green 8080:80
+    kubectl patch service web -p '{"spec":{"selector":{"version":"green"}}}'
+    kubectl patch service web -p '{"spec":{"selector":{"version":"blue"}}}'
+    kubectl patch service web --type=json -p '[{"op":"remove","path":"/spec/selector/version"}]'
+    kubectl scale deployment web-green --replicas=1
+    kubectl get endpointslices -l kubernetes.io/service-name=web
+    kubectl scale deployment web-blue --replicas=2
+    kubectl scale deployment web-green --replicas=3
+    kubectl delete deployment web-blue web-green
+    kubectl delete service web
+  k3s: |
+    cat <<'EOF2' | kubectl apply -f -
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: web-blue
+    spec:
+      replicas: 4
+      selector:
+        matchLabels: { app: web, version: blue }
+      template:
+        metadata:
+          labels: { app: web, version: blue }
+        spec:
+          containers:
+          - name: nginx
+            image: nginx:1.27
+    ---
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: web-green
+    spec:
+      replicas: 4
+      selector:
+        matchLabels: { app: web, version: green }
+      template:
+        metadata:
+          labels: { app: web, version: green }
+        spec:
+          containers:
+          - name: nginx
+            image: nginx:1.28
+    EOF2
+    kubectl apply -f service.yaml
+    kubectl get pods --show-labels
+    kubectl port-forward deployment/web-green 8080:80
+    kubectl patch service web -p '{"spec":{"selector":{"version":"green"}}}'
+    kubectl patch service web -p '{"spec":{"selector":{"version":"blue"}}}'
+    kubectl patch service web --type=json -p '[{"op":"remove","path":"/spec/selector/version"}]'
+    kubectl scale deployment web-green --replicas=1
+    kubectl get endpointslices -l kubernetes.io/service-name=web
+    kubectl scale deployment web-blue --replicas=2
+    kubectl scale deployment web-green --replicas=3
+    kubectl delete deployment web-blue web-green
+    kubectl delete service web
+  differences: none expected

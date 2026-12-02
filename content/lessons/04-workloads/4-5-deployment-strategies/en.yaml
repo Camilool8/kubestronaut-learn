@@ -1,0 +1,164 @@
+title: Deployment strategies
+summary: >-
+  Watch one Service move traffic between blue and green Pods: all at once with a label switch, then in proportion with
+  a canary whose share comes from the Pod counts.
+
+factsTitle: Service web
+
+facts:
+  newShare:
+    short: "% to new"
+    label: Traffic to the new release
+  pods:
+    short: pods
+    label: Pods running
+
+sceneLabels:
+  svc: Service web
+  selBlue: "app: web, version: blue"
+  selGreen: "app: web, version: green"
+  selBoth: "app: web"
+  depBlue: web-blue
+  depGreen: web-green
+  you: you
+  testLink: test
+
+codeComments:
+  "6": a Pod gets traffic only if it carries all the labels below
+  "8": the one line that decides which release is live
+
+steps:
+  two-built-in:
+    short: Two built in
+    label: A Deployment knows two strategies
+    kind: Concept
+    body:
+      - >-
+        A Deployment's strategy type is either <code>RollingUpdate</code> or <code>Recreate</code>, and
+        <code>RollingUpdate</code> is the default. Lesson 4.4 showed it: old Pods are replaced a few at a time.
+        <code>Recreate</code> removes all old Pods first, and only then creates the new ones.
+      - >-
+        Blue/green and canary are two more strategies, and here you build both from Deployments, labels and a
+        Service. In the diagram, Service <code>web</code> has a link to each of four blue Pods, and Deployment
+        <code>web-blue</code> stands behind them.
+    sceneAlt: >-
+      Service web, with its selector showing version: blue, has a link to each of four blue Pods. Deployment web-blue
+      stands behind them.
+
+  green-up:
+    short: Blue and green
+    label: Run the new release beside the old
+    kind: Process
+    body:
+      - >-
+        <b>Blue/green</b> keeps two environments, blue and green. One serves production while the other is updated,
+        and after testing, traffic is switched over. Here that is two Deployments, <code>web-blue</code> and
+        <code>web-green</code>, whose Pods differ in one label.
+      - >-
+        The Service selects <code>version: blue</code>, so only Pods that match it get traffic. The four Pods of the
+        green release, drawn purple, are running but have no link.
+    cmd: kubectl get pods --show-labels
+    sceneAlt: >-
+      Four Pods of the green release, drawn purple, have appeared on the right with Deployment web-green behind
+      them. They are lit but have no links. Service web still links only to the four blue Pods.
+
+  test-green:
+    short: Try it first
+    label: Test green before anyone sees it
+    kind: Process
+    body:
+      - >-
+        Nothing in production points at green, so you can try it before any user reaches it. The dashed line is your
+        test: it runs from you to one green Pod. Service <code>web</code> still links only to the four blue Pods.
+    cmd: kubectl port-forward deployment/web-green 8080:80
+    sceneAlt: >-
+      A chip labelled you has a dashed test link to one Pod of the green release. Service web still links only to the
+      four blue Pods.
+
+  switch:
+    short: The switch
+    label: One label change moves everything
+    kind: Process
+    body:
+      - >-
+        Change the selector to <code>version: green</code>. The Service's controller watches for Pods that match the
+        selector and keeps its EndpointSlices up to date, so the Pods behind the Service change with it.
+      - >-
+        In the diagram, all four links leave the blue Pods and land on the green ones in one move. Only green Pods
+        match now, so the blue Pods keep running with no link. The test link is gone.
+    cmd: kubectl patch service web -p '{"spec":{"selector":{"version":"green"}}}'
+    sceneAlt: >-
+      The test link is gone. The four links of Service web have swung from the blue Pods to the four Pods of the
+      green release, and its selector now reads version: green. The blue Pods are still there, with no links.
+
+  back:
+    short: And back
+    label: Rollback is the same change in reverse
+    kind: Rule
+    body:
+      - >-
+        In this example blue is still running, so the way back is the same one-line change: set the selector to
+        <code>version: blue</code>. The Pods a Service targets are the ones its selector matches, so the links swing back to
+        the blue Pods, and the green Pods stay lit with no link.
+      - >-
+        Lesson 4.4 rolled back with another rollout. Here only the selector changes.
+    cmd: kubectl patch service web -p '{"spec":{"selector":{"version":"blue"}}}'
+    sceneAlt: >-
+      The four links of Service web are back on the blue Pods, and its selector reads version: blue. The four Pods of
+      the green release stay lit, with no links.
+
+  canary:
+    short: Canary
+    label: Send a small share to the new release
+    kind: Process
+    body:
+      - >-
+        A <b>canary</b> sends the new release a small share of the traffic first, and the share grows in steps. You run
+        one Deployment per release; both share <code>app: web</code>, and each keeps its own label.
+      - >-
+        The Service now selects only <code>app: web</code>, so the <code>version</code> line is gone and both
+        releases match. The ratio comes from each Deployment's Pod count: four blue Pods and one green Pod stand
+        behind the Service, so one Pod in five. The other three green Pods are gone.
+    cmd: >-
+      kubectl patch service web --type=json -p '[{"op":"remove","path":"/spec/selector/version"}]' && kubectl scale
+      deployment web-green --replicas=1
+    sceneAlt: >-
+      The selector of Service web has lost its version line and reads app: web. It links to four blue Pods and one Pod
+      of the green release. The other three green Pods are gone.
+
+  widen:
+    short: Widen it
+    label: Change the ratio by changing replica counts
+    kind: Process
+    body:
+      - >-
+        The share follows the replica counts, so you widen the canary by scaling. In the diagram, two blue Pods have
+        left and two green ones have arrived, and the links follow.
+      - >-
+        A Gateway API route can instead give each backend a weight, and the relative weights set the split. Its
+        guide's example uses 90 and 10. Lesson 7.2 covers it.
+    cmd: >-
+      kubectl scale deployment web-blue --replicas=2 && kubectl scale deployment web-green --replicas=3
+    sceneAlt: >-
+      Two blue Pods have left and two Pods of the green release have arrived. Service web links to two blue Pods and
+      three green ones, and its selector still reads app: web.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw two built-in strategies and two you build. <code>RollingUpdate</code>, the default, mixes old and new
+        Pods (lesson 4.4). <code>Recreate</code> removes all old Pods before it creates new ones.
+      - >-
+        <b>Blue/green</b> runs both releases and switches the Service's selector from one to the other after
+        testing.
+      - >-
+        A <b>canary</b> puts both releases behind one Service, and the number of Pods in each sets its share. In the
+        diagram, selector <code>app: web</code> links to two blue Pods and three green ones.
+      - >-
+        All of it is labels and selectors, from lesson 3.2. Next, lesson 4.6: StatefulSets, for Pods that are not
+        interchangeable.
+    sceneAlt: >-
+      Service web, with its selector reading app: web, links to two blue Pods and three Pods of the green release.

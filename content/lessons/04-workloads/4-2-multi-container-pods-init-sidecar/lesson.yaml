@@ -1,0 +1,89 @@
+id: "4.2"
+chapter: "04"
+slug: multi-container-pods-init-sidecar
+verifiedAgainst: "1.37"
+
+maturity:
+  - { api: "Sidecar containers (restartPolicy: Always on an init container)", stage: GA, since: "1.33", source: sidecar }
+
+exam: { cert: CKAD, bank: ckad-mock-01, domain: Application Design and Build, weight: 20, source: ckad-curriculum }
+
+sources:
+  - id: init
+    title: Init Containers
+    url: https://kubernetes.io/docs/concepts/workloads/pods/init-containers/
+    publisher: Kubernetes Documentation
+  - id: sidecar
+    title: Sidecar Containers
+    url: https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/
+    publisher: Kubernetes Documentation
+  - id: ephemeral
+    title: Ephemeral Containers
+    url: https://kubernetes.io/docs/concepts/workloads/pods/ephemeral-containers/
+    publisher: Kubernetes Documentation
+  - id: debug
+    title: Debug Running Pods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/
+    publisher: Kubernetes Documentation
+  - id: patterns
+    title: "The Distributed System ToolKit: Patterns for Composite Containers"
+    url: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
+    publisher: Kubernetes Blog
+  - id: ckad-curriculum
+    title: CKAD_Curriculum_v1.37.pdf (CKAD Curriculum v1.37, CNCF)
+    url: https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: web.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: v1'
+    - 'kind: Pod'
+    - 'metadata:'
+    - '  name: web'
+    - 'spec:'
+    - '  initContainers:'
+    - '  - name: fetch'
+    - '    image: busybox:1.36'
+    - '    command: ["sh", "-c", "echo hello > /pages/index.html"]'
+    - '    volumeMounts:'
+    - '    - name: pages'
+    - '      mountPath: /pages'
+    - '  - name: logger'
+    - '    image: busybox:1.36'
+    - '    restartPolicy: Always'
+    - '    command: ["sh", "-c", "tail -F /logs/access.log"]'
+    - '    volumeMounts:'
+    - '    - name: logs'
+    - '      mountPath: /logs'
+    - '  containers:'
+    - '  - name: nginx'
+    - '    image: nginx:1.27'
+    - '    volumeMounts:'
+    - '    - name: pages'
+    - '      mountPath: /usr/share/nginx/html'
+    - '    - name: logs'
+    - '      mountPath: /var/log/nginx'
+    - '  volumes:'
+    - '  - name: pages'
+    - '    emptyDir: {}'
+    - '  - name: logs'
+    - '    emptyDir: {}'
+
+facts:
+  - { id: running, max: 3 }
+  - { id: done, max: 1 }
+
+scene:
+  labelKeys: [pod, slotBefore, slotAlongside, slotApp, fetch, logger, nginx, debugger, pages, logs, statusInit, statusRunning]
+
+steps:
+  - { id: one-envelope, lines: [6, 20], sources: [init, sidecar, ephemeral], facts: { running: 0, done: 0 } }
+  - { id: init, lines: [6, 7, 8, 9], sources: [init], facts: { running: 0, done: 1 } }
+  - { id: init-fails, lines: [7, 9], sources: [init], facts: { running: 0, done: 0 } }
+  - { id: sidecar, lines: [13, 14, 15, 16], sources: [sidecar], facts: { running: 1, done: 1 } }
+  - { id: app, lines: [20, 21, 22], sources: [init, sidecar], facts: { running: 2, done: 1 } }
+  - { id: shutdown, lines: [15, 20], sources: [sidecar], facts: { running: 0, done: 1 } }
+  - { id: ephemeral, lines: [21, 22], sources: [ephemeral, debug], facts: { running: 3, done: 1 } }
+  - { id: recap, lines: [6, 15, 20], sources: [init, sidecar, ephemeral, patterns], facts: { running: 3, done: 1 } }

@@ -1,0 +1,89 @@
+id: "4.6"
+chapter: "04"
+slug: statefulsets
+verifiedAgainst: "1.37"
+
+maturity:
+  - { api: persistentVolumeClaimRetentionPolicy, stage: GA, since: "1.32", source: sts }
+
+exam: { cert: CKAD, bank: ckad-mock-01, domain: Application Design and Build, weight: 20, source: ckad-curriculum }
+
+sources:
+  - id: sts
+    title: StatefulSets
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/
+    publisher: Kubernetes Documentation
+  - id: headless
+    title: Service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    publisher: Kubernetes Documentation
+  - id: sts-basics
+    title: StatefulSet Basics
+    url: https://kubernetes.io/docs/tutorials/stateful-application/basic-stateful-set/
+    publisher: Kubernetes Documentation
+  - id: ckad-curriculum
+    title: Certified Kubernetes Application Developer (CKAD) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: db.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: v1'
+    - 'kind: Service'
+    - 'metadata:'
+    - '  name: db'
+    - 'spec:'
+    - '  clusterIP: None'
+    - '  selector:'
+    - '    app: db'
+    - '  ports:'
+    - '  - port: 80'
+    - '---'
+    - 'apiVersion: apps/v1'
+    - 'kind: StatefulSet'
+    - 'metadata:'
+    - '  name: db'
+    - 'spec:'
+    - '  serviceName: db'
+    - '  replicas: 3'
+    - '  selector:'
+    - '    matchLabels:'
+    - '      app: db'
+    - '  template:'
+    - '    metadata:'
+    - '      labels:'
+    - '        app: db'
+    - '    spec:'
+    - '      containers:'
+    - '      - name: nginx'
+    - '        image: nginx:1.27'
+    - '        volumeMounts:'
+    - '        - name: data'
+    - '          mountPath: /usr/share/nginx/html'
+    - '  volumeClaimTemplates:'
+    - '  - metadata:'
+    - '      name: data'
+    - '    spec:'
+    - '      accessModes: ["ReadWriteOnce"]'
+    - '      resources:'
+    - '        requests:'
+    - '          storage: 1Gi'
+
+facts:
+  - { id: pods, max: 3 }
+  - { id: claims, max: 3 }
+
+scene:
+  labelKeys: [sts, svc, plate0, plate1, plate2, claim0, claim1, claim2, orphan]
+
+steps:
+  - { id: identity, lines: [13, 15], sources: [sts], facts: { pods: 0, claims: 0 } }
+  - { id: in-order, lines: [18], sources: [sts], facts: { pods: 3, claims: 3 } }
+  - { id: dns, lines: [6, 17], sources: [headless, sts], facts: { pods: 3, claims: 3 } }
+  - { id: storage, lines: [30, 33, 35], sources: [sts], facts: { pods: 3, claims: 3 } }
+  - { id: comes-back, lines: [15, 33], sources: [sts, sts-basics], facts: { pods: 3, claims: 3 } }
+  - { id: scale-down, lines: [18], sources: [sts], codeLines: { 18: "  replicas: 2" }, facts: { pods: 2, claims: 3 } }
+  - { id: updates, lines: [13], sources: [sts], codeLines: { 18: "  replicas: 2" }, facts: { pods: 2, claims: 3 } }
+  - { id: recap, lines: [6, 17, 18, 33], sources: [sts, headless], codeLines: { 18: "  replicas: 2" }, facts: { pods: 2, claims: 3 } }

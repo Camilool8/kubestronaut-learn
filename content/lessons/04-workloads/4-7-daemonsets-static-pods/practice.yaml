@@ -1,0 +1,23 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: kcna-mock, question: q08, title: "A monitoring agent on every node", domain: Kubernetes Fundamentals }
+    - { bank: kcna-mock, question: q90, title: "What is the purpose of a DaemonSet?", domain: Kubernetes Fundamentals }
+    - { bank: cka-mock-01, question: q05, title: "Repair the aux cluster's scheduler", domain: Troubleshooting }
+  reason: "q08 and q90 ask what steps 1 and 2 teach: a DaemonSet runs one Pod on every node. cka-mock-01 q05 needs the static Pod facts of steps 5 to 7: the kubelet reads the manifests directory and kube-scheduler is a static Pod."
+ownCluster:
+  kubeadm: |
+    kubectl apply -f agent.yaml
+    kubectl get pods -l app=node-agent -o wide
+    kubectl get ds -n kube-system
+    ls /etc/kubernetes/manifests    # on a node
+    kubectl get pods -n kube-system -o wide
+    kubectl delete -f agent.yaml
+  k3s: |
+    kubectl apply -f agent.yaml
+    kubectl get pods -l app=node-agent -o wide
+    kubectl get ds -n kube-system
+    ls /var/lib/rancher/k3s/agent/pod-manifests    # on the node: the static Pod directory, empty by default
+    kubectl get pods -n kube-system -o wide
+    kubectl delete -f agent.yaml
+  differences: "k3s has one node and runs the control plane inside the k3s process, so there are no control plane static Pods there. Its static Pod directory is /var/lib/rancher/k3s/agent/pod-manifests, empty by default."

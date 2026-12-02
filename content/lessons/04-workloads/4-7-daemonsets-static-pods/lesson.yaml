@@ -1,0 +1,80 @@
+id: "4.7"
+chapter: "04"
+slug: daemonsets-static-pods
+verifiedAgainst: "1.37"
+
+maturity: []
+
+exam: { cert: CKAD, bank: ckad-mock-01, domain: Application Design and Build, weight: 20, source: ckad-curriculum }
+
+sources:
+  - id: ds
+    title: DaemonSet
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/
+    publisher: Kubernetes Documentation
+  - id: static
+    title: Create static Pods
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/
+    publisher: Kubernetes Documentation
+  - id: kubeadm-static
+    title: kubeadm Implementation details
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/
+    publisher: Kubernetes Documentation
+  - id: static-concept
+    title: Static Pods
+    url: https://kubernetes.io/docs/concepts/workloads/pods/static-pods/
+    publisher: Kubernetes Documentation
+  - id: ckad-curriculum
+    title: Certified Kubernetes Application Developer (CKAD) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: agent.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: apps/v1'
+    - 'kind: DaemonSet'
+    - 'metadata:'
+    - '  name: node-agent'
+    - 'spec:'
+    - '  selector:'
+    - '    matchLabels:'
+    - '      app: node-agent'
+    - '  template:'
+    - '    metadata:'
+    - '      labels:'
+    - '        app: node-agent'
+    - '    spec:'
+    - '      tolerations:'
+    - '      - key: node-role.kubernetes.io/control-plane'
+    - '        effect: NoSchedule'
+    - '      containers:'
+    - '      - name: agent'
+    - '        image: busybox:1.36'
+    - '        command: ["sh", "-c", "sleep infinity"]'
+
+facts:
+  - { id: agents, max: 3 }
+  - { id: nodes, max: 3 }
+
+scene:
+  labelKeys: [cp, worker1, worker2, worker3, ds, taint, file, staticPod, mirror, api]
+
+steps:
+  - id: per-node
+    lines: [2, 4]
+    sources: [ds]
+    facts: { agents: 0, nodes: 3 }
+    codeLines: { 14: '      # tolerations:', 15: '      # - key: node-role.kubernetes.io/control-plane', 16: '      #   effect: NoSchedule' }
+  - id: lands
+    lines: [2, 9]
+    sources: [ds, kubeadm-static]
+    facts: { agents: 2, nodes: 3 }
+    codeLines: { 14: '      # tolerations:', 15: '      # - key: node-role.kubernetes.io/control-plane', 16: '      #   effect: NoSchedule' }
+  - { id: tolerate, lines: [14, 15, 16], sources: [ds], facts: { agents: 3, nodes: 3 } }
+  - { id: follows, lines: [2], sources: [ds], facts: { agents: 3, nodes: 3 } }
+  - { id: static, lines: [1, 2], sources: [static, static-concept, kubeadm-static], facts: { agents: 3, nodes: 3 } }
+  - { id: mirror, lines: [1], sources: [static, static-concept], facts: { agents: 3, nodes: 3 } }
+  - { id: remove, lines: [1], sources: [static, ds, static-concept], facts: { agents: 3, nodes: 3 } }
+  - { id: recap, lines: [2, 14], sources: [ds, static, static-concept], facts: { agents: 3, nodes: 3 } }

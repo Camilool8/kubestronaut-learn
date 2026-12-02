@@ -1,0 +1,567 @@
+lesson: "4.9"
+claims:
+  - id: c1
+    where: steps.two-kinds.body.1
+    claim: "Involuntary disruptions cannot be avoided: machine fails, kernel panic, node runs out of resources."
+    source: disruptions
+    url: https://kubernetes.io/docs/concepts/workloads/pods/disruptions/
+    passage: 'Voluntary and involuntary disruptions: "We call these unavoidable cases involuntary disruptions... a hardware failure of the physical machine backing the node ... a kernel panic ... eviction of a pod due to the node being out-of-resources."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c2
+    where: steps.two-kinds.body.1
+    claim: Voluntary disruptions are somebody's decision, such as an administrator draining a node to repair or upgrade it.
+    source: disruptions
+    url: https://kubernetes.io/docs/concepts/workloads/pods/disruptions/
+    passage: '"We call other cases voluntary disruptions. These include both actions initiated by the application owner and those initiated by a Cluster Administrator." ... "Draining a node for repair or upgrade."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c3
+    where: steps.two-kinds.body.2
+    claim: A budget cannot prevent involuntary disruptions; for voluntary ones it applies to evictions, which is what a drain uses.
+    source: disruptions
+    url: https://kubernetes.io/docs/concepts/workloads/pods/disruptions/
+    passage: '"Involuntary disruptions cannot be prevented by PDBs; however they do count against the budget." "A PDB limits the number of Pods of a replicated application that are down simultaneously from voluntary disruptions." "API-initiated evictions respect your configured PodDisruptionBudgets" (api-eviction page). Deleting Pods or Deployments bypasses a budget, so the text does not say a budget holds back every voluntary disruption.'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: "The text said the budget 'can hold back the second' kind, which is broader than the docs: deleting Pods or Deployments bypasses it."
+  - id: c4
+    where: steps.drain.body.1
+    claim: kubectl drain marks the node unschedulable (cordoned).
+    source: drain-ref
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_drain/
+    passage: 'kubectl drain reference, Synopsis: "The given node will be marked unschedulable to prevent new pods from arriving."'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: The Safely Drain a Node page does not say drain cordons the node; the claim is now sourced to the kubectl drain reference.
+  - id: c5
+    where: steps.drain.body.1
+    claim: kubectl drain marks the node unschedulable (cordoned) before evicting.
+    source: drain-ref
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_drain/
+    passage: 'kubectl drain reference, Synopsis: "The given node will be marked unschedulable to prevent new pods from arriving."'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: The page was not in the sources. Added as source drain-ref and cited by the drain step. Confirmed by opening the page in this task.
+  - id: c6
+    where: steps.drain.body.1
+    claim: kubectl drain evicts the node's Pods through the Eviction API instead of deleting them.
+    source: eviction-api
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/api-eviction/
+    passage: 'Introduction: "You can request eviction by calling the Eviction API directly, or programmatically using a client of the API server, like the kubectl drain command."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c7
+    where: steps.drain.body.2
+    claim: An eviction is a request and the API server can refuse it.
+    source: eviction-api
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/api-eviction/
+    passage: 'How API-initiated eviction works: "429 Too Many Requests: the eviction is not currently allowed because of the configured PodDisruptionBudget."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c8
+    where: steps.budget.body.1
+    claim: A PDB limits how many Pods of an application can be down at once through voluntary disruptions.
+    source: disruptions
+    url: https://kubernetes.io/docs/concepts/workloads/pods/disruptions/
+    passage: 'Pod disruption budgets: "A PDB limits the number of Pods of a replicated application that are down simultaneously from voluntary disruptions."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c9
+    where: steps.budget.body.1
+    claim: The selector matches the Pods; you give minAvailable or maxUnavailable, as a number or percentage.
+    source: pdb-task
+    url: https://kubernetes.io/docs/tasks/run-application/configure-pdb/
+    passage: "Specifying a PodDisruptionBudget: \"minAvailable can be either an absolute number or a percentage.\" \"[maxUnavailable] can be either an absolute number or a percentage.\" \"A label selector .spec.selector to specify the set of pods to which it applies.\" Note: page says only one of the two may be set; the body wording 'either' is consistent."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c10
+    where: steps.budget.body.2
+    claim: The ALLOWED DISRUPTIONS column of the output holds the number of evictions allowed (3 ready, minAvailable 2 gives 1).
+    source: pdb-task
+    url: https://kubernetes.io/docs/tasks/run-application/configure-pdb/
+    passage: 'Check the status of the PDB: output with 3 matching pods: "NAME MIN AVAILABLE MAX UNAVAILABLE ALLOWED DISRUPTIONS AGE / zk-pdb 2 N/A 1 7s"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c11
+    where: steps.budget.body.2
+    claim: Once all three Pods are ready, the PDB with minAvailable 2 shows ALLOWED DISRUPTIONS 1 in the get pdb output.
+    source: pdb-task
+    url: https://kubernetes.io/docs/tasks/run-application/configure-pdb/
+    passage: 'Check the status of the PDB, with 3 matching pods: "NAME MIN AVAILABLE MAX UNAVAILABLE ALLOWED DISRUPTIONS AGE / zk-pdb 2 N/A 1 7s". Auditor cluster run (kind v1.37.0): with 3 Pods Ready and minAvailable 2, get pdb web showed ALLOWED DISRUPTIONS 1; while the Pods were not yet Ready it showed 0.'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: "The text said the meter shows 1 with no condition. Cluster run: right after creation, before all Pods are Ready, the column read 0 for a few seconds (k3s: 0 at 1s, 1 at 13s)."
+  - id: c12
+    where: steps.budget.body.1
+    claim: A PDB can use minAvailable or maxUnavailable, as number or percentage.
+    source: pdb-task
+    url: https://kubernetes.io/docs/tasks/run-application/configure-pdb/
+    passage: '"minAvailable can be either an absolute number or a percentage." "[.spec.maxUnavailable] can be either an absolute number or a percentage." Example 2: "With a minAvailable of 30%..."; Example 4: "With a maxUnavailable of 30%...". The page also says only one of the two may be set in a PodDisruptionBudget.'
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: Was unconfirmed (only a number was run on a cluster); the page states both, so it is confirmed from the docs.
+  - id: c13
+    where: steps.first.body.1
+    claim: When the eviction fits the budget the API server allows it and the Pod terminates.
+    source: eviction-api
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/api-eviction/
+    passage: '"200 OK: the eviction is allowed, the Eviction subresource is created, and the Pod is deleted"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c14
+    where: steps.first.body.1
+    claim: A replacement Pod appears for the evicted one.
+    source: disruptions
+    url: https://kubernetes.io/docs/concepts/workloads/pods/disruptions/
+    passage: 'PodDisruptionBudget example: "The deployment notices that one of the pods is terminating, so it creates a replacement called pod-d. Since node-1 is cordoned, it lands on another node."'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: The Deployment, as in lesson 4.4, creates web-4 was removed earlier. The Disruptions page example does say the deployment creates a replacement; the text says only that a replacement appears.
+  - id: c15
+    where: steps.first.body.1
+    claim: The replacement lands on worker-2 because worker-1 is cordoned and a cordoned node gets no new Pods.
+    source: disruptions
+    url: https://kubernetes.io/docs/concepts/workloads/pods/disruptions/
+    passage: 'PodDisruptionBudget example: "Since node-1 is cordoned, it lands on another node."'
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c16
+    where: steps.first.body.1
+    claim: After the first eviction, a replacement is created on worker-2 and is not ready yet.
+    source: disruptions
+    url: https://kubernetes.io/docs/concepts/workloads/pods/disruptions/
+    passage: 'Cluster: get pods -l app=ksl-4-9-web -o wide during the drain showed the replacement Running, READY 0/1, on ksl-verify-worker2 (readiness probe initialDelaySeconds 20). Disruptions page example: "After some time passes, pod-d becomes available."'
+    check: cluster
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: The text said the replacement 'appears pending on worker-2'. The cluster showed Running with READY 0/1.
+  - id: c17
+    where: steps.first.body.1
+    claim: The drain asks to evict the Pods on the node together; one request fits the budget and is allowed, the others wait.
+    source: disruptions
+    url: https://kubernetes.io/docs/concepts/workloads/pods/disruptions/
+    passage: "Disruptions page: \"When you run kubectl drain, the tool tries to evict all of the Pods on the Node you're taking out of service.\" Auditor cluster run: two evictions were requested at once; one went through, the other got \"Cannot evict pod\" and retried every 5s."
+    check: cluster
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: The text said the drain evicts one Pod, then asks about the next. The cluster showed the requests go out in parallel.
+  - id: c18
+    where: steps.first.body.2
+    claim: With two Pods ready (the minimum), the meter (ALLOWED DISRUPTIONS) drops to 0.
+    source: pdb-task
+    url: https://kubernetes.io/docs/tasks/run-application/configure-pdb/
+    passage: 'Auditor cluster run: get pdb web mid-drain, replacement 0/1 -> ALLOWED DISRUPTIONS 0. Page, Example 1: "With a minAvailable of 5, evictions are allowed as long as they leave behind 5 or more healthy pods".'
+    check: cluster
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c19
+    where: steps.first.body.2
+    claim: Two Pods ready is the minimum so allowed drops to 0.
+    source: pdb-task
+    url: https://kubernetes.io/docs/tasks/run-application/configure-pdb/
+    passage: "Example 1: \"With a minAvailable of 5, evictions are allowed as long as they leave behind 5 or more healthy pods among those selected by the PodDisruptionBudget's selector.\""
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c20
+    where: steps.refused.body.1
+    claim: "Evicting web-2 would leave one ready Pod, below budget, so the Eviction API answers 429 Too Many Requests: not allowed now, but you may try again later."
+    source: eviction-api
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/api-eviction/
+    passage: '"429 Too Many Requests: the eviction is not currently allowed because of the configured PodDisruptionBudget. You may be able to attempt the eviction again later."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c21
+    where: steps.refused.body.1
+    claim: The Eviction API answers 429 Too Many Requests when an eviction would break the budget.
+    source: eviction-api
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/api-eviction/
+    passage: "\"429 Too Many Requests: the eviction is not currently allowed because of the configured PodDisruptionBudget.\" Raw eviction run earlier: status 429. kubectl drain itself printed \"Cannot evict pod as it would violate the pod's disruption budget.\" and no 429 (auditor run too)."
+    check: cluster
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: The text said the API server answers 429 as if the drain showed it. Now it says the Eviction API answers 429 and that kubectl drain does not print it.
+  - id: c22
+    where: steps.refused.body.2
+    claim: kubectl drain retries evictions that are temporarily rejected.
+    source: disruptions
+    url: https://kubernetes.io/docs/concepts/workloads/pods/disruptions/
+    passage: '"The eviction request that kubectl submits on your behalf may be temporarily rejected, so the tool periodically retries all failed requests until all Pods on the target node are terminated, or until a configurable timeout is reached."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c23
+    where: steps.refused.body.2
+    claim: "Nothing is broken: kubectl drain does not print 429, it says it cannot evict the Pod and retries."
+    source: disruptions
+    url: https://kubernetes.io/docs/concepts/workloads/pods/disruptions/
+    passage: "Auditor cluster run, drain output: \"error when evicting pods/... (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.\" repeated, then \"pod/... evicted\", \"node/ksl-verify-worker drained\", exit 0; no 429 in the output. Disruptions page: \"the tool periodically retries all failed requests\"."
+    check: cluster
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: The text said the budget limits further evictions while the replacement is not ready; reworded to what the drain prints.
+  - id: c24
+    where: steps.drain.body.1
+    claim: kubectl drain marks the node unschedulable (cordoned) and then evicts Pods through the Eviction API.
+    source: drain
+    url: https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/
+    passage: "drain output first line: 'node/ksl-verify-worker cordoned', then 'evicting pod ksl-4-9/...'; PDB refusals show the eviction subresource was used"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c25
+    where: steps.proceeds.body.1
+    claim: When the replacement becomes ready, one eviction is allowed again.
+    source: pdb-task
+    url: https://kubernetes.io/docs/tasks/run-application/configure-pdb/
+    passage: 'Healthiness of a Pod: "considers healthy pods, as pods that have .status.conditions item with type="Ready" and status="True""; Example 1 allows evictions as long as at least minAvailable healthy pods remain.'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c26
+    where: steps.proceeds.body.1
+    claim: When web-4 becomes ready, three Pods are ready, one eviction is allowed again, web-2 goes, and its replacement turns ready; at no moment fewer than two ready.
+    source: eviction-api
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/api-eviction/
+    passage: "Poll during drain: after 9hrkp turned 1/1 the second Pod 59hb6 was evicted and t2mxg started 0/1; at every poll at least 2 Pods 1/1. After drain all three Pods on ksl-verify-worker2."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c27
+    where: steps.proceeds.body.2
+    claim: kubectl uncordon lets Kubernetes schedule Pods onto the node again.
+    source: drain
+    url: https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/
+    passage: '"you need to run kubectl uncordon <node name> afterwards to tell Kubernetes that it can resume scheduling new pods onto the node."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c28
+    where: steps.limits.body.1
+    claim: A budget does not stop a node failing, which still counts against it.
+    source: disruptions
+    url: https://kubernetes.io/docs/concepts/workloads/pods/disruptions/
+    passage: '"Involuntary disruptions cannot be prevented by PDBs; however they do count against the budget."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c29
+    where: steps.limits.body.1
+    claim: A budget does not stop deleting Pods or the Deployment directly.
+    source: disruptions
+    url: https://kubernetes.io/docs/concepts/workloads/pods/disruptions/
+    passage: 'Dealing with disruptions: "Not all voluntary disruptions are constrained by Pod Disruption Budgets. For example, deleting deployments or pods bypasses Pod Disruption Budgets."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c30
+    where: steps.limits.body.1
+    claim: A rolling update is limited in the workload's own spec, not by the budget.
+    source: disruptions
+    url: https://kubernetes.io/docs/concepts/workloads/pods/disruptions/
+    passage: '"workload resources (such as Deployment and StatefulSet) are not limited by PDBs when doing rolling upgrades. Instead, the handling of failures during application updates is configured in the spec for the specific workload resource."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c31
+    where: steps.limits.body.1
+    claim: kubectl uncordon removes the cordoned state so the node accepts Pods again.
+    source: drain
+    url: https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/
+    passage: kc-kind uncordon ksl-verify-worker -> 'node/ksl-verify-worker uncordoned'; get nodes shows Ready with no SchedulingDisabled
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c32
+    where: steps.limits.body.2
+    claim: If a budget allows zero evictions, such as minAvailable equal to the replica count, a drain cannot finish on a node that runs one of those Pods.
+    source: pdb-task
+    url: https://kubernetes.io/docs/tasks/run-application/configure-pdb/
+    passage: '"you set minAvailable to 100% or the number of replicas, you are requiring zero voluntary evictions. ... you cannot successfully drain a Node running one of those Pods. If you try to drain a Node where an unevictable Pod is running, the drain never completes."'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-11-29
+    note: The wording followed the page's sentence closely; it was rephrased.
+  - id: c33
+    where: steps.limits.body.2
+    claim: A budget that allows zero means a node running one of those Pods cannot be successfully drained.
+    source: pdb-task
+    url: https://kubernetes.io/docs/tasks/run-application/configure-pdb/
+    passage: "Patched minAvailable 3 with 3 ready: get pdb -> ALLOWED DISRUPTIONS 0; raw eviction of a Pod -> 429. A full drain was not run in this state."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - id: c34
+    where: steps.recap.body.1
+    claim: Disruptions are involuntary or voluntary.
+    source: disruptions
+    url: https://kubernetes.io/docs/concepts/workloads/pods/disruptions/
+    passage: 'Voluntary and involuntary disruptions: "We call these unavoidable cases involuntary disruptions ... We call other cases voluntary disruptions."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c35
+    where: steps.recap.body.2
+    claim: A drain cordons the node and evicts Pods through an API that can say no.
+    source: eviction-api
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/api-eviction/
+    passage: 'Eviction API 429: "the eviction is not currently allowed because of the configured PodDisruptionBudget"; cordon part see steps.drain (needs kubectl drain reference).'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c36
+    where: steps.recap.body.3
+    claim: A PDB is the rule the Eviction API checks.
+    source: eviction-api
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/api-eviction/
+    passage: '"API-initiated evictions respect your configured PodDisruptionBudgets and terminationGracePeriodSeconds."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c37
+    where: steps.recap.body.4
+    claim: A budget covers evictions only.
+    source: disruptions
+    url: https://kubernetes.io/docs/concepts/workloads/pods/disruptions/
+    passage: '"deleting deployments or pods bypasses Pod Disruption Budgets." and "Involuntary disruptions cannot be prevented by PDBs"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c40
+    where: codeComments.6
+    claim: "minAvailable: 2 means never fewer than two ready Pods through evictions."
+    source: pdb-task
+    url: https://kubernetes.io/docs/tasks/run-application/configure-pdb/
+    passage: "\"evictions are allowed as long as they leave behind 5 or more healthy pods\" (Example 1, scaled to 2). Caveat: 'never fewer' holds only for evictions; node failure can still go below."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c41
+    where: codeComments.7
+    claim: selector matchLabels uses the same labels the Deployment selects.
+    source: pdb-task
+    url: https://kubernetes.io/docs/tasks/run-application/configure-pdb/
+    passage: '"the same selector goes into the PDBs .spec.selector."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-11-29
+  - id: c42
+    where: scene
+    claim: Manifest fields apiVersion policy/v1, kind PodDisruptionBudget, spec.minAvailable, spec.selector are valid.
+    source: pdb-task
+    url: https://kubernetes.io/docs/tasks/run-application/configure-pdb/
+    passage: "poddisruptionbudget.policy/web created (kubectl apply -n ksl-4-9 -f pdb.yaml, minAvailable 2, selector matchLabels); get pdb web showed MIN AVAILABLE 2, ALLOWED DISRUPTIONS 1"
+    check: cluster
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-01
+    note: from the recorded run of the manifest command on kind v1.37.0 and the k3s v1.37.0+k3s1 record in practice.k3s
+  - id: c43
+    where: summary
+    claim: A PodDisruptionBudget decides which evictions may go ahead; deleting Pods or Deployments is not constrained by it.
+    source: disruptions
+    url: https://kubernetes.io/docs/concepts/workloads/pods/disruptions/
+    passage: '"A PDB limits the number of Pods of a replicated application that are down simultaneously from voluntary disruptions." "Not all voluntary disruptions are constrained by Pod Disruption Budgets. For example, deleting deployments or pods bypasses Pod Disruption Budgets."'
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c44
+    where: steps.recap.body.3
+    claim: A drain waits for replacements to become healthy before it can proceed, so it moves only as fast as they do.
+    source: drain
+    url: https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/
+    passage: '"The default behavior is to wait for the application pods to become healthy before the drain can proceed." Disruptions page example: with 2 of 3 available, "the drain command will block" until pod-d becomes available.'
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+  - id: c45
+    where: steps.recap.body.4
+    claim: A budget that allows zero evictions means a drain never finishes.
+    source: pdb-task
+    url: https://kubernetes.io/docs/tasks/run-application/configure-pdb/
+    passage: '"you cannot successfully drain a Node running one of those Pods. If you try to drain a Node where an unevictable Pod is running, the drain never completes."'
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-11-29
+commands:
+  - where: steps.budget.cmd
+    cmd: kubectl get pdb web
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      Run as: kubectl get pdb web -n ksl-4-9
+      NAME   MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+      web    2               N/A               1                     60s
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.first.cmd
+    cmd: kubectl drain worker-1 --ignore-daemonsets
+    target: kind v1.37.0 (kubeadm)
+    status: unverified
+    reason: "Not run: shared cluster, a full drain would evict other agents' Pods. The --pod-selector form was run instead (next entry). worker-1 is a scene name, not a real node."
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.first.cmd
+    cmd: kubectl drain ksl-verify-worker --pod-selector=app=ksl-4-9-web --ignore-daemonsets --timeout=120s
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      Auditor run, 3 Pods (readinessProbe initialDelaySeconds 20), 2 on ksl-verify-worker, 1 on ksl-verify-worker2:
+      node/ksl-verify-worker cordoned
+      evicting pod ksl-4-9/web-5d84f9b56f-v6s7s
+      evicting pod ksl-4-9/web-5d84f9b56f-g77dg
+      error when evicting pods/"web-5d84f9b56f-v6s7s" -n "ksl-4-9" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+      pod/web-5d84f9b56f-g77dg evicted
+      (the evicting / error pair repeated 3 more times)
+      pod/web-5d84f9b56f-v6s7s evicted
+      node/ksl-verify-worker drained
+      exit 0 (no 429 in the output)
+      get pdb web during the drain: ALLOWED DISRUPTIONS 0
+      after: all three Pods on ksl-verify-worker2; kubectl uncordon ksl-verify-worker -> uncordoned; get nodes shows no SchedulingDisabled
+    verifiedBy: auditor
+    date: 2026-11-29
+  - where: steps.refused.cmd
+    cmd: kubectl get pdb web
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      Run as: kubectl get pdb web -n ksl-4-9, during the drain
+      NAME   MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+      web    2               N/A               0                     66s
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.proceeds.cmd
+    cmd: kubectl get pods -l app=web -o wide
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      Run as: kubectl get pods -l app=ksl-4-9-web -n ksl-4-9 -o wide, after the drain
+      web-...9hrkp 1/1 ksl-verify-worker2; web-...nv7dc 0/1 ksl-verify-worker2; web-...t2mxg 1/1 ksl-verify-worker2; nothing left on ksl-verify-worker
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: steps.limits.cmd
+    cmd: kubectl uncordon worker-1
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      Run as: kubectl uncordon ksl-verify-worker
+      node/ksl-verify-worker uncordoned; get nodes: all three Ready, no SchedulingDisabled
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: manifest
+    cmd: "pdb.yaml (policy/v1 PodDisruptionBudget, minAvailable 2, selector app: web)"
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      Run as: kubectl apply -n ksl-4-9 -f pdb.yaml (selector changed to app: ksl-4-9-web; Deployment web with that label applied first)
+      deployment.apps/web created
+      poddisruptionbudget.policy/web created
+      all 3 pods condition met
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: kubectl create deployment web --image=nginx:1.27 --replicas=3
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      deployment.apps/webl created (renamed webl to avoid clashing with the labelled web); 3 Pods Running with label app=webl. Run as written on k3s: deployment.apps/web created, label app=web
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: kubectl drain <a worker> --ignore-daemonsets; kubectl get pods -l app=web -o wide; kubectl uncordon <the worker>
+    target: kind v1.37.0 (kubeadm)
+    status: unverified
+    reason: "The full drain as written (no --pod-selector) was not run: other agents' Pods share these nodes and a plain drain would evict them. Auditor ran the same drain with --pod-selector=app=ksl-4-9-web on kind v1.37.0 in ksl-4-9, then get pods and uncordon; all three behaved as the lesson describes (see steps.first.cmd)."
+    verifiedBy: auditor
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: kubectl create deployment web --image=nginx:1.27 --replicas=3; kubectl apply -f pdb.yaml; kubectl get pdb web
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: |
+      deployment.apps/web created
+      poddisruptionbudget.policy/web created
+      get pdb at 1s: ALLOWED DISRUPTIONS 0 (1/3 ready); at 13s: web 2 N/A 1 13s, all 3 Pods Running
+    verifiedBy: cluster verifier
+    date: 2026-11-29
+removed:
+  - claim: "exam mapping: CKA, Workloads and Scheduling, weight 15, with source cka-curriculum (exam set to null, the CKA curriculum source removed)"
+    reason: The curriculum names no objective about disruptions, drains or PodDisruptionBudgets; the nearest line is the general 'Understand the primitives used to create robust, self-healing, application deployments'. The exam verifier said to state it as an interpretation or set exam to null; there is no text field for an interpretation, so exam is null.
+  - claim: The Deployment, as in lesson 4.4, creates web-4 as its replacement (the attribution to the Deployment)
+    reason: No page cited for the step says it. The replacement appearing was seen in the cluster run, so the sentence now says only that a replacement appears.
+  - claim: The replacement appears pending on worker-2 (also in sceneAlt and scene.md)
+    reason: "Cluster run: the replacement was Running with READY 0/1, not Pending. Now 'not ready yet'."
+  - claim: The drain evicts Pod by Pod, one after the other
+    reason: "Cluster run: drain requests all evictions at once; one is allowed, the others are refused and retried."
+  - claim: It (a budget) can hold back the second kind [of disruption]
+    reason: "Broader than the docs: deleting Pods or Deployments bypasses a budget."
+  - claim: On one-node k3s the drain blocks at the budget (practice.yaml)
+    reason: "Not tested (cluster verifier: could-not-check). The text now says only that the drain has nowhere to move Pods."
+  - claim: "simulator question cka-mock-01 q06 as the practice for this lesson (practice.yaml now testable: false)"
+    reason: "Cluster verifier: q06 needs no PodDisruptionBudget and does not test the refusal; its title was also wrong in the draft."
+  - claim: --delete-emptydir-data in the practice kubeadm drain command
+    reason: Not on the cited drain page, not in the step's drain command, and the lab Pods use no emptyDir. Removed so both commands match.
+  - claim: The 429 as something a reader sees in the drain
+    reason: kubectl drain does not print 429; it is the HTTP status of the Eviction API only. The step now says so.
+  - claim: A drain that moves 'Pod by Pod' (summary), and 'a budget that allows zero blocks maintenance' (recap)
+    reason: The drain requests evictions together, not Pod by Pod, and 'blocks maintenance' is wider than the page, which says a drain of that node never completes. Both reworded.
+open: []
