@@ -1,0 +1,171 @@
+title: CI/CD pipelines for Kubernetes
+summary: >-
+  Follow one change as a small parcel along a pipeline, from a commit to running Pods, and see the line where
+  integration ends and deployment begins.
+
+factsTitle: One change
+
+facts:
+  passed:
+    short: stations
+    label: Stations this change has passed
+    formula: "limit = 5 stations: commit, build and test, image, manifest, rollout"
+  manual:
+    short: manual steps
+    label: Manual steps
+    formula: "limit = 5 by hand at the start; 1 left in the pipeline, the approval"
+
+sceneLabels:
+  commit: commit
+  buildAndTest: build and test
+  image: image
+  manifest: manifest
+  rollout: rollout
+  developer: developer
+  registry: registry
+  ci: CI
+  cd: CD
+  approve: approve
+  tagCommit: a1b2c3d
+  statusOk: successfully rolled out
+  statusFailed: timed out waiting for the condition
+  credentials: pipeline credentials
+  insideCluster: inside the cluster
+  outsideCluster: outside the cluster
+
+codeComments: {}
+
+steps:
+  by-hand:
+    short: By hand
+    label: "docker build, kubectl apply, hope"
+    kind: Concept
+    body:
+      - >-
+        Until now you shipped a change by hand: build an image on a laptop, push it, put the new tag in a manifest, run
+        <code>kubectl apply</code>. In the diagram, the <b>developer</b> block holds five separate hand-carried steps,
+        and the belt beside it is empty.
+      - >-
+        Each step is yours to remember. This lesson gives the work to a conveyor instead, and one change rides it as a
+        small parcel from the commit to the cluster.
+    sceneAlt: >-
+      A developer block on the left holds five separate hand-carried steps. Beside it an empty conveyor with five
+      stations runs towards the cluster on the right.
+
+  ci:
+    short: Integrate
+    label: Every change is built and tested, at once
+    kind: Process
+    body:
+      - >-
+        <b>Continuous integration</b> means each team member merges changes into the shared codebase at least daily, and
+        an automated build, tests included, verifies every merge.
+      - >-
+        The main technique for that build is a comprehensive test suite, run before each integration. If the build
+        fails, fix it right away. In the diagram the parcel leaves <b>commit</b>, passes <b>build and test</b> and gains
+        a green tick.
+    sceneAlt: >-
+      The parcel has left the commit station and rests at build and test with a green tick. Two stations are passed.
+
+  artifact:
+    short: One artifact
+    label: An image, named by what it contains
+    kind: Process
+    body:
+      - >-
+        The third station packs the tested build into an image and pushes it to a <b>registry</b>, lessons 1.3 and 1.4, automated.
+        The parcel becomes an image tagged <code>a1b2c3d</code>, a commit ID, and a line is drawn
+        after this station.
+      - >-
+        A tag can be moved to another image; a digest cannot change, and Kubernetes advises against <code>:latest</code>
+        in production. Build this image once: the same image goes to staging and to production, or production runs
+        something that was never tested.
+    sceneAlt: >-
+      The parcel is now an image block tagged a1b2c3d, inside a registry. A vertical line stands just after the third
+      station. Three stations are passed.
+
+  line:
+    short: The line
+    label: Integration ends here, deployment begins
+    kind: Rule
+    body:
+      - >-
+        Left of the line, labelled <b>CI</b>, is the path that ends in the image, which still waits in the registry.
+        Right of it, labelled <b>CD</b>, the image is deployed. A gate marked <b>approve</b> stands just after it.
+      - >-
+        <b>Continuous delivery</b> means you build software so it can be released to production at any time, and you may
+        choose not to release it. <b>Continuous deployment</b> removes that choice: every change goes through the
+        pipeline and is put into production automatically.
+    sceneAlt: >-
+      The vertical line is labelled CI on its left and CD on its right. Just after it a gate with a hand on it, approve,
+      blocks the belt. The image still waits in the registry.
+
+  change:
+    short: Change a manifest
+    label: Deploying is editing desired state
+    kind: Process
+    body:
+      - >-
+        Past the gate, the fourth station changes what the cluster is asked to run: the image of a Deployment, which the
+        docs change with <code>kubectl set image</code>, or the value in lesson 16.1's chart, or the tag in lesson
+        16.2's overlay. In the diagram it edits a manifest card, replacing the image tag with <code>a1b2c3d</code>.
+      - >-
+        Where the edit lands matters: straight into the cluster, or as a commit to a repository of manifests that
+        something else applies. The second is lesson 16.4.
+    sceneAlt: >-
+      The parcel has passed the gate and stands at the fourth station. A manifest card beside it now shows the image tag
+      a1b2c3d. Four stations are passed.
+
+  rollout:
+    short: Roll out and check
+    label: "The pipeline waits for the cluster's verdict"
+    kind: Process
+    body:
+      - >-
+        The fifth station applies the change and then waits. <code>kubectl rollout status</code> prints progress, such
+        as how many new replicas are updated, and when the Deployment finishes it reports <code>successfully rolled
+        out</code>.
+      - >-
+        If the rollout does not finish within <code>--timeout</code>, the command prints an error and exits with a
+        non-zero code, which lets a pipeline fail instead of reporting success. In the diagram, new Pods replace old
+        ones and a status slip returns; a faded slip shows the failure.
+    cmd: kubectl rollout status deployment/web --timeout=120s
+    sceneAlt: >-
+      The parcel reaches the cluster. Three new Pods replace three old ones, and only then does a status slip reading
+      successfully rolled out return to the pipeline. A faded slip beside it shows the other outcome, timed out waiting
+      for the condition. Five stations are passed.
+
+  where:
+    short: Where pipelines run
+    label: Outside the cluster, or as Pods inside it
+    kind: Rule
+    body:
+      - >-
+        The belt itself is software, and the diagram draws it twice. One belt sits outside the cluster and holds a key,
+        the pipeline's credentials, to reach in. Such a key gets its permissions from a Role, as in lesson 12.3's RBAC.
+      - >-
+        The other belt is a row of Pods inside the cluster. Tekton works that way: it installs as an extension of the
+        cluster, is built from custom resources, and runs each Task in its own Pod.
+    sceneAlt: >-
+      The belt is drawn twice. Outside the cluster edge it holds a key labelled pipeline credentials. Inside the cluster
+      the same belt is a row of five Pods.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw five stations, with the line between the third and fourth. <b>Continuous integration</b> builds and
+        tests every merged change automatically.
+      - >-
+        In this pipeline its output is one image, tagged with a commit ID.
+      - >-
+        <b>Continuous delivery</b> keeps software releasable at any time, and releasing is a decision. <b>Continuous
+        deployment</b> removes that decision.
+      - >-
+        On Kubernetes, deploying means changing what the cluster is asked to run, then waiting for the rollout to report
+        success or failure, leaving three running Pods. Next, lesson 16.4: letting the cluster pull its own changes.
+    sceneAlt: >-
+      The finished belt: five stations passed, the line between the third and fourth, and three running Pods at the
+      cluster.

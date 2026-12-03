@@ -1,0 +1,83 @@
+id: "16.5"
+chapter: "16"
+slug: progressive-delivery
+checkedOn: "2026-12-03"
+maxAgeDays: 90
+
+maturity: []
+
+# KCNA topic: Application Delivery
+exam: { cert: KCNA, bank: kcna-mock, domain: Cloud Native Application Delivery, weight: 16, source: kcna-curriculum }
+
+sources:
+  - id: rollouts
+    title: Argo Rollouts - Kubernetes Progressive Delivery Controller
+    url: https://argoproj.github.io/argo-rollouts/
+    publisher: Argo Rollouts Documentation
+  - id: concepts
+    title: Concepts - Argo Rollouts - Kubernetes Progressive Delivery Controller
+    url: https://argoproj.github.io/argo-rollouts/concepts/
+    publisher: Argo Rollouts Documentation
+  - id: canary
+    title: Canary
+    url: https://argoproj.github.io/argo-rollouts/features/canary/
+    publisher: Argo Rollouts Documentation
+  - id: analysis
+    title: "Argo Rollouts: Analysis & Progressive Delivery"
+    url: https://argoproj.github.io/argo-rollouts/features/analysis/
+    publisher: Argo Rollouts Documentation
+  - id: specification
+    title: Rollout Specification
+    url: https://argoproj.github.io/argo-rollouts/features/specification/
+    publisher: Argo Rollouts Documentation
+  - id: bluegreen
+    title: Blue-Green
+    url: https://argoproj.github.io/argo-rollouts/features/bluegreen/
+    publisher: Argo Rollouts Documentation
+  - id: kcna-curriculum
+    title: Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/master/KCNA_Curriculum.pdf
+    publisher: CNCF
+
+code:
+  file: web-rollout.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: argoproj.io/v1alpha1'
+    - 'kind: Rollout'
+    - 'metadata:'
+    - '  name: web'
+    - 'spec:'
+    - '  replicas: 5'
+    - '  selector:'
+    - '    matchLabels: { app: web }'
+    - '  strategy:'
+    - '    canary:'
+    - '      steps:'
+    - '      - setWeight: 20'
+    - '      - pause: { duration: 30s }'
+    - '      - setWeight: 60'
+    - '      - pause: { duration: 30s }'
+    - '  template:'
+    - '    metadata:'
+    - '      labels: { app: web }'
+    - '    spec:'
+    - '      containers:'
+    - '      - name: web'
+    - '        image: nginx:1.27'
+
+facts:
+  - { id: weight, max: 100 }
+  - { id: harmed, max: 100 }
+
+scene:
+  labelKeys: [rollout, web, old, new, weight20, weight60, pause, promote, canary, analysis, errorRate, aborted, restored, replicaSetOld, replicaSetNew, trafficRouter, onePercent, active, preview, blueGreen]
+
+steps:
+  - { id: all-in, lines: [2], sources: [rollouts], facts: { weight: 100, harmed: 100 } }
+  - { id: rollout, lines: [2, 6, 7, 8, 9, 10, 16], sources: [concepts, rollouts, specification], facts: { weight: 0, harmed: 0 } }
+  - { id: first-step, lines: [12, 13, 21], sources: [canary, concepts], facts: { weight: 20, harmed: 20 } }
+  - { id: climb, lines: [14, 15], sources: [canary], facts: { weight: 100, harmed: 20 } }
+  - { id: judge, lines: [13], sources: [analysis], facts: { weight: 0, harmed: 20 } }
+  - { id: variants, lines: [10, 12], sources: [canary, bluegreen, concepts], facts: { weight: 20, harmed: 20 } }
+  - { id: recap, lines: [2, 10, 12, 13], sources: [rollouts, concepts, canary, analysis, bluegreen], facts: { weight: 20, harmed: 20 } }

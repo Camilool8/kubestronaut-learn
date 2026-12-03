@@ -1,0 +1,155 @@
+title: GitOps
+summary: >-
+  Watch a pipeline reach into a cluster with a key, then turn the arrow round: an agent inside the cluster pulls the
+  desired state from Git, applies a commit, and puts back a change made by hand.
+
+factsTitle: Application guestbook
+
+facts:
+  drift:
+    short: drift
+    label: Differences between Git and the cluster
+
+sceneLabels:
+  gitRepository: Git repository
+  commit: commit
+  clusterEdge: cluster
+  argoCd: Argo CD
+  application: Application guestbook
+  synced: Synced
+  outOfSync: OutOfSync
+  guestbookUi: guestbook-ui
+  declarative: declarative
+  versioned: versioned
+  pulled: pulled
+  reconciled: reconciled
+  pipelineKey: pipeline key
+  byHand: kubectl
+  replicas1: "replicas: 1"
+  replicas3: "replicas: 3"
+  selfHeal: self-heal
+  prune: prune
+  branchProtection: branch protection
+  secretsManager: secrets manager
+
+codeComments:
+  "2": "one application: where its manifests are and where they should run"
+  "9": the Git repository that holds the desired state
+  "11": the directory in it
+  "16": apply changes without being asked
+  "18": undo changes made by hand in the cluster
+
+steps:
+  push:
+    short: Push
+    label: The pipeline reaches into the cluster
+    kind: Concept
+    body:
+      - >-
+        The belt of lesson 16.3 ends in an arrow that crosses the cluster edge, carrying a key. A person's arrow reaches
+        in too. Pushing works, with three weaknesses. The pipeline holds credentials that can change production.
+      - >-
+        The cluster's state is whatever was last pushed, plus whatever anyone changed by hand since, so no single place
+        says what should be running. And a cluster rebuilt after a disaster stays empty until every pipeline has run
+        again. The next steps turn the arrow round.
+    sceneAlt: >-
+      The belt from lesson 16.3 ends in an arrow that crosses the cluster edge, carrying a key. A second arrow from a
+      person reaches into the cluster too. Inside, one Deployment guestbook-ui runs one Pod.
+
+  principles:
+    short: Four principles
+    label: Declarative, versioned, pulled, reconciled
+    kind: Concept
+    body:
+      - >-
+        GitOps is a way of operating defined by four principles. OpenGitOps publishes them as open-source standards, and
+        the GitOps Working Group oversees the site.
+      - >-
+        Read the four cards above the stage. You write the desired state as <b>declarative</b> files and keep it
+        <b>versioned</b> and immutable. In this lesson the store is Git. Software agents <b>pull</b> it automatically
+        and keep <b>reconciling</b>: they watch the live state and work to make it the desired one.
+    sceneAlt: >-
+      Four cards stand in a row above the stage: declarative, versioned, pulled and reconciled. The key and the two
+      arrows that reached into the cluster have faded away.
+
+  application:
+    short: An agent in the cluster
+    label: Tell it where the manifests are
+    kind: Process
+    body:
+      - >-
+        <b>Argo CD</b> is one such agent. It comes from Argo, a Graduated CNCF project. It runs as a controller that
+        watches applications, and the block inside the cluster has an arm reaching out to Git.
+      - >-
+        An <b>Application</b> card joins the two sides. It is a custom resource that names a source, the repository,
+        revision and path, and a destination, the cluster and namespace. The path can hold plain YAML, a Helm chart or a
+        Kustomize app. Flux is another agent built on the same idea.
+    cmd: kubectl get applications -n argocd
+    sceneAlt: >-
+      The Argo CD block now sits inside the cluster edge, with an arm reaching out to the Git repository. The
+      Application guestbook card joins the two sides, its lamp reads Synced, and guestbook-ui runs one Pod.
+
+  sync:
+    short: Sync
+    label: Git changes, the cluster follows
+    kind: Process
+    body:
+      - >-
+        A new commit appears in Git and the arm fetches it; until the live state matches the target, the lamp on the
+        Application reads <b>OutOfSync</b>. <b>Syncing</b> makes it match. Line 16 turns on automated sync, so the agent
+        applies the difference itself, and the lamp goes back to <b>Synced</b>.
+      - >-
+        A deployment is now a commit, and the desired state keeps a complete version history: the way back is to revert
+        the commit. Argo CD's own rollback cannot run while automated sync is on.
+    cmd: kubectl get deployment -n guestbook
+    sceneAlt: >-
+      A second commit dot appears on the Git repository. The arm carries it to Argo CD, the guestbook-ui Deployment
+      updates, and the Application's lamp goes from OutOfSync back to Synced.
+
+  heal:
+    short: Self-heal
+    label: A change made by hand does not last
+    kind: Process
+    body:
+      - >-
+        Now a hand changes the cluster directly, with the scale command of this step. Git says one replica and the
+        cluster says three. By default such a change does not trigger a sync. With <code>selfHeal</code> on line 18 it
+        does: the agent pulses and the replicas return to one.
+      - >-
+        The cluster has become a copy. To change it, you change the original.
+    cmd: kubectl scale deployment guestbook-ui -n guestbook --replicas=3
+    sceneAlt: >-
+      A hand labelled kubectl sets guestbook-ui to three replicas and the lamp reads OutOfSync. Argo CD pulses, the two
+      extra Pods go away and the lamp reads Synced with one replica. Drift is 0.
+
+  tradeoffs:
+    short: What it asks of you
+    label: Git becomes production
+    kind: Rule
+    body:
+      - >-
+        The lock on the repository stands for branch protection: whoever can merge there can now change production, so
+        review is access control. The secret card stops at the repository's door and goes to a secrets manager, as in
+        lesson 12.7.
+      - >-
+        An urgent fix with <code>kubectl</code> is undone by self-heal, so learn how you will handle one before the
+        incident. In return, one place says what should be running, and a new cluster can fill itself in from it.
+    sceneAlt: >-
+      A lock labelled branch protection sits on the Git repository. A secret card is stopped at the repository's door
+      and moves to a secrets manager instead.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        GitOps keeps the desired state <b>declarative</b> and <b>versioned</b> in Git, and has agents <b>pull</b> and
+        continuously <b>reconcile</b> it.
+      - >-
+        An agent such as <b>Argo CD</b> runs in the cluster, with an arm reaching out to Git.
+      - >-
+        With self-heal, changes made by hand do not last. Next, lesson 16.5: releasing a change to a few users first.
+    sceneAlt: >-
+      Git on the left, the cluster edge on the right, and Argo CD inside it with its arm reaching out to Git. The
+      Application's lamp reads Synced, guestbook-ui runs one Pod, and the lock sits on the repository.

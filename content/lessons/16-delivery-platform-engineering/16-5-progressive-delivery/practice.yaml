@@ -1,0 +1,26 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: kcna-mock, question: q51, title: "Five percent of traffic first", domain: Cloud Native Application Delivery }
+    - { bank: kcna-mock, question: q84, title: "A small share of live traffic first", domain: Cloud Native Application Delivery }
+    - { bank: kcna-mock, question: q52, title: "Switch everyone at once, and back", domain: Cloud Native Application Delivery }
+  reason: q51 and q84 ask for step 3's canary, q52 for step 6's blue-green. The exam checker opens them and drops any that does not fit.
+ownCluster:
+  kubeadm: |
+    # Argo Rollouts is not part of Kubernetes. The cluster check used release v1.10.2.
+    # The install command the test cluster used is not recorded.
+    kubectl apply -f web-rollout.yaml
+    kubectl get rollout web
+    kubectl patch rollout web --type json -p '[{"op":"replace","path":"/spec/template/spec/containers/0/image","value":"nginx:1.28"}]'
+    # run this again every 15 seconds to see the steps
+    kubectl get replicasets -l app=web
+    kubectl delete -f web-rollout.yaml
+  k3s: |
+    # Argo Rollouts was not installed on the k3s test cluster, so these commands were not run there.
+    kubectl apply -f web-rollout.yaml
+    kubectl get rollout web
+    kubectl patch rollout web --type json -p '[{"op":"replace","path":"/spec/template/spec/containers/0/image","value":"nginx:1.28"}]'
+    # run this again every 15 seconds to see the steps
+    kubectl get replicasets -l app=web
+    kubectl delete -f web-rollout.yaml
+  differences: "not run on k3s: Argo Rollouts was not installed on that test cluster."

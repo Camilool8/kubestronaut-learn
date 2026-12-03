@@ -1,0 +1,167 @@
+title: Progressive delivery
+summary: >-
+  Watch a rolling update put a bad release in front of every user, then do the same release on a staircase of steps,
+  with an analysis that reads the error rate and sends it back down.
+
+factsTitle: Rollout web
+
+facts:
+  weight:
+    short: on new version
+    label: Share of Pods on the new version
+    formula: percent
+  harmed:
+    short: harmed
+    label: Share of users who met a bad release
+    formula: percent
+
+sceneLabels:
+  rollout: Rollout web
+  web: Deployment web
+  old: old version
+  new: new version
+  weight20: "20"
+  weight60: "60"
+  pause: pause
+  promote: promote
+  canary: canary
+  analysis: analysis
+  errorRate: error rate, new version
+  aborted: aborted
+  restored: restored
+  replicaSetOld: ReplicaSet, old
+  replicaSetNew: ReplicaSet, new
+  trafficRouter: traffic router
+  onePercent: 1%
+  active: active
+  preview: preview
+  blueGreen: blue-green
+
+codeComments:
+  "2": does the job of a Deployment
+  "10": release the new version in stages
+  "12": first to a fifth of the Pods
+  "13": then wait
+  "14": then to three fifths
+  "16": the same Pod template a Deployment has
+
+steps:
+  all-in:
+    short: All in
+    label: A rolling update does not stop to look
+    kind: Concept
+    body:
+      - >-
+        Here is lesson 4.5's rolling update again. In the diagram, five new Pods replace the five old ones. The new version is made up: it starts cleanly, then fails one request in five.
+      - >-
+        Readiness probes do not fit deeper checks. The Argo Rollouts documentation lists what a Deployment rolling
+        update lacks: little control over its speed, no way to query metrics, and no automatic abort and rollback.
+        So the error-rate chart climbs unnoticed, and <b>harmed</b> reads 100.
+    sceneAlt: >-
+      Five old Pods are replaced by five new ones behind the same Service. A chart of the new version's
+      error rate climbs with nobody watching it. The harmed count reads 100.
+
+  rollout:
+    short: A Rollout
+    label: A Deployment with a staircase
+    kind: Process
+    body:
+      - >-
+        Argo Rollouts adds progressive delivery to Kubernetes: canary and blue-green releases, with promotion or
+        rollback driven by metrics. It is a controller with its own custom resources (lesson 13.1), and its
+        <code>Rollout</code> is equivalent to a Deployment.
+      - >-
+        In the diagram a Rollout block replaces the Deployment block, with a staircase of four steps drawn
+        beside it. The manifest keeps a replica count, a selector and a Pod template. What is new is the
+        <code>canary</code> block under <code>strategy</code>. Five Pods run the old version.
+    cmd: kubectl get rollout web
+    sceneAlt: >-
+      The Deployment block is replaced by a Rollout block named Rollout web. A staircase of four steps, 20, pause, 60
+      and pause, stands beside it. Five old Pods are in place and no new Pod exists.
+
+  first-step:
+    short: A canary
+    label: One Pod in five, then wait
+    kind: Process
+    body:
+      - >-
+        The patch changes the image to <code>nginx:1.28</code>. In the diagram, one new Pod appears on the first
+        stair beside four old ones: the first step, <code>setWeight: 20</code>. Then comes the <code>pause</code>.
+      - >-
+        With no traffic router, the controller makes a best effort to reach the weight by scaling the new and old
+        ReplicaSets: here one new Pod to four old. That small group is the <b>canary</b>. If the release is bad, it
+        has reached one Pod, not five.
+    cmd: >-
+      kubectl patch rollout web --type json -p
+      '[{"op":"replace","path":"/spec/template/spec/containers/0/image","value":"nginx:1.28"}]'
+    sceneAlt: >-
+      One new Pod stands on the first stair, labelled canary, beside four old Pods. The weight reads 20, and the
+      harmed count reads 20.
+
+  climb:
+    short: Up the stairs
+    label: Each step widens the exposure
+    kind: Process
+    body:
+      - >-
+        Each stair is a stop. When the 30 second pause ends, the release climbs to <code>setWeight: 60</code>: three
+        new Pods, two old. After the second pause it reaches the top, with five new. A pause with no duration waits
+        indefinitely.
+      - >-
+        The old and new ReplicaSets in the diagram shrink and grow as the release climbs. The command lists them.
+    cmd: kubectl get replicasets -l app=web
+    sceneAlt: >-
+      The new Pods climb the staircase one stop at a time: three new beside two old on the 60 stair, then five new on
+      the top stair with no old Pod left. The two ReplicaSets change size to match.
+
+  judge:
+    short: Analysis
+    label: A metric decides, not a timer
+    kind: Process
+    body:
+      - >-
+        A timed pause moves on when the time is up. An <code>AnalysisTemplate</code>
+        defines a check instead: a metric from a provider such as Prometheus, with a <code>successCondition</code>
+        and a <code>failureLimit</code>. It is lesson 15.5's indicator used as a gate.
+      - >-
+        In the diagram, the judge reads the error-rate chart at the first stair. The chart goes red, the rollout
+        aborts, and the canary weight returns to zero.
+    sceneAlt: >-
+      The release is back on the first stair. A judge block labelled analysis reads the error-rate chart, which turns
+      red and is stamped aborted. In the diagram, the new Pod is removed and the five old Pods are restored.
+
+  variants:
+    short: Variations
+    label: Real traffic weights, and blue-green
+    kind: Rule
+    body:
+      - >-
+        Counting Pods is coarse: five replicas cannot give one percent. For finer percentages without a large
+        number of replicas, the docs point to traffic management. The diagram first shows a router with its dial at
+        1%.
+      - >-
+        <b>Blue-green</b> is the other strategy: both versions run at the same time. The preview Service sends traffic to the
+        new one while the active Service serves the old. On promotion the controller points the active Service at
+        the new ReplicaSet. Lesson 4.5 built blue-green by hand.
+    sceneAlt: >-
+      A traffic router with a dial at 1% stands in front of the Pods. Then two full sets of five Pods appear, with an
+      active Service and a preview Service, and the active Service switches from the old set to the new one.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        A rolling update relies on readiness probes as its safety check and cannot query metrics.
+      - >-
+        Argo Rollouts adds canary and blue-green releases, with promotion or rollback driven by metrics.
+      - >-
+        A <code>Rollout</code> object describes the steps. An analysis measures the new version and aborts
+        automatically when it fails.
+      - >-
+        Traffic management gives finer shares, and blue-green runs both versions and moves the active Service to the new one. Next, lesson 16.6:
+        offering all of this to teams as a platform.
+    sceneAlt: >-
+      Two full sets of five Pods, old and new, with the active Service now pointing at the new set and the preview
+      Service beside it.
