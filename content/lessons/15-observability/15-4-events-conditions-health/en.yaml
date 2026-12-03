@@ -1,0 +1,185 @@
+title: Events, conditions and health
+summary: >-
+  Watch one Pod report on itself in two ways, events that print and fade and conditions that stay lit, then see the same
+  idea in a Deployment and in the API server's own health endpoints.
+
+factsTitle: The Pod web
+
+facts:
+  lamps:
+    short: "True"
+    label: Conditions that are True
+    formula: limit = 4 in the diagram
+  lines:
+    short: events kept
+    label: Events still on the tape
+    formula: limit = 5 in the diagram
+
+sceneLabels:
+  web: Pod web
+  events: Events
+  normal: Normal
+  warning: Warning
+  scheduled: Scheduled
+  pulled: Pulled
+  created: Created
+  started: Started
+  unhealthy: "Unhealthy: readiness probe failed"
+  oneHour: 1 h
+  podScheduled: PodScheduled
+  initialized: Initialized
+  containersReady: ContainersReady
+  ready: Ready
+  available: Available
+  progressing: Progressing
+  kubectlWait: kubectl wait
+  livez: livez
+  readyz: readyz
+  apiServer: API server
+  reason: reason
+  lastTransition: last change
+
+codeComments: {}
+
+steps:
+  tape:
+    short: Events
+    label: A line each time something happens
+    kind: Process
+    body:
+      - >-
+        Beside the Pod <b>web</b>, a <b>ticker tape</b> prints one line each time something happens to it: Scheduled,
+        Pulled, Created, Started. Every line is an <b>Event</b>.
+      - >-
+        An Event is an API object that names the object it is about. It has a type, <code>Normal</code> or
+        <code>Warning</code>, a short reason and a message. <code>kubectl events --for</code> lists the events of one
+        object.
+    cmd: kubectl events --for pod/web
+    sceneAlt: >-
+      The Pod web stands in the middle. A ticker tape beside it has printed four Normal lines: Scheduled, Pulled,
+      Created and Started. Four small lamps on a strip beside the Pod are lit.
+
+  warnings:
+    short: Find the trouble
+    label: Filter for Warning across the namespace
+    kind: Process
+    body:
+      - >-
+        The tapes of several objects merge into one. <b>Warning</b> lines are tinted and the <b>Normal</b> lines fade,
+        so the trouble stands out.
+      - >-
+        The command does the same filtering. <code>--types=Warning</code> prints only events of that type, and
+        <code>-A</code> widens the search to every namespace.
+    cmd: kubectl events --types=Warning
+    sceneAlt: >-
+      The tape now holds five lines. A Warning line from another object has joined the four Normal lines: it is tinted,
+      and the Normal lines are faded. The Pod's four lamps are lit.
+
+  fade:
+    short: Events fade
+    label: Kept for an hour, and never guaranteed
+    kind: Rule
+    body:
+      - >-
+        The tape runs through a <b>cutter</b>. Every line older than one hour falls off, and the count of events kept
+        drops to 0. The small lamps on the Pod stay lit; step 4 reads them.
+      - >-
+        The API server keeps each one for a limited time, set by <code>--event-ttl</code> and <b>one hour</b> by
+        default. The API reference tells consumers to treat events as best-effort extra data, so do not count on them
+        being complete. With the default, last night's incident leaves none by morning.
+    cmd: kubectl get events
+    sceneAlt: >-
+      The tape has run through a cutter marked 1 h, and all its lines have fallen off: it is empty. The Pod's four lamps
+      are still lit.
+
+  lamps:
+    short: Conditions
+    label: What is true right now
+    kind: Process
+    body:
+      - >-
+        The other instrument is the <b>panel</b> beside the Pod, with a lamp for four of its conditions: PodScheduled,
+        Initialized, ContainersReady and Ready. All four are green, each with its name.
+      - >-
+        Each lamp is a <b>condition</b> in the Pod's status: a value of <code>True</code>, <code>False</code> or
+        <code>Unknown</code>, with the time it last changed and a reason. A tape line is history; a lamp shows where
+        things stand. <code>Ready</code> is the lamp Services read, as lesson 4.3 showed.
+    note:
+      title: A fifth condition
+      text: >-
+        The command also prints PodReadyToStartContainers, a fifth condition that the panel leaves out.
+    cmd: kubectl get pod web -o jsonpath='{range .status.conditions[*]}{.type}={.status}{" "}{end}'
+    sceneAlt: >-
+      The panel beside the Pod shows four green lamps named PodScheduled, Initialized, ContainersReady and Ready. The
+      tape is empty.
+
+  broken:
+    short: Break it
+    label: Both instruments tell it, differently
+    kind: Process
+    body:
+      - >-
+        Now the readiness probe fails. On the tape, one tinted <b>Warning</b> line, Unhealthy, carries the probe's error
+        and a count of how often it repeated. On the panel, <b>ContainersReady</b> and <b>Ready</b> turn red, each with
+        a reason and the time of the change.
+      - >-
+        The two instruments tell one story. The tape says what was tried and what came back. The panel says where things
+        stand now.
+    cmd: kubectl describe pod web
+    sceneAlt: >-
+      The tape has printed one Warning line, Unhealthy: readiness probe failed. On the panel, PodScheduled and
+      Initialized are green, while ContainersReady and Ready are red, each with a reason and a last-change time.
+
+  wait:
+    short: Objects, scripts
+    label: Conditions are what automation reads
+    kind: Process
+    body:
+      - >-
+        The probe passes again and the lamps go green. A <b>Deployment</b> now stands above the Pod with lamps for two
+        of its conditions, <b>Available</b> and <b>Progressing</b>. A <b>script</b> waits on Available and goes on when
+        it turns green.
+      - >-
+        A stalled Deployment is reported with the reason <code>ProgressDeadlineExceeded</code>. <code>kubectl
+        wait</code> blocks until the condition is seen or the timeout passes, so a script can wait instead of sleeping.
+        Node conditions are in lesson 9.5.
+    cmd: kubectl wait --for=condition=Available deployment/web --timeout=60s
+    sceneAlt: >-
+      The Pod's four lamps are green again, and the tape keeps its Warning line, faded. A Deployment above the Pod shows
+      two green lamps, Available and Progressing. A script marked kubectl wait stands beside it and has gone on.
+
+  health:
+    short: livez, readyz
+    label: The cluster's own pulse
+    kind: Rule
+    body:
+      - >-
+        The <b>API server</b> now shows two lamps of its own, <b>livez</b> and <b>readyz</b>, with a short list of
+        checks linked to readyz.
+      - >-
+        <code>/livez</code> says whether the API server should be restarted. <code>/readyz</code> says whether it is
+        ready to accept traffic. Add <code>?verbose</code> to print each check and its status. The older
+        <code>/healthz</code> is deprecated. Lessons 15.1 to 15.3 covered what you add; here the cluster reports on
+        itself.
+    sceneAlt: >-
+      The API server stands at the lower right with two green lamps, livez and readyz, and a short list of checks linked
+      to readyz. The Pod, its tape with one faded line and its four green lamps are still in view.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw two instruments on one Pod. An <b>Event</b> is a short record that something happened to an object,
+        <code>Normal</code> or <code>Warning</code>. By default it is kept for about an hour, and never guaranteed.
+      - >-
+        <b>Conditions</b> in an object's status say what is true now, each with a reason and the time of its last change.
+      - >-
+        <code>kubectl events</code> filters events, and <code>kubectl wait</code> lets a script block on a condition.
+        The API server reports its own health at <code>/livez</code> and <code>/readyz</code>.
+      - >-
+        Next, lesson 15.5: turning signals into decisions.
+    sceneAlt: >-
+      The Pod with its tape of one faded Warning line and its four green lamps, and the API server with its two green
+      lamps, livez and readyz, and its list of checks.

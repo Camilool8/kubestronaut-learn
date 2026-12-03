@@ -1,0 +1,31 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: ckad-mock-01, question: q43, title: "A container that keeps failing its liveness probe", domain: Application Observability and Maintenance }
+    - { bank: ckad-mock-01, question: q41, title: "Read the events behind a Pending Pod", domain: Application Observability and Maintenance }
+  reason: q43 asks for the Pods' events and the kubelet's message as evidence, which is step 5; q41 asks to read the Warning events behind a Pending Pod, which is steps 1 to 3.
+ownCluster:
+  kubeadm: |
+    # <pod-name> is the real name of the Pod that the Deployment creates.
+    kubectl create deployment web --image=nginx:1.27
+    kubectl events --for pod/<pod-name>
+    kubectl events --types=Warning   # prints No events found until something fails; run it again after the break
+    kubectl get events
+    kubectl get pod <pod-name> -o jsonpath='{range .status.conditions[*]}{.type}={.status}{" "}{end}'
+    # Break readiness as the cluster check did (how is not recorded here), then:
+    kubectl describe pod <pod-name>
+    kubectl wait --for=condition=Available deployment/web --timeout=60s
+    kubectl get --raw '/readyz?verbose'
+    kubectl delete deployment web
+  k3s: |
+    kubectl create deployment web --image=nginx:1.27
+    kubectl events --for pod/<pod-name>
+    kubectl events --types=Warning   # prints No events found until something fails; run it again after the break
+    kubectl get events
+    kubectl get pod <pod-name> -o jsonpath='{range .status.conditions[*]}{.type}={.status}{" "}{end}'
+    # Break readiness as the cluster check did (how is not recorded here), then:
+    kubectl describe pod <pod-name>
+    kubectl wait --for=condition=Available deployment/web --timeout=60s
+    kubectl get --raw '/readyz?verbose'
+    kubectl delete deployment web
+  differences: None seen; the commands ran on both test clusters with the same output apart from node names and Pod names.

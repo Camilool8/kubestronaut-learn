@@ -1,0 +1,178 @@
+title: Metrics
+summary: >-
+  Ask three questions about one Deployment and see that each is answered by a different source of numbers. Then add
+  Prometheus, a collector that keeps what it reads, and answer a fourth: what happened before.
+
+factsTitle: Three kinds of numbers
+
+facts:
+  answered:
+    short: answered
+    label: Questions you can answer
+    formula: limit = 4 questions (usage now, object state, requests, history)
+  history:
+    short: hours kept
+    label: Hours of history kept
+    formula: limit = 24 hours; made up for this diagram
+
+sceneLabels:
+  web: Deployment web
+  node: Node
+  apiServer: API server
+  usage: usage
+  objectState: object state
+  appCounters: app counters
+  metricsServer: metrics-server
+  kubeStateMetrics: kube-state-metrics
+  kubectl: kubectl
+  metricsPage: /metrics
+  prometheus: Prometheus
+  timeSeries: time series
+  yesterday: yesterday
+  noHistory: latest only
+  counter: counter
+  gauge: gauge
+  histogram: histogram
+  scrape: scrape
+  labels: "name + labels"
+  spike: spike
+  logs: logs
+  traces: traces
+
+codeComments: {}
+
+steps:
+  now:
+    short: Right now
+    label: "kubectl top: usage at this moment"
+    kind: Process
+    body:
+      - >-
+        The first question: how much CPU and memory is <code>web</code> using? Each kubelet includes cAdvisor, which
+        gathers container metrics. <b>metrics-server</b>, the add-on of lesson 11.1, pulls them from every kubelet and
+        serves them through the Metrics API.
+      - >-
+        In the diagram, the first tap sits on the node under the Pods, and its reading flows through metrics-server to
+        the <code>kubectl</code> block. Compare the numbers with the requests and limits of lesson 9.1.
+    cmd: kubectl top pods --containers
+    sceneAlt: >-
+      Deployment web above a node with three Pods. A tap on the node, under the Pods, is open. A reading flows from it
+      through metrics-server to a kubectl block.
+
+  no-memory:
+    short: No memory
+    label: metrics-server keeps one reading
+    kind: Rule
+    body:
+      - >-
+        Now ask the same question about yesterday. The calendar page labelled <b>yesterday</b> is blank. metrics-server
+        stores only the latest values, so each new reading replaces the one before.
+      - >-
+        Its main job is to feed CPU and memory usage to the autoscalers of chapter 11. So <code>kubectl top</code> is a
+        glance at now, not a record.
+    cmd: kubectl top nodes
+    sceneAlt: >-
+      The reading in metrics-server is replaced by a newer one. Beside it, a calendar page labelled yesterday is blank.
+
+  components:
+    short: The components
+    label: Every component publishes /metrics
+    kind: Process
+    body:
+      - >-
+        The second tap opens on the API server. Kubernetes components emit metrics about themselves in Prometheus
+        format, structured plain text, usually at the path <code>/metrics</code>. The docs name the API server,
+        scheduler, controller manager, kube-proxy and kubelet, and say a flag, <code>--bind-address</code>, can switch
+        the endpoint on.
+      - >-
+        The command reads the API server's page. Something has to scrape and store these values: the docs point to
+        Prometheus or another scraper.
+    cmd: kubectl get --raw /metrics
+    sceneAlt: >-
+      A second tap on the API server is open. A page labelled /metrics scrolls lines of the form name and labels, then a
+      value.
+
+  state:
+    short: Object state
+    label: kube-state-metrics turns objects into numbers
+    kind: Process
+    body:
+      - >-
+        The second question, how many replicas are ready, is not about usage. The answer is in the Deployment's status,
+        and the command prints it (lesson 3.1).
+      - >-
+        <b>kube-state-metrics</b> is an add-on that listens to the API server and generates metrics from the state of
+        objects. In the diagram its block watches the API server, and the object-state tap now offers lines such as
+        <code>deployment replicas ready 3</code>. metrics-server reports usage; this reports what the cluster says.
+    cmd: kubectl get deployment web -o jsonpath='{.status.readyReplicas}/{.spec.replicas}'
+    sceneAlt: >-
+      A kube-state-metrics block watches the API server. The object-state tap on the API server now shows a line,
+      deployment replicas ready 3.
+
+  app:
+    short: The application
+    label: Only the app knows its requests
+    kind: Concept
+    body:
+      - >-
+        The third question, how many requests and how fast, no part of Kubernetes can answer: the kubelet sees a process
+        using CPU, not what the process is doing. The application has to count its own work and publish it, which is the
+        third tap.
+      - >-
+        Prometheus offers four core metric types; three appear here. A <b>counter</b> only goes up, like requests
+        served. A <b>gauge</b> goes up and down, like concurrent requests. A <b>histogram</b> counts observations in
+        buckets, like request durations.
+    sceneAlt: >-
+      A third tap on the application Pod is open. Three small stickers appear beside it: a counter ticking, a gauge
+      needle and a small histogram.
+
+  prometheus:
+    short: A collector with memory
+    label: Prometheus pulls, labels and stores
+    kind: Process
+    body:
+      - >-
+        Add the missing piece. <b>Prometheus</b>, a graduated CNCF project, collects by pull: it scrapes metrics from
+        its targets over HTTP and finds them by service discovery or static configuration. In the diagram a puller
+        visits all three taps in turn.
+      - >-
+        It stores each value as a time series, identified by a metric name and key/value labels. Because it keeps what
+        it reads, it can answer what was this an hour ago. You ask in PromQL.
+    sceneAlt: >-
+      A Prometheus block with a time series store visits the three taps in turn. A line chart grows in the store, and
+      the hours-kept count climbs to 24.
+
+  limits:
+    short: What metrics are for
+    label: Cheap, numeric, approximate
+    kind: Rule
+    body:
+      - >-
+        A metric is small: one number per series per scrape, whatever the traffic, so you can keep them for every Pod
+        all the time. The price is detail. Prometheus is designed for reliability and suits purely numeric series; it is
+        a poor choice where you need 100% accuracy, such as per-request billing.
+      - >-
+        The chart shows a spike: something rose at one moment. For the single event, go to the logs of lesson 15.1. For
+        one request's path, go to the traces of lesson 15.3.
+    sceneAlt: >-
+      The chart has a spike. A question mark over it points toward two stickers, logs and traces.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>metrics-server</b> gives the latest CPU and memory readings and keeps no history. Its main job is to feed the
+        autoscalers.
+      - >-
+        Kubernetes components publish their own numbers at <code>/metrics</code> in Prometheus format.
+      - >-
+        <b>kube-state-metrics</b> turns the state of API objects into metrics. In the diagram the application's tap
+        offers request counts, and a count of requests served is a <b>counter</b>.
+      - >-
+        <b>Prometheus</b> scrapes all of these, stores them as labelled time series and lets you query them over time.
+        Next, lesson 15.3: following one request.
+    sceneAlt: >-
+      All three taps are open and Prometheus holds 24 hours of history, with a spike on its chart. Four questions can be
+      answered.

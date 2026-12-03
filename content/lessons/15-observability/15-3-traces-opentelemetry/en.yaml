@@ -1,0 +1,166 @@
+title: Traces and OpenTelemetry
+summary: >-
+  Follow one slow request across three services, build its trace as a bar for each piece of work, and see how
+  OpenTelemetry produces and collects the spans.
+
+factsTitle: One request, 900 ms
+
+facts:
+  known:
+    short: accounted for
+    label: Services whose share of the time is known
+    formula: limit = 3 services
+  ms:
+    short: ms explained
+    label: Milliseconds explained
+    formula: limit = 900 ms
+
+sceneLabels:
+  shop: shop
+  orders: orders
+  payments: payments
+  ordersDb: orders db
+  traceId: trace ID
+  logs: logs
+  metrics: metrics
+  ms900: 900 ms
+  span: span
+  rootSpan: "shop: POST /order"
+  childSpan: "{name} {ms} ms"
+  traceparent: traceparent
+  longBar: longest bar
+  otelSdk: OTel SDK
+  collector: Collector
+  receive: receive
+  process: process
+  export: export
+  backend: tracing backend
+
+codeComments: {}
+
+steps:
+  question:
+    short: Where did it go?
+    label: Three services, one slow request
+    kind: Concept
+    body:
+      - >-
+        A customer says placing an order is slow. The request, the bead on the left, crosses three services, each in its
+        own Pod: <b>shop</b>, <b>orders</b> and <b>payments</b>. The stopwatch reads 900 ms.
+      - >-
+        Above them, each service has its own pile of logs and its own chart. The piles have different timestamps and no
+        shared key, and the charts show each service a little slow. Nothing there follows this one request.
+        <b>Distributed tracing</b> follows one request through every service it touches.
+    sceneAlt: >-
+      A request bead stands at the left of three Pods: shop, orders and payments. Above each Pod sit a pile of log lines
+      and a chart, and a stopwatch reads 900 ms.
+
+  span:
+    short: A span
+    label: One piece of work, timed
+    kind: Concept
+    body:
+      - >-
+        A <b>span</b> is one unit of work, and a trace is made of spans. It records a name, a start time, an end time,
+        attributes and a status.
+      - >-
+        The shop service handling the request is one span. Under the stage a time axis appears with one bar on it,
+        <code>shop: POST /order</code>, 900 ms long. A span with a start and an end is a bar. The bead now carries a
+        tag, the trace ID.
+    sceneAlt: >-
+      The request bead is now at shop and carries a trace ID tag. Under the Pods a time axis appears with one bar, shop:
+      POST /order, 900 ms long.
+
+  tree:
+    short: Parent and child
+    label: Spans nest by who called whom
+    kind: Process
+    body:
+      - >-
+        While shop handles the request it calls orders. That call is a second span, and it records the first as its
+        <b>parent</b>. A span with no parent is the <b>root</b>.
+      - >-
+        orders then inserts into its database and calls payments: two more spans, nested under orders. The child bars
+        sit indented inside their parent: orders 650 ms, db 40 ms, payments 560 ms. The spans share one trace ID, and
+        together they are the trace of this request.
+    sceneAlt: >-
+      Under the root bar, three bars appear, indented. orders: create is 650 ms, and inside it db: insert is 40 ms and
+      payments: charge is 560 ms. The bead has visited each service.
+
+  context:
+    short: Carrying the tag
+    label: The trace ID travels in a header
+    kind: Process
+    body:
+      - >-
+        How does payments know it belongs to this trace? Its caller tells it. At each hop a small tag is attached to the
+        bead: the trace ID and a parent ID, sent in an HTTP header called <code>traceparent</code>, which the W3C Trace
+        Context standard defines. The next service reads it and continues the trace.
+      - >-
+        This is <b>context propagation</b>, and instrumentation libraries usually do it for you. It is also the fragile
+        part: one service that drops the header cuts the trace in two.
+    sceneAlt: >-
+      The bead carries a traceparent tag from shop to orders and on to payments, and each service reads it.
+
+  read:
+    short: Read the trace
+    label: The long bar is the answer
+    kind: Rule
+    body:
+      - >-
+        Look at the lower picture. Of the 900 ms, shop's own work took 250, orders' own work and its database 90, and
+        the call to payments 560. The payments bar is highlighted: the slow place is where the long bar is.
+      - >-
+        One request, one picture, which the piles of logs and the charts could not give. A span also carries a status,
+        so a failed operation is marked in the same view.
+    sceneAlt: >-
+      The payments bar is highlighted, 560 ms long, the longest bar under the root. Every bar shows its share of the
+      time at its end: 250, 90 and 560 ms.
+
+  otel:
+    short: OpenTelemetry
+    label: One standard for producing telemetry
+    kind: Process
+    body:
+      - >-
+        To produce spans, each service needs instrumentation. <b>OpenTelemetry</b>, a CNCF project at the Graduated
+        level, is a vendor-agnostic framework that produces, exports and collects telemetry: APIs, language SDKs and
+        instrumentation libraries for common frameworks.
+      - >-
+        An <b>OTel SDK</b> chip now sits in each service. OpenTelemetry covers traces, metrics and logs, and its context
+        lets one signal be correlated with another. It is not a backend itself: you still pick one.
+    sceneAlt: >-
+      A small OTel SDK chip sits inside each of the three Pods, shop, orders and payments, and emits spans. The trace
+      picture below is unchanged.
+
+  collector:
+    short: The Collector
+    label: Receive, process, export
+    kind: Process
+    body:
+      - >-
+        The three SDK chips send their spans to an OpenTelemetry <b>Collector</b>, a vendor-agnostic component that
+        takes in telemetry, processes it and sends it on. Its block has three cells: receive, process, export.
+      - >-
+        It exports to the backend you choose: here a tracing backend outside the cluster. Kubernetes components can emit
+        spans too: the kube-apiserver and the kubelet send them over OTLP, straight to a backend or through a Collector.
+    sceneAlt: >-
+      Spans flow from the three SDK chips into a Collector with three cells, receive, process and export. The Collector
+      forwards them out of the cluster to a tracing backend.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        A <b>span</b> records one timed operation. A <b>trace</b> is all the spans of one request, linked parent to
+        child under one trace ID.
+      - >-
+        The ID travels between services in a request header, <code>traceparent</code> in the W3C standard.
+      - >-
+        <b>OpenTelemetry</b> is a vendor-agnostic framework for producing telemetry, and its <b>Collector</b> receives,
+        processes and exports it to a backend you choose. Next, lesson 15.4: what Kubernetes reports about itself.
+    sceneAlt: >-
+      The three services with their OTel SDK chips send spans to the Collector, which forwards them to the tracing
+      backend. The trace picture shows each bar with its length, and the payments bar is the longest.

@@ -1,0 +1,181 @@
+title: Alerts, SLOs and platform KPIs
+summary: >-
+  Watch a bare threshold wake someone for blips that fix themselves, then rebuild the alert from a promise and its error
+  budget, and see the same chart ring rarely and for a reason.
+
+factsTitle: Service shop
+
+facts:
+  noise:
+    short: pointless pages
+    label: Alerts that needed no action
+  budget:
+    short: budget left
+    label: Error budget left this month
+    formula: percent of the month's allowance
+
+sceneLabels:
+  failingRequests: failing requests
+  onePercent: 1%
+  bell: alert
+  onCall: on call
+  pending: pending
+  firing: firing
+  page: page
+  ticket: ticket
+  alertmanager: Alertmanager
+  grouped: grouped
+  cpu: CPU
+  latency: latency
+  traffic: traffic
+  errors: errors
+  saturation: saturation
+  sli: "SLI: share of requests that succeed"
+  slo: "SLO: 99.9% over 30 days"
+  errorBudget: "error budget: 0.1% of this month's requests"
+  burnRate: burn rate
+  fastBurn: fast burn
+  slowBurn: slow burn
+  leadTime: lead time
+  deployFrequency: deploy frequency
+  changeFailRate: change fail rate
+  recoveryTime: failed deployment recovery time
+
+codeComments:
+  "4": the name of the alert
+  "5": "the condition: a query; the alert is active while it returns a result"
+  "6": how long the condition must hold before the alert fires
+  "8": "a label that Alertmanager can match to pick where the alert goes"
+  "10": "an annotation: extra text stored with the alert, such as a description"
+
+steps:
+  bell:
+    short: A bell on a number
+    label: An alert is a rule that calls a person
+    kind: Concept
+    body:
+      - >-
+        An <b>alert</b> is a rule the system checks. When it holds, the alert becomes active, and Alertmanager routes
+        the notification to a receiver such as email or a paging service.
+      - >-
+        The rule in the code, adapted from the Prometheus documentation's example, has a name and a condition. It is
+        true when more than one request in a hundred to <code>shop</code> fails. The line across the chart marks that
+        1%.
+    sceneAlt: >-
+      One chart of the share of requests that fail, a wavering line, with a bell beside it and a line drawn across the
+      chart at 1%.
+
+  noise:
+    short: Noise
+    label: Every pointless alert teaches people to ignore alerts
+    kind: Rule
+    body:
+      - >-
+        With a bare threshold, the bell rings each time the line touches 1%. In this made-up week that is a deploy, a
+        ten-second retry storm and one slow node. Each time someone is woken, looks, and finds nothing wrong.
+      - >-
+        A page should mean a condition that is urgent, that a person can act on, and that users feel now or soon.
+        Answering it should take judgement. The counter shows five pages that met none of that.
+    sceneAlt: >-
+      The line touches the threshold five times in short blips. The bell rings at each one, and the counter of pointless
+      pages climbs to 5.
+
+  for-and-route:
+    short: For, group, route
+    label: Three tools against noise
+    kind: Process
+    body:
+      - >-
+        The <code>for</code> clause keeps an alert <b>pending</b> until its condition has held for ten minutes, so
+        shorter blips no longer ring. Alertmanager <b>groups</b> similar alerts into one notification, so several bells
+        become one.
+      - >-
+        Alertmanager also routes alerts to receivers by their labels. Here the <code>severity</code> label picks the
+        outlet: page for whoever is on call, ticket for the morning. An <b>inhibition</b> holds back some alerts while
+        others are firing. Line 10 is an annotation: extra text kept with the alert, such as a description.
+    sceneAlt: >-
+      Blips shorter than ten minutes pass the chart without a bell. Several bells merge into one, and two outlets
+      appear, labelled page and ticket.
+
+  symptoms:
+    short: Symptoms, not causes
+    label: Alert on what users feel
+    kind: Rule
+    body:
+      - >-
+        Monitoring answers two questions: what is broken, the <b>symptom</b>, and why, a possible <b>cause</b>. A page
+        needs a condition users see now or soon, which is a symptom. A CPU chart shows a cause, so its bell is crossed
+        out.
+      - >-
+        The SRE book names four golden signals: <b>latency</b>, <b>traffic</b>, <b>errors</b> and <b>saturation</b>. The
+        chart you have watched, the share of failing requests, is the errors signal. Four small charts take the place of
+        the CPU chart.
+    sceneAlt: >-
+      A CPU chart with its own bell is crossed out. Four small charts, labelled latency, traffic, errors and saturation,
+      take its place beside the failing requests chart.
+
+  slo:
+    short: A promise
+    label: SLI, SLO and the budget between them
+    kind: Concept
+    body:
+      - >-
+        A <b>service level indicator</b> (SLI) is a precisely defined measurement of one aspect of the service, here the
+        share of requests that succeed. A <b>service level objective</b> (SLO) is the target for it: 99.9% over thirty
+        days. An <b>SLA</b> is a contract with consequences for missing its SLOs.
+      - >-
+        The SRE book says insisting on 100% is neither realistic nor wanted, and suggests an <b>error budget</b>: a rate
+        at which the SLO may be missed. The tank replaces the threshold and holds that allowance.
+    sceneAlt: >-
+      The threshold line is replaced by a full tank labelled error budget, 0.1% of this month's requests.
+
+  burn:
+    short: Burn rate
+    label: Alert on how fast the budget is going
+    kind: Process
+    body:
+      - >-
+        Now the alert has a meaning. Ask how fast the budget is going. The <b>burn rate</b> measures the speed at which
+        the service uses up the error budget, compared with what the SLO allows.
+      - >-
+        The SRE Workbook recommends paging at 2% of the budget in one hour or 5% in six hours, and a ticket at 10% in
+        three days. The steep stretch rings the page outlet, the gentle slope the ticket outlet. Budget left reads 62%.
+    sceneAlt: >-
+      The tank drains slowly, then a steep stretch rings the page outlet and a gentle slope rings the ticket outlet.
+      Budget left reads 62%.
+
+  kpis:
+    short: Platform KPIs
+    label: Measure the platform by what teams can do
+    kind: Concept
+    body:
+      - >-
+        The same thinking applies to a platform, whose users are the teams that deploy on it. DORA's guide to delivery
+        measures gives the indicators: four of its metrics are on the dials, in two pairs: change lead time, deployment
+        frequency, change fail rate and failed deployment recovery time.
+      - >-
+        DORA's research finds that speed and stability are not trade-offs. A platform team can track these for its
+        platform, which lesson 13.5 treats as a product for its users.
+    sceneAlt: >-
+      Four small dials, labelled lead time, deploy frequency, change fail rate and failed deployment recovery time,
+      grouped two and two.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        An alert is a rule that calls a person, so it must be urgent and actionable. A bare threshold rings for every
+        blip and produces noise.
+      - >-
+        The <code>for</code> clause, grouping and routing cut the noise. Alert on symptoms users feel, such as errors
+        and latency, not on causes.
+      - >-
+        An SLO sets a target below 100% for a measured indicator. The gap is the error budget, and alerting on its burn
+        rate tells a fast problem from a slow one.
+      - >-
+        Delivery can be measured too, with measures such as lead time and recovery time. This closes the chapter on
+        observability. Chapter 16 is about getting changes into the cluster.
+    sceneAlt: >-
+      The failing requests chart with the error budget tank at 62%, the page and ticket outlets, and the four dials.

@@ -1,0 +1,84 @@
+id: "15.5"
+chapter: "15"
+slug: alerts-slos-platform-kpis
+checkedOn: "2026-12-03"
+maxAgeDays: 90
+
+maturity: []
+
+exam:
+  cert: KCNA
+  bank: kcna-mock
+  domain: Cloud Native Architecture
+  weight: 12
+  source: kcna-curriculum
+
+sources:
+  - id: rules
+    title: Alerting rules
+    url: https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/
+    publisher: Prometheus Documentation
+  - id: am
+    title: Alertmanager
+    url: https://prometheus.io/docs/alerting/latest/alertmanager/
+    publisher: Prometheus Documentation
+  - id: amconfig
+    title: Alertmanager configuration
+    url: https://prometheus.io/docs/alerting/latest/configuration/
+    publisher: Prometheus Documentation
+  - id: monitoring
+    title: Monitoring Distributed Systems
+    url: https://sre.google/sre-book/monitoring-distributed-systems/
+    publisher: Google SRE Book
+  - id: slo
+    title: Service Level Objectives - Google SRE Book
+    url: https://sre.google/sre-book/service-level-objectives/
+    publisher: Google SRE Book
+  - id: burn
+    title: Alerting on SLOs - The Site Reliability Workbook
+    url: https://sre.google/workbook/alerting-on-slos/
+    publisher: Google SRE Workbook
+  - id: dora
+    title: "DORA's software delivery metrics: the four keys"
+    url: https://dora.dev/guides/dora-metrics-four-keys/
+    publisher: DORA
+  - id: platforms
+    title: CNCF Platforms White Paper
+    url: https://tag-app-delivery.cncf.io/whitepapers/platforms/
+    publisher: CNCF TAG App Delivery
+  - id: kcna-curriculum
+    title: Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/master/KCNA_Curriculum.pdf
+    publisher: CNCF
+
+code:
+  file: alerts.yaml
+  language: yaml
+  lines:
+    - 'groups:'
+    - '- name: shop'
+    - '  rules:'
+    - '  - alert: HighErrorRate'
+    - '    expr: sum(rate(http_requests_total{job="shop",code=~"5.."}[5m])) / sum(rate(http_requests_total{job="shop"}[5m])) > 0.01'
+    - '    for: 10m'
+    - '    labels:'
+    - '      severity: page'
+    - '    annotations:'
+    - '      summary: More than 1% of shop requests are failing'
+
+facts:
+  - { id: noise, max: 5 }
+  - { id: budget, max: 100 }
+
+scene:
+  labelKeys: [failingRequests, onePercent, bell, onCall, pending, firing, page, ticket, alertmanager, grouped, cpu, latency, traffic, errors, saturation, sli, slo, errorBudget, burnRate, fastBurn, slowBurn, leadTime, deployFrequency, changeFailRate, recoveryTime]
+
+steps:
+  - { id: bell, lines: [1, 2, 3, 4, 5], sources: [rules, am], facts: { noise: 0, budget: 100 } }
+  - { id: noise, lines: [5], sources: [monitoring, rules], facts: { noise: 5, budget: 100 } }
+  - { id: for-and-route, lines: [6, 7, 8, 9, 10], sources: [rules, am, amconfig], facts: { noise: 2, budget: 100 } }
+  - { id: symptoms, lines: [5], sources: [monitoring], facts: { noise: 2, budget: 100 } }
+  - { id: slo, lines: [5], sources: [slo], facts: { noise: 2, budget: 100 } }
+  - { id: burn, lines: [5, 6], sources: [burn], facts: { noise: 0, budget: 62 } }
+  - { id: kpis, lines: [2], sources: [dora, platforms], facts: { noise: 0, budget: 62 } }
+  - { id: recap, lines: [5, 6, 8], sources: [rules, monitoring, am, slo, burn, dora], facts: { noise: 0, budget: 62 } }

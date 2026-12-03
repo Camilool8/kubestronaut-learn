@@ -1,0 +1,625 @@
+lesson: "15.2"
+claims:
+  - id: c1
+    where: exam
+    claim: The CKA curriculum lists Troubleshooting at 30%, and its objectives cover monitoring cluster and application
+      resource usage.
+    source: cka-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf
+    passage: 30% - Troubleshooting ... Monitor cluster and application resource usage (CKA_Curriculum_v1.37.pdf, page 2,
+      read from raw.githubusercontent.com/cncf/curriculum/main)
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c2
+    where: steps.now.body.0
+    claim: Each kubelet includes cAdvisor, which gathers container metrics.
+    source: pipeline
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/
+    passage: 'Architecture list: "cAdvisor: Daemon for collecting, aggregating and exposing container metrics included in
+      Kubelet."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c3
+    where: steps.now.body.0
+    claim: metrics-server pulls the metrics from every kubelet and serves them through the Metrics API.
+    source: pipeline
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/
+    passage: 'Metrics Server: "The metrics-server fetches resource metrics from the kubelets and exposes them in the
+      Kubernetes API server through the Metrics API"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c4
+    where: steps.now.body.0
+    claim: metrics-server, the add-on, pulls metrics from every kubelet and serves them through the Metrics API.
+    source: pipeline
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/
+    passage: "metrics-server: Cluster addon component that collects and aggregates resource metrics pulled from each
+      kubelet. The API server serves Metrics API for use by HPA, VPA, and by the kubectl top command."
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c5
+    where: steps.now.cmd
+    claim: kubectl top pods --containers shows usage now (kubectl top reads these metrics).
+    source: pipeline
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/
+    passage: 'Metrics Server: "You can also view these metrics using the `kubectl top` command." (the --containers flag was
+      not checked; needs the cluster check)'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c6
+    where: steps.now.cmd
+    claim: metrics-server pulls container metrics from every kubelet (cAdvisor) and serves them through the Metrics API;
+      kubectl top pods --containers shows per-container usage
+    source: pipeline
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/
+    passage: kc-kind top pods --containers -n ksl-15-2 -> POD/NAME/CPU/MEMORY rows 'web-69c6f74b8b-2bcc7 nginx 0m 8Mi' (x3);
+      kc-kind get apiservice v1beta1.metrics.k8s.io -> kube-system/metrics-server AVAILABLE True; kubelet
+      /proxy/metrics/resource -> '# TYPE container_cpu_usage_seconds_total counter'
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c7
+    where: steps.no-memory.body.0
+    claim: metrics-server stores only the latest values, so each new reading replaces the one before.
+    source: ksm
+    url: https://github.com/kubernetes/kube-state-metrics
+    passage: 'kube-state-metrics vs. metrics-server: metrics-server "stores the latest values only". The pipeline page does
+      not state retention; ksm does.'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c8
+    where: steps.no-memory.body.0
+    claim: metrics-server stores only the latest values, so each new reading replaces the one before.
+    source: ksm
+    url: https://github.com/kubernetes/kube-state-metrics
+    passage: '"The metrics-server stores the latest values only and is not responsible for forwarding metrics to third-party destinations."'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: The pipeline page does not state retention. The claim is cited to the kube-state-metrics page, read in the audit. The text did not change.
+  - id: c9
+    where: steps.no-memory.body.1
+    claim: metrics-server's main job is to feed CPU and memory usage to the autoscalers.
+    source: pipeline
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/
+    passage: 'Metrics API: "Its primary role is to feed resource usage metrics to K8s autoscaler components."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c10
+    where: steps.no-memory.cmd
+    claim: kubectl top nodes gives a glance at current usage
+    source: pipeline
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/
+    passage: kc-kind top nodes -> 'ksl-verify-worker 114m 1% 710Mi 5%' (3 nodes); kc-k3s top nodes -> 'd5fdaddad690 139m 1%
+      1010Mi 8%'. The 'stores only the latest value' claim cannot be seen from CLI output; it is a docs statement.
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c11
+    where: steps.components.body.0
+    claim: Kubernetes components emit metrics in Prometheus format, structured plain text.
+    source: system-metrics
+    url: https://kubernetes.io/docs/concepts/cluster-administration/system-metrics/
+    passage: '"Kubernetes components emit metrics in Prometheus format. This format is structured plain text, designed so
+      that people and machines can both read it."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c12
+    where: steps.components.body.0
+    claim: Metrics are usually at the path /metrics.
+    source: system-metrics
+    url: https://kubernetes.io/docs/concepts/cluster-administration/system-metrics/
+    passage: 'Metrics in Kubernetes: "In most cases metrics are available on `/metrics` endpoint of the HTTP server."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c13
+    where: steps.components.body.0
+    claim: The docs name the API server, scheduler, controller manager, kube-proxy and kubelet.
+    source: system-metrics
+    url: https://kubernetes.io/docs/concepts/cluster-administration/system-metrics/
+    passage: '"Examples of those components: kube-controller-manager, kube-proxy, kube-apiserver, kube-scheduler, kubelet"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c14
+    where: steps.components.body.0
+    claim: A flag, --bind-address, can switch the endpoint on.
+    source: system-metrics
+    url: https://kubernetes.io/docs/concepts/cluster-administration/system-metrics/
+    passage: "\"For components that don't expose endpoint by default, it can be enabled using `--bind-address` flag.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c15
+    where: steps.components.body.1
+    claim: "Something has to scrape and store these values: the docs point to Prometheus or another scraper."
+    source: system-metrics
+    url: https://kubernetes.io/docs/concepts/cluster-administration/system-metrics/
+    passage: '"you may want to configure Prometheus Server or some other metrics scraper to periodically gather these
+      metrics and make them available in some kind of time series database."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c16
+    where: steps.components.cmd
+    claim: kubectl get --raw /metrics reads the API server's metrics page.
+    source: system-metrics
+    url: https://kubernetes.io/docs/concepts/cluster-administration/system-metrics/
+    passage: kc-kind get --raw /metrics | head -n 6 -> '# HELP aggregator_discovery_aggregation_count_total [ALPHA] Counter
+      ...' '# TYPE ... counter'; 318 '# TYPE' lines on kind, 546 on k3s
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c17
+    where: steps.state.body.0
+    claim: The command prints the ready replicas from the Deployment's status.
+    source: ksm
+    url: https://github.com/kubernetes/kube-state-metrics
+    passage: 'No docs page was cited for this. Audit run on kind v1.37.0 and k3s v1.37.0+k3s1: kubectl -n ksl-15-2 get deployment web -o jsonpath=''{.status.readyReplicas}/{.spec.replicas}'' printed 3/3 on both.'
+    check: cluster
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: The kube-state-metrics page does not mention the Deployment status field. The step text says only that the command prints it, and the cluster output shows it.
+  - id: c18
+    where: steps.state.cmd
+    claim: The Deployment status shows ready replicas, printed by the command
+    source: ksm
+    url: https://github.com/kubernetes/kube-state-metrics
+    passage: kc-kind get deployment web -n ksl-15-2 -o jsonpath='{.status.readyReplicas}/{.spec.replicas}' -> 3/3 (also 3/3
+      on k3s)
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c19
+    where: steps.state.body.1
+    claim: kube-state-metrics is an add-on that listens to the API server and generates metrics from the state of objects.
+    source: ksm
+    url: https://github.com/kubernetes/kube-state-metrics
+    passage: 'Overview: "kube-state-metrics (KSM) is a simple service that listens to the Kubernetes API server and
+      generates metrics about the state of the objects." (the word "add-on" is not in the passage read)'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c20
+    where: steps.state.body.1
+    claim: kube-state-metrics is an add-on that listens to the API server and generates metrics from the state of objects.
+    source: ksm
+    url: https://github.com/kubernetes/kube-state-metrics
+    passage: "kube-state-metrics (KSM) is a simple service that listens to the Kubernetes API server and generates metrics
+      about the state (the fetch tool's extraction stopped at 125 characters; the sentence continues 'of the objects.').
+      About section: Add-on agent to generate and expose cluster-level metrics."
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c21
+    where: steps.state.body.1
+    claim: metrics-server reports usage; kube-state-metrics reports what the cluster says (object state, not usage).
+    source: ksm
+    url: https://github.com/kubernetes/kube-state-metrics
+    passage: "\"kube-state-metrics is focused on generating completely new metrics from Kubernetes' object state\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c22
+    where: steps.app.body.1
+    claim: A counter only goes up, like requests served.
+    source: types
+    url: https://prometheus.io/docs/concepts/metric_types/
+    passage: 'Counter: "a cumulative metric that represents a single monotonically increasing counter whose value can only increase or be reset to zero on restart. For example, you can use a counter to represent the number of requests served, tasks completed, or errors."'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-03
+    note: The editor removed the reset-on-restart detail on purpose. The page calls a counter "monotonically increasing", which supports "only goes up".
+  - id: c23
+    where: steps.app.body.1
+    claim: A gauge goes up and down, like concurrent requests.
+    source: types
+    url: https://prometheus.io/docs/concepts/metric_types/
+    passage: 'Gauge: "a metric that represents a single numerical value that can arbitrarily go up and down"; "counts that
+      can go up and down, like the number of concurrent requests."'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: The text said "like items in a queue", which is not on the page. Changed to the page's own example, concurrent
+      requests.
+  - id: c24
+    where: steps.app.body.1
+    claim: A histogram counts observations in buckets, like request durations.
+    source: types
+    url: https://prometheus.io/docs/concepts/metric_types/
+    passage: 'Histogram: "records observations (usually things like request durations or response sizes) by counting them in
+      configurable buckets"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c25
+    where: steps.prometheus.body.0
+    claim: Prometheus is a graduated CNCF project.
+    source: prom-cncf
+    url: https://www.cncf.io/projects/prometheus/
+    passage: '"moved to the Graduated maturity level on August 9, 2018" (as reported by the fetch tool; page lists status
+      Graduated)'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c26
+    where: steps.prometheus.body.0
+    claim: Prometheus is a graduated CNCF project.
+    source: prom-cncf
+    url: https://www.cncf.io/projects/prometheus/
+    passage: Prometheus was accepted to CNCF on May 9, 2016 at the Incubating maturity level and then moved to the Graduated
+      maturity level on August 9, 2018.
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c27
+    where: steps.prometheus.body.0
+    claim: Prometheus collects by pull, finding its targets by service discovery or static configuration.
+    source: prom
+    url: https://prometheus.io/docs/introduction/overview/
+    passage: '"time series collection happens via a pull model over HTTP"; "targets are discovered via service discovery or
+      static configuration"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c28
+    where: steps.prometheus.body.0
+    claim: Prometheus collects by pull and scrapes metrics from its targets over HTTP.
+    source: prom
+    url: https://prometheus.io/docs/introduction/overview/
+    passage: '"time series collection happens via a pull model over HTTP"; "targets are discovered via service discovery or static configuration". The page does not name the /metrics path or the words "metrics endpoints".'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: The text said Prometheus "fetches each /metrics page over HTTP", then "scrapes the metrics endpoints of its targets". The page has neither wording. The text now says it scrapes metrics from its targets over HTTP.
+  - id: c29
+    where: steps.prometheus.body.1
+    claim: Prometheus stores each value as a time series identified by a metric name and key/value labels.
+    source: prom
+    url: https://prometheus.io/docs/introduction/overview/
+    passage: '"time series data identified by metric name and key/value pairs"; "alongside optional key-value pairs called
+      labels"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c30
+    where: steps.prometheus.body.1
+    claim: Prometheus stores each value as a time series identified by a metric name and key/value labels, keeps what it
+      reads, and is queried with PromQL.
+    source: prom
+    url: https://prometheus.io/docs/introduction/overview/
+    passage: a multi-dimensional data model with time series data identified by metric name and key/value pairs; each server
+      node stores scraped samples locally; PromQL, a flexible query language to leverage this dimensionality.
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c31
+    where: steps.prometheus.body.1
+    claim: You query Prometheus in PromQL.
+    source: prom
+    url: https://prometheus.io/docs/introduction/overview/
+    passage: '"PromQL, a flexible query language to leverage this dimensionality"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c32
+    where: steps.limits.body.0
+    claim: Prometheus suits purely numeric time series.
+    source: prom
+    url: https://prometheus.io/docs/introduction/overview/
+    passage: '"Prometheus works well for recording any purely numeric time series."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c33
+    where: steps.limits.body.0
+    claim: Prometheus is designed for reliability; it is a poor choice where you need 100% accuracy, such as per-request
+      billing.
+    source: prom
+    url: https://prometheus.io/docs/introduction/overview/
+    passage: '"Prometheus is designed for reliability, to be the system you go to during an outage"; "If you need 100%
+      accuracy, such as for per-request billing, Prometheus is not a good choice,"'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: The text said Prometheus "values reliability over exactness", which is the author's wording and not the page's.
+      Reworded to the page's terms.
+  - id: c34
+    where: steps.limits.body.0
+    claim: Prometheus suits purely numeric time series. It is designed for reliability, and it is a poor choice where you
+      need 100% accuracy, such as per-request billing.
+    source: prom
+    url: https://prometheus.io/docs/introduction/overview/
+    passage: Prometheus works well for recording any purely numeric time series. If you need 100% accuracy, such as for
+      per-request billing, Prometheus is not a good choice.
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c35
+    where: steps.recap.body.0
+    claim: metrics-server gives the latest CPU and memory readings, keeps no history, and feeds the autoscalers.
+    source: pipeline
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/
+    passage: '"Its primary role is to feed resource usage metrics to K8s autoscaler components." Latest-only is from the ksm
+      page ("stores the latest values only"), already cited in the recap.'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c36
+    where: steps.recap.body.0
+    claim: metrics-server gives the latest CPU and memory readings and keeps no history.
+    source: ksm
+    url: https://github.com/kubernetes/kube-state-metrics
+    passage: '"The metrics-server stores the latest values only and is not responsible for forwarding metrics to third-party destinations." The pipeline page gives the CPU and memory readings and the autoscaler role.'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: The pipeline page does not state retention. The statement is cited to the kube-state-metrics page, read in the audit. The text did not change.
+  - id: c37
+    where: steps.recap.body.2
+    claim: kube-state-metrics turns the state of API objects into metrics.
+    source: ksm
+    url: https://github.com/kubernetes/kube-state-metrics
+    passage: kube-state-metrics (KSM) is a simple service that listens to the Kubernetes API server and generates metrics
+      about the state (sentence continues 'of the objects.')
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c38
+    where: steps.recap.body.2
+    claim: A count of requests served is a counter.
+    source: types
+    url: https://prometheus.io/docs/concepts/metric_types/
+    passage: 'Counter: "For example, you can use a counter to represent the number of requests served, tasks completed, or errors." The sentence''s other half, that the application''s tap offers request counts, describes the diagram.'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: The earlier text said request counts are a third kind of number read at the application's tap, which no cited page states. The text now describes the diagram and states only what the metric types page says.
+  - id: c39
+    where: steps.recap.body.3
+    claim: Prometheus scrapes all of these, stores them as labelled time series and lets you query them over time.
+    source: prom
+    url: https://prometheus.io/docs/introduction/overview/
+    passage: Pull model + "time series data identified by metric name and key/value pairs" + PromQL (see steps above).
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c40
+    where: steps.recap.body.3
+    claim: Prometheus scrapes these sources, stores them as labelled time series, and lets you query them over time.
+    source: prom
+    url: https://prometheus.io/docs/introduction/overview/
+    passage: time series data identified by metric name and key/value pairs; each server node stores scraped samples
+      locally; PromQL, a flexible query language.
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c42
+    where: summary
+    claim: Prometheus is a collector that keeps what it reads.
+    source: prom
+    url: https://prometheus.io/docs/introduction/overview/
+    passage: 'Pages show Prometheus stores time series. "The one collector" is a uniqueness claim: system-metrics says
+      "Prometheus Server or some other metrics scraper", so other scrapers exist. Correction: "a collector that keeps
+      what it reads".'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: The summary said "the one collector that keeps what it reads".
+  - id: c43
+    where: steps.app.body.1
+    claim: Prometheus offers four core metric types.
+    source: types
+    url: https://prometheus.io/docs/concepts/metric_types/
+    passage: '"The Prometheus instrumentation libraries offer four core metric types." (Counter, Gauge, Histogram, Summary)'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: The text said three kinds of number cover most needs. The page says four core types and does not say which cover most needs. The text now says four exist and three appear.
+  - id: c44
+    where: steps.components.body.0
+    claim: Kubernetes components emit metrics about themselves.
+    source: system-metrics
+    url: https://kubernetes.io/docs/concepts/cluster-administration/system-metrics/
+    passage: '"System component metrics can give a better look into what is happening inside them."'
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-03
+  - id: c45
+    where: steps.app.label, steps.app.body.0
+    claim: No part of Kubernetes can answer how many requests and how fast, because the kubelet sees a process using CPU, not what the process is doing.
+    source: pipeline
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/
+    passage: 'cAdvisor: "Daemon for collecting, aggregating and exposing container metrics included in Kubelet."; metrics-server "exposes them in the Kubernetes API server through the Metrics API" for resource usage; kube-state-metrics is "focused on generating completely new metrics from Kubernetes'' object state".'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-03
+    note: inference from c2, c3, c19, c21. cAdvisor and metrics-server report resource usage, kube-state-metrics reports object state, and none of them reports what the application does.
+  - id: c46
+    where: steps.app.body.0
+    claim: The application has to count its own work and publish it.
+    source: prom
+    url: https://prometheus.io/docs/introduction/overview/
+    passage: 'Components: "client libraries for instrumenting application code"'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-03
+    note: inference from c45 and the Prometheus component list, which includes client libraries for instrumenting application code. The page does not say the endpoint path.
+  - id: c47
+    where: steps.limits.body.0
+    claim: A metric is small, one number per series per scrape, whatever the traffic, so you can keep them for every Pod all the time.
+    source: prom-data-model
+    url: https://prometheus.io/docs/concepts/data_model/
+    passage: 'Samples form the actual time series data. Each sample consists of: a float64 or native histogram value; a millisecond-precision timestamp'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-03
+    note: inference from c30 and c48. A sample is a value and a timestamp, and Prometheus stores each scraped sample, so one series adds one small sample per scrape.
+  - id: c48
+    where: steps.limits.body.0
+    claim: A stored sample is small, so the cost of keeping many series is low.
+    source: prom-storage
+    url: https://prometheus.io/docs/prometheus/latest/storage/
+    passage: Prometheus stores an average of only 1-2 bytes per sample.
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-03
+  - id: c49
+    where: steps.limits.label, steps.limits.body.0
+    claim: The price of metrics is detail; they are approximate.
+    source: prom
+    url: https://prometheus.io/docs/introduction/overview/
+    passage: 'If you need 100% accuracy, such as for per-request billing, Prometheus is not a good choice, as the collected data will likely not be detailed and complete enough.'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-03
+commands:
+  - where: steps.now.cmd
+    cmd: kubectl top pods --containers
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |-
+      Run as 'kubectl top pods --containers -n ksl-15-2' (the test namespace):
+      POD NAME CPU(cores) MEMORY(bytes)
+      web-69c6f74b8b-2bcc7 nginx 0m 8Mi
+      web-69c6f74b8b-btpss nginx 0m 9Mi
+      web-69c6f74b8b-vs5tc nginx 0m 7Mi
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.no-memory.cmd
+    cmd: kubectl top nodes
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |-
+      ksl-verify-control-plane 527m 5% 1795Mi 14%
+      ksl-verify-worker 114m 1% 710Mi 5%
+      ksl-verify-worker2 136m 1% 856Mi 7%
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.components.cmd
+    cmd: kubectl get --raw /metrics
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: "first 6 lines: '# HELP aggregator_discovery_aggregation_count_total [ALPHA] Counter of number of times
+      discovery was aggregated' / '# TYPE aggregator_discovery_aggregation_count_total counter' /
+      'aggregator_discovery_aggregation_count_total 2940' / '# HELP aggregator_unavailable_apiservice [ALPHA] Gauge of
+      APIServices ...' / '# TYPE aggregator_unavailable_apiservice gauge' /
+      'aggregator_unavailable_apiservice{name=\"v1.\"} 0'; '# TYPE' count = 318"
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.state.cmd
+    cmd: kubectl get deployment web -o jsonpath='{.status.readyReplicas}/{.spec.replicas}'
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |-
+      Run with '-n ksl-15-2' added, on kind and on k3s in the audit, 60 s after the rollout finished:
+      3/3
+    verifiedBy: auditor
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: |-
+      kubectl create deployment web --image=nginx:1.27 --replicas=3
+      kubectl top pods --containers
+      kubectl top nodes
+      kubectl get --raw /metrics | head -n 20
+      kubectl get --raw /api/v1/nodes/<node>/proxy/metrics/resource | head -n 20
+      kubectl get deployment web -o jsonpath='{.status.readyReplicas}/{.spec.replicas}'
+      # Step 6 (Prometheus) is not run here: install it from its own documentation.
+      kubectl delete deployment web
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: "Run on kind with '-n ksl-15-2' added to each command and <node> replaced by ksl-verify-worker: deployment
+      created; top pods/nodes as above; /metrics head -n 20 returns 20 lines; node proxy resource endpoint first 4
+      lines: '# HELP container_cpu_usage_seconds_total [STABLE] Cumulative cpu time consumed by the container in
+      core-seconds' / '# TYPE container_cpu_usage_seconds_total counter' / 2 container_cpu_usage_seconds_total samples
+      (194 lines total, so head -n 20 truncates); jsonpath 3/3; deployment deleted."
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.k3s
+    cmd: |-
+      kubectl create deployment web --image=nginx:1.27 --replicas=3
+      kubectl top pods --containers
+      kubectl top nodes
+      kubectl get --raw /metrics | head -n 20
+      kubectl get --raw /api/v1/nodes/<node>/proxy/metrics/resource | head -n 20
+      kubectl get deployment web -o jsonpath='{.status.readyReplicas}/{.spec.replicas}'
+      # Step 6 (Prometheus) is not run here: install it from its own documentation.
+      kubectl delete deployment web
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: "Same sequence on k3s, with '-n ksl-15-2' added and <node> replaced by d5fdaddad690: top pods: web pods 0m
+      7Mi/7Mi/8Mi; top nodes: 'd5fdaddad690 139m 1% 1010Mi 8%'; /metrics first 6 lines same form
+      (aggregator_discovery_aggregation_count_total 7438), '# TYPE' count = 546; node proxy resource first 4 lines: '#
+      HELP container_cpu_usage_seconds_total [STABLE] ...' '# TYPE ... counter' + 2 samples; jsonpath 3/3."
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+removed:
+  - claim: The application "counts its own work and publishes the counts at its own /metrics" (step app, body 1).
+    reason: The Prometheus metric types page, the only source cited, defines types and does not say applications publish at
+      /metrics. The sentence now only places the third tap on the application.
+  - claim: '"Request counts come from the application, which must publish them itself" (recap).'
+    reason: No cited page states it. Replaced by a sentence that describes the diagram only.
+  - claim: Step app label "Only the app knows its requests".
+    reason: It repeated the removed claim. Changed to "The third tap is the application".
+  - claim: 'In the Prometheus step: "You ask in PromQL, as the alerts of lesson 15.5 do."'
+    reason: The Prometheus overview page does not say alerts are based on PromQL. The clause about alerts was deleted and "You ask in PromQL." stays.
+  - claim: 'In the limits step: "It does not say which request failed or why."'
+    reason: No cited page states that metrics cannot identify an individual request. The sentence was deleted.
+open: []

@@ -1,0 +1,26 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: kcna-mock, question: q55, title: How Prometheus gets application metrics, domain: Cloud Native Architecture }
+    - { bank: kcna-mock, question: q54, title: The three pillars of observability, domain: Cloud Native Architecture }
+  reason: q55 asks for step 6, how Prometheus collects, and q54 asks for the closing contrast of step 7 between metrics, logs and traces.
+ownCluster:
+  kubeadm: |
+    kubectl create deployment web --image=nginx:1.27 --replicas=3
+    kubectl top pods --containers
+    kubectl top nodes
+    kubectl get --raw /metrics | head -n 20
+    kubectl get --raw /api/v1/nodes/<node>/proxy/metrics/resource | head -n 20
+    kubectl get deployment web -o jsonpath='{.status.readyReplicas}/{.spec.replicas}'
+    # Step 6 (Prometheus) is not run here: install it from its own documentation.
+    kubectl delete deployment web
+  k3s: |
+    kubectl create deployment web --image=nginx:1.27 --replicas=3
+    kubectl top pods --containers
+    kubectl top nodes
+    kubectl get --raw /metrics | head -n 20
+    kubectl get --raw /api/v1/nodes/<node>/proxy/metrics/resource | head -n 20
+    kubectl get deployment web -o jsonpath='{.status.readyReplicas}/{.spec.replicas}'
+    # Step 6 (Prometheus) is not run here: install it from its own documentation.
+    kubectl delete deployment web
+  differences: metrics-server is an add-on on kubeadm and built in on k3s.
