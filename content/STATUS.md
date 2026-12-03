@@ -7,7 +7,7 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 - **Cluster**: commands run with their output recorded, out of all commands. The rest are unverified.
 - **Simulator**: the bank questions that test the lesson, or `own cluster` when the practice note carries commands instead.
 
-99 of 148 lessons drafted.
+132 of 148 lessons drafted.
 
 ## 00 Why any of this exists
 
@@ -183,59 +183,59 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
-| 14.1 | Preparing nodes | no | | | | |
-| 14.2 | Building a cluster with kubeadm | no | | | | |
-| 14.3 | Upgrading a cluster | no | | | | |
-| 14.4 | etcd backup and restore | no | | | | |
-| 14.5 | Certificates and cluster PKI | no | | | | |
-| 14.6 | Troubleshooting nodes and the control plane | no | | | | |
-| 14.7 | Troubleshooting applications | no | | | | |
-| 14.8 | Distributions, managed services and conformance | no | | | | |
-| 14.9 | Windows nodes (optional) | no | | | | |
+| 14.1 | Preparing nodes | yes | 41/41 | 16/16 | own cluster |  |
+| 14.2 | Building a cluster with kubeadm | yes | 52/52 | 7/9 | cka-mock-01 q12 |  |
+| 14.3 | Upgrading a cluster | yes | 40/40 | 4/5 | cka-mock-01 q13, cka-mock-01 q06 |  |
+| 14.4 | etcd backup and restore | yes | 44/44 | 9/9 | cka-mock-01 q26, kcna-mock q96 |  |
+| 14.5 | Certificates and cluster PKI | yes | 48/48 | 11/12 | own cluster |  |
+| 14.6 | Troubleshooting nodes and the control plane | yes | 34/34 | 7/8 | cka-mock-01 q07, cka-mock-01 q05 |  |
+| 14.7 | Troubleshooting applications | yes | 37/37 | 16/16 | cka-mock-01 q02, ckad-mock-01 q17, ckad-mock-01 q41, cka-mock-01 q03, ckad-mock-01 q19, kcna-mock q66 |  |
+| 14.8 | Distributions, managed services and conformance | yes | 25/25 | 4/4 | own cluster |  |
+| 14.9 | Windows nodes (optional) | yes | 31/31 | 10/10 | own cluster |  |
 
 ## 15 Observability
 
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
-| 15.1 | Logs | no | | | | |
-| 15.2 | Metrics | no | | | | |
-| 15.3 | Traces and OpenTelemetry | no | | | | |
-| 15.4 | Events, conditions and health | no | | | | |
-| 15.5 | Alerts, SLOs and platform KPIs | no | | | | |
+| 15.1 | Logs | yes | 53/53 | 13/13 | ckad-mock-01 q05, cka-mock-01 q19 |  |
+| 15.2 | Metrics | yes | 48/48 | 6/6 | kcna-mock q55, kcna-mock q54 |  |
+| 15.3 | Traces and OpenTelemetry | yes | 30/30 | none | kcna-mock q54 |  |
+| 15.4 | Events, conditions and health | yes | 43/43 | 9/9 | ckad-mock-01 q43, ckad-mock-01 q41 |  |
+| 15.5 | Alerts, SLOs and platform KPIs | yes | 38/38 | 0/2 | kcna-mock q56 |  |
 
 ## 16 Delivery and platform engineering
 
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
-| 16.1 | Helm | no | | | | |
-| 16.2 | Kustomize | no | | | | |
-| 16.3 | CI/CD pipelines for Kubernetes | no | | | | |
-| 16.4 | GitOps | no | | | | |
-| 16.5 | Progressive delivery | no | | | | |
-| 16.6 | Platform engineering and developer portals | no | | | | |
+| 16.1 | Helm | yes | 78/78 | 9/9 | ckad-mock-01 q11, ckad-mock-01 q34, cka-mock-01 q09, kcna-mock q82, kcna-mock q49 |  |
+| 16.2 | Kustomize | yes | 47/47 | 7/7 | cka-mock-01 q10, ckad-mock-01 q13, ckad-mock-01 q35, kcna-mock q50 |  |
+| 16.3 | CI/CD pipelines for Kubernetes | yes | 25/25 | 6/6 | kcna-mock q47, kcna-mock q48, kcna-mock q81 |  |
+| 16.4 | GitOps | yes | 63/63 | 7/8 | kcna-mock q44, kcna-mock q45, kcna-mock q46, kcna-mock q80 |  |
+| 16.5 | Progressive delivery | yes | 41/41 | 5/6 | kcna-mock q51, kcna-mock q84, kcna-mock q52 |  |
+| 16.6 | Platform engineering and developer portals | yes | 23/23 | none | nothing to run |  |
 
 ## 17 The cloud native ecosystem
 
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
-| 17.1 | What "cloud native" means | no | | | | |
-| 17.2 | How the CNCF works | no | | | | |
-| 17.3 | Project maturity: Sandbox, Incubating, Graduated, Archived | no | | | | |
-| 17.4 | How Kubernetes governs itself | no | | | | |
-| 17.5 | Adoption by the numbers | no | | | | |
-| 17.6 | Certifications and the Kubestronaut path | no | | | | |
+| 17.1 | What "cloud native" means | yes | 32/32 | none | nothing to run |  |
+| 17.2 | How the CNCF works | yes | 28/28 | none | kcna-mock q72, kcna-mock q74, kcna-mock q78, kcna-mock q76 |  |
+| 17.3 | Project maturity: Sandbox, Incubating, Graduated, Archived | yes | 41/41 | none | kcna-mock q59 |  |
+| 17.4 | How Kubernetes governs itself | yes | 27/27 | none | nothing to run |  |
+| 17.5 | Adoption by the numbers | yes | 38/38 | none | nothing to run |  |
+| 17.6 | Certifications and the Kubestronaut path | yes | 38/38 | none | nothing to run |  |
 
 ## 18 Architecture patterns
 
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
-| 18.1 | Loosely coupled services | no | | | | |
-| 18.2 | Multi-container patterns | no | | | | |
-| 18.3 | Designing for failure | no | | | | |
-| 18.4 | Multi-tenancy patterns | no | | | | |
-| 18.5 | Multi-cluster, edge and VMs | no | | | | |
-| 18.6 | Event-driven architectures | no | | | | |
-| 18.7 | Cost and sustainability | no | | | | |
+| 18.1 | Loosely coupled services | yes | 35/35 | none | kcna-mock q79 |  |
+| 18.2 | Multi-container patterns | yes | 45/45 | 7/7 | ckad-mock-01 q21, ckad-mock-01 q22, ckad-mock-01 q05, kcna-mock q05, kcna-mock q91 |  |
+| 18.3 | Designing for failure | yes | 43/43 | 9/9 | kcna-mock q79 |  |
+| 18.4 | Multi-tenancy patterns | yes | 33/33 | 14/14 | own cluster |  |
+| 18.5 | Multi-cluster, edge and VMs | yes | 37/37 | none | nothing to run |  |
+| 18.6 | Event-driven architectures | yes | 43/43 | none | nothing to run |  |
+| 18.7 | Cost and sustainability | yes | 29/29 | 4/4 | own cluster |  |
 
 ## 19 AI workloads on Kubernetes
 
