@@ -1,0 +1,94 @@
+id: "18.3"
+chapter: "18"
+slug: designing-for-failure
+verifiedAgainst: "1.37"
+
+maturity: []
+
+exam: { cert: CKA, bank: cka-mock-01, domain: "Workloads and Scheduling", weight: 15, source: cka-curriculum }
+
+sources:
+  - id: disruptions
+    title: Disruptions
+    url: https://kubernetes.io/docs/concepts/workloads/pods/disruptions/
+    publisher: Kubernetes Documentation
+  - id: pdb-task
+    title: Specifying a Disruption Budget for your Application
+    url: https://kubernetes.io/docs/tasks/run-application/configure-pdb/
+    publisher: Kubernetes Documentation
+  - id: probes
+    title: Liveness, Readiness, and Startup Probes
+    url: https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/
+    publisher: Kubernetes Documentation
+  - id: spread
+    title: Pod Topology Spread Constraints | Kubernetes
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    publisher: Kubernetes Documentation
+  - id: deployment
+    title: Deployments
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+    publisher: Kubernetes Documentation
+  - id: endpoint-slices
+    title: EndpointSlices
+    url: https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/
+    publisher: Kubernetes Documentation
+  - id: cka-curriculum
+    title: Certified Kubernetes Administrator (CKA) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: web.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: apps/v1'
+    - 'kind: Deployment'
+    - 'metadata:'
+    - '  name: web'
+    - 'spec:'
+    - '  replicas: 3'
+    - '  selector:'
+    - '    matchLabels: { app: web }'
+    - '  template:'
+    - '    metadata:'
+    - '      labels: { app: web }'
+    - '    spec:'
+    - '      topologySpreadConstraints:'
+    - '      - maxSkew: 1'
+    - '        topologyKey: kubernetes.io/hostname'
+    - '        whenUnsatisfiable: ScheduleAnyway'
+    - '        labelSelector:'
+    - '          matchLabels: { app: web }'
+    - '      containers:'
+    - '      - name: web'
+    - '        image: nginx:1.27'
+    - '        readinessProbe:'
+    - '          httpGet: { path: /, port: 80 }'
+    - '        resources:'
+    - '          requests: { cpu: 100m, memory: 64Mi }'
+    - '---'
+    - 'apiVersion: policy/v1'
+    - 'kind: PodDisruptionBudget'
+    - 'metadata:'
+    - '  name: web'
+    - 'spec:'
+    - '  minAvailable: 2'
+    - '  selector:'
+    - '    matchLabels: { app: web }'
+
+facts:
+  - { id: failed, max: 5 }
+  - { id: defences, max: 5 }
+
+scene:
+  labelKeys: [web, failedRequests, hang, podDies, nodeDies, drain, badVersion, replicas3, readiness, spread, requests, pdb, minAvailable2, allowedDisruptions, notReady, stalled, recovered]
+
+steps:
+  - { id: certain, lines: [2], sources: [disruptions], facts: { failed: 5, defences: 0 } }
+  - { id: replicas, lines: [6], sources: [disruptions, deployment], facts: { failed: 4, defences: 1 } }
+  - { id: readiness, lines: [22, 23], sources: [probes, endpoint-slices], facts: { failed: 3, defences: 2 } }
+  - { id: spread, lines: [13, 14, 15, 16, 17, 18], sources: [spread, disruptions], facts: { failed: 2, defences: 3 } }
+  - { id: pdb, lines: [27, 28, 29, 30, 31, 32, 33, 34], sources: [disruptions, pdb-task], facts: { failed: 1, defences: 4 } }
+  - { id: rollout, lines: [6, 21], sources: [deployment], facts: { failed: 0, defences: 5 } }
+  - { id: together, lines: [6, 13, 22, 24, 28], sources: [disruptions, probes, spread], facts: { failed: 0, defences: 5 } }
+  - { id: recap, lines: [6, 13, 22, 28, 32], sources: [disruptions, probes, spread], facts: { failed: 0, defences: 5 } }

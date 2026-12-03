@@ -1,0 +1,185 @@
+title: Designing for failure
+summary: >-
+  Put one small service through five failures in a row, adding one block to its manifest before each, and watch the
+  count of failed requests fall from five to zero.
+
+factsTitle: Service web
+
+facts:
+  failed:
+    short: failed requests
+    label: User requests that failed
+    formula: limit = 5
+  defences:
+    short: defences
+    label: Defences in the manifest
+    formula: limit = 5
+
+sceneLabels:
+  web: web
+  failedRequests: failed requests
+  hang: hang
+  podDies: Pod dies
+  nodeDies: node dies
+  drain: drain
+  badVersion: bad version
+  replicas3: "replicas: 3"
+  readiness: readiness probe
+  spread: spread
+  requests: requests
+  pdb: PDB
+  minAvailable2: minAvailable 2
+  allowedDisruptions: allowed disruptions
+  notReady: not ready
+  stalled: stalled
+  recovered: recovered
+
+codeComments:
+  "6": more than one copy
+  "13": not all on the same node
+  "22": traffic only to copies that answer
+  "24": the resources the Pod needs, asked for up front
+  "28": a limit on planned removals
+  "32": at least two must stay up
+
+steps:
+  certain:
+    short: Plan for failure
+    label: Failure is certain
+    kind: Concept
+    body:
+      - >-
+        The diagram shows one bare Pod serving requests, with five failure cards above it. The documentation sorts
+        disruptions into two kinds. <b>Involuntary</b> ones cannot be avoided, such as a hardware
+        failure or a kernel panic. <b>Voluntary</b> ones are actions by the application owner or a cluster
+        administrator, such as draining a node.
+      - >-
+        Designing for failure means arranging things so each one costs users nothing. Each next step adds one defence.
+    sceneAlt: >-
+      One bare Pod serves requests from the users. Five failure cards are lined up above it, and the failed-requests
+      counter is at its maximum.
+
+  replicas:
+    short: A Pod dies
+    label: More than one
+    kind: Process
+    body:
+      - >-
+        The first defence is copies. <code>replicas: 3</code> makes the Deployment's ReplicaSet create three Pods. Watch one Pod get
+        struck and removed while requests flow to the other two, and a new Pod appears. Lesson 4.4 showed the
+        ReplicaSet that replaces it.
+      - >-
+        The command deletes the one Pod you name. The documentation lists several ways to soften involuntary
+        disruptions, and this manifest uses two: replicate the application, and request the resources the Pod needs.
+        Lesson 9.1 covers requests.
+    cmd: kubectl delete pod <pod-name> --wait=false
+    sceneAlt: >-
+      Three Pods stand on one node behind Service web. One is struck and removed, requests keep reaching the other
+      two, and a new Pod appears in its place.
+
+  readiness:
+    short: A container hangs
+    label: Only the healthy
+    kind: Process
+    body:
+      - >-
+        Copies only help if traffic avoids the broken one. A <b>readiness probe</b> decides when a container is ready
+        to accept traffic. When it fails, the EndpointSlice controller removes the Pod's IP address from the
+        EndpointSlices of the Services that match the Pod.
+      - >-
+        Watch the amber lamp on one Pod: the Service's arrow to it disappears. A <b>liveness probe</b> is a different
+        tool, because it decides when to restart a container. The command creates Service web and lists its endpoint slices, where
+        readiness takes effect.
+    cmd: kubectl expose deployment web --port=80; kubectl get endpointslices -l kubernetes.io/service-name=web
+    sceneAlt: >-
+      One Pod's lamp has turned amber and is marked not ready. The Service's arrow to it is gone, and requests go to
+      the other two Pods.
+
+  spread:
+    short: A node dies
+    label: Not all in one place
+    kind: Process
+    body:
+      - >-
+        The documentation advises spreading replicas across racks or zones. A topology spread constraint, from lesson 10.4,
+        controls how Pods spread across failure domains such as nodes and zones, which helps availability. Lines 13
+        to 18 spread the copies across nodes.
+      - >-
+        In the diagram the three Pods land on three nodes, which the constraint prefers: with <code>ScheduleAnyway</code> the scheduler still places a Pod when it cannot spread. Then one node goes dark: two Pods keep serving, and a
+        third is recreated on another node.
+    sceneAlt: >-
+      The three Pods stand on three different nodes. One node has gone dark, and its Pod has been recreated on
+      another node, while requests keep reaching two Pods.
+
+  pdb:
+    short: A drain
+    label: Planned removals
+    kind: Process
+    body:
+      - >-
+        A drain is a planned disruption, and lesson 14.3's upgrade drains every node in turn. A
+        <b>PodDisruptionBudget</b> limits how many Pods of a replicated application are down at once from voluntary
+        disruptions. <code>minAvailable: 2</code> sets how many must stay available.
+      - >-
+        Watch the shield stop the drain from taking a second Pod until a new one is ready. A non-zero
+        <code>ALLOWED DISRUPTIONS</code> means the controller has counted the matching Pods. A budget cannot stop a node dying, and zero
+        allowed evictions mean a drain never completes.
+    cmd: kubectl get poddisruptionbudget web
+    sceneAlt: >-
+      A drain arrow removes one Pod from its node. A shield labelled PDB minAvailable 2 stops the arrow from taking
+      a second Pod until the new Pod is ready.
+
+  rollout:
+    short: A bad version
+    label: A bad version
+    kind: Process
+    body:
+      - >-
+        The last failure is your own: a new image that does not work. The rolling update of lesson 4.5 works within
+        two limits. <code>maxUnavailable</code> caps how many Pods may be unavailable, and <code>maxSurge</code> caps
+        how many may exist above the desired number. Both default to 25%.
+      - >-
+        Watch the new Pod: its lamp stays amber, the three old Pods keep serving, and the rollout arrow stops. The
+        lamp is amber because the image cannot be pulled. Lesson 16.5 automates the way back.
+    cmd: kubectl set image deployment/web web=nginx:no-such-tag; kubectl rollout status deployment/web --timeout=60s
+    sceneAlt: >-
+      A new Pod has appeared and its lamp stays amber. The three old Pods keep serving requests, and the rollout
+      arrow is stopped.
+
+  together:
+    short: All five
+    label: All five together
+    kind: Rule
+    body:
+      - >-
+        The diagram replays the five failures against the finished manifest. The cards fire in quick succession, the
+        Pods flicker and recover, and no request fails.
+      - >-
+        No single block did that. Replicas give other copies to answer, readiness keeps traffic off a copy that
+        cannot serve, spreading prefers copies on different nodes, and the budget limits planned removals. Write all
+        of them every time. What they leave open is how the application treats its dependencies, which was lesson
+        18.1's.
+    sceneAlt: >-
+      The five failure cards fire one after another. The Pods flicker and recover, and the failed-requests counter
+      stays at zero.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: disruptions are voluntary or involuntary, and each failure in this lesson got a matching block in
+        the manifest.
+      - >-
+        <b>Replicas</b> with resource requests survive the loss of a Pod, and <b>readiness probes</b> keep traffic
+        away from copies that cannot serve.
+      - >-
+        <b>Spreading</b> across nodes or zones gives even higher availability, and a
+        <b>PodDisruptionBudget</b> limits how many copies planned work may remove at once.
+      - >-
+        In the rollout step the new Pod stayed amber while the three old Pods kept serving. Next, lesson 18.4:
+        sharing a cluster between teams.
+    sceneAlt: >-
+      Three ready Pods on their nodes behind Service web, with all five manifest blocks shown and the failed-requests
+      counter at zero.

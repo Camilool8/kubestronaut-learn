@@ -1,0 +1,164 @@
+title: Multi-tenancy patterns
+summary: >-
+  Compare a namespace per team, a cluster per team and the pattern between them, and watch what each one shares and
+  what the platform team must run, so you can choose a shape for your own teams.
+
+factsTitle: Six teams
+
+facts:
+  clusters:
+    short: clusters
+    label: Clusters to operate
+    formula: limit = one per team = 6
+  shared:
+    short: shared
+    label: Things tenants share
+    formula: limit = 4
+
+sceneLabels:
+  openFloor: One open floor
+  roomPerTeam: A room per team
+  buildingPerTeam: A building per team
+  virtualControlPlane: Virtual control plane per team
+  teamBlue: team-blue
+  psa: PSA
+  quota: quota
+  network: network
+  rbac: RBAC
+  sharedCeiling: shared by all
+  crds: CRDs
+  nodes: nodes
+  apiServer: API server
+  platformTeam: platform team
+  canAffectOthers: can affect others
+  thingsToOperate: things to operate
+  mixed: a mix
+
+codeComments:
+  "2": the tenant's space
+  "9": a ceiling on what the team can reserve
+  "15": traffic only from inside this namespace
+  "25": the team may change things here, and only here
+
+steps:
+  question:
+    short: The question
+    label: How many clusters, and who lives in which?
+    kind: Concept
+    body:
+      - >-
+        Six teams are about to move into Kubernetes, in one shared cluster or one each. In the diagram, six team
+        tokens wait outside three floor plans of the same building, drawn in a row.
+      - >-
+        The Kubernetes documentation separates two cases. In the multi-team case, teams of one organisation share a
+        cluster, and a tenant is typically a team. In the multi-customer case, a vendor runs workloads for customers
+        who do not access the cluster. The rest of the lesson prices each plan.
+    sceneAlt: >-
+      Six team tokens in six colours stand in a row above three floor plans drawn side by side. The plans are empty.
+
+  namespace-per-team:
+    short: A namespace per team
+    label: One cluster, one fenced space each
+    kind: Process
+    body:
+      - >-
+        The first plan gives each team a namespace in one shared cluster. The documentation says namespaces divide
+        cluster resources between multiple users, via resource quota, and that isolating tenants this way needs
+        several other resources configured. Each area gets four badges: <b>PSA</b>, <b>quota</b>,
+        <b>network</b> and <b>RBAC</b>.
+      - >-
+        The manifest builds them for <code>team-blue</code>. Where strict network isolation is required, the page
+        recommends a policy that blocks traffic between Pods plus a DNS rule, and RBAC that confines tenants to their
+        namespaces.
+    cmd: kubectl get resourcequota,networkpolicy,rolebinding -n team-blue
+    sceneAlt: >-
+      The six team tokens stand in six fenced areas on the first floor plan. Each area carries four small badges: PSA,
+      quota, network and RBAC. The other plans are empty.
+
+  what-leaks:
+    short: What is still shared
+    label: One API server, one set of cluster-wide objects
+    kind: Rule
+    body:
+      - >-
+        The quota, the policy and the binding on lines 10, 16 and 26 each name <code>team-blue</code>: they live
+        inside a fence. Nodes and PersistentVolumes belong to no namespace, and neither do CRDs, StorageClasses or
+        webhooks.
+      - >-
+        Above the six areas, one shared ceiling holds <b>CRDs</b>, <b>nodes</b> and the <b>API server</b>. The
+        documentation describes tenants clashing over cluster-scoped objects, and a noisy tenant burdening the
+        control plane for the others.
+    cmd: kubectl api-resources --namespaced=false
+    sceneAlt: >-
+      A shared ceiling band hangs above the six fenced areas of the first plan. Its stickers read CRDs, nodes and API
+      server. No fence passes through it.
+
+  cluster-per-team:
+    short: A cluster per team
+    label: Nothing shared, everything multiplied
+    kind: Process
+    body:
+      - >-
+        The third plan gives each team a cluster of its own, drawn as six small buildings. The clusters counter reads
+        6, and a platform-team token runs between the buildings, because someone has to look after all six.
+      - >-
+        The documentation says stronger isolation must be weighed against the cost and complexity of managing
+        several clusters. Lesson 13.5 shows how Cluster API makes a cluster an object you declare.
+    sceneAlt: >-
+      Six team tokens stand in six small buildings on the third plan. A platform-team token runs between the buildings.
+      The clusters counter reads 6.
+
+  virtual:
+    short: In between
+    label: A control plane each, on shared nodes
+    kind: Process
+    body:
+      - >-
+        A fourth plan appears between the second and third. Its rooms share one floor, but each has a small ceiling of
+        its own: a <b>virtual control plane</b> per tenant. The floor is still common.
+      - >-
+        The documentation says this solves most problems of sharing one API server: noisy neighbours in the control
+        plane, policy mistakes with a wide blast radius, and clashes over CRDs and webhooks. The price is running a
+        control plane per tenant. Node-level noisy neighbours and security threats remain; lesson 12.8 covers
+        those.
+    sceneAlt: >-
+      A fourth plan sits between the second and third. It has six rooms on one floor, each with a small ceiling of its
+      own. The floor under them is shared.
+
+  choose:
+    short: Choosing
+    label: Trust, difference and the size of your platform team
+    kind: Rule
+    body:
+      - >-
+        Three questions decide the shape: how much the tenants trust each other, how different their needs are, and how
+        many clusters your platform team can run well. The documentation weighs stronger isolation against the cost and
+        complexity of managing multiple clusters.
+      - >-
+        The four plans now have two meters each, and none reads zero. The highlighted mix keeps namespaces for teams
+        and gives a few risky workloads a cluster of their own. Start with the fewest clusters your answers allow.
+    sceneAlt: >-
+      Four plans stand side by side, each with two meters: can affect others, and things to operate. No meter reads
+      zero. A highlight marks a mix of the namespace plan and one separate building.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: teams can share a cluster through one <b>namespace</b> each. In this lesson's bundle, a Pod Security
+        label, a quota, a network policy that admits only the namespace's own Pods and a role binding set a namespace
+        up as a tenant.
+      - >-
+        Namespaces do not fence cluster-wide objects such as CRDs, and tenants still share the nodes and the API
+        server.
+      - >-
+        A cluster per team gives each team its own cluster and multiplies the clusters to operate. Virtual control
+        planes sit between the two.
+      - >-
+        Choose by trust, by how different the tenants' needs are, and by what your platform team can run. Next,
+        lesson 18.5: when one cluster is not enough for other reasons.
+    sceneAlt: >-
+      The four plans stand side by side with their teams placed and their two meters, as at the choice. The highlight
+      is gone.

@@ -1,0 +1,168 @@
+title: Multi-cluster, edge and VMs
+summary: >-
+  Start from one cluster on a map and drop three assumptions in turn: one cluster, a good network and containers. For
+  each, see what breaks and how the ecosystem keeps the Kubernetes API as the common language.
+
+factsTitle: Beyond one cluster
+
+facts:
+  dropped:
+    short: dropped
+    label: Assumptions dropped
+    formula: max = 3
+  clusters:
+    short: clusters
+    label: Clusters on the map
+    formula: max = 100
+
+sceneLabels:
+  oneCluster: one cluster
+  goodNetwork: good network
+  containers: containers
+  regionA: Region A
+  regionB: Region B
+  noSuchName: no such name
+  serviceExport: ServiceExport
+  serviceImport: ServiceImport
+  clusterSet: ClusterSet
+  clustersetLocal: orders.shop.svc.clusterset.local
+  edgeSite: edge site
+  thinLink: thin link
+  offline: offline
+  lastKnownState: last known desired state
+  resync: resync
+  vm: VM
+  virtLauncherPod: virt-launcher Pod
+  kubectl: kubectl
+  git: Git
+  oneApi: one API
+
+codeComments: {}
+
+steps:
+  one-cluster:
+    short: Three assumptions
+    label: One cluster, well connected, running containers
+    kind: Concept
+    body:
+      - >-
+        Every earlier lesson assumed three things: <b>one cluster</b>, a <b>good network</b> and <b>containers</b>. The
+        map shows one cluster with a card for each assumption. The Kubernetes multi-cluster group lists blast radius as
+        a reliability problem: an incident in one cluster must not impact the whole system.
+      - >-
+        Lesson 18.4 gave organisational reasons for more clusters. This lesson drops each assumption in turn and shows
+        how the ecosystem answers.
+    sceneAlt: >-
+      One cluster stands in the middle of a map. Three cards sit beside it: one cluster, good network and containers.
+
+  regions:
+    short: More than one cluster
+    label: Two clusters, one missing name
+    kind: Process
+    body:
+      - >-
+        A second cluster, in <b>Region B</b>, appears on the map. A Pod in region A looks up <code>orders</code> and
+        gets <b>no such name</b>: the Service lives in B, and Services are not visible to other clusters by default.
+        Lesson 7.6 met this from the network side.
+      - >-
+        To run the same software in both, one <b>Git</b> repository can feed an agent in each cluster, as in lesson 16.4.
+    sceneAlt: >-
+      A second cluster has appeared in region B, with an orders Service. A Git repository links to both clusters. A
+      request bead from a Pod in region A stops short of B, marked no such name. The one cluster card is struck.
+
+  mcs:
+    short: Services across clusters
+    label: Export in one, import in the other
+    kind: Process
+    body:
+      - >-
+        The Kubernetes multi-cluster group designs an API for the missing name, the <b>Multicluster Services API</b>. A
+        <code>ServiceExport</code> in cluster B marks a Service for export. A <code>ServiceImport</code> in cluster A
+        stands for that Service and its backends across the <b>ClusterSet</b>, the group of clusters taking part.
+      - >-
+        The request now resolves the name in the diagram and crosses to B. The same group maintains three more APIs:
+        About, Work and ClusterProfile.
+    sceneAlt: >-
+      An export card sits in cluster B and an import card in cluster A, inside a ClusterSet. The request now resolves
+      orders.shop.svc.clusterset.local and crosses to the orders Service in B.
+
+  edge:
+    short: The edge
+    label: Many small sites on thin lines
+    kind: Process
+    body:
+      - >-
+        Now the edge. The map fills with <b>edge sites</b> on thin dashed lines.
+      - >-
+        Two options appear. The K3s documentation lists edge and IoT among the uses of this lightweight Kubernetes.
+        <b>KubeEdge</b>, a CNCF project, carries the orchestration of containers out to edge hosts, with a cloud part
+        and an edge part. One line breaks and its site stays.
+    sceneAlt: >-
+      Many tiny edge sites ring the map on thin dashed lines, up to a hundred in the count. One line is broken and its
+      site is still drawn. The good network card is struck.
+
+  offline:
+    short: When the link drops
+    label: The edge must act alone
+    kind: Process
+    body:
+      - >-
+        In a data centre a node that stops reporting is presumed dead and its Pods are replaced (lesson 10.3). At the
+        edge a silent site is more likely unreachable than dead.
+      - >-
+        KubeEdge names this edge autonomy: edge nodes run autonomously, and their applications keep running, when the
+        network to the cloud is unstable or the edge is offline. In the diagram the site keeps its <b>last known desired
+        state</b> while the line is cut, and a <b>resync</b> arrow runs when it returns.
+    sceneAlt: >-
+      One edge site holds a last known desired state card. Its line is back up and a small resync arrow runs along it.
+
+  vms:
+    short: Virtual machines
+    label: A VM as a workload among Pods
+    kind: Process
+    body:
+      - >-
+        The third assumption is the container itself. <b>KubeVirt</b>, a CNCF project, adds virtual machines to
+        Kubernetes: you define them through its API and it runs them. A <b>VM</b> block arrives on the map.
+      - >-
+        A <code>VirtualMachineInstance</code> is a custom resource, like those in lesson 13.1. The diagram shows the VM
+        inside a <b>virt-launcher</b> Pod, a simplified picture, beside ordinary workloads. The
+        <code>virt-handler</code> daemon runs on the host next to the kubelet and starts the VM. Lesson 0.1's machines
+        are back, as a workload.
+    sceneAlt: >-
+      A VM block is wrapped in a virt-launcher Pod outline and stands on a node of cluster A, beside ordinary Pods. The
+      containers card is struck.
+
+  common-language:
+    short: One language
+    label: The API is what stays the same
+    kind: Rule
+    body:
+      - >-
+        Three problems, one response: extend the Kubernetes API instead of leaving it. A <code>ServiceExport</code> and
+        a <code>VirtualMachineInstance</code> are custom resources, and KubeEdge extends Kubernetes orchestration to
+        edge hosts. In the diagram, one <b>kubectl</b> block joins the regions, the edge sites and the VM by the same
+        kind of line.
+    sceneAlt: >-
+      The whole map: one kubectl block is joined to both regions, to the edge sites and to the VM by the same kind of
+      line. All three assumption cards are struck.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw three assumptions dropped. With two clusters in two regions, a Pod in one could not see a Service in the
+        other.
+      - >-
+        The <b>Multicluster Services API</b> mends that: a <code>ServiceExport</code> in one cluster, a
+        <code>ServiceImport</code> in the other, across a ClusterSet.
+      - >-
+        At the edge you can use a lightweight Kubernetes such as K3s, or extend Kubernetes to far hosts with KubeEdge.
+      - >-
+        <b>KubeVirt</b> runs virtual machines described by custom resources, so software that is not a container stays
+        on the same platform. Next, lesson 18.6: services that talk through events.
+    sceneAlt: >-
+      The whole map: two regions, the edge sites on their lines, the VM in its Pod and one kubectl block joined to all
+      of them. All three assumption cards are struck.

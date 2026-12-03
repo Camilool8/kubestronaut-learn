@@ -1,0 +1,169 @@
+title: Multi-container patterns
+summary: >-
+  Watch one application stay unchanged while a small helper container takes four positions around it: before it,
+  beside it, on its output and on its outgoing calls.
+
+factsTitle: One Pod, one app
+
+facts:
+  helpers:
+    short: roles
+    label: Helper roles shown
+    formula: limit = 4 roles, one per step
+  changes:
+    short: app changes
+    label: Changes to the application image
+    formula: limit = 0, the app's image stays as it is
+
+sceneLabels:
+  report: Pod report
+  app: app
+  before: before
+  beside: beside
+  output: output
+  outgoing: outgoing
+  fetchConfig: fetch-config
+  sidecar: sidecar
+  adapter: adapter
+  ambassador: ambassador
+  sharedVolume: emptyDir work
+  localhost: localhost
+  ownFormat: own format
+  standardFormat: name value
+  scraper: scraper
+  backend: backend
+  database: database
+  ownWorkload: its own controller
+  initStatus: init running
+
+codeComments:
+  "7": "init: runs to completion before the app containers"
+  "9": prepares a file the app needs
+  "12": "a sidecar: an init container that keeps running"
+  "14": what makes an init container a sidecar
+  "15": "adapter: rewrites the app's output into the format a scraper reads"
+  "19": the application, unchanged
+  "25": the shared directory that joins them
+
+steps:
+  why:
+    short: Why a second container
+    label: Add behaviour without touching the app
+    kind: Concept
+    body:
+      - >-
+        An application often needs work done around it: a file prepared first, its output reshaped, its calls
+        forwarded. You can add that work as a <b>helper container</b> in the same Pod and leave the application's
+        own image alone.
+      - >-
+        On screen, the Pod <code>report</code> holds one container, <code>app</code>, with four empty positions
+        around it. Containers in a Pod share networking and storage, and they are scheduled together onto one
+        machine. Each step fills one position with a different role.
+    sceneAlt: >-
+      An open Pod named report holds one container, app, in the middle. Four empty positions surround it: before,
+      beside, output and outgoing.
+
+  init:
+    short: Init
+    label: "Before: prepare, then leave"
+    kind: Process
+    body:
+      - >-
+        An <b>init container</b> runs before the app containers and keeps going until it finishes. Each one must succeed
+        before the next starts. Use it for setup the app's image does not need to carry, or to hold the app back
+        until a precondition is met.
+      - >-
+        Watch the small container at <b>before</b>. It writes <code>app.conf</code> into the shared folder, then
+        fades. Only after that does <code>app</code> start. The command lists the Pod and its status.
+    cmd: kubectl get pod report
+    sceneAlt: >-
+      The helper fetch-config sits at the before position in a finished, faded look, with an arrow to app. A file
+      lies in the emptyDir work folder, and app is running.
+
+  sidecar:
+    short: Sidecar
+    label: "Beside: extend, for the Pod's whole life"
+    kind: Process
+    body:
+      - >-
+        A <b>sidecar</b> runs beside the app and extends it. In the original patterns post, an Nginx container gets a
+        partner that syncs its files from a git repository.
+      - >-
+        Kubernetes writes a sidecar as an init container with <code>restartPolicy: Always</code>, line 14. It stays
+        running after the Pod starts, and the kubelet stops it only after the app has fully stopped. The helper at
+        <b>beside</b> stays, with a two-way arrow to <code>app</code>. Both mount the <code>emptyDir</code> work folder.
+    cmd: "kubectl get pod report -o jsonpath='{.status.initContainerStatuses[*].name} {.status.containerStatuses[*].name}'"
+    sceneAlt: >-
+      The helper sidecar now sits at the beside position and stays, joined to app by a two-way arrow. Both mount the
+      emptyDir work folder.
+
+  adapter:
+    short: Adapter
+    label: "On the way out: translate the output"
+    kind: Process
+    body:
+      - >-
+        An <b>adapter</b> puts an application's output into a common shape. The post's example is monitoring many applications
+        that each export data their own way: adapters turn all of it into one representation.
+      - >-
+        Here <code>app</code> writes <code>rows: N</code>, its own format. The helper at <b>output</b> reshapes it
+        into a plain <code>name value</code> line, and that standard token leaves the Pod for the
+        scraper. The command reads the adapter's file.
+    cmd: kubectl exec report -c adapter -- cat /work/metrics.prom
+    sceneAlt: >-
+      App emits a token in its own odd shape. The helper adapter at the output position reshapes it into a standard
+      name value token, which leaves the Pod and reaches the scraper.
+
+  ambassador:
+    short: Ambassador
+    label: "On the way in to the world: proxy the calls"
+    kind: Process
+    body:
+      - >-
+        An <b>ambassador</b> stands between the app and the outside: the app's calls go to it, and it carries them out. The post's example is a Redis cluster
+        with read replicas and one write master: the ambassador splits reads from writes, and the app only connects
+        to <code>localhost</code>.
+      - >-
+        Watch <code>app</code> send a call to <code>localhost</code>. The helper at <b>outgoing</b> catches it and
+        forwards it out of the Pod to one of three backends.
+    sceneAlt: >-
+      App sends a call to localhost. The helper ambassador at the outgoing position catches it and forwards it out of
+      the Pod to one of three backends.
+
+  when-not:
+    short: When not to
+    label: Together means scheduled together
+    kind: Rule
+    body:
+      - >-
+        Everything in a Pod is scheduled onto one machine as a unit, and replicas come from running more Pods, not
+        more containers. Add a helper to the Pod only if it depends closely on the app and has to share its
+        resources.
+      - >-
+        In the picture, a database is tried at <b>beside</b>, crossed out, and moved outside the Pod to its own
+        controller.
+    sceneAlt: >-
+      A database block sits outside the Pod on its own controller. The four positions inside the Pod are empty, and
+      the Pod holds only app.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        Helper containers add behaviour to an application without changing its image. They can, because containers
+        in a Pod share networking and storage.
+      - >-
+        An <b>init container</b> prepares something and exits before the app starts. A <b>sidecar</b> runs beside the
+        app, written as an init container with <code>restartPolicy: Always</code>.
+      - >-
+        An <b>adapter</b> reshapes the app's output for the outside. An <b>ambassador</b> proxies its calls to the
+        outside. On screen, the four positions are labelled and the helper rests at <b>outgoing</b>, its arrow pointing out
+        toward the backends.
+      - >-
+        Add a helper to the Pod only if it depends closely on the app and has to share its resources. Next,
+        lesson 18.3: designing a workload to survive failures.
+    sceneAlt: >-
+      The Pod report holds app unchanged. The four positions are labelled before, beside, output and outgoing, and
+      the helper rests at outgoing with its arrow pointing out toward the backends.

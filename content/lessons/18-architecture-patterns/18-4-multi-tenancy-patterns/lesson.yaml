@@ -1,0 +1,68 @@
+id: "18.4"
+chapter: "18"
+slug: multi-tenancy-patterns
+verifiedAgainst: "1.37"
+
+maturity: []
+
+exam: null
+
+sources:
+  - id: mt
+    title: Multi-tenancy
+    url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+    publisher: Kubernetes Documentation
+  - id: ns
+    title: Namespaces
+    url: https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/
+    publisher: Kubernetes Documentation
+
+code:
+  file: tenant.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: v1'
+    - 'kind: Namespace'
+    - 'metadata:'
+    - '  name: team-blue'
+    - '  labels:'
+    - '    pod-security.kubernetes.io/enforce: baseline'
+    - '---'
+    - 'apiVersion: v1'
+    - 'kind: ResourceQuota'
+    - 'metadata: { name: budget, namespace: team-blue }'
+    - 'spec:'
+    - '  hard: { requests.cpu: "4", requests.memory: 8Gi, pods: "30" }'
+    - '---'
+    - 'apiVersion: networking.k8s.io/v1'
+    - 'kind: NetworkPolicy'
+    - 'metadata: { name: default-deny, namespace: team-blue }'
+    - 'spec:'
+    - '  podSelector: {}'
+    - '  policyTypes: ["Ingress"]'
+    - '  ingress:'
+    - '  - from:'
+    - '    - podSelector: {}'
+    - '---'
+    - 'apiVersion: rbac.authorization.k8s.io/v1'
+    - 'kind: RoleBinding'
+    - 'metadata: { name: team-blue-edit, namespace: team-blue }'
+    - 'subjects:'
+    - '- { kind: Group, name: team-blue, apiGroup: rbac.authorization.k8s.io }'
+    - 'roleRef: { kind: ClusterRole, name: edit, apiGroup: rbac.authorization.k8s.io }'
+
+facts:
+  - { id: clusters, max: 6 }
+  - { id: shared, max: 4 }
+
+scene:
+  labelKeys: [openFloor, roomPerTeam, buildingPerTeam, virtualControlPlane, teamBlue, psa, quota, network, rbac, sharedCeiling, crds, nodes, apiServer, platformTeam, canAffectOthers, thingsToOperate, mixed]
+
+steps:
+  - { id: question, lines: [2], sources: [mt], facts: { clusters: 1, shared: 4 } }
+  - { id: namespace-per-team, lines: [1, 2, 4, 6, 8, 9, 14, 15, 24, 25], sources: [mt, ns], facts: { clusters: 1, shared: 3 } }
+  - { id: what-leaks, lines: [10, 16, 26], sources: [mt, ns], facts: { clusters: 1, shared: 3 } }
+  - { id: cluster-per-team, lines: [2], sources: [mt], facts: { clusters: 6, shared: 0 } }
+  - { id: virtual, lines: [2], sources: [mt], facts: { clusters: 1, shared: 1 } }
+  - { id: choose, lines: [6, 9, 15, 25], sources: [mt], facts: { clusters: 1, shared: 3 } }
+  - { id: recap, lines: [2, 6, 9, 15, 25], sources: [mt, ns], facts: { clusters: 1, shared: 3 } }

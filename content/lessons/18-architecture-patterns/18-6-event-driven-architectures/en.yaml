@@ -1,0 +1,176 @@
+title: Event-driven architectures
+summary: >-
+  Watch a chain of requests stand still when one service stalls, then replace the calls with a noticeboard where a
+  service pins what happened and the others read it later, and see what the notes must say and how an application can
+  stay ignorant of the board.
+
+factsTitle: One order
+
+facts:
+  waiting:
+    short: blocked
+    label: Services blocked waiting on another
+  readers:
+    short: reactors
+    label: Services that react to one event
+
+sceneLabels:
+  shop: shop
+  orders: orders
+  payments: payments
+  notifier: notifier
+  fraudCheck: fraud-check
+  request: request
+  waiting: waiting
+  orderPlaced: order placed
+  broker: broker
+  subscriber: subscriber
+  pile: waiting notes
+  duplicate: same id, ignored
+  outOfOrder: swapped order
+  id: id
+  source: source
+  type: type
+  specversion: specversion
+  eventSource: source
+  trigger: trigger
+  filter: filter
+  sink: sink
+  runtimeSidecar: runtime sidecar
+  publish: publish
+  anyBroker: a different broker
+
+codeComments: {}
+
+steps:
+  calls:
+    short: A chain of calls
+    label: Everyone waits for the slowest
+    kind: Concept
+    body:
+      - >-
+        Take lesson 18.1's shop, with a notifier added. Placing an order is a chain of requests. <b>shop</b> asks
+        <b>orders</b>, orders asks <b>payments</b>, and payments asks the <b>notifier</b> to send an email. Each one
+        waits on the line for the next.
+      - >-
+        The notifier stalls, and the three services before it all hold. If it is down, the order fails for the sake of
+        an email. The services are deployed apart, yet each needs the next one up right now.
+    sceneAlt: >-
+      Four services in a row, shop, orders, payments and notifier, joined by solid request lines. The notifier has
+      stalled, and the three services before it are marked as waiting.
+
+  event:
+    short: An event
+    label: Say what happened; do not say who should care
+    kind: Concept
+    body:
+      - >-
+        Turn the sentence round. Instead of telling payments and the notifier what to do, <b>orders</b> announces a
+        fact: an order was placed. That is an <b>event</b>, a data record of something that happened, with its context.
+      - >-
+        In the diagram, the solid lines give way to a noticeboard, the <b>broker</b>. orders pins the note <code>order
+        placed</code> and steps back. Three services each pick up a copy when they can. orders names no reader.
+    sceneAlt: >-
+      The request lines are gone and a noticeboard stands in the middle. orders has pinned a note, order placed, and
+      three services have each picked up a copy. No service is waiting.
+
+  decoupled:
+    short: What it buys
+    label: Add a reader without touching the writer
+    kind: Rule
+    body:
+      - >-
+        Watch the notifier turn red. Its notes pile up on the board while the others carry on, and when it returns it
+        works through the pile. In this example, nobody else noticed.
+      - >-
+        A burst of orders would become a queue the readers work through, which is what lesson 11.2's scaler measures and
+        scales on. A new <b>fraud-check</b> service subscribes to the same event, and orders is never redeployed.
+    sceneAlt: >-
+      The notifier is red and a pile of notes grows on the board while the other services carry on. The notifier returns
+      and the pile shrinks. A new fraud-check service joins the board, and orders has not changed.
+
+  costs:
+    short: What it costs
+    label: Later, maybe twice, maybe out of order
+    kind: Rule
+    body:
+      - >-
+        The price is paid in certainty. The writer no longer learns whether the work was done, only that it was
+        announced. In the diagram, one note reaches a reader twice and the reader ignores the repeat; in this example,
+        two notes also arrive in swapped order.
+      - >-
+        Use events where "eventually" is acceptable and requests where the caller needs the answer to continue.
+    sceneAlt: >-
+      A duplicated note reaches one reader, which recognises its id and ignores it. Two notes arrive at a reader in
+      swapped order.
+
+  cloudevents:
+    short: A common envelope
+    label: "CloudEvents: four fields everyone agrees on"
+    kind: Process
+    body:
+      - >-
+        Without a common description of events, developers keep re-learning how to consume them. <b>CloudEvents</b>, a
+        CNCF specification, gives event data that common description. It fixes the envelope, not the content.
+      - >-
+        The note on the board now carries a header with four fields: <code>id</code>, which identifies the event,
+        <code>source</code>, the context it happened in, <code>type</code>, what kind of occurrence it was, and
+        <code>specversion</code>, the version of the specification. The spec requires all four.
+    sceneAlt: >-
+      The note on the board gains a standard header with four labelled fields, id, source, type and specversion, above
+      its free-form body.
+
+  on-kubernetes:
+    short: On Kubernetes
+    label: Sources, a broker, triggers
+    kind: Process
+    body:
+      - >-
+        <b>Knative Eventing</b> routes events from producers to consumers. A <b>source</b> produces events, the
+        <b>broker</b>, a Kubernetes custom resource, receives them, and a <b>trigger</b> picks events from the broker by
+        their attributes and delivers them to a <b>sink</b>, the consumer.
+      - >-
+        Events travel as CloudEvents in HTTP POST requests between producers and sinks, and Eventing supports workloads
+        such as standard Kubernetes Services and Knative Serving Services. In this example, the notifier sits at zero
+        Pods until a note arrives.
+    sceneAlt: >-
+      The noticeboard is relabelled broker. A source feeds it, and three trigger cards with filters point to three
+      services. The notifier has zero Pods until a note arrives, then it wakes.
+
+  portable:
+    short: Portable runtimes
+    label: A sidecar between service and broker
+    kind: Process
+    body:
+      - >-
+        One coupling remains: the code of each service holds a client for one particular broker. <b>Dapr</b>, a
+        graduated CNCF project, offers building blocks, each an HTTP or gRPC API your code calls. Publish and subscribe,
+        state and secrets are among them.
+      - >-
+        In the diagram, a small sidecar, as in lesson 18.2, stands beside each service. The services talk only to their
+        sidecars. The broker behind them is pluggable and set in configuration, so it can be swapped: lesson 18.1's
+        "config outside", applied to infrastructure.
+    sceneAlt: >-
+      A small runtime sidecar stands beside each service, and the services talk only to their sidecars. The board behind
+      the sidecars is replaced by a different board, and the services and sidecars stay as they are.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        A chain of requests couples services in time, because each waits for the next.
+      - >-
+        An event announces that something happened, and a broker passes it to the consumers whose triggers match. A new
+        consumer needs no change to the producer.
+      - >-
+        In exchange, an event can be delivered more than once, and a consumer can recognise a repeat by its source and
+        id.
+      - >-
+        CloudEvents standardises the envelope, Knative Eventing routes events from sources through a broker and triggers
+        to sinks, and a runtime such as Dapr makes the broker a pluggable component behind an API. Next, lesson 18.7:
+        what all of this costs to run.
+    sceneAlt: >-
+      Five services, each with a sidecar, publish and read notes on a board that stands in the middle. No service is
+      waiting on another.
