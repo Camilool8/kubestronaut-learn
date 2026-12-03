@@ -1,0 +1,176 @@
+title: Secrets done right
+summary: >-
+  Follow one Secret, the database password, to the four places it exists, open each envelope to see whether the
+  password can be read, and close each place with the tool that fits it.
+
+factsTitle: Secret db
+
+facts:
+  exposed:
+    short: readable in
+    label: Places the password can be read in the clear
+    formula: of the 4 places in the diagram
+  copies:
+    short: copies
+    label: Places the Secret exists
+    formula: Git, etcd, the API and the Pod
+
+sceneLabels:
+  git: Git
+  etcd: etcd
+  apiServer: API server
+  pod: Pod
+  password: "password: s3cr3t"
+  readable: readable
+  encrypted: encrypted
+  encPrefix: "k8s:enc:"
+  kms: kms
+  identity: identity
+  keyService: key service
+  kmsPlugin: KMS plugin
+  secretsManager: secrets manager
+  listSecrets: list secrets
+  reference: reference
+  envelope: Secret db
+
+codeComments:
+  "2": a file read by the API server
+  "4": which kinds are encrypted before they are stored
+  "6": "first in the list: used for every write"
+  "9": a plugin that talks to a key service outside the cluster
+  "10": no encryption
+
+steps:
+  base64:
+    short: Not encrypted
+    label: base64 is an encoding
+    kind: Concept
+    body:
+      - >-
+        Lesson 5.2 said it, and here is the evidence. The command prints the <code>password</code> field of the Secret
+        <code>db</code>. It is base64, an encoding, not encryption, so it adds no confidentiality over plain text.
+      - >-
+        The diagram follows this one password as a small envelope. It shows the same Secret in four places: a Git
+        repository, etcd, the API and the Pod. All four envelopes are open.
+    cmd: "kubectl get secret db -o jsonpath='{.data.password}'"
+    sceneAlt: >-
+      One small envelope in four places: a Git repository, etcd, the API server and a Pod. All four envelopes are
+      open.
+
+  etcd:
+    short: In etcd
+    label: Stored as plain text unless you say otherwise
+    kind: Rule
+    body:
+      - >-
+        Look at the etcd envelope, magnified. By default the API server stores Secrets in etcd <b>unencrypted</b>, and
+        anyone who can reach etcd can read them, without passing any desk from lesson 12.2.
+      - >-
+        On a kubeadm cluster you can check this for a Secret <code>db</code> in the <code>default</code> namespace. Ask
+        etcd for the key directly and look for the word <code>s3cr3t</code> in the output. Replace <code>NODE</code>
+        with the name of your control plane node.
+    cmd: >-
+      kubectl -n kube-system exec etcd-NODE -- etcdctl --cacert /etc/kubernetes/pki/etcd/ca.crt --cert
+      /etc/kubernetes/pki/etcd/server.crt --key /etc/kubernetes/pki/etcd/server.key get /registry/secrets/default/db
+    sceneAlt: >-
+      The etcd envelope is magnified and open. The stored bytes beside it show the password in readable text.
+
+  at-rest:
+    short: Encryption at rest
+    label: The API server encrypts before it writes
+    kind: Process
+    body:
+      - >-
+        The fix is an <b>EncryptionConfiguration</b>, a file whose path you give the API server with the
+        <code>--encryption-provider-config</code> flag. Without the flag nothing is encrypted. Lines 3 to 5 name the
+        resources and providers.
+      - >-
+        After a restart, the API server encrypts each Secret it creates or updates. A lock now sits on the path to
+        etcd, and the stored bytes start with <code>k8s:enc:</code>. Secrets stored earlier stay as they were until
+        you rewrite them.
+    sceneAlt: >-
+      A lock sits on the path from the API server to etcd. The etcd envelope is closed and the stored bytes are
+      scrambled, starting with k8s:enc:. The Git, API and Pod envelopes are still open.
+
+  order:
+    short: Provider order
+    label: First encrypts, all decrypt
+    kind: Rule
+    body:
+      - >-
+        The <code>providers</code> list is ordered. The first provider encrypts what is written to storage. On a
+        read, the providers that match the stored data are tried in order until one decrypts it.
+      - >-
+        <code>identity</code> means no encryption. Put it first and nothing is encrypted, a mistake worth knowing by
+        sight. The two stamps in a row are the two providers: <code>kms</code> stamps each write, and a read tries the
+        matching providers in order.
+    sceneAlt: >-
+      Two stamps stand in a row, kms and identity. The kms stamp marks writes going to etcd, and reads coming
+      back try the matching stamps in order. The etcd envelope stays closed.
+
+  kms:
+    short: KMS
+    label: Keep the key somewhere else
+    kind: Process
+    body:
+      - >-
+        A key kept in the configuration file sits on the control plane host. Local keys protect against an etcd
+        compromise, but not against a host compromise: whoever gets into the host can read the key from the file.
+      - >-
+        The <code>kms</code> provider uses envelope encryption. A data key encrypts the data, and a key held in a
+        remote key service encrypts the data key. The API server reaches the service through a plugin over a UNIX
+        socket. KMS v2 is <b>stable since Kubernetes 1.29</b>.
+    sceneAlt: >-
+      A key service block stands outside the cluster, linked to the API server through a KMS plugin. A small sealed
+      key travels to the key service and back. The control plane's disk holds no master key.
+
+  access:
+    short: Through the API
+    label: The API answers with the plain value
+    kind: Rule
+    body:
+      - >-
+        Encryption at rest sits between the API server and etcd. When a caller asks the API for a Secret, the API
+        server decrypts it to answer, so an allowed caller gets the plain value.
+      - >-
+        Give people least-privilege RBAC on Secrets: the card <code>list secrets</code> is torn up, and the API
+        envelope closes. Anyone who may create Pods in a namespace can also read any Secret there, even through a
+        Deployment.
+    sceneAlt: >-
+      The card list secrets is torn up and the API envelope is closed. Only the Git and Pod envelopes are still open.
+
+  external:
+    short: External stores
+    label: Keep the source of truth out of the cluster and out of Git
+    kind: Process
+    body:
+      - >-
+        Two spots remain. A Secret manifest checked into a source repository, with its data encoded as base64, is
+        available to everyone who can read the manifest. The other is the cluster itself, unless a secrets manager
+        outside it holds the values.
+      - >-
+        An operator can inject values from the external store into a Secret. A CSI
+        driver can mount them into the Pod as a volume. The Pod envelope stays open: the application must read its
+        password. Lesson 12.6 limits who else is in that container.
+    sceneAlt: >-
+      A reference card replaces the Git envelope, and a secrets manager block outside the cluster feeds the cluster.
+      Only the Pod envelope is still open.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: a Secret's value is <b>encoded, not encrypted</b>, and by default it is stored in etcd in the clear.
+      - >-
+        An <b>EncryptionConfiguration</b> makes the API server encrypt the resources you choose before it writes
+        them, with the first provider in the list.
+      - >-
+        A <b>KMS</b> provider keeps the key in an external service, not on the control plane's disk.
+      - >-
+        Restrict who can <code>get</code>, <code>watch</code> or <code>list</code> Secrets with RBAC, and keep the real
+        values in an external store outside the cluster. Next, lesson 12.8: keeping workloads apart.
+    sceneAlt: >-
+      The same four spots: the reference card where Git was, a closed envelope in etcd and in the API, and the Pod
+      envelope open.

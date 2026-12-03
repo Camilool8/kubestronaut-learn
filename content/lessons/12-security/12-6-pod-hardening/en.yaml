@@ -1,0 +1,182 @@
+title: "Hardening the Pod: securityContext, capabilities, seccomp, AppArmor, SELinux, user namespaces"
+summary: >-
+  Watch an attacker inside one container lose its keys one by one as each line of a securityContext is added: root,
+  capabilities, escalation, writing to its own files and unfiltered system calls, then give even root a different
+  identity on the node.
+
+factsTitle: One container
+
+facts:
+  keys:
+    short: keys left
+    label: Things the attacker can still use
+    formula: limit = 5
+  lines:
+    short: settings
+    label: Hardening settings in the manifest
+    formula: limit = 7
+
+sceneLabels:
+  node: Node
+  kernel: kernel
+  app: Container app
+  attacker: attacker
+  keyRoot: root
+  keyCaps: capabilities
+  keyEscalate: escalate
+  keyWrite: write
+  keySyscall: any syscall
+  uid0: uid 0
+  uid10001: uid 10001
+  capabilities: capabilities
+  readOnly: read-only
+  seccomp: seccomp
+  appArmor: AppArmor
+  selinux: SELinux
+  inside: inside 0
+  outside: outside N
+  restricted: Restricted
+
+codeComments:
+  "6": the container's user IDs are not the node's
+  "8": keep the container from running as root
+  "9": run as this user ID
+  "11": filter the system calls the process may make
+  "17": the process cannot gain more privilege than its parent
+  "18": mount the root file system read-only
+  "20": drop all capabilities
+
+steps:
+  default:
+    short: By default
+    label: What a plain container is handed
+    kind: Concept
+    body:
+      - >-
+        The command looks at a container started with no security settings. In the diagram, the attacker from lesson
+        12.1 sits inside <code>app</code>, above one shared kernel, and holds five keys: root, capabilities, escalate,
+        write and any syscall.
+      - >-
+        Linux capabilities split privileges into categories. A process can also end up with more privilege than the one
+        that started it, for instance by running a setuid program, unless you forbid it. A <code>securityContext</code>
+        holds these settings, and each step removes one key.
+    cmd: kubectl exec plain -- id
+    sceneAlt: >-
+      One container sits on the kernel, with the attacker inside it holding five keys on a ring: root, capabilities,
+      escalate, write and any syscall. A badge reads uid 0.
+
+  non-root:
+    short: Not root
+    label: Run as an ordinary user
+    kind: Process
+    body:
+      - >-
+        <code>runAsUser: 10001</code> sets the user ID of the container's processes, and <code>runAsNonRoot: true</code>
+        makes the kubelet refuse to start a container whose image runs as root. The root key leaves the ring, and the
+        badge changes from <b>uid 0</b> to <b>uid 10001</b>.
+      - >-
+        Both lines sit under the Pod's <code>securityContext</code>, so they apply to every container in the Pod.
+    cmd: kubectl exec app -- id
+    sceneAlt: >-
+      The root key is gone from the attacker's ring, which holds four keys. The badge now reads uid 10001.
+
+  caps:
+    short: No capabilities
+    label: Drop every piece of root's power
+    kind: Process
+    body:
+      - >-
+        <code>capabilities.drop: ["ALL"]</code> drops every capability, which the Restricted level also requires.
+        <code>allowPrivilegeEscalation: false</code> sets the kernel's <code>no_new_privs</code> flag, so the process
+        cannot pick up privilege its parent lacked, such as through a setuid program.
+      - >-
+        The capabilities and escalate keys leave the ring, and the row of capability lamps goes dark.
+    cmd: kubectl exec app -- grep Cap /proc/1/status
+    sceneAlt: >-
+      The capabilities and escalate keys are gone, leaving two keys, write and any syscall. The row of capability lamps
+      is dark.
+
+  read-only:
+    short: Read-only files
+    label: Nothing to overwrite, nowhere to drop a tool
+    kind: Process
+    body:
+      - >-
+        <code>readOnlyRootFilesystem: true</code> mounts the container's root file system read-only. The write key
+        leaves the ring, and a lock appears on the container's file tree.
+      - >-
+        The command tries to create a file under <code>/usr/bin</code> and fails with <code>Read-only file
+        system</code>. A program that must write gets a volume, such as lesson 8.1's <code>emptyDir</code>, mounted
+        exactly where it writes.
+    cmd: kubectl exec app -- touch /usr/bin/x
+    sceneAlt: >-
+      Only the any syscall key is left on the ring. The container's file tree carries a lock.
+
+  syscalls:
+    short: Fewer system calls
+    label: seccomp, AppArmor and SELinux
+    kind: Process
+    body:
+      - >-
+        The last key is the kernel's own interface. <b>seccomp</b> filters the system calls a process makes, and
+        <code>type: RuntimeDefault</code> is one of its three valid profile types. A sieve now sits between the
+        container and the kernel, and the any syscall key leaves the ring.
+      - >-
+        <b>AppArmor</b> limits what a container is allowed to do, set with <code>appArmorProfile</code>. <b>SELinux</b>
+        labels are set with <code>seLinuxOptions</code> and need the SELinux module on the host. A <b>privileged</b>
+        container overrides all three.
+    sceneAlt: >-
+      The key ring is empty. A sieve labelled seccomp stands between the container and the kernel, with AppArmor and
+      SELinux named beside the kernel, outside the container.
+
+  userns:
+    short: A different root
+    label: "User namespaces: even root is nobody outside"
+    kind: Process
+    body:
+      - >-
+        One more layer, for the day the rest fails. With <code>hostUsers: false</code> the Pod gets its own user
+        namespace: a process that runs as root in the container runs as a non-root user on the node. Without it, root in
+        a container that breaks out has root on the node.
+      - >-
+        The strip in the diagram shows the idea: <b>inside 0</b> maps to <b>outside N</b>, a made-up number. The feature
+        is stable since Kubernetes 1.36 and needs at least Linux 6.3 on the node.
+    cmd: kubectl exec app -- cat /proc/self/uid_map
+    sceneAlt: >-
+      A strip between the container and the node maps inside 0 to outside N, a number the diagram makes up.
+
+  restricted:
+    short: This is Restricted
+    label: Four lines match the standard
+    kind: Rule
+    body:
+      - >-
+        Four lines of the manifest are fields the Restricted level of lesson 12.5 sets: <code>runAsNonRoot: true</code>,
+        <code>allowPrivilegeEscalation: false</code>, a <code>capabilities.drop</code> list that includes ALL, and a
+        <code>seccompProfile</code> of RuntimeDefault or Localhost. They light up next to the Restricted gate.
+      - >-
+        Building an image that runs as a non-root user is lesson 1.3's job.
+    sceneAlt: >-
+      Four manifest lines light up beside the Restricted gate of lesson 12.5: runAsNonRoot, allowPrivilegeEscalation,
+      capabilities drop and seccompProfile.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: the attacker started with five keys, and each line of the manifest took one away.
+      - >-
+        <code>runAsNonRoot</code> makes the kubelet refuse an image that runs as root, and <code>runAsUser</code> sets
+        the user ID. Dropping capabilities and setting <code>allowPrivilegeEscalation: false</code> limit what a process
+        can gain.
+      - >-
+        A read-only root file system and a seccomp profile shrink what is left. AppArmor or SELinux add rules where the
+        node has them.
+      - >-
+        A user namespace makes root in the container a non-root user on the node. Next, lesson 12.7: the Secrets that
+        container can read.
+    sceneAlt: >-
+      The key ring is empty. The sieve stands between the container and the kernel, the file tree is locked and the
+      strip maps inside 0 to outside N.

@@ -1,0 +1,17 @@
+simulator:
+  testable: false
+  reason: No bank question is about authentication alone.
+ownCluster:
+  kubeadm: |
+    kubectl auth whoami
+    kubectl create token default
+    kubectl auth whoami --as=jane --as-group=dev
+    kubectl get --raw /version --as=system:anonymous
+    kubectl get pods --as=system:anonymous
+  k3s: |
+    kubectl auth whoami
+    kubectl create token default
+    kubectl auth whoami --as=jane --as-group=dev
+    kubectl get --raw /version --as=system:anonymous
+    kubectl get pods --as=system:anonymous
+  differences: "The admin kubeconfig differs. kubeadm (kind): kubectl auth whoami reports username kubernetes-admin, groups kubeadm:cluster-admins and system:authenticated. k3s: username system:admin, groups system:masters and system:authenticated. Both also print an Extra credential-id row. The last command prints the same error on both: Error from server (Forbidden): pods is forbidden: User \"system:anonymous\" cannot list resource \"pods\" in API group \"\" in the namespace \"default\"."

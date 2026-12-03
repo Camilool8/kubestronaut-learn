@@ -1,0 +1,89 @@
+id: "12.4"
+chapter: "12"
+slug: admission-control-policy-as-code
+verifiedAgainst: "1.37"
+
+maturity:
+  - { api: ValidatingAdmissionPolicy (admissionregistration.k8s.io/v1), stage: GA, since: "1.30", source: vap }
+  - { api: MutatingAdmissionPolicy, stage: GA, since: "1.36", source: map }
+
+exam: { cert: CKAD, bank: ckad-mock-01, domain: "Application Environment, Configuration and Security", weight: 25, source: ckad-curriculum }
+
+sources:
+  - id: admission
+    title: Admission Control in Kubernetes
+    url: https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/
+    publisher: Kubernetes Documentation
+  - id: vap
+    title: Validating Admission Policy
+    url: https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/
+    publisher: Kubernetes Documentation
+  - id: map
+    title: Mutating Admission Policy
+    url: https://kubernetes.io/docs/reference/access-authn-authz/mutating-admission-policy/
+    publisher: Kubernetes Documentation
+  - id: webhooks
+    title: Dynamic Admission Control
+    url: https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/
+    publisher: Kubernetes Documentation
+  - id: kyverno
+    title: Introduction | Kyverno
+    url: https://kyverno.io/docs/introduction/
+    publisher: Kyverno Documentation
+  - id: gatekeeper
+    title: Introduction
+    url: https://open-policy-agent.github.io/gatekeeper/website/docs/
+    publisher: Open Policy Agent Gatekeeper Documentation
+  - id: ckad-curriculum
+    title: Certified Kubernetes Application Developer (CKAD) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: policy.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: admissionregistration.k8s.io/v1'
+    - 'kind: ValidatingAdmissionPolicy'
+    - 'metadata:'
+    - '  name: max-replicas'
+    - 'spec:'
+    - '  failurePolicy: Fail'
+    - '  matchConstraints:'
+    - '    resourceRules:'
+    - '    - apiGroups: ["apps"]'
+    - '      apiVersions: ["v1"]'
+    - '      operations: ["CREATE", "UPDATE"]'
+    - '      resources: ["deployments"]'
+    - '  validations:'
+    - '  - expression: "object.spec.replicas <= 5"'
+    - '    message: "A Deployment may have at most 5 replicas here."'
+    - '---'
+    - 'apiVersion: admissionregistration.k8s.io/v1'
+    - 'kind: ValidatingAdmissionPolicyBinding'
+    - 'metadata:'
+    - '  name: max-replicas-test'
+    - 'spec:'
+    - '  policyName: max-replicas'
+    - '  validationActions: ["Deny"]'
+    - '  matchResources:'
+    - '    namespaceSelector:'
+    - '      matchLabels:'
+    - '        environment: test'
+
+facts:
+  - { id: refused, max: 1 }
+  - { id: rules, max: 1 }
+
+scene:
+  labelKeys: [apiServer, authentication, authorization, mutating, validating, limitRanger, serviceAccount, resourceQuota, maxReplicas, binding, deny, warn, audit, environmentTest, etcd, replicas3, replicas8, refusedMessage, webhook, ifDown]
+
+steps:
+  - { id: third-desk, lines: [2], sources: [admission], facts: { refused: 0, rules: 0 } }
+  - { id: two-phases, lines: [2, 13], sources: [admission], facts: { refused: 0, rules: 0 } }
+  - { id: policy, lines: [1, 2, 7, 8, 9, 10, 11, 12, 13, 14, 15], sources: [vap], facts: { refused: 0, rules: 1 } }
+  - { id: binding, lines: [17, 18, 22, 23, 24, 25, 26, 27], sources: [vap], facts: { refused: 0, rules: 1 } }
+  - { id: allowed, lines: [14], sources: [vap], facts: { refused: 0, rules: 1 } }
+  - { id: denied, lines: [14, 15, 23], sources: [vap, admission], facts: { refused: 1, rules: 1 } }
+  - { id: beyond, lines: [6], sources: [webhooks, kyverno, gatekeeper, map], facts: { refused: 1, rules: 1 } }
+  - { id: recap, lines: [2, 14, 18, 23], sources: [admission, vap, webhooks], facts: { refused: 1, rules: 1 } }

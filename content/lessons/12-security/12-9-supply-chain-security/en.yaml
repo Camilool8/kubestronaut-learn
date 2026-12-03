@@ -1,0 +1,148 @@
+title: Supply chain security
+summary: >-
+  Watch one image ride a belt through five stations while an attacker tries to swap it, and see it pick up a digest, a
+  bill of materials with a scan report, a signature with provenance, and finally a checkpoint that reads those papers
+  before it may run.
+
+factsTitle: One image, five stations
+
+facts:
+  blind:
+    short: blind spots
+    label: Stations where a swap goes unnoticed
+  papers:
+    short: papers
+    label: Evidence travelling with the image
+
+sceneLabels:
+  source: source
+  build: build
+  registry: registry
+  admission: admission
+  run: run
+  image: image
+  digest: digest
+  sbomScan: SBOM + scan
+  signature: signature
+  provenance: "provenance: commit abc, workflow release"
+  attacker: attacker
+  transparencyLog: transparency log
+  checkpoint: checkpoint
+  turnedBack: turned back
+  tag: "tag nginx:1.27"
+  noLatest: "no :latest"
+
+codeComments: {}
+
+steps:
+  chain:
+    short: A chain
+    label: You run far more code than you wrote
+    kind: Concept
+    body:
+      - >-
+        Watch the belt. It runs left to right through five stations: <b>source</b>, <b>build</b>, <b>registry</b>,
+        <b>admission</b> and <b>run</b>. One parcel, your image, waits at <b>source</b>. Software is made of
+        ingredients, and an inventory of them is called a software bill of materials.
+      - >-
+        Lesson 12.1's fifth attacker stands at each station in turn and tries to swap the parcel or slip something into
+        it. The parcel carries no papers yet, so no station would notice.
+    sceneAlt: >-
+      A belt runs left to right through five stations: source, build, registry, admission and run. One parcel, the
+      image, sits at source, and the attacker stands beside it.
+
+  digest:
+    short: Name it exactly
+    label: A tag can move, a digest cannot
+    kind: Rule
+    body:
+      - >-
+        Lesson 1.2 showed that a digest is a hash of an image's content. At <b>registry</b> the attacker puts a
+        different parcel behind the tag label. A tag can be moved to point at another image.
+      - >-
+        A digest is fixed. Name the image as <code>image@sha256:...</code> and the swapped parcel no longer matches the
+        digest paper, so it is pushed off the belt. The command reads the <code>imageID</code> from a Pod's status.
+    cmd: kubectl get pod web -o jsonpath='{.status.containerStatuses[0].imageID}'
+    sceneAlt: >-
+      The real parcel at registry now carries a digest paper. The swapped parcel, which had the tag label, has been
+      pushed off the belt, and the attacker stands beside the registry.
+
+  sbom-scan:
+    short: Know what is inside
+    label: A bill of materials, checked against known flaws
+    kind: Process
+    body:
+      - >-
+        At <b>build</b> the parcel is opened and two papers go on it: a contents list, called a software bill of
+        materials, and a scan report.
+      - >-
+        The report comes from a scanner such as Trivy, which checks container images for known vulnerabilities; the
+        command runs it on <code>nginx:1.27</code>. A clean report means no known flaw today, so scan again later. And
+        the fix for a finding is a rebuilt image, redeployed: you do not patch a running container.
+    cmd: trivy image --severity HIGH,CRITICAL nginx:1.27
+    sceneAlt: >-
+      The parcel is back at build, carrying a digest paper and a paper marked SBOM + scan. The attacker stands beside it.
+
+  sign:
+    short: Sign it
+    label: Proof of who built it
+    kind: Process
+    body:
+      - >-
+        A digest is a hash of the content. The seal pressed onto the parcel at <b>build</b> adds who built it, and one
+        line goes to the <b>transparency log</b>.
+      - >-
+        Sigstore signs with identity-based, ephemeral keys: a short-lived certificate ties the key to a verified
+        identity, and each signing event is recorded in an append-only log that can be audited. Kubernetes documents how
+        to check its release images with <code>cosign verify</code>.
+    sceneAlt: >-
+      At build, a seal naming the builder is pressed onto the parcel, and a line runs from it to the transparency log
+      above the belt.
+
+  provenance:
+    short: Provenance
+    label: Proof of how it was built
+    kind: Concept
+    body:
+      - >-
+        Provenance describes what built an artifact, by which process, from which inputs. A certificate now joins the
+        seal: <code>built from commit abc by workflow release</code>.
+      - >-
+        SLSA's v1.0 build track has levels. Build L1 is provenance showing how the package was built, L2 is signed
+        provenance from a hosted build platform, and L3 is a hardened build platform.
+    sceneAlt: >-
+      The seal on the parcel at build now carries a certificate reading provenance: commit abc, workflow release. The
+      attacker is still at build.
+
+  admit:
+    short: Check at the door
+    label: Papers nobody reads protect nothing
+    kind: Process
+    body:
+      - >-
+        At <b>admission</b> a checkpoint reads the papers. A parcel with no seal is turned back; the signed one passes
+        to <b>run</b> and becomes a Pod. In a cluster this is an admission policy (lesson 12.4).
+      - >-
+        The Kubernetes docs name the sigstore policy-controller for checking signatures at deploy time. Kyverno's
+        <code>verifyImages</code> rule also checks signatures and attestations. The checkpoint adds a rule: no
+        <code>:latest</code>, which makes the running version harder to track.
+    sceneAlt: >-
+      A checkpoint stands at admission, marked no :latest. An unsigned parcel was turned back; the signed parcel passed
+      to run, where a Pod now runs.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You watched one image pass five stations before it ran, with an attacker at each one.
+      - >-
+        A <b>digest</b> pins exactly which content you mean. A tag can be moved to point at another image.
+      - >-
+        A bill of materials lists what is inside, a scan report goes with it, and a signature with provenance says who
+        built the image and from what.
+      - >-
+        Next, lesson 12.10: noticing an attack that got through anyway.
+    sceneAlt: >-
+      The Pod runs at the last station. The belt shows all four papers, and the checkpoint stands at admission.

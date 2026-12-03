@@ -1,0 +1,61 @@
+simulator:
+  testable: false
+  reason: No question in the banks sets Pod Security labels on a namespace.
+ownCluster:
+  kubeadm: |
+    kubectl apply -f shop.yaml
+    kubectl get namespace shop --show-labels
+    kubectl run root --image=nginx:1.27 --privileged -n shop
+    kubectl run web --image=nginx:1.27 -n shop
+    kubectl label --dry-run=server --overwrite namespace shop pod-security.kubernetes.io/enforce=restricted
+    # a Deployment whose container sets securityContext.privileged: true (in the container, not at Pod level)
+    kubectl apply -n shop -f - <<'EOF'
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: priv
+    spec:
+      replicas: 1
+      selector:
+        matchLabels: { app: priv }
+      template:
+        metadata:
+          labels: { app: priv }
+        spec:
+          containers:
+            - name: nginx
+              image: nginx:1.27
+              securityContext:
+                privileged: true
+    EOF
+    kubectl get events -n shop --field-selector reason=FailedCreate
+    kubectl delete namespace shop
+  k3s: |
+    kubectl apply -f shop.yaml
+    kubectl get namespace shop --show-labels
+    kubectl run root --image=nginx:1.27 --privileged -n shop
+    kubectl run web --image=nginx:1.27 -n shop
+    kubectl label --dry-run=server --overwrite namespace shop pod-security.kubernetes.io/enforce=restricted
+    # a Deployment whose container sets securityContext.privileged: true (in the container, not at Pod level)
+    kubectl apply -n shop -f - <<'EOF'
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: priv
+    spec:
+      replicas: 1
+      selector:
+        matchLabels: { app: priv }
+      template:
+        metadata:
+          labels: { app: priv }
+        spec:
+          containers:
+            - name: nginx
+              image: nginx:1.27
+              securityContext:
+                privileged: true
+    EOF
+    kubectl get events -n shop --field-selector reason=FailedCreate
+    kubectl delete namespace shop
+  differences: none expected

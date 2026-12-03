@@ -1,0 +1,171 @@
+title: The 4Cs and the Kubernetes threat model
+summary: >-
+  Place an attacker in five different spots around four nested rings, and for each one ask what can be reached from
+  there and which ring is the next wall.
+
+factsTitle: One cluster, five positions
+
+facts:
+  walls:
+    short: walls left
+    label: Layers between attacker and data
+    formula: limit = 4, the four rings
+  reach:
+    short: in reach
+    label: Things the attacker can touch
+    formula: limit = 4, drawn as arrows
+
+sceneLabels:
+  cloud: Cloud
+  cluster: Cluster
+  container: Container
+  code: Code
+  data: Data
+  attacker: Attacker
+  apiServer: API server
+  node: Node
+  pod: Pod
+  token: Token
+  neighbours: Neighbouring Pods
+  kernel: Kernel
+  kubelet: kubelet
+  runtimeSocket: runtime socket
+  staticPods: static Pods
+  source: source
+  registry: registry
+  lessons122: "12.2 · 12.3 · 12.4"
+  lessons125: "12.5 · 12.6 · 12.7 · 12.8"
+  lesson129: "12.9"
+  lesson1210: "12.10 · 12.11"
+
+codeComments: {}
+
+steps:
+  rings:
+    short: Four layers
+    label: Cloud, Cluster, Container, Code
+    kind: Concept
+    body:
+      - >-
+        Picture the cluster as four nested rings, outermost first: <b>Cloud</b>, <b>Cluster</b>, <b>Container</b> and
+        <b>Code</b>. Together they are the <b>4Cs</b>.
+      - >-
+        Each ring rests on the one outside it, so weak outer rings cannot be made up for by working only on the Code
+        ring. The 4Cs come from the project's v1.28 documentation. Its current pages sort the same ground by lifecycle:
+        develop, distribute, deploy, runtime.
+    sceneAlt: >-
+      Four nested rings labelled Cloud, Cluster, Container and Code, outermost first, with the data at the centre. There
+      is no attacker yet.
+
+  outside:
+    short: From the internet
+    label: "Position 1: outside, looking for an open door"
+    kind: Rule
+    body:
+      - >-
+        The first attacker has only a network connection and stands <b>outside the Cloud ring</b>. One arrow reaches an
+        exposed app. Another probes the API server and stops at the wall.
+      - >-
+        The next wall is the Cloud ring. The Cluster ring behind it covers two areas in the 4Cs: the components you can
+        configure, and the applications that run in the cluster. Lessons 12.2 and 12.11 return to the API server.
+    sceneAlt: >-
+      The attacker stands outside the Cloud ring. One arrow reaches a Pod running an exposed app. A second arrow toward
+      the API server stops at the Cloud ring.
+
+  in-pod:
+    short: Inside a container
+    label: "Position 2: a bug in your app"
+    kind: Rule
+    body:
+      - >-
+        Here a flaw in your app lets the attacker run commands in its container, so they stand at the <b>Container
+        ring</b>. Three things are in reach with no further trick: the Pod's ServiceAccount token (lesson 5.4), every
+        Pod the network lets it reach, and the kernel the container shares with its node.
+      - >-
+        How much each is worth is decided elsewhere: by RBAC (12.3), by NetworkPolicy (7.4) and by the Pod's own
+        security settings (12.6). The 4Cs list disallowing privileged users under this ring.
+    sceneAlt: >-
+      The attacker stands beside the Pod in the Container ring. Three arrows point to a token, to the neighbouring Pods
+      and down to the kernel on the node plate. The Cloud and Cluster rings are behind the attacker.
+
+  credentials:
+    short: Stolen credentials
+    label: "Position 3: someone else's kubeconfig"
+    kind: Rule
+    body:
+      - >-
+        Now a leaked kubeconfig, drawn as a key card, puts the attacker at the <b>API server</b> as an ordinary caller.
+        The dial <b>what this identity may do</b> sets the reach: a card that can read Pods in one namespace and a card
+        bound to cluster-admin are very different incidents.
+      - >-
+        The API server has built-in controls, such as audit logging and admission controllers. Lessons 12.2 to 12.4
+        cover authentication, authorization and admission, and lesson 12.10 the audit log.
+    sceneAlt: >-
+      The attacker stands at the API server on the Cluster ring, holding a key card. A dial marked what this identity
+      may do sits at a low setting, and two arrows reach Pods.
+
+  on-node:
+    short: On a node
+    label: "Position 4: out of the container"
+    kind: Rule
+    body:
+      - >-
+        In this example the attacker has escaped the container and stands on the <b>node</b>. Three side doors open onto
+        it: the <b>kubelet</b> API, the <b>runtime socket</b> and the <b>static Pod</b> manifests.
+      - >-
+        All three go round the API server. Calls straight to the kubelet API skip admission and the audit log. The
+        runtime socket can launch containers or reach running ones. Write access to the static Pod manifests can change
+        or add static Pods. Lessons 12.5, 12.6 and 12.8 keep Pods off the node.
+    sceneAlt: >-
+      The attacker stands on the node plate under the Container ring. Three side doors labelled kubelet, runtime socket
+      and static Pods are open onto the node, and a fourth arrow reaches the Pod on it.
+
+  supply:
+    short: In the image
+    label: "Position 5: invited in"
+    kind: Rule
+    body:
+      - >-
+        This attacker never breaks in. A parcel travels a conveyor from <b>source</b> through the <b>registry</b> into a
+        Pod, and the attacker steps out of it inside the Container ring. Your own Deployment started it.
+      - >-
+        The 4Cs list image signing and vulnerability scanning under Container, and third-party dependency security under
+        Code. Lesson 12.9 covers knowing what you run and where it came from. The next wall is the Container ring.
+    sceneAlt: >-
+      A parcel has travelled a conveyor from source through the registry into the Pod. The attacker stands beside the
+      Pod inside the Container ring, with arrows to the token, the neighbouring Pods and the kernel.
+
+  map:
+    short: The chapter as a map
+    label: Each lesson strengthens one wall
+    kind: Concept
+    body:
+      - >-
+        No single control stops all five. Around the API: who you are (12.2), what you may do (12.3), what may be stored
+        (12.4). Around the Pod: standards (12.5), least privilege (12.6), Secrets (12.7), isolation (12.8). Around the
+        pipeline: supply chain (12.9). When a wall fails anyway: detection (12.10) and hardening as routine (12.11).
+      - >-
+        Each wall can fail, so the next one has to be there. The project's own security checklist is arranged by area
+        too, from authentication and authorization to admission controllers.
+    sceneAlt: >-
+      The four rings again, with no attacker. Tags carry lesson numbers: 12.2 to 12.4 on the API server, 12.5 to 12.8 on
+      the Container ring, 12.9 on the conveyor, and 12.10 and 12.11 on the Code ring.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        The 4Cs are <b>Cloud</b>, <b>Cluster</b>, <b>Container</b> and <b>Code</b>, and each ring rests on the one
+        outside it.
+      - >-
+        An attacker can arrive from the network, through an application bug, with stolen credentials, by escaping to a
+        node, or inside an image.
+      - >-
+        From a node, paths exist that bypass the API server: the kubelet API, the runtime socket and the static Pod
+        manifests.
+      - >-
+        Next, lesson 12.2: how the API server decides who is calling.
+    sceneAlt: >-
+      The four nested rings with the data at the centre and the lesson numbers tagged on the walls. No attacker is shown.

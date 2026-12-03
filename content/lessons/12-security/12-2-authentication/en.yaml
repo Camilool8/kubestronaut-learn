@@ -1,0 +1,177 @@
+title: Authentication
+summary: >-
+  Watch the first desk of the API server take three kinds of proof, a certificate, a token and a token from an
+  identity provider, and turn each one into the same card: a username and a list of groups.
+
+factsTitle: The first desk
+
+facts:
+  methods:
+    short: kinds of proof
+    label: Kinds of proof shown so far
+    formula: limit = 3 in the diagram
+  named:
+    short: identified
+    label: Requests given a name
+    formula: limit = 4 in the diagram
+
+sceneLabels:
+  apiServer: API server
+  authentication: authentication
+  authorization: authorization
+  admission: admission
+  username: username
+  groups: groups
+  kubectl: kubectl
+  clientCertificate: client certificate
+  commonName: CN
+  organization: O
+  pod: Pod
+  token: token
+  identityProvider: identity provider
+  jane: jane
+  dev: dev
+  anonymous: system:anonymous
+  unauthorized401: "401"
+  systemAuthenticated: system:authenticated
+
+codeComments: {}
+
+steps:
+  three-desks:
+    short: Three desks
+    label: Every request passes three checks in order
+    kind: Concept
+    body:
+      - >-
+        Once the TLS connection is made, every request to the API server goes through the same checks, in the same
+        order: <b>authentication</b>, then <b>authorization</b>, then <b>admission</b>. The building in the diagram
+        has three desks in a row, one per check.
+      - >-
+        The request bead waits at the first desk. This desk only asks who is calling. A request it cannot identify
+        is rejected with <code>401</code>. Whether the call is allowed is the next desk's question.
+    sceneAlt: >-
+      A building with three desks in a row, labelled authentication, authorization and admission. A request bead
+      waits in front of the first desk; the other two desks are dark.
+
+  no-users:
+    short: No User object
+    label: Kubernetes stores no people
+    kind: Rule
+    body:
+      - >-
+        Two kinds of caller reach the first desk. ServiceAccounts are objects in the API, as in lesson 5.4. People
+        are not: Kubernetes has no object for a normal user, and you cannot add one through an API call.
+      - >-
+        Whatever the proof is, the desk hands back the same <b>card</b>: a <code>username</code> and a list of
+        <code>groups</code>. <code>kubectl auth whoami</code> shows how the server mapped your own credentials onto
+        that card.
+    cmd: kubectl auth whoami
+    sceneAlt: >-
+      The bead has reached the first desk and a small card has come out of it. The card has two empty lines,
+      username and groups.
+
+  cert:
+    short: A certificate
+    label: The name is written in the certificate
+    kind: Process
+    body:
+      - >-
+        One kind of proof is a <b>client certificate</b>. The server reads the identity from its subject: the
+        common name, <code>CN</code>, becomes the username, and each organization, <code>O</code>, adds the user to
+        a group.
+      - >-
+        In the diagram the certificate is held up to the first desk, and its <code>CN</code> and <code>O</code>
+        fields are copied onto the card.
+    sceneAlt: >-
+      A client certificate marked CN and O is held up to the first desk, and its two fields are copied onto the
+      card's username and groups lines. One kind of proof has been shown.
+
+  sa-token:
+    short: A ServiceAccount token
+    label: What Pods show
+    kind: Process
+    body:
+      - >-
+        A Pod shows the ServiceAccount token from lesson 5.4. The card now reads
+        <code>system:serviceaccount:default:default</code>: the namespace and the ServiceAccount's name follow the
+        prefix.
+      - >-
+        The ServiceAccount is also placed in two groups, <code>system:serviceaccounts</code> and
+        <code>system:serviceaccounts:default</code>, the second named after its namespace.
+    cmd: kubectl create token default
+    sceneAlt: >-
+      A Pod holding a token presents it to the first desk, and the card reads system:serviceaccount:default:default.
+      Two kinds of proof have been shown.
+
+  oidc:
+    short: An identity provider
+    label: How people should log in
+    kind: Process
+    body:
+      - >-
+        For people, the cluster can trust tokens from an identity provider, using <b>OpenID Connect</b>. In the
+        diagram the provider sits outside the building, and its signed token travels through kubectl to the first
+        desk. The card reads <code>jane</code>, group <code>dev</code>.
+      - >-
+        A configuration file lists the issuers to trust and how claims map to a username and groups; it is Stable
+        since v1.34. The command below is not a login: <code>--as</code> and <code>--as-group</code> impersonate,
+        which needs the <code>impersonate</code> verb.
+    cmd: kubectl auth whoami --as=jane --as-group=dev
+    sceneAlt: >-
+      An identity provider outside the building issues a token. The token travels through kubectl to the first
+      desk, and the card reads jane, group dev. Three kinds of proof have been shown.
+
+  anonymous:
+    short: No proof at all
+    label: Anonymous is a name too
+    kind: Rule
+    body:
+      - >-
+        The first desk does not always turn a request away. If anonymous access is enabled, a request that no
+        configured method rejects is treated as anonymous: username <code>system:anonymous</code>, group
+        <code>system:unauthenticated</code>.
+      - >-
+        In the diagram a bead with no badge gets that card. When several methods are enabled, the first one to
+        succeed settles the identity, and the server does not promise an order.
+    cmd: kubectl get --raw /version --as=system:anonymous
+    sceneAlt: >-
+      A bead with no badge reaches the first desk and the card reads system:anonymous. Four requests have been given
+      a name; the kinds of proof shown stay at three.
+
+  limits:
+    short: What it does not do
+    label: A name is not a permission
+    kind: Rule
+    body:
+      - >-
+        Authentication ends with a username and a list of groups, plus a UID and extra fields; authorizers may find
+        the extra fields useful. The groups come from the proof, such as a certificate's <code>O</code> fields. A
+        certificate with no <code>O</code> field still gives the user <code>system:authenticated</code>.
+      - >-
+        What the name may do is the next desk's job. In the diagram the card moves toward the second desk, which is
+        still dark. Lesson 12.3 lights it.
+    sceneAlt: >-
+      The card moves from the first desk toward the second desk, which is still dark, along with the third. The
+      first desk is dimmed.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        A request is <b>authenticated</b>, then authorized, then admitted. The first desk only answers who is
+        calling.
+      - >-
+        Kubernetes stores ServiceAccounts, not people. Whatever the proof, it ends as a username and a list of
+        groups.
+      - >-
+        A certificate carries the name in its subject. A ServiceAccount token names its ServiceAccount. An identity
+        provider can supply tokens for people, using OpenID Connect.
+      - >-
+        A request that no method rejects may still go on as <code>system:anonymous</code>. Next, lesson 12.3: the
+        second desk.
+    sceneAlt: >-
+      The building with its three desks. The first desk is dimmed and the card in front of the second desk reads system:anonymous. The
+      second and third desks are dark. Three kinds of proof and four named requests have been shown.

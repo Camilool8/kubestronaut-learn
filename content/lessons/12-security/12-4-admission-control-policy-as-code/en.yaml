@@ -1,0 +1,181 @@
+title: Admission control and policy as code
+summary: >-
+  Watch a request reach the third desk, which has two stations in a fixed order, then add a rule of your own with a
+  ValidatingAdmissionPolicy and a binding, and see a Deployment of 3 pass and one of 8 refused.
+
+factsTitle: The third desk
+
+facts:
+  refused:
+    short: refused
+    label: Requests refused at admission
+  rules:
+    short: own rules
+    label: Your own rules in force
+
+sceneLabels:
+  apiServer: API server
+  authentication: authentication
+  authorization: authorization
+  mutating: mutating
+  validating: validating
+  limitRanger: LimitRanger
+  serviceAccount: ServiceAccount
+  resourceQuota: ResourceQuota
+  maxReplicas: max-replicas
+  binding: "binding: Deny"
+  deny: Deny
+  warn: Warn
+  audit: Audit
+  environmentTest: environment=test
+  etcd: etcd
+  replicas3: "replicas: 3"
+  replicas8: "replicas: 8"
+  refusedMessage: refused
+  webhook: webhook
+  ifDown: if it is down?
+
+codeComments:
+  "7": which requests the rule looks at
+  "14": "the rule, in CEL: it must be true"
+  "18": a policy does nothing until it is bound
+  "23": refuse; Warn and Audit only report
+  "25": only in namespaces with this label
+
+steps:
+  third-desk:
+    short: The third desk
+    label: Allowed to ask is not the same as acceptable
+    kind: Concept
+    body:
+      - >-
+        The request has passed desks 1 and 2, now green. RBAC, in lesson 12.3, answered whether you may create
+        Deployments in this namespace. The bead now carries the object itself, a small manifest, and reaches
+        <b>desk 3</b>.
+      - >-
+        This is <b>admission control</b>. It intercepts a request after authorization and before the object is stored.
+        It applies to requests that create, change or delete objects, and it does not block reads.
+    sceneAlt: >-
+      The API server building has desks 1 and 2 dimmed green. The request bead, now showing a small manifest, has
+      reached desk 3, drawn as one block. kubectl stands outside on the left and etcd outside on the right.
+
+  two-phases:
+    short: Mutate, then validate
+    label: Two stations in a fixed order
+    kind: Process
+    body:
+      - >-
+        Admission runs in two phases, always in this order. <b>Mutating</b> controllers go first and
+        <b>validating</b> controllers go second. If any controller in either phase rejects the request, the whole
+        request is rejected at once and the caller gets an error.
+      - >-
+        The three plates are controllers you know: <code>LimitRanger</code> and <code>ResourceQuota</code> from
+        lesson 9.2, and <code>ServiceAccount</code> from lesson 5.4.
+    sceneAlt: >-
+      Desk 3 has split into two stations, mutating first and validating second. Small plates name LimitRanger,
+      ServiceAccount and ResourceQuota. The bead waits at the mutating station.
+
+  policy:
+    short: Your own rule
+    label: A ValidatingAdmissionPolicy is a rule in CEL
+    kind: Process
+    body:
+      - >-
+        To add a rule of your own, you write a <b>ValidatingAdmissionPolicy</b>. It is a declarative, in-process
+        alternative to a validating webhook, and it writes its rules in CEL, the Common Expression Language.
+      - >-
+        This one looks at Deployments being created or updated. Its expression,
+        <code>object.spec.replicas &lt;= 5</code>, reads the object in the request and allows at most five
+        replicas. The new card <code>max-replicas</code> sits at the validating station, greyed out.
+    cmd: kubectl get validatingadmissionpolicies
+    sceneAlt: >-
+      A new greyed-out card, max-replicas, stands at the validating station. No request is in flight.
+
+  binding:
+    short: Bind it
+    label: A policy alone does nothing
+    kind: Rule
+    body:
+      - >-
+        The policy alone has no effect: a <b>ValidatingAdmissionPolicyBinding</b> must exist too. This one uses a
+        <code>namespaceSelector</code> to apply the policy only in namespaces labelled
+        <code>environment=test</code>. The card lights up and a thread ties it to that namespace.
+      - >-
+        The binding picks the action. <code>Deny</code> refuses the request, <code>Warn</code> reports the failure to
+        the client as a warning, and <code>Audit</code> records it in the audit event.
+    cmd: kubectl label namespace policy-test environment=test
+    sceneAlt: >-
+      The max-replicas card is lit. A binding, labelled binding: Deny, stands beside it with chips for Deny, Warn and
+      Audit, and a thread ties it to a namespace plate tagged environment=test.
+
+  allowed:
+    short: Within the rule
+    label: Three replicas pass
+    kind: Process
+    body:
+      - >-
+        You create a Deployment with three replicas. The bead passes the mutating station, then reaches the card at
+        the validating station. The expression <code>object.spec.replicas &lt;= 5</code> is true for 3, so the card
+        shows a tick.
+      - >-
+        The bead drops into etcd and leaves a chip, <code>replicas: 3</code>. Nothing was refused.
+    cmd: kubectl create deployment web -n policy-test --image=nginx:1.27 --replicas=3
+    sceneAlt: >-
+      The bead carrying replicas: 3 has passed both stations and is gone. The card shows a tick, and etcd holds a
+      chip with replicas: 3.
+
+  denied:
+    short: Outside the rule
+    label: Eight replicas are refused
+    kind: Process
+    body:
+      - >-
+        You patch the same Deployment to eight replicas. The expression is false for 8 and the binding's action is
+        <code>Deny</code>, so the request is refused. A rejection fails the whole request, and the caller gets an
+        error.
+      - >-
+        The bead stops at the card with a cross and goes back to kubectl as a refusal slip. The chip in etcd still
+        says <code>replicas: 3</code>.
+    cmd: >-
+      kubectl patch deployment web -n policy-test --type=merge -p '{"spec":{"replicas":8}}'
+    sceneAlt: >-
+      A bead carrying replicas: 8 stopped at the card, which shows a cross. The bead is back at kubectl with a slip
+      marked refused. etcd still holds the chip with replicas: 3.
+
+  beyond:
+    short: Beyond CEL
+    label: Webhooks and policy engines
+    kind: Rule
+    body:
+      - >-
+        An <b>admission webhook</b> is an HTTP callback that receives admission requests. You write and deploy it, and
+        it is part of the control plane. If the call fails, <code>failurePolicy</code> decides:
+        <code>Fail</code> rejects the request, <code>Ignore</code> lets it continue.
+      - >-
+        The sticker asks what happens if it is down. Kyverno is a policy engine, and Gatekeeper enforces policies
+        through a webhook. <code>MutatingAdmissionPolicy</code> is the declarative, in-process alternative to mutating
+        admission webhooks.
+    sceneAlt: >-
+      A line leaves the validating station to a ghost block outside the building, marked webhook, with a caution
+      sticker: if it is down? The refused bead is still at kubectl.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: <b>admission control</b> runs after authentication and authorization and before an object is stored.
+        Mutating controllers go first, validating ones second, and one rejection fails the whole request.
+      - >-
+        A <b>ValidatingAdmissionPolicy</b> is your own validating rule, written in CEL. It takes effect only through a
+        <b>binding</b> that says where it applies and which action to take: <code>Deny</code>, <code>Warn</code> or
+        <code>Audit</code>.
+      - >-
+        A webhook is a service you deploy, part of the control plane, with a <code>failurePolicy</code> for when the
+        call fails.
+      - >-
+        Next, lesson 12.5: a ready-made set of admission rules for Pods.
+    sceneAlt: >-
+      The two stations stand in order, mutating then validating. The card is bound to the environment=test
+      namespace and shows a cross for the last request, the refused bead at kubectl. The webhook ghost stands outside.

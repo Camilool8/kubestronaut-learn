@@ -1,0 +1,20 @@
+simulator:
+  testable: false
+  reason: Sandbox runtimes are node configuration, so the simulator cannot run them.
+ownCluster:
+  kubeadm: |
+    kubectl get runtimeclass
+    kubectl apply -f sandbox.yaml
+    kubectl describe pod untrusted
+    # kind has no RuntimeClass out of the box. The Pod stays Pending (ContainerCreating) with the event
+    # Warning FailedCreatePodSandBox ... no runtime for "runsc" is configured.
+    kubectl delete -f sandbox.yaml
+  k3s: |
+    kubectl get runtimeclass
+    kubectl apply -f sandbox.yaml
+    kubectl describe pod untrusted
+    # k3s lists crun, lunatic, nvidia, nvidia-experimental, slight, spin, wasmedge, wasmer, wasmtime and wws, not runsc.
+    # The Pod stays Pending (ContainerCreating) with the event
+    # Warning FailedCreatePodSandBox ... no runtime for "runsc" is configured.
+    kubectl delete -f sandbox.yaml
+  differences: "kind has no RuntimeClasses out of the box; k3s lists crun, lunatic, nvidia, nvidia-experimental, slight, spin, wasmedge, wasmer, wasmtime and wws. On both, the Pod does not start and the event says no runtime for runsc is configured."

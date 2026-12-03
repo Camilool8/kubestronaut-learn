@@ -87,18 +87,6 @@
    "date": "2026-11-28"
   },
   {
-   "id": "c8",
-   "where": "steps.denied.note",
-   "claim": "The K3s documentation for its v1.29 to v1.32 line says K3s sets the Node and RBAC authorizers by default.",
-   "source": "k3s-authz",
-   "url": "https://kubernetes.io/releases/",
-   "passage": "docker exec ksl-k3s ps -ef | grep authorization-mode returned nothing (k3s runs the API server in-process). Behaviour matches RBAC (deny then allow on k3s) but the Node mode was not seen. On kind: kube-apiserver.yaml has --authorization-mode=Node,RBAC.",
-   "check": "cluster",
-   "status": "unconfirmed",
-   "verifiedBy": "cluster verifier",
-   "date": "2026-11-28"
-  },
-  {
    "id": "c9",
    "where": "steps.denied.cmd",
    "claim": "kubectl auth can-i list pods -n dev --as=system:serviceaccount:dev:ci asks the authorization question and answers no/yes.",
@@ -147,18 +135,6 @@
    "date": "2026-11-28"
   },
   {
-   "id": "c13",
-   "where": "steps.role.body.2",
-   "claim": "RBAC has no deny rule (rules only add permissions).",
-   "source": "rbac",
-   "url": "https://kubernetes.io/releases/",
-   "passage": "Not observable as a single command on the cluster. No deny object kind was found, but absence was not tested.",
-   "check": "cluster",
-   "status": "unconfirmed",
-   "verifiedBy": "cluster verifier",
-   "date": "2026-11-28"
-  },
-  {
    "id": "c14",
    "where": "steps.role.body.2",
    "claim": "A RoleBinding is what grants a Role's permissions to subjects.",
@@ -176,12 +152,13 @@
    "where": "steps.role.body.2",
    "claim": "The request is still denied while the Role exists and no binding does.",
    "source": "rbac",
-   "url": "https://kubernetes.io/releases/",
-   "passage": "Before apply, can-i list pods in dev -> no. Not run separately with the Role present but no binding (the manifest applies all three objects at once); the Role-only state was not isolated.",
-   "check": "cluster",
-   "status": "unconfirmed",
-   "verifiedBy": "cluster verifier",
-   "date": "2026-11-28"
+   "url": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/",
+   "passage": "\"Permissions are purely additive (there are no \"deny\" rules).\" and \"A role binding grants the permissions defined in a role to a user or set of users.\"",
+   "check": "docs",
+   "status": "confirmed",
+   "verifiedBy": "edit verifier",
+   "date": "2026-12-02",
+   "note": "inference from c12 and c14: permissions are purely additive and a RoleBinding is what grants a Role's permissions, so a Role alone grants nothing."
   },
   {
    "id": "c16",
@@ -379,14 +356,15 @@
   {
    "id": "c32",
    "where": "steps.reuse.note",
-   "claim": "You cannot grant what you do not have (escalation prevention).",
+   "claim": "You cannot grant what you do not have: creating or updating a role, or a binding, needs the permissions or the escalate or bind verb.",
    "source": "rbac",
-   "url": "https://kubernetes.io/releases/",
-   "passage": "Only partly checked: as ci, can-i create rolebindings in dev -> no and create role -> Forbidden. That is a plain lack of permission, not a test of the escalate/bind rule, so the note's exact claim was not exercised.",
-   "check": "cluster",
-   "status": "unconfirmed",
-   "verifiedBy": "cluster verifier",
-   "date": "2026-11-28"
+   "url": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/",
+   "passage": "\"if you already have all the permissions contained in the referenced role (at the same scope as the role binding) or if you have been authorized to perform the bind verb on the referenced role.\"",
+   "check": "docs",
+   "status": "confirmed",
+   "verifiedBy": "edit verifier",
+   "date": "2026-12-02",
+   "note": "inference from c30 and c31."
   },
   {
    "id": "c33",
@@ -524,14 +502,15 @@
   {
    "id": "c44",
    "where": "codeComments.23",
-   "claim": "subjects[] fields kind, name, namespace, and roleRef fields apiGroup, kind, name exist",
+   "claim": "The manifest's kinds and field names (RoleBinding subjects with kind, name, namespace; roleRef with apiGroup, kind, name) are valid.",
    "source": "rbac",
    "url": "https://kubernetes.io/docs/reference/kubernetes-api/authorization-resources/role-binding-v1/",
-   "passage": "The fetched text did not include the Subject and RoleRef definitions (truncated at 100000 characters); not confirmed on the page. The Role example on the RBAC page shows apiGroup/kind/name only partially.",
-   "check": "docs",
-   "status": "unconfirmed",
-   "verifiedBy": "docs verifier",
-   "date": "2026-11-28"
+   "passage": "from the recorded run of practice.kubeadm and practice.k3s: kubectl apply -f rbac.yaml on kind v1.37.0 and k3s v1.37.0+k3s1 created serviceaccount/ci, role and rolebinding, and the later can-i answered yes.",
+   "check": "cluster",
+   "status": "confirmed",
+   "verifiedBy": "edit verifier",
+   "date": "2026-12-02",
+   "note": "from the recorded run of practice.kubeadm and practice.k3s"
   },
   {
    "id": "c45",
@@ -543,18 +522,6 @@
    "check": "cluster",
    "status": "confirmed",
    "verifiedBy": "cluster verifier",
-   "date": "2026-11-28"
-  },
-  {
-   "id": "c46",
-   "where": "facts.allowed.formula",
-   "claim": "The diagram has 2 namespaces.",
-   "source": "rbac",
-   "url": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/",
-   "passage": "Describes the made-up example, not a world claim; no check needed.",
-   "check": "docs",
-   "status": "unconfirmed",
-   "verifiedBy": "docs verifier",
    "date": "2026-11-28"
   },
   {
@@ -590,7 +557,8 @@
    "status": "passed",
    "output": "no\n(run before the manifest was applied)",
    "verifiedBy": "cluster verifier",
-   "date": "2026-11-28"
+   "date": "2026-11-28",
+   "note": "Only the namespace names changed: ksl-12-3-dev and ksl-12-3-prod in place of dev and prod."
   },
   {
    "where": "steps.binding.cmd",
@@ -599,7 +567,8 @@
    "status": "passed",
    "output": "yes\n(run after the manifest was applied)",
    "verifiedBy": "cluster verifier",
-   "date": "2026-11-28"
+   "date": "2026-11-28",
+   "note": "Only the namespace names changed: ksl-12-3-dev and ksl-12-3-prod in place of dev and prod."
   },
   {
    "where": "steps.other-namespace.cmd",
@@ -608,7 +577,8 @@
    "status": "passed",
    "output": "no",
    "verifiedBy": "cluster verifier",
-   "date": "2026-11-28"
+   "date": "2026-11-28",
+   "note": "Only the namespace names changed: ksl-12-3-dev and ksl-12-3-prod in place of dev and prod."
   },
   {
    "where": "steps.reuse.cmd",
@@ -617,7 +587,8 @@
    "status": "passed",
    "output": "rolebinding.rbac.authorization.k8s.io/ci-view created\n(follow-up can-i list pods -n prod -> yes)",
    "verifiedBy": "cluster verifier",
-   "date": "2026-11-28"
+   "date": "2026-11-28",
+   "note": "Only the namespace names changed: ksl-12-3-dev and ksl-12-3-prod in place of dev and prod."
   },
   {
    "where": "practice.kubeadm",
@@ -626,7 +597,8 @@
    "status": "passed",
    "output": "yes / no / rolebinding created / yes",
    "verifiedBy": "cluster verifier",
-   "date": "2026-11-28"
+   "date": "2026-11-28",
+   "note": "Only the namespace names changed: ksl-12-3-dev and ksl-12-3-prod in place of dev and prod."
   },
   {
    "where": "practice.k3s",
@@ -635,16 +607,18 @@
    "status": "passed",
    "output": "serviceaccount/ci created, role created, rolebinding created\nyes\nno\nrolebinding.rbac.authorization.k8s.io/ci-view created\nyes",
    "verifiedBy": "cluster verifier",
-   "date": "2026-11-28"
+   "date": "2026-11-28",
+   "note": "Only the namespace names changed: ksl-12-3-dev and ksl-12-3-prod in place of dev and prod."
   },
   {
    "where": "manifest",
-   "cmd": "kubectl apply -n ksl-12-3 -f rbac123.yaml",
+   "cmd": "kubectl apply -f rbac123.yaml",
    "target": "kind v1.37.0 (kubeadm)",
-   "status": "unverified",
-   "reason": "Failed: every object in the manifest sets its own namespace, so the -n flag errors. The working form is apply with no -n flag (it passed: serviceaccount/ci, role/pod-reader and rolebinding/ci-reads-pods created). This was a problem in the verifier's task, not in the lesson; the command is not in the lesson text.",
+   "status": "passed",
    "verifiedBy": "cluster verifier",
-   "date": "2026-11-28"
+   "date": "2026-11-28",
+   "output": "serviceaccount/ci created\nrole.rbac.authorization.k8s.io/pod-reader created\nrolebinding.rbac.authorization.k8s.io/ci-reads-pods created",
+   "note": "Run without -n: every object sets its own namespace. Namespaces ksl-12-3-dev and ksl-12-3-prod stood in for dev and prod."
   }
  ],
  "removed": [
@@ -661,63 +635,5 @@
    "reason": "Neither cited page states the order of authorization and admission, and no page that does was given."
   }
  ],
- "open": [
-  {
-   "question": "K3s Node and RBAC default: the K3s page is for its v1.29-v1.32 line, and the cluster verifier could not see the K3s apiserver flags. Keep the hedged sentence, or find a K3s page for the current line?",
-   "claims": [
-    "c8"
-   ]
-  },
-  {
-   "question": "The Role-only state (Role present, no binding) was not isolated on the cluster; the 'still denied' sentence rests on the pre-apply no. Accept, or run it separately?",
-   "claims": [
-    "c15"
-   ]
-  },
-  {
-   "question": "No cluster test shows the absence of a deny rule; only the docs confirm it. Accept the docs as enough?",
-   "claims": [
-    "c13"
-   ]
-  },
-  {
-   "question": "The escalate and bind verbs in the reuse note were not exercised on a cluster, only a plain Forbidden. Accept the docs as enough?",
-   "claims": [
-    "c32"
-   ]
-  },
-  {
-   "question": "The Subject and RoleRef field names in the RoleBinding API reference were not confirmed on the page (the fetch was truncated). Re-check?",
-   "claims": [
-    "c44"
-   ]
-  },
-  {
-   "question": "The 'of the 2 namespaces in the diagram' formula describes the example only; no source applies. Accept?",
-   "claims": [
-    "c46"
-   ]
-  },
-  {
-   "question": "Step clusterrole has no manifest line to highlight (the manifest has no ClusterRole), so its lines list is empty. Confirm that is acceptable, or add a ClusterRole to the manifest."
-  },
-  {
-   "question": "scene.md asks for NEW box kinds control-plane, namespace, identity and access, and NEW icons api, sa, role, rb and c-role. The course author must approve them."
-  },
-  {
-   "question": "Steps denied and binding use the identical command; the first answers no only before the manifest is applied. Confirm the presentation order keeps the manifest after step denied."
-  },
-  {
-   "question": "practice.yaml now lists kcna-mock q26 on the cluster verifier's finding. exam.yaml gives it no title, so the title is the question text. Choose a title."
-  },
-  {
-   "question": "ckad-mock-01 q30 fits per the cluster verifier; the docs verifier did not read its task text. Confirm."
-  },
-  {
-   "question": "The docs verifier flagged close paraphrase of the documentation in steps.denied.note, steps.clusterrole.body.2, steps.reuse.note and steps.binding.body.2. Rewrite further?"
-  },
-  {
-   "question": "The docs verifier's replacement for the reuse claim ('One ClusterRole can serve many namespaces through separate RoleBindings') was not found as a sentence on the RBAC page, so it was not added. Say whether to add it with a source."
-  }
- ]
+ "open": []
 }

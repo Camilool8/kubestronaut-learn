@@ -1,0 +1,72 @@
+id: "12.7"
+chapter: "12"
+slug: secrets-done-right
+verifiedAgainst: "1.37"
+# The KCNA curriculum lists the topic Security under Container Orchestration. It names no objective on Secrets or encryption at rest.
+
+maturity:
+  - { api: KMS v2 encryption provider, stage: GA, since: "1.29", source: kms }
+
+exam: { cert: KCNA, bank: kcna-mock, domain: "Container Orchestration", weight: 28, source: kcna-curriculum }
+
+sources:
+  - id: secret
+    title: Secrets
+    url: https://kubernetes.io/docs/concepts/configuration/secret/
+    publisher: Kubernetes Documentation
+  - id: encrypt
+    title: Encrypting Confidential Data at Rest
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    publisher: Kubernetes Documentation
+  - id: kms
+    title: Using a KMS provider for data encryption
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kms-provider/
+    publisher: Kubernetes Documentation
+  - id: good
+    title: Good practices for Kubernetes Secrets
+    url: https://kubernetes.io/docs/concepts/security/secrets-good-practices/
+    publisher: Kubernetes Documentation
+  - id: eso
+    title: Introduction - External Secrets Operator
+    url: https://external-secrets.io/latest/
+    publisher: External Secrets Operator Documentation
+  - id: csi
+    title: Introduction - Secrets Store CSI Driver
+    url: https://secrets-store-csi-driver.sigs.k8s.io/
+    publisher: Kubernetes SIGs
+  - id: kcna-curriculum
+    title: Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/master/KCNA_Curriculum.pdf
+    publisher: CNCF
+
+code:
+  file: encryption.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: apiserver.config.k8s.io/v1'
+    - 'kind: EncryptionConfiguration'
+    - 'resources:'
+    - '- resources: ["secrets"]'
+    - '  providers:'
+    - '  - kms:'
+    - '      apiVersion: v2'
+    - '      name: cloud-kms'
+    - '      endpoint: unix:///var/run/kms/plugin.sock'
+    - '  - identity: {}'
+
+facts:
+  - { id: exposed, max: 4 }
+  - { id: copies, max: 4 }
+
+scene:
+  labelKeys: [git, etcd, apiServer, pod, password, readable, encrypted, encPrefix, kms, identity, keyService, kmsPlugin, secretsManager, listSecrets, reference, envelope]
+
+steps:
+  - { id: base64, lines: [4], sources: [good], facts: { exposed: 4, copies: 4 } }
+  - { id: etcd, lines: [1, 2], sources: [secret, encrypt], facts: { exposed: 4, copies: 4 } }
+  - { id: at-rest, lines: [3, 4, 5], sources: [encrypt], facts: { exposed: 3, copies: 4 } }
+  - { id: order, lines: [5, 6, 10], sources: [encrypt], facts: { exposed: 3, copies: 4 } }
+  - { id: kms, lines: [6, 7, 8, 9], sources: [encrypt, kms], facts: { exposed: 3, copies: 4 } }
+  - { id: access, lines: [4], sources: [secret, encrypt], facts: { exposed: 2, copies: 4 } }
+  - { id: external, lines: [2], sources: [good, eso, csi], facts: { exposed: 1, copies: 4 } }
+  - { id: recap, lines: [2, 4, 6, 10], sources: [secret, encrypt, kms, good], facts: { exposed: 1, copies: 4 } }

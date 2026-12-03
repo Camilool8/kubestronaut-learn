@@ -1,0 +1,176 @@
+title: Pod Security Standards and Admission
+summary: >-
+  Send three Pods at three gates of increasing strictness, then label a namespace and watch the same violation get
+  refused, warned about or only recorded, depending on the mode.
+
+factsTitle: Namespace shop
+
+facts:
+  refused:
+    short: refused
+    label: Pods refused by the namespace
+    formula: enforce is set to baseline
+  warned:
+    short: warned
+    label: Pods accepted with a warning
+    formula: warn is set to restricted
+
+sceneLabels:
+  privileged: Privileged
+  baseline: Baseline
+  restricted: Restricted
+  shop: shop
+  enforce: "enforce: baseline"
+  warn: "warn: restricted"
+  audit: "audit: restricted"
+  plainNginx: plain nginx
+  hardened: hardened
+  forbidden: Forbidden
+  warning: Warning
+  deployment: Deployment priv
+  replicaSet: ReplicaSet
+  failedCreate: Pod refused
+  dryRun: dry run
+  noCustom: no custom gates
+
+codeComments:
+  "6": refuse Pods that break the Baseline standard
+  "7": tell the user about anything short of Restricted
+  "8": and write it to the audit log
+
+steps:
+  why:
+    short: A standard
+    label: One named set of rules instead of your own
+    kind: Concept
+    body:
+      - >-
+        Lesson 12.4 showed how to write an admission rule. For Pods you rarely need to write the first ones: the
+        Kubernetes project publishes the <b>Pod Security Standards</b>, three levels that run from permissive to
+        restrictive.
+      - >-
+        Kubernetes also has a built-in admission controller, <b>Pod Security Admission</b>, that applies a level to each
+        namespace. In the diagram you see the three gates side by side, each with its level's name.
+    sceneAlt: >-
+      Three gates stand side by side, labelled Privileged, Baseline and Restricted. No Pods yet.
+
+  levels:
+    short: Three levels
+    label: Privileged, Baseline, Restricted
+    kind: Rule
+    body:
+      - >-
+        The levels build on each other. <b>Privileged</b> gives the widest permissions. <b>Baseline</b> blocks known
+        privilege escalations: privileged containers, host namespaces, <code>hostPath</code> volumes and capabilities.
+        <b>Restricted</b> follows current hardening practice.
+      - >-
+        Restricted requires <code>runAsNonRoot: true</code>, <code>allowPrivilegeEscalation: false</code>, a capability
+        <code>drop</code> list that includes <code>ALL</code>, and a seccomp type of <code>RuntimeDefault</code> or
+        <code>Localhost</code>. Watch the Pods: the privileged one passes one gate, plain nginx two, the hardened one
+        all three.
+    sceneAlt: >-
+      The privileged Pod has passed Privileged and stopped at Baseline. The plain nginx Pod has passed two gates and
+      stopped at Restricted. The hardened Pod has passed all three.
+
+  labels:
+    short: Labels on a namespace
+    label: A level and a mode
+    kind: Process
+    body:
+      - >-
+        A namespace opts in with labels shaped like <code>pod-security.kubernetes.io/&lt;mode&gt;: &lt;level&gt;</code>.
+        There are three modes. <b>enforce</b> rejects the Pod. <b>warn</b> allows it and shows the user a warning.
+        <b>audit</b> allows it and adds an annotation to the event in the audit log.
+      - >-
+        Namespace <code>shop</code> enforces Baseline and reports on Restricted. The plate carries three tags. The
+        Baseline gate stands solid at its edge, and a dotted Restricted gate sits behind it.
+    cmd: kubectl get namespace shop --show-labels
+    sceneAlt: >-
+      The shop namespace plate carries three tags: enforce baseline, warn restricted and audit restricted. A solid
+      Baseline gate stands at its edge, and a dotted Restricted gate stands behind it.
+
+  refused:
+    short: Enforce
+    label: A privileged Pod is refused
+    kind: Process
+    body:
+      - >-
+        The <code>root</code> Pod asks for privileged mode, and Privileged Containers is one of the Baseline controls.
+        The namespace enforces Baseline, so the Pod is rejected and nothing is created.
+      - >-
+        In the diagram, the privileged Pod stops at the solid gate and a <b>Forbidden</b> slip comes back. The refused
+        count becomes 1.
+    cmd: kubectl run root --image=nginx:1.27 --privileged -n shop
+    sceneAlt: >-
+      The privileged Pod stands outside the solid Baseline gate. A Forbidden slip has come back from the API server and
+      lies next to it. The refused count is 1.
+
+  warned:
+    short: Warn
+    label: A plain Pod gets in, with a note
+    kind: Process
+    body:
+      - >-
+        A plain nginx Pod is the default, minimally specified kind that Baseline allows, so it is created. It does not
+        meet Restricted, and for that level the namespace only warns: kubectl prints what would have to change. The
+        audit label marks the same violation in the audit log, on a cluster that keeps one.
+      - >-
+        The Pod goes through both gates without stopping, and a Warning note stays attached to it. That note is the
+        to-do list of lesson 12.6.
+    cmd: kubectl run web --image=nginx:1.27 -n shop
+    sceneAlt: >-
+      The plain nginx Pod has gone through both gates and stands inside the shop plate with a Warning note on it. The
+      privileged Pod is still outside, dimmed, with its Forbidden slip. Refused 1, warned 1.
+
+  workloads:
+    short: Through a Deployment
+    label: The refusal lands on the ReplicaSet
+    kind: Rule
+    body:
+      - >-
+        <code>enforce</code> applies to Pods, not to workload resources, so a Deployment is accepted and the Pods its
+        ReplicaSet creates are the ones rejected. <code>warn</code> and <code>audit</code> do check the Deployment, so a
+        problem shows before any Pod exists.
+      - >-
+        Before you tighten a namespace, use the server dry run shown. The checks still run against the namespace and
+        show how the new level would treat its existing Pods, and the label stays as it is. In the diagram, a sweep
+        passes over <code>web</code>.
+    cmd: kubectl label --dry-run=server --overwrite namespace shop pod-security.kubernetes.io/enforce=restricted
+    sceneAlt: >-
+      A Deployment and its ReplicaSet stand inside the shop plate. The Pod the ReplicaSet tries to create stops outside
+      the Baseline gate with a Pod refused slip. A dry run sweep highlights the plain nginx Pod.
+
+  limits:
+    short: What it is not
+    label: Three fixed levels per namespace
+    kind: Rule
+    body:
+      - >-
+        The diagram shows the three gates again, with the sticker <b>no custom gates</b>: a namespace label picks one of
+        three levels, and that is all it offers. Exemptions are set in the admission controller's own configuration, by
+        username, RuntimeClass or namespace, and a matching request skips enforce, audit and warn.
+      - >-
+        For finer rules, write them with the tools of lesson 12.4 and keep these labels as the floor.
+    sceneAlt: >-
+      All three gates stand in a row again, Privileged, Baseline and Restricted, with the sticker no custom gates. The
+      Pods and slips from earlier steps stay where they were.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: the Pod Security Standards define three levels, <b>Privileged</b>, <b>Baseline</b> and
+        <b>Restricted</b>.
+      - >-
+        Pod Security Admission applies a level to a namespace through labels. <b>enforce</b> refuses the Pod,
+        <b>warn</b> tells the user, and <b>audit</b> records it.
+      - >-
+        Enforcement acts on Pods, so a Deployment's violation shows up at its ReplicaSet. A server dry run shows how a
+        stricter label would treat existing Pods.
+      - >-
+        Next, lesson 12.6: writing a Pod that passes Restricted.
+    sceneAlt: >-
+      The shop plate with its three tags, the solid Baseline gate and the dotted Restricted gate. The privileged Pod is
+      outside with its Forbidden slip, and the plain nginx Pod is inside with its Warning note. Refused 1, warned 1.
