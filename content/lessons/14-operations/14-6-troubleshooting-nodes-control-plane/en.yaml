@@ -1,0 +1,164 @@
+title: Troubleshooting nodes and the control plane
+summary: >-
+  Walk down a tower of four layers, from the node that reports NotReady to the control plane Pods, and use the tool that
+  works at each layer when the cluster itself is sick.
+
+factsTitle: A cluster, as a stack
+
+facts:
+  layer:
+    short: layers down
+    label: Layers checked from the top
+    formula: limit = 4 layers
+  working:
+    short: kubectl works
+    label: kubectl still answers
+    formula: limit = 1; 0 means kubectl gets no answer
+
+sceneLabels:
+  machine: machine and kernel
+  runtime: container runtime
+  kubelet: kubelet
+  controlPlanePods: control plane Pods
+  kubectl: kubectl
+  ready: Ready
+  notReady: NotReady
+  unknown: Unknown
+  heartbeat: heartbeat
+  systemctl: systemctl
+  journalctl: journalctl
+  crictl: crictl
+  containerd: containerd
+  manifest: kube-apiserver.yaml
+  restarting: restarting
+  symptom: symptom
+  cause: cause
+  apiServer: API server
+
+codeComments: {}
+
+steps:
+  first-look:
+    short: Where is it sick?
+    label: Two commands sort most problems
+    kind: Process
+    body:
+      - >-
+        Start with the widest view. <code>kubectl get nodes</code> shows whether every node you expect is registered and
+        <b>Ready</b>. In the diagram, the kubectl block above the tower lists the nodes, and one row reads NotReady.
+      - >-
+        Below it stands the tower of four layers: the machine and kernel, the container runtime, the kubelet and the
+        control plane Pods. If kubectl cannot connect at all, skip to step 5.
+    cmd: kubectl get nodes
+    sceneAlt: >-
+      A tower of four layers: machine and kernel, container runtime, kubelet, control plane Pods. Above it a kubectl
+      block shows a node list with one row NotReady.
+
+  conditions:
+    short: Read the node
+    label: NotReady and Unknown are different stories
+    kind: Process
+    body:
+      - >-
+        <code>kubectl describe node NODE</code> shows the node's conditions, drawn as lamps. The one to watch is
+        <b>Ready</b>: True, False or Unknown.
+      - >-
+        A node sends heartbeats: <code>.status</code> updates and a Lease in <code>kube-node-lease</code>. Here the
+        heartbeat line breaks. After 50 seconds of silence (the default) the node controller sets Ready to
+        <b>Unknown</b> and the lamp goes grey. It taints the node and, by default, starts evicting its Pods after 5
+        minutes, as lesson 10.3 showed.
+    cmd: kubectl describe node NODE
+    sceneAlt: >-
+      The Ready lamp for the node turns grey and reads Unknown. The heartbeat line from the kubelet layer to the API
+      server is broken.
+
+  kubelet:
+    short: The kubelet
+    label: "A system service: use the system's tools"
+    kind: Process
+    body:
+      - >-
+        You are one layer down. The kubelet is not a Pod, so <code>kubectl logs</code> cannot help: on systemd machines
+        it is a service. The terminal slip shows <code>systemctl status kubelet</code>: <code>active (running)</code> or
+        <code>failed</code>.
+      - >-
+        To dig deeper into a cluster you log in to the machines, says the debugging page. It lists
+        <code>/var/log/kubelet.log</code> on worker nodes, and on systemd machines you may use <code>journalctl -u
+        kubelet</code> instead. Read the last lines first.
+    cmd: systemctl status kubelet
+    sceneAlt: >-
+      The kubelet layer of the tower is red. A terminal slip beside the tower shows the service status, active or
+      failed, and the tail of a log.
+
+  runtime:
+    short: The runtime
+    label: Ask the runtime with crictl
+    kind: Process
+    body:
+      - >-
+        Next layer down. <code>crictl</code> is a command-line client for CRI-compatible container runtimes, used to
+        inspect and debug the runtime and the applications on a node. In the diagram a crictl probe touches the runtime
+        layer.
+      - >-
+        <code>crictl ps -a</code> lists the containers on the node and <code>crictl pods</code> lists the Pods. The
+        terminal now lists containers straight from the runtime.
+    cmd: crictl ps -a
+    sceneAlt: >-
+      A crictl probe touches the container runtime layer, and the terminal slip lists containers taken directly from the
+      runtime. The kubelet layer stays red.
+
+  control-plane:
+    short: The control plane
+    label: "Static Pods: find them without the API"
+    kind: Process
+    body:
+      - >-
+        The top layer is red and kubectl's line to the API server is cut. On the control plane node, <code>crictl ps
+        -a</code> lists the containers, one of them restarting here, and <code>crictl logs</code> with a container ID
+        reads its log. The marked line is in its manifest under <code>/etc/kubernetes/manifests</code>: lesson 4.7's
+        static Pods, which the kubelet re-reads.
+      - >-
+        When the API server does answer, <code>kubectl get --raw='/readyz?verbose'</code> prints each of its checks and
+        their status, for a human to read, not for scripts.
+    cmd: kubectl get --raw='/readyz?verbose'
+    sceneAlt: >-
+      The control plane Pods layer is red and the line from kubectl to the API server is cut. The terminal slip lists
+      the control plane containers with one restarting, and a kube-apiserver.yaml manifest has one line marked.
+
+  symptoms:
+    short: Symptom and cause
+    label: What each failure looks like from above
+    kind: Rule
+    body:
+      - >-
+        The debugging page says what each failure does. With the API server down you cannot stop, update or start Pods,
+        but existing Pods and services keep working unless they depend on the API. Lose its backing storage and it
+        cannot start until you recover it by hand.
+      - >-
+        A replication controller and Services in front of Pods mitigate a node shutdown or a kubelet fault. In the
+        diagram, each layer shows its symptom at the top and its cause marked below.
+    sceneAlt: >-
+      The tower with all four layers shown. Each layer has a symptom tag at the top and a cause tag below, and kubectl's
+      line to the API server is whole again.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        Start wide: <code>kubectl get nodes</code> shows whether every node is Ready. Then go down one layer at a time,
+        with the tool that works at that layer.
+      - >-
+        Ready is <b>Unknown</b> when the node controller has not heard from the node for the grace period, 50 seconds by
+        default.
+      - >-
+        On the node, <code>crictl</code> asks the container runtime about its containers and Pods, and on systemd
+        machines you may read logs with <code>journalctl</code>. When the API server answers,
+        <code>/readyz?verbose</code> lists its checks.
+      - >-
+        With the API server down you cannot stop, update or start Pods, but running Pods keep working unless they depend
+        on the API. Next, lesson 14.7: the same method for your applications.
+    sceneAlt: >-
+      The tower of four layers with a symptom tag at the top and a cause tag below each layer. kubectl answers and its
+      line to the API server is whole.

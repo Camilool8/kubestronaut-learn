@@ -1,0 +1,159 @@
+title: Building a cluster with kubeadm
+summary: >-
+  Watch kubeadm init turn one prepared machine into a control plane, then add a Pod network and two more machines,
+  and count the nodes that are Ready.
+
+factsTitle: Three machines
+
+facts:
+  ready:
+    short: Ready
+    label: Nodes Ready
+    formula: limit = 3
+  phases:
+    short: init stages
+    label: Init stages shown
+    formula: limit = 5
+
+sceneLabels:
+  machine1: machine 1
+  machine2: machine 2
+  machine3: machine 3
+  preflight: preflight
+  pki: pki
+  kubeconfigs: kubeconfigs
+  manifests: manifests
+  kubelet: kubelet
+  etcd: etcd
+  apiServer: API server
+  controllerManager: controller manager
+  scheduler: scheduler
+  adminConf: admin.conf
+  kubectl: kubectl
+  notReady: NotReady
+  ready: Ready
+  coreDns: CoreDNS
+  pending: Pending
+  networkPlugin: network plugin
+  joinCard: "join: address, token, CA hash"
+  token24h: "token: 24 h"
+  caHash: CA hash
+  controlPlaneTaint: control plane taint
+  kubeadmConfig: kubeadm-config
+
+codeComments:
+  "2": build the control plane on this machine
+  "4": the administrator's credentials
+  "5": "a Pod network add-on: required"
+  "7": "printed by init: an address, a short-lived token, and a fingerprint of the cluster's CA"
+
+steps:
+  preflight:
+    short: Preflight
+    label: First, kubeadm checks the machine
+    kind: Process
+    body:
+      - >-
+        You run <code>kubeadm init</code> on the first machine, the one that will become the first control plane
+        node. A clipboard sweeps that machine's five lamps from lesson 14.1, and all five pass.
+      - >-
+        <b>Preflight</b> is the first phase. kubeadm checks that the machine is ready to run Kubernetes, shows
+        warnings and stops on errors.
+    sceneAlt: >-
+      A clipboard sweeps the five lamps of the first machine, and all of them pass.
+
+  pki-manifests:
+    short: Certs and manifests
+    label: It writes files; the kubelet does the starting
+    kind: Process
+    body:
+      - >-
+        Next init generates certificates, then kubeconfig files. In the diagram a <b>pki</b> folder appears on the
+        machine, then the kubeconfigs.
+      - >-
+        It then writes a static Pod manifest into <code>/etc/kubernetes/manifests</code> for the API server, the
+        controller manager and the scheduler, and for etcd unless you use an external one. The kubelet watches that directory and creates the Pods
+        from it, as lesson 4.7 showed. The four components of lesson 2.1 rise from the four files.
+    sceneAlt: >-
+      On the first machine a pki folder, then kubeconfig files, then four manifest files appear. The kubelet reads
+      the manifests, and etcd, the API server, the controller manager and the scheduler rise from them.
+
+  admin:
+    short: Your credentials
+    label: admin.conf is the master key
+    kind: Process
+    body:
+      - >-
+        init then marks the node as a control plane, creates a bootstrap token and runs the add-ons phase.
+        It prints: how to set up kubectl, a reminder to install a Pod network, and a join command.
+      - >-
+        The kubeconfig it tells you to copy, <code>admin.conf</code>, holds a certificate for the group
+        <code>kubeadm:cluster-admins</code>, which is bound to the <code>cluster-admin</code> role. It gives
+        superuser privileges, so do not share it. The card goes to kubectl.
+    sceneAlt: >-
+      An admin.conf card is handed to the kubectl block.
+
+  cni:
+    short: A network
+    label: A Pod network add-on is required
+    kind: Rule
+    body:
+      - >-
+        You must deploy a CNI-based Pod network add-on so that Pods can reach each other. CoreDNS does not start
+        before one is installed, so its Pods hang Pending in the diagram.
+      - >-
+        The Pod network must not overlap any of the host networks, or you are likely to see problems. When the
+        plugin block lands on the node, CoreDNS turns green.
+    sceneAlt: >-
+      The CoreDNS Pods hang Pending. A network plugin block lands on the first machine and the CoreDNS Pods turn green.
+
+  join:
+    short: Join
+    label: The other machines introduce themselves
+    kind: Process
+    body:
+      - >-
+        On every other machine you run one command, <code>kubeadm join</code>, with the control plane's address, a
+        token and the fingerprint of the cluster's CA. The card travels from machine one to machines two and three.
+      - >-
+        Trust runs both ways. The new node checks the CA the control plane presents against the fingerprint. The
+        token lets it submit a certificate signing request, which is approved automatically by default. A token
+        expires after 24 hours by default; <code>kubeadm token create --print-join-command</code> makes a new one.
+    cmd: kubeadm token list
+    sceneAlt: >-
+      The join card travels from machine one to machine two, then to machine three. The card carries a 24-hour tag.
+
+  look:
+    short: What it built
+    label: A cluster you can read back
+    kind: Process
+    body:
+      - >-
+        The cluster has one control plane node, inside a fence, and two workers. By default the cluster
+        does not schedule Pods on control plane nodes (the taint of lesson 10.3), so workloads go to the workers. The card labelled kubeadm-config is the ConfigMap the command reads.
+      - >-
+        If the only control plane node fails, the cluster may lose data. A workaround: more control plane nodes,
+        added with <code>--control-plane</code> behind a load balancer. kubeadm cannot make a cluster created without
+        <code>--control-plane-endpoint</code> highly available, so decide at init.
+    cmd: kubectl get configmap kubeadm-config -n kube-system -o yaml
+    sceneAlt: >-
+      The first machine has a fence round it: one control plane node. Machines two and three are workers. A card
+      labelled kubeadm-config stands below the machines.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <code>kubeadm init</code> checks the machine, creates the certificates and kubeconfigs, and writes static
+        Pod manifests that the kubelet starts.
+      - >-
+        <code>admin.conf</code> is a <code>cluster-admin</code> credential: do not share it.
+      - >-
+        A Pod network add-on is required, and CoreDNS does not start before one is installed.
+      - >-
+        <code>kubeadm join</code> uses a token that expires after 24 hours by default and the CA's fingerprint, so
+        node and cluster can trust each other. Next, lesson 14.3: moving that cluster to a new version.
+    sceneAlt: >-
+      The first machine, inside the fence, runs the control plane. The other two are workers.

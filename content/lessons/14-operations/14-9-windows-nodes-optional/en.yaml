@@ -1,0 +1,141 @@
+title: Windows nodes (optional)
+summary: >-
+  Watch a cluster gain a Windows worker under its Linux control plane, see a Linux Pod land on it and fail, then fix it
+  with one node selector and see what a Windows Pod cannot do.
+
+factsTitle: A mixed cluster
+
+facts:
+  right:
+    short: on the right OS
+    label: Pods on a node of the right OS
+  wrong:
+    short: on the wrong OS
+    label: Pods on the wrong OS
+
+sceneLabels:
+  controlPlaneLinux: control plane, Linux
+  linux: linux
+  windows: windows
+  scheduler: kube-scheduler
+  linuxPod: Pod, Linux image
+  iis: iis
+  noSelector: no selector
+  wrongNode: wrong node
+  cannotStart: cannot start
+  osLinux: "os: linux"
+  osWindows: "os: windows"
+  capabilities: capabilities
+  seccomp: seccomp
+  appArmor: AppArmor
+  selinux: SELinux
+  privileged: privileged
+  hostProcess: HostProcess
+
+codeComments:
+  "6": tells Kubernetes which rules apply to this Pod
+  "8": only nodes that run Windows
+  "12": "a Windows image: it only runs on Windows nodes"
+
+steps:
+  kernel:
+    short: One OS per image
+    label: An image runs on a node of its OS
+    kind: Concept
+    body:
+      - >-
+        A Windows container can only run on Windows and a Linux container only on Linux, so the image has to match the
+        node. The diagram shows a Linux control plane node, two Linux workers, and a fourth worker in a different
+        colour, marked <b>windows</b>.
+      - >-
+        Kubernetes runs both kinds in one cluster. The control plane runs only on Linux, and Windows machines join as
+        workers. You meet this when an organization with Windows-based applications wants them in the same cluster as
+        its Linux ones.
+    sceneAlt: >-
+      A Linux control plane node and two Linux workers, plus a fourth worker drawn in a different colour and marked
+      windows.
+
+  label:
+    short: The OS label
+    label: A label that names the OS
+    kind: Process
+    body:
+      - >-
+        Each node now carries a tag: <code>linux</code>, <code>linux</code>, <code>linux</code> and
+        <code>windows</code>. They show the value of the <code>kubernetes.io/os</code> label, one of the labels lesson
+        10.2 said are there for you already.
+      - >-
+        The <code>-L</code> option of the command adds that label as a column. The user guide selects Windows nodes with
+        <code>kubernetes.io/os: windows</code>, the same label.
+    cmd: kubectl get nodes -L kubernetes.io/os
+    sceneAlt: >-
+      The four nodes each show a tag: linux on the control plane node and on both Linux workers, windows on the
+      different-coloured worker.
+
+  wrong:
+    short: Without a selector
+    label: A Pod with no selector
+    kind: Rule
+    body:
+      - >-
+        A Pod without a <code>nodeSelector</code> can be scheduled on any node, Windows or Linux. Here the Linux Pod has
+        no selector, and the scheduler binds it to the Windows node.
+      - >-
+        The error mark shows it cannot start: a Linux container can only run on Linux, and this node runs Windows. The
+        cluster did what the spec allowed. Nobody said which kind of node the Pod needed.
+    sceneAlt: >-
+      A Linux Pod with no selector sits on the Windows node, with an error mark reading cannot start. The count of Pods
+      on the wrong OS reads 1.
+
+  selector:
+    short: Say which OS
+    label: A node selector, on both kinds of Pod
+    kind: Process
+    body:
+      - >-
+        The fix is the <code>nodeSelector</code> of lesson 10.2, with the label <code>kubernetes.io/os</code>. The
+        Windows Pod selects <code>windows</code> and the Linux Pod <code>linux</code>, and each lands on a node of its
+        colour. With no Windows node in the cluster, the command shows <code>iis</code> Pending.
+      - >-
+        <code>spec.os.name: windows</code> also declares that the Pod uses Windows containers. An administrator can
+        taint the Windows nodes to keep everything else off them; a Windows Pod then needs a toleration as well, and a
+        RuntimeClass can bundle both.
+    cmd: kubectl get pod iis -o wide
+    sceneAlt: >-
+      Both Pods now carry a selector tag. The Linux Pod has moved to a Linux worker and the Windows Pod, iis, sits on
+      the Windows worker. Both Pods are on a node of the right OS.
+
+  differences:
+    short: Not the same inside
+    label: What a Windows Pod cannot do
+    kind: Rule
+    body:
+      - >-
+        Several Linux fields do not apply to a Windows Pod. Privileged containers are not supported, POSIX capabilities
+        are not implemented, and SELinux options are not possible. On the Windows ring of keys, those are greyed out.
+      - >-
+        <b>HostProcess</b> containers are the nearest Windows has to privileged ones: that is the new key. Linux and
+        Windows containers cannot share a Pod, and the image's base OS version has to match the host's.
+    sceneAlt: >-
+      Two rings of keys from lesson 12.6, one beside each kind of Pod. On the Windows ring, privileged, capabilities and
+      SELinux are greyed out and a new key, HostProcess, appears.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: a Windows image needs a Windows node. Windows machines can be workers, never the control plane.
+      - >-
+        A Pod without a node selector can land on any node. In a mixed cluster, give every Pod
+        <code>kubernetes.io/os</code>, and mark Windows Pods with <code>spec.os.name: windows</code>.
+      - >-
+        Inside, a Windows Pod lacks privileged containers, POSIX capabilities and SELinux options. HostProcess is the
+        nearest to privileged, Linux and Windows containers cannot share a Pod, and the image's Windows version must
+        match the host's.
+      - >-
+        This closes the chapter on operations. Chapter 15 turns to seeing what a running cluster is doing.
+    sceneAlt: >-
+      The Linux Pod runs on a Linux worker and the Windows Pod on the Windows worker. The Windows ring of keys still
+      shows privileged, capabilities and SELinux greyed out and HostProcess added.

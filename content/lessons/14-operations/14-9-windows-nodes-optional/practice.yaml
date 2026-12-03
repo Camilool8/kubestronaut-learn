@@ -1,0 +1,23 @@
+simulator:
+  testable: false
+  reason: The simulator has no Windows nodes.
+ownCluster:
+  kubeadm: |
+    kubectl get nodes -L kubernetes.io/os
+    kubectl apply -f iis.yaml
+    kubectl get pod iis -o wide
+    # on a cluster with only Linux nodes the Pod is expected to stay Pending;
+    # the Events section says why (the cluster check records the exact event)
+    kubectl describe pod iis
+    # undo
+    kubectl delete pod iis
+  k3s: |
+    kubectl get nodes -L kubernetes.io/os
+    kubectl apply -f iis.yaml
+    kubectl get pod iis -o wide
+    # on a cluster with only Linux nodes the Pod is expected to stay Pending;
+    # the Events section says why (the cluster check records the exact event)
+    kubectl describe pod iis
+    # undo
+    kubectl delete pod iis
+  differences: "The selector mismatch event is the same on both. On kind the control-plane taint also appears in the event (1 node(s) had untolerated taint(s)); k3s has one untainted node, so only the selector mismatch shows."

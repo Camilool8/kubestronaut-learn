@@ -1,0 +1,416 @@
+lesson: "14.9"
+claims:
+  - id: c1
+    where: steps.kernel.body.1
+    claim: "A Windows container can only run on Windows and a Linux container only on Linux, so the image has to match the node."
+    source: guide
+    url: https://kubernetes.io/docs/concepts/windows/user-guide/
+    passage: "Taints and tolerations: 'This can be problematic since a Windows container can only run on Windows and a Linux container can only run on Linux.'"
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: "Said a container has no kernel of its own and runs on the node's kernel; kernel sharing is not stated on the cited page."
+  - id: c2
+    where: steps.kernel.body.2
+    claim: "Kubernetes runs both kinds in one cluster. The control plane runs only on Linux, and Windows machines join as workers."
+    source: win
+    url: https://kubernetes.io/docs/concepts/windows/intro/
+    passage: "Windows nodes in Kubernetes: 'While you can only run the control plane on Linux, you can deploy worker nodes running either Windows or Linux.'"
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: "Said 'with one limit'; the page lists other limits too."
+  - id: c3
+    where: steps.label.body.1
+    claim: "kubernetes.io/os is one of the labels every node has by default."
+    source: guide
+    url: https://kubernetes.io/docs/concepts/windows/user-guide/
+    passage: "Taints and tolerations: 'All Kubernetes nodes running Kubernetes 1.37 have the following default labels: kubernetes.io/os = [windows|linux]'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c4
+    where: steps.label.body.2
+    claim: "The user guide selects Windows nodes with kubernetes.io/os: windows."
+    source: guide
+    url: https://kubernetes.io/docs/concepts/windows/user-guide/
+    passage: "Getting Started manifest: 'nodeSelector: kubernetes.io/os: windows'; and 'such as \"kubernetes.io/os\": windows'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c5
+    where: steps.label.body.2
+    claim: "The -L option of kubectl get nodes -L kubernetes.io/os adds that label as a column."
+    source: get
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/
+    passage: "kubectl get reference, -L, --label-columns: 'Accepts a comma separated list of labels that are going to be presented as columns.'"
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: "The text cited only the user guide and the intro page, neither of which uses -L; the kubectl get reference was added as a source."
+  - id: c6
+    where: steps.label.body.2
+    claim: "kubectl get nodes -L kubernetes.io/os shows the OS label as a column (all rows linux on the test clusters; the windows row is a docs statement)."
+    source: get
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/
+    passage: "kubectl get nodes -L kubernetes.io/os on kind: ksl-verify-control-plane ... OS linux; ksl-verify-worker linux; ksl-verify-worker2 linux. On k3s: d5fdaddad690 linux. The column exists. No windows row can be shown on either cluster."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c7
+    where: steps.wrong.body.1
+    claim: "A Pod without a nodeSelector can be scheduled on any node, Windows or Linux."
+    source: guide
+    url: https://kubernetes.io/docs/concepts/windows/user-guide/
+    passage: "Taints and tolerations: 'If a Pod specification does not specify a nodeSelector such as \"kubernetes.io/os\": windows, it is possible the Pod can be scheduled on any host, Windows or Linux.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c9
+    where: steps.wrong.body.2
+    claim: "The error mark shows the Linux Pod cannot start: a Linux container can only run on Linux, and this node runs Windows."
+    source: guide
+    url: https://kubernetes.io/docs/concepts/windows/user-guide/
+    passage: "Taints and tolerations: 'This can be problematic since a Windows container can only run on Windows and a Linux container can only run on Linux.'"
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: "Said the status is ContainerCreating and that a Linux image needs a Linux kernel the Windows node lacks; neither the status name nor the kernel point is on the cited pages."
+  - id: c10
+    where: steps.selector.body.1
+    claim: "The fix is the nodeSelector with the label kubernetes.io/os; the Windows Pod selects windows and the Linux Pod linux."
+    source: guide
+    url: https://kubernetes.io/docs/concepts/windows/user-guide/
+    passage: "Taints and tolerations: 'The best practice for Kubernetes 1.37 is to use a nodeSelector.' and 'to schedule Linux and Windows workloads to their respective OS-specific nodes'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c11
+    where: steps.selector.body.1
+    claim: "A Pod with nodeSelector kubernetes.io/os: windows and spec.os.name: windows is accepted by the API (it stays Pending with no Windows node)."
+    source: guide
+    url: https://kubernetes.io/releases/
+    passage: "kubectl apply -n ksl-14-9 -f iis.yaml -> pod/iis created (both clusters). get pod iis -o wide -> Pending, NODE <none>. FailedScheduling: 0/1 nodes are available: 1 node(s) didn't match Pod's node affinity/selector (k3s)."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c12
+    where: steps.selector.body.2
+    claim: "spec.os.name: windows declares that the Pod uses Windows containers."
+    source: win
+    url: https://kubernetes.io/docs/concepts/windows/intro/
+    passage: "Comparison with Linux, OS field: 'The .spec.os.name field should be set to windows to indicate that the current Pod uses Windows containers.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c13
+    where: steps.selector.body.2
+    claim: "An administrator can taint the Windows nodes to keep everything else off them; a Windows Pod then needs a toleration as well."
+    source: guide
+    url: https://kubernetes.io/docs/concepts/windows/user-guide/
+    passage: "Taints and tolerations: 'By adding a taint to all Windows nodes, nothing will be scheduled on them... it would need both the nodeSelector and the appropriate matching toleration'. Tainting is an admin option on the page, not a default."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: "Said 'Tainting the Windows nodes keeps everything else off them', which read as default behaviour."
+  - id: c14
+    where: steps.selector.body.2
+    claim: "A RuntimeClass can bundle the toleration and the node selector."
+    source: guide
+    url: https://kubernetes.io/docs/concepts/windows/user-guide/
+    passage: "Simplifying with RuntimeClass: 'A cluster administrator can create a RuntimeClass object which is used to encapsulate these taints and tolerations.' (the example includes scheduling.nodeSelector)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c15
+    where: steps.selector.body.1
+    claim: "With no Windows node in the cluster, kubectl get pod iis -o wide shows iis Pending."
+    source: guide
+    url: https://kubernetes.io/docs/concepts/windows/user-guide/
+    passage: "iis 0/1 Pending 0 9s <none> <none> <none> <none> (kind); apply on k3s: pod/iis created. Pending, NODE <none>."
+    check: cluster
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-03
+    note: "from the recorded run of steps.selector.cmd on kind v1.37.0 and k3s v1.37.0+k3s1."
+  - id: c16
+    where: steps.differences.body.1
+    claim: "Privileged containers are not supported on Windows."
+    source: win
+    url: https://kubernetes.io/docs/concepts/windows/intro/
+    passage: "Compatibility and limitations: 'Privileged containers: not supported for Windows containers.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c17
+    where: steps.differences.body.1
+    claim: "POSIX capabilities are not implemented on Windows."
+    source: win
+    url: https://kubernetes.io/docs/concepts/windows/intro/
+    passage: "Field compatibility for container specifications: 'securityContext.capabilities - POSIX capabilities are not implemented on Windows'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c18
+    where: steps.differences.body.1
+    claim: "SELinux options are not possible on Windows."
+    source: win
+    url: https://kubernetes.io/docs/concepts/windows/intro/
+    passage: "'securityContext.seLinuxOptions - not possible on Windows as SELinux is Linux-specific'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c19
+    where: steps.differences.body.1
+    claim: "Several Linux fields do not apply to a Windows Pod."
+    source: win
+    url: https://kubernetes.io/docs/concepts/windows/intro/
+    passage: "OS field: 'you must not set the following fields in the .spec of that Pod ... If any of these fields is specified, the Pod will not be admitted by the API server.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c20
+    where: steps.differences.body.2
+    claim: "HostProcess containers are the nearest Windows has to privileged ones."
+    source: win
+    url: https://kubernetes.io/docs/concepts/windows/intro/
+    passage: "Compatibility and limitations: 'Privileged containers: not supported for Windows containers. HostProcess Containers offer similar functionality.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c21
+    where: steps.differences.body.2
+    claim: "Linux and Windows containers cannot share a Pod."
+    source: win
+    url: https://kubernetes.io/docs/concepts/windows/intro/
+    passage: "Pods: 'You may not deploy Windows and Linux containers in the same Pod.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c22
+    where: steps.differences.body.2
+    claim: "The image's base OS version has to match the host's."
+    source: win
+    url: https://kubernetes.io/docs/concepts/windows/intro/
+    passage: "Windows OS version compatibility: 'strict compatibility rules apply where the host OS version must match the container base image OS version.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c23
+    where: steps.differences.sceneAlt
+    claim: "On the Windows ring, privileged, capabilities and SELinux are greyed out and HostProcess appears."
+    source: win
+    url: https://kubernetes.io/docs/concepts/windows/intro/
+    passage: "Compatibility and limitations: 'Privileged containers: not supported'; 'securityContext.capabilities - POSIX capabilities are not implemented on Windows'; 'securityContext.seLinuxOptions - not possible on Windows'; HostProcess similar functionality."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: "scene.md said the sources do not say what Windows does with seccomp and AppArmor; the API reference lists both as fields that must be unset when os.name is windows. The false justification was deleted; the ring itself is unchanged."
+  - id: c24
+    where: steps.recap.body.0
+    claim: "A Windows image needs a Windows node; Windows machines can be workers, never the control plane."
+    source: win
+    url: https://kubernetes.io/docs/concepts/windows/intro/
+    passage: "Windows nodes in Kubernetes: 'While you can only run the control plane on Linux, you can deploy worker nodes running either Windows or Linux.'"
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: "Said a container runs on its node's kernel, so a Windows image needs a Windows node; the kernel wording was removed."
+  - id: c25
+    where: steps.recap.body.1
+    claim: "In a mixed cluster, give every Pod kubernetes.io/os, and mark Windows Pods with spec.os.name: windows."
+    source: guide
+    url: https://kubernetes.io/docs/concepts/windows/user-guide/
+    passage: "Taints and tolerations: 'You can (and should) set .spec.os.name for each Pod' and 'The best practice for Kubernetes 1.37 is to use a nodeSelector.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c26
+    where: steps.recap.body.2
+    claim: "A Windows Pod lacks privileged containers, POSIX capabilities and SELinux options; HostProcess is the nearest to privileged; Linux and Windows containers cannot share a Pod; the image's Windows version must match the host's."
+    source: win
+    url: https://kubernetes.io/docs/concepts/windows/intro/
+    passage: "Same passages as the differences step (Privileged not supported / HostProcess similar / POSIX capabilities not implemented / seLinuxOptions not possible / not in same Pod / host OS version must match)."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c27
+    where: codeComments.6
+    claim: "os: tells Kubernetes which rules apply to this Pod."
+    source: win
+    url: https://kubernetes.io/docs/concepts/windows/intro/
+    passage: "OS field: 'to indicate that the current Pod uses Windows containers... If any of these fields is specified, the Pod will not be admitted by the API server.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c28
+    where: codeComments.8
+    claim: "nodeSelector kubernetes.io/os: windows allows only nodes that run Windows."
+    source: guide
+    url: https://kubernetes.io/docs/concepts/windows/user-guide/
+    passage: "Getting Started manifest: 'nodeSelector: kubernetes.io/os: windows'; label values are '[windows|linux]'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c29
+    where: codeComments.12
+    claim: "A Windows image only runs on Windows nodes."
+    source: guide
+    url: https://kubernetes.io/docs/concepts/windows/user-guide/
+    passage: "Taints and tolerations: 'a Windows container can only run on Windows'"
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: "Said 'it needs a Windows kernel'; the kernel wording is not on the cited page."
+  - id: c30
+    where: scene
+    claim: "Manifest apiVersion v1, kind Pod, metadata.name, spec.os.name, spec.nodeSelector, spec.containers[].name and image exist in the API reference."
+    source: win
+    url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/
+    passage: "PodSpec: 'nodeSelector object NodeSelector is a selector which must be true for the pod to fit on a node.'; 'os PodOS Specifies the OS of the containers in the pod.'; PodOS: 'name *string Name is the name of the operating system. The currently supported values are linux and windows.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c31
+    where: steps.kernel.body.2
+    claim: "Organizations with Windows-based applications can run them in the same cluster as their Linux applications."
+    source: win
+    url: https://kubernetes.io/docs/concepts/windows/intro/
+    passage: "Introduction: 'Organizations with investments in Windows-based applications and Linux-based applications don't have to look for separate orchestrators to manage their workloads'; 'include Windows nodes in your existing Linux cluster'."
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: "Added by the auditor. The sentence said 'a company brings Windows-only software into its cluster'; the page does not say that, so it was reworded to the page's own point."
+  - id: c32
+    where: summary
+    claim: "A cluster can have a Windows worker under a Linux control plane; a Linux Pod with no selector can land on the Windows node and fail; a node selector fixes it; a Windows Pod has limits a Linux Pod does not."
+    source: guide
+    url: https://kubernetes.io/docs/concepts/windows/user-guide/
+    passage: "Same passages as c2, c7, c9, c10 and c19: 'you can only run the control plane on Linux, you can deploy worker nodes running either Windows or Linux'; 'it is possible the Pod can be scheduled on any host, Windows or Linux. This can be problematic since a Windows container can only run on Windows and a Linux container can only run on Linux'; 'The best practice for Kubernetes 1.37 is to use a nodeSelector'."
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: "Added by the auditor; the summary had no claim of its own."
+commands:
+  - where: steps.label.cmd
+    cmd: "kubectl get nodes -L kubernetes.io/os"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: |
+      ksl-verify-control-plane Ready control-plane v1.37.0 linux
+      ksl-verify-worker Ready <none> v1.37.0 linux
+      ksl-verify-worker2 Ready <none> v1.37.0 linux
+      (every row linux; no Windows node here)
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.label.cmd
+    cmd: "kubectl get nodes -L kubernetes.io/os"
+    target: "k3s v1.37.0+k3s1"
+    status: passed
+    output: |
+      d5fdaddad690 Ready control-plane v1.37.0+k3s1 linux
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: "kubectl apply -n ksl-14-9 -f iis.yaml"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: |
+      pod/iis created. Pod stays Pending, NODE <none>. Event: Warning FailedScheduling default-scheduler 0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 node(s) didn't match Pod's node affinity/selector. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.k3s
+    cmd: "kubectl apply -n ksl-14-9 -f iis.yaml"
+    target: "k3s v1.37.0+k3s1"
+    status: passed
+    output: |
+      pod/iis created. Pending, NODE <none>. Event: Warning FailedScheduling default-scheduler 0/1 nodes are available: 1 node(s) didn't match Pod's node affinity/selector. preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling.
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.selector.cmd
+    cmd: "kubectl get pod iis -o wide"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    note: "Run with -n ksl-14-9. No Windows node exists, so the Pod is Pending."
+    output: |
+      iis 0/1 Pending 0 9s <none> <none> <none> <none>
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.selector.cmd
+    cmd: "kubectl get pod iis -o wide"
+    target: "k3s v1.37.0+k3s1"
+    status: passed
+    note: "Run with -n ksl-14-9, from the recorded run of practice.k3s."
+    output: |
+      iis 0/1 Pending, NODE <none>
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: "kubectl get nodes -L kubernetes.io/os; kubectl apply -f iis.yaml; kubectl get pod iis -o wide; kubectl describe pod iis; kubectl delete pod iis"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: |
+      All ran with -n ksl-14-9. Pod Pending as the comment predicts; describe Events show the FailedScheduling message quoted above. Delete: pod "iis" deleted.
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.k3s
+    cmd: "kubectl get nodes -L kubernetes.io/os; kubectl get pod iis -o wide; kubectl describe pod iis; kubectl delete pod iis"
+    target: "k3s v1.37.0+k3s1"
+    status: passed
+    output: |
+      Pending as predicted; FailedScheduling: 0/1 nodes are available: 1 node(s) didn't match Pod's node affinity/selector. preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling. Delete ok.
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: "kubectl get nodes -L kubernetes.io/os; kubectl apply -n ksl-14-9 -f iis.yaml; kubectl get pod iis -n ksl-14-9 -o wide; kubectl get events -n ksl-14-9"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: |
+      Re-run by the auditor. Nodes: ksl-verify-control-plane, ksl-verify-worker, ksl-verify-worker2, all v1.37.0, OS linux. pod/iis created. iis 0/1 Pending, NODE <none>. Warning FailedScheduling default-scheduler: 0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 node(s) didn't match Pod's node affinity/selector. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling. The image was never pulled. Namespace deleted afterwards.
+    verifiedBy: auditor
+    date: 2026-12-03
+  - where: practice.k3s
+    cmd: "kubectl get nodes -L kubernetes.io/os; kubectl apply -n ksl-14-9 -f iis.yaml; kubectl get pod iis -n ksl-14-9 -o wide; kubectl get events -n ksl-14-9"
+    target: "k3s v1.37.0+k3s1"
+    status: passed
+    output: |
+      Re-run by the auditor. Node: d5fdaddad690 v1.37.0+k3s1, OS linux. pod/iis created. iis 0/1 Pending, NODE <none>. Warning FailedScheduling default-scheduler: 0/1 nodes are available: 1 node(s) didn't match Pod's node affinity/selector. preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling. The image was never pulled. Namespace deleted afterwards.
+    verifiedBy: auditor
+    date: 2026-12-03
+removed:
+  - { claim: "kubectl get pod iis -o wide shows the Pod on the Windows worker (steps.selector.cmd).", reason: "sentence rewritten by the editor" }
+  - { claim: "A container has no kernel of its own; it is processes on the node's kernel (steps.kernel, step label and short, codeComments.12, steps.wrong.body.2, steps.recap.body.0, scene label wording).", reason: "Kernel sharing is not stated on either cited page." }
+  - { claim: "Status name ContainerCreating on the Linux Pod (steps.wrong body and sceneAlt, scene label pending, scene.md).", reason: "Not on the cited pages, and no Windows node exists in the test clusters to check it. The pending scene label key was removed; scene.md now says the Pod is not ready." }
+  - { claim: "'with one limit' (steps.kernel.body.2).", reason: "The intro page lists several other limits." }
+  - { claim: "scene.md: 'The fact sheet does not say what Windows does with seccomp and AppArmor'.", reason: "The API reference lists both as fields that must be unset when os.name is windows." }
+open: []

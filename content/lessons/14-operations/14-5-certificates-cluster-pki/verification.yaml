@@ -1,0 +1,604 @@
+lesson: "14.5"
+claims:
+  - id: c1
+    where: summary
+    claim: A kubeadm control plane has three certificate authorities and a key pair.
+    source: pki
+    url: https://kubernetes.io/docs/setup/best-practices/certificates/
+    passage: "Certificate Authorities: kubernetes-ca 'Kubernetes general CA'; etcd-ca 'For all etcd-related functions'; front-proxy-ca 'For the front-end proxy'; 'a public/private key pair for service account management, sa.key and sa.pub'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c2
+    where: steps.why.body.0
+    claim: Kubernetes uses certificates for authentication over TLS.
+    source: pki
+    url: https://kubernetes.io/docs/setup/best-practices/certificates/
+    passage: "'Kubernetes requires PKI certificates for authentication over TLS.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c3
+    where: steps.why.body.1
+    claim: "Servers hold certificates: the API server, etcd and each kubelet."
+    source: pki
+    url: https://kubernetes.io/docs/setup/best-practices/certificates/
+    passage: "Server certificates: 'Server certificate for the API server endpoint'; 'Server certificate for the etcd server'; 'Server certificates for each kubelet (every node runs a kubelet)'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c4
+    where: steps.why.body.1
+    claim: "Clients hold certificates: each kubelet, the controller manager, the scheduler, and the API server when it reaches etcd."
+    source: pki
+    url: https://kubernetes.io/docs/setup/best-practices/certificates/
+    passage: "Client certificates: 'for each kubelet'; 'Client certificate for each API server, used to authenticate to etcd'; 'for the controller manager'; 'for the scheduler'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c5
+    where: steps.cluster-ca.body.0
+    claim: With kubeadm, most certificates live in /etc/kubernetes/pki.
+    source: pki
+    url: https://kubernetes.io/docs/setup/best-practices/certificates/
+    passage: "'If you install Kubernetes with kubeadm, most certificates are stored in /etc/kubernetes/pki.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c6
+    where: steps.cluster-ca.body.0
+    claim: kubernetes-ca is the general CA, kept as ca.crt and ca.key.
+    source: pki
+    url: https://kubernetes.io/docs/setup/best-practices/certificates/
+    passage: "Table: 'ca.crt,key | kubernetes-ca | Kubernetes general CA'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c7
+    where: steps.cluster-ca.body.1
+    claim: Leaf cards of kubernetes-ca are the API server, the controller manager, the scheduler and an administrator.
+    source: pki
+    url: https://kubernetes.io/docs/setup/best-practices/certificates/
+    passage: "check-expiration on kind v1.37.0 (run in this audit): CERTIFICATE AUTHORITY column is ca for admin.conf, apiserver, apiserver-kubelet-client, controller-manager.conf, scheduler.conf, super-admin.conf; etcd-ca for apiserver-etcd-client, etcd-healthcheck-client, etcd-peer, etcd-server; front-proxy-ca for front-proxy-client. The PKI page lists ca.crt as 'kubernetes-ca | Kubernetes general CA'."
+    check: cluster
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: The text listed the kubelet as a fifth leaf of kubernetes-ca. The kubelet leaf was removed because the page gives no parent CA for it. The remaining four are confirmed by the cluster claim below.
+  - id: c8
+    where: steps.cluster-ca.body.1
+    claim: The API server, controller manager, scheduler and admin certificates are signed by kubernetes-ca.
+    source: pki
+    url: https://kubernetes.io/docs/setup/best-practices/certificates/
+    passage: "check-expiration on kind v1.37.0 (run in this audit): CERTIFICATE AUTHORITY column is ca for admin.conf, apiserver, apiserver-kubelet-client, controller-manager.conf, scheduler.conf, super-admin.conf; etcd-ca for apiserver-etcd-client, etcd-healthcheck-client, etcd-peer, etcd-server; front-proxy-ca for front-proxy-client. The PKI page lists ca.crt as 'kubernetes-ca | Kubernetes general CA'."
+    check: cluster
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: The text also said the kubelet certificate is a client-tagged leaf of kubernetes-ca. That was removed.
+  - id: c9
+    where: steps.cluster-ca.cmd
+    claim: ls /etc/kubernetes/pki lists the PKI directory (ca.crt, ca.key etc.).
+    source: pki
+    url: https://kubernetes.io/docs/setup/best-practices/certificates/
+    passage: "'most certificates are stored in /etc/kubernetes/pki'; needs the cluster check for actual output"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c10
+    where: steps.etcd-ca.body.0
+    claim: etcd-ca is kept in the etcd subdirectory as etcd/ca.crt and etcd/ca.key, and is for all etcd-related functions.
+    source: pki
+    url: https://kubernetes.io/docs/setup/best-practices/certificates/
+    passage: "Table: 'etcd/ca.crt,key | etcd-ca | For all etcd-related functions'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c11
+    where: steps.etcd-ca.body.1
+    claim: etcd-ca's leaf cards are server, peer and apiserver-etcd-client.
+    source: pki
+    url: https://kubernetes.io/docs/setup/best-practices/certificates/
+    passage: "All certificates: 'kube-etcd | etcd-ca | server, client'; 'kube-etcd-peer | etcd-ca'; 'kube-apiserver-etcd-client | etcd-ca | client'. Note the page also lists kube-etcd-healthcheck-client under etcd-ca, so 'three leaf cards' is a simplification; the files named server/peer on disk need the cluster check."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c12
+    where: steps.etcd-ca.cmd
+    claim: ls /etc/kubernetes/pki/etcd lists the etcd CA directory.
+    source: pki
+    url: https://kubernetes.io/docs/setup/best-practices/certificates/
+    passage: "'etcd/ca.crt,key'; actual output needs the cluster check"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c13
+    where: steps.front-proxy.body.0
+    claim: The third authority is kubernetes-front-proxy-ca, kept as front-proxy-ca.crt and front-proxy-ca.key, for the front-end proxy.
+    source: pki
+    url: https://kubernetes.io/docs/setup/best-practices/certificates/
+    passage: "'front-proxy-ca.crt,key | kubernetes-front-proxy-ca | For the front-end proxy'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c14
+    where: steps.front-proxy.body.0
+    claim: The front proxy tree has one leaf, front-proxy-client, and these certificates are needed only with the aggregation layer, for an extension API server.
+    source: pki
+    url: https://kubernetes.io/docs/setup/best-practices/certificates/
+    passage: "Page: 'front-proxy certificates are required only when using the API server aggregation layer to support an extension API server.' Table: 'front-proxy-client | kubernetes-front-proxy-ca | client' is the only front-proxy-ca row."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: The text said the tree has one leaf because front-proxy certificates are optional.
+  - id: c15
+    where: steps.front-proxy.body.1
+    claim: sa.key and sa.pub are needed on top of the CAs for ServiceAccount management.
+    source: pki
+    url: https://kubernetes.io/docs/setup/best-practices/certificates/
+    passage: "'On top of the above CAs, it is also necessary to get a public/private key pair for service account management, sa.key and sa.pub.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c16
+    where: steps.front-proxy.body.1
+    claim: The controller manager uses the private key and the API server uses the public one.
+    source: pki
+    url: https://kubernetes.io/docs/setup/best-practices/certificates/
+    passage: "Service account key pair table: 'sa.key | kube-controller-manager | --service-account-private-key-file'; 'sa.pub | kube-apiserver | --service-account-key-file'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c17
+    where: steps.dates.body.0
+    claim: kubeadm gives the client certificates it generates one year.
+    source: kubeadm-certs
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/
+    passage: "'Client certificates generated by kubeadm expire after 1 year.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c18
+    where: steps.dates.body.0
+    claim: The CAs get ten years by default.
+    source: kubeadm-certs
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/
+    passage: "Choosing certificate validity period (code comment): 'caCertificateValidityPeriod: 87600h # Default: 365 days × 24 hours * 10 = 10 years'. Stated in a code comment, not prose."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c19
+    where: steps.dates.body.1
+    claim: check-expiration shows each client certificate's expiry and time left, for those in /etc/kubernetes/pki and in admin.conf, controller-manager.conf and scheduler.conf.
+    source: kubeadm-certs
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/
+    passage: "'The command shows expiration/residual time for the client certificates in the /etc/kubernetes/pki folder and for the client certificate embedded in the kubeconfig files used by kubeadm (admin.conf, controller-manager.conf and scheduler.conf).'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c20
+    where: steps.dates.body.1
+    claim: The leaf cards show one year out and turn amber together after a year (eight leaf cards).
+    source: kubeadm-certs
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/
+    passage: "check-expiration on kind v1.37.0 (run in this audit): all eleven leaf rows, including the eight leaf cards (apiserver, controller-manager.conf, scheduler.conf, admin.conf, etcd-server, etcd-peer, apiserver-etcd-client, front-proxy-client), show 360d; the three CA rows show 9y. The kubelet has no row."
+    check: cluster
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: The text counted nine leaves, including the kubelet, which the page says rotates itself. The kubelet leaf was removed. The cluster claim below shows every remaining leaf at 360 days.
+  - id: c21
+    where: steps.renew.body.0
+    claim: A control plane upgrade makes kubeadm renew all its certificates.
+    source: kubeadm-certs
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/
+    passage: "Automatic certificate renewal: 'kubeadm renews all the certificates during control plane upgrade.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c22
+    where: steps.renew.body.0
+    claim: kubeadm certs renew can be run at any time; on a replicated control plane run it on every control plane node, then restart the control plane Pods.
+    source: kubeadm-certs
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/
+    passage: "'You can renew your certificates manually at any time with the kubeadm certs renew command... If you are running cluster with a replicated control plane, this command needs to be executed on all the control-plane nodes.' and 'After running the command you should restart the control plane Pods. This is required since dynamic certificate reload is currently not supported for all components and certificates.'"
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: The text said "Between upgrades, kubeadm certs renew does it by hand, on every control plane node". The words "between upgrades" were removed, and "on every control plane node" now applies to a replicated control plane.
+  - id: c23
+    where: steps.renew.body.1
+    claim: kubeadm sets the kubelet up to renew its own certificate.
+    source: kubeadm-certs
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/
+    passage: "'The kubelet.conf configuration file is not included in the list above because kubeadm configures kubelet for automatic certificate renewal with rotatable certificates under /var/lib/kubelet/pki.' Note: 'the list' is the check-expiration list, not a renew list; step wording 'that list' is loose."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: The text said "The kubelet is not in that list", which wrongly pointed at the renew command. It now says kubeadm configures the kubelet to renew its own certificate.
+  - id: c24
+    where: steps.renew.body.1
+    claim: The kubelet asks the Kubernetes API for a new certificate as its current one nears expiry.
+    source: rotation
+    url: https://kubernetes.io/docs/tasks/tls/certificate-rotation/
+    passage: "Overview: 'will automatically generate a new key and request a new certificate from the Kubernetes API as the current certificate approaches expiration.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c25
+    where: steps.renew.body.1
+    claim: Copy admin.conf to $HOME/.kube/config again after renewing it.
+    source: kubeadm-certs
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/
+    passage: "Copying the administrator certificate (optional): 'to update the contents of $HOME/.kube/config after renewing the admin.conf, you could run... sudo cp -i /etc/kubernetes/admin.conf $HOME/.kube/config'. Page says optional, step says it as a plain instruction."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c26
+    where: steps.recap.body.0
+    claim: Kubernetes needs certificates for authentication over TLS, and kubeadm keeps most of them in /etc/kubernetes/pki.
+    source: pki
+    url: https://kubernetes.io/docs/setup/best-practices/certificates/
+    passage: "'Kubernetes requires PKI certificates for authentication over TLS.' / 'most certificates are stored in /etc/kubernetes/pki.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c27
+    where: steps.recap.body.2
+    claim: kubeadm gives client certificates one year and CAs ten; an upgrade renews them; or run kubeadm certs renew and restart the control plane Pods; the kubelet requests its own.
+    source: kubeadm-certs
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/
+    passage: Same passages as the dates and renew steps above.
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c28
+    where: facts.cas
+    claim: There are 3 certificate authorities (limit = 3).
+    source: pki
+    url: https://kubernetes.io/docs/setup/best-practices/certificates/
+    passage: Table lists ca.crt, etcd/ca.crt, front-proxy-ca.crt as the three CAs.
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c29
+    where: facts.expiring
+    claim: 8 leaf cards in the diagram (4 + 3 + 1) expire within a year.
+    source: kubeadm-certs
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/
+    passage: "check-expiration on kind v1.37.0 (run in this audit): the 8 leaf certificates the diagram draws all show EXPIRES Nov 29, 2027, RESIDUAL TIME 360d."
+    check: cluster
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: The fact said 9 (5 + 3 + 1), counting the kubelet leaf. It is now 8. The cluster claim below shows every one of the remaining leaves at 360 days.
+  - id: c30
+    where: maturity
+    claim: maturity is empty, so no version claims.
+    source: pki
+    url: https://kubernetes.io/docs/setup/best-practices/certificates/
+    passage: "maturity: [] in lesson.yaml; no feature-gate claims to check."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c31
+    where: exam
+    claim: The CKA curriculum lists Cluster Architecture, Installation and Configuration at 25%.
+    source: cka-curriculum
+    url: https://raw.githubusercontent.com/cncf/curriculum/main/CKA_Curriculum_v1.37.pdf
+    passage: '25% - Cluster Architecture, Installation and Configuration. Objectives: "Create and manage Kubernetes clusters using kubeadm"; "Manage the lifecycle of Kubernetes clusters"; "Implement and configure a highly-available control plane". No objective line names certificates, PKI or TLS.'
+    check: cncf
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: The claim also said its objectives cover certificates and cluster PKI, which the PDF does not say. That part was dropped, and the source URL now points to the main branch.
+  - id: c32
+    where: steps.dates.body.0
+    claim: kubeadm gives the client certificates it generates one year, and the CAs ten by default.
+    source: kubeadm-certs
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/
+    passage: 'Under "Certificate Management with kubeadm": "Client certificates generated by kubeadm expire after 1 year." Under "Choosing certificate validity period": "caCertificateValidityPeriod: 87600h # Default: 365 days × 24 hours * 10 = 10 years".'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c33
+    where: steps.dates.body.1
+    claim: The command shows each client certificate's expiry and the time left, covering /etc/kubernetes/pki and the certificates inside admin.conf, controller-manager.conf and scheduler.conf.
+    source: kubeadm-certs
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/
+    passage: 'Under "Certificate expiry and management": "The command shows expiration/residual time for the client certificates in the /etc/kubernetes/pki folder and for the client certificate embedded in the kubeconfig files used by kubeadm (admin.conf, controller-manager.conf and scheduler.conf)."'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c34
+    where: steps.renew.body.0
+    claim: A control plane upgrade makes kubeadm renew all its certificates.
+    source: kubeadm-certs
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/
+    passage: 'Under "Automatic certificate renewal": "kubeadm renews all the certificates during control plane upgrade."'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c35
+    where: steps.renew.body.0
+    claim: You can run kubeadm certs renew at any time; on a replicated control plane run it on every control plane node, then restart the control plane Pods.
+    source: kubeadm-certs
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/
+    passage: 'Under "Manual certificate renewal": "You can renew your certificates manually at any time with the kubeadm certs renew command... If you are running cluster with a replicated control plane, this command needs to be executed on all the control-plane nodes." and "After running the command you should restart the control plane Pods."'
+    check: cncf
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: The text said "Between upgrades, kubeadm certs renew does it by hand, on every control plane node". "Between upgrades" was removed and the replicated-control-plane condition added.
+  - id: c36
+    where: steps.renew.body.1
+    claim: kubeadm sets the kubelet up to renew its own certificate, which it requests from the Kubernetes API as the current one nears expiry.
+    source: rotation
+    url: https://kubernetes.io/docs/tasks/tls/certificate-rotation/
+    passage: 'Under "Overview": "it will automatically generate a new key and request a new certificate from the Kubernetes API as the current certificate approaches expiration." Under kubeadm-certs, "Certificate expiry and management": "The kubelet.conf configuration file is not included in the list above because kubeadm configures kubelet for automatic certificate renewal with rotatable certificates under /var/lib/kubelet/pki."'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c37
+    where: steps.recap.body.2
+    claim: kubeadm gives client certificates one year and CAs ten.
+    source: kubeadm-certs
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/
+    passage: '"Client certificates generated by kubeadm expire after 1 year." and the code comment "caCertificateValidityPeriod: 87600h # Default: 365 days × 24 hours * 10 = 10 years".'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c38
+    where: steps.etcd-ca.body.0
+    claim: etcd has an authority of its own, etcd-ca, kept as etcd/ca.crt and etcd/ca.key. It is for all etcd-related functions.
+    source: pki
+    url: https://kubernetes.io/docs/setup/best-practices/certificates/
+    passage: 'Under "Configure certificates manually → Single root CA", table row: "etcd/ca.crt,key | etcd-ca | For all etcd-related functions".'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c39
+    where: steps.dates.body.1
+    claim: check-expiration shows each client certificate's expiry and time left, covering /etc/kubernetes/pki and admin.conf, controller-manager.conf, scheduler.conf
+    source: kubeadm-certs
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/
+    passage: "docker exec ksl-verify-control-plane kubeadm certs check-expiration: table lists admin.conf, apiserver, apiserver-etcd-client, apiserver-kubelet-client, controller-manager.conf, etcd-healthcheck-client, etcd-peer, etcd-server, front-proxy-client, scheduler.conf, super-admin.conf with EXPIRES and RESIDUAL TIME (360d). Note: the table also lists super-admin.conf, and includes serving certs (apiserver, etcd-server), not only client certs; the text's list is incomplete but not contradicted."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c40
+    where: steps.dates.body.0
+    claim: kubeadm gives client certificates one year and CAs ten by default
+    source: kubeadm-certs
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/
+    passage: "kind check-expiration: leaf rows 'Nov 29, 2027 ... 360d'; CA rows ca, etcd-ca, front-proxy-ca 'Nov 26, 2036 ... 9y'. openssl: apiserver.crt notAfter=Nov 29 02:54:02 2027 GMT."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c41
+    where: steps.cluster-ca.body.0
+    claim: kubeadm keeps most certificates in /etc/kubernetes/pki, with kubernetes-ca as ca.crt and ca.key
+    source: pki
+    url: https://kubernetes.io/docs/setup/best-practices/certificates/
+    passage: ls /etc/kubernetes/pki shows ca.crt ca.key apiserver.* apiserver-etcd-client.* apiserver-kubelet-client.* front-proxy-ca.* front-proxy-client.* sa.key sa.pub etcd. issuer of apiserver.crt is CN=kubernetes.
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c42
+    where: steps.etcd-ca.body.0
+    claim: etcd-ca is kept in the etcd subdirectory as etcd/ca.crt and etcd/ca.key; leaf cards are server, peer and apiserver-etcd-client
+    source: pki
+    url: https://kubernetes.io/docs/setup/best-practices/certificates/
+    passage: "ls /etc/kubernetes/pki/etcd: ca.crt ca.key healthcheck-client.* peer.* server.*. apiserver-etcd-client sits in /etc/kubernetes/pki (not in etcd/) and is issued by etcd-ca per the table. Note the tree also has healthcheck-client, which the lesson omits."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c43
+    where: steps.front-proxy.body.1
+    claim: front-proxy-ca.crt/.key exist, with sa.key and sa.pub beside them; one leaf
+    source: pki
+    url: https://kubernetes.io/docs/setup/best-practices/certificates/
+    passage: ls /etc/kubernetes/pki shows front-proxy-ca.crt, front-proxy-ca.key, front-proxy-client.crt/.key (one leaf, table row front-proxy-client / front-proxy-ca), sa.key, sa.pub.
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c44
+    where: steps.cluster-ca.body.1
+    claim: The cluster CA's leaf cards are the API server, controller manager, scheduler and an administrator
+    source: pki
+    url: https://kubernetes.io/docs/setup/best-practices/certificates/
+    passage: "Table: apiserver, controller-manager.conf, scheduler.conf, admin.conf (also super-admin.conf, apiserver-kubelet-client) all CERTIFICATE AUTHORITY = ca. The kubelet's own client cert is not in the table; only apiserver-kubelet-client is. The 'kubelet' leaf is not shown by check-expiration."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c45
+    where: steps.renew.body.1
+    claim: The kubelet requests its own certificate from the Kubernetes API (CSR) and is not in the kubeadm renew list
+    source: rotation
+    url: https://kubernetes.io/docs/tasks/tls/certificate-rotation/
+    passage: "kubeadm certs check-expiration table has no kubelet row. kubectl get csr on kind and k3s: 'No resources found' (empty; the lesson does not claim a CSR is visible)."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c46
+    where: steps.recap.body.1
+    claim: A kubeadm cluster has three authorities, kubernetes-ca (general), etcd-ca (all etcd-related functions) and kubernetes-front-proxy-ca (front-end proxy), and a key pair, sa.key and sa.pub, for ServiceAccount management.
+    source: pki
+    url: https://kubernetes.io/docs/setup/best-practices/certificates/
+    passage: "Table: 'ca.crt,key | kubernetes-ca | Kubernetes general CA'; 'etcd/ca.crt,key | etcd-ca | For all etcd-related functions'; 'front-proxy-ca.crt,key | kubernetes-front-proxy-ca | For the front-end proxy'. 'On top of the above CAs, it is also necessary to get a public/private key pair for service account management, sa.key and sa.pub.'"
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-03
+  - id: c47
+    where: steps.cluster-ca.body.1
+    claim: The kubeadm join command carries a fingerprint of this CA (the hash of the root CA public key, taken from /etc/kubernetes/pki/ca.crt).
+    source: kubeadm-join
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-join/
+    passage: "'validate that the root CA public key matches the provided hash'; 'openssl x509 -pubkey -in /etc/kubernetes/pki/ca.crt | openssl rsa -pubin -outform der'"
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-03
+  - id: c48
+    where: steps.cluster-ca.body.1
+    claim: Whoever holds ca.key can issue any identity, so guard it above every other file.
+    source: pki
+    url: https://kubernetes.io/docs/setup/best-practices/certificates/
+    passage: "Table: 'ca.crt,key | kubernetes-ca | Kubernetes general CA'"
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-03
+    note: inference from c8, c44 and c4 (this CA signs the client certificates of the API server, controller manager, scheduler and admin) and from lesson 12.2 (the certificate subject is the identity; course pointer, no claim).
+commands:
+  - where: steps.cluster-ca.cmd
+    cmd: ls /etc/kubernetes/pki
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      Run on the node (docker exec ksl-verify-control-plane stood in for ssh).
+      apiserver-etcd-client.crt/.key, apiserver-kubelet-client.crt/.key, apiserver.crt/.key, ca.crt, ca.key, etcd, front-proxy-ca.crt/.key, front-proxy-client.crt/.key, sa.key, sa.pub
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.etcd-ca.cmd
+    cmd: ls /etc/kubernetes/pki/etcd
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      Run on the node (docker exec).
+      ca.crt, ca.key, healthcheck-client.crt/.key, peer.crt/.key, server.crt/.key
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.dates.cmd
+    cmd: kubeadm certs check-expiration
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      Run on the node (docker exec).
+      Leaf certs (admin.conf, apiserver, apiserver-etcd-client, apiserver-kubelet-client, controller-manager.conf, etcd-healthcheck-client, etcd-peer, etcd-server, front-proxy-client, scheduler.conf, super-admin.conf): EXPIRES Nov 29, 2027 02:54 UTC, RESIDUAL TIME 360d. CAs ca, etcd-ca, front-proxy-ca: EXPIRES Nov 26, 2036 02:54 UTC, 9y. EXTERNALLY MANAGED no for all. The CERTIFICATE AUTHORITY column shows ca, etcd-ca, front-proxy-ca.
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.renew.cmd
+    cmd: kubectl get csr
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      No resources found
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: ls /etc/kubernetes/pki
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      as in steps.cluster-ca.cmd
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: ls /etc/kubernetes/pki/etcd
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      as in steps.etcd-ca.cmd
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: kubeadm certs check-expiration
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      as in steps.dates.cmd
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: openssl x509 -in /etc/kubernetes/pki/apiserver.crt -noout -subject -issuer -enddate
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      Run on the node (docker exec). openssl exists.
+      subject=CN=kube-apiserver
+      issuer=CN=kubernetes
+      notAfter=Nov 29 02:54:02 2027 GMT
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: kubectl get csr
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      No resources found
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: kubeadm certs renew all
+    target: kind v1.37.0 (kubeadm)
+    status: unverified
+    reason: Commented out in practice.yaml and not run.
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.k3s
+    cmd: kubectl get csr
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: |
+      No resources found
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.k3s
+    cmd: ls /var/lib/rancher/k3s/server/tls
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: |
+      Run on the node (docker exec ksl-k3s). File names: client-admin, client-auth-proxy, client-ca (+.nochain), client-controller, client-k3s-cloud-controller, client-k3s-controller.key, client-kube-apiserver, client-kube-proxy.key, client-kubelet.key, client-scheduler, client-supervisor, dynamic-cert.json, etcd/, kube-controller-manager/, kube-scheduler/, request-header-ca.*, server-ca.* (+.nochain), service.current.key, service.key, serving-kube-apiserver.*, serving-kubelet.key, temporary-certs/
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+removed:
+  - claim: The kubelet is a fifth leaf card of kubernetes-ca, a client certificate counted among the leaves that expire in a year.
+    reason: The PKI page gives no parent CA for the kubelet client certificate, and the kubeadm page says the kubelet certificate renews itself and is left out of check-expiration. The diagram, facts (9 became 8) and scene brief were changed to match.
+  - claim: The front proxy tree has one leaf because front-proxy certificates are optional.
+    reason: "The page does not give that cause. Replaced by what the page says: one leaf, needed only with the aggregation layer."
+  - claim: Between upgrades, kubeadm certs renew does it by hand, on every control plane node.
+    reason: The page does not say "between upgrades". It says renew at any time, and run it on all control plane nodes of a replicated control plane.
+  - claim: The CKA objectives cover certificates and cluster PKI.
+    reason: No objective in the curriculum PDF names certificates, PKI or TLS. Only the domain name and the 25% weight are kept.
+open: []

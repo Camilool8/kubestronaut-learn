@@ -1,0 +1,605 @@
+lesson: "14.2"
+claims:
+  - id: c1
+    where: "steps.preflight.body.2"
+    claim: "Preflight is the first phase of kubeadm init."
+    source: init
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-init/
+    passage: "Synopsis, phase list: first entry is \"preflight    Run pre-flight checks\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c2
+    where: "steps.preflight.body.2"
+    claim: "kubeadm checks that the machine is ready to run Kubernetes, shows warnings and stops on errors."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "Initializing your control-plane node: \"kubeadm init first runs a series of prechecks to ensure that the machine is ready to run Kubernetes. These prechecks expose warnings and exit on errors.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c3
+    where: "steps.pki-manifests.body.1"
+    claim: "init generates certificates, then kubeconfig files."
+    source: init
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-init/
+    passage: "Init workflow: \"Generates a self-signed CA to set up identities...\" then \"Writes kubeconfig files in /etc/kubernetes/ for the kubelet, the controller-manager, and the scheduler\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c4
+    where: "steps.pki-manifests.body.1"
+    claim: "init generates certificates, then kubeconfig files, then the manifests (phase order)."
+    source: init
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-init/
+    passage: "kubeadm init --help => phases listed in order: preflight, certs, kubeconfig, etcd (then control-plane etc.). Help text only, init not run."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c5
+    where: "steps.pki-manifests.body.2"
+    claim: "init writes static Pod manifests into /etc/kubernetes/manifests for the API server, the controller manager and the scheduler, and for etcd unless an external etcd is used."
+    source: init
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-init/
+    passage: "Init workflow: \"Generates static Pod manifests for the API server, controller-manager and scheduler. In case an external etcd is not provided, an additional static Pod manifest is generated for etcd. Static Pod manifests are written to /etc/kubernetes/manifests\""
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: "The text said init writes a static Pod manifest for each of etcd, the API server, the controller manager and the scheduler, with no condition on etcd."
+  - id: c6
+    where: "steps.pki-manifests.body.2"
+    claim: "init writes static Pod manifests into /etc/kubernetes/manifests for the API server, the controller manager and the scheduler, and for etcd unless an external etcd is used."
+    source: init
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-init/
+    passage: "\"In case an external etcd is not provided, an additional static Pod manifest is generated for etcd.\" and \"Static Pod manifests are written to `/etc/kubernetes/manifests`; the kubelet watches this directory for Pods to create on startup.\""
+    check: cncf
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: "The text said init writes a static Pod manifest for each of etcd, the API server, the controller manager and the scheduler, with no condition on etcd."
+  - id: c7
+    where: "steps.pki-manifests.body.2"
+    claim: "The kubelet watches that directory and creates the Pods from it."
+    source: init
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-init/
+    passage: "Init workflow: \"the kubelet watches this directory for Pods to create on startup.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c8
+    where: "steps.pki-manifests.body.2"
+    claim: "On a kubeadm-built cluster the manifests directory holds the etcd, API server, controller manager and scheduler manifests."
+    source: init
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-init/
+    passage: "docker exec ksl-verify-control-plane ls /etc/kubernetes/manifests => etcd.yaml kube-apiserver.yaml kube-controller-manager.yaml kube-scheduler.yaml"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c9
+    where: "steps.admin.body.1"
+    claim: "init then marks the node as a control plane, creates a bootstrap token and runs the add-ons phase."
+    source: init
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-init/
+    passage: "Init workflow, steps 5, 6 and 8: \"Apply labels and taints to the control plane node so that no additional workloads will run there.\", \"Generates the token that additional nodes can use to register themselves with a control plane in the future.\", \"Installs a DNS server (CoreDNS) and the kube-proxy addon components via the API server.\" Text no longer says \"ends by\" (the phase list continues with kubelet-finalize and show-join-command)."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: "The text said init \"ends by\" these steps; the phase list continues after them, so it now says \"then\"."
+  - id: c10
+    where: "steps.admin.body.1"
+    claim: "init prints how to set up kubectl, a reminder to install a Pod network, and a join command."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "Initializing your control-plane node: \"To start using your cluster, you need to run the following as a regular user: mkdir -p $HOME/.kube ... You should now deploy a Pod network to the cluster. ... You can now join any number of machines by running the following on each node as root: kubeadm join ...\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c11
+    where: "steps.admin.body.2"
+    claim: "admin.conf holds a certificate for the group kubeadm:cluster-admins, which is bound to the cluster-admin role."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "Warning box: \"Subject: O = kubeadm:cluster-admins, CN = kubernetes-admin. The group kubeadm:cluster-admins is bound to the built-in cluster-admin ClusterRole. Do not share the admin.conf file with anyone.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c12
+    where: "steps.admin.body.2"
+    claim: "admin.conf holds a certificate for the group kubeadm:cluster-admins, bound to the cluster-admin role."
+    source: init
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-init/
+    passage: "docker exec ksl-verify-control-plane (read admin.conf cert) | openssl x509 -subject => subject=O=kubeadm:cluster-admins, CN=kubernetes-admin; kubectl get clusterrolebinding kubeadm:cluster-admins => roleRef ClusterRole cluster-admin, subject Group kubeadm:cluster-admins"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c13
+    where: "steps.admin.body.2"
+    claim: "admin.conf gives superuser privileges."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "Controlling your cluster from machines other than the control-plane node: \"The admin.conf file gives the user superuser privileges over the cluster.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c14
+    where: "steps.cni.body.1"
+    claim: "You must deploy a CNI-based Pod network add-on so that Pods can reach each other."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "Installing a Pod network add-on: \"You must deploy a Container Network Interface (CNI) based Pod network add-on so that your Pods can communicate with each other.\" (near-verbatim, see other)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c15
+    where: "steps.cni.body.0"
+    claim: "You must deploy a CNI-based Pod network add-on so that Pods can reach each other."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "\"You must deploy a Container Network Interface (CNI) based Pod network add-on so that your Pods can communicate with each other.\" (section \"Installing a Pod network add-on\")"
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c16
+    where: "steps.cni.body.1"
+    claim: "CoreDNS does not start before a network is installed."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "Installing a Pod network add-on: \"Cluster DNS (CoreDNS) will not start up before a network is installed.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c17
+    where: "steps.cni.body.0"
+    claim: "CoreDNS does not start before a Pod network add-on is installed."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "\"Cluster DNS (CoreDNS) will not start up before a network is installed.\" (section \"Installing a Pod network add-on\")"
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c18
+    where: "steps.cni.body.1"
+    claim: "Before the network is installed CoreDNS Pods hang in Pending."
+    source: troubleshooting
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/troubleshooting-kubeadm/
+    passage: "coredns (or kube-dns) should be in the Pending state until you have deployed the network add-on."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: "The text cited only the create page, which does not say Pending; the troubleshooting page is now the source."
+  - id: c19
+    where: "steps.cni.body.1"
+    claim: "CoreDNS does not start before a Pod network add-on is installed, so its Pods hang Pending."
+    source: troubleshooting
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/troubleshooting-kubeadm/
+    passage: "\"coredns (or kube-dns) should be in the Pending state until you have deployed the network add-on.\" and \"You have to install a Pod Network before CoreDNS may be deployed fully. Hence the Pending state before the network is set up.\""
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-03
+    note: "Documentation alone is enough; also rests on c16 and c18. The test clusters were already built, so the state was not shown on a cluster."
+  - id: c52
+    where: "scene (steps admin and cni: NotReady and Ready states, Ready count)"
+    claim: "The scene draws the node as NotReady before the plugin and Ready after it. A diagram statement: the troubleshooting and network-plugins pages do not state it, and the text does not claim it."
+    source: troubleshooting
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/troubleshooting-kubeadm/
+    passage: "Searched the troubleshooting and network-plugins pages for NotReady: no match. The page says: \"coredns (or kube-dns) should be in the Pending state until you have deployed the network add-on.\""
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-03
+    note: "Treated as a diagram statement, not a documentation claim."
+  - id: c20
+    where: "steps.cni.body.2"
+    claim: "The Pod network must not overlap any of the host networks, or you are likely to see problems."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "Installing a Pod network add-on: \"Take care that your Pod network must not overlap with any of the host networks: you are likely to see problems if there is any overlap.\" (near-verbatim, see other)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c21
+    where: "steps.join.body.1"
+    claim: "kubeadm join is run on every other machine with the control plane's address, a token and the fingerprint of the cluster's CA."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "init output: \"kubeadm join <control-plane-host>:<control-plane-port> --token <token> --discovery-token-ca-cert-hash sha256:<hash>\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c22
+    where: "steps.join.body.2"
+    claim: "Trust runs both ways: the node trusts the control plane and the control plane trusts the node."
+    source: join
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-join/
+    passage: "Synopsis: \"we need to establish bidirectional trust. This is split into discovery (having the Node trust the Kubernetes Control Plane) and TLS bootstrap (having the Kubernetes Control Plane trust the Node).\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c23
+    where: "steps.join.body.2"
+    claim: "The new node checks the CA the control plane presents against the fingerprint."
+    source: join
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-join/
+    passage: "Synopsis: \"you should also pass the --discovery-token-ca-cert-hash flag to validate the public key of the root certificate authority (CA) presented by the Kubernetes Control Plane.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c24
+    where: "steps.join.body.2"
+    claim: "The token lets the node submit a certificate signing request, approved automatically by default."
+    source: join
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-join/
+    passage: "The join workflow: \"The TLS bootstrap uses the shared token to temporarily authenticate with the Kubernetes API server to submit a certificate signing request (CSR); by default the control plane signs this CSR request automatically.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c25
+    where: "steps.join.body.2"
+    claim: "The token lets the new node submit a CSR, which is approved automatically by default."
+    source: join
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-join/
+    passage: "kubectl get clusterrolebinding | grep kubeadm => kubeadm:node-autoapprove-bootstrap -> ClusterRole/system:certificates.k8s.io:certificatesigningrequests:nodeclient; kubeadm:kubelet-bootstrap -> system:node-bootstrapper. The bindings that allow auto-approval exist; the approval itself was not replayed (no join run)."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c26
+    where: "steps.join.body.2"
+    claim: "A token expires after 24 hours by default."
+    source: init
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-init/
+    passage: "\"--token-ttl duration Default: 24h0m0s ... The duration before the token is automatically deleted\"; also kubeadm-token page: \"kubeadm init creates an initial token with a 24-hour TTL.\""
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: "The text cited only the create and join pages, which state no lifetime; the init and kubeadm token pages are now sources."
+  - id: c27
+    where: "steps.join.body.2"
+    claim: "A token expires after 24 hours by default."
+    source: token
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-token/
+    passage: "kubeadm token create --help (help only, token not created) => '--ttl duration ... (default 24h0m0s)'"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c28
+    where: "steps.join.body.2"
+    claim: "kubeadm token create --print-join-command makes a new token (and join command)."
+    source: token
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-token/
+    passage: "kubeadm token create: \"This command will create a bootstrap token for you.\" --print-join-command: \"Instead of printing only the token, print the full 'kubeadm join' flag needed to join the cluster using the token.\""
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: "The text cited only the join page, which does not say the command makes a token; the kubeadm token page is now a source."
+  - id: c29
+    where: "steps.join.body.2"
+    claim: "kubeadm token create --print-join-command makes a new token and prints the full join command."
+    source: token
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-token/
+    passage: "kubeadm token create --help (help only, token not created) => '--print-join-command  Instead of printing only the token, print the full kubeadm join command'"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c30
+    where: "steps.look.body.1"
+    claim: "By default the cluster does not schedule Pods on control plane nodes, so workloads go to the workers."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "Control plane node isolation: \"By default, your cluster will not schedule Pods on the control plane nodes for security reasons.\" (near-verbatim, see other)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c31
+    where: "steps.look.body.1"
+    claim: "The control plane has a taint (lesson 10.3, sticker \"control plane taint\")."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "Control plane node isolation: \"This will remove the node-role.kubernetes.io/control-plane:NoSchedule taint from any nodes that have it, including the control plane nodes\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c32
+    where: "steps.look.body.1"
+    claim: "By default the cluster does not schedule Pods on control plane nodes (control-plane taint)."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "kubectl get nodes -o custom-columns=N:.metadata.name,T:.spec.taints => ksl-verify-control-plane [map[effect:NoSchedule key:node-role.kubernetes.io/control-plane]]; workers <none>"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c33
+    where: "steps.look.body.1"
+    claim: "kubeadm-config is a ConfigMap (that kubectl get configmap kubeadm-config -n kube-system reads)."
+    source: reconfigure
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-reconfigure/
+    passage: "\"ClusterConfiguration in a ConfigMap called kubeadm-config in the kube-system namespace.\""
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: "The text cited create, join and ha, none of which names the ConfigMap; the kubeadm-reconfigure page is now a source."
+  - id: c34
+    where: "steps.look.body.1"
+    claim: "The kubeadm-config ConfigMap holds the cluster configuration."
+    source: reconfigure
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-reconfigure/
+    passage: "kubectl get configmap kubeadm-config -n kube-system -o yaml => ClusterConfiguration with kubernetesVersion: v1.37.0, controlPlaneEndpoint: ksl-verify-control-plane:6443, networking podSubnet 10.244.0.0/16, serviceSubnet 10.96.0.0/16"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c35
+    where: "steps.look.body.2"
+    claim: "To add control plane nodes you run kubeadm join with --control-plane, and the nodes go behind a load balancer."
+    source: ha
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/high-availability/
+    passage: "Steps for the rest of the control plane nodes: \"The --control-plane flag tells kubeadm join to create a new control plane.\"; Create load balancer: \"you should place your control plane nodes behind a TCP forwarding load balancer.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c36
+    where: "steps.look.body.2"
+    claim: "If the only control plane node fails, the cluster may lose data; more control plane nodes are a listed workaround."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "Limitations, Cluster resilience: \"if the control-plane node fails, your cluster may lose data and may need to be recreated from scratch.\" Workarounds: \"Use multiple control-plane nodes.\""
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: "The text said multiple control plane nodes let the cluster survive the loss of a machine, which is stronger than the page; it now states the page's limitation and workaround."
+  - id: c37
+    where: "steps.look.body.2"
+    claim: "kubeadm cannot make a cluster created without --control-plane-endpoint highly available, so decide at init."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "Initializing your control-plane node: \"Turning a single control plane cluster created without --control-plane-endpoint into a highly available cluster is not supported by kubeadm.\" and \"(Recommended) If you have plans to upgrade ... to high availability you should specify the --control-plane-endpoint\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c38
+    where: "steps.recap.body.0"
+    claim: "init checks the machine, creates certificates and kubeconfigs, and writes static Pod manifests that the kubelet starts."
+    source: init
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-init/
+    passage: "Init workflow: pre-flight checks; \"Generates a self-signed CA\"; \"Writes kubeconfig files\"; \"Static Pod manifests are written to /etc/kubernetes/manifests; the kubelet watches this directory\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c39
+    where: "steps.recap.body.1"
+    claim: "admin.conf is a cluster-admin credential: do not share it."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "Warning box: \"bound to the built-in cluster-admin ClusterRole. Do not share the admin.conf file with anyone.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c40
+    where: "steps.recap.body.2"
+    claim: "A Pod network add-on is required, and CoreDNS does not start before one is installed."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "Installing a Pod network add-on: \"You must deploy a ... (CNI) based Pod network add-on ... Cluster DNS (CoreDNS) will not start up before a network is installed.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c41
+    where: "recap"
+    claim: "A Pod network add-on is required, and CoreDNS does not start before one is installed."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "\"You must deploy a Container Network Interface (CNI) based Pod network add-on so that your Pods can communicate with each other.\" and \"Cluster DNS (CoreDNS) will not start up before a network is installed.\" (section \"Installing a Pod network add-on\")"
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c42
+    where: "steps.recap.body.3"
+    claim: "kubeadm join uses a token that expires after 24 hours by default and the CA's fingerprint."
+    source: init
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-init/
+    passage: "Options: \"--token-ttl duration Default: 24h0m0s. The duration before the token is automatically deleted\"; join: \"--discovery-token-ca-cert-hash ... validate the public key of the root certificate authority\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c43
+    where: "codeComments.2"
+    claim: "kubeadm init builds the control plane on this machine."
+    source: init
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-init/
+    passage: "Init workflow: \"kubeadm init bootstraps a Kubernetes control plane node by executing the following steps\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c44
+    where: "codeComments.4"
+    claim: "admin.conf is the administrator's credentials."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "Controlling your cluster from machines other than the control-plane node: \"copy the administrator kubeconfig file from your control-plane node ... /etc/kubernetes/admin.conf\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c45
+    where: "codeComments.5"
+    claim: "A Pod network add-on is required."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "Installing a Pod network add-on: \"You must deploy a Container Network Interface (CNI) based Pod network add-on\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c46
+    where: "codeComments.7"
+    claim: "The join command is printed by init and holds an address, a short-lived token and a fingerprint of the cluster's CA."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "init output: \"kubeadm join <control-plane-host>:<control-plane-port> --token <token> --discovery-token-ca-cert-hash sha256:<hash>\"; join page: \"the hash value is printed at the end of the kubeadm init command\". \"Short-lived\" rests on the 24h default (init page)."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c47
+    where: "facts.phases"
+    claim: "\"Init stages shown\" has a limit of 5; it is the lesson's own counter of the stages the diagram shows."
+    source: init
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-init/
+    passage: "Synopsis lists 14 phases (preflight, certs, kubeconfig, etcd, control-plane, kubelet-start, wait-control-plane, upload-config, upload-certs, mark-control-plane, bootstrap-token, kubelet-finalize, addon, show-join-command); Init workflow lists about 9 steps. The page states no count of 5."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: "The label said \"Steps of init done\" with a limit of 5, as if init has five steps; it is now the lesson's own counter, \"Init stages shown\"."
+  - id: c48
+    where: "facts.ready"
+    claim: "Nodes Ready has a limit of 3."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "Example size only (three machines in the lesson's own example); states nothing about kubeadm, so no documentation claim."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c49
+    where: "scene"
+    claim: "Manifest cluster.sh: kubeadm init flags --control-plane-endpoint and --pod-network-cidr; kubeadm join flags --token and --discovery-token-ca-cert-hash. No apiVersion, kind or Kubernetes object fields are used."
+    source: init
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-init/
+    passage: "init Options: \"--pod-network-cidr string Specify range of IP addresses for the pod network.\"; create: \"--control-plane-endpoint=cluster-endpoint\"; join: \"--discovery-token-ca-cert-hash\". Not an API manifest; cni.yaml is referenced but not shown."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c50
+    where: "exam"
+    claim: "The CKA curriculum lists Cluster Architecture, Installation and Configuration at 25%, and its objectives cover building a cluster with kubeadm."
+    source: cka-curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKA_Curriculum_v1.37.pdf
+    passage: "\"25% - Cluster Architecture, Installation and Configuration\" objective: \"Create and manage Kubernetes clusters using kubeadm\" (CKA_Curriculum_v1.37.pdf, page 2). The cited URL uses blob/master and returns 302 to blob/main, which serves the same file."
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c51
+    where: "steps.cni.body.1"
+    claim: "Once the network add-on is installed, CoreDNS can start (its Pod is Running)."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "Installing a Pod network add-on: \"Once a Pod network has been installed, you can confirm that it is working by checking that the CoreDNS Pod is Running in the output of kubectl get pods --all-namespaces.\""
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-03
+commands:
+  - where: steps.join.cmd
+    cmd: "kubeadm token list"
+    target: "kind v1.37.0 (kubeadm), run on the node via docker exec (stood in for ssh)"
+    status: passed
+    output: "(empty output, rc=0). The bootstrap token has expired on this 4-day-old cluster, consistent with the 24 h default."
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.look.cmd
+    cmd: "kubectl get configmap kubeadm-config -n kube-system -o yaml"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "kubernetesVersion: v1.37.0; networking: dnsDomain cluster.local, podSubnet 10.244.0.0/16, serviceSubnet 10.96.0.0/16; controlPlaneEndpoint: ksl-verify-control-plane:6443"
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: "ls /etc/kubernetes/manifests"
+    target: "kind v1.37.0 (kubeadm), run on the node via docker exec (stood in for ssh)"
+    status: passed
+    output: "etcd.yaml kube-apiserver.yaml kube-controller-manager.yaml kube-scheduler.yaml"
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: "kubectl get nodes / kubectl get pods -n kube-system / kubeadm token list / kubectl get configmap kubeadm-config -n kube-system -o yaml"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "Same outputs as the steps above; all ran. Node taint read back: node-role.kubernetes.io/control-plane:NoSchedule on the control plane, none on workers."
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: "kubeadm token create --print-join-command"
+    target: "kind v1.37.0 (kubeadm)"
+    status: unverified
+    reason: "Not run: it creates a token. Only kubeadm token create --help was read: --ttl default 24h0m0s, --print-join-command exists."
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: "cluster.sh and the kubeadm init / kubeadm join lines (kubeadm init, mkdir, cp admin.conf, kubectl apply -f cni.yaml, kubeadm join)"
+    target: "kind v1.37.0 (kubeadm)"
+    status: unverified
+    reason: "Not run: they build a new cluster or join a machine to one, and practice.yaml marks them not run. The flags --control-plane-endpoint and --pod-network-cidr are reflected in the live ClusterConfiguration (controlPlaneEndpoint, podSubnet) read back on the kubeadm-built kind cluster."
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.k3s
+    cmd: "kubectl get nodes"
+    target: "k3s v1.37.0+k3s1"
+    status: passed
+    output: "d5fdaddad690 Ready control-plane v1.37.0+k3s1"
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.k3s
+    cmd: "kubectl get configmap kubeadm-config -n kube-system"
+    target: "k3s v1.37.0+k3s1"
+    status: passed
+    output: "Error from server (NotFound): configmaps \"kubeadm-config\" not found (expected: k3s is not built by kubeadm)"
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.k3s
+    cmd: "ls /etc/kubernetes/manifests"
+    target: "k3s v1.37.0+k3s1, run on the node via docker exec ksl-k3s (stood in for ssh)"
+    status: passed
+    output: "ls: cannot access '/etc/kubernetes/manifests': No such file or directory"
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+removed:
+  - { claim: "Step admin: \"the node list shows one row, NotReady\", and the same words in the step's sceneAlt", reason: "No source states it (the create and init pages do not mention NotReady) and the cluster check could not see that state on a finished cluster." }
+  - { claim: "Step cni: \"the node turns Ready\" when the plugin is installed", reason: "The create page says only that CoreDNS should be Running; it does not say the node turns Ready, and the cluster check could not see the transition." }
+  - { claim: "Step cni: \"its two Pods\" (CoreDNS), in the body and in the sceneAlt", reason: "No cited page gives the replica count; the text now says \"Pods\"." }
+  - { claim: "Step admin cmd: kubectl get nodes", reason: "The cluster run showed three Ready rows, which contradicts what the step described, and the verifier gave no other working form." }
+  - { claim: "Step cni cmd: kubectl get pods -n kube-system", reason: "The cluster run showed CoreDNS Running, which contradicts the Pending the step described, and the verifier gave no other working form." }
+  - { claim: "sceneAlt text that the body does not mention: \"Three machines stand in a row\" (preflight), \"each machine exchanges a handshake with the API server and turns Ready\" (join), \"The three machines are Ready\" (recap)", reason: "The verifier flagged each as a claim the body does not make; the text now describes only what the body covers." }
+open: []

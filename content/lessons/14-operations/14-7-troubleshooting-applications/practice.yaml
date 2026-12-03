@@ -1,0 +1,78 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: cka-mock-01, question: q02, title: "CrashLoopBackOff triage", domain: Troubleshooting }
+    - { bank: ckad-mock-01, question: q17, title: "Find out why two workloads are broken", domain: Application Observability and Maintenance }
+    - { bank: ckad-mock-01, question: q41, title: "Read the events behind a Pending Pod", domain: Application Observability and Maintenance }
+    - { bank: cka-mock-01, question: q03, title: "Service with no endpoints", domain: Troubleshooting }
+    - { bank: ckad-mock-01, question: q19, title: "A Service that reaches nothing", domain: Services and Networking }
+    - { bank: kcna-mock, question: q66, title: "Which command shows why a container keeps crashing", domain: Container Orchestration }
+  reason: q02 and q66 ask for step 4, q41 for step 2, q17 for steps 3 and 4, q03 and q19 for step 6.
+ownCluster:
+  kubeadm: |
+    # create the four Pods: big (Pending), typo (ImagePullBackOff), crash (CrashLoopBackOff), slow (Running, not ready)
+    # big asks for 500 CPUs, which no node has
+    kubectl run big --image=nginx:1.27 --overrides='{"spec":{"containers":[{"name":"big","image":"nginx:1.27","resources":{"requests":{"cpu":"500"}}}]}}'
+    kubectl run typo --image=nginx:no-such-tag-ksl
+    kubectl run crash --image=busybox:1.36 -- sh -c "echo missing DB_URL; exit 1"
+    kubectl apply -f - <<'EOF2'
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      name: slow
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27
+          readinessProbe:
+            httpGet: { path: /, port: 8080 }
+            periodSeconds: 5
+    EOF2
+    # for step 6: a Deployment and a Service whose selector is one letter off
+    kubectl create deployment web --image=nginx:1.27
+    kubectl create service clusterip web --tcp=80:80
+    kubectl set selector service web app=wbe
+    kubectl get pods
+    kubectl describe pod big
+    kubectl describe pod typo
+    # wait until STATUS reads CrashLoopBackOff; while it reads Error this command can fail
+    kubectl logs crash --previous
+    kubectl describe pod slow
+    kubectl get endpointslices
+    kubectl delete pod big typo crash slow
+    kubectl delete deployment web
+    kubectl delete service web
+  k3s: |
+    # create the four Pods: big (Pending), typo (ImagePullBackOff), crash (CrashLoopBackOff), slow (Running, not ready)
+    # big asks for 500 CPUs, which no node has
+    kubectl run big --image=nginx:1.27 --overrides='{"spec":{"containers":[{"name":"big","image":"nginx:1.27","resources":{"requests":{"cpu":"500"}}}]}}'
+    kubectl run typo --image=nginx:no-such-tag-ksl
+    kubectl run crash --image=busybox:1.36 -- sh -c "echo missing DB_URL; exit 1"
+    kubectl apply -f - <<'EOF2'
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      name: slow
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27
+          readinessProbe:
+            httpGet: { path: /, port: 8080 }
+            periodSeconds: 5
+    EOF2
+    # for step 6: a Deployment and a Service whose selector is one letter off
+    kubectl create deployment web --image=nginx:1.27
+    kubectl create service clusterip web --tcp=80:80
+    kubectl set selector service web app=wbe
+    kubectl get pods
+    kubectl describe pod big
+    kubectl describe pod typo
+    # wait until STATUS reads CrashLoopBackOff; while it reads Error this command can fail
+    kubectl logs crash --previous
+    kubectl describe pod slow
+    kubectl get endpointslices
+    kubectl delete pod big typo crash slow
+    kubectl delete deployment web
+    kubectl delete service web
+  differences: the wording of the image-pull event can differ between the runtimes of the two clusters; compare what step 3 shows on each

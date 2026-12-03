@@ -1,0 +1,23 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: cka-mock-01, question: q12, title: "Install a CNI on the aux cluster", domain: "Cluster Architecture, Installation and Configuration" }
+  reason: it asks for step 4, giving a cluster that has no Pod network one so that its node is Ready.
+ownCluster:
+  kubeadm: |
+    # on a cluster you built with kubeadm: the commands of steps 3 to 6
+    kubectl get nodes
+    kubectl get pods -n kube-system
+    kubeadm token list
+    kubectl get configmap kubeadm-config -n kube-system -o yaml
+    # on the control plane node
+    ls /etc/kubernetes/manifests
+    kubeadm token create --print-join-command   # creates a token
+    # not run: these lines are for new machines
+    kubeadm init --control-plane-endpoint=k8s.example.com:6443 --pod-network-cidr=10.244.0.0/16
+    kubeadm join k8s.example.com:6443 --token abcdef.0123456789abcdef --discovery-token-ca-cert-hash sha256:1234...
+  k3s: |
+    kubectl get nodes
+    kubectl get configmap kubeadm-config -n kube-system
+    ls /etc/kubernetes/manifests
+  differences: k3s is not built by kubeadm. On the k3s test cluster the kubeadm-config ConfigMap is not found and /etc/kubernetes/manifests does not exist; on the kubeadm cluster both are there.
