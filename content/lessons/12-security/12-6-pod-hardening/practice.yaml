@@ -1,0 +1,28 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: ckad-mock-01, question: q07, title: "Lock down a Pod", domain: "Application Environment, Configuration and Security" }
+    - { bank: ckad-mock-01, question: q24, title: "Replace a bare Pod with a hardened Deployment", domain: "Application Environment, Configuration and Security" }
+    - { bank: kcna-mock, question: q36, title: "Which setting refuses root containers", domain: Container Orchestration }
+    - { bank: kcna-mock, question: q65, title: "runAsNonRoot with an image that runs as root", domain: Container Orchestration }
+  reason: q07 is steps 2 to 4 as a task and q24 is steps 2, 3 and 5, both with extra settings this lesson does not teach; q36 and q65 test step 2.
+ownCluster:
+  kubeadm: |
+    kubectl run plain --image=busybox:1.36 -- sleep infinity
+    kubectl exec plain -- id
+    kubectl apply -f app.yaml
+    kubectl exec app -- id
+    kubectl exec app -- grep Cap /proc/1/status
+    kubectl exec app -- touch /usr/bin/x
+    kubectl exec app -- cat /proc/self/uid_map
+    kubectl delete pod plain app
+  k3s: |
+    kubectl run plain --image=busybox:1.36 -- sleep infinity
+    kubectl exec plain -- id
+    kubectl apply -f app.yaml
+    kubectl exec app -- id
+    kubectl exec app -- grep Cap /proc/1/status
+    kubectl exec app -- touch /usr/bin/x
+    kubectl exec app -- cat /proc/self/uid_map
+    kubectl delete pod plain app
+  differences: "none; hostUsers: false worked on both test clusters, with a mapped uid_map."

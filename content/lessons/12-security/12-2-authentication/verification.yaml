@@ -1,0 +1,543 @@
+lesson: "12.2"
+claims:
+  - id: c1
+    where: "summary"
+    claim: "The API server's first check takes a certificate, a token and an identity-provider token and turns each into a username and a list of groups."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "Authentication strategies: \"plugins attempt to associate the following attributes with the request: Username ... UID ... Groups ... Extra fields\". Note: UID and extra fields also exist, see limits claim."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c2
+    where: "steps.three-desks.body.1"
+    claim: "After TLS is made, every request goes through authentication, then authorization, then admission, in that order."
+    source: access
+    url: https://kubernetes.io/docs/concepts/security/controlling-access/
+    passage: "Authentication: \"Once TLS is established, the HTTP request moves to the Authentication step. This is shown as step 1\"; Authorization \"step 2\"; Admission control \"step 3\"."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c3
+    where: "steps.three-desks.body.2"
+    claim: "The first check only asks who is calling."
+    source: access
+    url: https://kubernetes.io/docs/concepts/security/controlling-access/
+    passage: "Authentication: \"the user is authenticated as a specific username, and the user name is available to subsequent steps to use in their decisions.\" Authorization: \"After the request is authenticated ... the request must be authorized.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c4
+    where: "steps.three-desks.body.2"
+    claim: "A request the first check cannot identify is rejected with 401."
+    source: access
+    url: https://kubernetes.io/docs/concepts/security/controlling-access/
+    passage: "Authentication: \"If the request cannot be authenticated, it is rejected with HTTP status code 401.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c5
+    where: "steps.no-users.body.1"
+    claim: "Two kinds of caller reach the first desk: ServiceAccounts and people."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "Users in Kubernetes: \"All Kubernetes clusters have two categories of users: service accounts managed by Kubernetes, and normal users.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c6
+    where: "steps.no-users.body.1"
+    claim: "ServiceAccounts are objects in the API."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "Users in Kubernetes: \"service accounts are users managed by the Kubernetes API. They are bound to specific namespaces, and created automatically by the API server or manually through API calls.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c7
+    where: "steps.no-users.body.1"
+    claim: "Kubernetes has no object for a normal user and you cannot add one through an API call."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "Users in Kubernetes: \"Kubernetes does not have objects which represent normal user accounts. Normal users cannot be added to a cluster through an API call.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c8
+    where: "steps.no-users.body.2"
+    claim: "Whatever the proof is, the result is a username and a list of groups."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "Authentication strategies: \"Username: a string which identifies the end user ... Groups: a set of strings\" (the page also lists UID and Extra fields)."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c9
+    where: "steps.no-users.body.2"
+    claim: "kubectl auth whoami shows how the server mapped your own credentials onto username and groups."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "API access to authentication information: \"You can use the SelfSubjectReview API to find out how your Kubernetes cluster maps your authentication information to identify you as a client.\" CLI access: \"the kubectl auth whoami subcommand is also available\" (output Username / Groups)."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c10
+    where: "steps.no-users.body.2"
+    claim: "kubectl auth whoami shows how the server mapped your credentials to username and groups"
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "kind: Username kubernetes-admin; Groups [kubeadm:cluster-admins system:authenticated]. k3s: Username system:admin; Groups [system:masters system:authenticated]. Both also print an Extra credential-id row."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c11
+    where: "steps.cert.body.1"
+    claim: "Client certificate: CN becomes the username."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "X.509 client certificates: \"If a client certificate is presented and verified, the common name of the subject is used as the user name for the request.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c12
+    where: "steps.cert.body.1"
+    claim: "Each organization (O) field adds the user to a group."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "X.509 client certificates: \"Client certificates can also indicate a user's group memberships using the certificate's organization fields. To include multiple group memberships for a user, include multiple organization fields\"."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c13
+    where: "steps.sa-token.body.1"
+    claim: "A Pod shows the ServiceAccount token (tokens are mounted into Pods)."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "Service accounts: \"Service accounts are tied to a set of credentials stored as Secrets, which are mounted into pods allowing in-cluster processes to talk to the Kubernetes API.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c14
+    where: "steps.sa-token.body.1"
+    claim: "The username is system:serviceaccount:<namespace>:<name>, so default/default gives system:serviceaccount:default:default."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "Service account tokens: \"Service accounts authenticate with the username system:serviceaccount:(NAMESPACE):(SERVICEACCOUNT)\". The default/default instance is the lesson's example and follows from the format."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c15
+    where: "steps.sa-token.body.1"
+    claim: "The ServiceAccount default/default is named system:serviceaccount:default:default and placed in groups system:serviceaccounts and system:serviceaccounts:default"
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "kc-kind auth whoami --as=system:serviceaccount:default:default -> Username system:serviceaccount:default:default; Groups [system:serviceaccounts system:serviceaccounts:default system:authenticated] (same on k3s). Note: this is by impersonation, not by presenting a Pod token; also system:authenticated is present."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c16
+    where: "steps.sa-token.body.2"
+    claim: "A ServiceAccount is placed in groups system:serviceaccounts and system:serviceaccounts:<namespace>."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "Service account tokens: \"and are assigned to the groups system:serviceaccounts and system:serviceaccounts:(NAMESPACE).\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c17
+    where: "steps.sa-token.cmd"
+    claim: "kubectl create token default creates a ServiceAccount token."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "Service account tokens: \"You can manually create an associated token: kubectl create token jenkins ... The created token is a signed JSON Web Token (JWT).\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c18
+    where: "steps.oidc.body.1"
+    claim: "For people, the cluster can trust tokens from an identity provider using OpenID Connect."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "External integrations: \"Kubernetes has native support for JWT and for OpenID Connect (OIDC)\"; JSON Web Token authentication: \"You can configure Kubernetes to authenticate users using JSON Web Token (JWT) compliant tokens.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c19
+    where: "steps.oidc.body.1"
+    claim: "For people, the cluster can trust tokens from an identity provider, using OpenID Connect."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "External integrations: \"Kubernetes has native support for JWT and for OpenID Connect (OIDC)\". OpenID Connect tokens: \"OpenID Connect is a flavor of OAuth2 supported by\""
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-02
+  - id: c20
+    where: "steps.oidc.body.2"
+    claim: "A configuration file lists the issuers to trust and how claims map to a username and groups."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "Authentication configuration from a file: \"The configuration file approach allows you to configure multiple JWT authenticators, each with a unique issuer.url and issuer.discoveryURL.\" The sample file has claimMappings with username and groups."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c21
+    where: "steps.oidc.body.2"
+    claim: "The configuration file (structured authentication configuration) is Stable since v1.34."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "Authentication configuration from a file: \"Stable since Kubernetes v1.34 ... It was first available in the v1.29 release.\" Feature gates page: \"StructuredAuthenticationConfiguration true Stable 1.34\"."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c22
+    where: "steps.oidc.body.2"
+    claim: "A configuration file lists the issuers to trust and how claims map to a username and groups; it is Stable since v1.34."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "Configuration via configuration file. Feature state: Stable since Kubernetes v1.34 ... This is a stable feature in Kubernetes, and has been since version v1.34. ... The configuration file approach allows you to configure multiple JWT authenticators ... issuer.url ... The configuration file even allows you to specify CEL expressions to map claims to user attributes"
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-02
+  - id: c23
+    where: "steps.oidc.body.2"
+    claim: "--as and --as-group impersonate, which needs the impersonate verb."
+    source: impersonation
+    url: https://kubernetes.io/docs/reference/access-authn-authz/user-impersonation/
+    passage: "\"set the --as command line argument to configure the Impersonate-User header, you can also set the --as-group flag to configure the Impersonate-Group header\"; \"the impersonating user must have the ability to perform the impersonate verb\"."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c25
+    where: "steps.oidc.cmd"
+    claim: "auth whoami --as=jane --as-group=dev shows jane, group dev"
+    source: impersonation
+    url: https://kubernetes.io/docs/reference/access-authn-authz/user-impersonation/
+    passage: "kc-kind auth whoami --as=jane --as-group=dev -> Username jane; Groups [dev system:authenticated] (same on k3s). The card also carries system:authenticated, which the step text omits."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c26
+    where: "steps.anonymous.body.1"
+    claim: "If anonymous access is enabled, a request no configured method rejects is anonymous: username system:anonymous, group system:unauthenticated."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "Anonymous requests: \"When enabled, requests that are not rejected by other configured authentication methods are treated as anonymous requests, and given a username of system:anonymous and a group of system:unauthenticated.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c28
+    where: "steps.anonymous.body.2"
+    claim: "With several methods enabled, the first to succeed settles the identity and the server does not promise an order."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "Authentication methods: \"the first module to successfully authenticate the request short-circuits evaluation. The API server does not guarantee the order authenticators run in.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c30
+    where: "steps.anonymous.cmd"
+    claim: "An anonymous request can reach the server (get --raw /version succeeds as system:anonymous) but gets nothing beyond that"
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "kc-kind get --raw /version --as=system:anonymous -> JSON with major 1, minor 37. Caveat: --as impersonation is not a request with no credentials, so it does not prove the server's anonymous-auth default."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c31
+    where: "steps.anonymous.cmd"
+    claim: "Anonymous is denied authorization to list pods (Forbidden)"
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "kc-kind get pods --as=system:anonymous -> Error from server (Forbidden): pods is forbidden: User \"system:anonymous\" cannot list resource \"pods\" in API group \"\" in the namespace \"default\" (identical on k3s)."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c32
+    where: "steps.limits.body.1"
+    claim: "Authentication ends with a username and a list of groups, plus a UID and extra fields; authorizers may find the extra fields useful."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "Authentication strategies: \"attributes: Username ... UID ... Groups ... Extra fields: a map of strings to list of strings which holds additional information authorizers may find useful.\""
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: "The text said the result is a username and a list of groups \"and nothing more\"; the page also lists UID and extra fields. Confirmed again by opening the page in this task."
+  - id: c33
+    where: "steps.limits.body.1"
+    claim: "The groups come from the proof, such as a certificate's O fields."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "X.509 client certificates: \"Client certificates can also indicate a user's group memberships using the certificate's organization fields.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c34
+    where: "steps.limits.body.1"
+    claim: "A certificate with no O field still gives the user system:authenticated."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "X.509 client certificates: \"if you don't specify any groups in the certificate, then the user will be a member of \\\"system:authenticated\\\" only.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c35
+    where: "steps.limits.body.1"
+    claim: "A user with no group claim still gets system:authenticated"
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "kc-kind auth whoami --as=bob -> Username bob; Groups [system:authenticated] (same on k3s). Shown by impersonation, not by a certificate with no O field."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c36
+    where: "steps.limits.body.2"
+    claim: "What the name may do is the next check's job (authorization)."
+    source: access
+    url: https://kubernetes.io/docs/concepts/security/controlling-access/
+    passage: "Authorization: \"After the request is authenticated as coming from a specific user, the request must be authorized.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c37
+    where: "steps.recap.body.1"
+    claim: "A request is authenticated, then authorized, then admitted; the first desk only answers who is calling."
+    source: access
+    url: https://kubernetes.io/docs/concepts/security/controlling-access/
+    passage: "Steps 1, 2, 3: Authentication, Authorization, Admission control (see three-desks claims)."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c38
+    where: "steps.recap.body.2"
+    claim: "Kubernetes stores ServiceAccounts, not people; whatever the proof, it ends as a username and a list of groups."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "\"Kubernetes does not have objects which represent normal user accounts\" and \"service accounts are users managed by the Kubernetes API\". The 'ends as username and groups' part has the same UID/extra-fields caveat as the limits claim; the access page also says \"Some authenticators also provide the group memberships of the user, while other authenticators do not.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c39
+    where: "steps.recap.body.3"
+    claim: "A certificate carries the name in its subject; a ServiceAccount token names its ServiceAccount; an identity provider can supply tokens for people via OIDC."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "\"Kubernetes determines the username from the commonName field in the subject of the certificate\"; \"Service accounts authenticate with the username system:serviceaccount:(NAMESPACE):(SERVICEACCOUNT)\"; \"Kubernetes has native support for JWT and for OpenID Connect (OIDC)\"."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c40
+    where: "steps.recap.body.3"
+    claim: "An identity provider can supply tokens for people, using OpenID Connect."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "\"Kubernetes does not provide an OpenID Connect Identity Provider. You can use an existing public OpenID Connect Identity Provider or run your own Identity Provider that supports the OpenID Connect protocol.\""
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-02
+  - id: c41
+    where: "steps.recap.body.4"
+    claim: "A request that no method rejects may still go on as system:anonymous."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "Anonymous requests: \"When enabled, requests that are not rejected by other configured authentication methods are treated as anonymous requests\"."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c44
+    where: "maturity.AuthenticationConfiguration file"
+    claim: "The authentication configuration file is Stable since v1.34."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "The body states a maturity (StructuredAuthenticationConfiguration, Stable since 1.34, feature gates page: \"StructuredAuthenticationConfiguration true Stable 1.34\"); the authentication page, opened again in this task: \"Feature state: Stable since Kubernetes v1.34\" under \"Authentication configuration from a file\"."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: "lesson.yaml maturity was empty while the oidc step states 'Stable since v1.34'; an entry was added, with the authentication page as its source."
+  - id: c46
+    where: "steps.oidc.body.1"
+    claim: "The identity provider's signed token travels through kubectl to the API server."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "OpenID Connect tokens: \"This token is a JSON Web Token (JWT) with well known fields, such as a user's email, signed by the server.\" and \"kubectl sends your id_token in a header called Authorization to the API server\"."
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-02
+  - id: c45
+    where: "exam"
+    claim: "The CKAD curriculum lists Application Environment, Configuration and Security at 25%, and its objectives cover authentication."
+    source: ckad-curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum_v1.37.pdf
+    passage: "25% - Application Environment, Configuration and Security. Objective line: \"Understand authentication, authorization and admission control\" (CKAD_Curriculum_v1.37.pdf, page 2; the file was downloaded from raw.githubusercontent.com/cncf/curriculum/main and the cited master URL returned HTTP 200)"
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-02
+commands:
+  - where: steps.no-users.cmd
+    cmd: kubectl auth whoami
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "Username kubernetes-admin; Groups [kubeadm:cluster-admins system:authenticated]; Extra: authentication.kubernetes.io/credential-id [X509SHA256=...]"
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: steps.sa-token.cmd
+    cmd: kubectl create token default
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "printed a JWT of three dot-separated parts (run with -n ksl-12-2; not stored)"
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: steps.oidc.cmd
+    cmd: kubectl auth whoami --as=jane --as-group=dev
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "Username jane; Groups [dev system:authenticated]"
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: steps.anonymous.cmd
+    cmd: kubectl get --raw /version --as=system:anonymous
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "{ \"major\": \"1\", \"minor\": \"37\", \"emulationMajor\": \"1\", \"emulationMinor\": \"37\", ... }"
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: steps.no-users.cmd
+    cmd: kubectl auth whoami
+    target: "k3s v1.37.0+k3s1"
+    status: passed
+    output: "Username system:admin; Groups [system:masters system:authenticated]; Extra credential-id row"
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: steps.sa-token.cmd
+    cmd: kubectl create token default
+    target: "k3s v1.37.0+k3s1"
+    status: passed
+    output: "printed a JWT of three dot-separated parts"
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: steps.oidc.cmd
+    cmd: kubectl auth whoami --as=jane --as-group=dev
+    target: "k3s v1.37.0+k3s1"
+    status: passed
+    output: "Username jane; Groups [dev system:authenticated]"
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: steps.anonymous.cmd
+    cmd: kubectl get --raw /version --as=system:anonymous
+    target: "k3s v1.37.0+k3s1"
+    status: passed
+    output: "/version returned minor 37"
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.kubeadm
+    cmd: kubectl auth whoami
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "Username kubernetes-admin; Groups [kubeadm:cluster-admins system:authenticated]"
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.kubeadm
+    cmd: kubectl create token default
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "printed a JWT of three dot-separated parts"
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.kubeadm
+    cmd: kubectl auth whoami --as=jane --as-group=dev
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "Username jane; Groups [dev system:authenticated]"
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.kubeadm
+    cmd: kubectl get --raw /version --as=system:anonymous
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "returned JSON with minor 37"
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.kubeadm
+    cmd: kubectl get pods --as=system:anonymous
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "Error from server (Forbidden): pods is forbidden: User \"system:anonymous\" cannot list resource \"pods\" in API group \"\" in the namespace \"default\""
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.k3s
+    cmd: kubectl auth whoami
+    target: "k3s v1.37.0+k3s1"
+    status: passed
+    output: "Username system:admin; Groups [system:masters system:authenticated]"
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.k3s
+    cmd: kubectl create token default
+    target: "k3s v1.37.0+k3s1"
+    status: passed
+    output: "printed a JWT of three dot-separated parts"
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.k3s
+    cmd: kubectl auth whoami --as=jane --as-group=dev
+    target: "k3s v1.37.0+k3s1"
+    status: passed
+    output: "Username jane; Groups [dev system:authenticated]"
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.k3s
+    cmd: kubectl get --raw /version --as=system:anonymous
+    target: "k3s v1.37.0+k3s1"
+    status: passed
+    output: "returned JSON with minor 37"
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.k3s
+    cmd: kubectl get pods --as=system:anonymous
+    target: "k3s v1.37.0+k3s1"
+    status: passed
+    output: "Error from server (Forbidden): pods is forbidden: User \"system:anonymous\" cannot list resource \"pods\" in API group \"\" in the namespace \"default\""
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+removed: []
+open: []

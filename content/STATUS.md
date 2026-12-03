@@ -7,7 +7,7 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 - **Cluster**: commands run with their output recorded, out of all commands. The rest are unverified.
 - **Simulator**: the bank questions that test the lesson, or `own cluster` when the practice note carries commands instead.
 
-66 of 148 lessons drafted.
+99 of 148 lessons drafted.
 
 ## 00 Why any of this exists
 
@@ -124,60 +124,60 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
-| 9.1 | Requests, limits and QoS classes | no | | | | |
-| 9.2 | LimitRanges, ResourceQuotas and PID limits | no | | | | |
-| 9.3 | In-place Pod resize | no | | | | |
-| 9.4 | Pod-level resources | no | | | | |
-| 9.5 | Node memory, swap and pressure | no | | | | |
-| 9.6 | Resource managers and NUMA | no | | | | |
-| 9.7 | Dynamic Resource Allocation | no | | | | |
+| 9.1 | Requests, limits and QoS classes | yes | 56/56 | 7/7 | kcna-mock q41, kcna-mock q62, kcna-mock q69, kcna-mock q25 |  |
+| 9.2 | LimitRanges, ResourceQuotas and PID limits | yes | 34/34 | 7/7 | ckad-mock-01 q27, ckad-mock-01 q01 |  |
+| 9.3 | In-place Pod resize | yes | 41/41 | 7/7 | own cluster |  |
+| 9.4 | Pod-level resources | yes | 37/37 | 6/6 | own cluster |  |
+| 9.5 | Node memory, swap and pressure | yes | 54/54 | 10/10 | own cluster |  |
+| 9.6 | Resource managers and NUMA | yes | 43/43 | 4/4 | own cluster |  |
+| 9.7 | Dynamic Resource Allocation | yes | 45/45 | 17/17 | own cluster |  |
 
 ## 10 Scheduling
 
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
-| 10.1 | How kube-scheduler decides | no | | | | |
-| 10.2 | Node and Pod affinity | no | | | | |
-| 10.3 | Taints and tolerations | no | | | | |
-| 10.4 | Topology spread constraints | no | | | | |
-| 10.5 | Priority, preemption and eviction | no | | | | |
-| 10.6 | Gang and workload-aware scheduling | no | | | | |
+| 10.1 | How kube-scheduler decides | yes | 50/50 | 11/11 | kcna-mock q25, kcna-mock q21, kcna-mock q41, kcna-mock q62 |  |
+| 10.2 | Node and Pod affinity | yes | 42/42 | 6/6 | cka-mock-01 q21 |  |
+| 10.3 | Taints and tolerations | yes | 40/40 | 6/7 | cka-mock-01 q21, kcna-mock q93 |  |
+| 10.4 | Topology spread constraints | yes | 39/39 | 7/7 | own cluster |  |
+| 10.5 | Priority, preemption and eviction | yes | 41/41 | 14/14 | cka-mock-01 q22 |  |
+| 10.6 | Gang and workload-aware scheduling | yes | 34/34 | 5/5 | own cluster |  |
 
 ## 11 Scaling
 
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
-| 11.1 | HorizontalPodAutoscaler | no | | | | |
-| 11.2 | Scale to zero and event-driven scaling | no | | | | |
-| 11.3 | Vertical scaling | no | | | | |
-| 11.4 | Node autoscaling | no | | | | |
-| 11.5 | Serverless on Kubernetes | no | | | | |
+| 11.1 | HorizontalPodAutoscaler | yes | 43/43 | 8/8 | cka-mock-01 q20, kcna-mock q39 |  |
+| 11.2 | Scale to zero and event-driven scaling | yes | 50/50 | 6/7 | own cluster |  |
+| 11.3 | Vertical scaling | yes | 38/38 | 5/6 | own cluster |  |
+| 11.4 | Node autoscaling | yes | 40/40 | none | kcna-mock q40 |  |
+| 11.5 | Serverless on Kubernetes | yes | 42/42 | 6/7 | kcna-mock q58 |  |
 
 ## 12 Security
 
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
-| 12.1 | The 4Cs and the Kubernetes threat model | no | | | | |
-| 12.2 | Authentication | no | | | | |
-| 12.3 | Authorization and RBAC | yes | 42/48 | 6/7 | cka-mock-01 q08, ckad-mock-01 q30, kcna-mock q26 | 13 |
-| 12.4 | Admission control and policy as code | no | | | | |
-| 12.5 | Pod Security Standards and Admission | no | | | | |
-| 12.6 | Hardening the Pod: securityContext, capabilities, seccomp, AppArmor, SELinux, user namespaces | no | | | | |
-| 12.7 | Secrets done right | no | | | | |
-| 12.8 | Isolation and multi-tenancy | no | | | | |
-| 12.9 | Supply chain security | no | | | | |
-| 12.10 | Runtime security, audit logs and detection | no | | | | |
-| 12.11 | Cluster hardening and compliance | no | | | | |
+| 12.1 | The 4Cs and the Kubernetes threat model | yes | 30/30 | none | nothing to run |  |
+| 12.2 | Authentication | yes | 41/41 | 18/18 | own cluster |  |
+| 12.3 | Authorization and RBAC | yes | 45/45 | 7/7 | cka-mock-01 q08, ckad-mock-01 q30, kcna-mock q26 |  |
+| 12.4 | Admission control and policy as code | yes | 42/42 | 7/7 | own cluster |  |
+| 12.5 | Pod Security Standards and Admission | yes | 44/44 | 11/11 | own cluster |  |
+| 12.6 | Hardening the Pod: securityContext, capabilities, seccomp, AppArmor, SELinux, user namespaces | yes | 51/51 | 11/11 | ckad-mock-01 q07, ckad-mock-01 q24, kcna-mock q36, kcna-mock q65 |  |
+| 12.7 | Secrets done right | yes | 44/44 | 4/4 | kcna-mock q18 |  |
+| 12.8 | Isolation and multi-tenancy | yes | 40/40 | 5/5 | own cluster |  |
+| 12.9 | Supply chain security | yes | 36/36 | 4/6 | kcna-mock q38 |  |
+| 12.10 | Runtime security, audit logs and detection | yes | 37/37 | 5/5 | own cluster |  |
+| 12.11 | Cluster hardening and compliance | yes | 26/26 | 6/7 | own cluster |  |
 
 ## 13 Extending
 
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
-| 13.1 | Custom resources and CRDs | no | | | | |
-| 13.2 | Controllers and operators | no | | | | |
-| 13.3 | API aggregation and webhooks | no | | | | |
-| 13.4 | The plug-in interfaces, together | no | | | | |
-| 13.5 | Platform APIs | no | | | | |
+| 13.1 | Custom resources and CRDs | yes | 53/53 | 10/10 | ckad-mock-01 q29, cka-mock-01 q11, kcna-mock q24 |  |
+| 13.2 | Controllers and operators | yes | 48/48 | 9/10 | own cluster |  |
+| 13.3 | API aggregation and webhooks | yes | 43/43 | 13/13 | own cluster |  |
+| 13.4 | The plug-in interfaces, together | yes | 48/48 | 18/18 | kcna-mock q30, kcna-mock q32, kcna-mock q60 |  |
+| 13.5 | Platform APIs | yes | 31/31 | none | nothing to run |  |
 
 ## 14 Operations
 
@@ -271,16 +271,3 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 - **4.1**: scene.md asks for a NEW icon `vol` (volume, from the upstream community icon set) and a builder option for a large open Pod (4 by 3 tiles) that holds containers. No new box kind is needed. The course author must decide on both.
 - **4.1**: practice.yaml ownCluster commands omit -n and differences says both clusters run Pods through the kubelet and containerd; the containerd statement has no cited source, as the nodeBand label did. Decide whether to keep it.
 - **4.1**: The verifiers found that the manifest has 24 lines and codeComments key 25 points at a missing line; the file has 25 lines (emptyDir: {} is line 25), so no change was made. Confirm.
-- **12.3**: K3s Node and RBAC default: the K3s page is for its v1.29-v1.32 line, and the cluster verifier could not see the K3s apiserver flags. Keep the hedged sentence, or find a K3s page for the current line?
-- **12.3**: The Role-only state (Role present, no binding) was not isolated on the cluster; the 'still denied' sentence rests on the pre-apply no. Accept, or run it separately?
-- **12.3**: No cluster test shows the absence of a deny rule; only the docs confirm it. Accept the docs as enough?
-- **12.3**: The escalate and bind verbs in the reuse note were not exercised on a cluster, only a plain Forbidden. Accept the docs as enough?
-- **12.3**: The Subject and RoleRef field names in the RoleBinding API reference were not confirmed on the page (the fetch was truncated). Re-check?
-- **12.3**: The 'of the 2 namespaces in the diagram' formula describes the example only; no source applies. Accept?
-- **12.3**: Step clusterrole has no manifest line to highlight (the manifest has no ClusterRole), so its lines list is empty. Confirm that is acceptable, or add a ClusterRole to the manifest.
-- **12.3**: scene.md asks for NEW box kinds control-plane, namespace, identity and access, and NEW icons api, sa, role, rb and c-role. The course author must approve them.
-- **12.3**: Steps denied and binding use the identical command; the first answers no only before the manifest is applied. Confirm the presentation order keeps the manifest after step denied.
-- **12.3**: practice.yaml now lists kcna-mock q26 on the cluster verifier's finding. exam.yaml gives it no title, so the title is the question text. Choose a title.
-- **12.3**: ckad-mock-01 q30 fits per the cluster verifier; the docs verifier did not read its task text. Confirm.
-- **12.3**: The docs verifier flagged close paraphrase of the documentation in steps.denied.note, steps.clusterrole.body.2, steps.reuse.note and steps.binding.body.2. Rewrite further?
-- **12.3**: The docs verifier's replacement for the reuse claim ('One ClusterRole can serve many namespaces through separate RoleBindings') was not found as a sentence on the RBAC page, so it was not added. Say whether to add it with a source.

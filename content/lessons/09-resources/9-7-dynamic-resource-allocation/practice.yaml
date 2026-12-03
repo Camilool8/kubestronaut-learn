@@ -1,0 +1,29 @@
+simulator:
+  testable: false
+  reason: "The simulator has no DRA driver, so no question can exercise device allocation."
+ownCluster:
+  kubeadm: |
+    kubectl api-resources --api-group=resource.k8s.io
+    kubectl get deviceclasses
+    kubectl get resourceslices
+    kubectl get resourceclaims -A
+    kubectl apply -f gpu.yaml
+    kubectl get pod train
+    kubectl describe pod train
+    # Observed on a cluster with no DRA driver: both objects are accepted. The Pod stays Pending (READY 0/1).
+    # A ResourceClaim named train-<generated suffix> exists in state pending. kubectl describe pod train shows:
+    # Warning FailedScheduling: 0/3 nodes are available: request gpu: device class gpu.example.com does not exist.
+    # preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.
+  k3s: |
+    kubectl api-resources --api-group=resource.k8s.io
+    kubectl get deviceclasses
+    kubectl get resourceslices
+    kubectl get resourceclaims -A
+    kubectl apply -f gpu.yaml
+    kubectl get pod train
+    kubectl describe pod train
+    # Observed on a cluster with no DRA driver: both objects are accepted. The Pod stays Pending (READY 0/1).
+    # A ResourceClaim named train-<generated suffix> exists in state pending. kubectl describe pod train shows:
+    # Warning FailedScheduling: 0/1 nodes are available: request gpu: device class gpu.example.com does not exist.
+    # preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling.
+  differences: "The only difference is the node count in the FailedScheduling message: 3 on kubeadm, 1 on k3s."

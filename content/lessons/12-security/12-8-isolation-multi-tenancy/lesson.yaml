@@ -1,0 +1,71 @@
+id: "12.8"
+chapter: "12"
+slug: isolation-multi-tenancy
+verifiedAgainst: "1.37"
+
+maturity: []
+
+# KCNA topic: Security
+exam: { cert: KCNA, bank: kcna-mock, domain: Container Orchestration, weight: 28, source: kcna-curriculum }
+
+sources:
+  - id: mt
+    title: Multi-tenancy
+    url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+    publisher: Kubernetes Documentation
+  - id: rc
+    title: Runtime Class
+    url: https://kubernetes.io/docs/concepts/containers/runtime-class/
+    publisher: Kubernetes Documentation
+  - id: node-authz
+    title: Using Node Authorization
+    url: https://kubernetes.io/docs/reference/access-authn-authz/node/
+    publisher: Kubernetes Documentation
+  - id: psa
+    title: Pod Security Admission
+    url: https://kubernetes.io/docs/concepts/security/pod-security-admission/
+    publisher: Kubernetes Documentation
+  - id: gvisor
+    title: What is gVisor?
+    url: https://gvisor.dev/docs/
+    publisher: gVisor Documentation
+  - id: kcna-curriculum
+    title: Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/master/KCNA_Curriculum.pdf
+    publisher: CNCF
+
+code:
+  file: sandbox.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: node.k8s.io/v1'
+    - 'kind: RuntimeClass'
+    - 'metadata:'
+    - '  name: sandboxed'
+    - 'handler: runsc'
+    - '---'
+    - 'apiVersion: v1'
+    - 'kind: Pod'
+    - 'metadata:'
+    - '  name: untrusted'
+    - 'spec:'
+    - '  runtimeClassName: sandboxed'
+    - '  containers:'
+    - '  - name: untrusted'
+    - '    image: nginx:1.27'
+
+facts:
+  - { id: shared, max: 4 }
+  - { id: cost, max: 2 }
+
+scene:
+  labelKeys: [red, blue, api, network, nodeKernel, controlPlane, rbac, quota, psa, defaultDeny, sandbox, runtimeClass, handler, kubelet, ownNodeOnly, dedicated, twoClusters, shared]
+
+steps:
+  - { id: tenants, lines: [2], sources: [mt], facts: { shared: 4, cost: 1 } }
+  - { id: api, lines: [9, 10], sources: [mt, psa], facts: { shared: 3, cost: 1 } }
+  - { id: network, lines: [9], sources: [mt, rc], facts: { shared: 2, cost: 1 } }
+  - { id: kernel, lines: [1, 2, 4, 5, 12], sources: [mt, rc, gvisor], facts: { shared: 1, cost: 1 } }
+  - { id: nodes, lines: [12], sources: [mt, node-authz], facts: { shared: 1, cost: 1 } }
+  - { id: control-plane, lines: [2], sources: [mt], facts: { shared: 0, cost: 2 } }
+  - { id: recap, lines: [2, 5, 12], sources: [mt, rc, node-authz, psa], facts: { shared: 0, cost: 2 } }

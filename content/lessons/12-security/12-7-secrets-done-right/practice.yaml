@@ -1,0 +1,23 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: kcna-mock, question: q18, title: "Is base64 protection?", domain: Kubernetes Fundamentals }
+  reason: q18 asks for step 1, that a Secret's base64 value is an encoding anyone can reverse. The exam checker opens it and drops it if it does not fit.
+ownCluster:
+  kubeadm: |
+    kubectl create secret generic db --from-literal=password=s3cr3t
+    kubectl get secret db -o jsonpath='{.data.password}' | base64 -d
+    # Step 2: replace NODE with your control plane node's name. Look in the output for the password.
+    kubectl -n kube-system exec etcd-NODE -- etcdctl --cacert /etc/kubernetes/pki/etcd/ca.crt --cert /etc/kubernetes/pki/etcd/server.crt --key /etc/kubernetes/pki/etcd/server.key get /registry/secrets/default/db
+    # NOT RUN: turning on encryption at rest. Write an EncryptionConfiguration file and give its path to the
+    # kube-apiserver with --encryption-provider-config. Without that flag encryption at rest is not enabled.
+    # After the API server restarts, Secrets you create or update are encrypted. Rewrite the existing ones:
+    #   kubectl get secrets --all-namespaces -o json | kubectl replace -f -
+    # Warning: a wrong file stops the API server. Keep a way back to the old setup before you try it.
+    kubectl delete secret db
+  k3s: |
+    # These commands ran on a k3s test cluster. Encryption at rest and the datastore were not checked on k3s.
+    kubectl create secret generic db --from-literal=password=s3cr3t
+    kubectl get secret db -o jsonpath='{.data.password}' | base64 -d
+    kubectl delete secret db
+  differences: The etcdctl command of step 2 was run on kubeadm only. On k3s only the create, decode and delete commands were run, and nothing was checked about where k3s stores the Secret.

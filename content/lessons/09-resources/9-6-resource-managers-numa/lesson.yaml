@@ -1,0 +1,66 @@
+id: "9.6"
+chapter: "09"
+slug: resource-managers-numa
+verifiedAgainst: "1.37"
+maturity: []
+exam: null
+sources:
+  - id: managers
+    title: Node Resource Managers
+    url: https://kubernetes.io/docs/concepts/policy/node-resource-managers/
+    publisher: Kubernetes Documentation
+  - id: cpu-task
+    title: Control CPU Management Policies on the Node
+    url: https://kubernetes.io/docs/tasks/administer-cluster/cpu-management-policies/
+    publisher: Kubernetes Documentation
+  - id: topo-task
+    title: Control Topology Management Policies on a Node
+    url: https://kubernetes.io/docs/tasks/administer-cluster/topology-manager/
+    publisher: Kubernetes Documentation
+  - id: memory-manager
+    title: Utilize the NUMA-aware Memory Manager
+    url: https://kubernetes.io/docs/tasks/administer-cluster/memory-manager/
+    publisher: Kubernetes Documentation
+  - id: kubelet-config
+    title: Kubelet Configuration (v1beta1)
+    url: https://kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/
+    publisher: Kubernetes Documentation
+code:
+  file: kubelet-config.yaml
+  language: yaml
+  lines:
+    - "apiVersion: kubelet.config.k8s.io/v1beta1"
+    - "kind: KubeletConfiguration"
+    - "cpuManagerPolicy: static"
+    - 'reservedSystemCPUs: "0"'
+    - "memoryManagerPolicy: Static"
+    - "topologyManagerPolicy: single-numa-node"
+    - "---"
+    - "apiVersion: v1"
+    - "kind: Pod"
+    - "metadata:"
+    - "  name: trader"
+    - "spec:"
+    - "  containers:"
+    - "  - name: trader"
+    - "    image: registry.example/trader:1.0"
+    - "    resources:"
+    - "      requests:"
+    - '        cpu: "2"'
+    - "        memory: 1Gi"
+    - "      limits:"
+    - '        cpu: "2"'
+    - "        memory: 1Gi"
+facts:
+  - { id: exclusive, max: 2 }
+  - { id: numa, max: 2 }
+scene:
+  labelKeys: [node, numa0, numa1, memory, trader, others, sharedPool, exclusive, kubelet, topologyManager, rejected, reserved]
+steps:
+  - { id: shared, lines: [3], sources: [managers, cpu-task], facts: { exclusive: 0, numa: 2 } }
+  - { id: static, lines: [3, 4, 18, 21], sources: [managers, cpu-task, kubelet-config], facts: { exclusive: 2, numa: 2 } }
+  - { id: numa, lines: [6], sources: [topo-task], facts: { exclusive: 2, numa: 2 } }
+  - { id: topology, lines: [5, 6], sources: [managers, topo-task, memory-manager], facts: { exclusive: 2, numa: 1 } }
+  - { id: rejected, lines: [6, 18], sources: [topo-task, cpu-task], facts: { exclusive: 2, numa: 1 } }
+  - { id: when, lines: [3, 5, 6], sources: [managers, cpu-task], facts: { exclusive: 2, numa: 1 } }
+  - { id: recap, lines: [3, 6, 18, 21], sources: [managers, topo-task], facts: { exclusive: 2, numa: 1 } }

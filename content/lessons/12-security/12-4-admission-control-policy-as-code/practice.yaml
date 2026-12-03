@@ -1,0 +1,25 @@
+simulator:
+  testable: false
+  reason: No bank question asks for an admission policy.
+ownCluster:
+  kubeadm: |
+    kubectl create namespace policy-test
+    kubectl label namespace policy-test environment=test
+    kubectl apply -f policy.yaml
+    kubectl create deployment web -n policy-test --image=nginx:1.27 --replicas=3
+    # refused: read the message it prints
+    kubectl patch deployment web -n policy-test --type=merge -p '{"spec":{"replicas":8}}'
+    # clean up
+    kubectl delete -f policy.yaml
+    kubectl delete namespace policy-test
+  k3s: |
+    kubectl create namespace policy-test
+    kubectl label namespace policy-test environment=test
+    kubectl apply -f policy.yaml
+    kubectl create deployment web -n policy-test --image=nginx:1.27 --replicas=3
+    # refused: read the message it prints
+    kubectl patch deployment web -n policy-test --type=merge -p '{"spec":{"replicas":8}}'
+    # clean up
+    kubectl delete -f policy.yaml
+    kubectl delete namespace policy-test
+  differences: none expected

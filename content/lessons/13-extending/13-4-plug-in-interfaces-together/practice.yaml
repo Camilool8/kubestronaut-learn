@@ -1,0 +1,25 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: kcna-mock, question: q30, title: "What the CRI is for", domain: Container Orchestration }
+    - { bank: kcna-mock, question: q32, title: "What a CNI plugin does", domain: Container Orchestration }
+    - { bank: kcna-mock, question: q60, title: "Which interface a storage vendor implements", domain: Cloud Native Architecture }
+  reason: q30 asks for step 3, q32 for step 4, q60 for step 5.
+ownCluster:
+  kubeadm: |
+    kubectl run web --image=nginx:1.27
+    kubectl get pod web -o jsonpath='{.spec.schedulerName}'
+    kubectl get nodes -o custom-columns=NODE:.metadata.name,RUNTIME:.status.nodeInfo.containerRuntimeVersion
+    kubectl get pods -n kube-system -o wide
+    kubectl get csidrivers
+    kubectl get csinodes
+    kubectl delete pod web
+  k3s: |
+    kubectl run web --image=nginx:1.27
+    kubectl get pod web -o jsonpath='{.spec.schedulerName}'
+    kubectl get nodes -o custom-columns=NODE:.metadata.name,RUNTIME:.status.nodeInfo.containerRuntimeVersion
+    kubectl get pods -n kube-system -o wide
+    kubectl get csidrivers
+    kubectl get csinodes
+    kubectl delete pod web
+  differences: "kind shows containerd://2.3.4 on all three nodes, kindnet Pods in kube-system and the hostpath.csi.k8s.io CSI driver. k3s shows containerd://2.3.4-k3s1, no network-plugin Pod in kube-system (flannel is built into k3s) and no CSI drivers ('No resources found')."

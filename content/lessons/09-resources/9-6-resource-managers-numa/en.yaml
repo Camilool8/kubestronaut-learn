@@ -1,0 +1,155 @@
+title: Resource managers and NUMA
+summary: >-
+  Open up one node to see eight cores in two NUMA groups, then watch the kubelet give a latency-sensitive Pod its own
+  cores and keep its memory on the same side.
+
+factsTitle: One node, 8 cores
+
+facts:
+  exclusive:
+    short: exclusive cores
+    label: Cores only trader may use
+    formula: limit = 2
+  numa:
+    short: NUMA nodes
+    label: NUMA nodes trader is spread over
+    formula: limit = 2
+
+sceneLabels:
+  node: Node
+  numa0: NUMA 0
+  numa1: NUMA 1
+  memory: memory
+  trader: trader
+  others: other Pods
+  sharedPool: shared pool
+  exclusive: exclusive
+  kubelet: kubelet
+  topologyManager: Topology Manager
+  rejected: rejected
+  reserved: reserved
+
+codeComments:
+  "3": hand out whole CPUs to Pods that qualify
+  "4": reserve CPU 0 for host and Kubernetes threads
+  "6": CPUs, memory and devices must come from one NUMA node
+  "18": a whole number of CPUs
+  "21": "equal to the request: the Pod is Guaranteed"
+
+steps:
+  shared:
+    short: Everyone shares
+    label: By default the OS scheduler picks the cores
+    kind: Concept
+    body:
+      - >-
+        You open a node for the first time: eight numbered <b>cores</b> in two groups of four. The haze over all eight
+        is the ordinary Pods, and the colour of <code>trader</code>, a latency-sensitive Pod, flickers across every core
+        too.
+      - >-
+        With the default CPU policy, <code>none</code> (line 3 changes it), the kubelet adds no CPU affinity. The
+        operating system's scheduler decides where each container runs. Count the cores trader has to itself: none.
+    sceneAlt: >-
+      A node with eight cores in two groups of four, each group with its own memory bank. A haze of ordinary Pods covers
+      all eight cores, and trader's colour flickers across them.
+
+  static:
+    short: Whole cores
+    label: The static policy hands out exclusive CPUs
+    kind: Process
+    body:
+      - >-
+        With <code>cpuManagerPolicy: static</code> the kubelet gives exclusive CPUs only to containers in
+        <b>Guaranteed</b> Pods that ask for a whole number of CPUs. Trader asks for 2, so two cores turn its colour and
+        get a fence. The haze withdraws to the other six.
+      - >-
+        This policy needs a CPU reservation above zero, because zero could leave the shared pool empty. Line 4 reserves
+        CPU 0 for host system threads and Kubernetes threads.
+    sceneAlt: >-
+      Two cores in the left group are fenced and carry trader's colour. The haze of other Pods covers the other six
+      cores, and core 0 is marked reserved.
+
+  numa:
+    short: Two sides
+    label: CPUs and devices can land on different NUMA nodes
+    kind: Concept
+    body:
+      - >-
+        The gap between the two groups widens, and each memory bank is outlined. The groups are labelled <b>NUMA 0</b>
+        and <b>NUMA 1</b>.
+      - >-
+        Trader's two cores are on the left, but its memory block is on the right, joined by a long line. The CPU Manager
+        and the Device Manager allocate on their own, so CPUs and devices can land on different NUMA nodes and add
+        latency. Line 6 forbids that.
+    sceneAlt: >-
+      The two core groups sit farther apart, and each memory bank has an outline. Trader's two fenced cores are on the
+      left, and its memory block is in the right bank, joined to the cores by a long line.
+
+  topology:
+    short: One side
+    label: The Topology Manager lines things up
+    kind: Process
+    body:
+      - >-
+        The kubelet's <b>Topology Manager</b> coordinates the CPU, Memory and Device Managers. Under the
+        <code>Static</code> Memory Manager policy (line 5), memory comes with hints about the NUMA nodes that can
+        guarantee it. A real node also needs <code>reservedMemory</code> for it, left out here.
+      - >-
+        Its policy sets how strict it is. <code>best-effort</code> admits a Pod even without alignment.
+        <code>restricted</code> rejects it, and so does <code>single-numa-node</code> unless one NUMA node can serve it.
+        Trader's memory moves to the left bank and NUMA nodes drops to 1.
+    sceneAlt: >-
+      Trader's memory block has moved to the left bank, beside its two fenced cores, and the line between them is short.
+      The kubelet carries a Topology Manager label.
+
+  rejected:
+    short: No aligned room
+    label: A strict policy can refuse a Pod
+    kind: Rule
+    body:
+      - >-
+        A second Pod like trader arrives and asks for 2 whole CPUs (line 18). The left side has one free core and the
+        right side has one, so no single side can serve it under <code>single-numa-node</code>. It is turned away with a
+        <b>rejected</b> stamp.
+      - >-
+        A Pod rejected this way ends up Terminated with an admission failure, and the scheduler does not try it again. A
+        Deployment or ReplicaSet can redeploy it. The command prints a node's kubelet configuration: replace
+        <code>NODE</code>.
+    cmd: kubectl get --raw /api/v1/nodes/NODE/proxy/configz
+    sceneAlt: >-
+      A ghost Pod arrives with one free core on each side. It shakes, gets a rejected stamp and leaves. Trader keeps its
+      two fenced cores and its memory on the left.
+
+  when:
+    short: When to use it
+    label: Many workloads work fine without it
+    kind: Rule
+    body:
+      - >-
+        The fenced cores sit grey and idle while the haze on the other six is dense. This node fences two of its eight
+        cores for one container.
+      - >-
+        The managers target latency-critical and high-throughput workloads. The default CPU policy is <code>none</code>.
+        The same idea, the kubelet handing out a specific device rather than a count, goes much further in lesson 9.7.
+    sceneAlt: >-
+      Trader's two fenced cores are grey and dimmed, while the haze over the other six cores is dense. Its memory is
+      still in the left bank.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        By default the kubelet adds no CPU affinity, so the operating system scheduler can move containers between cores.
+      - >-
+        The <code>static</code> CPU Manager policy gives exclusive cores to Guaranteed containers that ask for a whole
+        number of CPUs.
+      - >-
+        The Topology Manager aligns cores, memory and devices on one NUMA node and, when its policy is strict, rejects a
+        Pod it cannot align.
+      - >-
+        These are per-node kubelet settings. Next, lesson 9.7: claiming devices.
+    sceneAlt: >-
+      Trader's two fenced cores and its memory block are on the left side of the node. The haze of other Pods covers the
+      other six cores.

@@ -1,0 +1,26 @@
+simulator:
+  testable: false
+  reason: No bank question asks for a resize.
+ownCluster:
+  kubeadm: |
+    # api.yaml is the manifest shown in the lesson
+    kubectl apply -f api.yaml
+    kubectl patch pod api --subresource resize --patch '{"spec":{"containers":[{"name":"api","resources":{"requests":{"cpu":"500m"},"limits":{"cpu":"500m"}}}]}}'
+    kubectl get pod api -o jsonpath='{.status.containerStatuses[0].restartCount} {.status.containerStatuses[0].resources}'
+    kubectl patch pod api --subresource resize --patch '{"spec":{"containers":[{"name":"api","resources":{"requests":{"memory":"128Mi"},"limits":{"memory":"128Mi"}}}]}}'
+    # ask for more CPU than the node has: the API server refuses it (Forbidden)
+    kubectl patch pod api --subresource resize --patch '{"spec":{"containers":[{"name":"api","resources":{"requests":{"cpu":"64"},"limits":{"cpu":"64"}}}]}}'
+    kubectl delete pod api
+  k3s: |
+    # api.yaml is the manifest shown in the lesson
+    kubectl apply -f api.yaml
+    kubectl patch pod api --subresource resize --patch '{"spec":{"containers":[{"name":"api","resources":{"requests":{"cpu":"500m"},"limits":{"cpu":"500m"}}}]}}'
+    kubectl get pod api -o jsonpath='{.status.containerStatuses[0].restartCount} {.status.containerStatuses[0].resources}'
+    kubectl patch pod api --subresource resize --patch '{"spec":{"containers":[{"name":"api","resources":{"requests":{"memory":"128Mi"},"limits":{"memory":"128Mi"}}}]}}'
+    # ask for more CPU than the node has
+    kubectl patch pod api --subresource resize --patch '{"spec":{"containers":[{"name":"api","resources":{"requests":{"cpu":"64"},"limits":{"cpu":"64"}}}]}}'
+    kubectl delete pod api
+  differences: >-
+    None seen. On both test clusters the 64 CPU patch is refused with Forbidden (the node did not have enough
+    allocatable resources), the Pod keeps its resources, and no PodResizePending condition appears. kubectl must be
+    v1.32 or newer to use --subresource resize, on either cluster.

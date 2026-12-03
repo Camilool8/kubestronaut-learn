@@ -1,0 +1,15 @@
+simulator:
+  testable: false
+  reason: An eviction cannot be staged in the simulator's shared cluster.
+ownCluster:
+  kubeadm: |
+    kubectl describe node <node> | grep -A6 Conditions
+    kubectl get --raw /api/v1/nodes/<node>/proxy/configz
+    # on the node itself
+    free -h
+  k3s: |
+    kubectl describe node <node> | grep -A6 Conditions
+    kubectl get --raw /api/v1/nodes/<node>/proxy/configz
+    # on the node itself
+    free -h
+  differences: "Both test clusters have no evictionSoft and no evictionSoftGracePeriod, failSwapOn false and memorySwap empty (swapBehavior unset). Their evictionHard has no memory.available: kind sets imagefs.available, nodefs.available and nodefs.inodesFree to 0%, k3s sets imagefs.available and nodefs.available to 5%. The lesson's manifest is an example and differs from both."

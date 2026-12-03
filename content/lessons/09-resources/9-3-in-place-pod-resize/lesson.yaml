@@ -1,0 +1,66 @@
+id: "9.3"
+chapter: "09"
+slug: in-place-pod-resize
+verifiedAgainst: "1.37"
+
+maturity:
+  - { api: "Pod resize subresource (in-place resize of CPU and memory)", stage: GA, since: "1.35", source: resize-task }
+
+exam: { cert: CKA, bank: cka-mock-01, domain: Workloads and Scheduling, weight: 15, source: cka-curriculum }
+
+sources:
+  - id: resize-task
+    title: Resize CPU and Memory Resources assigned to Containers
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
+    publisher: Kubernetes Documentation
+  - id: resize-blog
+    title: "Kubernetes 1.35: In-Place Pod Resize Graduates to Stable"
+    url: https://kubernetes.io/blog/2025/12/19/kubernetes-v1-35-in-place-pod-resize-ga/
+    publisher: Kubernetes Blog
+  - id: cka-curriculum
+    title: Certified Kubernetes Administrator (CKA) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKA_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: api.yaml
+  language: yaml
+  lines:
+    - "apiVersion: v1"
+    - "kind: Pod"
+    - "metadata:"
+    - "  name: api"
+    - "spec:"
+    - "  containers:"
+    - "  - name: api"
+    - "    image: nginx:1.27"
+    - "    resizePolicy:"
+    - "    - resourceName: cpu"
+    - "      restartPolicy: NotRequired"
+    - "    - resourceName: memory"
+    - "      restartPolicy: RestartContainer"
+    - "    resources:"
+    - "      requests:"
+    - "        cpu: 250m"
+    - "        memory: 64Mi"
+    - "      limits:"
+    - "        cpu: 250m"
+    - "        memory: 64Mi"
+
+facts:
+  - { id: cpu, max: 1000 }
+  - { id: restarts, max: 1 }
+
+scene:
+  labelKeys: [node, pod, api, asked, runningWith, cpu, memory, restarts, kubelet, infeasible, deferred, guaranteed, burstable, bestEffort, locked]
+  labelParams:
+    restarts: [n]
+
+steps:
+  - { id: before, lines: [14, 15, 18], sources: [resize-blog, resize-task], facts: { cpu: 250, restarts: 0 } }
+  - { id: resize-cpu, lines: [10, 11, 16, 19], sources: [resize-task], facts: { cpu: 500, restarts: 0 } }
+  - { id: no-restart, lines: [9, 10, 11], sources: [resize-task], facts: { cpu: 500, restarts: 0 } }
+  - { id: resize-memory, lines: [12, 13, 17, 20], sources: [resize-task], facts: { cpu: 500, restarts: 1 } }
+  - { id: cannot, lines: [15, 16], sources: [resize-task], facts: { cpu: 500, restarts: 1 } }
+  - { id: limits, lines: [14], sources: [resize-task], facts: { cpu: 500, restarts: 1 } }
+  - { id: recap, lines: [9, 11, 13, 14], sources: [resize-task], facts: { cpu: 500, restarts: 1 } }

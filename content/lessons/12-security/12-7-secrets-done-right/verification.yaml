@@ -1,0 +1,586 @@
+lesson: "12.7"
+claims:
+  - id: c1
+    where: steps.base64.body.1
+    claim: Base64 is an encoding, not encryption, so it adds no confidentiality over plain text.
+    source: good
+    url: https://kubernetes.io/docs/concepts/security/secrets-good-practices/
+    passage: 'Developers > Avoid sharing Secret manifests: "Base64 encoding is not an encryption method, it
+      provides no additional confidentiality over plain text."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c2
+    where: steps.base64.body.1
+    claim: The command prints the password field of Secret db; it is base64, an encoding, not encryption.
+    source: good
+    url: https://kubernetes.io/docs/concepts/security/secrets-good-practices/
+    passage: kc-kind -n ksl-12-7 get secret db -o jsonpath='{.data.password}' -> czNjcjN0 ; piped to base64 -d ->
+      s3cr3t
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c3
+    where: steps.etcd.body.1
+    claim: By default the API server stores Secrets in etcd unencrypted.
+    source: secret
+    url: https://kubernetes.io/docs/concepts/configuration/secret/
+    passage: Kubernetes Secrets are, by default, stored unencrypted in the API server's underlying data store (etcd).
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c4
+    where: steps.etcd.body.1
+    claim: Anyone who can reach etcd can read the Secrets.
+    source: secret
+    url: https://kubernetes.io/docs/concepts/configuration/secret/
+    passage: Anyone with API access can retrieve or modify a Secret, and so can anyone with access to etcd.
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c5
+    where: steps.etcd.body.1
+    claim: By default the API server stores Secrets in etcd unencrypted and anyone who can reach etcd can read them.
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: etcdctl get /registry/secrets/ksl-12-7/db on kind (kubeadm) -> output contains the plain text
+      'password' and 's3cr3t' (grep -c s3cr3t = 1); 'k8s:enc:' count = 0. Note the value shows s3cr3t in plain
+      text, not base64 czNjcjN0.
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c6
+    where: steps.etcd.body.2
+    claim: "On a kubeadm cluster you can ask etcd for the key of a Secret db directly with etcdctl and look for the word s3cr3t in the output."
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: "Verify that newly written data is encrypted: the page gives ETCDCTL_API=3 etcdctl --cacert=/etc/kubernetes/pki/etcd/ca.crt --cert=/etc/kubernetes/pki/etcd/server.crt --key=/etc/kubernetes/pki/etcd/server.key get /registry/secrets/default/secret1 | hexdump -C. The page does not say the password is readable on an unencrypted cluster; that part was shown by the cluster run on kind v1.37.0 (auditor run, 2026-12-02): etcdctl get /registry/secrets/ksl-12-7/db printed the raw word s3cr3t and no k8s:enc: prefix."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: "The text said \"look for the password in the output\" and did not name the namespace; the sentence was reworded again by the auditor (grammar, and the key is named as a Secret db in the default namespace)."
+  - id: c7
+    where: steps.at-rest.body.1
+    claim: An EncryptionConfiguration is a file whose path you give the API server with
+      --encryption-provider-config.
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: The kube-apiserver process accepts an argument --encryption-provider-config that specifies a path to
+      a configuration file.
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c8
+    where: steps.at-rest.body.1
+    claim: Without the flag nothing is encrypted.
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: "Determine whether encryption at rest is already enabled: \"By default, the API server stores
+      plain-text representations of resources into etcd, with no at-rest encryption.\" (inference from the
+      default; page does not say 'without the flag' literally)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c9
+    where: steps.at-rest.body.2
+    claim: After a restart, the API server encrypts each Secret it creates or updates.
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: 'Use the new encryption configuration file: "After restarting your kube-apiserver, any newly created
+      or updated Secret ... should be encrypted when stored."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c10
+    where: steps.at-rest.body.2
+    claim: Stored encrypted bytes start with k8s:enc:.
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: 'Verify that newly written data is encrypted: "Verify the stored Secret is prefixed with
+      k8s:enc:aescbc:v1: which indicates the aescbc provider has encrypted the resulting data."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c11
+    where: steps.at-rest.body.2
+    claim: Secrets stored earlier stay as they were until you rewrite them.
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: 'Ensure all relevant data are encrypted: "you also want that encryption to apply to the objects that
+      are already stored." / kubectl get secrets --all-namespaces -o json | kubectl replace -f -'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c12
+    where: steps.order.body.1
+    claim: The providers list is ordered; the first provider encrypts writes; on read, matching providers are
+      tried in order until one decrypts.
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: The first provider in the list is used to encrypt resources written into the storage. When reading
+      resources from storage, each provider that matches the stored data attempts in order to decrypt the
+      data.
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c13
+    where: steps.order.body.2
+    claim: identity means no encryption; put it first and nothing is encrypted.
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: If ... the file ... specifies the identity provider as the first encryption provider in the list,
+      then you do not have at-rest encryption enabled
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c14
+    where: steps.kms.body.1
+    claim: Local keys protect against an etcd compromise but not a host compromise; whoever gets into the host can
+      read the key from the file. The key is kept on the host in the EncryptionConfiguration file.
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: 'Local key storage: "Encrypting secret data with a locally managed key protects against an etcd
+      compromise, but it fails to protect against a host compromise. Since the encryption keys are stored on the host in the EncryptionConfiguration YAML file, a skilled attacker can access that file and extract the encryption keys."'
+    check: docs
+    status: corrected
+    note: Added the page sentence that the key is stored on the host in the configuration file, which the lesson text states.
+    verifiedBy: auditor
+    date: 2026-12-02
+  - id: c15
+    where: steps.kms.body.2
+    claim: "The kms provider uses envelope encryption: a data key encrypts the data, and a key in a remote key
+      service encrypts the data key."
+    source: kms
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kms-provider/
+    passage: 'KMS encryption and per-object encryption keys: "The data is encrypted using a data encryption key
+      (DEK). The DEKs are encrypted with a key encryption key (KEK) that is stored and managed in a remote
+      KMS."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c16
+    where: steps.kms.body.2
+    claim: The API server reaches the key service through a plugin over a UNIX socket.
+    source: kms
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kms-provider/
+    passage: '"The KMS provider uses gRPC to communicate with a specific KMS plugin over a UNIX domain socket. The
+      KMS plugin ... is responsible for all communication with the remote KMS."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c17
+    where: steps.kms.body.2
+    claim: KMS v2 is stable since Kubernetes 1.29.
+    source: kms
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kms-provider/
+    passage: 'KMS v2 section: "Feature state: Stable since Kubernetes v1.29". The feature-gates page (checked in
+      chunks 0-200000) shows only KMSv1 rows (Deprecated 1.28, disabled by default 1.29) and no KMSv2 row, so
+      the gate page does not contradict or add to it.'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c18
+    where: steps.kms.body.2
+    claim: KMS v2 is stable since Kubernetes 1.29.
+    source: kms
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kms-provider/
+    passage: '"Feature state: Stable since Kubernetes v1.29" (under the KMS v2 heading in Before you begin)'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-02
+  - id: c19
+    where: maturity.KMS v2 encryption provider
+    claim: KMS v2 encryption provider is GA since 1.29.
+    source: kms
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kms-provider/
+    passage: '"Feature state: Stable since Kubernetes v1.29"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c20
+    where: steps.kms.sceneAlt
+    claim: With KMS the control plane's disk holds no master key (the key encrypting the data key is held remotely).
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: 'Envelope encryption: "Using envelope encryption creates dependence on the key encryption key, which
+      is not stored in Kubernetes." Note the encrypted DEK and the plugin run on control plane hosts.'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c21
+    where: steps.access.body.1
+    claim: When a caller asks the API for a Secret, the API server decrypts it to answer, so an allowed caller
+      gets the plain value.
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: "Verify the Secret is correctly decrypted when retrieved via the API: (kubectl get secret secret1 -n
+      default -o yaml)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c23
+    where: steps.access.body.2
+    claim: Give people least-privilege RBAC on Secrets.
+    source: secret
+    url: https://kubernetes.io/docs/concepts/configuration/secret/
+    passage: '"Enable or configure RBAC rules with least-privilege access to Secrets."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c24
+    where: steps.access.body.2
+    claim: Anyone who may create Pods in a namespace can also read any Secret there, even through a Deployment.
+    source: secret
+    url: https://kubernetes.io/docs/concepts/configuration/secret/
+    passage: '"anyone who is authorized to create a Pod in a namespace can use that access to read any Secret in
+      that namespace; this includes indirect access such as the ability to create a Deployment."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c25
+    where: steps.access.body.2
+    claim: Anyone who may create Pods in a namespace can also read any Secret there, even though they cannot get
+      the Secret directly.
+    source: secret
+    url: https://kubernetes.io/docs/concepts/configuration/secret/
+    passage: ServiceAccount dev with Role create,get on pods only. 'auth can-i get secret/db' -> no; 'get secret
+      db' -> Forbidden. 'auth can-i create pods' -> yes; as dev, applied Pod mounting Secret db; pod
+      Completed; 'logs reader' (run as admin because dev lacks pods/log) printed s3cr3t. The pod read the
+      secret, which confirms the claim. (Deployment variant not run.)
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c26
+    where: steps.external.body.1
+    claim: A Secret manifest checked into a source repository, with its data encoded as base64, is available to
+      everyone who can read the manifest.
+    source: good
+    url: https://kubernetes.io/docs/concepts/security/secrets-good-practices/
+    passage: '"If you configure a Secret through a manifest, with the secret data encoded as base64, sharing this
+      file or checking it in to a source repository means the secret is available to everyone who can read the
+      manifest." The page never uses "Git" in this context.'
+    check: cncf
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: The text said "In Git, a Secret manifest is readable by everyone who can read the repository, base64 or
+      not."
+  - id: c27
+    where: steps.external.body.1
+    claim: The cluster is a remaining exposure unless a secrets manager outside it holds the values.
+    source: good
+    url: https://kubernetes.io/docs/concepts/security/secrets-good-practices/
+    passage: 'Configure access to external Secrets: "You can use third-party Secrets store providers to keep your
+      confidential data outside your cluster"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c28
+    where: steps.external.body.2
+    claim: An operator can inject values from the external store into a Secret.
+    source: eso
+    url: https://external-secrets.io/latest/
+    passage: '"The operator reads information from external APIs and automatically injects the values into a
+      Kubernetes Secret."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c29
+    where: steps.external.body.2
+    claim: An operator can inject values from the external store into a Secret.
+    source: eso
+    url: https://external-secrets.io/latest/
+    passage: '"The operator reads information from external APIs and automatically injects the values into a
+      Kubernetes Secret." (quoted via the fetch summary, not a raw copy of the page)'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-02
+  - id: c30
+    where: steps.external.body.2
+    claim: A CSI driver can mount the external values into the Pod as a volume.
+    source: csi
+    url: https://secrets-store-csi-driver.sigs.k8s.io/
+    passage: '"mount multiple secrets, keys, and certs stored in enterprise-grade external secrets stores into
+      their pods as a volume"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c31
+    where: steps.external.body.2
+    claim: A CSI driver can mount secrets into the Pod as a volume.
+    source: csi
+    url: https://secrets-store-csi-driver.sigs.k8s.io/
+    passage: '"allows Kubernetes to mount multiple secrets, keys, and certs stored in enterprise-grade external
+      secrets stores" and "into their pods as a volume." (quoted via the fetch summary, not a raw copy of the
+      page)'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-02
+  - id: c32
+    where: steps.recap.body.1
+    claim: "A Secret's value is encoded, not encrypted, and by default it is stored in etcd unencrypted."
+    source: secret
+    url: https://kubernetes.io/docs/concepts/configuration/secret/
+    passage: "Caution: \"Kubernetes Secrets are, by default, stored unencrypted in the API server's underlying data store (etcd).\" TLS Secrets example comment: \"values are base64 encoded, which obscures them but does NOT provide any useful level of confidentiality\"."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: "The earlier passage quoted a sentence ('Secret values are encoded as base64 strings and are stored unencrypted by default') that is not on the page; replaced with the two passages that are."
+  - id: c33
+    where: steps.recap.body.2
+    claim: An EncryptionConfiguration makes the API server encrypt the resources you choose before writing them,
+      with the first provider.
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: '"The first provider in the list is used to encrypt resources written into the storage."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c34
+    where: steps.recap.body.3
+    claim: A KMS provider keeps the key in an external service, not on the control plane's disk.
+    source: kms
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kms-provider/
+    passage: '"DEKs are encrypted with a key encryption key (KEK) that is stored and managed in a remote KMS."
+      (the KEK; the plugin and encrypted DEK are local)'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c35
+    where: steps.recap.body.4
+    claim: "Restrict get, watch or list access to Secrets with RBAC, and keep confidential data outside the cluster with a third-party Secrets store provider."
+    source: good
+    url: https://kubernetes.io/docs/concepts/security/secrets-good-practices/
+    passage: "Humans: \"Restrict get, watch, or list access to Secrets.\" and \"You can use third-party Secrets store providers to keep your confidential data outside your cluster and then configure Pods to access that information.\""
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: "The text said these \"close the doors that remain\", then \"reduce the exposure that remains\"; no page says either. The sentence now states what the page recommends."
+  - id: c36
+    where: codeComments.2
+    claim: The EncryptionConfiguration file is read by the API server.
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: '"--encryption-provider-config that specifies a path to a configuration file. The contents of that
+      file ... control how Kubernetes API data is encrypted in etcd."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c37
+    where: codeComments.4
+    claim: resources lists which kinds are encrypted before they are stored.
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: 'Example: resources: - secrets - configmaps ... providers: ; first provider "used to encrypt
+      resources written into the storage"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c38
+    where: codeComments.6
+    claim: The first provider in the list is used for every write.
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: '"The first provider in the list is used to encrypt resources written into the storage."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c39
+    where: codeComments.9
+    claim: endpoint is a plugin that talks to a key service outside the cluster.
+    source: kms
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kms-provider/
+    passage: '"endpoint: Listen address of the gRPC server (KMS plugin). The endpoint is a UNIX domain socket."
+      and the plugin "is responsible for all communication with the remote KMS."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c40
+    where: codeComments.10
+    claim: "identity: {} means no encryption."
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: '"identity: {} # plain text, in other words NO encryption"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c41
+    where: scene
+    claim: Manifest fields apiVersion apiserver.config.k8s.io/v1, kind EncryptionConfiguration, resources,
+      providers, kms.apiVersion v2, name, endpoint, identity.
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: "Example on the encrypt page: apiVersion: apiserver.config.k8s.io/v1 / kind: EncryptionConfiguration
+      / resources: / providers: / identity: {}; KMS page: apiVersion 'Set this to v2', name, endpoint. These
+      are not in the kubernetes-api reference (config API), so I could not check that reference as the task
+      directs."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c42
+    where: exam
+    claim: The KCNA curriculum lists the domain Container Orchestration at 28%, matching lesson.yaml's exam entry.
+    source: kcna-curriculum
+    url: https://github.com/cncf/curriculum/blob/master/KCNA_Curriculum.pdf
+    passage: '"28% - Container Orchestration" (KCNA_Curriculum.pdf, page 2, raw file
+      https://raw.githubusercontent.com/cncf/curriculum/main/KCNA_Curriculum.pdf)'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-02
+  - id: c43
+    where: exam
+    claim: The curriculum outline lists the bare topic Security under Container Orchestration; it names no
+      objective on Secrets or encryption at rest.
+    source: kcna-curriculum
+    url: https://github.com/cncf/curriculum/blob/master/KCNA_Curriculum.pdf
+    passage: '"28% - Container Orchestration": bullets "Networking", "Security", "Troubleshooting", "Storage"
+      (KCNA_Curriculum.pdf, page 2)'
+    check: cncf
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: The lesson.yaml comment implied the curriculum's objectives cover Secrets and encryption at rest.
+  - id: c44
+    where: steps.at-rest.body.1
+    claim: "The configuration file names the resources to encrypt and an ordered list of providers."
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: "\"The providers array is an ordered list of the possible encryption providers to use for the APIs that you listed.\""
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-02
+  - id: c45
+    where: steps.access.label
+    claim: "The API server answers a read of a Secret with the decrypted value."
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: "Verify the Secret is correctly decrypted when retrieved via the API: kubectl get secret secret1 -n default -o yaml; \"The output should contain mykey: bXlkYXRh\", the base64 of the stored data."
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-02
+commands:
+  - where: steps.base64.cmd
+    cmd: kubectl get secret db -o jsonpath='{.data.password}'
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      Run with -n ksl-12-7 and a Secret db created with --from-literal=password=s3cr3t.
+      czNjcjN0
+      base64 -d -> s3cr3t
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: steps.etcd.cmd
+    cmd: kubectl -n kube-system exec etcd-NODE -- etcdctl --cacert /etc/kubernetes/pki/etcd/ca.crt --cert
+      /etc/kubernetes/pki/etcd/server.crt --key /etc/kubernetes/pki/etcd/server.key get
+      /registry/secrets/default/db
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: >
+      Ran as written, with NODE = ksl-verify-control-plane and ksl-12-7 in place of default in the key path.
+      Output is binary (read via strings): '/registry/secrets/ksl-12-7/db  Secret ksl-12-7 ... kubectl-create
+      Update FieldsV1 {"f:data":{".":{},"f:password":{}},"f:type":{}} password s3cr3t Opaque'. Plain password
+      text visible: yes (grep count 1). Value starts with k8s:enc:: no (count 0). The password appears as raw
+      s3cr3t, not base64. etcdctl worked without an --endpoints flag.
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.kubeadm
+    cmd: >-
+      kubectl create secret generic db --from-literal=password=s3cr3t
+
+      kubectl get secret db -o jsonpath='{.data.password}' | base64 -d
+
+      # Step 2: replace NODE with your control plane node's name. Look in the output for the password.
+
+      kubectl -n kube-system exec etcd-NODE -- etcdctl --cacert /etc/kubernetes/pki/etcd/ca.crt --cert
+      /etc/kubernetes/pki/etcd/server.crt --key /etc/kubernetes/pki/etcd/server.key get
+      /registry/secrets/default/db
+
+      # NOT RUN: turning on encryption at rest. Write an EncryptionConfiguration file and give its path to the
+
+      # kube-apiserver with --encryption-provider-config. Without that flag encryption at rest is not enabled.
+
+      # After the API server restarts, Secrets you create or update are encrypted. Rewrite the existing ones:
+
+      #   kubectl get secrets --all-namespaces -o json | kubectl replace -f -
+
+      # Warning: a wrong file stops the API server. Keep a way back to the old setup before you try it.
+
+      kubectl delete secret db
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: >
+      create: secret/db created; decode: s3cr3t; etcdctl: as in steps.etcd.cmd; the delete was done by
+      deleting namespace ksl-12-7. The NOT RUN commented lines (encryption at rest, replace) were not run by
+      rule. The run used namespace ksl-12-7 in place of default.
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.k3s
+    cmd: >-
+      # These commands ran on a k3s test cluster. Encryption at rest and the datastore were not checked on
+      k3s.
+
+      kubectl create secret generic db --from-literal=password=s3cr3t
+
+      kubectl get secret db -o jsonpath='{.data.password}' | base64 -d
+
+      kubectl delete secret db
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: >
+      create ok; decode -> s3cr3t; get -o yaml shows data.password: czNjcjN0, type Opaque. The k3s datastore
+      and encryption at rest were not checked.
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+removed:
+  - claim: Encryption at rest does not limit who can read through the API (steps.access.body.1).
+    reason: No cited page states it; the page only shows that a read through the API returns the decrypted value. The sentence was deleted, and the step label changed from "Encryption does not limit who may read" to "The API answers with the plain value".
+  - claim: The same Secret exists in four places, and each place needs its own protection (steps.base64.body.2).
+    reason: The documentation verifier found no cited page that says this; it is the lesson's framing. The text
+      now says only that the diagram shows the Secret in four places, all open.
+  - claim: With the operator, Git holds only a reference (steps.external.body.2).
+    reason: Unsupported by the cited page, and no correction was given. The clause was deleted.
+  - claim: k3s has its own switch for encryption at rest (practice.yaml, k3s block).
+    reason: No page or run settled it, and the block was a placeholder. The comment was replaced with a statement
+      of what was run.
+open: []

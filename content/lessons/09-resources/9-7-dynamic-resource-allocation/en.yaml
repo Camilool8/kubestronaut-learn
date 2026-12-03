@@ -1,0 +1,149 @@
+title: Dynamic Resource Allocation
+summary: >-
+  Watch four GPUs of different sizes go from a count that cannot tell them apart to a claim with a condition that
+  matches three of them, and see one specific device tied to a Pod.
+
+factsTitle: Two nodes, four GPUs
+
+facts:
+  matching:
+    short: matching
+    label: Devices that satisfy the claim
+  allocated:
+    short: allocated
+    label: Devices allocated to train
+
+sceneLabels:
+  node1: node-1
+  node2: node-2
+  api: API server
+  resourceSlice: ResourceSlice
+  deviceClass: DeviceClass gpu.example.com
+  resourceClaim: ResourceClaim
+  atLeast16: ">= 16Gi"
+  train: Pod train
+  kubernetes: Kubernetes
+  allocated: allocated
+  shared: shared claim
+  perPod: one claim per Pod
+  count1: "1"
+
+codeComments:
+  "11": which kind of device
+  "14": only a device with at least 16Gi of memory
+  "21": the Pod asks for a claim made from the template
+  "28": this container uses the claimed device
+
+steps:
+  counting:
+    short: Counting
+    label: "The old way: ask for a number"
+    kind: Concept
+    body:
+      - >-
+        Before DRA, a device reached a Pod through a <b>device plugin</b>. The plugin registers a resource name of the
+        form <code>vendor-domain/resourcetype</code>, and a container asks for a whole number of them under
+        <code>resources.limits</code>.
+      - >-
+        Extended resources count whole units only, and two containers cannot use the same device. Look at the racks: the
+        four GPUs differ in memory, and the card on the Pod says only <b>1</b>.
+    sceneAlt: >-
+      Two nodes stand side by side. Each has a rack of GPUs of different sizes: 8Gi and 16Gi on node-1, 24Gi and 24Gi on
+      node-2. A Pod holds a card that says only 1.
+
+  slices:
+    short: What exists
+    label: "The driver publishes each node's devices"
+    kind: Process
+    body:
+      - >-
+        <b>Dynamic Resource Allocation</b> (DRA) is how Pods request devices such as accelerators, and how several Pods
+        can share them. It describes devices instead of counting them, and it graduated to stable in Kubernetes 1.34.
+      - >-
+        A DRA driver creates <b>ResourceSlices</b>, which describe a node's devices to Kubernetes. Watch a slip rise
+        from each rack to the API: each carries information about that node's GPUs. Line 1 shows the API version the
+        manifest uses, <code>resource.k8s.io/v1</code>.
+    sceneAlt: >-
+      A ResourceSlice slip has risen from each rack to the API server. The slip for node-1 lists the 8Gi and 16Gi GPUs,
+      and the one for node-2 lists the two 24Gi GPUs.
+
+  class:
+    short: DeviceClass
+    label: The admin names a category
+    kind: Process
+    body:
+      - >-
+        The new card at the API, <code>gpu.example.com</code>, is a <b>DeviceClass</b>: a named category of devices.
+        Dashed lines link it to all four GPUs. A user refers to it by name, as line 11 does, without having to know
+        which driver stands behind it.
+      - >-
+        The documentation compares DRA with dynamic volume provisioning, where a claim draws on a StorageClass. That was
+        lesson 8.3: class, claim, Pod. The same three parts return here with devices in place of disks.
+    cmd: kubectl get deviceclasses
+    sceneAlt: >-
+      A DeviceClass card named gpu.example.com stands at the API server, with dashed links to all four GPUs.
+
+  claim:
+    short: ResourceClaim
+    label: The claim states a condition
+    kind: Process
+    body:
+      - >-
+        The claim card is next. Line 2 shows a <b>ResourceClaimTemplate</b>. Its request, named <code>gpu</code>, names
+        the class on line 11 and adds a condition on lines 12 to 14: at least 16Gi of memory.
+      - >-
+        Three of the four GPUs light up and the 8Gi one dims. A device plugin cannot hold such a condition, because it
+        has no way to filter devices by an expression.
+    cmd: kubectl get resourceclaims
+    sceneAlt: >-
+      A ResourceClaim card marked at least 16Gi stands at the API server. The 16Gi and both 24Gi GPUs are lit, and the
+      8Gi GPU is dimmed.
+
+  allocate:
+    short: Allocation
+    label: The scheduler picks node and device together
+    kind: Process
+    body:
+      - >-
+        The Pod names the claim under <code>spec.resourceClaims</code> (lines 21 to 23), and its container lists the
+        same name under <code>resources.claims</code> (lines 28 and 29). Those two fragments wire a Pod to a claim.
+      - >-
+        The scheduler answers one question: which node has room for the Pod and a free device that satisfies the claim.
+        A cord ties the claim to one 24Gi GPU on node-2, the claim records it, and the Pod lands there. The driver
+        prepares that device for the container.
+    sceneAlt: >-
+      A box labelled Kubernetes has appeared. A cord ties the claim to one 24Gi GPU on node-2, tagged allocated, and Pod
+      train stands on node-2 with a line to the claim.
+
+  shared:
+    short: Shared claims
+    label: One claim, several Pods
+    kind: Rule
+    body:
+      - >-
+        Pods can share a claim when you create the <b>ResourceClaim</b> yourself and each Pod names it with
+        <code>resourceClaimName</code>. Lines 21 to 23 use <code>resourceClaimTemplateName</code> instead, which gives
+        each Pod its own claim. The diagram shows the shared form: a second Pod on node-2 points at the same claim and
+        the same 24Gi GPU. A device plugin cannot do this, because it cannot share a device between containers.
+    sceneAlt: >-
+      A second Pod stands on node-2 beside Pod train. Both have a line to the same claim, and the claim's cord still
+      ends at the one 24Gi GPU.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: a device plugin offers a count under a resource name, and one container asks for a whole number of them.
+      - >-
+        With DRA, a driver creates <b>ResourceSlices</b> that describe a node's devices to Kubernetes.
+      - >-
+        In the diagram, a <b>DeviceClass</b> card named a category of GPU. A <b>ResourceClaim</b> with a 16Gi condition
+        lit three of the four GPUs and left the 8Gi one dimmed.
+      - >-
+        The claim ended up tied to one 24Gi GPU, with the Pod on that GPU's node. A shared claim let a second Pod use
+        the same GPU. This closes the chapter on resources. Chapter 10 opens the scheduler itself.
+    sceneAlt: >-
+      The four GPUs with their sizes, the class and claim cards at the API server, a cord from the claim to one 24Gi GPU
+      on node-2, and two Pods on node-2 that both point at the claim.

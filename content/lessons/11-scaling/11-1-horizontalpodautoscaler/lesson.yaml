@@ -1,0 +1,66 @@
+id: "11.1"
+chapter: "11"
+slug: horizontalpodautoscaler
+verifiedAgainst: "1.37"
+
+maturity: []
+
+exam: { cert: CKA, bank: cka-mock-01, domain: "Workloads and Scheduling", weight: 15, source: cka-curriculum }
+
+sources:
+  - id: hpa
+    title: Horizontal Pod Autoscaling
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    publisher: Kubernetes Documentation
+  - id: walkthrough
+    title: HorizontalPodAutoscaler Walkthrough
+    url: https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale-walkthrough/
+    publisher: Kubernetes Documentation
+  - id: hpa-api
+    title: HorizontalPodAutoscaler v2 API reference
+    url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/horizontal-pod-autoscaler-v2/
+    publisher: Kubernetes Documentation
+  - id: cka-curriculum
+    title: Certified Kubernetes Administrator (CKA) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: hpa.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: autoscaling/v2'
+    - 'kind: HorizontalPodAutoscaler'
+    - 'metadata:'
+    - '  name: web'
+    - 'spec:'
+    - '  scaleTargetRef:'
+    - '    apiVersion: apps/v1'
+    - '    kind: Deployment'
+    - '    name: web'
+    - '  minReplicas: 2'
+    - '  maxReplicas: 6'
+    - '  metrics:'
+    - '  - type: Resource'
+    - '    resource:'
+    - '      name: cpu'
+    - '      target:'
+    - '        type: Utilization'
+    - '        averageUtilization: 50'
+
+facts:
+  - { id: replicas, max: 6 }
+  - { id: cpu, max: 200 }
+
+scene:
+  labelKeys: [web, replicas, hpa, metricsServer, target50, average, request, formula, timer300, newSize, min2, max6, kubectl, unknown]
+
+steps:
+  - { id: by-hand, lines: [6, 8, 9], sources: [hpa], facts: { replicas: 2, cpu: 20 } }
+  - { id: metrics, lines: [12, 13, 14, 15], sources: [hpa], facts: { replicas: 2, cpu: 20 } }
+  - { id: target, lines: [16, 17, 18], sources: [hpa, walkthrough], facts: { replicas: 2, cpu: 20 } }
+  - { id: scale-up, lines: [10, 11, 18], sources: [hpa, walkthrough, hpa-api], facts: { replicas: 6, cpu: 50 } }
+  - { id: calm, lines: [10, 11], sources: [hpa], facts: { replicas: 6, cpu: 20 } }
+  - { id: scale-down, lines: [10], sources: [hpa, walkthrough], facts: { replicas: 2, cpu: 20 } }
+  - { id: caveats, lines: [6, 10, 11], sources: [hpa], facts: { replicas: 2, cpu: 20 } }
+  - { id: recap, lines: [6, 10, 11, 18], sources: [hpa, walkthrough], facts: { replicas: 2, cpu: 20 } }

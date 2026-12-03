@@ -1,0 +1,30 @@
+simulator:
+  testable: false
+  reason: The simulator has no KEDA, so no bank question exercises scaling a workload to zero from a queue.
+ownCluster:
+  kubeadm: |
+    # 1. Install KEDA v2.21.1 (how the test cluster was prepared):
+    #    kubectl apply --server-side -f https://github.com/kedacore/keda/releases/download/v2.21.1/keda-2.21.1.yaml
+    # 2. Create Redis: kubectl create deployment redis --image=redis:7 --port=6379
+    #    then: kubectl expose deployment redis --port=6379
+    # 3. Create the worker: kubectl create deployment worker --image=busybox:1.36 --replicas=0 -- sh -c "sleep infinity"
+    #    (the workers do not consume the list, so the last step deletes it by hand)
+    # 4. In worker-scale.yaml, change the namespace in the address (redis.default.svc.cluster.local) to yours.
+    kubectl apply -f worker-scale.yaml
+    kubectl get scaledobject worker
+    kubectl exec deploy/redis -- redis-cli rpush jobs a b c
+    kubectl get deployment worker
+    kubectl get hpa
+    kubectl exec deploy/redis -- redis-cli del jobs
+    kubectl get pods -l app=worker
+  k3s: |
+    # Same as kubeadm, after installing KEDA v2.21.1 on the k3s cluster.
+    # Not run: the install on k3s needs the cluster check.
+    kubectl apply -f worker-scale.yaml
+    kubectl get scaledobject worker
+    kubectl exec deploy/redis -- redis-cli rpush jobs a b c
+    kubectl get deployment worker
+    kubectl get hpa
+    kubectl exec deploy/redis -- redis-cli del jobs
+    kubectl get pods -l app=worker
+  differences: none expected beyond the install

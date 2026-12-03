@@ -1,0 +1,66 @@
+id: "10.2"
+chapter: "10"
+slug: node-pod-affinity
+verifiedAgainst: "1.37"
+
+maturity: []
+
+exam: { cert: CKA, bank: cka-mock-01, domain: "Workloads and Scheduling", weight: 15, source: cka-curriculum }
+
+sources:
+  - id: assign
+    title: Assigning Pods to Nodes
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    publisher: Kubernetes Documentation
+  - id: cka-curriculum
+    title: "curriculum/CKA_Curriculum_v1.37.pdf at main · cncf/curriculum · GitHub"
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: cache.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: apps/v1'
+    - 'kind: Deployment'
+    - 'metadata:'
+    - '  name: cache'
+    - 'spec:'
+    - '  replicas: 2'
+    - '  selector:'
+    - '    matchLabels: { app: cache }'
+    - '  template:'
+    - '    metadata:'
+    - '      labels: { app: cache }'
+    - '    spec:'
+    - '      affinity:'
+    - '        nodeAffinity:'
+    - '          requiredDuringSchedulingIgnoredDuringExecution:'
+    - '            nodeSelectorTerms:'
+    - '            - matchExpressions:'
+    - '              - { key: disk, operator: In, values: ["ssd"] }'
+    - '        podAntiAffinity:'
+    - '          requiredDuringSchedulingIgnoredDuringExecution:'
+    - '          - labelSelector:'
+    - '              matchLabels: { app: cache }'
+    - '            topologyKey: kubernetes.io/hostname'
+    - '      containers:'
+    - '      - name: cache'
+    - '        image: redis:7'
+
+facts:
+  - { id: allowed, max: 3 }
+  - { id: placed, max: 2 }
+
+scene:
+  labelKeys: [node1, node2, node3, ssd, hdd, cache, required, preferred, pull, push, pending, ignoredAfter, topologyKey, hostname]
+
+steps:
+  - { id: labels, lines: [18], sources: [assign], facts: { allowed: 3, placed: 0 } }
+  - { id: required, lines: [13, 14, 15, 16, 17, 18], sources: [assign], facts: { allowed: 2, placed: 1 } }
+  - { id: ignored, lines: [15], sources: [assign], facts: { allowed: 2, placed: 1 } }
+  - { id: anti, lines: [19, 20, 21, 22, 23], sources: [assign], facts: { allowed: 1, placed: 2 } }
+  - { id: third, lines: [6, 20], sources: [assign], facts: { allowed: 0, placed: 2 } }
+  - { id: preferred, lines: [15, 20], sources: [assign], facts: { allowed: 1, placed: 2 } }
+  - { id: cost, lines: [13, 19], sources: [assign], facts: { allowed: 1, placed: 2 } }
+  - { id: recap, lines: [14, 15, 19, 23], sources: [assign], facts: { allowed: 1, placed: 2 } }

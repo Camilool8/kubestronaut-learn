@@ -1,0 +1,480 @@
+lesson: "12.10"
+claims:
+  - id: c1
+    where: steps.assume.body.1
+    claim: "With no recorder on, no events are logged: the API server writes audit events only when you pass a policy file."
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "Audit policy: 'You can pass a file with the policy to kube-apiserver using the --audit-policy-file flag. If
+      the flag is omitted, no events are logged.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c2
+    where: steps.audit.body.0
+    claim: "The API server can write an audit event for every request: who asked, from where, on what, when, and what
+      happened."
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "Auditing: 'Each request on each stage of its execution generates an audit event'; 'what happened? when did it
+      happen? who initiated it? on what did it happen? ... from where was it initiated?'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c3
+    where: steps.audit.body.0
+    claim: It writes events only when you pass a policy file with --audit-policy-file; without one, no events are logged.
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "Audit policy: 'You can pass a file with the policy to kube-apiserver using the --audit-policy-file flag. If
+      the flag is omitted, no events are logged.'"
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-02
+  - id: c4
+    where: steps.audit.body.1
+    claim: The command prints the API server's flags (kube-apiserver Pod container command in kube-system with label
+      component=kube-apiserver).
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: kc-kind same command -> rc=0, prints the kube-apiserver command list; --audit-policy-file no, --audit-log-path no
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c5
+    where: steps.audit.body.0
+    claim: Without --audit-policy-file no audit events are logged (checked via the flags the step command prints).
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "kc-kind get pod -n kube-system -l component=kube-apiserver -o
+      jsonpath='{.items[0].spec.containers[0].command}' -> --audit-policy-file: absent; --audit-log-path: absent (only
+      the flag presence was checked; the no-events consequence was not tested)"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c6
+    where: steps.audit.body.1
+    claim: The two upper steps (list secrets, create pod) each drop a record into the log with the requesting user beside
+      them.
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "Audit policy, Metadata: 'log events with metadata (requesting user, timestamp, resource, verb, etc.)'."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: The text said the record carried the token's name; the page says 'requesting user'. The attack steps themselves
+      are a made-up example.
+  - id: c7
+    where: steps.levels.body.0
+    claim: A policy is a list of rules and the first matching rule sets the level.
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "'it's compared against the list of rules in order. The first matching rule sets the audit level of the event.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c8
+    where: steps.levels.body.0
+    claim: None records nothing; Metadata records user, time, resource and verb but no bodies; Request adds the request
+      body; RequestResponse adds the response body too.
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "'None - don't log events that match this rule. Metadata - ... but not request or response body. Request - ...
+      request metadata and body but not response body. RequestResponse - ... request body and response body.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c9
+    where: steps.levels.body.1
+    claim: Events of a request have stages; this policy leaves out the first, RequestReceived.
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "'The defined stages are: RequestReceived ... ResponseStarted ... ResponseComplete ... Panic'; example
+      'omitStages: - \"RequestReceived\"'. RequestReceived is listed first."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c10
+    where: steps.levels.body.1
+    claim: Secrets stop at Metadata, so no body is recorded.
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "Metadata: 'log events with metadata ... but not request or response body.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c11
+    where: steps.cost.body.0
+    claim: The log backend writes events to a file, one JSON line each.
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "Log backend: 'The log backend writes audit events to a file in JSONlines format.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c12
+    where: steps.cost.body.0
+    claim: A webhook backend sends events to an external HTTP API, which is one way records reach a log store outside the
+      cluster.
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "Backends: 'Webhook backend, which sends events to an external HTTP API'"
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: The text said that either way the records flow off the cluster to a log store you can search. The log backend
+      writes into the filesystem, so that was not supported.
+  - id: c13
+    where: steps.cost.body.1
+    claim: Auditing raises the API server's memory use because it keeps some context for every request; how much depends on
+      configuration.
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "'The audit logging feature increases the memory consumption of the API server because some context required
+      for auditing is stored for each request. Memory consumption depends on the audit logging configuration.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c14
+    where: steps.cost.body.1
+    claim: The policy's first rule drops the watch requests of system:kube-proxy altogether.
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "Example: '- level: None users: [\"system:kube-proxy\"] verbs: [\"watch\"]' with 'None - don't log events that
+      match this rule.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c15
+    where: steps.blind.body.0
+    claim: In this example the shell and read file happen inside a container and do not go through the API server, so no
+      audit event is written.
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "Page: 'Audit records begin their lifecycle inside the kube-apiserver component. Each request on each stage of its execution generates an audit event.' The page does not describe activity that bypasses the API server; the lesson sentence is limited to this example, in which the shell and the file read do not go through the API."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: The text said that no request about them reaches the API server, as a general statement about activity inside a
+      container.
+  - id: c16
+    where: steps.runtime.body.0
+    claim: Falco is a CNCF project at the Graduated level.
+    source: falco-cncf
+    url: https://www.cncf.io/projects/falco/
+    passage: "'moved to the Graduated maturity level on February 29, 2024.'"
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-02
+  - id: c17
+    where: steps.runtime.body.0
+    claim: Falco is a CNCF project at the Graduated level.
+    source: falco-cncf
+    url: https://www.cncf.io/projects/falco/
+    passage: '"moved to the Graduated maturity level on February 29, 2024" (WebFetch extract of the CNCF project page).'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-02
+  - id: c18
+    where: steps.runtime.body.0
+    claim: Falco is an agent that observes Linux kernel events and parses system calls from the kernel at runtime.
+    source: falco
+    url: https://falco.org/docs/
+    passage: "Intro: 'a monitoring and detection agent that observes events (such as Linux kernel events ...)'; 'Parsing the
+      Linux syscalls from the kernel at runtime'."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c19
+    where: steps.runtime.body.0
+    claim: Falco is an agent that observes Linux kernel events and parses system calls from the kernel at runtime.
+    source: falco
+    url: https://falco.org/docs/
+    passage: "\"observes events (such as Linux kernel events and other data sources through plugins)\" and \"Falco uses
+      syscalls to monitor a system's activity\". The word \"agent\" does not appear in the extract I read."
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-02
+    note: The exam and ecosystem verifier did not find the word 'agent' and said to remove it. The reviser re-read
+      https://falco.org/docs/ and found 'Falco is a monitoring and detection agent that observes events', so the word
+      stays.
+  - id: c20
+    where: steps.runtime.body.0
+    claim: Falco alerts when a rule is violated.
+    source: falco
+    url: https://falco.org/docs/
+    passage: "'Alerting when a rule is violated'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c21
+    where: steps.runtime.body.0
+    claim: Falco alerts when a rule is violated.
+    source: falco
+    url: https://falco.org/docs/
+    passage: '"Alerting when a rule is violated" (WebFetch extract of falco.org/docs).'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-02
+  - id: c22
+    where: steps.runtime.body.1
+    claim: The command lists the cluster's Warning Events; those are Kubernetes events, not Falco alerts.
+    source: events
+    url: https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/event-v1/
+    passage: "Event API reference: 'type: Type of this event (Normal, Warning), new types could be added in the future'. The command's field selector type=Warning selects those events; the page excerpt read did not quote the kubectl command itself."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: The text said the command lists Warning Events 'from chapter 2' and cited no events page. The 'from chapter 2'
+      reference was dropped (it could not be checked) and the Event reference was added as a source.
+  - id: c23
+    where: steps.runtime.body.1
+    claim: The step command lists the cluster's Warning Events.
+    source: events
+    url: https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/event-v1/
+    passage: kc-kind get events -A --field-selector type=Warning -> table of TYPE=Warning events (Unhealthy, FailedMount,
+      FailedGetResourceMetric...) from other agents' namespaces; kc-k3s -> 'No resources found'
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c24
+    where: steps.respond.body.0
+    claim: A NetworkPolicy controls the traffic of Pods at the IP address and port level.
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "'If you want to control traffic flow at the IP address or port level (OSI layer 3 or 4), NetworkPolicies allow you to specify rules for traffic flow within your cluster, and also between Pods and the outside world.' And: 'A pod is isolated for ingress if there is any NetworkPolicy that both selects the pod and has \"Ingress\" in its policyTypes' (same for egress), which supports fencing the Pod off."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: The text told the reader to revoke the token, look for everything else it touched, fence the Pod with a
+      NetworkPolicy and keep it for study. No cited page gave that advice, so the advice was deleted and the
+      NetworkPolicy page was added as the source. The passage is from the page the reviser opened, since the verifier
+      found no page for this sentence.
+  - id: c25
+    where: steps.recap.body.1
+    claim: The audit log records API requests at a level that the first matching rule of a policy picks.
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "'The first matching rule sets the audit level of the event.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c26
+    where: steps.recap.body.1
+    claim: You must switch the audit log on by passing a policy file.
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "'You can pass a file with the policy to kube-apiserver using the --audit-policy-file flag. If the flag is omitted, no events are logged.'"
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: The text said you must switch it on and ship it off the cluster. Shipping off the cluster is not stated as
+      required by the page, so it was dropped.
+  - id: c27
+    where: steps.recap.body.2
+    claim: The audit log does not see activity that never goes through the API.
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "'Audit records begin their lifecycle inside the kube-apiserver component. Each request on each stage of its execution generates an audit event.' A request that never reaches the API server generates no such event."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: The text said the audit log cannot see what runs inside a container.
+  - id: c28
+    where: steps.recap.body.3
+    claim: Runtime security tools such as Falco watch system calls and alert on rules.
+    source: falco
+    url: https://falco.org/docs/
+    passage: "'Parsing the Linux syscalls from the kernel at runtime'; 'Alerting when a rule is violated'."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c29
+    where: steps.recap.body.3
+    claim: Runtime security tools such as Falco watch system calls and alert on rules.
+    source: falco
+    url: https://falco.org/docs/
+    passage: "\"Falco uses syscalls to monitor a system's activity\"; \"delivers real-time alerts based on custom rules\"
+      (WebFetch extract of falco.org/docs)."
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-02
+  - id: c30
+    where: codeComments.2
+    claim: The policy is a file read by the API server, not an object you apply.
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "'You can pass a file with the policy to kube-apiserver using the --audit-policy-file flag.' ('not an object
+      you apply' is implied, not stated.)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c31
+    where: codeComments.9
+    claim: Metadata records who touched a Secret and when, never its content.
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "'Metadata - log events with metadata (requesting user, timestamp, resource, verb, etc.) but not request or
+      response body.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c32
+    where: codeComments.13
+    claim: For Pods, RequestResponse keeps the full request and the answer.
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "'RequestResponse - log events with request metadata, request body and response body.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c33
+    where: codeComments.6
+    claim: Level None does not record this noise at all.
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "'None - don't log events that match this rule.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c34
+    where: codeComments.17
+    claim: The last Metadata rule records everything else, the bare facts.
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "'A catch-all rule to log all other requests at the Metadata level.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c35
+    where: scene
+    claim: Manifest apiVersion audit.k8s.io/v1, kind Policy, fields omitStages, rules, group, resources are in the API
+      reference.
+    source: audit
+    url: https://kubernetes.io/docs/reference/config-api/apiserver-audit.v1/
+    passage: "config-api page: apiVersion 'audit.k8s.io/v1', kind 'Policy'; 'rules [Required] []PolicyRule' (first matching rule used); 'omitStages []Stage'; GroupResources 'group' and 'resources'. level, users and verbs of PolicyRule were not in the part of the page read; the audit task page example uses all three (level: None, users: [\"system:kube-proxy\"], verbs: [\"watch\"])."
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-02
+  - id: c37
+    where: exam
+    claim: The KCNA curriculum lists Container Orchestration at 28%, and its objectives cover security (the lesson's subject).
+    source: kcna-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf
+    passage: 'Page 2: "28% - Container Orchestration" with bullets "Networking", "Security", "Troubleshooting", "Storage".
+      Objective line covering the subject: "Security". Name and weight match lesson.yaml (domain: Container
+      Orchestration, weight: 28).'
+    check: cncf
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-02
+  - id: c38
+    where: steps.recap.body.0
+    claim: In this example an attack leaves traces in two places, at the API server and inside containers, and different tools see each.
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "Audit page: 'Audit records begin their lifecycle inside the kube-apiserver component.' Falco docs (falco.org/docs): 'Falco is a cloud native security tool that provides runtime security across hosts, containers, Kubernetes'."
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-02
+commands:
+  - where: steps.audit.cmd
+    cmd: kubectl get pod -n kube-system -l component=kube-apiserver -o jsonpath='{.items[0].spec.containers[0].command}'
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      rc=0. --audit-policy-file: no. --audit-log-path: no. (Both absent; full flag list not pasted.)
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: steps.runtime.cmd
+    cmd: kubectl get events -A --field-selector type=Warning
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: >
+      rc=0; table of Warning events from other namespaces, e.g. 'kube-system 42m Warning Unhealthy
+      pod/metrics-server-... Readiness probe failed: HTTP probe failed with statuscode: 500'. Cluster is shared, so rows
+      come from other agents' work.
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.kubeadm
+    cmd: kubectl get pod -n kube-system -l component=kube-apiserver -o jsonpath='{.items[0].spec.containers[0].command}' ;
+      kubectl get events -A --field-selector type=Warning
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: >
+      Same as steps 2 and 6: audit flags absent on both; Warning events listed. The 'NOT RUN' flag-change block was not
+      run, as instructed.
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.k3s
+    cmd: kubectl get pod -n kube-system -l component=kube-apiserver -o jsonpath='{.items[0].spec.containers[0].command}'
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: >
+      No kube-apiserver Pod: the command returns nothing useful (jsonpath error 'array index out of bounds: index 0,
+      length 0'; plain get shows 'No resources found in kube-system namespace.'). This matches the practice.yaml
+      comment.
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.k3s
+    cmd: kubectl get events -A --field-selector type=Warning
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: |
+      No resources found (empty list is a pass)
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+removed:
+  - claim: The audit log is complete for the upper half and silent about the lower half. To see what happens inside a container, you need a recorder that watches there.
+    reason: No cited page states it, and the step already says that the audit lamp stays dark. The paragraph was deleted.
+  - claim: Falco parses system calls from the kernel at runtime.
+    reason: The Falco page says 'Parsing the Linux syscalls from the kernel at runtime'. The text now says that.
+  - claim: Either way, the records flow off the cluster to a log store you can search.
+    reason: The log backend writes into the filesystem, so the file stays on the node unless something ships it. Replaced by
+      the webhook statement, which the page supports.
+  - claim: You must switch the audit log on and ship it off the cluster (recap).
+    reason: The page does not say shipping off the cluster is required; only the switching on is supported.
+  - claim: Revoke the token, look for everything else it touched, and keep the Pod for study instead of deleting the evidence.
+    reason: Incident-response advice that no cited page gives. The audit-record and token wording was dropped with it.
+  - claim: Then you close the wall that was climbed.
+    reason: Advice, not stated by any cited page.
+  - claim: The command lists the cluster's Warning Events, from chapter 2.
+    reason: The chapter 2 reference could not be checked. The sentence now says only what the command lists, with the Event
+      reference as source.
+open: []

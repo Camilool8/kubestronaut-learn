@@ -1,0 +1,69 @@
+id: "10.1"
+chapter: "10"
+slug: how-kube-scheduler-decides
+verifiedAgainst: "1.37"
+
+maturity: []
+
+# KCNA topic: Scheduling
+exam: { cert: KCNA, bank: kcna-mock, domain: Kubernetes Fundamentals, weight: 44, source: kcna-curriculum }
+
+sources:
+  - id: scheduler
+    title: Kubernetes Scheduler
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+    publisher: Kubernetes Documentation
+  - id: framework
+    title: Scheduling Framework
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/
+    publisher: Kubernetes Documentation
+  - id: config
+    title: Scheduler Configuration
+    url: https://kubernetes.io/docs/reference/scheduling/config/
+    publisher: Kubernetes Documentation
+  - id: pod
+    title: Pod (API reference)
+    url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/
+    publisher: Kubernetes Documentation
+  - id: debug-pods
+    title: Debug Pods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    publisher: Kubernetes Documentation
+  - id: kcna-curriculum
+    title: Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf
+    publisher: CNCF
+
+code:
+  file: web.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: v1'
+    - 'kind: Pod'
+    - 'metadata:'
+    - '  name: web'
+    - 'spec:'
+    - '  containers:'
+    - '  - name: web'
+    - '    image: nginx:1.27'
+    - '    resources:'
+    - '      requests:'
+    - '        cpu: 500m'
+    - '        memory: 128Mi'
+
+facts:
+  - { id: feasible, max: 4 }
+  - { id: bound, max: 1 }
+
+scene:
+  labelKeys: [api, scheduler, web, nodeName, node1, node2, node3, node4, noRoom, tainted, score, kubelet, scheduled, pending, filter, scoreSlot, bind, zeroOfFour]
+
+steps:
+  - { id: queue, lines: [5], sources: [scheduler, pod], facts: { feasible: 4, bound: 0 } }
+  - { id: filter, lines: [9, 10, 11, 12], sources: [scheduler, framework, config], facts: { feasible: 2, bound: 0 } }
+  - { id: score, lines: [5], sources: [scheduler, framework], facts: { feasible: 2, bound: 0 } }
+  - { id: bind, lines: [5], sources: [scheduler, pod], facts: { feasible: 2, bound: 1 } }
+  - { id: see-it, lines: [4], sources: [scheduler], facts: { feasible: 2, bound: 1 } }
+  - { id: unschedulable, lines: [10, 11], sources: [scheduler, framework, debug-pods], facts: { feasible: 0, bound: 0 } }
+  - { id: plugins, lines: [5], sources: [framework, config], facts: { feasible: 2, bound: 1 } }
+  - { id: recap, lines: [5, 10], sources: [scheduler, framework, pod], facts: { feasible: 2, bound: 1 } }

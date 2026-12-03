@@ -1,0 +1,724 @@
+lesson: "9.7"
+claims:
+  - id: c1
+    where: exam
+    claim: "exam is null: no CKA, CKAD or KCNA objective in the named domains covers Dynamic Resource Allocation."
+    source: device-plugins
+    url: https://github.com/cncf/curriculum
+    passage: "CKA v1.37: '15% - Workloads and Scheduling' lists 'Configure Pod admission and scheduling (limits, node
+      affinity, etc.)'; '30% - Troubleshooting' lists 'Troubleshoot clusters and nodes' ... 'Troubleshoot services and
+      networking'. CKAD v1.37: '25% - Application Environment, Configuration and Security' lists 'Understand requests,
+      limits, quotas' and 'Define resource requirements'. KCNA: '44% - Kubernetes Fundamentals' lists 'Kubernetes Core
+      Concepts', 'Administration', 'Scheduling', 'Containerization'. None mentions devices, GPUs, ResourceClaims or DRA.
+      The null is consistent with the curriculum."
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-02
+  - id: c2
+    where: steps.counting.body.0
+    claim: A device plugin registers a resource name of the form vendor-domain/resourcetype.
+    source: device-plugins
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/
+    passage: 'Device plugins: "Here ResourceName needs to follow the extended resource naming scheme as
+      vendor-domain/resourcetype."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c3
+    where: steps.counting.body.0
+    claim: A container asks for a whole number of them under resources.limits.
+    source: device-plugins
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/
+    passage: 'Example Pod: "resources: limits: hardware-vendor.example/foo: 2"; "Extended resources are only supported as
+      integer resources and cannot be overcommitted."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c4
+    where: steps.counting.body.0
+    claim: Before DRA, a device reached a Pod through a device plugin; the plugin registers a resource name of the form
+      vendor-domain/resourcetype, and a container asks for a whole number of them under resources.limits.
+    source: device-plugins
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/
+    passage: "'The ResourceName it wants to advertise. Here ResourceName needs to follow the extended resource naming scheme
+      as vendor-domain/resourcetype.' The page's example manifest shows 'resources: limits: hardware-vendor.example/foo:
+      2'. The page has no prose sentence stating the resources.limits rule; the example is the support for it."
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-02
+  - id: c5
+    where: steps.counting.body.1
+    claim: Extended resources count whole units only, and two containers cannot use the same device.
+    source: device-plugins
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/
+    passage: '"Extended resources are only supported as integer resources and cannot be overcommitted." / "Devices cannot be
+      shared between containers." (the second sentence is a verbatim copy, see other)'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: The text said 'Extended resources are whole numbers only, and a device cannot be shared between containers.' It
+      was a near copy of the page and was reworded.
+  - id: c6
+    where: steps.counting.body.1
+    claim: Extended resources count whole units only, and two containers cannot use the same device.
+    source: device-plugins
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/
+    passage: "'Extended resources are only supported as integer resources and cannot be overcommitted.' and 'Devices cannot
+      be shared between containers.'"
+    check: cncf
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: The text said 'Extended resources are whole numbers only, and a device cannot be shared between containers.' It
+      was a near copy of the page and was reworded.
+  - id: c7
+    where: steps.slices.body.0
+    claim: DRA is how Pods request devices such as accelerators, and how several Pods can share them.
+    source: dra
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/
+    passage: '"DRA is a Kubernetes feature that lets you request and share resources among Pods. These resources are often
+      attached devices like hardware accelerators." (near word-for-word, see other)'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: The text said 'DRA lets you request and share resources among Pods, often hardware accelerators.' It was a near
+      copy of the page and was reworded.
+  - id: c8
+    where: "steps.slices.body.0"
+    claim: "DRA graduated to stable in Kubernetes 1.34."
+    source: dra-ga
+    url: https://kubernetes.io/blog/2025/09/01/kubernetes-v1-34-dra-updates/
+    passage: "Kubernetes Blog, \"Kubernetes v1.34: DRA has graduated to GA\": \"The headline feature of the v1.34 release is that the core of DRA has graduated to General Availability.\""
+    check: docs
+    status: corrected
+    verifiedBy: edit verifier
+    date: 2026-12-02
+    note: "The concept page's 'Stable since v1.35' line is the release in which the feature gate was locked, so it is not cited for this sentence."
+  - id: c9
+    where: "steps.slices.body.0"
+    claim: "DRA is how Pods request devices such as accelerators, and how several Pods can share them. It graduated to stable in Kubernetes 1.34."
+    source: dra-ga
+    url: https://kubernetes.io/blog/2025/09/01/kubernetes-v1-34-dra-updates/
+    passage: "dra page: \"DRA is a Kubernetes feature that lets you request and share resources among Pods.\" and \"These resources are often attached devices like hardware accelerators.\" The blog quotation in c8 covers 1.34."
+    check: cncf
+    status: corrected
+    verifiedBy: edit verifier
+    date: 2026-12-02
+    note: "The earlier text said 'DRA lets you request and share resources among Pods, often hardware accelerators.' It was a near copy of the page and was reworded."
+  - id: c10
+    where: steps.slices.body.1
+    claim: A DRA driver creates ResourceSlices, which describe a node's devices to Kubernetes.
+    source: dra
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/
+    passage: '"devices must have DRA-compatible drivers that do the following: Create ResourceSlices that provide Kubernetes
+      with information about nodes and resources." The page does not say "on each node"; that part is the example. Near
+      word-for-word copy.'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: The text said 'On each node a DRA driver creates ResourceSlices, which give Kubernetes information about the
+      node's resources.' The page does not say 'on each node', and the rest was a near copy; both were changed.
+  - id: c11
+    where: steps.slices.body.1
+    claim: A DRA driver creates ResourceSlices, which describe a node's devices to Kubernetes.
+    source: dra
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/
+    passage: "Device owner bullet: 'Create ResourceSlices that provide Kubernetes with information about nodes and
+      resources.' The page does not say a driver runs or publishes on each node; a targeted search found no such
+      sentence. Correction: 'A DRA driver creates ResourceSlices that provide Kubernetes with information about nodes
+      and resources.' or cite the page for the per-node detail once found."
+    check: cncf
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: The text said 'On each node a DRA driver creates ResourceSlices, which give Kubernetes information about the
+      node's resources.' The page does not say 'on each node', and the rest was a near copy; both were changed.
+  - id: c12
+    where: steps.slices.body.1
+    claim: Line 1 shows the API version the manifest uses, resource.k8s.io/v1.
+    source: dra-task
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/assign-resources/allocate-devices-dra/
+    passage: 'ResourceClaimTemplate example: "apiVersion: resource.k8s.io/v1 kind: ResourceClaimTemplate"'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: The claim cited only the dra page, which does not state the API version. dra-task, which does, was added to the
+      step's sources.
+  - id: c13
+    where: steps.slices.body.1
+    claim: Line 1 shows the API version the manifest uses, resource.k8s.io/v1.
+    source: dra
+    url: https://kubernetes.io/releases/
+    passage: kc-kind api-resources --api-group=resource.k8s.io -> deviceclasses, resourceclaims, resourceclaimtemplates,
+      resourceslices all resource.k8s.io/v1 (same on k3s). The stable release is a docs statement, not observable here.
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c14
+    where: steps.class.body.0
+    claim: A DeviceClass is a named category of devices that a request refers to by deviceClassName.
+    source: dra
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/
+    passage: '"device classes to provide app operators with hardware categories that are optimized for various use cases."
+      Field name deviceClassName is not on the dra page; it is in the dra-task example (see manifest).'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c15
+    where: steps.class.body.1
+    claim: The documentation compares DRA with dynamic volume provisioning, where a claim draws on a StorageClass.
+    source: dra
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/
+    passage: '"Allocating resources with DRA offers a similar experience to dynamic volume provisioning, in which you use
+      PersistentVolumeClaims to claim storage capacity from storage classes"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c16
+    where: steps.class.body.1
+    claim: The documentation compares DRA with dynamic volume provisioning, where a claim draws on a StorageClass.
+    source: dra
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/
+    passage: "'Allocating resources with DRA offers a similar experience to dynamic volume provisioning, in which you use
+      PersistentVolumeClaims to claim storage capacity from storage classes, and request the claimed capacity for use in
+      your Pods.'"
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-02
+  - id: c17
+    where: steps.class.cmd
+    claim: kubectl get deviceclasses lists DeviceClasses.
+    source: dra-task
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/assign-resources/allocate-devices-dra/
+    passage: 'dra-task, Identify devices to claim: "Get the DeviceClasses in the cluster: kubectl get deviceclasses".
+      (Fetched again in this task: "Get a list of DeviceClasses in the cluster:" followed by the command.)'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: The claim cited only the dra page, where the command is not. dra-task was cited instead and added to the step's
+      sources.
+  - id: c18
+    where: steps.class.cmd
+    claim: kubectl get deviceclasses is a valid command; the class gpu.example.com is referenced by name
+    source: dra
+    url: https://kubernetes.io/releases/
+    passage: kubectl get deviceclasses -> 'No resources found' on both clusters (no driver, so no class exists)
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c19
+    where: steps.claim.body.0
+    claim: The ResourceClaimTemplate request names the class and adds a CEL condition (at least 16Gi memory) on lines 12 to
+      14.
+    source: dra-task
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/assign-resources/allocate-devices-dra/
+    passage: dra page has only "Create ResourceClaims or ResourceClaimTemplates to request specific configurations within
+      DeviceClasses." and "use common expression language (CEL) to perform fine-grained filtering". Field-level shape is
+      on dra-task (exactly/deviceClassName/selectors/cel/expression).
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: The claim cited only the dra page, which does not show the field shape. dra-task was added to the step's sources.
+  - id: c20
+    where: steps.claim.body.1
+    claim: A device plugin cannot hold such a condition, because it has no way to filter devices by an expression.
+    source: dra
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/
+    passage: "\"...device plugins, which require per-container device requests, don't support device sharing, and don't
+      support expression-based device filtering.\" (near word-for-word copy)"
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: The text said 'A device plugin cannot hold such a condition, because device plugins do not support
+      expression-based filtering.' It was a near copy of the page and was reworded.
+  - id: c21
+    where: steps.claim.body.1
+    claim: A device plugin cannot hold such a condition, because it has no way to filter devices by an expression.
+    source: dra
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/
+    passage: "'device plugins, which require per-container device requests, don't support device sharing, and don't support
+      expression-based device filtering.' The page states the lack of expression-based filtering; the causal reasoning
+      about holding the condition is the draft's own inference and is not stated on the page."
+    check: cncf
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: The text said 'A device plugin cannot hold such a condition, because device plugins do not support
+      expression-based filtering.' It was a near copy of the page and was reworded.
+  - id: c22
+    where: "steps.claim.cmd"
+    claim: "kubectl get resourceclaims is a valid command and lists ResourceClaims."
+    source: dra-task
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/assign-resources/allocate-devices-dra/
+    passage: "NAME STATE AGE / train-gpu-d7rlg pending 8s (kind v1.37.0, run with -n ksl-9-7); k3s v1.37.0+k3s1 also listed train-gpu-9c46j pending."
+    check: cluster
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-02
+    note: "from the recorded run of steps.claim.cmd (commands list); no page states the command."
+  - id: c23
+    where: steps.allocate.body.0
+    claim: The Pod names the claim under spec.resourceClaims and its container lists the same name under resources.claims.
+    source: dra-task
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/assign-resources/allocate-devices-dra/
+    passage: '"specify a ResourceClaim or a ResourceClaimTemplate in the resourceClaims field of the Pod specification.
+      Then, request a specific claim by name in the resources.claims field of a container in that Pod."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c24
+    where: steps.allocate.body.0
+    claim: The Pod names the claim under spec.resourceClaims and the container lists it under resources.claims; the template
+      creates a claim per Pod
+    source: dra-task
+    url: https://kubernetes.io/releases/
+    passage: apply gpu.yaml -> resourceclaimtemplate.resource.k8s.io/one-gpu created, pod/train created; kubectl get
+      resourceclaims -> 'train-gpu-d7rlg   pending' (a claim generated from the template for Pod train)
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c26
+    where: steps.shared.body.0
+    claim: A Pod shares a claim when the ResourceClaim is created by hand and the Pod names it with resourceClaimName;
+      resourceClaimTemplateName gives each Pod its own claim.
+    source: dra-task
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/assign-resources/allocate-devices-dra/
+    passage: 'Lines 21-23 use resourceClaimTemplateName. dra-api: "ResourceClaimTemplate: Defines a template that Kubernetes
+      uses to create per-Pod ResourceClaims... Each ResourceClaim that Kubernetes generates from the template is bound
+      to a specific Pod." dra-task: sharing uses resourceClaimName: "container1 and container2 share access to the
+      devices from the shared-gpu-claim ResourceClaim." (Fetched again in this task: "Manually create a ResourceClaim if
+      you want multiple Pods to share access to the same devices" and "Use a ResourceClaimTemplate to let Kubernetes
+      generate and manage per-Pod ResourceClaims.")'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: The text said a second Pod points at the same claim through lines 21 to 23. Those lines use a template, which
+      gives each Pod its own claim. The text now separates the two forms, and the step cites dra-task.
+  - id: c27
+    where: steps.shared.body.0
+    claim: A device plugin cannot do this, because it cannot share a device between containers.
+    source: device-plugins
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/
+    passage: '"Devices cannot be shared between containers." (verbatim copy; see other)'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: The text said 'A device plugin cannot do this, because its devices cannot be shared between containers.' It was a
+      near copy of the page and was reworded.
+  - id: c28
+    where: steps.shared.body.0
+    claim: A device plugin cannot do this, because it cannot share a device between containers.
+    source: device-plugins
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/
+    passage: "'Devices cannot be shared between containers.' The DRA page also says device plugins 'don't support device
+      sharing'."
+    check: cncf
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: The text said 'A device plugin cannot do this, because its devices cannot be shared between containers.' It was a
+      near copy of the page and was reworded.
+  - id: c29
+    where: steps.recap.body.0
+    claim: A device plugin offers a count under a resource name, and one container asks for a whole number of them.
+    source: device-plugins
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/
+    passage: '"Extended resources are only supported as integer resources"; resource name vendor-domain/resourcetype. See
+      counting claims.'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c30
+    where: steps.recap.body.1
+    claim: With DRA, a driver creates ResourceSlices that describe a node's devices to Kubernetes.
+    source: dra
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/
+    passage: '"Create ResourceSlices that provide Kubernetes with information about nodes and resources." ("on each node" is
+      not stated)'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: The text said 'a driver on each node creates ResourceSlices that tell Kubernetes about the node's resources'. The
+      page does not say 'on each node', so it was removed.
+  - id: c31
+    where: steps.recap.body.2
+    claim: A DeviceClass names a category of GPU; a ResourceClaim with a condition selects matching devices.
+    source: dra
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/
+    passage: '"Create ResourceClaims or ResourceClaimTemplates to request specific configurations within DeviceClasses.";
+      "hardware categories"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c33
+    where: "maturity.resource.k8s.io/v1 (DeviceClass, ResourceClaim, ResourceClaimTemplate, ResourceSlice)"
+    claim: "resource.k8s.io/v1 (DeviceClass, ResourceClaim, ResourceClaimTemplate, ResourceSlice) is GA since 1.34."
+    source: dra-ga
+    url: https://kubernetes.io/blog/2025/09/01/kubernetes-v1-34-dra-updates/
+    passage: "Kubernetes Blog, \"Kubernetes v1.34: DRA has graduated to GA\": \"This release marks a major milestone with many APIs in the resource.k8s.io group graduating to General Availability (GA)\""
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-02
+    note: "The concept page's 'Stable since v1.35' marks when the feature gate was locked, so it is not used for the since value."
+  - id: c34
+    where: codeComments.11
+    claim: deviceClassName selects which kind of device.
+    source: dra
+    url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/resource-claim-v1/
+    passage: 'ExactDeviceRequest.deviceClassName: "DeviceClassName references a specific DeviceClass, which can define
+      additional configuration and selectors to be inherited by this request."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c35
+    where: codeComments.14
+    claim: The CEL expression admits only a device with at least 16Gi of memory.
+    source: dra
+    url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/resource-claim-v1/
+    passage: 'CapacityRequirements.requests: "semantically equivalent to a CEL selector with
+      device.capacity[...].compareTo(quantity(...)) >= 0"; "Selectors define criteria which must be satisfied by a
+      specific device"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c36
+    where: codeComments.21
+    claim: The Pod asks for a claim made from the template.
+    source: dra
+    url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/resource-claim-template-v1/
+    passage: '"A ResourceClaim will get created by the control plane for a Pod when needed"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c37
+    where: codeComments.28
+    claim: This container uses the claimed device.
+    source: dra-task
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/assign-resources/allocate-devices-dra/
+    passage: '"request a specific claim by name in the resources.claims field of a container in that Pod."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c38
+    where: scene
+    claim: "Manifest: apiVersion resource.k8s.io/v1, kind ResourceClaimTemplate,
+      spec.spec.devices.requests[].name/exactly/deviceClassName/selectors[].cel.expression."
+    source: dra-task
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/assign-resources/allocate-devices-dra/
+    passage: 'ResourceClaimTemplate example: "apiVersion: resource.k8s.io/v1 ... spec: spec: devices: requests: - name:
+      gpu-claim exactly: deviceClassName: ... selectors: - cel: expression:"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c39
+    where: scene
+    claim: "Manifest Pod: spec.resourceClaims[].name/resourceClaimTemplateName and containers[].resources.claims[].name."
+    source: dra-task
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/assign-resources/allocate-devices-dra/
+    passage: 'Job example Pod template: "resourceClaims: - name: separate-gpu-claim resourceClaimTemplateName:
+      example-resource-claim-template"; "resources: claims: - name: separate-gpu-claim"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c40
+    where: scene
+    claim: In the shared step the claim is shared by a second Pod and tied by one cord to one GPU; the manifest uses a
+      ResourceClaimTemplate, so the shared claim is one created by hand.
+    source: dra
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/dra-api/
+    passage: '"Each ResourceClaim that Kubernetes generates from the template is bound to a specific Pod."'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: The scene showed a second Pod on the claim generated from the template. The step text and scene.md now say the
+      shared claim is created by hand and named with resourceClaimName.
+  - id: c41
+    where: "steps.slices.body.0"
+    claim: "DRA describes devices instead of counting them."
+    source: dra
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/
+    passage: "dra page: \"Create ResourceSlices that provide Kubernetes with information about nodes and resources.\" Device plugins page: \"Extended resources are only supported as integer resources\""
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-02
+    note: "inference from c3, c10: a device plugin advertises integer counts, a DRA driver publishes ResourceSlices with information about the devices."
+  - id: c42
+    where: "steps.class.body.0"
+    claim: "A user refers to a DeviceClass by name, as line 11 does, without having to know which driver stands behind it."
+    source: dra
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/
+    passage: "\"device drivers and cluster admins can use device classes to provide app operators with hardware categories\"; ExactDeviceRequest.deviceClassName: \"DeviceClassName references a specific DeviceClass\""
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-02
+    note: "inference from c14, c34: the request names a category, and the category is what the driver or admin defines."
+  - id: c43
+    where: "steps.allocate.body.0"
+    claim: "The two fragments, spec.resourceClaims and resources.claims, wire a Pod to a claim."
+    source: dra-task
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/assign-resources/allocate-devices-dra/
+    passage: "\"specify a ResourceClaim or a ResourceClaimTemplate in the resourceClaims field of the Pod specification. Then, request a specific claim by name in the resources.claims field of a container in that Pod.\""
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-02
+    note: "inference from c23."
+  - id: c44
+    where: "steps.allocate.body.1"
+    claim: "The scheduler looks for a node that can run the Pod and a free device that satisfies the claim."
+    source: dra-how
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/how-dra-works/
+    passage: "\"ResourceSlice filtering: for every Pod, Kubernetes checks the ResourceSlices in the cluster to find a device that satisfies all of the following criteria: The nodes that can access the resources are eligible to run the Pod. The ResourceSlice has unallocated resources that match the requirements of the Pod's ResourceClaim.\""
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-02
+    note: "The page names Kubernetes for the filtering and the scheduler for the allocation and placement that follow (c45)."
+  - id: c45
+    where: "steps.allocate.body.1"
+    claim: "The scheduler records the allocation in the claim and places the Pod on a node that can access the device."
+    source: dra-how
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/how-dra-works/
+    passage: "\"Resource allocation: after finding an eligible ResourceSlice for a Pod's ResourceClaim, the Kubernetes scheduler updates the ResourceClaim with the allocation details.\" \"Pod scheduling: when resource allocation is complete, the scheduler places the Pod on a node that can access the allocated resource.\""
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-02
+  - id: c46
+    where: "steps.allocate.body.1"
+    claim: "The driver prepares the allocated device for the container."
+    source: dra-how
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/how-dra-works/
+    passage: "\"The device driver and the kubelet on that node coordinate via gRPC to configure the device and the Pod's access to the device, unless the driver declared optional node operations for devices that do not require node-local preparation or cleanup.\""
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-02
+  - id: c47
+    where: "steps.allocate.label"
+    claim: "The scheduler picks node and device together."
+    source: dra-how
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/how-dra-works/
+    passage: "\"after finding an eligible ResourceSlice for a Pod's ResourceClaim, the Kubernetes scheduler updates the ResourceClaim with the allocation details\"; \"when resource allocation is complete, the scheduler places the Pod on a node that can access the allocated resource.\""
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-02
+    note: "inference from c44, c45: the device is allocated first from eligible nodes' slices, then the Pod is placed where the device is reachable."
+commands:
+  - where: steps.class.cmd
+    cmd: kubectl get deviceclasses
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      No resources found
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: steps.claim.cmd
+    cmd: kubectl get resourceclaims
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: >
+      Run with -n ksl-9-7:
+
+      NAME              STATE     AGE
+
+      train-gpu-d7rlg   pending   8s
+
+      (the claim appears, in state pending, created from the template for Pod train; this cluster has no driver, so it
+      cannot show an allocated claim)
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: manifest
+    cmd: kubectl apply -f gpu.yaml
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: >
+      Run with -n ksl-9-7:
+
+      resourceclaimtemplate.resource.k8s.io/one-gpu created
+
+      pod/train created
+
+      Pod phase Pending, READY 0/1, RESTARTS 0. Event: Warning FailedScheduling default-scheduler 0/3 nodes are
+      available: request gpu: device class gpu.example.com does not exist. preemption: 0/3 nodes are available: 3
+      Preemption is not helpful for scheduling.
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.kubeadm
+    cmd: kubectl api-resources --api-group=resource.k8s.io
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: >
+      deviceclasses (cluster) DeviceClass; devicetaintrules (cluster) DeviceTaintRule; resourceclaims (ns)
+      ResourceClaim; resourceclaimtemplates (ns) ResourceClaimTemplate; resourceslices (cluster) ResourceSlice; all
+      resource.k8s.io/v1
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.kubeadm
+    cmd: kubectl get deviceclasses
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      No resources found
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.kubeadm
+    cmd: kubectl get resourceslices
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      No resources found
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.kubeadm
+    cmd: kubectl get resourceclaims -A
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      NAMESPACE   NAME              STATE     AGE
+      ksl-9-7     train-gpu-d7rlg   pending   8s
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.kubeadm
+    cmd: kubectl apply -f gpu.yaml
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      Run with -n ksl-9-7:
+      resourceclaimtemplate.resource.k8s.io/one-gpu created
+      pod/train created
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.kubeadm
+    cmd: kubectl get pod train
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      train   0/1   Pending   0   8s
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.kubeadm
+    cmd: kubectl describe pod train
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: >
+      Status: Pending. Events: Warning FailedScheduling 8s default-scheduler 0/3 nodes are available: request gpu:
+      device class gpu.example.com does not exist. preemption: 0/3 nodes are available: 3 Preemption is not helpful for
+      scheduling.
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.k3s
+    cmd: kubectl api-resources --api-group=resource.k8s.io
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: |
+      Same five resources as kind, all resource.k8s.io/v1
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.k3s
+    cmd: kubectl get deviceclasses
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: |
+      No resources found
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.k3s
+    cmd: kubectl get resourceslices
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: |
+      No resources found
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.k3s
+    cmd: kubectl get resourceclaims -A
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: |
+      ksl-9-7   train-gpu-9c46j   pending   8s
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.k3s
+    cmd: kubectl apply -f gpu.yaml
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: |
+      Run with -n ksl-9-7:
+      resourceclaimtemplate.resource.k8s.io/one-gpu created
+      pod/train created
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.k3s
+    cmd: kubectl get pod train
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: |
+      train   0/1   Pending   0   8s
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.k3s
+    cmd: kubectl describe pod train
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: >
+      Status: Pending. Events: Warning FailedScheduling 8s default-scheduler 0/1 nodes are available: request gpu:
+      device class gpu.example.com does not exist. preemption: 0/1 nodes are available: 1 Preemption is not helpful for
+      scheduling.
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+removed:
+  - claim: "steps.allocate.body.1: 'Kubernetes allocates the claim to one GPU and the Pod lands on a node that has it.'"
+    reason: sentence rewritten by the editor
+  - claim: "steps.slices.body.1: 'On each node a DRA driver creates ResourceSlices'"
+    reason: The dra page does not say the driver runs or publishes on each node (docs and exam and ecosystem verifiers).
+      Only the part the page supports was kept.
+  - claim: "steps.recap.body.1: 'a driver on each node creates ResourceSlices'"
+    reason: "Same reason: 'on each node' is not stated on the page."
+  - claim: "steps.allocate.body.1 and the scene label: 'the scheduler' ties the claim to a device"
+    reason: No page read names the scheduler for this; pages say Kubernetes allocates. The text and the scene label now say
+      Kubernetes.
+  - claim: "steps.shared.body.0: a second Pod points at the same claim through lines 21 to 23"
+    reason: Lines 21 to 23 use resourceClaimTemplateName, which gives each Pod its own claim (docs verifier). Replaced by
+      the resourceClaimName form.
+  - claim: "practice.yaml: the two TODO comments and 'none expected; to be recorded'"
+    reason: The cluster verifier recorded the observed Pod status and event; the text now states them.
+  - claim: "steps.class.body.1: 'This lesson replays lesson 8.3 with devices in place of disks: class, claim, Pod.'"
+    reason: Course structure; no page states it and no claim covered it (auditor).
+  - claim: "steps.slices.body.1: 'it lists that node''s GPUs with their memory'"
+    reason: The dra page says only that ResourceSlices provide information about nodes and resources, not that they list devices with memory. Reworded to 'each carries information about that node''s GPUs' (auditor).
+open: []

@@ -1,0 +1,24 @@
+simulator:
+  testable: false
+  reason: "The policies are node settings a candidate cannot change in the simulator."
+ownCluster:
+  kubeadm: |
+    # Read the policies a node runs with. Replace <node> with a node name.
+    kubectl get --raw /api/v1/nodes/<node>/proxy/configz
+    # Look for these fields in the output:
+    #   cpuManagerPolicy       none by default; static gives exclusive cores
+    #   topologyManagerPolicy  none by default; best-effort, restricted or single-numa-node align resources
+    #   memoryManagerPolicy    None by default; the lesson uses Static
+
+    # NOT RUN. Changing the CPU Manager policy on a node, as the Kubernetes task page lists it:
+    #   1. Drain the node.
+    #   2. Stop the kubelet.
+    #   3. Remove the old CPU manager state file (by default /var/lib/kubelet/cpu_manager_state).
+    #   4. Edit the kubelet configuration to set the new CPU Manager policy.
+    #   5. Start the kubelet.
+    # With the static policy, the kubelet also needs a CPU reservation above zero.
+  k3s: |
+    # Read the policies a node runs with. Replace <node> with a node name.
+    kubectl get --raw /api/v1/nodes/<node>/proxy/configz
+    # Look for cpuManagerPolicy, topologyManagerPolicy and memoryManagerPolicy in the output.
+  differences: "none. On the kind and k3s test clusters every node reported cpuManagerPolicy none, topologyManagerPolicy none and memoryManagerPolicy None. They cannot show NUMA or exclusive-CPU behaviour."

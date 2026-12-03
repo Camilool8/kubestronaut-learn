@@ -1,0 +1,28 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: kcna-mock, question: q25, title: "What the scheduler takes into account", domain: Kubernetes Fundamentals }
+    - { bank: kcna-mock, question: q21, title: "The command that shows why a Pod is not placed", domain: Kubernetes Fundamentals }
+    - { bank: kcna-mock, question: q41, title: "Pending with Insufficient cpu", domain: Container Orchestration }
+    - { bank: kcna-mock, question: q62, title: "Pending with Insufficient memory", domain: Container Orchestration }
+  reason: q25 asks what the scheduler checks when it picks a node, the filter on resource requests (step 2). q21, q41 and q62 cover a Pod that stays Pending and the scheduler event that says why (step 6).
+ownCluster:
+  kubeadm: |
+    kubectl apply -f web.yaml
+    kubectl get pod web -o wide
+    kubectl get nodes -o custom-columns=NAME:.metadata.name,CPU:.status.allocatable.cpu,TAINTS:.spec.taints[*].key
+    kubectl get events --field-selector reason=Scheduled
+    # Copy web.yaml to web-big.yaml, change name to web-big and cpu to "500", then:
+    kubectl apply -f web-big.yaml
+    kubectl describe pod web-big
+    kubectl delete pod web web-big
+  k3s: |
+    kubectl apply -f web.yaml
+    kubectl get pod web -o wide
+    kubectl get nodes -o custom-columns=NAME:.metadata.name,CPU:.status.allocatable.cpu,TAINTS:.spec.taints[*].key
+    kubectl get events --field-selector reason=Scheduled
+    # Copy web.yaml to web-big.yaml, change name to web-big and cpu to "500", then:
+    kubectl apply -f web-big.yaml
+    kubectl describe pod web-big
+    kubectl delete pod web web-big
+  differences: the number of nodes in the "0/N nodes are available" message

@@ -1,0 +1,31 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: cka-mock-01, question: q21, title: "Dedicated batch node", domain: Workloads and Scheduling }
+    - { bank: kcna-mock, question: q93, title: "Purpose of pairing a taint with a toleration", domain: Kubernetes Fundamentals }
+  reason: q21 is step 4 as a task (taint and label a node, then make a Deployment tolerate and require it); q93 asks for steps 1 and 3 (the purpose of pairing a taint with a toleration). The exam checker opens them and drops any that does not fit.
+ownCluster:
+  kubeadm: |
+    kubectl taint nodes <node> workload=batch:NoSchedule
+    kubectl label node <node> workload=batch
+    kubectl apply -f batch.yaml
+    kubectl describe node <node> | grep Taints
+    kubectl get pod batch -o wide
+    kubectl get pod batch -o jsonpath='{.spec.tolerations}'
+    # undo
+    kubectl delete pod batch
+    kubectl taint nodes <node> workload=batch:NoSchedule-
+    kubectl label node <node> workload-
+  k3s: |
+    # The taint and label lines were not run on the single-node k3s test cluster.
+    kubectl taint nodes <node> workload=batch:NoSchedule
+    kubectl label node <node> workload=batch
+    kubectl apply -f batch.yaml
+    kubectl describe node <node> | grep Taints
+    kubectl get pod batch -o wide
+    kubectl get pod batch -o jsonpath='{.spec.tolerations}'
+    # undo
+    kubectl delete pod batch
+    kubectl taint nodes <node> workload=batch:NoSchedule-
+    kubectl label node <node> workload-
+  differences: "kind and kubeadm taint the control-plane node; k3s does not."

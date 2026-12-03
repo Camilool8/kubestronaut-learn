@@ -1,0 +1,28 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: kcna-mock, question: q58, title: "An HTTP service that is idle most of the day", domain: Cloud Native Architecture }
+  reason: q58 asks for a serverless platform such as Knative that can scale down to zero between requests, which is what steps 1 and 5 teach.
+ownCluster:
+  kubeadm: |
+    # Install Knative Serving release v1.24.1: serving-crds.yaml and serving-core.yaml of knative-v1.24.1.
+    # Install the networking layer: kourier.yaml of knative-v1.24.2, then the config-network patch.
+    # How the test cluster was prepared:
+    #    kubectl apply -f https://github.com/knative/serving/releases/download/knative-v1.24.1/serving-crds.yaml
+    #    kubectl apply -f https://github.com/knative/serving/releases/download/knative-v1.24.1/serving-core.yaml
+    #    kubectl apply -f https://github.com/knative-extensions/net-kourier/releases/download/knative-v1.24.2/kourier.yaml
+    #    kubectl patch configmap/config-network -n knative-serving --type merge -p '{"data":{"ingress-class":"kourier.ingress.networking.knative.dev"}}'
+    kubectl apply -f hello.yaml
+    kubectl get ksvc,configuration,revision,route
+    # Use your own namespace in the URL
+    kubectl run curl --image=curlimages/curl --rm -i --restart=Never -- curl -s http://hello.<your-namespace>.svc.cluster.local
+    kubectl get pods -l serving.knative.dev/service=hello
+    kubectl get pods -l serving.knative.dev/service=hello --watch
+    # Change TARGET to v2
+    kubectl patch ksvc hello --type json -p '[{"op":"replace","path":"/spec/template/spec/containers/0/env/0/value","value":"v2"}]'
+    kubectl get revisions
+    kubectl delete -f hello.yaml
+  k3s: |
+    # Not run: the cluster check did not install Knative on k3s.
+    # The commands are the same as on kubeadm.
+  differences: "none expected beyond the install; Knative was not installed on the k3s test cluster, so nothing was run there"

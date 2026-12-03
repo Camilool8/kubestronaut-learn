@@ -1,0 +1,176 @@
+title: Runtime security, audit logs and detection
+summary: >-
+  Watch one attack play out across a split stage, then replay it with the audit log on and with a runtime sensor on, and
+  count how many of its four steps each recorder saw.
+
+factsTitle: One attack, two recorders
+
+facts:
+  seen:
+    short: recorded
+    label: Attack steps recorded
+    formula: limit = 4, the steps of the attack
+  total:
+    short: taken
+    label: Attack steps taken
+    formula: list secrets, create pod, shell, read file
+
+sceneLabels:
+  throughApi: through the API
+  insideContainers: inside containers
+  apiServer: API server
+  node: Node
+  kernel: Kernel
+  attacker: Attacker
+  listSecrets: list secrets
+  createPod: create pod
+  shell: shell
+  readFile: read file
+  audit: audit
+  runtimeSensor: runtime sensor
+  none: None
+  metadata: Metadata
+  request: Request
+  requestResponse: RequestResponse
+  logStore: log store
+  alert: alert
+  timeline: timeline
+  isolate: isolate
+
+codeComments:
+  "2": a file read by the API server, not an object you apply
+  "6": do not record this noise at all
+  "9": who touched a Secret and when, never its content
+  "13": for Pods, keep the full request and the answer
+  "17": everything else, the bare facts
+
+steps:
+  assume:
+    short: Assume it fails
+    label: Prevention is not the last line
+    kind: Concept
+    body:
+      - >-
+        Lessons 12.2 to 12.9 were walls. A careful team still plans for the day one is climbed. Then two questions
+        matter: how soon you know, and how much you can reconstruct.
+      - >-
+        A horizon line splits the stage. Above it, the attack goes through the API server: a stolen token does
+        <b>list secrets</b>, then <b>create pod</b>. Below it, inside a container: <b>shell</b>, then
+        <b>read file</b>. No recorder is on, so none of the four steps leaves a record.
+    sceneAlt: >-
+      A horizontal line splits the stage. Above it are the attacker, the API server and two attack steps, list secrets
+      and create pod. Below it are a node with a Pod and two more steps, shell and read file. No recorder is lit.
+
+  audit:
+    short: The audit log
+    label: Every API request, as a record
+    kind: Process
+    body:
+      - >-
+        The API server can write an <b>audit</b> event for every request: who asked, from where, on what, when, and
+        what happened. It does so only when you pass a policy file with <code>--audit-policy-file</code>. Without one,
+        no events are logged.
+      - >-
+        The command prints the API server's flags, so you can look for the audit ones. The audit lamp is on now: the
+        two upper steps each drop a record into the log, with the requesting user beside <code>list secrets</code> and
+        <code>create pod</code>.
+    cmd: kubectl get pod -n kube-system -l component=kube-apiserver -o jsonpath='{.items[0].spec.containers[0].command}'
+    sceneAlt: >-
+      The audit lamp on the API server is lit. The two steps above the line, list secrets and create pod, each add a
+      record to the audit log. The two steps below the line have no record.
+
+  levels:
+    short: How much to record
+    label: Four levels, first match wins
+    kind: Rule
+    body:
+      - >-
+        A policy is a list of rules, and the first rule that matches a request sets its level. <b>None</b> records
+        nothing. <b>Metadata</b> records the user, time, resource and verb, but no bodies. <b>Request</b> adds the
+        request body, and <b>RequestResponse</b> adds the response body too.
+      - >-
+        On the ladder, three requests fall and stop at their first match. Secrets stop at Metadata, so no body is
+        recorded. The events of a request also have stages; this policy leaves out the first,
+        <code>RequestReceived</code>.
+    sceneAlt: >-
+      A ladder of four rows appears: None, Metadata, RequestResponse and Metadata. Three requests fall down it and each
+      stops at the first row that matches it.
+
+  cost:
+    short: Where it goes
+    label: Where the log goes
+    kind: Rule
+    body:
+      - >-
+        The log backend writes events to a file, one JSON line each. A webhook backend sends them to an external HTTP
+        API instead, which is one way records reach a <b>log store</b> outside the cluster. Searching that store is
+        chapter 15's ground.
+      - >-
+        Auditing is not free. It raises the API server's memory use, because it keeps some context for every request,
+        and how much depends on the configuration. The policy's first rule drops the <code>watch</code> requests of
+        <code>system:kube-proxy</code> altogether.
+    sceneAlt: >-
+      The ladder is gone. The two audit records flow from the audit log to a log store outside the cluster, which has a
+      magnifier on it.
+
+  blind:
+    short: The blind half
+    label: Half the attack leaves no audit record
+    kind: Rule
+    body:
+      - >-
+        Now the lower half. In this example the <b>shell</b> and the <b>read file</b> happen inside a container and do
+        not go through the API server, so no audit event is written. The audit lamp stays dark for both.
+    sceneAlt: >-
+      The attack's two lower steps, shell and read file, replay below the line. The audit lamp is dark and the audit log
+      gains no record.
+
+  runtime:
+    short: Watch system calls
+    label: A sensor on the node
+    kind: Process
+    body:
+      - >-
+        A runtime sensor watches the node instead. <b>Falco</b>, a CNCF project at the Graduated level, is an agent
+        that observes Linux kernel events and parses system calls from the kernel at runtime. It alerts when a rule
+        is violated.
+      - >-
+        The runtime sensor lamp is on now: the lower steps, <code>shell</code> and <code>read file</code>, each
+        raise an alert into the runtime log. The command lists the cluster's Warning Events. Those are Kubernetes events, not Falco
+        alerts.
+    cmd: kubectl get events -A --field-selector type=Warning
+    sceneAlt: >-
+      The runtime sensor lamp on the node is lit. The shell and read file steps each raise an alert in a log on the
+      node's side. The audit lamp stays dark. All four steps now have a record.
+
+  respond:
+    short: Then what
+    label: Detection is for acting
+    kind: Rule
+    body:
+      - >-
+        An alert needs a plan. In this example the runtime alert names the Pod, so you fence it off with a
+        NetworkPolicy, which controls the traffic of Pods at the IP address and port level.
+      - >-
+        The two logs merge into one <b>timeline</b> with four marks, one for each step of the attack.
+    sceneAlt: >-
+      The audit log and the runtime log merge into one timeline with four marks, on the horizon. A dashed fence
+      surrounds the Pod.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        An attack leaves traces in two places, at the API server and inside containers, and different tools see each.
+      - >-
+        The <b>audit log</b> records API requests at a level that the first matching rule of a policy picks. You must
+        switch it on by passing a policy file.
+      - It does not see activity that never goes through the API.
+      - >-
+        <b>Runtime security</b> tools such as Falco watch system calls and alert on rules. Next, lesson 12.11: keeping
+        the cluster itself hardened and current.
+    sceneAlt: >-
+      The timeline shows four marks, two from the audit log and two from the runtime sensor, with the fence around the
+      Pod. Both lamps are shown, the audit one dark and the runtime one on.

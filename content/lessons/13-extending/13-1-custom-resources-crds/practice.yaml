@@ -1,0 +1,53 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: ckad-mock-01, question: q29, title: "Discover and use a custom resource", domain: "Application Environment, Configuration and Security" }
+    - { bank: cka-mock-01, question: q11, title: "CRDs and a custom resource", domain: "Cluster Architecture, Installation and Configuration" }
+    - { bank: kcna-mock, question: q24, title: "What happens when you create a CustomResourceDefinition (CRD) in a Kubernetes cluster?", domain: "Kubernetes Fundamentals" }
+  reason: q29 and q11 cover steps 2 to 5 as tasks; q24 asks for step 2.
+ownCluster:
+  kubeadm: |
+    kubectl apply -f backup-crd.yaml
+    # the CRD is created and the second document is refused, because the kind is not served yet; apply again
+    kubectl apply -f backup-crd.yaml
+    kubectl get crd backups.shop.example.com
+    kubectl api-resources --api-group=shop.example.com
+    kubectl explain backup.spec
+    kubectl get backups
+    kubectl get pods
+    # an object with keep: 0, and the error it gets
+    kubectl apply -f - <<'YAML'
+    apiVersion: shop.example.com/v1
+    kind: Backup
+    metadata:
+      name: bad
+    spec:
+      schedule: "0 2 * * *"
+      keep: 0
+    YAML
+    # delete the CRD, then see what happened to nightly
+    kubectl delete crd backups.shop.example.com
+    kubectl get backups
+  k3s: |
+    kubectl apply -f backup-crd.yaml
+    # the CRD is created and the second document is refused, because the kind is not served yet; apply again
+    kubectl apply -f backup-crd.yaml
+    kubectl get crd backups.shop.example.com
+    kubectl api-resources --api-group=shop.example.com
+    kubectl explain backup.spec
+    kubectl get backups
+    kubectl get pods
+    # an object with keep: 0, and the error it gets
+    kubectl apply -f - <<'YAML'
+    apiVersion: shop.example.com/v1
+    kind: Backup
+    metadata:
+      name: bad
+    spec:
+      schedule: "0 2 * * *"
+      keep: 0
+    YAML
+    # delete the CRD, then see what happened to nightly
+    kubectl delete crd backups.shop.example.com
+    kubectl get backups
+  differences: "Before the CRD was added, the verifier's kind v1.37.0 cluster had 53 CRDs and its k3s v1.37.0+k3s1 cluster had 39. Behaviour was the same on both."

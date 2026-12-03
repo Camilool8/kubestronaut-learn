@@ -1,0 +1,35 @@
+simulator:
+  testable: false
+  reason: No bank question uses Pod-level resources.
+ownCluster:
+  kubeadm: |
+    kubectl apply -f shop.yaml
+    kubectl describe node | grep -A8 'Allocated resources'
+    kubectl get pod shop -o jsonpath='{.status.qosClass} {.spec.resources}'
+    # shop-bad.yaml is shop.yaml with this added under the logs container:
+    #   resources:
+    #     limits:
+    #       memory: 512Mi
+    kubectl apply -f shop-bad.yaml
+    # The error this prints (same on kind v1.37.0 and k3s v1.37.0+k3s1):
+    #   The Pod "shop-bad" is invalid:
+    #   * spec.resources.requests[memory]: Invalid value: "128Mi": must be greater than or equal to aggregate container requests of 512Mi
+    #   * spec.resources.containers[1][memory].limits: Invalid value: "512Mi": must be less than or equal to pod limits of 256Mi
+    kubectl delete pod shop
+  k3s: |
+    kubectl apply -f shop.yaml
+    kubectl describe node | grep -A8 'Allocated resources'
+    kubectl get pod shop -o jsonpath='{.status.qosClass} {.spec.resources}'
+    # shop-bad.yaml is shop.yaml with this added under the logs container:
+    #   resources:
+    #     limits:
+    #       memory: 512Mi
+    kubectl apply -f shop-bad.yaml
+    # The error this prints (same on kind v1.37.0 and k3s v1.37.0+k3s1):
+    #   The Pod "shop-bad" is invalid:
+    #   * spec.resources.requests[memory]: Invalid value: "128Mi": must be greater than or equal to aggregate container requests of 512Mi
+    #   * spec.resources.containers[1][memory].limits: Invalid value: "512Mi": must be less than or equal to pod limits of 256Mi
+    kubectl delete pod shop
+  differences: >-
+    None seen. On kind v1.37.0 and k3s v1.37.0+k3s1, shop.yaml was accepted without changing any feature gate. The docs
+    page says Beta since 1.34 and enabled by default, and also that the gate must be enabled, so check your own cluster.

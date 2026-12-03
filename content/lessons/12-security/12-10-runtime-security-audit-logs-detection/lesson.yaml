@@ -1,0 +1,74 @@
+id: "12.10"
+chapter: "12"
+slug: runtime-security-audit-logs-detection
+verifiedAgainst: "1.37"
+
+maturity: []
+
+# KCNA topic: Security
+exam: { cert: KCNA, bank: kcna-mock, domain: Container Orchestration, weight: 28, source: kcna-curriculum }
+
+sources:
+  - id: audit
+    title: Auditing
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    publisher: Kubernetes Documentation
+  - id: falco
+    title: The Falco Project
+    url: https://falco.org/docs/
+    publisher: Falco Documentation
+  - id: falco-cncf
+    title: Falco | CNCF
+    url: https://www.cncf.io/projects/falco/
+    publisher: CNCF
+  - id: events
+    title: Event
+    url: https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/event-v1/
+    publisher: Kubernetes Documentation
+  - id: netpol
+    title: Network Policies
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    publisher: Kubernetes Documentation
+  - id: kcna-curriculum
+    title: Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf
+    publisher: CNCF
+
+code:
+  file: audit-policy.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: audit.k8s.io/v1'
+    - 'kind: Policy'
+    - 'omitStages:'
+    - '- RequestReceived'
+    - 'rules:'
+    - '- level: None'
+    - '  users: ["system:kube-proxy"]'
+    - '  verbs: ["watch"]'
+    - '- level: Metadata'
+    - '  resources:'
+    - '  - group: ""'
+    - '    resources: ["secrets", "configmaps"]'
+    - '- level: RequestResponse'
+    - '  resources:'
+    - '  - group: ""'
+    - '    resources: ["pods"]'
+    - '- level: Metadata'
+
+facts:
+  - { id: seen, max: 4 }
+  - { id: total, max: 4 }
+
+scene:
+  labelKeys: [throughApi, insideContainers, apiServer, node, kernel, attacker, listSecrets, createPod, shell, readFile, audit, runtimeSensor, none, metadata, request, requestResponse, logStore, alert, timeline, isolate]
+
+steps:
+  - { id: assume, lines: [], sources: [audit], facts: { seen: 0, total: 4 } }
+  - { id: audit, lines: [1, 2, 5], sources: [audit], facts: { seen: 2, total: 4 } }
+  - { id: levels, lines: [3, 4, 5, 6, 9, 13, 17], sources: [audit], facts: { seen: 2, total: 4 } }
+  - { id: cost, lines: [6, 7, 8], sources: [audit], facts: { seen: 2, total: 4 } }
+  - { id: blind, lines: [], sources: [audit], facts: { seen: 2, total: 4 } }
+  - { id: runtime, lines: [], sources: [falco, falco-cncf, events], facts: { seen: 4, total: 4 } }
+  - { id: respond, lines: [], sources: [netpol], facts: { seen: 4, total: 4 } }
+  - { id: recap, lines: [2, 6, 9, 13], sources: [audit, falco], facts: { seen: 4, total: 4 } }

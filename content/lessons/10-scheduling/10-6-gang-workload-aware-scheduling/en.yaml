@@ -1,0 +1,153 @@
+title: Gang and workload-aware scheduling
+summary: >-
+  Give six slots to two training jobs that each need four workers at once. See one-by-one placement leave both
+  jobs stuck, then see a group-aware scheduler start one and hold nothing for the other.
+
+factsTitle: Two jobs, six slots
+
+facts:
+  running:
+    short: jobs running
+    label: Jobs able to run
+    formula: a job runs only when all 4 of its Pods are placed
+  stuck:
+    short: slots wasted
+    label: Slots held by a job that cannot start
+    formula: limit = 6 slots
+
+sceneLabels:
+  red: Red job
+  blue: Blue job
+  slot: Slot
+  scheduler: kube-scheduler
+  waiting: waiting
+  running: running
+  minCount4: minCount 4
+  workload: Workload
+  podGroup: PodGroup
+  threeOfFour: "{n}/4"
+  wasted: "{n} wasted"
+  betaOff: beta, off by default
+
+codeComments: {}
+
+steps:
+  need-all:
+    short: All or nothing
+    label: Some jobs need every worker
+    kind: Concept
+    body:
+      - >-
+        Picture two training jobs, <b>red</b> and <b>blue</b>. Each needs all four of its workers running at once
+        before it does any work. Each job card shows four empty worker slots and a counter at <b>0/4</b>, and six free node
+        slots wait below.
+      - >-
+        Large workloads need all their Pods considered together, not one at a time. For these jobs a placement
+        that covers only part of the group does no work: it only holds capacity.
+    sceneAlt: >-
+      Two job cards, red and blue, each with four empty worker outlines. Below them are six empty node slots, and
+      both counters read 0/4.
+
+  one-by-one:
+    short: One at a time
+    label: The default scheduler deadlocks them
+    kind: Process
+    body:
+      - >-
+        Both jobs arrive together. The standard scheduler of lesson 10.1 evaluates Pods one at a time, so red and
+        blue Pods take turns in the six slots: red, blue, red, blue, red, blue.
+      - >-
+        Each job card now reads <b>3/4</b> and is stamped <b>waiting</b>. The fourth Pod of each job is Pending, so
+        neither job can start, and the slots stay held. The wasted count reads 6. The documentation calls this a
+        resource deadlock.
+    sceneAlt: >-
+      The six slots hold Pods alternately red, blue, red, blue, red, blue. Each job card reads 3/4 and is stamped
+      waiting, and one Pod of each job hovers unplaced. The wasted count reads 6.
+
+  gang:
+    short: A gang
+    label: Schedule the group as one unit
+    kind: Concept
+    body:
+      - >-
+        <b>Gang scheduling</b> makes the group, not the Pod, the unit the scheduler decides on. A group goes in
+        all-or-nothing: unless the cluster fits the whole group, or at least <code>minCount</code> of its Pods, none
+        of them is bound to a node.
+      - >-
+        The slots are empty again, and each job's four Pods are tied into a bundle tagged <code>minCount 4</code>.
+        The feature is <b>Beta since Kubernetes 1.37</b>.
+    sceneAlt: >-
+      The six slots are empty. Each job's four Pods hover above them, tied into a bundle with a tag reading
+      minCount 4.
+
+  workload:
+    short: Workload and PodGroup
+    label: Two objects describe the group
+    kind: Process
+    body:
+      - >-
+        A <b>Workload</b> is a fixed, long-lived template: it names the scheduling policy for groups of Pods and
+        keeps no runtime state. Each of its PodGroupTemplates has a unique name and a policy, <code>basic</code> or
+        <code>gang</code>.
+      - >-
+        <b>PodGroup</b> objects carry the runtime state. A controller builds each one from a template; among the
+        built-in controllers, only the Job controller does. A PodGroup names its template in
+        <code>spec.podGroupTemplateRef</code>, and the cards link each PodGroup to its job's Pods. The API is
+        <code>scheduling.k8s.io/v1beta1</code>.
+    sceneAlt: >-
+      A Workload card has appeared, and under it two PodGroup cards, one per job. Each PodGroup is linked to its
+      job's bundle of Pods.
+
+  cycle:
+    short: One decision
+    label: Four placements or none
+    kind: Process
+    body:
+      - >-
+        A group's Pods wait in the queue until the PodGroup exists and <code>minCount</code> Pods have been created.
+        Then the scheduler tries to place the whole group in one cycle.
+      - >-
+        Red finds four slots. Its bundle drops into them at once and its card reads <b>running</b>. Blue finds only
+        two slots, fewer than four, so no blue Pod is bound and no slot is held. The wasted count stays 0.
+    sceneAlt: >-
+      Red's four Pods stand in slots one to four and its card reads running. Blue's bundle hovers whole above the
+      two free slots, with no blue Pod placed. The wasted count is 0.
+
+  today:
+    short: Where it stands
+    label: Off by default, and not a guarantee for ever
+    kind: Rule
+    body:
+      - >-
+        The documentation marks gang scheduling, the Workload API and PodGroup scheduling as <b>Beta since 1.37,
+        disabled by default</b>. Using the API needs the <code>scheduling.k8s.io/v1beta1</code> group enabled and
+        the <code>GenericWorkload</code> feature gate. The command lists what that group serves on your cluster, and
+        the stickers mark the objects as beta and off by default.
+      - >-
+        The minimum is enforced only when Pods are first placed. Later, deleted or evicted Pods, or a higher minimum,
+        can leave fewer running. Red runs and blue still waits.
+    cmd: kubectl api-resources --api-group=scheduling.k8s.io
+    sceneAlt: >-
+      The same picture as before, now with a sticker reading beta, off by default on the Workload card and on both
+      PodGroup cards. Red is running and blue still waits whole.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw that some workloads do nothing until <b>every member</b> runs: here, jobs that need four workers at
+        once.
+      - >-
+        A scheduler that places Pods one at a time can strand capacity: both jobs held three slots and neither
+        could start.
+      - >-
+        <b>Gang scheduling</b> places at least <code>minCount</code> Pods of a group together, or none. It uses a
+        <b>Workload</b> and its <b>PodGroup</b> objects.
+      - >-
+        It is a recent, gated feature, and the minimum is checked at placement. This closes the chapter on
+        scheduling. Chapter 11 is about scaling.
+    sceneAlt: >-
+      Red's job is running in slots one to four. Blue's four Pods hover whole above the two free slots, and no slot
+      is wasted.

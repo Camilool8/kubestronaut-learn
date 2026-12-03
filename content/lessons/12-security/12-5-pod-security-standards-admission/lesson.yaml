@@ -1,0 +1,58 @@
+id: "12.5"
+chapter: "12"
+slug: pod-security-standards-admission
+verifiedAgainst: "1.37"
+
+maturity:
+  - { api: Pod Security Admission (namespace labels pod-security.kubernetes.io/*), stage: GA, since: "1.25", source: psa }
+
+# KCNA topic: Security
+exam: { cert: KCNA, bank: kcna-mock, domain: Container Orchestration, weight: 28, source: kcna-curriculum }
+
+sources:
+  - id: pss
+    title: Pod Security Standards
+    url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+    publisher: Kubernetes Documentation
+  - id: psa
+    title: Pod Security Admission
+    url: https://kubernetes.io/docs/concepts/security/pod-security-admission/
+    publisher: Kubernetes Documentation
+  - id: ns-labels
+    title: Enforce Pod Security Standards with Namespace Labels
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/enforce-standards-namespace-labels/
+    publisher: Kubernetes Documentation
+  - id: kcna-curriculum
+    title: Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf
+    publisher: CNCF
+
+code:
+  file: shop.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: v1'
+    - 'kind: Namespace'
+    - 'metadata:'
+    - '  name: shop'
+    - '  labels:'
+    - '    pod-security.kubernetes.io/enforce: baseline'
+    - '    pod-security.kubernetes.io/warn: restricted'
+    - '    pod-security.kubernetes.io/audit: restricted'
+
+facts:
+  - { id: refused, max: 1 }
+  - { id: warned, max: 1 }
+
+scene:
+  labelKeys: [privileged, baseline, restricted, shop, enforce, warn, audit, plainNginx, hardened, forbidden, warning, deployment, replicaSet, failedCreate, dryRun, noCustom]
+
+steps:
+  - { id: why, lines: [2], sources: [pss, psa], facts: { refused: 0, warned: 0 } }
+  - { id: levels, lines: [6, 7], sources: [pss], facts: { refused: 0, warned: 0 } }
+  - { id: labels, lines: [5, 6, 7, 8], sources: [psa], facts: { refused: 0, warned: 0 } }
+  - { id: refused, lines: [6], sources: [pss, psa], facts: { refused: 1, warned: 0 } }
+  - { id: warned, lines: [7, 8], sources: [pss, psa], facts: { refused: 1, warned: 1 } }
+  - { id: workloads, lines: [6], sources: [psa, ns-labels], facts: { refused: 1, warned: 1 } }
+  - { id: limits, lines: [6, 7, 8], sources: [psa], facts: { refused: 1, warned: 1 } }
+  - { id: recap, lines: [6, 7, 8], sources: [pss, psa, ns-labels], facts: { refused: 1, warned: 1 } }

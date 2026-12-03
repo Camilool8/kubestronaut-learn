@@ -1,0 +1,508 @@
+{
+  "lesson": "9.2",
+  "claims": [
+    {
+      "id": "c1",
+      "where": "steps.no-guardrails.body.2",
+      "claim": "A LimitRange checks one Pod at a time, when it is admitted.",
+      "source": "limitrange",
+      "url": "https://kubernetes.io/docs/concepts/policy/limit-range/",
+      "passage": "Constraints on resource limits and requests: 'LimitRange validations occur only at Pod admission stage, not on running Pods.' (per-Pod/Container min/max in Introduction)",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c2",
+      "where": "steps.no-guardrails.body.2",
+      "claim": "A ResourceQuota tracks the total for the whole namespace against a hard cap.",
+      "source": "quota",
+      "url": "https://kubernetes.io/docs/concepts/policy/resource-quotas/",
+      "passage": "How Kubernetes ResourceQuotas work: 'the quota system tracks usage to ensure it does not exceed hard resource limits defined in a ResourceQuota.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c3",
+      "where": "steps.no-guardrails.body.2",
+      "claim": "A LimitRange leaves Pods that already run as they are.",
+      "source": "limitrange",
+      "url": "https://kubernetes.io/docs/concepts/policy/limit-range/",
+      "passage": "Constraints on resource limits and requests: 'If you add or modify a LimitRange, the Pods that already exist in that namespace continue unchanged.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c4",
+      "where": "steps.defaults.body.1",
+      "claim": "The LimitRange fills in a Pod with no resources block: defaultRequest becomes its request and default becomes its limit.",
+      "source": "limitrange",
+      "url": "https://kubernetes.io/docs/concepts/policy/limit-range/",
+      "passage": "Constraints: 'the LimitRange admission controller applies default request and limit values for all Pods (and their containers) that do not set compute resource requirements.' API ref: defaultRequest 'default ... request ... if resource request is omitted'; default '... limit ... if resource limit is omitted' (https://kubernetes.io/docs/reference/kubernetes-api/policy-resources/limit-range-v1/). The defaultRequest->request / default->limit mapping is stated only by the API reference, not the concept page; the concept page is the cited source.",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c5",
+      "where": "steps.defaults.body.1",
+      "claim": "A Pod with no resources block gets request 100m CPU / 64Mi and limit 500m CPU / 256Mi.",
+      "source": "limitrange",
+      "url": "https://kubernetes.io/releases/",
+      "passage": "kubectl get pod plain -o jsonpath='{.spec.containers[0].resources}' -> {\"limits\":{\"cpu\":\"500m\",\"memory\":\"256Mi\"},\"requests\":{\"cpu\":\"100m\",\"memory\":\"64Mi\"}}",
+      "check": "cluster",
+      "status": "confirmed",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c6",
+      "where": "steps.defaults.body.2",
+      "claim": "What is stored is not what was sent (defaults are injected into the Pod).",
+      "source": "limitrange",
+      "url": "https://kubernetes.io/docs/concepts/policy/limit-range/",
+      "passage": "Introduction: 'Set default request/limit for compute resources in a namespace and automatically inject them to Containers at runtime.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c7",
+      "where": "steps.max.body.1",
+      "claim": "A LimitRange max of 1 stops a container asking for a CPU limit of 2.",
+      "source": "limitrange",
+      "url": "https://kubernetes.io/docs/concepts/policy/limit-range/",
+      "passage": "Introduction: 'Enforce minimum and maximum compute resources usage per Pod or Container in a namespace.' (the 2 vs 1 case is the made-up example; also needs the cluster check for the exact outcome)",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c8",
+      "where": "steps.max.body.1",
+      "claim": "A container with CPU limit 2 against max 1 is refused with HTTP 403 Forbidden naming the constraint.",
+      "source": "limitrange",
+      "url": "https://kubernetes.io/releases/",
+      "passage": "kubectl run greedy ... -> Error from server (Forbidden): pods \"greedy\" is forbidden: maximum cpu usage per Container is 1, but limit is 2",
+      "check": "cluster",
+      "status": "confirmed",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c9",
+      "where": "steps.max.body.2",
+      "claim": "The API server answers HTTP 403 Forbidden and says which constraint was broken.",
+      "source": "limitrange",
+      "url": "https://kubernetes.io/docs/concepts/policy/limit-range/",
+      "passage": "Constraints: 'your request to the API server will fail with an HTTP status code `403 Forbidden` and a message explaining the constraint that has been violated.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02",
+      "note": "Reworded only; same meaning as the text checked."
+    },
+    {
+      "id": "c10",
+      "where": "steps.quota.body.1",
+      "claim": "The ResourceQuota adds up the CPU requests in the namespace and holds the sum against its hard cap.",
+      "source": "quota",
+      "url": "https://kubernetes.io/docs/concepts/policy/resource-quotas/",
+      "passage": "Quota for infrastructure resources table: 'requests.cpu | Across all pods in a non-terminal state, the sum of CPU requests cannot exceed this value.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c11",
+      "where": "steps.quota.body.2",
+      "claim": "Three api replicas of 300m each pass both posts and the budget goes from 100m to the top, 1000m.",
+      "source": "quota",
+      "url": "https://kubernetes.io/releases/",
+      "passage": "Only when requests are set before pods exist (--replicas=0, set resources, scale to 3): describe resourcequota team-budget -> pods 4/5, requests.cpu 1/1, requests.memory 256Mi/1Gi. Note quota prints '1', not '1000m'.",
+      "check": "cluster",
+      "status": "confirmed",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c12",
+      "where": "steps.over-budget.body.1",
+      "claim": "A fourth 300m Pod would make the total 1300m, over the 1000m cap, so the quota stops it.",
+      "source": "quota",
+      "url": "https://kubernetes.io/docs/concepts/policy/resource-quotas/",
+      "passage": "Quota for infrastructure resources table: 'the sum of CPU requests cannot exceed this value.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c13",
+      "where": "steps.over-budget.body.1",
+      "claim": "Scaling api to four: the fourth Pod passes the LimitRange but is refused by the quota because 300m would exceed the 1000m cap; the Deployment shows 3 of 4 ready.",
+      "source": "quota",
+      "url": "https://kubernetes.io/releases/",
+      "passage": "kubectl get events --field-selector reason=FailedCreate -> Error creating: pods \"api-57675b4565-8tp9d\" is forbidden: exceeded quota: team-budget, requested: requests.cpu=300m, used: requests.cpu=1, limited: requests.cpu=1 ; kubectl get deploy api -> 3/4 ready, 3 up-to-date, 3 available ; the refusal is the quota error, not a LimitRange error (auditor re-run, kind and k3s v1.37.0, 2026-12-02)",
+      "check": "cluster",
+      "status": "confirmed",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c14",
+      "where": "steps.over-budget.body.2",
+      "claim": "The scale command succeeds; the ReplicaSet records the refusal as a FailedCreate event, and the command lists those events.",
+      "source": "quota",
+      "url": "https://kubernetes.io/releases/",
+      "passage": "Warning FailedCreate replicaset/api-57675b4565 Error creating: pods ... is forbidden: exceeded quota: team-budget ... The refusal is seen as an event on the ReplicaSet, not as a kubectl error. Docs: Workload objects: 'the creation of the Deployment ... succeeds, but the Deployment may not be able to get all of the Pods it manages to exist.'",
+      "check": "cluster",
+      "status": "corrected",
+      "verifiedBy": "auditor",
+      "date": "2026-12-02",
+      "note": "Before: 'The control plane rejects the creation with HTTP 403 Forbidden.' The docs verifier found FailedCreate unsupported by the cited page, and the cluster verifier showed the 403 is not visible to the user; the text now states what the cluster showed. Auditor re-ran the scale to 4 on kind and k3s v1.37.0 on 2026-12-02: scale succeeded, FailedCreate events on replicaset/api, deploy api 3/4 ready; the resource-quotas page says Deployment creation succeeds even when not all Pods can exist."
+    },
+    {
+      "id": "c15",
+      "where": "steps.over-budget.note",
+      "claim": "When a quota covers CPU or memory, each new Pod has to declare a request or a limit for it, or it may be turned away.",
+      "source": "quota",
+      "url": "https://kubernetes.io/docs/concepts/policy/resource-quotas/",
+      "passage": "Note: 'you and other clients, must specify either requests or limits for that resource, for every new Pod you submit. If you don't, the control plane may reject admission for that Pod.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02",
+      "note": "Reworded only; same meaning as the text checked."
+    },
+    {
+      "id": "c16",
+      "where": "steps.over-budget.note",
+      "claim": "A LimitRange can supply a default request, so the Pod does not have to.",
+      "source": "quota",
+      "url": "https://kubernetes.io/docs/concepts/policy/resource-quotas/",
+      "passage": "LimitRange defaults: 'You can use a LimitRange to automatically set a default request for these resources.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c17",
+      "where": "steps.over-budget.note",
+      "claim": "Without the LimitRange, a Pod with no requests is refused by the quota: must specify requests.cpu and requests.memory.",
+      "source": "quota",
+      "url": "https://kubernetes.io/releases/",
+      "passage": "After deleting the LimitRange: kubectl run bare --image=nginx:1.27 -> Error from server (Forbidden): pods \"bare\" is forbidden: failed quota: team-budget: must specify requests.cpu for: bare; requests.memory for: bare",
+      "check": "cluster",
+      "status": "confirmed",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c18",
+      "where": "steps.pids.body.1",
+      "claim": "A Pod can run out of process IDs while every other number looks fine.",
+      "source": "pid",
+      "url": "https://kubernetes.io/docs/concepts/policy/pid-limiting/",
+      "passage": "Running out of PIDs: 'It is trivial to hit the task limit without hitting any other resource limits, which can then cause instability to a host machine.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02",
+      "note": "Reworded only; same meaning as the text checked."
+    },
+    {
+      "id": "c19",
+      "where": "steps.pids.body.1",
+      "claim": "A Pod that exhausts PIDs can leave host daemons such as the kubelet unable to run.",
+      "source": "pid",
+      "url": "https://kubernetes.io/docs/concepts/policy/pid-limiting/",
+      "passage": "Pods cannot 'induce PID exhaustion that prevents host daemons (such as the kubelet or kube-proxy, and potentially also the container runtime) from running.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02",
+      "note": "Reworded only; same meaning as the text checked."
+    },
+    {
+      "id": "c20",
+      "where": "steps.pids.body.2",
+      "claim": "The cap on processes per Pod is set on the node with the kubelet's PodPidsLimit.",
+      "source": "pid",
+      "url": "https://kubernetes.io/docs/concepts/policy/pid-limiting/",
+      "passage": "Pod PID limits: 'You specify this limit at the node level... set `PodPidsLimit` in the kubelet configuration file.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c21",
+      "where": "steps.pids.body.2",
+      "claim": "It is not a field of a Pod, and each node can have its own.",
+      "source": "pid",
+      "url": "https://kubernetes.io/docs/concepts/policy/pid-limiting/",
+      "passage": "Pod PID limits: 'rather than configuring it as a resource limit for a particular Pod. Each Node can have a different PID limit.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c22",
+      "where": "steps.recap.body.1",
+      "claim": "A LimitRange refuses values outside its minimum and maximum.",
+      "source": "limitrange",
+      "url": "https://kubernetes.io/docs/concepts/policy/limit-range/",
+      "passage": "Constraints: 'the LimitRange tracks usage to ensure it does not exceed resource minimum, maximum and ratio defined in any LimitRange present in the namespace.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c23",
+      "where": "steps.recap.body.2",
+      "claim": "A ResourceQuota caps the namespace total and refuses what would go over it; both refusals are HTTP 403 Forbidden.",
+      "source": "quota",
+      "url": "https://kubernetes.io/docs/concepts/policy/resource-quotas/",
+      "passage": "'the control plane rejects that request with HTTP status code `403 Forbidden`' (quota); LimitRange page: 'will fail with an HTTP status code `403 Forbidden`'. Caveat: the Deployment 4th-Pod rejection is seen by the ReplicaSet controller, not the user.",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c24",
+      "where": "steps.recap.body.3",
+      "claim": "PID limits are not in the namespace; they are set per node, in the kubelet.",
+      "source": "pid",
+      "url": "https://kubernetes.io/docs/concepts/policy/pid-limiting/",
+      "passage": "Pod PID limits: 'You specify this limit at the node level... Each Node can have a different PID limit.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c25",
+      "where": "facts.used",
+      "claim": "formula: limit = requests.cpu = 1000m (the hard cap on requests.cpu is 1 CPU).",
+      "source": "quota",
+      "url": "https://kubernetes.io/docs/concepts/policy/resource-quotas/",
+      "passage": "table: 'requests.cpu | ... the sum of CPU requests cannot exceed this value.' Value 1000m comes from the example manifest (requests.cpu: \"1\").",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c26",
+      "where": "facts.refused",
+      "claim": "formula: each one fails with HTTP 403 Forbidden.",
+      "source": "limitrange",
+      "url": "https://kubernetes.io/docs/concepts/policy/limit-range/",
+      "passage": "'will fail with an HTTP status code `403 Forbidden`' (limit-range); quota page says the same for quota violations. For the Deployment case the 403 is seen by the controller, not the user.",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c27",
+      "where": "codeComments.8",
+      "claim": "defaultRequest: the request a container gets when it states none.",
+      "source": "limitrange",
+      "url": "https://kubernetes.io/docs/reference/kubernetes-api/policy-resources/limit-range-v1/",
+      "passage": "LimitRangeItem.defaultRequest: 'Default resource requirement request value by resource name if resource request is omitted.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c28",
+      "where": "codeComments.11",
+      "claim": "default: the limit a container gets when it states none.",
+      "source": "limitrange",
+      "url": "https://kubernetes.io/docs/reference/kubernetes-api/policy-resources/limit-range-v1/",
+      "passage": "LimitRangeItem.default: 'Default resource requirement limit value by resource name if resource limit is omitted.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c29",
+      "where": "codeComments.14",
+      "claim": "max: no single container may ask for more.",
+      "source": "limitrange",
+      "url": "https://kubernetes.io/docs/reference/kubernetes-api/policy-resources/limit-range-v1/",
+      "passage": "LimitRangeItem.max: 'Max usage constraints on this kind by resource name.' with type: Container; concept page: 'Enforce minimum and maximum compute resources usage per Pod or Container'.",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c30",
+      "where": "codeComments.23",
+      "claim": "hard: totals for the whole namespace.",
+      "source": "quota",
+      "url": "https://kubernetes.io/docs/concepts/policy/resource-quotas/",
+      "passage": "'provides constraints that limit aggregate resource consumption per namespace.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c32",
+      "where": "scene",
+      "claim": "Manifest apiVersion v1, kind LimitRange, fields limits, type, defaultRequest, default, max exist in the 1.37 API reference.",
+      "source": "limitrange",
+      "url": "https://kubernetes.io/docs/reference/kubernetes-api/policy-resources/limit-range-v1/",
+      "passage": "LimitRangeSpec.limits[] items: type, default, defaultRequest, max, min, maxLimitRequestRatio; apiVersion v1, kind LimitRange. The page did not state the version number 1.37 in the text I read; it is the current reference page. Auditor: the page version menu lists v1.37 first.",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c33",
+      "where": "scene",
+      "claim": "Manifest apiVersion v1, kind ResourceQuota, spec.hard with keys requests.cpu, requests.memory, pods exist.",
+      "source": "quota",
+      "url": "https://kubernetes.io/docs/reference/kubernetes-api/policy-resources/resource-quota-v1/",
+      "passage": "ResourceQuotaSpec: 'hard is the set of desired hard limits for each named resource.' Keys requests.cpu, requests.memory, pods in the quota concept page table.",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c34",
+      "where": "exam",
+      "claim": "The CKAD curriculum lists Application Environment, Configuration and Security at 25%, and its objectives cover LimitRanges and ResourceQuotas (objective: Understand requests, limits, quotas).",
+      "source": "ckad-curriculum",
+      "url": "https://github.com/cncf/curriculum/blob/main/CKAD_Curriculum_v1.37.pdf",
+      "passage": "CKAD Curriculum (CKAD_Curriculum_v1.37.pdf, page 2): \"25% - Application Environment, Configuration and Security\"; objectives under it: \"Understand requests, limits, quotas\" and \"Define resource requirements\". No objective line mentions PID limits.",
+      "check": "cncf",
+      "status": "corrected",
+      "verifiedBy": "auditor",
+      "date": "2026-12-02",
+      "note": "Before: the claim said the objectives cover LimitRanges, ResourceQuotas and PID limits, and cited the master branch URL. PID limits dropped (no objective line covers them); URL changed to the main branch. Auditor read the PDF text: \"25% - Application Environment, Configuration and Security\" with \"Understand requests, limits, quotas\" and \"Define resource requirements\"; no PID bullet."
+    },
+    {
+      "id": "c35",
+      "where": "steps.recap.body.4",
+      "claim": "Lesson 9.3 is about changing a running Pod's CPU and memory in place.",
+      "source": "quota",
+      "url": "https://kubernetes.io/releases/",
+      "passage": "Course outline: lesson 9.3 is titled 'In-place Pod resize' (content/lessons/09-resources/9-3-in-place-pod-resize/en.yaml summary: 'Change a running Pod's CPU and memory through its resize subresource').",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "auditor",
+      "date": "2026-12-02",
+      "note": "Text said 'without restarting it'; removed because the 9.3 lesson tracks a restart counter and no page was read that settles it."
+    }
+  ],
+  "commands": [
+    {
+      "where": "steps.defaults.cmd",
+      "cmd": "kubectl get pod plain -n team-a -o jsonpath='{.spec.containers[0].resources}'",
+      "target": "kind v1.37.0 (kubeadm)",
+      "status": "passed",
+      "output": "Run with the namespace ksl-9-2 in place of team-a. {\"limits\":{\"cpu\":\"500m\",\"memory\":\"256Mi\"},\"requests\":{\"cpu\":\"100m\",\"memory\":\"64Mi\"}}",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "where": "steps.max.cmd",
+      "cmd": "kubectl run greedy -n team-a --image=nginx:1.27 --overrides='{\"spec\":{\"containers\":[{\"name\":\"greedy\",\"image\":\"nginx:1.27\",\"resources\":{\"limits\":{\"cpu\":\"2\"}}}]}}'",
+      "target": "kind v1.37.0 (kubeadm)",
+      "status": "passed",
+      "output": "Run with the namespace ksl-9-2 in place of team-a. Error from server (Forbidden): pods \"greedy\" is forbidden: maximum cpu usage per Container is 1, but limit is 2",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "where": "steps.quota.cmd",
+      "cmd": "kubectl describe resourcequota team-budget -n team-a",
+      "target": "kind v1.37.0 (kubeadm)",
+      "status": "passed",
+      "output": "Run with the namespace ksl-9-2 in place of team-a. After create --replicas=0, set resources, scale to 3, rollout complete: pods 4 of 5; requests.cpu 1 of 1; requests.memory 256Mi of 1Gi. It prints 1, not 1000m.",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "where": "steps.over-budget.cmd",
+      "cmd": "kubectl get events -n team-a --field-selector reason=FailedCreate",
+      "target": "kind v1.37.0 (kubeadm)",
+      "status": "passed",
+      "output": "Run with the namespace ksl-9-2 in place of team-a. Warning FailedCreate replicaset/api-57675b4565 Error creating: pods \"api-57675b4565-8tp9d\" is forbidden: exceeded quota: team-budget, requested: requests.cpu=300m, used: requests.cpu=1, limited: requests.cpu=1 (repeated many times). kubectl get deploy api: 3/4 ready, 3 up-to-date.",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "where": "practice.kubeadm",
+      "cmd": "practice.yaml ownCluster.kubeadm block (create deployment api --replicas=0, set resources, scale to 3, scale to 4)",
+      "target": "kind v1.37.0 (kubeadm)",
+      "status": "passed",
+      "verifiedBy": "auditor",
+      "date": "2026-12-02",
+      "output": "Run with the namespace ksl-9-2 in place of team-a, on both kind and k3s v1.37.0 (auditor run 2026-12-02). Whole block ran in order; plain resources {\"limits\":{\"cpu\":\"500m\",\"memory\":\"256Mi\"},\"requests\":{\"cpu\":\"100m\",\"memory\":\"64Mi\"}}; greedy: Error from server (Forbidden): pods \"greedy\" is forbidden: maximum cpu usage per Container is 1, but limit is 2; describe resourcequota: pods 4/5, requests.cpu 1/1, requests.memory 256Mi/1Gi; after scale to 4: Warning FailedCreate replicaset/api-57675b4565 Error creating: pods ... is forbidden: exceeded quota: team-budget, requested: requests.cpu=300m, used: requests.cpu=1, limited: requests.cpu=1; namespace deleted."
+    },
+    {
+      "where": "practice.k3s",
+      "cmd": "practice.yaml ownCluster.k3s block (create deployment api --replicas=0, set resources, scale to 3, scale to 4)",
+      "target": "k3s v1.37.0+k3s1",
+      "status": "passed",
+      "verifiedBy": "auditor",
+      "date": "2026-12-02",
+      "output": "Run with the namespace ksl-9-2 in place of team-a, on both kind and k3s v1.37.0 (auditor run 2026-12-02). Whole block ran in order; plain resources {\"limits\":{\"cpu\":\"500m\",\"memory\":\"256Mi\"},\"requests\":{\"cpu\":\"100m\",\"memory\":\"64Mi\"}}; greedy: Error from server (Forbidden): pods \"greedy\" is forbidden: maximum cpu usage per Container is 1, but limit is 2; describe resourcequota: pods 4/5, requests.cpu 1/1, requests.memory 256Mi/1Gi; after scale to 4: Warning FailedCreate replicaset/api-57675b4565 Error creating: pods ... is forbidden: exceeded quota: team-budget, requested: requests.cpu=300m, used: requests.cpu=1, limited: requests.cpu=1; namespace deleted."
+    },
+    {
+      "where": "steps.over-budget.note",
+      "cmd": "kubectl delete limitrange container-defaults -n team-a; kubectl run bare --image=nginx:1.27 -n team-a",
+      "target": "kind v1.37.0 (kubeadm)",
+      "status": "passed",
+      "output": "Run with the namespace ksl-9-2 in place of team-a. Error from server (Forbidden): pods \"bare\" is forbidden: failed quota: team-budget: must specify requests.cpu for: bare; requests.memory for: bare",
+      "verifiedBy": "auditor",
+      "date": "2026-12-02"
+    }
+  ],
+  "removed": [
+    {
+      "claim": "steps.over-budget.body: 'The control plane rejects the creation with HTTP 403 Forbidden.'",
+      "reason": "With a Deployment the user's scale command succeeds and the refusal appears only as FailedCreate events on the ReplicaSet; the 403 is not visible. The docs verifier also found FailedCreate unsupported by the cited page, so the sentence now rests on the cluster output."
+    },
+    {
+      "claim": "practice.yaml ownCluster, both clusters: kubectl create deployment api --replicas=3 followed by kubectl set resources",
+      "reason": "The cluster run showed a stalled rollout, 800m (kind) and 600m (k3s) used, and a pods=5 refusal instead of the CPU refusal. Replaced with create --replicas=0, set resources, scale to 3, which the verifier gave as the working form."
+    },
+    {
+      "claim": "exam claim: the CKAD objectives cover PID limits",
+      "reason": "No objective line in the curriculum mentions PID limits."
+    },
+    {
+      "claim": "summary: 'Watch three Pods reach the gate'; recap: 'without restarting it'",
+      "reason": "The scene shows more than three Pods (plain, greedy, four api), and no page read settles 'without restarting'. Summary now says 'Watch Pods'; recap now says 'in place'."
+    },
+    {
+      "claim": "codeComments.26: 'at most five Pods' (pods: \"5\")",
+      "reason": "No step talks about the Pod-count cap, so the comment pointed at a line no step explains. Comment removed and over-budget now highlights only the requests.cpu line 24; claim c31 dropped."
+    }
+  ],
+  "open": []
+}

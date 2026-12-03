@@ -1,0 +1,77 @@
+id: "12.6"
+chapter: "12"
+slug: pod-hardening
+verifiedAgainst: "1.37"
+
+maturity:
+  - { api: Pod spec.hostUsers (user namespaces), stage: GA, since: "1.36", source: userns }
+
+exam: { cert: CKAD, bank: ckad-mock-01, domain: "Application Environment, Configuration and Security", weight: 25, source: ckad-curriculum }
+
+sources:
+  - id: sc
+    title: Configure a Security Context for a Pod or Container
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/security-context/
+    publisher: Kubernetes Documentation
+  - id: lksc
+    title: Linux kernel security constraints for Pods and containers
+    url: https://kubernetes.io/docs/concepts/security/linux-kernel-security-constraints/
+    publisher: Kubernetes Documentation
+  - id: userns
+    title: User Namespaces
+    url: https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/
+    publisher: Kubernetes Documentation
+  - id: pss
+    title: Pod Security Standards
+    url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+    publisher: Kubernetes Documentation
+  - id: pod-api
+    title: Pod v1 API reference
+    url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/
+    publisher: Kubernetes Documentation
+  - id: ckad-curriculum
+    title: Certified Kubernetes Application Developer (CKAD) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKAD_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: app.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: v1'
+    - 'kind: Pod'
+    - 'metadata:'
+    - '  name: app'
+    - 'spec:'
+    - '  hostUsers: false'
+    - '  securityContext:'
+    - '    runAsNonRoot: true'
+    - '    runAsUser: 10001'
+    - '    seccompProfile:'
+    - '      type: RuntimeDefault'
+    - '  containers:'
+    - '  - name: app'
+    - '    image: busybox:1.36'
+    - '    command: ["sh", "-c", "sleep infinity"]'
+    - '    securityContext:'
+    - '      allowPrivilegeEscalation: false'
+    - '      readOnlyRootFilesystem: true'
+    - '      capabilities:'
+    - '        drop: ["ALL"]'
+
+facts:
+  - { id: keys, max: 5 }
+  - { id: lines, max: 7 }
+
+scene:
+  labelKeys: [node, kernel, app, attacker, keyRoot, keyCaps, keyEscalate, keyWrite, keySyscall, uid0, uid10001, capabilities, readOnly, seccomp, appArmor, selinux, inside, outside, restricted]
+
+steps:
+  - { id: default, lines: [13, 14], sources: [sc, lksc], facts: { keys: 5, lines: 0 } }
+  - { id: non-root, lines: [7, 8, 9], sources: [sc, lksc, pod-api], facts: { keys: 4, lines: 2 } }
+  - { id: caps, lines: [16, 17, 19, 20], sources: [sc, pss], facts: { keys: 2, lines: 4 } }
+  - { id: read-only, lines: [18], sources: [sc], facts: { keys: 1, lines: 5 } }
+  - { id: syscalls, lines: [10, 11], sources: [sc, lksc], facts: { keys: 0, lines: 6 } }
+  - { id: userns, lines: [6], sources: [userns], facts: { keys: 0, lines: 7 } }
+  - { id: restricted, lines: [8, 11, 17, 20], sources: [pss], facts: { keys: 0, lines: 7 } }
+  - { id: recap, lines: [6, 8, 11, 17, 18, 20], sources: [sc, lksc, userns, pss, pod-api], facts: { keys: 0, lines: 7 } }

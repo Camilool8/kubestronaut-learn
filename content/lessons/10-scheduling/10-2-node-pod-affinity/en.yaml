@@ -1,0 +1,172 @@
+title: Node and Pod affinity
+summary: >-
+  Watch two rules steer the Pods of a Deployment: one pulls them toward nodes with a label, the other pushes them away
+  from nodes that already hold a copy. Then see what a hard rule does when no node is left.
+
+factsTitle: Deployment cache
+
+facts:
+  allowed:
+    short: allowed nodes
+    label: Nodes the next Pod may use
+    formula: limit = 3 nodes
+  placed:
+    short: placed
+    label: cache Pods placed
+    formula: limit = replicas = 2
+
+sceneLabels:
+  node1: node-1
+  node2: node-2
+  node3: node-3
+  ssd: disk=ssd
+  hdd: disk=hdd
+  cache: cache
+  required: required
+  preferred: preferred
+  pull: pull
+  push: push
+  pending: Pending
+  ignoredAfter: not checked again
+  topologyKey: topologyKey
+  hostname: kubernetes.io/hostname
+
+codeComments:
+  "14": "rules about the node's labels"
+  "15": "a hard rule: no match, no placement"
+  "18": only nodes labelled disk=ssd
+  "19": rules about Pods already there
+  "22": keep away from other cache Pods
+  "23": within the same node
+
+steps:
+  labels:
+    short: Node labels
+    label: Nodes carry labels, and the scheduler can read them
+    kind: Concept
+    body:
+      - >-
+        To steer a Pod, you describe nodes with <b>labels</b> and give the Pod a rule about them. The three nodes in the
+        diagram each carry a tag: two say <code>disk=ssd</code>, one says <code>disk=hdd</code>.
+      - >-
+        Kubernetes puts a standard set of labels on every node, and you add your own, like <code>disk</code> here. The
+        simplest rule is <code>nodeSelector</code>: the node must have every label it lists.
+    sceneAlt: >-
+      Three nodes stand in a row, each with a tag. node-1 and node-2 are tagged disk=ssd, node-3 is tagged disk=hdd. No
+      Pod has been placed yet.
+
+  required:
+    short: Required
+    label: A hard rule filters nodes out
+    kind: Rule
+    body:
+      - >-
+        Node affinity says the same with more room. It offers operators such as <code>In</code>, <code>NotIn</code> and
+        <code>Exists</code> instead of plain equality. Lines 13 to 18 ask for nodes where <code>disk</code> is
+        <code>ssd</code>.
+      - >-
+        The field name has two halves. With <code>requiredDuringScheduling</code>, the scheduler cannot place the Pod on
+        a node that fails the rule. The hdd node is crossed out, as in lesson 10.1's filter pass, and the first cache
+        Pod lands on an ssd node.
+    cmd: kubectl get pods -l app=cache -o wide
+    sceneAlt: >-
+      node-3, tagged disk=hdd, is dimmed and crossed out. A pull sign marks the first cache Pod, which stands on node-1.
+
+  ignored:
+    short: IgnoredDuringExecution
+    label: The rule is checked once, at placement
+    kind: Rule
+    body:
+      - >-
+        The second half is <code>IgnoredDuringExecution</code>. If a node's labels change after the Pod is scheduled,
+        the Pod keeps running. In the diagram the tag on the Pod's node flips to hdd, the Pod stays, and a small lock
+        marks that the rule is not checked again.
+      - >-
+        So node affinity decides where a Pod starts, not whether it keeps running. Removing the label evicts nothing.
+        Lesson 10.3 has the tool that does remove running Pods.
+    sceneAlt: >-
+      The tag on node-1 now reads disk=hdd and a small lock sits beside it. The first cache Pod has not moved from
+      node-1. node-3 is still crossed out.
+
+  anti:
+    short: Anti-affinity
+    label: Keep replicas apart
+    kind: Process
+    body:
+      - >-
+        The second rule is about Pods, not node labels. It says this Pod should not run in a domain that already runs a
+        Pod matching the selector. The <code>topologyKey</code> is the node label that names the domain.
+      - >-
+        In the diagram each node is its own domain. A push sign on the first Pod pushes the second away from node-1, and
+        it lands on node-2, the other ssd node. Losing one node now costs at most one replica.
+    cmd: kubectl get pods -l app=cache -o custom-columns=POD:.metadata.name,NODE:.spec.nodeName
+    sceneAlt: >-
+      node-1 holds the first cache Pod and carries a push sign and a cross. The second cache Pod stands on node-2.
+      node-3 is still crossed out.
+
+  third:
+    short: No room left
+    label: A hard rule can leave a Pod Pending
+    kind: Rule
+    body:
+      - >-
+        Scale to three. The third Pod needs an ssd node with no cache Pod on it, and there is none. It hovers above the
+        nodes with a <b>Pending</b> sticker.
+      - >-
+        <code>kubectl describe</code> on that Pod shows a <code>FailedScheduling</code> event that counts the nodes
+        failing each rule. Required rules are promises: you must have the nodes to keep them.
+    cmd: kubectl scale deployment cache --replicas=3
+    sceneAlt: >-
+      A third cache Pod hovers above the row of nodes, marked Pending. All three nodes are dimmed and crossed out. The
+      cross on node-3 shows the pull sign, the crosses on node-1 and node-2 show the push sign.
+
+  preferred:
+    short: Preferred
+    label: A soft rule adds score instead
+    kind: Rule
+    body:
+      - >-
+        Both kinds of affinity have a soft form, <code>preferredDuringSchedulingIgnoredDuringExecution</code>. In
+        node affinity each preferred rule has a weight from 1 to 100, and the weights of the rules a node meets are added into its score.
+      - >-
+        A preferred rule crosses nothing out: if no node matches, the Pod is still placed. The crosses on the
+        ssd nodes become score bars, and the third Pod lands on one. Pod <b>affinity</b>, without the 'anti', turns the
+        sign: place me where a matching Pod already runs.
+    sceneAlt: >-
+      The crosses on node-1 and node-2 are replaced by short score bars. node-3 stays crossed out. The third cache Pod
+      has landed on node-2, beside the second.
+
+  cost:
+    short: Cost and shortcuts
+    label: What to reach for, in order
+    kind: Rule
+    body:
+      - >-
+        Pod affinity and anti-affinity are expensive for the scheduler to evaluate, and the documentation warns that
+        they can slow scheduling a lot in large clusters. For plain spreading, lesson 10.4 has a purpose-built tool.
+      - >-
+        <code>nodeName</code> names a node outright. The scheduler skips the Pod, the kubelet on that node tries to run
+        it, and the choice beats any selector or affinity rule. The documentation reserves it for custom schedulers and
+        advanced cases: leave it to the system.
+    sceneAlt: >-
+      Below the nodes, a row of chips reads nodeSelector, node affinity and Pod anti-affinity. A fourth chip, nodeName,
+      is struck out.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <code>nodeSelector</code> and node affinity match the labels of <b>nodes</b>.
+      - >-
+        Pod affinity and anti-affinity match the labels of <b>Pods</b> already running in a topology domain, named by
+        <code>topologyKey</code>.
+      - >-
+        Required rules filter nodes and can leave a Pod Pending. Preferred rules only add score. Node affinity is
+        checked at placement and ignored afterwards.
+      - >-
+        Next, lesson 10.3: the same question asked from the node's side.
+    sceneAlt: >-
+      The same picture as before: the three tagged nodes, the cache Pods placed on node-1 and node-2, the chips for
+      nodeSelector, node affinity and Pod anti-affinity, and the struck-out nodeName chip.

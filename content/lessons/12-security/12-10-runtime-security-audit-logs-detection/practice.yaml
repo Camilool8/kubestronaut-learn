@@ -1,0 +1,24 @@
+simulator:
+  testable: false
+  reason: Auditing is API server configuration, so the simulator cannot exercise it.
+ownCluster:
+  kubeadm: |
+    # Step 2: print the API server's flags and look for the audit ones.
+    kubectl get pod -n kube-system -l component=kube-apiserver -o jsonpath='{.items[0].spec.containers[0].command}'
+    # Look for --audit-policy-file (without it, no events are logged) and
+    # --audit-log-path (without it, the log backend is off; "-" means standard out).
+
+    # To turn auditing on, pass a policy file and a log path as flags of kube-apiserver:
+    #   --audit-policy-file=<path to your policy file>
+    #   --audit-log-path=<path of the log file>
+    # NOT RUN. Warning: a wrong flag stops the API server, and then kubectl stops answering.
+    # Try it only on a cluster you can afford to break.
+
+    # Step 6: list the Warning Events.
+    kubectl get events -A --field-selector type=Warning
+  k3s: |
+    # The API server is not a Pod on k3s, so the step 2 command has nothing to list.
+
+    # Step 6: list the Warning Events.
+    kubectl get events -A --field-selector type=Warning
+  differences: "On the kubeadm test cluster the kube-apiserver command has neither --audit-policy-file nor --audit-log-path, so auditing is off there. On k3s there is no kube-apiserver Pod to read."

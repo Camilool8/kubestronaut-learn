@@ -1,0 +1,25 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: kcna-mock, question: q38, title: "Only trustworthy images", domain: Container Orchestration }
+  reason: q38 asks which practices keep only trustworthy images, which steps 3, 4, 5 and 6 cover (scanning, signatures, provenance and the admission check).
+ownCluster:
+  kubeadm: |
+    kubectl run web --image=nginx:1.27
+    kubectl get pod web -o jsonpath='{.status.containerStatuses[0].imageID}'
+    # run a Pod by the digest the previous command printed
+    kubectl run web-digest --image=nginx@sha256:<digest printed above>
+    # on your workstation, if Trivy is installed
+    trivy image --severity HIGH,CRITICAL nginx:1.27
+    # check the signature of a Kubernetes release image
+    cosign verify registry.k8s.io/kube-apiserver-amd64:v1.37.0 --certificate-identity krel-trust@k8s-releng-prod.iam.gserviceaccount.com --certificate-oidc-issuer https://accounts.google.com | jq .
+  k3s: |
+    kubectl run web --image=nginx:1.27
+    kubectl get pod web -o jsonpath='{.status.containerStatuses[0].imageID}'
+    # run a Pod by the digest the previous command printed
+    kubectl run web-digest --image=nginx@sha256:<digest printed above>
+    # on your workstation, if Trivy is installed
+    trivy image --severity HIGH,CRITICAL nginx:1.27
+    # check the signature of a Kubernetes release image
+    cosign verify registry.k8s.io/kube-apiserver-amd64:v1.37.0 --certificate-identity krel-trust@k8s-releng-prod.iam.gserviceaccount.com --certificate-oidc-issuer https://accounts.google.com | jq .
+  differences: none

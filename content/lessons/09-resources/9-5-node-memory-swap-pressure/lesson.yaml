@@ -1,0 +1,80 @@
+id: "9.5"
+chapter: "09"
+slug: node-memory-swap-pressure
+verifiedAgainst: "1.37"
+
+maturity:
+  - { api: "kubelet memorySwap.swapBehavior (swap on Linux nodes)", stage: GA, since: "1.34", source: feature-gates }
+
+exam: { cert: CKA, bank: cka-mock-01, domain: Troubleshooting, weight: 30, source: cka-curriculum }
+
+sources:
+  - id: eviction
+    title: Node-pressure Eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    publisher: Kubernetes Documentation
+  - id: swap
+    title: Swap memory management
+    url: https://kubernetes.io/docs/concepts/cluster-administration/swap-memory-management/
+    publisher: Kubernetes Documentation
+  - id: taints
+    title: Taints and Tolerations
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    publisher: Kubernetes Documentation
+  - id: feature-gates
+    title: Feature Gates
+    url: https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/
+    publisher: Kubernetes Documentation
+  - id: psi
+    title: Understand Pressure Stall Information (PSI) Metrics
+    url: https://kubernetes.io/docs/reference/instrumentation/understand-psi-metrics/
+    publisher: Kubernetes Documentation
+  - id: resources
+    title: Resource Management for Pods and Containers
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    publisher: Kubernetes Documentation
+  - id: qos
+    title: Pod Quality of Service Classes
+    url: https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/
+    publisher: Kubernetes Documentation
+  - id: kcm
+    title: kube-controller-manager
+    url: https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/
+    publisher: Kubernetes Documentation
+  - id: cka-curriculum
+    title: CKA Curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKA_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: kubelet-config.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: kubelet.config.k8s.io/v1beta1'
+    - 'kind: KubeletConfiguration'
+    - 'evictionHard:'
+    - '  memory.available: "100Mi"'
+    - '  nodefs.available: "10%"'
+    - 'evictionSoft:'
+    - '  memory.available: "300Mi"'
+    - 'evictionSoftGracePeriod:'
+    - '  memory.available: "1m"'
+    - 'failSwapOn: false'
+    - 'memorySwap:'
+    - '  swapBehavior: LimitedSwap'
+
+facts:
+  - { id: free, max: 2000 }
+  - { id: evicted, max: 2 }
+
+scene:
+  labelKeys: [node, nodeMemory, soft, hard, available, kubelet, kernel, memoryPressure, guaranteed, burstable, bestEffort, evicted, gracePeriod, swap, first, second, last]
+
+steps:
+  - { id: overcommit, lines: [3, 4], sources: [eviction, psi, resources], facts: { free: 1200, evicted: 0 } }
+  - { id: soft, lines: [6, 7, 8, 9], sources: [eviction, taints], facts: { free: 280, evicted: 1 } }
+  - { id: hard, lines: [3, 4], sources: [eviction, kcm], facts: { free: 90, evicted: 2 } }
+  - { id: order, lines: [3], sources: [eviction, qos], facts: { free: 90, evicted: 2 } }
+  - { id: oom, lines: [4], sources: [eviction], facts: { free: 0, evicted: 2 } }
+  - { id: swap, lines: [10, 11, 12], sources: [swap, feature-gates], facts: { free: 600, evicted: 2 } }
+  - { id: recap, lines: [3, 6, 10, 12], sources: [eviction, swap], facts: { free: 600, evicted: 2 } }

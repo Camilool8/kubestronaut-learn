@@ -1,0 +1,148 @@
+title: Topology spread constraints
+summary: >-
+  Add Pods one at a time to two zones and watch a spread constraint keep the two counters close, then see what a hard
+  constraint costs when one zone is full.
+
+factsTitle: Deployment web, two zones
+
+facts:
+  skew:
+    short: skew
+    label: Difference between the zones
+    formula: Pods in the fullest zone minus Pods in the emptiest; limit = 2 in this lesson
+  pending:
+    short: pending
+    label: Pods left Pending
+    formula: Pods the scheduler did not place
+
+sceneLabels:
+  zoneA: zone a
+  zoneB: zone b
+  web: Deployment web
+  skew: "skew {n}"
+  maxSkew1: maxSkew 1
+  pending: Pending
+  doNotSchedule: DoNotSchedule
+  scheduleAnyway: ScheduleAnyway
+  notCounted: not counted
+  noRebalance: no rebalancing
+
+codeComments:
+  "14": zones may differ by at most one Pod
+  "15": "what counts as a place: the value of this node label"
+  "16": if it cannot be kept, leave the Pod Pending
+  "18": which Pods are counted
+
+steps:
+  why:
+    short: Why spread
+    label: Anti-affinity only knows all or nothing
+    kind: Concept
+    body:
+      - >-
+        Lesson 10.2 kept replicas apart with anti-affinity: at most one per node, or per zone. With two zones that
+        allows two replicas and leaves a third Pending. Usually you want something finer: any number of replicas, kept
+        as even as possible. That is a <b>topology spread constraint</b>: it controls how Pods spread over failure
+        domains such as zones and nodes.
+      - >-
+        Two zones are drawn as trays of two nodes each. The counter above each is the number of <code>web</code> Pods in
+        it.
+    sceneAlt: >-
+      Two empty trays, zone a and zone b, each hold two nodes. A counter above each tray reads 0.
+
+  skew:
+    short: maxSkew
+    label: Count per zone, and bound the gap
+    kind: Rule
+    body:
+      - >-
+        <code>topologyKey</code> names a node label. Nodes that share a value of that label form one <b>domain</b>, here
+        a zone. The scheduler counts, in each domain, the Pods that match <code>labelSelector</code>.
+      - >-
+        <b>Skew</b> is a domain's count minus the smallest count. <code>maxSkew</code> is the most it may be. The
+        bracket between the counters shows it. With <code>maxSkew: 1</code> a zone may be one Pod ahead, never two.
+    cmd: kubectl get nodes -L topology.kubernetes.io/zone
+    sceneAlt: >-
+      The two trays and their counters, both 0. A bracket between the counters is labelled skew 0.
+
+  place:
+    short: One by one
+    label: Each new Pod goes where the count is lowest
+    kind: Process
+    body:
+      - >-
+        Follow four replicas. The first may go to either zone. The second must go to the other one: a second Pod in the
+        same zone would make the gap 2. The third may go anywhere again, and the fourth evens it out, two and two.
+      - >-
+        The key here is the zone, so the constraint does not look at which node a Pod takes inside it. A second
+        constraint with <code>kubernetes.io/hostname</code> as its key would spread across nodes too.
+    cmd: kubectl get pods -l app=web -o custom-columns=POD:.metadata.name,NODE:.spec.nodeName
+    sceneAlt: >-
+      Four Pods drop in one at a time, alternating between the trays. The counters read 1 and 0, then 1 and 1, then 2
+      and 1, then 2 and 2, and the bracket ends at skew 0.
+
+  zone-lost:
+    short: DoNotSchedule
+    label: A hard constraint can refuse a placement
+    kind: Rule
+    body:
+      - >-
+        Suppose zone b has no room left and you scale to six replicas. <code>DoNotSchedule</code>, the default, tells
+        the scheduler not to place a Pod that would break the constraint. The fifth Pod goes to zone a: 3 and 2, a gap
+        of 1.
+      - >-
+        The sixth would make 4 and 2, a gap of 2, so it stays <b>Pending</b>. You chose balance over capacity.
+    sceneAlt: >-
+      Zone b is greyed out. A fifth Pod has landed in zone a, so the counters read 3 and 2. A sixth Pod hovers above
+      zone a marked Pending, because 4 and 2 would be skew 2.
+
+  anyway:
+    short: ScheduleAnyway
+    label: The soft form only scores
+    kind: Rule
+    body:
+      - >-
+        Change line 16 to <code>whenUnsatisfiable: ScheduleAnyway</code> and the constraint becomes a preference. The
+        scheduler still places the Pod and ranks nodes that reduce the skew higher. With zone b still full, the sixth
+        Pod lands in zone a anyway: 4 and 2, and the bracket turns amber at skew 2.
+      - >-
+        If you set no cluster-level defaults, the scheduler already applies <code>ScheduleAnyway</code> constraints on
+        nodes and zones. They reach only Pods that define none and belong to a Service, ReplicaSet, StatefulSet or
+        ReplicationController.
+    cmd: kubectl get deployment web -o jsonpath='{.spec.template.spec.topologySpreadConstraints[0].whenUnsatisfiable}'
+    sceneAlt: >-
+      A sixth Pod lands in zone a. The counters read 4 and 2, and the bracket is amber, labelled skew 2.
+
+  caveats:
+    short: Caveats
+    label: What the constraint does not do
+    kind: Rule
+    body:
+      - >-
+        Nodes without the <code>topologyKey</code> label belong to no domain: their Pods do not count, and a new Pod
+        cannot go onto them.
+      - >-
+        Nothing keeps the balance when Pods are removed. Scale down and the tray count can end lopsided, as shown: 0 and
+        2. The docs name the Descheduler as an example of a tool for rebalancing. <code>matchLabelKeys</code> with
+        <code>pod-template-hash</code> tells the revisions of a Deployment apart.
+    sceneAlt: >-
+      Zone a has lost its Pods, so the counters read 0 and 2 and the bracket reads skew 2. A caution sticker says no
+      rebalancing, and no Pod moves.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        A <b>topology spread constraint</b> counts the matching Pods in each domain. A domain is one value of a node
+        label.
+      - >-
+        <code>maxSkew</code> bounds the difference between any domain and the emptiest one.
+      - >-
+        <code>DoNotSchedule</code> enforces it and can leave Pods Pending. <code>ScheduleAnyway</code> only prefers it.
+      - >-
+        Nothing guarantees the constraint still holds after Pods are removed. Next, lesson 10.5: who gives way when the
+        cluster is full.
+    sceneAlt: >-
+      The two trays are empty again, with both counters at 0.

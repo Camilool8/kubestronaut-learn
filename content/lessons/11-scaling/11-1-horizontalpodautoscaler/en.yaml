@@ -1,0 +1,173 @@
+title: HorizontalPodAutoscaler
+summary: >-
+  Watch a HorizontalPodAutoscaler read a dial, do one division and set the replica count of a Deployment as load rises
+  and falls, then see how slowly it takes Pods away.
+
+factsTitle: Deployment web
+
+facts:
+  replicas:
+    short: replicas
+    label: Replicas of web
+    formula: min = 2, max = 6
+  cpu:
+    short: "% of request"
+    label: Average CPU, percent of request
+    formula: target = 50 (percent); the dial reads 0 to 200
+
+sceneLabels:
+  web: Deployment web
+  replicas: replicas
+  hpa: HPA
+  metricsServer: metrics-server
+  target50: target 50%
+  average: average
+  request: request
+  formula: 2 × 150 ÷ 50 = 6
+  timer300: 300 s
+  newSize: "New size: 2"
+  min2: min 2
+  max6: max 6
+  kubectl: kubectl
+  unknown: unknown
+
+codeComments:
+  "6": the object whose replica count this controls
+  "10": never fewer
+  "11": never more
+  "15": measured per Pod, averaged over all of them
+  "18": percent of each Pod's CPU request
+
+steps:
+  by-hand:
+    short: By hand
+    label: Someone has to pick the number
+    kind: Concept
+    body:
+      - >-
+        In lesson 4.4 you set <code>replicas</code> by hand. The diagram shows Deployment <code>web</code> with 2 Pods
+        and a dial that reads 20%, with a mark at 50. A fixed number cannot follow a load that rises and falls.
+      - >-
+        A <b>HorizontalPodAutoscaler</b> (HPA) changes the size of a workload so that it follows demand.
+        <b>Horizontal</b> means more Pods, not bigger ones. The HPA block points at the Deployment's
+        <code>replicas</code> field.
+    sceneAlt: >-
+      Deployment web has 2 Pods. A dial reads 20% against a mark at 50. The HPA block points at the Deployment's
+      replicas field.
+
+  metrics:
+    short: A measurement
+    label: The loop needs numbers to read
+    kind: Process
+    body:
+      - >-
+        The diagram adds <b>metrics-server</b>, which feeds the dial from the Pods. The HPA is a control loop that wakes
+        up every 15 seconds by default, rather than watching all the time.
+      - >-
+        Usage figures come from the <code>metrics.k8s.io</code> API. Usually the Metrics Server add-on serves it, and
+        you have to launch that add-on yourself.
+    cmd: kubectl top pods -l app=web
+    sceneAlt: >-
+      A metrics-server block now sits beside the dial. Beads flow from the two Pods to the dial, which still reads 20%.
+
+  target:
+    short: Percent of request
+    label: The target is a share of what the Pod requested
+    kind: Rule
+    body:
+      - >-
+        <code>averageUtilization: 50</code> means the Pods' CPU use, averaged over all of them, should sit at 50% of
+        their CPU request. Each Pod in the diagram now shows its request mark and its usage needle. The dial is their
+        average.
+      - >-
+        The percentage is taken of the request, the one from lesson 9.1. If a container has no CPU request, the Pod's
+        utilization is undefined and the HPA takes no action on that metric. The command shows current value against
+        target.
+    cmd: kubectl get hpa web
+    sceneAlt: >-
+      Each of the two Pods now shows a request mark and a usage needle at about a fifth of it. The dial, at 20%, is
+      their average.
+
+  scale-up:
+    short: Load arrives
+    label: One division decides
+    kind: Process
+    body:
+      - >-
+        Traffic triples and the dial swings to 150%. The controller does one division: desired replicas is
+        <code>ceil(current replicas × current value ÷ target)</code>, here 2 × 150 ÷ 50 = 6.
+      - >-
+        It writes 6 into the Deployment, and four new Pods start. The same load spread over six Pods brings the average
+        back to the mark, if the load stays the same. The result stays between <code>minReplicas</code> and
+        <code>maxReplicas</code>.
+    cmd: kubectl get hpa web --watch
+    sceneAlt: >-
+      The dial swings to 150 and the sum 2 × 150 ÷ 50 = 6 appears. The replicas field changes to 6, four Pods are added,
+      and the dial settles back on the mark at 50.
+
+  calm:
+    short: Not too eager
+    label: Tolerance, readiness and patience
+    kind: Rule
+    body:
+      - >-
+        The load drops and the dial falls to 20, but the six Pods stay while a 300-second timer runs. Three rules keep
+        the loop from thrashing.
+      - >-
+        By default a change within 10% of the target is ignored. Pods that are not ready, or lack metrics, are set aside
+        and the average is adjusted conservatively. Scale-down is held back by a stabilization window, a rolling
+        maximum, so a short dip does not remove Pods needed again soon. <code>spec.behavior</code> sets scale-up and
+        scale-down separately.
+    sceneAlt: >-
+      The dial falls to 20 and a 300 s timer appears. All six Pods stay in place.
+
+  scale-down:
+    short: Load leaves
+    label: Back to the minimum, slowly
+    kind: Process
+    body:
+      - >-
+        When the timer ends, the HPA lowers the count. A real cluster may take two steps, 6 to 3, then 2. The diagram
+        shows the end: the Deployment at 2 and an event slip, <code>New size: 2</code>.
+      - >-
+        <code>kubectl describe hpa web</code> lists each rescale as an event, with the HPA's conditions above them. On
+        the test cluster a target of <code>&lt;unknown&gt;</code> appeared twice: for a Deployment with no CPU request,
+        and for the first seconds before metrics arrived.
+    cmd: kubectl describe hpa web
+    sceneAlt: >-
+      Four Pods terminate and leave, the replicas field returns to 2, and the dial reads 20. An event slip reads New
+      size: 2.
+
+  caveats:
+    short: Two owners
+    label: Do not fight the autoscaler
+    kind: Rule
+    body:
+      - >-
+        The replica count now has two writers in the diagram: the HPA, and <code>kubectl apply</code>, whose arrow is
+        crossed out. If the Deployment manifest still says <code>replicas: 2</code>, every apply sets the count back to
+        2, which can cause thrashing.
+      - >-
+        Remove <code>replicas</code> from manifests an HPA manages. With several metrics, the HPA works out each one and
+        takes the largest desired count. Custom and external metrics are lesson 11.2.
+    sceneAlt: >-
+      kubectl and the HPA both point at the replicas field of Deployment web. The kubectl arrow is crossed out. The
+      event slip stays.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: an <b>HPA</b> is a control loop that sets a workload's replica count from a metric.
+      - >-
+        For CPU the target is a percentage of the Pods' request, read from the metrics API that Metrics Server usually
+        provides.
+      - >-
+        Desired replicas is current replicas × current value ÷ target, kept between the minimum and the maximum.
+        Scale-down waits out a stabilization window, 300 seconds by default.
+      - >-
+        Next, lesson 11.2: scaling on events, down to zero.
+    sceneAlt: >-
+      Deployment web has 2 Pods, the dial reads 20% against the mark at 50, and the event slip reads New size: 2.

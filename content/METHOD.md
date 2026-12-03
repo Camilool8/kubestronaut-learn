@@ -6,7 +6,7 @@ Read these first: `content/README.md`, `docs/LESSONS.md`, `docs/visual-vocabular
 
 ## Where things stand
 
-`content/STATUS.md` lists every lesson and whether it is drafted. It is generated; never edit it by hand. Chapters are done in course order. Since chapter 03 a run covers several chapters (03 to 08 was one branch and one pull request): one pipeline per chapter, launched as soon as its blueprints are written, with a local commit per chapter as each one passes its edit check.
+`content/STATUS.md` lists every lesson and whether it is drafted. It is generated; never edit it by hand. Chapters are done in course order. Since chapter 03 a run covers several chapters (03 to 08 was one branch and one pull request, 09 to 13 the next): one pipeline per chapter, launched as soon as its blueprints are written, with a local commit per chapter as each one passes its edit check.
 
 ## What may and may not be changed
 
@@ -111,6 +111,8 @@ exec kubectl --kubeconfig <SCRATCH>/kube/ksl-k3s.kubeconfig "$@"
 
 Add-ons installed on the kind cluster only, for chapters 07 and 08 (record the versions in the lesson): Envoy Gateway v1.10.0 (`helm install eg oci://docker.io/envoyproxy/gateway-helm --version v1.10.0 -n envoy-gateway-system --create-namespace`, then a GatewayClass named `eg` with controller `gateway.envoyproxy.io/gatewayclass-controller`) and cert-manager v1.21.3 (the release's `cert-manager.yaml`). Always pass the kind kubeconfig explicitly to `helm`. For lesson 8.5: the external-snapshotter v8.7.1 CRDs and snapshot controller (`kubectl apply -k` of its `client/config/crd` and `deploy/kubernetes/snapshot-controller`), then the CSI hostpath driver v1.19.0 (`deploy/kubernetes-latest/deploy.sh` from its repository, run with `KUBECONFIG` set to the kind kubeconfig) and its example StorageClass `csi-hostpath-sc`. That driver gives a volume no file system of its own, so `df` does not show an expansion: use the claim's CAPACITY and its events.
 
+For chapter 11, also on kind only: metrics-server v0.9.1 (the release's `components.yaml`, with `--kubelet-insecure-tls` added to the container's args), KEDA v2.21.1 (`kubectl apply --server-side` of the release's `keda-2.21.1.yaml`), the Vertical Pod Autoscaler (Helm chart `vertical-pod-autoscaler` 0.17.0 from `https://kubernetes.github.io/autoscaler`, namespace `vpa-system`) and Knative Serving v1.24.1 with Kourier v1.24.2 (`serving-crds.yaml`, `serving-core.yaml`, `kourier.yaml`, then set `ingress-class` to `kourier.ingress.networking.knative.dev` in the `config-network` ConfigMap). Lessons that use an add-on record their k3s commands as unverified with the reason, and carry the install commands as comments in the practice note.
+
 Safety rules, which the pipeline script repeats to every agent:
 
 - The machine's default kubectl context is a production cluster. Agents reach a cluster only through `kc-kind` and `kc-k3s`. No plain `kubectl`, `helm`, `--context`, `--kubeconfig` or `kubectl config`.
@@ -120,12 +122,14 @@ Safety rules, which the pipeline script repeats to every agent:
 - Only the cluster verifier and the auditor may touch a cluster. Every other agent's prompt carries a "no cluster access" rule (`NOCLUSTER` in the pipeline script). This was added after writers and docs verifiers, which had no cluster rule at all, found the machine's default context and used it: reads, server dry runs, and once a throwaway namespace with a Deployment on a cluster that was not a test cluster and ran another Kubernetes version. After every run, list what reached a cluster outside the wrappers with `content/pipeline/audit-clusters.py.txt`, and search the drafts for foreign output (`grep -rn -i -E 'oidc|@|v1\.3[0-6]\.' content/lessons/*/*/verification.yaml`) before committing. A record must never contain a person's name, an e-mail address or the name of a cluster other than the two test clusters.
 - Lessons that edit a kubeconfig (5.5) use a third wrapper, `kc-cfg`, which sets `KUBECONFIG` to scratch copies of the two test kubeconfigs and `KUBERC` to a scratch file. Never let an agent run `kubectl config` without it.
 - Node-level tests on the shared test clusters must not disturb other lessons running at the same time: drain with `--pod-selector` on a label unique to the lesson and uncordon at once (4.9); add and remove a zone label (6.5); write one named file to the static Pod directory and remove it (4.7). Say exactly this in the lesson's `clusterNote`.
+- Scheduling tests (chapter 10): node labels are added and removed by the lesson that needs them; a taint is only ever `NoSchedule`, on one kind worker, for under two minutes, and never on the single k3s node; `NoExecute` is never used. To make a node "full" or to stage a preemption without touching other lessons' Pods, advertise a made-up extended resource on the node (`kubectl patch node <node> --subresource=status --type=json -p '[{"op":"add","path":"/status/capacity/ksl.example~1slot","value":"2"}]'`), have only the lesson's Pods request it, and remove it afterwards.
+- Cluster-scoped objects (PriorityClass, RuntimeClass, admission policies and bindings, CRDs) are created under a name unique to the lesson, `ksl-<id>-<name>`, and an admission policy binding is narrowed to the lesson's namespace with `kubernetes.io/metadata.name`. Reads of etcd (12.7) are limited to the lesson's own key. API server and kubelet settings are never changed: lessons about them (9.5, 9.6, 12.7, 12.10) read the live configuration through `/api/v1/nodes/<node>/proxy/configz` and the API server Pod's flags.
 
 ## Checks
 
 - `tests/unit/content-drafts.test.ts` runs with `pnpm test`. For every package it runs the published lesson rules and the draft rules, and fails when `STATUS.md` is stale.
 - The deploy on `main` runs the type check and the unit tests, so a draft that fails the check breaks the site's deploy.
-- Baseline after chapter 08: 66 of 148 lessons drafted. Run `pnpm check` on `main` for the current test counts.
+- Baseline after chapter 13: 99 of 148 lessons drafted. Run `pnpm check` on `main` for the current test counts.
 
 ## Known problems and what to do
 
@@ -152,6 +156,12 @@ Safety rules, which the pipeline script repeats to every agent:
 | `open` fills with course pointers, diagram counts and "docs say it but no cluster showed it" | Housekeeping rules (b), (c), (d); documentation alone is enough for a statement the docs verifier quoted |
 | The CKA curriculum prints "Servicing and Networking"; the course config says "Services and Networking" | Keep the course's name in `lesson.yaml`; quote the PDF line in the exam claim and note the spelling |
 | The editor's own advice ("a managed database is a sound choice when...") cannot be sourced | Keep reasoning that follows from facts in the lesson; replace free-standing advice with a sentence about the example |
+| The cluster verifier cannot reproduce a claim because the blueprint's test was wrong (10.4: a node selector does not make a zone "full") | Design a test that isolates the effect, hand it to one small agent with the cluster rules, and let it replace the unverified record |
+| A command the blueprint invented does not work (12.11: `kubectl auth can-i ... --as=system:anonymous` fails, because an anonymous user may not create the review object) | Drop the `cmd` and point to a lesson where a working command was run; never keep a command without a passed record |
+| The feature-state line of a concept page gives the release in which a feature gate was locked, not when the feature became stable (DRA: page says 1.35, it went GA in 1.34) | Take `since` from the release announcement on the Kubernetes blog or the feature gates table, and cite that |
+| A current page no longer carries a model the course teaches (the 4Cs) | Cite the project's own older source, the file in the `release-1.28` branch of `kubernetes/website`, and say in the lesson which version it is |
+| An agent rewrites the record of a lesson outside its folder | `git status` before every commit; restore tracked files that were not meant to change |
+| A record contains a local path (`/Users/...`) | Search the new folders for `/Users/` and the scratch path before committing |
 | Several pipelines at once exhaust the usage limit | Agents fail with a limit message and the run ends; resume each run with its id when the limit resets, after deleting leftover `ksl-*` namespaces on both test clusters |
 
 ## Cost, for planning
@@ -159,3 +169,5 @@ Safety rules, which the pipeline script repeats to every agent:
 Chapter 00 (eleven lessons) took about 150 agent runs and 10.5 million tokens on the small and mid models, plus the orchestrator's blueprints and edit. Chapter 01 (six lessons with manifests and commands) took about 110 agent runs and 8 million tokens. A lesson with a manifest and commands costs more than a history lesson because the cluster check does real work.
 
 Chapters 03 to 08 (40 lessons, six pipelines run side by side) took about 560 agent runs for the pipelines and 40 for the edit checks, roughly 45 million tokens on the small and mid models, including what was repeated after an interrupted run.
+
+Chapters 09 to 13 (33 lessons, five pipelines side by side) took about 400 agent runs for the pipelines, 31 for the edit checks and two single cluster checks, roughly 32 million tokens on the small and mid models.

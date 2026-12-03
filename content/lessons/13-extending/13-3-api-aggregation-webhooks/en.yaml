@@ -1,0 +1,174 @@
+title: API aggregation and webhooks
+summary: >-
+  Watch the API server hand requests to other programs through three back doors: aggregation, admission webhooks and
+  conversion webhooks, and see why each one makes the cluster depend on a server that can be down.
+
+factsTitle: The API server's back doors
+
+facts:
+  hops:
+    short: outside servers
+    label: Other servers involved in a request
+    formula: limit = 3, one behind each door
+  kinds:
+    short: ways
+    label: Ways of extending the API seen so far
+    formula: limit = 3
+
+sceneLabels:
+  apiServer: API server
+  kubectl: kubectl
+  backups: backups
+  aggregation: aggregation
+  admission: admission
+  conversion: conversion
+  metricsServer: metrics-server
+  admissionWebhook: admission webhook
+  conversionWebhook: conversion webhook
+  apiService: APIService
+  forwarded: forwarded
+  failurePolicyFail: "failurePolicy: Fail"
+  failurePolicyIgnore: "failurePolicy: Ignore"
+  v1: v1
+  v2: v2
+  stillOneApi: still one API
+
+codeComments:
+  "2": a claim on one group and version of the API
+  "6": requests for this group...
+  "8": ...are forwarded to this Service
+  "9": the extension API server, usually running as Pods
+
+steps:
+  limits:
+    short: Beyond a CRD
+    label: Stored objects are not every kind of API
+    kind: Concept
+    body:
+      - >-
+        A <b>CRD</b> makes the API server recognise a new kind of object, like the <b>backups</b> drawer of lesson 13.1.
+        The desk handles it alone, at its one counter.
+      - >-
+        Some APIs serve something else. The CPU a Pod uses right now is measured on its node, yet <code>kubectl
+        top</code> reads it through the API: <code>metrics.k8s.io</code>, which metrics-server implements. Three closed
+        doors lead to servers like that. The documentation calls a CRD the easier route and an aggregated API the more
+        flexible one.
+    sceneAlt: >-
+      A front desk with one counter, and a kubectl client in front of it. The backups drawer stands behind the desk.
+      Three closed doors are further back.
+
+  apiservice:
+    short: Door one
+    label: "Door one: aggregation"
+    kind: Process
+    body:
+      - >-
+        An <b>APIService</b> claims a URL path of the API, here the group and version in lines 6 and 7. The aggregation
+        layer then proxies anything sent to that path to the Service in lines 8 to 10.
+      - >-
+        The extension API server usually runs as Pods in the cluster. For <code>metrics.k8s.io</code> that server is
+        metrics-server, and the cluster needs the aggregation layer enabled and an APIService registered. In the diagram
+        door one opens and a request for that group crosses the counter and goes through.
+    cmd: kubectl get apiservices
+    sceneAlt: >-
+      Door one is open onto a lit room labelled metrics-server, with the APIService beside it. A request from kubectl
+      crosses the desk's counter, tagged forwarded, and goes through the door.
+
+  transparent:
+    short: One front door
+    label: The client cannot tell
+    kind: Rule
+    body:
+      - >-
+        Ask for the path directly. The request goes to the same API server as every other one, which proxies it to the
+        extension API server registered for that path. In the diagram the reply comes back over the same counter.
+      - >-
+        The price is a dependency: that group is answered only while the extension server is up, even though the rest of
+        the API works. The API server also expects it to answer discovery requests within five seconds.
+    cmd: kubectl get --raw /apis/metrics.k8s.io/v1beta1/nodes
+    sceneAlt: >-
+      The reply from the metrics-server room returns over the same counter, tagged still one API.
+
+  admission:
+    short: Door two
+    label: "Door two: admission"
+    kind: Process
+    body:
+      - >-
+        Lesson 12.4 opened this door. An <b>admission webhook</b> is an HTTP callback that receives admission requests.
+        Mutating webhooks run first and can edit the object, for example to fill in defaults. Validating webhooks run
+        once the edits are done, and can refuse the request.
+      - >-
+        In the diagram a write pauses at the counter while a copy goes into the room and comes back stamped. Its
+        registration holds <code>rules</code>, a <code>clientConfig</code> with a Service reference and a
+        <code>caBundle</code>, a <code>failurePolicy</code> and a <code>timeoutSeconds</code>.
+    sceneAlt: >-
+      Door two is open onto a lit room labelled admission webhook. A write from kubectl pauses at the counter while a
+      copy goes into the room and returns stamped. The metrics-server room is lit again.
+
+  who-is-there:
+    short: See them
+    label: What is registered on this cluster
+    kind: Process
+    body:
+      - >-
+        Read both lists on any cluster you take over. <code>failurePolicy</code> sets how a failed call is handled,
+        <code>Fail</code> or <code>Ignore</code>, and the default is <code>Fail</code>. A call that outlasts
+        <code>timeoutSeconds</code>, 10 seconds by default, counts as a failure.
+      - >-
+        The documentation treats admission webhooks as part of the control plane and asks you to deploy them carefully.
+        A board lists them with their policy. One room goes dark and the writes that match it wait at the counter until
+        the timeout.
+    cmd: kubectl get validatingwebhookconfigurations,mutatingwebhookconfigurations
+    sceneAlt: >-
+      A board lists two webhooks, one with failurePolicy Fail and one with failurePolicy Ignore. The admission webhook
+      room is dark, and several writes wait at the counter.
+
+  conversion:
+    short: Door three
+    label: "Door three: conversion"
+    kind: Process
+    body:
+      - >-
+        Lesson 13.1 said a CRD can serve several versions and store one. With the <b>None</b> strategy, converting
+        changes only the <code>apiVersion</code> string, and may prune unknown fields.
+      - >-
+        With the <b>Webhook</b> strategy, the API server calls an external service whenever a conversion is needed, for
+        example when a client asks for a version other than the stored one. In the diagram an object stored as v1 goes
+        into the room and comes back as v2 before the counter hands it over.
+    sceneAlt: >-
+      Door three is open onto a lit room labelled conversion webhook. An object tagged v1 goes in from the drawer and
+      returns tagged v2, and the counter hands it to kubectl. The admission room is lit again.
+
+  choose:
+    short: Which one
+    label: Reach for the simplest that works
+    kind: Rule
+    body:
+      - >-
+        Pick the simplest that does the job. A <b>CRD</b> gives you a new kind with no programming. <b>Webhooks</b> add
+        custom defaults, custom checks or conversion between versions. <b>Aggregation</b> serves a whole API from a
+        program you build, and it can have its own storage.
+      - >-
+        Webhooks and aggregation each put another server behind the API. The diagram now labels the three doors, with a
+        lit room behind each.
+    sceneAlt: >-
+      The three open doors carry labels: aggregation, admission and conversion. The three rooms behind them are lit.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        The <b>aggregation layer</b> forwards a whole API path to an extension API server, registered with an
+        <code>APIService</code>, and clients keep talking to the API server alone.
+      - >-
+        <b>Admission webhooks</b> are called when an object reaches the API server, to change it or to judge it.
+      - >-
+        <b>Conversion webhooks</b> convert custom resources between versions.
+      - >-
+        Each of these is a server the API depends on. Know which ones are registered and what happens when one is down.
+        Next, lesson 13.4: the plug-in interfaces below the API.
+    sceneAlt: >-
+      The counter is tagged still one API. The three labelled doors are open, and the three rooms behind them are lit.

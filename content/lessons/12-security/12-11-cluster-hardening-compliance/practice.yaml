@@ -1,0 +1,19 @@
+simulator:
+  testable: false
+  reason: These are whole-cluster checks, which the simulator does not model.
+ownCluster:
+  kubeadm: |
+    kubectl get --raw /api/v1/nodes/NODE/proxy/configz
+    kubectl version
+    # apply the kube-bench Job manifest from the project's release (the cluster check records the URL and release)
+    kubectl apply -f job.yaml
+    kubectl logs job/kube-bench | tail -n 20
+    kubectl delete job kube-bench
+  k3s: |
+    kubectl get --raw /api/v1/nodes/NODE/proxy/configz
+    kubectl version
+    # apply the kube-bench Job manifest from the project's release (the cluster check records the URL and release)
+    kubectl apply -f job.yaml
+    kubectl logs job/kube-bench | tail -n 20
+    kubectl delete job kube-bench
+  differences: "kube-bench on k3s needs its own benchmark target, so the Job from the kubeadm run may not apply there; the k3s run is not done yet and needs the cluster check. The job.yaml has no nodeSelector, so the Pod may land on any node."
