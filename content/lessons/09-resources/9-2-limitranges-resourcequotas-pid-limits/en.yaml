@@ -1,0 +1,157 @@
+title: LimitRanges, ResourceQuotas and PID limits
+summary: >-
+  Watch Pods reach the gate of a shared namespace, where a LimitRange checks each Pod and a ResourceQuota checks
+  the total, then see where the PID limit lives.
+
+factsTitle: Namespace team-a
+
+facts:
+  used:
+    short: of 1000m used
+    label: CPU requested in the namespace
+    formula: limit = requests.cpu = 1000m
+  refused:
+    short: refused
+    label: Pods refused at the gate
+    formula: each one fails with HTTP 403 Forbidden
+
+sceneLabels:
+  ns: team-a
+  limitRange: LimitRange
+  resourceQuota: ResourceQuota
+  budget: requests.cpu
+  plain: plain
+  greedy: greedy
+  api: api
+  forbidden: Forbidden
+  defaultsAdded: defaults added
+  used: used
+  hard: hard 1000m
+  node: node
+  pidsPerPod: PIDs per Pod
+
+codeComments:
+  "8": the request a container gets when it states none
+  "11": the limit a container gets when it states none
+  "14": no single container may ask for more
+  "23": totals for the whole namespace
+
+steps:
+  no-guardrails:
+    short: A shared namespace
+    label: Nothing stops a greedy Pod
+    kind: Concept
+    body:
+      - >-
+        Lesson 9.1 trusted each Pod to state sensible numbers. In a shared namespace, that trust needs backing. The
+        plate is the empty namespace <code>team-a</code>, and two check posts stand at its gate.
+      - >-
+        A <b>LimitRange</b> checks one Pod at a time, when it is admitted. A <b>ResourceQuota</b> tracks the total
+        for the whole namespace against a hard cap. A LimitRange leaves Pods that already run as they are.
+    sceneAlt: >-
+      An empty namespace plate team-a with a gate at its edge. Two check posts stand at the gate: LimitRange first,
+      then ResourceQuota.
+
+  defaults:
+    short: Defaults
+    label: A Pod with no numbers gets some
+    kind: Process
+    body:
+      - >-
+        The Pod <code>plain</code> arrives at the gate with no <code>resources</code> block. The first post, the
+        LimitRange, fills it in: <code>defaultRequest</code> becomes its request and <code>default</code> becomes its
+        limit.
+      - >-
+        The Pod comes out with a floor mark and a ceiling mark it did not bring, so what is stored is not what was
+        sent. The budget bar moves to 100m, the new request.
+    cmd: kubectl get pod plain -n team-a -o jsonpath='{.spec.containers[0].resources}'
+    sceneAlt: >-
+      The Pod plain passes the LimitRange post and comes out with a floor mark and a ceiling mark. It stands inside
+      the plate, and the budget bar shows 100m.
+
+  max:
+    short: Too big
+    label: One container over the maximum is refused
+    kind: Rule
+    body:
+      - >-
+        The Pod <code>greedy</code> asks for a CPU limit of 2. The LimitRange sets <code>max</code> to 1, so the first
+        post stops it.
+      - >-
+        The API server answers HTTP 403 Forbidden and says which constraint was broken. The Forbidden stamp is that
+        answer. The refused count goes to 1, and the budget bar stays at 100m.
+    cmd: >-
+      kubectl run greedy -n team-a --image=nginx:1.27 --overrides='{"spec":{"containers":[{"name":"greedy","image":"nginx:1.27","resources":{"limits":{"cpu":"2"}}}]}}'
+    sceneAlt: >-
+      The Pod greedy was stopped at the LimitRange post. It is gone, and a Forbidden stamp is left at the post. The
+      budget bar still shows 100m, and one Pod is counted as refused.
+
+  quota:
+    short: The total
+    label: The quota adds up the namespace
+    kind: Process
+    body:
+      - >-
+        The ResourceQuota keeps a running total. It adds up the CPU requests in the namespace and holds the sum
+        against its <code>hard</code> cap, here 1 CPU.
+      - >-
+        A Deployment named <code>api</code> asks for three replicas of 300m each. All three pass both posts, and the
+        budget bar goes from 100m to the top, 1000m. Run the command to read the quota.
+    cmd: kubectl describe resourcequota team-budget -n team-a
+    sceneAlt: >-
+      Three api Pods pass both posts and stand inside the plate beside plain. The budget bar is full at 1000m.
+
+  over-budget:
+    short: Budget spent
+    label: A good Pod, refused because of the total
+    kind: Rule
+    body:
+      - >-
+        Scale <code>api</code> to four. The fourth Pod is fine by itself and passes the LimitRange. But its 300m would
+        make the total 1300m, over the 1000m cap, so the second post stops it.
+      - >-
+        The scale command itself succeeds. The refusal reaches the Deployment's ReplicaSet, which records it as a
+        <code>FailedCreate</code> event, so only three Pods are ready. The refused count goes to 2 and the bar stays
+        full. The command lists those events.
+    note:
+      title: Quota needs numbers
+      text: >-
+        Once a quota covers CPU or memory, each new Pod has to declare a request or a limit for it, or it may be
+        turned away. A LimitRange can supply a default request, so the Pod does not have to.
+    cmd: kubectl get events -n team-a --field-selector reason=FailedCreate
+    sceneAlt: >-
+      A fourth api Pod passed the LimitRange post but was stopped at the ResourceQuota post. It is gone, and a Forbidden
+      stamp is left at that post. The budget bar is still full, and two Pods are counted as refused.
+
+  pids:
+    short: PID limits
+    label: One guardrail lives on the node
+    kind: Concept
+    body:
+      - >-
+        CPU and memory are not the only limit. A Pod can run out of process IDs while every other number looks fine,
+        and then host daemons such as the kubelet may be unable to run.
+      - >-
+        The cap on processes per Pod is set on the node, with the kubelet's <code>PodPidsLimit</code>. It is not a
+        field of a Pod, and each node can have its own. The two posts dim and a PIDs per Pod counter appears on the node.
+    sceneAlt: >-
+      Under the namespace plate a node appears with a small counter, PIDs per Pod. The two check posts are dimmed.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        A <b>LimitRange</b> checks each Pod when it is admitted. It fills in missing requests and limits and refuses
+        values outside its minimum and maximum. Pods that already run stay as they are.
+      - >-
+        A <b>ResourceQuota</b> caps the namespace total and refuses what would go over it. Both refusals are HTTP 403
+        Forbidden.
+      - >-
+        PID limits are not in the namespace. They are set per node, in the kubelet.
+      - >-
+        Next, lesson 9.3: changing a running Pod's CPU and memory in place.
+    sceneAlt: >-
+      The namespace plate holds plain and three api Pods, with the budget bar full at 1000m and two Pods counted as
+      refused. Both posts stand dimmed at the gate. The node below shows its PIDs per Pod counter.

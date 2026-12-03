@@ -1,0 +1,155 @@
+title: Pod-level resources
+summary: >-
+  Watch two containers in one Pod share a single request and a single limit set on the Pod itself, instead of each
+  carrying a fixed share of its own.
+
+factsTitle: The Pod shop
+
+facts:
+  wasted:
+    short: stranded
+    label: Memory reserved but out of reach
+    formula: "in Mi: 96 sit idle beside the app in the made-up example"
+  blocks:
+    short: blocks
+    label: Resource blocks to maintain
+    formula: "2 with one block per container, 1 with a block on the Pod"
+
+sceneLabels:
+  node: Node
+  shop: Pod shop
+  app: app
+  logs: logs
+  request: request
+  limit: limit
+  outOfReach: out of reach
+  shared: shared by app and logs
+  promised: promised
+  refused: refused
+  podBudget: "CPU, memory, hugepages"
+
+codeComments:
+  "6": one block for the whole Pod, above the containers
+  "7": what the node sets aside for the Pod
+  "10": what all containers together may use
+  "14": no numbers of its own
+  "16": no numbers of its own
+
+steps:
+  per-container:
+    short: One box each
+    label: Per-container numbers add up, and strand room
+    kind: Concept
+    body:
+      - >-
+        Until now each container carried its own numbers, and the Pod's request was the aggregate of them. With a main
+        container and a helper, you guess the split in advance.
+      - >-
+        Say <code>app</code> and <code>logs</code> get 128Mi each. A wall splits the tank. <code>app</code> needs 150Mi
+        and sits at its ceiling, while <code>logs</code> uses 32Mi. The area marked <b>out of reach</b> is the 96Mi that
+        <code>app</code> cannot borrow.
+    sceneAlt: >-
+      A tank split by a wall into two compartments. The app container fills its compartment to the ceiling, and logs is
+      nearly empty. The empty part of logs is outlined and marked out of reach.
+
+  one-budget:
+    short: One budget
+    label: State the numbers once, on the Pod
+    kind: Concept
+    body:
+      - >-
+        A Pod can now state requests and limits for itself, in <code>spec.resources</code>, one level above the
+        containers. The feature is <b>Beta since Kubernetes 1.34</b>, behind the <code>PodLevelResources</code> feature
+        gate, which is on by default.
+      - >-
+        The wall slides out of the tank. One floor line, the request, and one ceiling line, the limit, now sit on the
+        tank itself. Whichever container needs the room uses it, and only the total is capped.
+    sceneAlt: >-
+      The wall is gone and the tank is one space with a floor line and a ceiling line. The app and logs fills sit side
+      by side below the ceiling, and the out of reach area has vanished.
+
+  scheduler:
+    short: What is reserved
+    label: The scheduler reads the Pod-level request
+    kind: Process
+    body:
+      - >-
+        When the Pod-level request is set, it takes precedence over the containers' own requests for the resources it
+        names. The node sets aside 500m of CPU and 128Mi of memory for <code>shop</code>.
+      - >-
+        Watch the node gauge: its promised fill grows by exactly the height of the tank's floor line. That is one number
+        to reason about when you size a node.
+    cmd: kubectl describe node | grep -A8 'Allocated resources'
+    sceneAlt: >-
+      The node's gauge now shows a promised fill, as tall as the floor line on the tank. The tank and its two containers
+      are as before.
+
+  kernel:
+    short: What is enforced
+    label: The limit is on the Pod's cgroup
+    kind: Process
+    body:
+      - >-
+        The Pod-level limit caps the containers together: <code>app</code> and <code>logs</code> cannot use more than 1
+        CPU and 256Mi between them. A container with no numbers of its own is held by that same cap.
+      - >-
+        Inside the tank the two fills move freely: <code>app</code> grows, <code>logs</code> shrinks, and their sum
+        touches the ceiling but never crosses it. Lesson 0.3 showed that a cgroup limits a group of processes; here the
+        group is the whole Pod.
+    cmd: "kubectl get pod shop -o jsonpath='{.status.qosClass} {.spec.resources}'"
+    sceneAlt: >-
+      Inside the tank the app fill and the logs fill are both taller than before. Together they reach the ceiling line
+      and do not cross it.
+
+  both:
+    short: Both levels
+    label: Both levels can be set together
+    kind: Rule
+    body:
+      - >-
+        You can keep the Pod budget and also set a limit on one container, such as <code>logs</code>. That container
+        limit may not be higher than the Pod limit.
+      - >-
+        A small inner ceiling appears on <code>logs</code> only. Then a taller one pokes through the tank's lid and gets
+        a <b>refused</b> stamp. That is <code>shop-bad.yaml</code>: 512Mi on <code>logs</code> against the Pod's 256Mi.
+        The error has two lines, because the container request, which defaults to its limit, also exceeds the Pod
+        request.
+    cmd: kubectl apply -f shop-bad.yaml
+    sceneAlt: >-
+      A small ceiling sits on the logs container only, below the tank's ceiling. A taller ceiling briefly pokes through
+      the tank's lid and is stamped refused, then it disappears.
+
+  limits:
+    short: Limits
+    label: What Pod-level resources do not cover
+    kind: Rule
+    body:
+      - >-
+        Only CPU, memory and hugepages can be set at the Pod level. The docs list three more limits: Windows Pods are
+        not supported, resource managers need the <code>PodLevelResourceManagers</code> gate, and in-place resize needs
+        <code>InPlacePodLevelResourcesVerticalScaling</code>, which the feature-gates list shows as Beta since 1.36.
+      - >-
+        The QoS class comes from the Pod-level numbers when they are present. Guaranteed needs equal request and limit
+        at the Pod level, for memory and for CPU. Any Pod-level CPU or memory number rules out BestEffort.
+    sceneAlt: >-
+      The tank as before, with the small ceiling still on logs and a short list sticker beside it naming CPU, memory and
+      hugepages.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: per-container numbers force you to split a budget in advance, and strand what one container does not
+        use.
+      - >-
+        <code>spec.resources</code> states one request and one limit for the Pod, shared by its containers.
+      - >-
+        The node sets aside the Pod-level request, and the Pod-level limit caps the containers together.
+      - >-
+        Container numbers can still be added next to the Pod's, but a container limit cannot exceed the Pod's. Next,
+        lesson 9.5: what the node does when memory really runs out.
+    sceneAlt: >-
+      One tank with a floor line and a ceiling line, holding the app and logs fills, with a small ceiling on logs and
+      the list sticker beside it. The node gauge shows the promised fill.

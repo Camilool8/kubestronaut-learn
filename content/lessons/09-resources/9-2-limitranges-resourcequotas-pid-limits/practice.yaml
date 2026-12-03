@@ -1,0 +1,34 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: ckad-mock-01, question: q27, title: "LimitRange defaults for a shared namespace", domain: "Application Environment, Configuration and Security" }
+    - { bank: ckad-mock-01, question: q01, title: "A ResourceQuota for a new namespace", domain: "Application Environment, Configuration and Security" }
+  reason: Question q27 asks for LimitRange defaults, the idea of step 2, with its own numbers. Question q01 asks for a ResourceQuota with 5 Pods and 1 CPU, as in step 4. Nothing in the simulator tests PID limits.
+ownCluster:
+  kubeadm: |
+    kubectl create namespace team-a
+    kubectl apply -n team-a -f guardrails.yaml
+    kubectl run plain -n team-a --image=nginx:1.27
+    kubectl get pod plain -n team-a -o jsonpath='{.spec.containers[0].resources}'
+    kubectl run greedy -n team-a --image=nginx:1.27 --overrides='{"spec":{"containers":[{"name":"greedy","image":"nginx:1.27","resources":{"limits":{"cpu":"2"}}}]}}'
+    kubectl create deployment api -n team-a --image=nginx:1.27 --replicas=0
+    kubectl set resources deployment api -n team-a --requests=cpu=300m,memory=64Mi
+    kubectl scale deployment api -n team-a --replicas=3
+    kubectl describe resourcequota team-budget -n team-a
+    kubectl scale deployment api -n team-a --replicas=4
+    kubectl get events -n team-a --field-selector reason=FailedCreate
+    kubectl delete namespace team-a
+  k3s: |
+    kubectl create namespace team-a
+    kubectl apply -n team-a -f guardrails.yaml
+    kubectl run plain -n team-a --image=nginx:1.27
+    kubectl get pod plain -n team-a -o jsonpath='{.spec.containers[0].resources}'
+    kubectl run greedy -n team-a --image=nginx:1.27 --overrides='{"spec":{"containers":[{"name":"greedy","image":"nginx:1.27","resources":{"limits":{"cpu":"2"}}}]}}'
+    kubectl create deployment api -n team-a --image=nginx:1.27 --replicas=0
+    kubectl set resources deployment api -n team-a --requests=cpu=300m,memory=64Mi
+    kubectl scale deployment api -n team-a --replicas=3
+    kubectl describe resourcequota team-budget -n team-a
+    kubectl scale deployment api -n team-a --replicas=4
+    kubectl get events -n team-a --field-selector reason=FailedCreate
+    kubectl delete namespace team-a
+  differences: none expected

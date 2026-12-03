@@ -1,0 +1,63 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: kcna-mock, question: q41, title: "Pending with Insufficient cpu", domain: Container Orchestration }
+    - { bank: kcna-mock, question: q62, title: "Pending with Insufficient memory", domain: Container Orchestration }
+    - { bank: kcna-mock, question: q69, title: "A container is OOMKilled", domain: Container Orchestration }
+    - { bank: kcna-mock, question: q25, title: "Scheduling by requests", domain: Kubernetes Fundamentals }
+  reason: q25 asks for step 2 (the scheduler decides by requests, not limits or live use), q41 and q62 ask for step 3 (a Pod stays Pending when no node can hold its request) and q69 asks for step 5 (a container killed for going past its memory limit). The KCNA bank is used because it holds these questions; the CKAD bank has no OOMKilled question.
+ownCluster:
+  kubeadm: |
+    kubectl apply -f web.yaml
+    kubectl describe node | grep -A8 'Allocated resources'
+    kubectl get pod web -o jsonpath='{.status.qosClass}'
+    # Step 5: a Pod that goes past its memory limit
+    kubectl apply -f - <<'EOF'
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      name: hog
+    spec:
+      restartPolicy: Always
+      containers:
+      - name: hog
+        image: busybox:1.36
+        command: ["sh", "-c", "x=$(head -c 200m /dev/zero | tr \"\\0\" a); sleep 60"]
+        resources:
+          requests:
+            memory: 20Mi
+          limits:
+            memory: 50Mi
+    EOF
+    kubectl get pod hog -o jsonpath='{.status.containerStatuses[0].lastState.terminated.reason}'
+    kubectl delete pod hog
+    kubectl delete pod web
+  k3s: |
+    kubectl apply -f web.yaml
+    kubectl describe node | grep -A8 'Allocated resources'
+    kubectl get pod web -o jsonpath='{.status.qosClass}'
+    # Step 5: a Pod that goes past its memory limit
+    kubectl apply -f - <<'EOF'
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      name: hog
+    spec:
+      restartPolicy: Always
+      containers:
+      - name: hog
+        image: busybox:1.36
+        command: ["sh", "-c", "x=$(head -c 200m /dev/zero | tr \"\\0\" a); sleep 60"]
+        resources:
+          requests:
+            memory: 20Mi
+          limits:
+            memory: 50Mi
+    EOF
+    kubectl get pod hog -o jsonpath='{.status.containerStatuses[0].lastState.terminated.reason}'
+    kubectl delete pod hog
+    kubectl delete pod web
+  differences: >-
+    The number of nodes. The kind test cluster has 3 nodes, so the FailedScheduling event also mentions an untolerated
+    taint and counts Insufficient memory on 2 of 3 nodes; k3s has 1 node. After the memory kills, k3s shows OOMKilled in
+    the Pod STATUS column while kind shows Error; lastState.terminated.reason is OOMKilled on both.

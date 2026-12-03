@@ -1,0 +1,166 @@
+title: In-place Pod resize
+summary: >-
+  Change a running Pod's CPU and memory through its resize subresource, and watch the asked and running-with numbers,
+  the restart counter and a resize the node refuses.
+
+factsTitle: The Pod api
+
+facts:
+  cpu:
+    short: CPU
+    label: CPU the container runs with
+    formula: in millicores (m); the gauge tops out at 1000m
+  restarts:
+    short: restarts
+    label: Container restarts
+    formula: limit = 1
+
+sceneLabels:
+  node: Node
+  pod: Pod
+  api: api
+  asked: asked
+  runningWith: running with
+  cpu: cpu
+  memory: memory
+  restarts: restarts {n}
+  kubelet: kubelet
+  infeasible: Infeasible
+  deferred: Deferred
+  guaranteed: Guaranteed
+  burstable: Burstable
+  bestEffort: BestEffort
+  locked: locked
+
+codeComments:
+  "9": what a change to each resource does to the container
+  "11": CPU can change while the container keeps running
+  "13": this container must restart to pick up new memory
+  "14": the numbers a resize changes
+
+steps:
+  before:
+    short: Fixed at birth
+    label: Resources used to be fixed for the life of a Pod
+    kind: Concept
+    body:
+      - >-
+        For a long time a container's CPU and memory could not change while its Pod lived. To give a container more, you
+        had to delete the Pod and create a new one, which was costly for stateful services, batch jobs and
+        latency-sensitive work.
+      - >-
+        In-place resize changes the numbers on the running Pod. It is <b>stable since 1.35</b>. In the diagram, the two
+        columns beside <code>api</code> match: <b>asked</b> (spec) and <b>running with</b> (status) both read 250m and
+        64Mi, and the restart counter reads 0.
+    sceneAlt: >-
+      The Pod api stands on its node with one container, restarts 0. Its asked and running with columns both read cpu
+      250m and memory 64Mi.
+
+  resize-cpu:
+    short: More CPU
+    label: Patch the resize subresource
+    kind: Process
+    body:
+      - >-
+        The command patches the Pod's <b>resize subresource</b> with 500m for the CPU request and limit. That edits the
+        desired numbers in <code>spec</code>, so the <b>asked</b> column changes first. The CPU ceiling on the gauge
+        rises with it.
+      - >-
+        The kubelet then has to grant the request and apply it. When it has, the <b>running with</b> column follows a
+        beat later. You need kubectl v1.32 or newer for <code>--subresource</code>.
+    cmd: >-
+      kubectl patch pod api --subresource resize --patch
+      '{"spec":{"containers":[{"name":"api","resources":{"requests":{"cpu":"500m"},"limits":{"cpu":"500m"}}}]}}'
+    sceneAlt: >-
+      The asked column now reads cpu 500m. A moment later the running with column reads 500m too, and the CPU ceiling on
+      the gauge rises. The container's restarts stay 0.
+
+  no-restart:
+    short: Still running
+    label: Same container, new ceiling
+    kind: Rule
+    body:
+      - >-
+        The container kept running: <code>restartCount</code> is still 0, and <code>status.containerStatuses</code>
+        reports the resources it runs with now, 500m of CPU. The counter in the diagram pulses and stays at 0, and the
+        container does not blink.
+      - >-
+        CPU's policy in the manifest is <code>restartPolicy: NotRequired</code>, the default: apply the change without a
+        restart. Read the status, not the spec, to learn whether a resize has happened. The spec only holds what was
+        asked.
+    cmd: >-
+      kubectl get pod api -o jsonpath='{.status.containerStatuses[0].restartCount}
+      {.status.containerStatuses[0].resources}'
+    sceneAlt: >-
+      The restarts counter pulses and still reads 0. The CPU ceiling on the gauge sits at 500m, and the container block
+      does not blink.
+
+  resize-memory:
+    short: More memory
+    label: A restart, because the manifest asks for one
+    kind: Process
+    body:
+      - >-
+        The manifest sets <code>restartPolicy: RestartContainer</code> for memory, so applying 128Mi restarts the
+        container. The memory cell in <b>asked</b> changes, the container block blinks once, the same cell in <b>running
+        with</b> follows, and the counter goes to <b>1</b>.
+      - >-
+        Only the container restarts, not the Pod: the Pod outline stays where it is, and only the counter goes up. The
+        policy is set per resource, so CPU and memory can differ.
+    cmd: >-
+      kubectl patch pod api --subresource resize --patch
+      '{"spec":{"containers":[{"name":"api","resources":{"requests":{"memory":"128Mi"},"limits":{"memory":"128Mi"}}}]}}'
+    sceneAlt: >-
+      The memory cell reads 128Mi in both columns. The container blinked once and its counter now reads restarts 1. The
+      Pod stays on the same node.
+
+  cannot:
+    short: No room
+    label: A resize the node refuses
+    kind: Rule
+    body:
+      - >-
+        This patch asks for 64 CPUs, more than the node can allocate. The API server refuses it with a
+        <code>Forbidden</code> error, and nothing changes: <b>asked</b> and <b>running with</b> stay at 500m.
+      - >-
+        A resize the node could hold, but has no free room for right now, is accepted and waits. The Pod then carries a
+        <code>PodResizePending</code> condition with reason <code>Deferred</code>, and the kubelet tries again later.
+        Either way the Pod is never moved to a bigger node.
+    sceneAlt: >-
+      The asked column keeps cpu 500m and running with keeps cpu 500m. The ask for 64 CPUs is refused, no sticker
+      appears on the Pod, and restarts stays 1.
+
+  limits:
+    short: What cannot change
+    label: The limits of resizing
+    kind: Rule
+    body:
+      - >-
+        Resize has limits. Only CPU and memory can change, and the Pod's QoS class cannot change. As lesson 9.1 showed,
+        a Guaranteed Pod has requests equal to limits, so they move together.
+      - >-
+        The page lists more: ephemeral containers and Windows Pods cannot be resized, requests and limits cannot be
+        removed, and memory decreases are best-effort. Lesson 11.3 returns to this with the vertical autoscaler. The
+        three QoS badges appear, with a lock on the active one.
+    sceneAlt: >-
+      The three QoS badges Guaranteed, Burstable and BestEffort appear, with a lock on Guaranteed. The Pod still shows
+      restarts 1.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        A resize is a patch to the Pod's <b>resize subresource</b>. It changes <code>spec</code>, the wish.
+      - >-
+        The kubelet applies it, and <code>status</code> shows what the container really runs with.
+      - >-
+        <code>resizePolicy</code> says, per resource, whether the container keeps running or restarts.
+        <code>RestartContainer</code> restarts the container, not the Pod.
+      - >-
+        A resize bigger than the node can allocate is refused at once and changes nothing. Next, lesson 9.4 covers
+        Pod-level resources.
+    sceneAlt: >-
+      The Pod api on its node: asked and running with both at cpu 500m and memory 128Mi, restarts 1, and no sticker on
+      the Pod.

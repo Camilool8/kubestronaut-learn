@@ -1,0 +1,558 @@
+{
+  "lesson": "9.4",
+  "claims": [
+    {
+      "id": "c1",
+      "where": "steps.per-container.body.0",
+      "claim": "The Pod's request is the aggregate of its containers' numbers.",
+      "source": "resources",
+      "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
+      "passage": "Resource requests and limits of Pod and container: \"the Pod's effective request/limit aggregates that resource across its containers.\"",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c2",
+      "where": "steps.one-budget.body.0",
+      "claim": "A Pod can state requests and limits for itself in spec.resources.",
+      "source": "pod-level",
+      "url": "https://kubernetes.io/docs/tasks/configure-pod-container/assign-pod-level-resources/",
+      "passage": "Example manifest: spec: resources: requests: memory: \"100Mi\" limits: memory: \"200Mi\" (Pod-level block above containers). The resources page also lists spec.resources.limits.cpu, spec.resources.requests.memory etc.",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c3",
+      "where": "steps.one-budget.body.0",
+      "claim": "The feature is Beta since Kubernetes 1.34, behind the PodLevelResources feature gate, which is on by default.",
+      "source": "pod-level",
+      "url": "https://kubernetes.io/docs/tasks/configure-pod-container/assign-pod-level-resources/",
+      "passage": "Task page: Feature state: \"Beta since Kubernetes v1.34; enabled by default\". Feature-gates page: PodLevelResources | true | Beta | 1.34 | –",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "edit verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c5",
+      "where": "steps.one-budget.body.0",
+      "claim": "Pod-level resources are on by default: shop.yaml is accepted on kind v1.37.0 and k3s v1.37.0+k3s1 with no gate flags set.",
+      "source": "pod-level",
+      "url": "https://kubernetes.io/docs/tasks/configure-pod-container/assign-pod-level-resources/",
+      "passage": "pod/shop created; wait Ready: pod/shop condition met; 2/2 Running on ksl-verify-worker. Also applied on k3s v1.37.0+k3s1: pod/shop created, 2/2 Running.",
+      "check": "cluster",
+      "status": "confirmed",
+      "verifiedBy": "edit verifier",
+      "date": "2026-12-02",
+      "note": "from the recorded run of kubectl apply -f shop.yaml (manifest)"
+    },
+    {
+      "id": "c7",
+      "where": "steps.scheduler.body.0",
+      "claim": "When the Pod-level request is set, it takes precedence over the containers' own requests for the resources it names.",
+      "source": "pod-level",
+      "url": "https://kubernetes.io/docs/tasks/configure-pod-container/assign-pod-level-resources/",
+      "passage": "\"When both are present, the pod-level requests take precedence.\" Resources page: Pod-level resources \"replace the aggregate for the resources they name.\"",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c8",
+      "where": "steps.scheduler.body.0",
+      "claim": "A node allocates resources to a Pod based on its requests; for shop the Pod-level requests are 500m CPU and 128Mi memory.",
+      "source": "pod-level",
+      "url": "https://kubernetes.io/docs/tasks/configure-pod-container/assign-pod-level-resources/",
+      "passage": "Task page introduction: \"A Kubernetes node allocates resources to a pod based on the pod's resource requests. These requests can be defined at the pod level or individually for containers within the pod. When both are present, the pod-level requests take precedence.\" The 500m and 128Mi are the requests in the lesson's manifest (lines 8 and 9); c9 shows the node's table row for shop.",
+      "check": "docs",
+      "status": "corrected",
+      "verifiedBy": "auditor",
+      "date": "2026-12-02",
+      "note": "Said: \"...for shop, whatever the containers say or leave out.\" The last clause is not on any page and was removed; the numbers are shown by the cluster run."
+    },
+    {
+      "id": "c9",
+      "where": "steps.scheduler.body.0",
+      "claim": "The node sets aside 500m CPU and 128Mi memory for shop when the Pod-level request is set.",
+      "source": "pod-level",
+      "url": "https://kubernetes.io/releases/",
+      "passage": "kc-kind describe node (worker) Pod table: 'ksl-9-4 shop 500m (5%) 1 (10%) 128Mi (1%) 256Mi (2%)'. Worker Allocated before/after: cpu 1250m->1750m, memory 742Mi->870Mi (+500m, +128Mi). k3s table row shows the same 500m/128Mi. Containers have no own resources ({}), so the numbers come from the Pod level.",
+      "check": "cluster",
+      "status": "confirmed",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c10",
+      "where": "steps.scheduler.body.1",
+      "claim": "The node's promised fill grows by exactly the Pod-level request.",
+      "source": "resources",
+      "url": "https://kubernetes.io/releases/",
+      "passage": "kind worker Allocated resources Requests grew by exactly 500m cpu and 128Mi memory when shop was applied. Limits grew by 1 cpu and 256Mi. The k3s whole-node numbers were noisy because other agents run there; the node's pod table row for shop shows 500m/128Mi.",
+      "check": "cluster",
+      "status": "confirmed",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c11",
+      "where": "steps.kernel.body.0",
+      "claim": "The Pod-level limit caps the containers together at 1 CPU and 256Mi.",
+      "source": "pod-level",
+      "url": "https://kubernetes.io/releases/",
+      "passage": "docker exec ksl-verify-worker, pod cgroup kubelet-kubepods-burstable-pod<uid>.slice: memory.max = 268435456 (256Mi); cpu.max = '100000 100000' (1 CPU).",
+      "check": "cluster",
+      "status": "confirmed",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c12",
+      "where": "steps.both.body.0",
+      "claim": "A container limit may not be higher than the Pod limit.",
+      "source": "pod-level",
+      "url": "https://kubernetes.io/releases/",
+      "passage": "A container limit above the Pod limit is not overridden but rejected. kc-kind apply shop-bad.yaml (logs limits.memory 512Mi): 'The Pod \"shop-bad\" is invalid: * spec.resources.requests[memory]: Invalid value: \"128Mi\": must be greater than or equal to aggregate container requests of 512Mi * spec.resources.containers[1][memory].limits: Invalid value: \"512Mi\": must be less than or equal to pod limits of 256Mi'. Identical on k3s. 'Take precedence' is not what the API does for this case; validation enforces container <= Pod. (A limit below the Pod limit on logs was not tested.) Auditor re-ran it on kind v1.37.0 and k3s v1.37.0+k3s1 on 2026-12-02 with the same two-line error; the url (releases page) says nothing on this, so the cluster output is the evidence.",
+      "check": "cluster",
+      "status": "corrected",
+      "verifiedBy": "auditor",
+      "date": "2026-12-02",
+      "note": "Said: \"When both levels are present, the Pod-level values take precedence.\" The cluster rejects a container limit above the Pod limit instead."
+    },
+    {
+      "id": "c13",
+      "where": "steps.both.body.1",
+      "claim": "Applying shop-bad.yaml (logs limit 512Mi, Pod limit 256Mi) is refused, with a two-line error that also names the request.",
+      "source": "pod-level",
+      "url": "https://kubernetes.io/releases/",
+      "passage": "Refused on both clusters with the two-line error above; no pod shop-bad was created (kubectl get pods shows only shop). Note the error has two lines, and the first is about the request: a container limit with no request makes the container request default to 512Mi, which exceeds the Pod request of 128Mi. The step text mentions only the limit. Auditor re-ran it on kind v1.37.0 and k3s v1.37.0+k3s1 on 2026-12-02 with the same two-line error; the url (releases page) says nothing on this, so the cluster output is the evidence.",
+      "check": "cluster",
+      "status": "corrected",
+      "verifiedBy": "auditor",
+      "date": "2026-12-02",
+      "note": "Said only that the manifest is refused, with no explanation of the second error line."
+    },
+    {
+      "id": "c14",
+      "where": "steps.limits.body.0",
+      "claim": "Only CPU, memory and hugepages can be set at the Pod level.",
+      "source": "pod-level",
+      "url": "https://kubernetes.io/docs/tasks/configure-pod-container/assign-pod-level-resources/",
+      "passage": "Limitations: \"Only CPU, memory and hugepages resources can be specified at pod-level.\"",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c15",
+      "where": "steps.limits.body.0",
+      "claim": "Windows Pods are not supported.",
+      "source": "pod-level",
+      "url": "https://kubernetes.io/docs/tasks/configure-pod-container/assign-pod-level-resources/",
+      "passage": "Limitations: \"Pod-level resources are not supported for Windows pods.\"",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c16",
+      "where": "steps.limits.body.0",
+      "claim": "Windows Pods are not supported for Pod-level resources.",
+      "source": "pod-level",
+      "url": "https://kubernetes.io/docs/tasks/configure-pod-container/assign-pod-level-resources/",
+      "passage": "\"Operating System: Pod-level resources are not supported for Windows pods.\"",
+      "check": "cncf",
+      "status": "confirmed",
+      "verifiedBy": "exam and ecosystem verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c17",
+      "where": "steps.limits.body.0",
+      "claim": "Resource managers need the PodLevelResourceManagers gate.",
+      "source": "pod-level",
+      "url": "https://kubernetes.io/docs/tasks/configure-pod-container/assign-pod-level-resources/",
+      "passage": "Limitations: \"support pod-level resources when the `PodLevelResourceManagers` feature gate is enabled.\" Feature-gates page: PodLevelResourceManagers | false | Beta | 1.37",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c18",
+      "where": "steps.limits.body.0",
+      "claim": "In-place resize needs InPlacePodLevelResourcesVerticalScaling, which the feature-gates list shows as Beta since 1.36.",
+      "source": "feature-gates",
+      "url": "https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/",
+      "passage": "Feature-gates page, alpha/beta table: InPlacePodLevelResourcesVerticalScaling | false | Alpha | 1.35 | 1.35 and | true | Beta | 1.36 | –. The task page's Limitations bullet still says \"alpha in Kubernetes 1.37\"; the lesson text attributes the stage to the feature-gates list.",
+      "check": "docs",
+      "status": "corrected",
+      "verifiedBy": "auditor",
+      "date": "2026-12-02",
+      "note": "Said: \"...which is alpha in 1.37.\" The task page says alpha in 1.37; the feature-gates page, opened again in this task, lists Beta since 1.36, default true, and the course rule is that feature gates use the feature-gates page."
+    },
+    {
+      "id": "c19",
+      "where": "steps.limits.body.1",
+      "claim": "The QoS class comes from the Pod-level numbers when present; Guaranteed needs equal request and limit at the Pod level for memory and CPU.",
+      "source": "qos",
+      "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/",
+      "passage": "Guaranteed: \"The Pod must have a Pod-level memory limit and memory request, and their values must be equal. The Pod must have a Pod-level CPU limit and CPU request, and their values must be equal.\"",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c20",
+      "where": "steps.limits.body.1",
+      "claim": "Any Pod-level CPU or memory request or limit rules out BestEffort.",
+      "source": "qos",
+      "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/",
+      "passage": "BestEffort: \"...and the Pod does not have any Pod-level memory or CPU limits or requests.\" Burstable: \"or the Pod has a Pod-level memory or CPU request or limit.\"",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c21",
+      "where": "steps.limits.body.1",
+      "claim": "QoS comes from the Pod-level numbers; request different from limit at the Pod level gives Burstable.",
+      "source": "qos",
+      "url": "https://kubernetes.io/releases/",
+      "passage": "kubectl get pod shop -o jsonpath='{.status.qosClass} {.spec.resources}' -> 'Burstable {\"limits\":{\"cpu\":\"1\",\"memory\":\"256Mi\"},\"requests\":{\"cpu\":\"500m\",\"memory\":\"128Mi\"}}' on both clusters. Request != limit at Pod level gives Burstable even though containers have no numbers. Guaranteed with equal values and BestEffort exclusion were not run (not asked).",
+      "check": "cluster",
+      "status": "confirmed",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c22",
+      "where": "steps.recap.body.2",
+      "claim": "The node sets aside the Pod-level request, and the Pod-level limit caps the containers together.",
+      "source": "pod-level",
+      "url": "https://kubernetes.io/releases/",
+      "passage": "kc-kind describe node (worker) Pod table: 'ksl-9-4 shop 500m (5%) 1 (10%) 128Mi (1%) 256Mi (2%)'. Worker Allocated before/after: cpu 1250m->1750m, memory 742Mi->870Mi (+500m, +128Mi). docker exec ksl-verify-worker, pod cgroup kubelet-kubepods-burstable-pod<uid>.slice: memory.max = 268435456 (256Mi); cpu.max = '100000 100000' (1 CPU).",
+      "check": "cluster",
+      "status": "confirmed",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c23",
+      "where": "steps.recap.body.3",
+      "claim": "A container limit cannot exceed the Pod's.",
+      "source": "pod-level",
+      "url": "https://kubernetes.io/releases/",
+      "passage": "spec.resources.containers[1][memory].limits: Invalid value: \"512Mi\": must be less than or equal to pod limits of 256Mi. Identical on k3s. Auditor re-ran it on kind v1.37.0 and k3s v1.37.0+k3s1 on 2026-12-02 with the same two-line error; the url (releases page) says nothing on this, so the cluster output is the evidence.",
+      "check": "cluster",
+      "status": "corrected",
+      "verifiedBy": "auditor",
+      "date": "2026-12-02",
+      "note": "Said: \"...and the Pod-level values take precedence.\""
+    },
+    {
+      "id": "c24",
+      "where": "exam",
+      "claim": "The CKAD curriculum lists Application Environment, Configuration and Security at 25%, and its objectives cover requests and limits.",
+      "source": "ckad-curriculum",
+      "url": "https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum_v1.37.pdf",
+      "passage": "\"25% - Application Environment, Configuration and Security\" with objectives \"Understand requests, limits, quotas\" and \"Define resource requirements\" (CKAD_Curriculum_v1.37.pdf, page 2). The objective is general; it does not name Pod-level resources specifically.",
+      "check": "cncf",
+      "status": "confirmed",
+      "verifiedBy": "exam and ecosystem verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c25",
+      "where": "maturity.Pod spec.resources (Pod-level resources)",
+      "claim": "Pod-level resources: Beta since 1.34.",
+      "source": "pod-level",
+      "url": "https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/",
+      "passage": "PodLevelResources | true | Beta | 1.34 | – ; task page: \"Beta since Kubernetes v1.34; enabled by default\"",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c26",
+      "where": "codeComments.7",
+      "claim": "Line 7 requests: what the node sets aside for the Pod.",
+      "source": "pod-level",
+      "url": "https://kubernetes.io/docs/tasks/configure-pod-container/assign-pod-level-resources/",
+      "passage": "Introduction: \"A Kubernetes node allocates resources to a pod based on the pod's resource requests.\"",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c27",
+      "where": "codeComments.10",
+      "claim": "Line 10 limits: what all containers together may use.",
+      "source": "pod-level",
+      "url": "https://kubernetes.io/releases/",
+      "passage": "docker exec ksl-verify-worker, pod cgroup kubelet-kubepods-burstable-pod<uid>.slice: memory.max = 268435456 (256Mi); cpu.max = '100000 100000' (1 CPU).",
+      "check": "cluster",
+      "status": "confirmed",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c28",
+      "where": "scene",
+      "claim": "The manifest (apiVersion v1, kind Pod, spec.resources.requests/limits, containers, name, image, command) is valid: it was applied and its Pod ran on kind v1.37.0 and k3s v1.37.0+k3s1.",
+      "source": "pod-level",
+      "url": "https://kubernetes.io/docs/tasks/configure-pod-container/assign-pod-level-resources/",
+      "passage": "pod/shop created; wait Ready: pod/shop condition met; 2/2 Running on ksl-verify-worker. Also applied on k3s v1.37.0+k3s1: pod/shop created, 2/2 Running.",
+      "check": "cluster",
+      "status": "confirmed",
+      "verifiedBy": "edit verifier",
+      "date": "2026-12-02",
+      "note": "from the recorded run of kubectl apply -f shop.yaml (manifest)"
+    },
+    {
+      "id": "c29",
+      "where": "summary",
+      "claim": "Two containers in one Pod can share a single request and limit set at the Pod level.",
+      "source": "resources",
+      "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
+      "passage": "Pod-level resource specification: \"declare an overall resource budget for the Pod\" and \"it enables containers within a Pod to share idle resources with each other\".",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "auditor",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c30",
+      "where": "steps.per-container.body.1",
+      "claim": "A container limit stops that container from using more than its own limit, so room in another container's allowance is not available to it.",
+      "source": "resources",
+      "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
+      "passage": "\"When you specify a resource limit for a container, the kubelet enforces those limits so that the running container is not allowed to use more of that resource than the limit you set.\" (The 128Mi, 150Mi and 32Mi figures are the lesson's made-up example.)",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "auditor",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c31",
+      "where": "steps.kernel.body.0",
+      "claim": "A container with no numbers of its own is held by the Pod-level cap; the containers together cannot exceed the Pod limit.",
+      "source": "pod-level",
+      "url": "https://kubernetes.io/docs/tasks/configure-pod-container/assign-pod-level-resources/",
+      "passage": "\"The other container will inherit the resource constraints from the pod-level settings.\" and \"both containers together won't be able to use more resources than specified in the pod-level limits\".",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "auditor",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c32",
+      "where": "steps.kernel.body.1",
+      "claim": "The kubelet sets cgroup limits for the Pod as a whole, so the group a cgroup limits here is the whole Pod. (The pointer to lesson 0.3, titled \"Google's containers become cgroups; namespaces; LXC\", needs no claim.)",
+      "source": "resources",
+      "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
+      "passage": "\"The kubelet also sets cgroup limits for the Pod as a whole.\" and \"On Linux nodes, the Linux kernel enforces limits with cgroups.\"",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "edit verifier",
+      "date": "2026-12-02",
+      "note": "inference from c11 and c31 plus the quoted sentence"
+    },
+    {
+      "id": "c33",
+      "where": "steps.both.body.0",
+      "claim": "Resources can be set at both the Pod level and the container level in one Pod.",
+      "source": "pod-level",
+      "url": "https://kubernetes.io/docs/tasks/configure-pod-container/assign-pod-level-resources/",
+      "passage": "\"To assign CPU and memory resources to a Pod, you can specify them at both the pod level and the container level.\"",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "auditor",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c34",
+      "where": "steps.both.body.1",
+      "claim": "A container with a limit and no request gets that limit as its request.",
+      "source": "resources",
+      "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
+      "passage": "\"If you specify a limit for a resource, but do not specify any request, and no admission-time mechanism has applied a default request for that resource, then Kubernetes copies the limit you specified and uses it as the requested value for the resource.\" The two-line error (c13) shows the 512Mi aggregate.",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "auditor",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c35",
+      "where": "steps.recap.body.0",
+      "claim": "Per-container numbers force a split of the budget in advance and strand what one container does not use.",
+      "source": "resources",
+      "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
+      "passage": "Same basis as c1 and c30: the Pod's effective request/limit aggregates the containers' numbers, and each container limit is enforced for that container.",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "auditor",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c36",
+      "where": "steps.recap.body.1",
+      "claim": "spec.resources states one request and one limit for the Pod, shared by its containers.",
+      "source": "pod-level",
+      "url": "https://kubernetes.io/docs/tasks/configure-pod-container/assign-pod-level-resources/",
+      "passage": "Manifest example with spec.resources.requests and limits above containers; \"both containers together won't be able to use more resources than specified in the pod-level limits\".",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "auditor",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c37",
+      "where": "steps.recap.body.3",
+      "claim": "Container numbers can still be set next to the Pod's.",
+      "source": "pod-level",
+      "url": "https://kubernetes.io/docs/tasks/configure-pod-container/assign-pod-level-resources/",
+      "passage": "Task page example manifest: Pod-level resources plus container-level resources on one container (pod-resources-demo-ctr-1), the other container with none.",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "auditor",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "c38",
+      "where": "steps.one-budget.body.1",
+      "claim": "Whichever container needs the room uses it, and only the total is capped.",
+      "source": "pod-level",
+      "url": "https://kubernetes.io/docs/tasks/configure-pod-container/assign-pod-level-resources/",
+      "passage": "\"both containers together won't be able to use more resources than specified in the pod-level limits\" and resources page: \"it enables containers within a Pod to share idle resources with each other\".",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "edit verifier",
+      "date": "2026-12-02",
+      "note": "inference from c31 and c11 (the Pod-level limit caps the containers together)"
+    },
+    {
+      "id": "c39",
+      "where": "steps.kernel.label",
+      "claim": "The Pod-level limit is enforced on the Pod's cgroup.",
+      "source": "pod-level",
+      "url": "https://kubernetes.io/docs/tasks/configure-pod-container/assign-pod-level-resources/",
+      "passage": "memory.max = 268435456 (256Mi); cpu.max = '100000 100000' (1 CPU) on the Pod cgroup kubelet-kubepods-burstable-pod<uid>.slice; resources page: \"The kubelet also sets cgroup limits for the Pod as a whole.\"",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "edit verifier",
+      "date": "2026-12-02",
+      "note": "inference from c11 and c32"
+    }
+  ],
+  "commands": [
+    {
+      "where": "manifest",
+      "cmd": "kubectl apply -f shop.yaml",
+      "target": "kind v1.37.0 (kubeadm) and k3s v1.37.0+k3s1",
+      "status": "passed",
+      "output": "pod/shop created; wait Ready: pod/shop condition met; 2/2 Running on ksl-verify-worker. Also applied on k3s v1.37.0+k3s1: pod/shop created, 2/2 Running.\n",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "where": "steps.scheduler.cmd",
+      "cmd": "kubectl describe node | grep -A8 'Allocated resources'",
+      "target": "kind v1.37.0 (kubeadm) and k3s v1.37.0+k3s1",
+      "status": "passed",
+      "output": "Prints three Allocated resources blocks on kind (one per node, with '--' separators); one block on k3s. Worker with shop: cpu 1750m requests, memory 870Mi; without: 1250m / 742Mi. Delta +500m cpu, +128Mi memory (limits +1 cpu, +256Mi). The command shows totals, not the Pod, so the learner compares before and after.\n",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "where": "steps.kernel.cmd",
+      "cmd": "kubectl get pod shop -o jsonpath='{.status.qosClass} {.spec.resources}'",
+      "target": "kind v1.37.0 (kubeadm) and k3s v1.37.0+k3s1",
+      "status": "passed",
+      "output": "Burstable {\"limits\":{\"cpu\":\"1\",\"memory\":\"256Mi\"},\"requests\":{\"cpu\":\"500m\",\"memory\":\"128Mi\"}} (same on k3s)\n",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "where": "steps.both.cmd",
+      "cmd": "kubectl apply -f shop-bad.yaml",
+      "target": "kind v1.37.0 (kubeadm) and k3s v1.37.0+k3s1",
+      "status": "passed",
+      "output": "The Pod \"shop-bad\" is invalid: \n* spec.resources.requests[memory]: Invalid value: \"128Mi\": must be greater than or equal to aggregate container requests of 512Mi\n* spec.resources.containers[1][memory].limits: Invalid value: \"512Mi\": must be less than or equal to pod limits of 256Mi\n(same on k3s; no pod shop-bad created; shop-bad.yaml is shop.yaml with logs resources.limits.memory 512Mi)\n",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "where": "practice.kubeadm",
+      "cmd": "kubectl apply -f shop.yaml; kubectl describe node | grep -A8 'Allocated resources'; kubectl get pod shop -o jsonpath='{.status.qosClass} {.spec.resources}'; kubectl apply -f shop-bad.yaml; kubectl delete pod shop",
+      "target": "kind v1.37.0 (kubeadm)",
+      "status": "passed",
+      "output": "shop created, QoS Burstable, shop-bad rejected with the two-line error above, pod \"shop\" deleted.\n",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-12-02"
+    },
+    {
+      "where": "practice.k3s",
+      "cmd": "kubectl apply -f shop.yaml; kubectl describe node | grep -A8 'Allocated resources'; kubectl get pod shop -o jsonpath='{.status.qosClass} {.spec.resources}'; kubectl apply -f shop-bad.yaml; kubectl delete pod shop",
+      "target": "k3s v1.37.0+k3s1",
+      "status": "passed",
+      "output": "shop created, 2/2 Running, Burstable with limits cpu 1 memory 256Mi and requests cpu 500m memory 128Mi, shop-bad rejected with the same two-line error as kind, delete ok.\n",
+      "verifiedBy": "cluster verifier",
+      "date": "2026-12-02"
+    }
+  ],
+  "removed": [
+    {
+      "claim": "The two containers share the Pod budget and only the total is capped (steps.one-budget).",
+      "reason": "Docs verifier: unsupported by the cited page. Replaced by the sentence about sharing idle room, which the resources page states."
+    },
+    {
+      "claim": "...for shop, whatever the containers say or leave out (steps.scheduler).",
+      "reason": "Docs verifier: not stated on any page read. The 500m and 128Mi figures stay, confirmed on the cluster."
+    },
+    {
+      "claim": "A container with no numbers of its own inherits the Pod's (steps.kernel).",
+      "reason": "Cluster verifier: the stored container spec stays empty, so nothing is copied onto the container in the API. Replaced by the cgroup-confirmed statement that such a container is held by the Pod's cap."
+    },
+    {
+      "claim": "When both levels are present, the Pod-level values take precedence (steps.both and the recap).",
+      "reason": "Cluster verifier: a container limit above the Pod limit is rejected, not overridden. Replaced by the rejection rule."
+    },
+    {
+      "claim": "A limit on logs so a log storm cannot starve app (steps.both).",
+      "reason": "Only a limit above the Pod limit was run; a lower container limit was not tested and no page states it. Example removed."
+    },
+    {
+      "claim": "In-place resize gate is alpha in 1.37 (steps.limits).",
+      "reason": "The feature-gates page lists Beta since 1.36, default true; the course rule is that feature gates use that page. The exam and ecosystem verifier's confirmation of the task page's 'alpha in 1.37' no longer applies to the text."
+    },
+    {
+      "claim": "Lesson 0.3 showed that cgroups nest (steps.kernel).",
+      "reason": "Auditor: lesson 0.3 does not show nesting; sentence now says a cgroup limits a group of processes."
+    },
+    {
+      "claim": "Any Pod-level number rules out BestEffort (steps.limits).",
+      "reason": "Auditor: the QoS page names Pod-level CPU or memory only; wording narrowed to CPU or memory."
+    },
+    {
+      "claim": "The PodLevelResources gate must be enabled, so check it on your cluster. (steps.one-budget.body.0)",
+      "reason": "sentence rewritten by the editor"
+    },
+    {
+      "claim": "The two containers can share idle room under the Pod budget. (steps.one-budget.body.1)",
+      "reason": "sentence rewritten by the editor"
+    }
+  ],
+  "open": []
+}

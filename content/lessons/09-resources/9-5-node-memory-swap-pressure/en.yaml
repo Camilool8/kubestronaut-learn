@@ -1,0 +1,164 @@
+title: Node memory, swap and pressure
+summary: >-
+  Watch the memory of one node fill past a soft and a hard eviction line, see who acts at each one, then see what swap
+  changes.
+
+factsTitle: One node
+
+facts:
+  free:
+    short: available
+    label: Memory available on the node
+    formula: "Mi free; hard line at 100Mi, soft line at 300Mi"
+  evicted:
+    short: evicted
+    label: Pods evicted
+    formula: removed from the node by the kubelet
+
+sceneLabels:
+  node: Node
+  nodeMemory: node memory
+  soft: soft
+  hard: hard
+  available: available
+  kubelet: kubelet
+  kernel: kernel OOM killer
+  memoryPressure: MemoryPressure
+  guaranteed: Guaranteed
+  burstable: Burstable
+  bestEffort: BestEffort
+  evicted: "Failed: Evicted"
+  gracePeriod: grace period
+  swap: swap
+  first: "1"
+  second: "2"
+  last: "3"
+
+codeComments:
+  "3": below this the kubelet evicts at once
+  "6": below this it evicts only if it lasts
+  "9": how long the soft line may be crossed
+  "10": let the kubelet start on a node that has swap
+  "12": only some Pods may use swap
+
+steps:
+  overcommit:
+    short: Promised vs used
+    label: A node can be asked for more than it has
+    kind: Concept
+    body:
+      - >-
+        The scheduler fills a node by requests, but containers may use memory up to their limits, and limits can add up
+        to more than the node has. If the node itself runs out, every Pod on it is in trouble. So the kubelet watches a
+        few <b>eviction signals</b>, <code>memory.available</code> among them, and terminates Pods early to reclaim
+        resources.
+      - >-
+        The tall tank is one node's memory; the three Pods are those of lesson 9.1. The lamp reads
+        <code>MemoryPressure</code> False: nothing is crossed yet.
+    note:
+      title: Pressure as a number
+      text: >-
+        The kubelet can also expose Pressure Stall Information (PSI) metrics for CPU, memory and I/O. This feature is
+        stable since Kubernetes 1.36 and needs cgroup v2 on the node.
+    cmd: kubectl describe node | grep -A6 'Conditions'
+    sceneAlt: >-
+      A tall tank labelled node memory is filled low, well under both lines drawn near its top. Three Pods stand beside
+      it. The MemoryPressure lamp is off.
+
+  soft:
+    short: Soft line
+    label: "Crossed for long enough: evict, politely"
+    kind: Process
+    body:
+      - >-
+        A threshold is a signal and a value. A <b>soft</b> threshold adds a grace period: the kubelet evicts only after
+        the signal has stayed past the line for that whole time. Here, <code>memory.available</code> must stay under
+        300Mi for a minute. Watch the fill cross the soft line and the timer run.
+      - >-
+        The kubelet then terminates the BestEffort Pod. The lamp turns on: the kubelet reports
+        <code>MemoryPressure</code> whatever the grace period, and the control plane adds the taint
+        <code>node.kubernetes.io/memory-pressure</code>, with the <code>NoSchedule</code> effect.
+    sceneAlt: >-
+      The fill is above the soft line and a timer sits on it. The BestEffort Pod is faded and struck through. The
+      MemoryPressure lamp is on.
+
+  hard:
+    short: Hard line
+    label: "Crossed at all: evict now"
+    kind: Process
+    body:
+      - >-
+        A <b>hard</b> threshold has no grace period. On Linux the default for <code>memory.available</code> is 100Mi.
+        Watch the fill cross that line: the kubelet terminates the Burstable Pod immediately, and <b>evicted</b> becomes
+        2.
+      - >-
+        It does not wait for the Pod's <code>terminationGracePeriodSeconds</code> and does not consult a
+        PodDisruptionBudget. The kubelet sets the evicted Pod's phase to <code>Failed</code>, so it stays in the list,
+        which is what the command looks for. A Deployment replaces it.
+    cmd: kubectl get pods --field-selector status.phase=Failed
+    sceneAlt: >-
+      The fill is above the hard line. The BestEffort and Burstable Pods are faded and struck through, and a dashed
+      ghost labelled Failed: Evicted stays where the Burstable Pod was. Only the Guaranteed Pod is intact.
+
+  order:
+    short: Who is chosen
+    label: The eviction order
+    kind: Rule
+    body:
+      - >-
+        The kubelet ranks Pods before it evicts. It checks three things in order: whether usage is above the request,
+        the Pod's priority, then how far usage is above the request. The numbers over the row show the rank here.
+      - >-
+        A BestEffort Pod requested nothing, so any use at all is above its request: that is why it went first.
+        Guaranteed Pods, and Burstable Pods under their requests, go last. The kubelet does not use the QoS class itself
+        for this order. Priority is lesson 10.5.
+    sceneAlt: >-
+      The three Pods stand in a row, each with a small table of its use against its request. The numbers 1, 2 and 3 sit
+      above BestEffort, Burstable and Guaranteed.
+
+  oom:
+    short: Too fast
+    label: When the kernel gets there first
+    kind: Rule
+    body:
+      - >-
+        Sometimes memory runs out before the kubelet can reclaim any. Watch the fill jump past both lines: the kernel
+        block lights up and one container is struck. The node relies on the kernel's OOM killer.
+      - >-
+        The kubelet sets each container's <code>oom_score_adj</code> from its Pod's QoS class: -997 for Guaranteed, 1000
+        for BestEffort. The killer adds it to a score from the share of node memory in use and kills the highest.
+    sceneAlt: >-
+      The fill reaches the top of the tank, past the soft and hard lines. The kernel OOM killer block is lit, and one
+      container is struck.
+
+  swap:
+    short: Swap
+    label: A slower second tank
+    kind: Concept
+    body:
+      - >-
+        By default the kubelet will not start on a Linux node that has swap. Swap is Stable since 1.34.
+        <code>failSwapOn: false</code> lets the kubelet start, and <code>swapBehavior</code> chooses <code>NoSwap</code>
+        (the default) or <code>LimitedSwap</code>.
+      - >-
+        With <code>LimitedSwap</code> only Burstable Pods may swap, each up to a share worked out from its memory
+        request. A second, narrower tank opens and the Burstable Pod's overflow trickles in, so available rises.
+        Swapping is heavy, and can be much slower than RAM.
+    sceneAlt: >-
+      A second, narrower tank labelled swap has opened beside the first. The Burstable Pod's overflow flows into it, and
+      the first tank's fill drops. The Guaranteed and BestEffort Pods use none.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        The kubelet evicts Pods to protect the node: a soft threshold waits for its grace period, a hard one acts at
+        once. Pods above their requests go first, then by priority. The kernel OOM killer follows the QoS class.
+      - >-
+        Swap is supported on Linux nodes and, with <code>LimitedSwap</code>, open to Burstable Pods only. Next, lesson
+        9.6: pinning CPUs and memory for workloads that cannot share.
+    sceneAlt: >-
+      Both tanks are shown: the node memory tank with its soft and hard lines, and the swap tank beside it. The
+      Guaranteed Pod remains, and the lamp reads MemoryPressure.
