@@ -1,0 +1,36 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: cka-mock-01, question: q20, title: "Autoscale the API", domain: Workloads and Scheduling }
+    - { bank: kcna-mock, question: q39, title: "Replicas that follow CPU load", domain: Container Orchestration }
+  reason: q20 is steps 3 and 4 as a task (a CPU request and a 50 percent CPU target); it also asks for a 60 second scale-down stabilization window, which the lesson only mentions as spec.behavior. q39 asks for the idea of step 1.
+ownCluster:
+  kubeadm: |
+    # metrics-server must be installed first. The kubeadm test cluster ran registry.k8s.io/metrics-server/metrics-server:v0.9.1 with the extra argument --kubelet-insecure-tls.
+    # How the test cluster was prepared:
+    #    kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/download/v0.9.1/components.yaml
+    #    then add --kubelet-insecure-tls to the metrics-server container's args (needed on kind, where kubelet certificates are self-signed)
+    # After "set resources" the Deployment rolls out again: wait for the rollout before reading metrics.
+    kubectl create deployment web --image=registry.k8s.io/hpa-example --port=80
+    kubectl set resources deployment web --requests=cpu=200m
+    kubectl expose deployment web --port=80
+    kubectl apply -f hpa.yaml
+    kubectl top pods -l app=web
+    kubectl get hpa web
+    kubectl run load --image=busybox:1.36 --restart=Never -- /bin/sh -c "while true; do wget -q -O- http://web; done"
+    kubectl get hpa web --watch   # never exits; stop it with Ctrl+C
+    kubectl delete pod load
+    kubectl describe hpa web
+  k3s: |
+    # metrics-server is already there.
+    kubectl create deployment web --image=registry.k8s.io/hpa-example --port=80
+    kubectl set resources deployment web --requests=cpu=200m
+    kubectl expose deployment web --port=80
+    kubectl apply -f hpa.yaml
+    kubectl top pods -l app=web
+    kubectl get hpa web
+    kubectl run load --image=busybox:1.36 --restart=Never -- /bin/sh -c "while true; do wget -q -O- http://web; done"
+    kubectl get hpa web --watch   # never exits; stop it with Ctrl+C
+    kubectl delete pod load
+    kubectl describe hpa web
+  differences: metrics. A kubeadm cluster has no metrics-server until you install it, and the kubeadm test cluster ran metrics-server v0.9.1 with --kubelet-insecure-tls. k3s ships it already. On kind the scale-down came about 5 to 6 minutes after the load stopped; one run went 6 to 3 and then 2, another went 6 to 2 in one step. On k3s, 3 minutes after the load stopped the 6 Pods were still there.

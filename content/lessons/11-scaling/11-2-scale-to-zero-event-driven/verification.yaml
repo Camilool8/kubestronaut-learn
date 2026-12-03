@@ -1,0 +1,594 @@
+lesson: "11.2"
+claims:
+  - id: c1
+    where: summary
+    claim: A queue wakes a Deployment from zero, scales it to several workers, and returns it to zero when the queue is empty.
+    source: keda-concepts
+    url: https://keda.sh/docs/2.21/concepts/
+    passage: 'KEDA Architecture: "Zero-to-one and one-to-zero scaling is handled directly by the keda-operator." "One-to-N and N-to-one scaling is delegated to the Horizontal Pod Autoscaler."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c2
+    where: steps.idle-cost.body.1
+    claim: "CPU is a resource metric, which is read only from Pods that are running, so a CPU target cannot bring a workload to zero."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: "Scaling to and from zero: \"Scaling to zero is only supported for object and external metrics. It is not available for resource metrics (such as CPU or memory utilization), because those can only be measured on running Pods.\" The text now says the same in other words."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: "The text followed the page sentence nearly word for word; it was reworded. Auditor compared the current text with the page: they agree."
+  - id: c3
+    where: steps.idle-cost.body.1
+    claim: A CPU (resource) metric cannot scale a workload to zero.
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: "Server dry-run of an HPA with minReplicas 0 and only a Resource cpu metric -> 'The HorizontalPodAutoscaler \"ksl-cpu\" is invalid: spec.metrics: Forbidden: must specify at least one Object or External metric to support scaling to zero replicas'. The reason given in the lesson (a resource metric exists only on running Pods) is reasoning, not shown by the cluster."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c4
+    where: steps.outside.body.1
+    claim: "To an HPA the queue length is an external metric, served through an API that a metrics adapter may provide."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: "Support for metrics APIs: \"For external metrics, this is the external.metrics.k8s.io API. It may be provided by the custom metrics adapters provided above.\" The text had said an adapter that a metrics vendor provides, which the page states only for custom metrics and hedges for external ones; the text now says \"may provide\"."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: "Before: served through an API by an adapter that a metrics vendor provides (stated flatly). The page says the external metrics API may be provided by custom metrics adapters."
+  - id: c5
+    where: steps.outside.body.1
+    claim: "An HPA on an external metric may set minReplicas: 0."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: 'Scaling to and from zero: "For HorizontalPodAutoscalers that scale on custom (object) or external metrics, you can set spec.minReplicas to 0."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c6
+    where: steps.outside.body.1
+    claim: "minReplicas: 0 is beta since Kubernetes 1.37, on by default."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: 'Scaling to and from zero: "Feature state: Beta since Kubernetes v1.37; enabled by default". Feature gates page (v1.37): HPAScaleToZero | true | Beta | 1.37 | - ; earlier row false | Alpha | 1.16 | 1.36.'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c7
+    where: steps.outside.body.1
+    claim: This is beta since Kubernetes 1.37, on by default.
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: '"Feature state: Beta since Kubernetes v1.37; enabled by default" (section "Scaling to and from zero"). "This behavior is controlled by the HPAScaleToZero feature gate, which is enabled by default."'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-02
+  - id: c8
+    where: steps.outside.body.1
+    claim: "An HPA on an external metric may set minReplicas: 0; this is beta since Kubernetes 1.37, on by default."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: get --raw /metrics | grep HPAScaleToZero -> 'kubernetes_feature_enabled{name="HPAScaleToZero",stage="BETA"} 1'; server dry-run of an autoscaling/v2 HPA with minReplicas 0 and an External metric -> 'horizontalpodautoscaler.autoscaling/ksl-ext created (server dry run)'. The 'since 1.37' part is not shown by the cluster; it is on the Kubernetes docs page.
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c9
+    where: "maturity.HorizontalPodAutoscaler minReplicas: 0 (HPAScaleToZero)"
+    claim: "HorizontalPodAutoscaler minReplicas: 0 (HPAScaleToZero) is Beta since 1.37."
+    source: hpa
+    url: https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/
+    passage: "Feature gates in Kubernetes v1.37, Alpha/Beta table: HPAScaleToZero | true | Beta | 1.37 | -"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c10
+    where: steps.keda.body.0
+    claim: KEDA is an add-on and a graduated CNCF project.
+    source: keda-cncf
+    url: https://www.cncf.io/projects/keda/
+    passage: "\"moved to the Graduated maturity level on August 22, 2023.\" (add-on: keda-concepts, \"It doesn't replace anything but adds more functionality.\")"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c11
+    where: steps.keda.body.0
+    claim: KEDA is an add-on, a graduated CNCF project.
+    source: keda-cncf
+    url: https://www.cncf.io/projects/keda/
+    passage: "\"KEDA was accepted to CNCF on March 12, 2020, moved to the Incubating maturity level on August 18, 2021, and then moved to the Graduated maturity level on August 22, 2023.\" Add-on wording: \"It doesn't replace anything but adds more functionality.\" (keda-concepts)"
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-02
+  - id: c12
+    where: steps.keda.body.0
+    claim: You describe the source and target in a ScaledObject, and a scaler connects KEDA to the source.
+    source: keda-concepts
+    url: https://keda.sh/docs/2.21/concepts/
+    passage: 'Custom Resources: ScaledObject "Links your app (like a Deployment or StatefulSet) to an external event source, defining how scaling works." External Scalers: "KEDA connects to various services, like message queues or cloud APIs, through scalers."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c13
+    where: steps.keda.body.0
+    claim: You describe the source and the target in a ScaledObject, and a scaler connects KEDA to the source.
+    source: keda-concepts
+    url: https://keda.sh/docs/2.21/concepts/
+    passage: 'ScaledObject: "Links your app (like a Deployment or StatefulSet) to an external event source, defining how scaling works." Scalers: "KEDA connects to various services, like message queues or cloud APIs, through scalers."'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-02
+  - id: c14
+    where: steps.keda.body.1
+    claim: KEDA does not replace the HPA; it works alongside it and creates one for the target.
+    source: keda-concepts
+    url: https://keda.sh/docs/2.21/concepts/
+    passage: "\"It's lightweight and works alongside Kubernetes components like the Horizontal Pod Autoscaler (HPA).\" Architecture: \"The keda-operator creates and manages the HPA resource;\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c15
+    where: steps.keda.body.1
+    claim: KEDA does not replace the HPA. It works alongside it and creates one for the target.
+    source: keda-concepts
+    url: https://keda.sh/docs/2.21/concepts/
+    passage: "\"It does this by working alongside Kubernetes' existing Horizontal Pod Autoscaler rather than replacing it.\" \"The keda-operator creates and manages the HPA resource;\""
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-02
+  - id: c16
+    where: steps.keda.body.1
+    claim: KEDA does not replace the HPA; it creates an HPA for the target (the small HPA block owned by the ScaledObject).
+    source: keda-concepts
+    url: https://keda.sh/docs/2.21/concepts/
+    passage: "get hpa -> 'keda-hpa-worker Deployment/worker <unknown>/5 (avg) 1 5 0'; ownerReferences: [{kind: ScaledObject, name: worker, controller: true}]; metrics: [{type: External, external: {metric: s0-redis-jobs, target: {type: AverageValue, averageValue: 5}}}]."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c18
+    where: steps.wake.body.0
+    claim: KEDA checks the source on an interval.
+    source: keda-spec
+    url: https://keda.sh/docs/2.21/reference/scaledobject-spec/
+    passage: 'pollingInterval: "This is the interval to check each trigger on."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c19
+    where: steps.wake.body.0
+    claim: "When work appears while the Deployment is at zero, KEDA brings it to one replica on its own; this is the activation phase."
+    source: keda-deploy
+    url: https://keda.sh/docs/2.21/concepts/scaling-deployments/
+    passage: "Activating and Scaling thresholds: \"KEDA has 2 different phases during the autoscaling process.\" The scaling phase \"is the moment when KEDA has decided to scale out to 1 instance\", after which the HPA takes over from 1 to N. Scaling from 0 to 1: \"When a message arrives, KEDA detects this event and activates the deployment.\" Concepts page: \"Zero-to-one and one-to-zero scaling is handled directly by the keda-operator.\""
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-02
+  - id: c20
+    where: steps.wake.body.0
+    claim: "KEDA checks the source on an interval, and when work appears while the Deployment is at zero, it brings it up to one replica."
+    source: keda-spec
+    url: https://keda.sh/docs/2.21/reference/scaledobject-spec/
+    passage: "pollingInterval: \"By default, KEDA will check each trigger source on every ScaledObject every 30 seconds,\" (Default: 30 seconds). Scaling-deployments page: \"When a message arrives, KEDA detects this event and activates the deployment.\" Concepts page: \"Zero-to-one and one-to-zero scaling is handled directly by the keda-operator.\""
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-02
+  - id: c21
+    where: steps.wake.body.0
+    claim: When work appears while the Deployment is at zero, KEDA brings it up to one replica (activation).
+    source: keda-concepts
+    url: https://keda.sh/docs/2.21/concepts/
+    passage: "After rpush jobs a b c (3 items) at 20:14:57, status.replicas became 1 at 20:15:07 (about 10 s). Event: 'KEDAScaleTargetActivated Scaled apps/v1.Deployment ksl-11-2/worker from 0 to 1, triggered by s0-redis-jobs'."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c22
+    where: steps.wake.body.1
+    claim: "The first item waits for the first Pod to start: a cold start."
+    source: keda-deploy
+    url: https://keda.sh/docs/2.21/concepts/scaling-deployments/
+    passage: "get deployment worker then showed '0/1 1 0' while the Pod was ContainerCreating, then '1/1 1 1' about 12 s later: the first item does wait for the Pod."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c23
+    where: steps.wake.body.1
+    claim: Three items arrive in the Redis list jobs and one worker starts.
+    source: keda-deploy
+    url: https://keda.sh/docs/2.21/concepts/scaling-deployments/
+    passage: get deployment worker -> 'worker 1/1 1 1 49s' with llen jobs = 3; get scaledobject -> ACTIVE True; get hpa at that moment showed TARGETS '<unknown>/5 (avg)' REPLICAS 0 (HPA status lagging, not 3/5).
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c24
+    where: steps.many.body.0
+    claim: "KEDA is a metrics server: it exposes the queue length to the HPA it created, and the HPA does the division (replica calculation)."
+    source: keda-concepts
+    url: https://keda.sh/docs/2.21/concepts/
+    passage: "Architecture: \"keda-metrics-apiserver exposes the external metrics\" to the HPA; \"One-to-N and N-to-one scaling is delegated to the Horizontal Pod Autoscaler.\" The page does not name queue length; that is the lesson's example."
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-02
+  - id: c25
+    where: steps.many.body.0
+    claim: "KEDA is a metrics server: it exposes the queue length to the HPA it created."
+    source: keda-concepts
+    url: https://keda.sh/docs/2.21/concepts/
+    passage: "\"exposes the external metrics ... to the Kubernetes HPA via the Kubernetes API Server\". The page does not name queue length; that is the lesson's example."
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-02
+  - id: c26
+    where: steps.many.body.1
+    claim: "listLength is the target value the HPA averages over the replicas: five waiting items each. With 25 items in the list it asks for five workers, which is also where maxReplicaCount caps it."
+    source: keda-redis
+    url: https://keda.sh/docs/2.21/scalers/redis-lists/
+    passage: "get hpa -> 'keda-hpa-worker Deployment/worker 25/5 (avg) 1 5 1', then 'keda-hpa-worker Deployment/worker 6250m/5 (avg) 1 5 4'; spec.replicas reached 5 with 25 items in the list; HPA target type AverageValue averageValue 5. Redis scaler page: \"listLength - Average target value to trigger scaling actions.\""
+    check: cluster
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-02
+    note: "from the recorded run of steps.many.cmd (kind v1.37.0, KEDA v2.21.1); the page says only 'average target value', the per-worker reading rests on the run"
+  - id: c27
+    where: steps.many.body.1
+    claim: "maxReplicaCount caps the replica count at five."
+    source: keda-spec
+    url: https://keda.sh/docs/2.21/reference/scaledobject-spec/
+    passage: "maxReplicaCount: \"This setting is passed to the HPA definition that KEDA will create for a given resource\" and \"holds the maximum number of replicas of the target resource.\" (Default: 100). The manifest sets 5."
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-02
+  - id: c28
+    where: steps.many.body.1
+    claim: maxReplicaCount caps the result at five.
+    source: keda-spec
+    url: https://keda.sh/docs/2.21/reference/scaledobject-spec/
+    passage: 'maxReplicaCount: "This setting is passed to the HPA definition that KEDA will create for a given resource" and "holds the maximum number of replicas of the target resource." The page does not use the word cap.'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-02
+  - id: c29
+    where: steps.many.body.1
+    claim: listLength is the average target value, about five waiting items per worker; maxReplicaCount caps the result at five.
+    source: keda-redis
+    url: https://keda.sh/docs/2.21/scalers/redis-lists/
+    passage: "With 25 items: 'keda-hpa-worker Deployment/worker 25/5 (avg) 1 5 1' then '6250m/5 (avg) 1 5 4' (TARGETS is per-Pod average, 25/4 = 6.25); spec.replicas reached 5 (25/5 = 5, capped at 5 anyway). HPA target is type AverageValue averageValue 5."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c31
+    where: steps.sleep.body.0
+    claim: "When the source goes silent, KEDA waits for cooldownPeriod (60 s here) and then takes the Deployment to zero."
+    source: keda-spec
+    url: https://keda.sh/docs/2.21/reference/scaledobject-spec/
+    passage: "cooldownPeriod: \"The period to wait after the last trigger reported active before scaling the resource back to 0, in seconds.\" \"By default, it's 300 (5 minutes).\" (the lesson's 60 is the example value). The page also says the cooldownPeriod \"only applies when scaling to 0\"."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: "Before: the workers empty the queue and leave one by one as the HPA lowers the count to one, then KEDA takes the last step to zero. Then: from its current count to zero, which the cited page does not state. The text now says only that KEDA takes the Deployment to zero after the cooldown, as the spec page does."
+  - id: c32
+    where: steps.sleep.body.0
+    claim: cooldownPeriod is the wait before going to zero, counted from the last time the source reported work.
+    source: keda-spec
+    url: https://keda.sh/docs/2.21/reference/scaledobject-spec/
+    passage: "cooldownPeriod: \"The period to wait after the last trigger reported active before scaling the resource back to 0, in seconds.\" (default 300; the lesson's 60 is the example value)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c33
+    where: steps.sleep.body.0
+    claim: KEDA waits for cooldownPeriod, 60 seconds here, counted from the last time the source reported work; after that it takes the Deployment to zero.
+    source: keda-spec
+    url: https://keda.sh/docs/2.21/reference/scaledobject-spec/
+    passage: "cooldownPeriod: \"The period to wait after the last trigger reported active before scaling the resource back to 0, in seconds.\" Default: \"By default, it's 300 (5 minutes).\" The 60 s value is the lesson's own config."
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-02
+  - id: c34
+    where: steps.sleep.body.0
+    claim: cooldownPeriod, 60 seconds here, is counted from the last time the source reported work, after which KEDA takes the Deployment to zero.
+    source: keda-deploy
+    url: https://keda.sh/docs/2.21/concepts/scaling-deployments/
+    passage: "Deleting the list at +0 s, replicas went 5 to 0 at about +57 s (polled every 5 s). Event: 'KEDAScaleTargetDeactivated ... from 5 to 0'. Consistent with a 60 s cooldown (timing is approximate; the exact start of the cooldown was not measured)."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c35
+    where: steps.sleep.body.1
+    claim: When the timer ends, the Pods go. The Deployment block stays, with no Pods under it.
+    source: keda-deploy
+    url: https://keda.sh/docs/2.21/concepts/scaling-deployments/
+    passage: "get deployment worker -n ksl-11-2 -> 'worker 0/0 0 0 2m7s'. Note: get pods -l app=worker run right after the drop still lists the 5 Pods as Terminating (sleep infinity as PID 1 ignores SIGTERM); it is not an empty list immediately."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c36
+    where: steps.fit.body.0
+    claim: "When the count goes down, there is no way to control which replica is stopped."
+    source: keda-deploy
+    url: https://keda.sh/docs/2.21/concepts/scaling-deployments/
+    passage: "Long-running executions: \"There is no way to control which of the 2 replicas get terminated to scale down.\""
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: "Before: the HPA chooses which replica to stop, and KEDA cannot control that choice. The page does not say the HPA makes the choice. The text now says there is no way to control which replica is stopped, as the page does. Auditor re-read the page."
+  - id: c37
+    where: steps.fit.body.0
+    claim: One option for long tasks is to run the work as Kubernetes Jobs instead of a Deployment.
+    source: keda-deploy
+    url: https://keda.sh/docs/2.21/concepts/scaling-deployments/
+    passage: 'Long-running executions, Run as jobs: "running the event driven code in Kubernetes Jobs instead of Deployments or Custom Resources."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c38
+    where: steps.recap.body.1
+    claim: "An HPA may set minReplicas: 0 on an external metric on newer clusters (beta since 1.37)."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: 'Scaling to and from zero: "Feature state: Beta since Kubernetes v1.37; enabled by default"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c39
+    where: steps.recap.body.1
+    claim: "An HPA may set minReplicas: 0 for an external metric on newer clusters (beta since 1.37)."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: '"For HorizontalPodAutoscalers that scale on [custom] (object) or external metrics, you can set spec.minReplicas to 0." Feature state: "Beta since Kubernetes v1.37; enabled by default".'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-02
+  - id: c40
+    where: steps.recap.body.2
+    claim: "KEDA supplies the scalers. It activates a workload from zero to one by itself and feeds an HPA for one to many."
+    source: keda-concepts
+    url: https://keda.sh/docs/2.21/concepts/
+    passage: "Scalers: \"KEDA connects to various services, like message queues or cloud APIs, through scalers.\" Architecture: \"Zero-to-one and one-to-zero scaling is handled directly by the keda-operator.\" \"One-to-N and N-to-one scaling is delegated to the Horizontal Pod Autoscaler.\" keda-metrics-apiserver \"exposes the external metrics\"."
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-02
+  - id: c41
+    where: facts.workers
+    claim: "Worker Pods limit = maxReplicaCount = 5."
+    source: keda-spec
+    url: https://keda.sh/docs/2.21/reference/scaledobject-spec/
+    passage: "maxReplicaCount: \"holds the maximum number of replicas of the target resource.\" Manifest line 9 sets 5."
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-02
+  - id: c42
+    where: codeComments.6
+    claim: scaleTargetRef names the Deployment to scale.
+    source: keda-spec
+    url: https://keda.sh/docs/2.21/reference/scaledobject-spec/
+    passage: 'scaleTargetRef: "To scale Kubernetes Deployments only name need be specified." (kind: "Optional. Default: Deployment")'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c43
+    where: codeComments.8
+    claim: "minReplicaCount: 0 means nothing runs when there is no work."
+    source: keda-spec
+    url: https://keda.sh/docs/2.21/reference/scaledobject-spec/
+    passage: "minReplicaCount: \"Minimum number of replicas KEDA will scale the resource down to.\" \"By default, it's scale to zero, but you can use it with some other value as well.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c44
+    where: codeComments.8
+    claim: "minReplicaCount: 0 lets the Deployment sit at zero Pods with nothing running when there is no work."
+    source: keda-spec
+    url: https://keda.sh/docs/2.21/reference/scaledobject-spec/
+    passage: get deployment worker -> '0/0' with an empty list, both before the push and after the delete; ScaledObject MIN 0 MAX 5.
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c45
+    where: codeComments.10
+    claim: cooldownPeriod is seconds of silence before going back to zero.
+    source: keda-spec
+    url: https://keda.sh/docs/2.21/reference/scaledobject-spec/
+    passage: 'cooldownPeriod: "The period to wait after the last trigger reported active before scaling the resource back to 0, in seconds."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c46
+    where: codeComments.12
+    claim: The trigger type redis looks at a Redis list for work.
+    source: keda-redis
+    url: https://keda.sh/docs/2.21/scalers/redis-lists/
+    passage: 'Trigger Specification: "This specification describes the redis trigger that scales based on the length of a list in Redis." listName: "Name of the Redis List that you want to monitor."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c47
+    where: codeComments.16
+    claim: 'listLength: "5" means one replica for every five waiting items.'
+    source: keda-redis
+    url: https://keda.sh/docs/2.21/scalers/redis-lists/
+    passage: "With 25 items: 'Deployment/worker 25/5 (avg)' then '6250m/5 (avg) 1 5 4'; the HPA target is type AverageValue averageValue 5, a per-Pod average."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c48
+    where: exam
+    claim: "The KCNA curriculum lists Cloud Native Architecture at 12%. Scale to zero and event-driven scaling are not named in it; the nearest topic is the broad bullet Cloud Native Ecosystem and Principles."
+    source: kcna-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf
+    passage: "Page 2 of the PDF (read from raw.githubusercontent.com/cncf/curriculum/main/KCNA_Curriculum.pdf): \"12% - Cloud Native Architecture\" with bullets \"Observability\", \"Cloud Native Ecosystem and Principles\", \"Cloud Native Community and Collaboration\". No line names scaling, autoscaling, KEDA or scale to zero."
+    check: cncf
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: "Before: the exam entry said the curriculum objectives cover scale to zero and event-driven scaling, and the source URL pointed at the master branch. Auditor re-read the PDF."
+  - id: c49
+    where: steps.recap.body.0
+    claim: "A CPU target cannot scale a workload to zero, because that metric exists only while Pods run."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: "Scaling to and from zero: \"Scaling to zero is only supported for object and external metrics. It is not available for resource metrics (such as CPU or memory utilization), because those can only be measured on running Pods.\""
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-02
+  - id: c50
+    where: steps.outside.body.0
+    claim: The queue length exists whether or not a worker runs.
+    source: keda-concepts
+    url: https://keda.sh/docs/2.21/concepts/
+    passage: '"Zero-to-one and one-to-zero scaling is handled directly by the keda-operator." (a scaler reads the queue while the Deployment has no Pods)'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-02
+    note: "inference from c19, c21 and c2: KEDA read the list and activated the Deployment from zero Pods, while a resource metric needs running Pods."
+  - id: c51
+    where: steps.wake.body.0
+    claim: KEDA plays two parts, activation from zero to one and a metrics server for the HPA from one to many.
+    source: keda-concepts
+    url: https://keda.sh/docs/2.21/concepts/
+    passage: 'Architecture: "Zero-to-one and one-to-zero scaling is handled directly by the keda-operator." "One-to-N and N-to-one scaling is delegated to the Horizontal Pod Autoscaler." keda-metrics-apiserver "exposes the external metrics".'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-02
+    note: "inference from c19 and c24."
+  - id: c52
+    where: steps.fit.body.0
+    claim: This example fits scaling from zero because the work waits in a line (a queue).
+    source: keda-concepts
+    url: https://keda.sh/docs/2.21/concepts/
+    passage: 'KEDA "connects to various services, like message queues or cloud APIs, through scalers." "Zero-to-one and one-to-zero scaling is handled directly by the keda-operator."'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-02
+    note: "inference from c4, c21 and c40: a queue length is an external metric that KEDA reads at zero Pods and acts on."
+commands:
+  - where: manifest
+    cmd: kubectl apply -n ksl-11-2 -f worker-scale.yaml (line 14 address changed to redis.ksl-11-2.svc.cluster.local:6379)
+    target: kind v1.37.0 (kubeadm) + KEDA v2.21.1
+    status: passed
+    note: "namespace added (-n ksl-11-2) and namespace in the address changed"
+    output: |
+      scaledobject.keda.sh/worker created
+      Adapted: namespace default replaced by ksl-11-2 in the address. Prereqs: 'create deployment redis --image=redis:7 --port=6379', 'expose deployment redis --port=6379', 'create deployment worker --image=busybox:1.36 --replicas=0 -- sh -c "sleep infinity"' all created; worker label app=worker; redis Available.
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: steps.keda.cmd
+    cmd: kubectl get scaledobject worker
+    target: kind v1.37.0 (kubeadm) + KEDA v2.21.1
+    status: passed
+    note: "namespace added (-n ksl-11-2)"
+    output: |
+      Run with -n ksl-11-2:
+      NAME   SCALETARGETKIND      SCALETARGETNAME   MIN   MAX   READY   ACTIVE   FALLBACK   PAUSED   TRIGGERS   AUTHENTICATIONS   AGE
+      worker apps/v1.Deployment   worker            0     5     True    False    False      False    redis                        15s
+      Also: kubectl get hpa -> keda-hpa-worker Deployment/worker <unknown>/5 (avg) 1 5 0 15s; deployment worker 0/0.
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: steps.wake.cmd
+    cmd: kubectl get deployment worker
+    target: kind v1.37.0 (kubeadm) + KEDA v2.21.1
+    status: passed
+    note: "namespace added (-n ksl-11-2)"
+    output: |
+      Run with -n ksl-11-2, after 'kubectl exec deploy/redis -n ksl-11-2 -- redis-cli rpush jobs a b c' (printed 3, 20:14:57). First replica at 20:15:07 (about 10 s). Immediately: 'worker 0/1 1 0 35s' (Pod ContainerCreating). About 12 s later: 'worker 1/1 1 1 49s'. ScaledObject ACTIVE True. Event KEDAScaleTargetActivated 0 to 1. Time to first Pod depends on KEDA's polling interval.
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: steps.many.cmd
+    cmd: kubectl get hpa
+    target: kind v1.37.0 (kubeadm) + KEDA v2.21.1
+    status: passed
+    note: "namespace added (-n ksl-11-2)"
+    output: |
+      Run with -n ksl-11-2, after pushing 22 more items (llen 25): 20:15:22 spec.replicas=1; 20:15:27 =4 'keda-hpa-worker Deployment/worker 25/5 (avg) 1 5 1'; 20:15:37 =5 'keda-hpa-worker Deployment/worker 6250m/5 (avg) 1 5 4'. 5 Pods Running/ContainerCreating by 20:15:38. Steps 1 to 4 to 5 per events. TARGETS shows the per-Pod average once Pods exist.
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: steps.sleep.cmd
+    cmd: kubectl get pods -l app=worker
+    target: kind v1.37.0 (kubeadm) + KEDA v2.21.1
+    status: passed
+    note: "namespace added (-n ksl-11-2)"
+    output: |
+      Run with -n ksl-11-2, after 'kubectl exec deploy/redis -n ksl-11-2 -- redis-cli del jobs' (printed 1 at 20:15:42). spec.replicas stayed 5 for the cooldown, then went 5 to 0 at about +57 s, never passing through 1. get pods then listed all 5 Pods as Terminating (not an empty list) for about 100 s, because sleep infinity ignores SIGTERM. Final: get deployment worker -> 0/0; get scaledobject -> READY True, ACTIVE False.
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.kubeadm
+    cmd: kubectl apply -f worker-scale.yaml; kubectl get scaledobject worker; kubectl exec deploy/redis -- redis-cli rpush jobs a b c; kubectl get deployment worker; kubectl get hpa; kubectl exec deploy/redis -- redis-cli del jobs; kubectl get pods -l app=worker
+    target: kind v1.37.0 (kubeadm) + KEDA v2.21.1
+    status: passed
+    output: |
+      All seven commands ran with -n ksl-11-2 added and produced the outputs recorded in the steps. KEDA was already installed on the cluster (namespace keda).
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.k3s
+    cmd: same as kubeadm, KEDA v2.21.1 on k3s
+    target: k3s v1.37.0+k3s1
+    status: unverified
+    reason: KEDA not installed on the k3s test cluster
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+removed:
+  - claim: "kubectl get scaledobject worker shows the object ready and not active while the queue is empty."
+    reason: sentence rewritten by the editor
+  - claim: "The count climbs from one worker to five as the queue fills."
+    reason: sentence rewritten by the editor
+  - claim: "Step fit: a plain web service is another case (a request-driven workload is a poor fit for scaling to zero from a queue)."
+    reason: The cited KEDA page says nothing about web services or HTTP requests. The sentence was replaced by a description of the diagram; the step label no longer says awkward for requests.
+  - claim: "Step idle-cost: a queue worker has nothing to do for most of the day."
+    reason: No page states it; reworded to say only that it has nothing to do when the queue is empty.
+  - claim: "Step sleep: the workers empty the queue and leave one by one as the HPA lowers the count to one, then KEDA takes the last step to zero (also the scene's one-by-one Pod exit)."
+    reason: The cluster verifier saw 5 straight to 0 after the cooldown, with no step to 1; text and scene brief rewritten.
+  - claim: "Step fit: a request to a Service with no Pods behind it falls (is dropped)."
+    reason: No cited page states it, the verifier gave no source, and the cluster check did not test it. The scene brief now shows the request stopping at the Service.
+  - claim: "Step recap: going to zero trades idle cost for a cold start."
+    reason: No cited page states this trade-off.
+  - claim: "Step fit: the HPA chooses which replica to stop."
+    reason: The KEDA page says no one can control which replica is stopped; it does not say the HPA makes the choice.
+open: []

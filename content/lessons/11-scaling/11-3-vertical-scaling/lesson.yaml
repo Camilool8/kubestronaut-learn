@@ -1,0 +1,76 @@
+id: "11.3"
+chapter: "11"
+slug: vertical-scaling
+verifiedAgainst: "1.37"
+
+maturity: []
+
+# CKA domain objective: "Configure workload autoscaling"
+exam: { cert: CKA, bank: cka-mock-01, domain: Workloads and Scheduling, weight: 15, source: cka-curriculum }
+
+sources:
+  - id: vpa
+    title: Vertical Pod Autoscaling
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/vertical-pod-autoscale/
+    publisher: Kubernetes Documentation
+  - id: vpa-features
+    title: "Vertical Pod Autoscaler: Features"
+    url: https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/docs/features.md
+    publisher: Kubernetes Autoscaler project
+  - id: autoscaling
+    title: Autoscaling Workloads
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/
+    publisher: Kubernetes Documentation
+  - id: vpa-limits
+    title: "Vertical Pod Autoscaler: Known limitations"
+    url: https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/docs/known-limitations.md
+    publisher: Kubernetes Autoscaler project
+  - id: vpa-api
+    title: "Vertical Pod Autoscaler: API"
+    url: https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/docs/api.md
+    publisher: Kubernetes Autoscaler project
+  - id: cka-curriculum
+    title: CKA_Curriculum_v1.37.pdf (cncf/curriculum)
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: vpa.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: autoscaling.k8s.io/v1'
+    - 'kind: VerticalPodAutoscaler'
+    - 'metadata:'
+    - '  name: api'
+    - 'spec:'
+    - '  targetRef:'
+    - '    apiVersion: apps/v1'
+    - '    kind: Deployment'
+    - '    name: api'
+    - '  updatePolicy:'
+    - '    updateMode: "Off"'
+    - '  resourcePolicy:'
+    - '    containerPolicies:'
+    - '    - containerName: "*"'
+    - '      minAllowed:'
+    - '        cpu: 50m'
+    - '        memory: 64Mi'
+    - '      maxAllowed:'
+    - '        cpu: "1"'
+    - '        memory: 1Gi'
+
+facts:
+  - { id: wasted, max: 400 }
+  - { id: restarts, max: 1 }
+
+scene:
+  labelKeys: [api, request, limit, inUse, recommended, recommender, updater, webhook, vpa, hpa, lowerBound, target, upperBound, uncappedTarget, unused, modeOff, recreate, inPlace]
+
+steps:
+  - { id: guess, lines: [6, 9], sources: [vpa], facts: { wasted: 400, restarts: 0 } }
+  - { id: recommender, lines: [1, 2, 6, 7, 8, 9], sources: [vpa], facts: { wasted: 400, restarts: 0 } }
+  - { id: read, lines: [10, 11], sources: [vpa, vpa-api], facts: { wasted: 400, restarts: 0 } }
+  - { id: apply, lines: [11], sources: [vpa], facts: { wasted: 0, restarts: 1 } }
+  - { id: in-place, lines: [11], sources: [vpa, vpa-features, autoscaling], facts: { wasted: 0, restarts: 0 } }
+  - { id: with-hpa, lines: [12, 13, 14], sources: [vpa, vpa-limits], facts: { wasted: 0, restarts: 0 } }
+  - { id: recap, lines: [2, 6, 11, 15, 18], sources: [vpa, vpa-limits], facts: { wasted: 0, restarts: 0 } }

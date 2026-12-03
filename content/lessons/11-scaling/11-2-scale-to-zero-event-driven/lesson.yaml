@@ -1,0 +1,79 @@
+id: "11.2"
+chapter: "11"
+slug: scale-to-zero-event-driven
+verifiedAgainst: "1.37"
+
+# The HPA statements follow Kubernetes 1.37. The KEDA pages cited are the v2.21 docs; the cluster check on kind used KEDA v2.21.1.
+maturity:
+  - { api: "HorizontalPodAutoscaler minReplicas: 0 (HPAScaleToZero)", stage: Beta, since: "1.37", source: hpa }
+
+# KCNA curriculum: scale to zero is not named; the nearest topic is Cloud Native Ecosystem and Principles (a broad fit)
+exam: { cert: KCNA, bank: kcna-mock, domain: Cloud Native Architecture, weight: 12, source: kcna-curriculum }
+
+sources:
+  - id: hpa
+    title: Horizontal Pod Autoscaling
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    publisher: Kubernetes Documentation
+  - id: keda-concepts
+    title: KEDA Concepts
+    url: https://keda.sh/docs/2.21/concepts/
+    publisher: KEDA Documentation
+  - id: keda-deploy
+    title: Scaling Deployments, StatefulSets & Custom Resources
+    url: https://keda.sh/docs/2.21/concepts/scaling-deployments/
+    publisher: KEDA Documentation
+  - id: keda-spec
+    title: ScaledObject specification
+    url: https://keda.sh/docs/2.21/reference/scaledobject-spec/
+    publisher: KEDA Documentation
+  - id: keda-redis
+    title: Redis Lists
+    url: https://keda.sh/docs/2.21/scalers/redis-lists/
+    publisher: KEDA Documentation
+  - id: keda-cncf
+    title: KEDA | CNCF
+    url: https://www.cncf.io/projects/keda/
+    publisher: CNCF
+  - id: kcna-curriculum
+    title: Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf
+    publisher: CNCF
+
+code:
+  file: worker-scale.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: keda.sh/v1alpha1'
+    - 'kind: ScaledObject'
+    - 'metadata:'
+    - '  name: worker'
+    - 'spec:'
+    - '  scaleTargetRef:'
+    - '    name: worker'
+    - '  minReplicaCount: 0'
+    - '  maxReplicaCount: 5'
+    - '  cooldownPeriod: 60'
+    - '  triggers:'
+    - '  - type: redis'
+    - '    metadata:'
+    - '      address: redis.default.svc.cluster.local:6379'
+    - '      listName: jobs'
+    - '      listLength: "5"'
+
+facts:
+  - { id: workers, max: 5 }
+  - { id: waiting, max: 25 }
+
+scene:
+  labelKeys: [queue, jobs, worker, keda, scaledObject, hpa, activation, scaling, zero, coldStart, timer60, inQueue, noPods, service, noEndpoints]
+
+steps:
+  - { id: idle-cost, lines: [], sources: [hpa], facts: { workers: 1, waiting: 0 } }
+  - { id: outside, lines: [11, 12, 15], sources: [hpa], facts: { workers: 0, waiting: 0 } }
+  - { id: keda, lines: [1, 2, 6, 7], sources: [keda-concepts, keda-cncf, keda-spec], facts: { workers: 0, waiting: 0 } }
+  - { id: wake, lines: [8, 12, 13, 14, 15], sources: [keda-concepts, keda-deploy, keda-spec], facts: { workers: 1, waiting: 3 } }
+  - { id: many, lines: [9, 16], sources: [keda-concepts, keda-deploy, keda-redis, keda-spec], facts: { workers: 5, waiting: 25 } }
+  - { id: sleep, lines: [8, 10], sources: [keda-deploy, keda-spec], facts: { workers: 0, waiting: 0 } }
+  - { id: fit, lines: [], sources: [keda-deploy], facts: { workers: 0, waiting: 0 } }
+  - { id: recap, lines: [2, 8, 10, 12, 16], sources: [hpa, keda-concepts, keda-deploy], facts: { workers: 0, waiting: 0 } }

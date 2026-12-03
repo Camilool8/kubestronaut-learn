@@ -1,0 +1,172 @@
+title: Scale to zero and event-driven scaling
+summary: >-
+  Watch a queue of waiting items wake a Deployment that had no Pods, grow it to five workers, and bring it back to zero
+  when the queue is empty.
+
+factsTitle: Deployment worker
+
+facts:
+  workers:
+    short: workers
+    label: Worker Pods
+    formula: limit = maxReplicaCount = 5
+  waiting:
+    short: in queue
+    label: Items waiting in the queue
+    formula: shown up to 25
+
+sceneLabels:
+  queue: Queue
+  jobs: Redis list jobs
+  worker: worker
+  keda: KEDA
+  scaledObject: ScaledObject
+  hpa: HPA
+  activation: 0 to 1
+  scaling: 1 to N
+  zero: "0"
+  coldStart: cold start
+  timer60: 60 s
+  inQueue: in queue
+  noPods: no Pods
+  service: Service
+  noEndpoints: no endpoints
+
+codeComments:
+  "6": the Deployment to scale
+  "8": nothing running when there is no work
+  "10": seconds of silence before going back to zero
+  "12": "where to look for work: a Redis list"
+  "16": one replica for every five waiting items
+
+steps:
+  idle-cost:
+    short: Idle cost
+    label: A minimum of one is still one
+    kind: Concept
+    body:
+      - >-
+        A worker that reads jobs from a <b>queue</b> has nothing to do whenever the queue is empty. The diagram shows
+        the queue empty and one worker Pod standing idle.
+      - >-
+        The CPU dial from lesson 11.1 cannot bring this to zero. CPU is a resource metric, which is read only from Pods
+        that are running. Remove the Pod, as the next step does, and the dial has no needle left to show.
+    sceneAlt: >-
+      An empty queue stands on the left. On the right, Deployment worker has one idle Pod, and a CPU dial stands beside
+      it with its needle near zero.
+
+  outside:
+    short: Measure the work
+    label: Look at the queue, not at the Pods
+    kind: Concept
+    body:
+      - >-
+        Measure the cause instead of the effect: how much work is waiting. The queue length exists whether or not a
+        worker runs. In the diagram the Pod is gone and the dial attaches to the queue.
+      - >-
+        To an HPA, that number is an <b>external metric</b>, served through an API that a metrics adapter may provide.
+        An HPA on such a metric may set <code>minReplicas: 0</code>. This is beta since Kubernetes 1.37, on by default.
+    sceneAlt: >-
+      The Pod is gone and Deployment worker has no Pods. The dial now stands at the queue and reads its length, which is
+      empty.
+
+  keda:
+    short: KEDA
+    label: An add-on that knows many event sources
+    kind: Process
+    body:
+      - >-
+        <b>KEDA</b> is an add-on, a graduated CNCF project, that supplies this. It enters between the queue and the
+        Deployment. You describe the source and the target in a <b>ScaledObject</b>, the card beside it, and a scaler
+        connects KEDA to the source.
+      - >-
+        KEDA does not replace the HPA. It works alongside it and creates one for the target: the small HPA block that
+        now appears under KEDA. A number line from 0 to 5 appears below them.
+    cmd: kubectl get scaledobject worker
+    sceneAlt: >-
+      KEDA now stands between the queue and the Deployment, with a ScaledObject card beside it and a small HPA block
+      linked to it as its owner. Deployment worker still has no Pods. A number line from 0 to 5 appears below.
+
+  wake:
+    short: From zero
+    label: The first item wakes the Deployment
+    kind: Process
+    body:
+      - >-
+        KEDA plays two parts. In the first it acts on its own: it checks the source on an interval, and when work
+        appears while the Deployment is at zero, it brings it up to one replica. This is the <b>activation</b> phase.
+      - >-
+        Three items arrive in the Redis list <code>jobs</code> and one worker starts. In this example, the first item
+        waits for that Pod: a <b>cold start</b>. The 0 to 1 segment of the number line lights up under KEDA.
+    cmd: kubectl get deployment worker
+    sceneAlt: >-
+      Three items wait in the queue. KEDA has just pulsed, and one worker Pod stands in Deployment worker. The 0 to 1
+      segment of the number line is lit under KEDA.
+
+  many:
+    short: One to many
+    label: From there on it is an ordinary HPA
+    kind: Process
+    body:
+      - >-
+        In its second part KEDA is a metrics server: it exposes the queue length to the HPA it created, and the HPA does
+        the division from lesson 11.1.
+      - >-
+        <code>listLength</code> is the target value the HPA averages over the replicas: five waiting items each. With 25
+        items in the list it asks for five workers, which is also where <code>maxReplicaCount</code> caps it. The 1 to N
+        segment lights up under HPA.
+    cmd: kubectl get hpa
+    sceneAlt: >-
+      The queue is full and the HPA block has just pulsed. Deployment worker has five Pods. The 1 to N segment of the
+      number line is lit under HPA, and the 0 to 1 segment is not.
+
+  sleep:
+    short: Back to zero
+    label: Silence, then nothing
+    kind: Process
+    body:
+      - >-
+        When the source goes silent, KEDA waits for <code>cooldownPeriod</code>, 60 seconds here, counted from the last
+        time the source reported work. After that it takes the Deployment to zero.
+      - >-
+        The 60 s timer in the diagram counts those seconds. When it ends, the Pods go. The Deployment block stays, with
+        no Pods under it.
+    cmd: kubectl get pods -l app=worker
+    sceneAlt: >-
+      The queue is empty, the 60 s timer is shown, and Deployment worker has no Pods. Neither segment of the number line
+      is lit.
+
+  fit:
+    short: When it fits
+    label: Fits a queue, long tasks need care
+    kind: Rule
+    body:
+      - >-
+        This example fits because the work waits in a line. A long task needs care: when the count goes down, there is
+        no way to control which replica is stopped. One option is to run the work as Kubernetes Jobs instead of a
+        Deployment.
+      - >-
+        The diagram shows a Service with no Pods behind it, marked no endpoints, and a request that has reached it.
+        Holding a request while a Pod starts is lesson 11.5.
+    sceneAlt: >-
+      A Service stands where the Pods were, with no Pods behind it. A request has reached it; the Service is marked no
+      endpoints.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw that a CPU target cannot scale a workload to zero, because that metric exists only while Pods run.
+      - >-
+        An external metric such as queue length can, and an HPA may set <code>minReplicas: 0</code> for it on newer
+        clusters (beta since 1.37).
+      - >-
+        <b>KEDA</b> supplies the scalers. It activates a workload from zero to one by itself and feeds an HPA for one to
+        many.
+      - >-
+        Next, lesson 11.3: making each Pod the right size.
+    sceneAlt: >-
+      The queue is empty and Deployment worker has no Pods. KEDA, its ScaledObject and its HPA stand in place, and the
+      number line has no lit segment.

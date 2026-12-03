@@ -1,0 +1,34 @@
+simulator:
+  testable: false
+  reason: the simulator has no VPA, so no bank question can exercise it.
+ownCluster:
+  kubeadm: |
+    # Install metrics-server (v0.9.1 in the cluster check) and the VPA (Helm chart 0.17.0, app version 1.8.1) first.
+    # How the test cluster was prepared:
+    #    helm repo add autoscalers https://kubernetes.github.io/autoscaler
+    #    helm install vpa autoscalers/vertical-pod-autoscaler --version 0.17.0 -n vpa-system --create-namespace
+    kubectl create deployment api --image=nginx:1.27
+    kubectl set resources deployment api --requests=cpu=500m,memory=256Mi
+    kubectl apply -f vpa.yaml
+    # After a few minutes:
+    kubectl get vpa api
+    kubectl describe vpa api
+    # Optional: change updateMode to "Recreate" in vpa.yaml, run two replicas, apply again and read the requests.
+    # In the cluster check no Pod was replaced after five minutes: Pods whose request is inside lowerBound..upperBound are not evicted
+    kubectl scale deployment api --replicas=2
+    kubectl apply -f vpa.yaml
+    kubectl get pods -l app=api -o 'custom-columns=POD:.metadata.name,CPU:.spec.containers[0].resources.requests.cpu'
+  k3s: |
+    # Install metrics-server and the VPA first (the cluster check did not install the VPA on k3s)
+    kubectl create deployment api --image=nginx:1.27
+    kubectl set resources deployment api --requests=cpu=500m,memory=256Mi
+    kubectl apply -f vpa.yaml
+    # After a few minutes:
+    kubectl get vpa api
+    kubectl describe vpa api
+    # Optional: change updateMode to "Recreate" in vpa.yaml, run two replicas, apply again and read the requests.
+    # In the cluster check no Pod was replaced after five minutes: Pods whose request is inside lowerBound..upperBound are not evicted
+    kubectl scale deployment api --replicas=2
+    kubectl apply -f vpa.yaml
+    kubectl get pods -l app=api -o 'custom-columns=POD:.metadata.name,CPU:.spec.containers[0].resources.requests.cpu'
+  differences: none expected beyond the install
