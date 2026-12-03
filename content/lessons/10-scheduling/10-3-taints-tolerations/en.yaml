@@ -1,0 +1,155 @@
+title: Taints and tolerations
+summary: >-
+  Watch a node put up a fence against Pods, see a Pod with a pass get through and still land elsewhere, then see a node
+  label pull it in and meet the NoExecute effect.
+
+factsTitle: Node worker-2
+
+facts:
+  onnode:
+    short: on the node
+    label: Pods on the tainted node
+  repelled:
+    short: kept off
+    label: Pods kept off it
+
+sceneLabels:
+  worker1: worker-1
+  worker2: worker-2
+  taint: workload=batch
+  noSchedule: NoSchedule
+  noExecute: NoExecute
+  preferNoSchedule: PreferNoSchedule
+  plain: Pod plain
+  batch: Pod batch
+  toleration: toleration
+  label: workload=batch
+  pull: pull
+  evicted: evicted
+  notReady: not-ready
+  unreachable: unreachable
+  seconds300: tolerationSeconds 300
+
+codeComments:
+  "6": taints this Pod is allowed to ignore
+  "10": only for this effect
+  "11": "and a pull toward the same node: the toleration alone does not attract"
+
+steps:
+  taint:
+    short: A taint
+    label: "The node says: keep off"
+    kind: Concept
+    body:
+      - >-
+        In lesson 10.2 the Pod carried the rule: affinity is a Pod asking for certain nodes. A <b>taint</b> turns that
+        round, because the node refuses Pods. Watch a fence rise around <code>worker-2</code>, with a sign that reads
+        <code>workload=batch: NoSchedule</code>.
+      - >-
+        The command sets a key, a value and an effect on the node. From then on, no new Pod is scheduled onto it unless
+        the Pod tolerates the taint.
+    cmd: kubectl taint nodes worker-2 workload=batch:NoSchedule
+    sceneAlt: >-
+      A fence stands around node worker-2, with a sign reading workload=batch: NoSchedule. Node worker-1 has no fence.
+      No Pods are drawn.
+
+  repelled:
+    short: No pass
+    label: An ordinary Pod is filtered away
+    kind: Process
+    body:
+      - >-
+        A plain Pod walks up to <code>worker-2</code>, bounces off the fence and ends up on <code>worker-1</code>. It
+        has no toleration, so the taint blocks it. A <code>NoSchedule</code> taint refuses only new placements: Pods
+        already running on the node stay.
+      - >-
+        kubeadm uses a taint on its control-plane nodes for the same reason: only specific Pods are meant to run there.
+    cmd: kubectl describe node worker-2 | grep Taints
+    sceneAlt: >-
+      A plain Pod has bounced off the fence around worker-2 and stands on worker-1. Nothing is inside the fence.
+
+  toleration:
+    short: A pass
+    label: A toleration lets a Pod in
+    kind: Process
+    body:
+      - >-
+        The Pod <code>batch</code> carries a pass that matches the sign, and the fence opens a gate for it. The pass is
+        a <b>toleration</b> in the Pod spec: it matches a taint when key and effect agree and, with <code>operator:
+        Equal</code>, the value too. <code>Exists</code> takes no value.
+      - >-
+        With the match, the taint no longer stops the scheduler from placing this Pod on <code>worker-2</code>. The
+        plain Pod stays on <code>worker-1</code>.
+    cmd: kubectl get pod batch -o wide
+    sceneAlt: >-
+      Pod batch stands at an open gate in the fence around worker-2, with a pass that matches the sign. The plain Pod is
+      still on worker-1.
+
+  not-a-magnet:
+    short: Not a magnet
+    label: A toleration permits, it does not attract
+    kind: Rule
+    body:
+      - >-
+        Here is the trap. Without lines 11 and 12, the Pod <code>batch</code> can drift to <code>worker-1</code> though
+        the gate is open. A toleration allows scheduling on the tainted node but does not guarantee it.
+      - >-
+        Reserving a node takes both halves: the taint keeps everyone else off, and a label with a
+        <code>nodeSelector</code> pulls the group on. The manifest has that selector, for <code>workload: batch</code>.
+        Once <code>worker-2</code> carries the label, the Pod is drawn through the gate.
+    sceneAlt: >-
+      Pod batch drifts to worker-1, then worker-2 gets the label workload=batch and the Pod gets a pull toward it. The
+      Pod ends inside the fence on worker-2, having come through the open gate.
+
+  noexecute:
+    short: NoExecute
+    label: This effect also evicts
+    kind: Rule
+    body:
+      - >-
+        The sign changes to <code>NoExecute</code>, the gate closes, and a Pod that was already running inside is thrown
+        out, leaving a dashed outline. This effect evicts at once any running Pod that does not tolerate the taint.
+      - >-
+        A toleration can add <code>tolerationSeconds</code>, how long the Pod stays bound to the node after the taint
+        appears. If the taint goes first, the Pod stays. <code>PreferNoSchedule</code> is the soft form: the control
+        plane tries to avoid the node but may use it.
+    sceneAlt: >-
+      The sign on the fence now reads NoExecute and the gate is closed. A Pod that stood inside worker-2 has been thrown
+      out, leaving a dashed outline marked evicted. The plain Pod is on worker-1.
+
+  automatic:
+    short: Automatic taints
+    label: The cluster taints sick nodes itself
+    kind: Process
+    body:
+      - >-
+        The stored tolerations of the Pod <code>batch</code>, here on <code>worker-1</code>, are longer than the
+        manifest's: two entries were added, for <code>not-ready</code> and <code>unreachable</code>, each with
+        <code>tolerationSeconds: 300</code>. Kubernetes adds them unless you or a controller set them.
+      - >-
+        The node controller taints a node by itself when certain conditions hold, including those two and the pressure
+        conditions of lesson 9.5. Pods stay bound for 5 minutes after the problem is detected. DaemonSet Pods have no
+        such limit: these problems never evict them.
+    cmd: kubectl get pod batch -o jsonpath='{.spec.tolerations}'
+    sceneAlt: >-
+      Pod batch stands on worker-1 beside a small table of its tolerations: the manifest's own entry, then not-ready and
+      unreachable, each with tolerationSeconds 300. The fence still reads NoExecute.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        A <b>taint</b> on a node repels every Pod that does not tolerate it.
+      - >-
+        A <b>toleration</b> lets a Pod onto the node but does not send it there.
+      - >-
+        <code>NoSchedule</code> blocks new Pods, <code>PreferNoSchedule</code> discourages them, and
+        <code>NoExecute</code> also evicts running ones.
+      - >-
+        The cluster taints unhealthy nodes itself, and Pods get a 300-second toleration for two of those taints. Next,
+        lesson 10.4: spreading replicas evenly.
+    sceneAlt: >-
+      The fence around worker-2 reads NoSchedule again, with the gate open. Pod batch is inside, with its pass and a
+      pull toward the label workload=batch. The plain Pod is on worker-1.

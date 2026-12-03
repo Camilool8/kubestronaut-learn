@@ -1,0 +1,59 @@
+id: "10.3"
+chapter: "10"
+slug: taints-tolerations
+verifiedAgainst: "1.37"
+
+maturity: []
+
+exam: { cert: CKA, bank: cka-mock-01, domain: "Workloads and Scheduling", weight: 15, source: cka-curriculum }
+
+sources:
+  - id: taints
+    title: Taints and Tolerations
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    publisher: Kubernetes Documentation
+  - id: labels
+    title: Well-Known Labels, Annotations and Taints | Kubernetes
+    url: https://kubernetes.io/docs/reference/labels-annotations-taints/
+    publisher: Kubernetes Documentation
+  - id: cka-curriculum
+    title: Certified Kubernetes Administrator (CKA) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: batch.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: v1'
+    - 'kind: Pod'
+    - 'metadata:'
+    - '  name: batch'
+    - 'spec:'
+    - '  tolerations:'
+    - '  - key: workload'
+    - '    operator: Equal'
+    - '    value: batch'
+    - '    effect: NoSchedule'
+    - '  nodeSelector:'
+    - '    workload: batch'
+    - '  containers:'
+    - '  - name: batch'
+    - '    image: busybox:1.36'
+    - '    command: ["sh", "-c", "sleep infinity"]'
+
+facts:
+  - { id: onnode, max: 2 }
+  - { id: repelled, max: 2 }
+
+scene:
+  labelKeys: [worker1, worker2, taint, noSchedule, noExecute, preferNoSchedule, plain, batch, toleration, label, pull, evicted, notReady, unreachable, seconds300]
+
+steps:
+  - { id: taint, lines: [7, 9, 10], sources: [taints], facts: { onnode: 0, repelled: 0 } }
+  - { id: repelled, lines: [6], sources: [taints, labels], facts: { onnode: 0, repelled: 1 } }
+  - { id: toleration, lines: [6, 7, 8, 9, 10], sources: [taints], facts: { onnode: 0, repelled: 1 } }
+  - { id: not-a-magnet, lines: [11, 12], sources: [taints], facts: { onnode: 1, repelled: 1 } }
+  - { id: noexecute, lines: [10], sources: [taints], facts: { onnode: 0, repelled: 2 } }
+  - { id: automatic, lines: [6], sources: [taints], facts: { onnode: 0, repelled: 2 } }
+  - { id: recap, lines: [6, 10, 11], sources: [taints], facts: { onnode: 1, repelled: 2 } }

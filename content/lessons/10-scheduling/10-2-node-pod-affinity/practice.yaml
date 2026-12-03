@@ -1,0 +1,30 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: cka-mock-01, question: q21, title: "Dedicated batch node", domain: Workloads and Scheduling }
+  reason: q21's second part asks for Pods that must run on nodes with a given label, written as node affinity or a node selector, as in steps 1 and 2. The question also needs a taint and a toleration, which lesson 10.3 covers, and it does not test Pod anti-affinity or preferred rules.
+ownCluster:
+  kubeadm: |
+    kubectl label node <node-a> disk=ssd
+    kubectl label node <node-b> disk=ssd
+    kubectl label node <node-c> disk=hdd
+    kubectl apply -f cache.yaml
+    kubectl get pods -l app=cache -o wide
+    kubectl get pods -l app=cache -o custom-columns=POD:.metadata.name,NODE:.spec.nodeName
+    kubectl scale deployment cache --replicas=3
+    kubectl describe pod <pending-pod>
+    kubectl delete deployment cache
+    kubectl label node <node-a> disk-
+    kubectl label node <node-b> disk-
+    kubectl label node <node-c> disk-
+  k3s: |
+    # On a single node the second replica is already Pending: the scheduler reports that no node matches the Pod anti-affinity rules
+    kubectl label node <node> disk=ssd
+    kubectl apply -f cache.yaml
+    kubectl get pods -l app=cache -o wide
+    kubectl get pods -l app=cache -o custom-columns=POD:.metadata.name,NODE:.spec.nodeName
+    kubectl scale deployment cache --replicas=3
+    kubectl describe pod <pending-pod>
+    kubectl delete deployment cache
+    kubectl label node <node> disk-
+  differences: the number of schedulable nodes. The exercise needs three nodes, two of them labelled disk=ssd; a single-node k3s cluster cannot place the second replica.

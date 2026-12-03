@@ -1,0 +1,168 @@
+title: How kube-scheduler decides
+summary: >-
+  Watch one Pod meet four nodes: some are crossed out, the rest are scored, and the Pod is bound to one of them.
+
+factsTitle: One Pod, four nodes
+
+facts:
+  feasible:
+    short: nodes left
+    label: Nodes still in the race
+  bound:
+    short: bound
+    label: Pods bound to a node
+
+sceneLabels:
+  api: API server
+  scheduler: kube-scheduler
+  web: Pod web
+  nodeName: "nodeName: "
+  node1: node-1
+  node2: node-2
+  node3: node-3
+  node4: node-4
+  noRoom: no room
+  tainted: tainted
+  score: score
+  kubelet: kubelet
+  scheduled: Scheduled
+  pending: Pending
+  filter: Filter
+  scoreSlot: Score
+  bind: Bind
+  zeroOfFour: 0 of 4 nodes left
+
+codeComments:
+  "5": "no nodeName: the Pod has not been placed yet"
+  "10": what a node must have free to be considered
+
+steps:
+  queue:
+    short: Unplaced
+    label: A Pod with no node
+    kind: Concept
+    body:
+      - >-
+        Lesson 2.3 followed a Pod from <code>kubectl</code> to a running container and drew the scheduler as one box.
+        This chapter opens that box.
+      - >-
+        Look at the Pod above the four nodes. Its <code>nodeName</code> field is blank: no node is assigned. The
+        <b>kube-scheduler</b>, beside the API server, watches for Pods like this one. For each, it becomes responsible
+        for placing it, so that a kubelet can run it.
+    sceneAlt: >-
+      Pod web floats above four nodes in a row, with its nodeName field blank. The kube-scheduler stands beside the API
+      server.
+
+  filter:
+    short: Filter
+    label: Cross out every node that cannot run it
+    kind: Process
+    body:
+      - >-
+        The first pass is <b>filtering</b>. The scheduler looks for the nodes where the Pod can run at all, and drops
+        the others. The nodes that stay are the <b>feasible nodes</b>.
+      - >-
+        Filter plugins do the dropping. <code>NodeResourcesFit</code> checks that the node has what the Pod requests
+        (lesson 9.1). <code>TaintToleration</code> handles taints, <code>NodeAffinity</code> node selectors. Here node-1
+        is crossed out as <b>no room</b> and node-4 as <b>tainted</b>. Two nodes are left.
+    cmd: kubectl get nodes -o custom-columns=NAME:.metadata.name,CPU:.status.allocatable.cpu,TAINTS:.spec.taints[*].key
+    sceneAlt: >-
+      Node-1 is crossed out with the sticker no room, and node-4 with the sticker tainted. Node-2 and node-3 remain.
+
+  score:
+    short: Score
+    label: Rank the nodes that are left
+    kind: Process
+    body:
+      - >-
+        The second pass is <b>scoring</b>, and it looks only at the nodes that passed the filter. The scheduler ranks
+        them to pick the best fit. Filtering says where the Pod can run; scoring says where it should.
+      - >-
+        Score plugins express preferences, such as favouring a node that already holds the container image. The bars are
+        made-up scores: 62 on node-2 and 87 on node-3. Node-1 and node-4 get no bar, because they were out before this
+        pass.
+    sceneAlt: >-
+      The two surviving nodes carry score bars: node-2 shows 62 and node-3 shows 87. Node-1 and node-4 stay crossed out
+      and have no bar.
+
+  bind:
+    short: Bind
+    label: Write one field
+    kind: Process
+    body:
+      - >-
+        The scheduler assigns the Pod to the node with the highest ranking, here node-3 with 87. If several nodes tied,
+        it would pick one of them at random.
+      - >-
+        It then tells the API server its decision, in a process called <b>binding</b>. A line now runs from the Pod to
+        node-3, and <code>nodeName</code> reads <code>node-3</code>. The kubelet on node-3 pulses: it is now responsible
+        for the Pod.
+    sceneAlt: >-
+      A line runs from Pod web to node-3, and its nodeName field reads node-3. The kubelet on node-3 pulses. Node-1 and
+      node-4 stay crossed out.
+
+  see-it:
+    short: The evidence
+    label: The decision is an event
+    kind: Process
+    body:
+      - >-
+        The placement left a trace. A slip labelled <b>Scheduled</b> appears beside the API server, naming the Pod,
+        <code>web</code>, and its node.
+      - >-
+        On a real cluster the command lists that event: its message reads <code>Successfully assigned</code>, then the
+        Pod and the node. <code>kubectl get pod web -o wide</code> gives the same answer in its NODE column.
+    cmd: kubectl get events --field-selector reason=Scheduled
+    sceneAlt: >-
+      An event slip labelled Scheduled appears at the API server, naming Pod web and node-3.
+
+  unschedulable:
+    short: Nobody left
+    label: When every node is filtered out
+    kind: Rule
+    body:
+      - >-
+        Now a second Pod, <code>web-big</code>, asks for more CPU than any node has. All four nodes are crossed out and
+        nothing is bound: the Pod waits, marked <b>Pending</b>, until the scheduler can place it.
+      - >-
+        The scheduler records why in a <code>FailedScheduling</code> event, which the command shows: <code>0/N nodes are
+        available</code>, then a count per reason, such as <code>Insufficient cpu</code>. That line says why. PostFilter plugins run only in this case; a typical one is preemption (lesson 10.5).
+    cmd: kubectl describe pod web-big
+    sceneAlt: >-
+      Ghost Pod web-big waits above the nodes with the sticker Pending. All four nodes are crossed out, each with its
+      reason, and the count reads 0 of 4 nodes left.
+
+  plugins:
+    short: Plugins
+    label: The scheduler is a row of plug-in points
+    kind: Concept
+    body:
+      - >-
+        Filter, score and bind are three points of a longer row. The scheduling framework is a pluggable design: its
+        plugins are compiled into the scheduler. The strip shows <b>Filter</b>, <b>Score</b> and <b>Bind</b> as slots
+        with plugin chips in them.
+      - >-
+        The next lessons of this chapter cover affinity, taints, spreading and priority. The scheduler can also run more
+        than one profile, each with a name. A Pod picks one with <code>spec.schedulerName</code>; if it sets none, it
+        gets <code>default-scheduler</code>.
+    note:
+      title: One at a time
+      text: >-
+        Scheduling cycles run one after another. Binding cycles may run at the same time.
+    sceneAlt: >-
+      A strip of three slots labelled Filter, Score and Bind, with plugin chips in them, appears above the four nodes.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: the scheduler is responsible for Pods with no node assigned (an empty <code>nodeName</code>).
+        <b>Filtering</b> drops the nodes that cannot run the Pod, and <b>scoring</b> ranks the nodes that are left.
+      - >-
+        <b>Binding</b> tells the API server the chosen node (node-3 here), and the kubelet on that node becomes
+        responsible for the Pod. When no node passes the filter, the Pod stays unscheduled until the scheduler can place
+        it. Next, lesson 10.2: telling the scheduler where you would like a Pod to go.
+    sceneAlt: >-
+      Pod web is bound to node-3. Its nodeName field reads node-3.

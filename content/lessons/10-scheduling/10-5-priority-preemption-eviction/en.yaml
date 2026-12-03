@@ -1,0 +1,162 @@
+title: Priority, preemption and eviction
+summary: >-
+  Watch a full node make room for a critical Pod: first its place in the queue, then the removal of a lower-priority
+  Pod, then a comparison of three ways Pods leave a node.
+
+factsTitle: One full node
+
+facts:
+  batch:
+    short: batch running
+    label: batch Pods running
+    formula: the node holds at most 4
+  waiting:
+    short: waiting
+    label: Pods waiting for a node
+    formula: limit = 1
+
+sceneLabels:
+  node: Node
+  cpu: CPU
+  batch: batch
+  checkout: Pod checkout
+  priority: priority
+  scheduler: kube-scheduler
+  queue: queue
+  critical: PriorityClass critical
+  pending: Pending
+  nominated: nominated node
+  preempted: preempted
+  pdbBestEffort: "PDB: best effort"
+  preemption: Preemption
+  nodePressure: Node-pressure eviction
+  apiEviction: API eviction
+  respectsPdb: respects PDB
+  respectsGrace: respects grace period
+  kubelet: kubelet
+  kubectl: kubectl
+
+codeComments:
+  "2": cluster-wide, not in a namespace
+  "5": higher number, more important
+  "6": may push lower-priority Pods out
+  "15": the Pod picks a class by name
+
+steps:
+  full:
+    short: A full node
+    label: Without priority, the newcomer waits
+    kind: Concept
+    body:
+      - >-
+        One node is full. Four <b>batch</b> Pods have promised its whole CPU gauge, and <code>checkout</code> hovers
+        above it, marked <b>Pending</b>. The filter pass of lesson 10.1 finds no room for it.
+      - >-
+        So far no Pod has a class, so every Pod here has priority 0. That is wrong for this node: a report can wait,
+        checkout cannot. <b>Priority</b> is an integer that says how important a Pod is compared with the others.
+    sceneAlt: >-
+      One node with its CPU gauge full and four batch Pods standing on it. Pod checkout hovers above the node, marked
+      Pending.
+
+  class:
+    short: PriorityClass
+    label: Importance is a named number
+    kind: Process
+    body:
+      - >-
+        A <b>PriorityClass</b> maps a name to a number: the higher the number, the higher the priority. It belongs to
+        no namespace. A Pod picks one with <code>priorityClassName</code>. The diagram now shows each Pod's number
+        as a badge: 0 on the batch Pods, 1000000 on checkout.
+      - >-
+        A Pod that names no class gets 0, unless one class is marked <code>globalDefault</code>. Kubernetes ships two
+        classes of its own, <code>system-cluster-critical</code> and <code>system-node-critical</code>, for its
+        critical components.
+    cmd: kubectl get priorityclasses
+    sceneAlt: >-
+      The PriorityClass critical appears beside the node. Each batch Pod now has the badge 0, and Pod checkout, still
+      hovering and Pending, has the badge 1000000.
+
+  queue:
+    short: First in line
+    label: Higher priority is scheduled first
+    kind: Rule
+    body:
+      - >-
+        The first effect is quiet. The scheduler orders the Pods that are waiting by priority and puts a
+        higher-priority Pod ahead of the lower ones. The queue of lesson 10.1 appears, and checkout moves to its
+        first place.
+      - >-
+        So when room is available, checkout is tried before a lower-priority Pod. The command prints checkout's
+        priority number and its nominated node, which is still empty.
+    cmd: kubectl get pod checkout -o jsonpath='{.spec.priority} {.status.nominatedNodeName}'
+    sceneAlt: >-
+      A queue appears above the node, and Pod checkout, badge 1000000 and still Pending, moves to its first place. The
+      node is still full of batch Pods.
+
+  preempt:
+    short: Preemption
+    label: Make room by removing lower-priority Pods
+    kind: Process
+    body:
+      - >-
+        The second effect is not quiet. When no node fits, the scheduler looks for a node where removing lower-priority
+        Pods would make room. It evicts one or more of them, and checkout's
+        <code>status.nominatedNodeName</code> is set to that node. One batch Pod is marked and leaves.
+      - >-
+        The victim still gets its graceful termination period, so checkout is not placed the moment the decision is
+        made. Once the victim is gone, checkout can be scheduled.
+    cmd: kubectl get events --field-selector reason=Preempted
+    sceneAlt: >-
+      One batch Pod is marked and fades out. Pod checkout moves from the queue into the freed place on the node. Three
+      batch Pods remain, each with badge 0.
+
+  gentle:
+    short: Limits on preemption
+    label: What softens it
+    kind: Rule
+    body:
+      - >-
+        Two things soften preemption. Kubernetes supports a PodDisruptionBudget when it preempts, but respects it on a
+        best-effort basis only: the small shield on the node says so.
+      - >-
+        A class with <code>preemptionPolicy: Never</code> still goes ahead of lower-priority Pods in the queue, but it
+        cannot preempt anyone and waits until room is free. The queue now shows a batch Pod with badge 0 again.
+    sceneAlt: >-
+      A batch Pod with badge 0 appears in the queue. A small shield labelled "PDB: best effort" sits on the node, which
+      holds three batch Pods and checkout.
+
+  three-ways:
+    short: Three removals
+    label: Preemption, node pressure, API eviction
+    kind: Rule
+    body:
+      - >-
+        Three mechanisms covered here take Pods off a node; the difference matters. The stage dims and three columns appear,
+        each with who starts the removal and two lamps.
+      - >-
+        <b>Preemption</b>: the scheduler starts it, to place a more important Pod. <b>Node-pressure eviction</b>: the
+        kubelet starts it, as in lesson 9.5, and uses priority, among other factors, to order Pods. <b>API-initiated eviction</b>: a
+        client of the API starts it, as <code>kubectl drain</code> does in lesson 4.9, and it respects PodDisruptionBudgets
+        and the grace period.
+    sceneAlt: >-
+      The stage is dimmed. Three columns show who starts each removal: the scheduler for preemption, the kubelet for
+      node-pressure eviction and kubectl for API eviction. The API eviction column has both lamps lit, and the preemption column has its grace lamp lit and its PDB lamp half lit.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        A <b>PriorityClass</b> gives Pods a number, and a Pod with no class has 0.
+      - >-
+        The scheduler puts higher-priority Pods first in its queue.
+      - >-
+        If no node fits, it preempts lower-priority Pods to make room, and the node is named in
+        <code>nominatedNodeName</code>.
+      - >-
+        Preemption, node-pressure eviction and API eviction are different mechanisms with different protections. Next,
+        lesson 10.6: scheduling a group of Pods as one.
+    sceneAlt: >-
+      The stage shows the node with three batch Pods, each badge 0, and checkout, badge 1000000, on the node. The three
+      removal columns stay on screen.

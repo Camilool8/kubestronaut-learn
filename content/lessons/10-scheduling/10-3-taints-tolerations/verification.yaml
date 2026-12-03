@@ -1,0 +1,532 @@
+lesson: "10.3"
+claims:
+  - id: c1
+    where: steps.taint.body.1
+    claim: "A taint turns affinity round: the node refuses Pods."
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: 'Taints and tolerations (intro): "Taints are the opposite -- they allow a node to repel a set of pods."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c2
+    where: steps.taint.body.1
+    claim: Affinity is a Pod asking for certain nodes (lesson 10.2 recall).
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: 'Intro: "Node affinity ... is a property of Pods that attracts them to a set of nodes"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c3
+    where: steps.taint.body.2
+    claim: The taint command sets a key, a value and an effect on the node.
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: 'Concepts: "kubectl taint nodes node1 key1=value1:NoSchedule"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c4
+    where: steps.taint.body.2
+    claim: From then on no new Pod is scheduled onto the node unless the Pod tolerates the taint.
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: 'Effect NoSchedule: "No new Pods will be scheduled on the tainted node unless they have a matching toleration."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c5
+    where: steps.repelled.body.1
+    claim: A Pod with no toleration is blocked by a NoSchedule taint.
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: '"this marks that the node should not accept any pods that do not tolerate the taints."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c6
+    where: steps.repelled.body.1
+    claim: A NoSchedule taint refuses only new placements; Pods already running on the node stay.
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: 'NoSchedule: "Pods currently running on the node are not evicted."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c7
+    where: steps.repelled.body.2
+    claim: kubeadm uses a taint on its control-plane nodes so only specific Pods run there.
+    source: labels
+    url: https://kubernetes.io/docs/reference/labels-annotations-taints/
+    passage: 'node-role.kubernetes.io/control-plane (Taint): "Taint that kubeadm applies on control plane nodes to restrict
+      placing Pods and allow only specific pods to schedule on them."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c8
+    where: steps.toleration.body.1
+    claim: A toleration is in the Pod spec and matches a taint when key and effect agree and, with operator Equal, the value
+      too.
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: '"A toleration "matches" a taint if the keys are the same and the effects are the same, and: the operator is
+      Exists ... or the operator is Equal and the values should be equal."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c9
+    where: steps.toleration.body.1
+    claim: Exists takes no value.
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: '"the operator is Exists (in which case no value should be specified)"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c10
+    where: steps.toleration.body.2
+    claim: With the match, the taint no longer stops the scheduler from placing the Pod on worker-2.
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: "Multiple taints: \"start with all of a node's taints, then ignore the ones for which the pod has a matching
+      toleration; the remaining un-ignored taints have the indicated effects on the pod.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c11
+    where: steps.not-a-magnet.body.1
+    claim: A toleration allows scheduling on the tainted node but does not guarantee it.
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: "\"Tolerations allow scheduling but don't guarantee scheduling: the scheduler also evaluates other parameters
+      as part of its function.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c12
+    where: steps.not-a-magnet.body.1
+    claim: Without lines 11 and 12 (the nodeSelector) the Pod batch can drift to worker-1 though the gate is open.
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: Follows from "Tolerations allow scheduling but don't guarantee scheduling" (example-specific, not a page
+      statement of this exact case).
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c13
+    where: steps.not-a-magnet.body.2
+    claim: Reserving a node takes both halves, the taint to keep others off and a label with a node requirement to pull the group on.
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: 'Use cases, Dedicated Nodes: "you can add a taint to those nodes ... and then add a corresponding toleration to their pods ... If you want to dedicate the nodes to them and ensure they only use the dedicated nodes, then you should additionally add a label similar to the taint to the same set of nodes (e.g. dedicated=groupName), and the admission controller should additionally add a node affinity to require that the pods can only schedule onto nodes labeled with dedicated=groupName."'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-02
+    note: The page requires the pull through node affinity; the lesson uses nodeSelector, the simpler field (see c41).
+  - id: c41
+    where: steps.not-a-magnet.body.2
+    claim: The manifest has a nodeSelector for workload batch, and once worker-2 carries the label the Pod is placed on worker-2 through the open gate.
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: 'Before the label: batch 0/1 Pending, "PodScheduled: 0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 node(s) didn''t match Pod''s node affinity/selector." After taint+label of the worker node the Pod went Running on it (1/1 Running, 10.244.2.101).'
+    check: cluster
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-02
+    note: from the recorded run of the manifest command (kind v1.37.0); lines 11 and 12 of lesson.yaml code hold the nodeSelector.
+  - id: c14
+    where: steps.noexecute.body.1
+    claim: NoExecute evicts at once any running Pod that does not tolerate the taint.
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: 'NoExecute: "Pods that do not tolerate the taint are evicted immediately"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c15
+    where: steps.noexecute.body.2
+    claim: tolerationSeconds is how long the Pod stays bound to the node after the taint appears.
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: '"a toleration with NoExecute effect can specify an optional tolerationSeconds field that dictates how long the
+      pod will stay bound to the node after the taint is added."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c16
+    where: steps.noexecute.body.2
+    claim: If the taint goes first, the Pod stays.
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: '"If the taint is removed before that time, the pod will not be evicted."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c17
+    where: steps.noexecute.body.2
+    claim: "PreferNoSchedule is the soft form: the control plane tries to avoid the node but may use it."
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: '"PreferNoSchedule is a "preference" or "soft" version of NoSchedule. The control plane will try to avoid
+      placing a Pod that does not tolerate the taint on the node, but it is not guaranteed."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c18
+    where: steps.automatic.body.1
+    claim: Two tolerations are added, for not-ready and unreachable, each with tolerationSeconds 300, unless you or a
+      controller set them.
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: 'Taint based Evictions: "Kubernetes automatically adds a toleration for node.kubernetes.io/not-ready and
+      node.kubernetes.io/unreachable with tolerationSeconds=300, unless you, or a controller, set those tolerations
+      explicitly."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c19
+    where: steps.automatic.body.1
+    claim: The stored tolerations of Pod batch contain two added entries, not-ready and unreachable, each with
+      tolerationSeconds 300, beyond the manifest's own.
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: kubectl get pod batch -o jsonpath='{.spec.tolerations}' ->
+      [{"effect":"NoSchedule","key":"workload","operator":"Equal","value":"batch"},{"effect":"NoExecute","key":"node.kubernetes.io/not-ready","operator":"Exists","tolerationSeconds":300},{"effect":"NoExecute","key":"node.kubernetes.io/unreachable","operator":"Exists","tolerationSeconds":300}]
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c20
+    where: steps.automatic.body.2
+    claim: The node controller taints a node by itself when certain conditions hold, including not-ready, unreachable and
+      the pressure conditions.
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: 'Taint based Evictions: "The node controller automatically taints a Node when certain conditions are true."
+      List includes not-ready, unreachable, memory-pressure, disk-pressure, pid-pressure, network-unavailable,
+      unschedulable.'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c21
+    where: steps.automatic.body.2
+    claim: Pods stay bound for 5 minutes after the problem is detected.
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: '"These automatically-added tolerations mean that Pods remain bound to Nodes for 5 minutes after one of these
+      problems is detected."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c22
+    where: steps.automatic.body.2
+    claim: DaemonSet Pods have no such limit; these problems never evict them.
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: '"[DaemonSet] pods are created with NoExecute tolerations for ... unreachable, not-ready with no
+      tolerationSeconds. This ensures that DaemonSet pods are never evicted due to these problems."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c24
+    where: steps.recap.body.1
+    claim: A taint on a node repels every Pod that does not tolerate it.
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: "\"the node should not accept any pods that do not tolerate the taints.\" (Caveat: PreferNoSchedule is only a
+      preference, so 'every' is broad.)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c25
+    where: steps.recap.body.3
+    claim: NoSchedule blocks new Pods, PreferNoSchedule discourages them, NoExecute also evicts running ones.
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: Effects sections quoted above (NoSchedule, PreferNoSchedule, NoExecute "evicted immediately").
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c26
+    where: steps.recap.body.4
+    claim: Pods get a 300-second toleration for two of the automatic taints.
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: '"toleration for node.kubernetes.io/not-ready and node.kubernetes.io/unreachable with tolerationSeconds=300"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c27
+    where: codeComments.6
+    claim: The tolerations field holds taints this Pod is allowed to ignore.
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: 'Multiple taints: "then ignore the ones for which the pod has a matching toleration"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c28
+    where: codeComments.10
+    claim: The toleration applies only for this effect.
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: '"A toleration matches a taint if the keys are the same and the effects are the same"; API ref toleration-v1:
+      effect "Empty means match all taint effects. When specified, allowed values are NoSchedule, PreferNoSchedule and
+      NoExecute."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c29
+    where: codeComments.11
+    claim: nodeSelector is a pull toward the same node; the toleration alone does not attract.
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: "\"Tolerations allow scheduling but don't guarantee scheduling\"; Pod API ref nodeSelector: \"Selector which
+      must match a node's labels for the pod to be scheduled on that node.\" (the latter is not a cited source but is
+      the API reference)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c30
+    where: scene
+    claim: Manifest apiVersion v1, kind Pod, metadata.name, spec.containers[name,image,command] exist in the 1.37 API
+      reference.
+    source: taints
+    url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/
+    passage: 'pod/batch created; Pod Running on the kind v1.37.0 test cluster after the manifest was applied (see the manifest command record).'
+    check: cluster
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-02
+    note: from the recorded run of the manifest command.
+  - id: c31
+    where: scene
+    claim: spec.nodeSelector and spec.tolerations exist in PodSpec.
+    source: taints
+    url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/
+    passage: 'pod/batch created; Pod Running on the kind v1.37.0 test cluster after the manifest was applied (see the manifest command record).'
+    check: cluster
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-02
+    note: from the recorded run of the manifest command.
+  - id: c32
+    where: scene
+    claim: Toleration fields key, operator, value, effect exist; operator Equal and Exists valid.
+    source: taints
+    url: https://kubernetes.io/docs/reference/kubernetes-api/definitions/toleration-v1/
+    passage: '"operator ... Valid operators are Exists, Equal, Lt, and Gt. Defaults to Equal." (Lt/Gt need gate
+      TaintTolerationComparisonOperators; lesson does not mention them.)'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c33
+    where: exam
+    claim: The CKA curriculum lists Workloads and Scheduling at 15%, and its objectives cover taints and tolerations (via
+      Pod scheduling).
+    source: cka-curriculum
+    url: https://raw.githubusercontent.com/cncf/curriculum/main/CKA_Curriculum_v1.37.pdf
+    passage: 'PDF page 2: "15% - Workloads and Scheduling" with objective "Configure Pod admission and scheduling (limits,
+      node affinity, etc.)". Name and weight match lesson.yaml (weight 15). Taints and tolerations are not named in any
+      objective; coverage rests on "scheduling ... etc."'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-02
+  - id: c34
+    where: steps.repelled.body.2
+    claim: "kubeadm uses a taint on its control-plane nodes for the same reason: only specific Pods are meant to run there."
+    source: labels
+    url: https://kubernetes.io/docs/reference/labels-annotations-taints/
+    passage: 'node-role.kubernetes.io/control-plane, Type: Taint, Used on: Node: "Taint that kubeadm applies on control
+      plane nodes to restrict placing Pods and allow only specific pods to schedule on them."'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-02
+  - id: c35
+    where: steps.taint.body.2
+    claim: After the taint, no new Pod is scheduled onto the node unless it tolerates the taint.
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: "With worker2 tainted workload=batch:NoSchedule, plain Pod (no toleration) ran on ksl-verify-worker; batch Pod
+      (toleration + nodeSelector) ran on ksl-verify-worker2. Caveat: plain had two eligible workers, so this is
+      consistent with the claim rather than proof of refusal; the Pending message on batch before the label showed 'had
+      untolerated taint(s)' for the tainted/control-plane node."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c36
+    where: steps.repelled.body.1
+    claim: "A NoSchedule taint refuses only new placements: Pods already running on the node stay."
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: "Pod 'stays' (nodeName ksl-verify-worker2, no toleration) was Running; after 'kubectl taint nodes
+      ksl-verify-worker2 workload=batch:NoSchedule' and 8s: 'stays 1/1 Running ... ksl-verify-worker2'."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c37
+    where: steps.repelled.body.2
+    claim: kubeadm puts a taint on its control-plane nodes.
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: "kubectl describe node ksl-verify-control-plane | grep Taints -> 'Taints:
+      node-role.kubernetes.io/control-plane:NoSchedule'"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c38
+    where: steps.repelled.cmd
+    claim: kubectl describe node worker-2 | grep Taints shows the taint.
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: "kubectl describe node ksl-verify-worker2 | grep Taints -> 'Taints: workload=batch:NoSchedule' (worker:
+      'Taints: <none>')"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c39
+    where: steps.toleration.cmd
+    claim: With the toleration the Pod batch is placed on the tainted node worker-2.
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: kubectl get pod batch -o wide -> 'batch 1/1 Running 10.244.2.101 ksl-verify-worker2'
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c40
+    where: practice.ownCluster.differences
+    claim: kind and kubeadm taint the control-plane node; k3s does not.
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: "kind: control-plane 'Taints: node-role.kubernetes.io/control-plane:NoSchedule'. k3s: 'kubectl describe node |
+      grep Taints' -> 'Taints: <none>'."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+commands:
+  - where: steps.taint.cmd
+    cmd: kubectl taint nodes worker-2 workload=batch:NoSchedule
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |-
+      Run as kubectl taint nodes ksl-verify-worker2 workload=batch:NoSchedule (real node name substituted for worker-2):
+      node/ksl-verify-worker2 tainted
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: steps.repelled.cmd
+    cmd: kubectl describe node worker-2 | grep Taints
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |-
+      Run with ksl-verify-worker2 (also worker and control-plane):
+      worker2: Taints: workload=batch:NoSchedule
+      worker: Taints: <none>
+      control-plane: Taints: node-role.kubernetes.io/control-plane:NoSchedule
+      Plain Pod (kubectl run plain --image=busybox:1.36) landed on ksl-verify-worker.
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: steps.toleration.cmd
+    cmd: kubectl get pod batch -o wide
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |-
+      Run as kubectl get pod batch -o wide -n ksl-10-3:
+      batch 1/1 Running 0 11s 10.244.2.101 ksl-verify-worker2
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: steps.automatic.cmd
+    cmd: kubectl get pod batch -o jsonpath='{.spec.tolerations}'
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |-
+      Run with -n ksl-10-3:
+      [{"effect":"NoSchedule","key":"workload","operator":"Equal","value":"batch"},{"effect":"NoExecute","key":"node.kubernetes.io/not-ready","operator":"Exists","tolerationSeconds":300},{"effect":"NoExecute","key":"node.kubernetes.io/unreachable","operator":"Exists","tolerationSeconds":300}]
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: manifest
+    cmd: kubectl apply -n ksl-10-3 -f batch.yaml (code.lines of lesson.yaml, run on a node with no workload label)
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: >-
+      pod/batch created
+
+      batch 0/1 Pending
+
+      PodScheduled: 0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 node(s) didn't match Pod's node
+      affinity/selector. After taint+label of ksl-verify-worker2 the Pod went Running on ksl-verify-worker2 (1/1
+      Running, 10.244.2.101).
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.kubeadm
+    cmd: taint node / label node / apply batch.yaml / describe node | grep Taints / get pod batch -o wide / get pod batch -o
+      jsonpath tolerations / undo (delete pod, taint ...-, label workload-), with <node> = ksl-verify-worker2
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: "All ran as above. Undo: 'node/ksl-verify-worker2 untainted', 'node/ksl-verify-worker2 unlabeled'. Final check:
+      worker and worker2 have no taints and no workload label; control-plane has only its own taint."
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.k3s
+    cmd: taint node / label node / apply batch.yaml / describe node | grep Taints / get pod batch -o wide / jsonpath
+      tolerations / undo
+    target: k3s v1.37.0+k3s1
+    status: unverified
+    reason: "The k3s node was not tainted or labelled under the task rules, so the taint, label and undo lines were not run.
+      Run instead: apply batch.yaml on k3s -> 'batch 0/1 Pending', 'PodScheduled: 0/1 nodes are available: 1 node(s)
+      didn't match Pod's node affinity/selector'; 'kubectl describe node | grep Taints' -> 'Taints: <none>'; no node has
+      a workload= label."
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+removed:
+  - claim: "steps.not-a-magnet.body.2: To reserve a node you need both halves: the taint keeps others off, and a node label
+      that the Pod must require pulls the group on."
+    reason: The docs verifier found no support in the cited pages (unsupported-by-cited-source) and the correction gave no
+      page to confirm it. Replaced by a sentence limited to what the manifest and the cluster run show.
+  - claim: "steps.recap.body.2: To dedicate a node, pair the taint with a label and a selector."
+    reason: "Same finding: the cited pages do not state the label and selector pairing, and no confirmed page was given."
+  - claim: "summary: pair the taint with a label to dedicate the node."
+    reason: Depended on the removed dedication statement; reworded to say a node label pulls the Pod in.
+  - claim: "practice.yaml k3s comment: A Pod without the toleration then stays Pending."
+    reason: Not run on a cluster (the cluster verifier saw only batch with its toleration Pending on k3s, for lack of the
+      label).
+  - claim: "practice.yaml differences: the parenthetical 'what each test cluster printed; to be confirmed by the cluster
+      check'."
+    reason: The cluster check confirmed the statement (claim in this file), so the marker is gone.
+open: []

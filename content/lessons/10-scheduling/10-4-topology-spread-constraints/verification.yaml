@@ -1,0 +1,518 @@
+lesson: "10.4"
+claims:
+  - id: c1
+    where: steps.why.body.1
+    claim: A topology spread constraint controls how Pods spread over failure domains such as zones and nodes.
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: 'Introduction: "control how Pods are spread across your cluster among failure-domains such as regions, zones,
+      nodes, and other user-defined topology domains."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c2
+    where: steps.why.body.1
+    claim: Anti-affinity with a required rule allows a single Pod per domain, and topology spread constraints give finer control, spreading any number of replicas across domains.
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: 'Comparison with podAffinity and podAntiAffinity: "If you set this to
+      requiredDuringSchedulingIgnoredDuringExecution mode then only a single Pod can be scheduled into a single topology
+      domain; if you choose preferredDuringScheduling... then you lose the ability to enforce the constraint. For finer
+      control, you can specify topology spread constraints to distribute Pods across different topology domains."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c3
+    where: steps.skew.body.1
+    claim: topologyKey names a node label; nodes sharing a value of that label form one domain.
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: 'Spread constraint definition, topologyKey: "Nodes that have a label with this key and identical values are
+      considered to be in the same topology. We call each instance of a topology ... a domain."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c4
+    where: steps.skew.body.1
+    claim: The scheduler counts, in each domain, the Pods that match labelSelector.
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: 'labelSelector: "Pods that match this label selector are counted to determine the number of Pods in their
+      corresponding topology domain."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c5
+    where: steps.skew.body.2
+    claim: Skew is a domain's count minus the smallest count, and maxSkew is the most it may be.
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "maxSkew: \"defines the maximum permitted difference between the number of matching pods in the target topology
+      and the global minimum (the minimum number of matching pods in an eligible domain ...)\" (page text on 'smallest
+      count' is the global minimum; note the minDomains caveat that the minimum is zero if eligible domains <
+      minDomains)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c6
+    where: steps.skew.body.2
+    claim: With maxSkew 1 a zone may be one Pod ahead, never two.
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "maxSkew: \"maximum permitted difference ... between the number of matching pods in the target topology and the
+      global minimum\" (with DoNotSchedule; the page's example uses MaxSkew 1)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c7
+    where: steps.place.body.1
+    claim: With maxSkew 1 and two zones, four replicas go 1/0 (either zone), then 1/1, then 2/1, then 2/2 (a second Pod in
+      the same zone would make the gap 2).
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: Derived from the maxSkew definition above (difference to global minimum). No page sentence states this example;
+      it follows from the quoted rule. Not shown by cluster output.
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c8
+    where: steps.place.body.2
+    claim: Because the key is the zone, the constraint does not look at which node a Pod takes inside it.
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: 'topologyKey: "Nodes that have a label with this key and identical values are considered to be in the same
+      topology." The constraint counts per domain only.'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c9
+    where: steps.zone-lost.body.1
+    claim: DoNotSchedule is the default and tells the scheduler not to place a Pod that would break the constraint.
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: 'whenUnsatisfiable: "DoNotSchedule (default) tells the scheduler not to schedule it."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c10
+    where: steps.zone-lost.body.2
+    claim: With zone b full and six replicas, the fifth Pod goes to zone a (3 and 2) and the sixth would make 4 and 2, so it
+      stays Pending.
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: 'Derived from maxSkew with DoNotSchedule: "maximum permitted difference ... and the global minimum". Needs the
+      cluster check for the real Pending behaviour (an eligible domain with no capacity still counts as the minimum).'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c11
+    where: steps.anyway.body.1
+    claim: "ScheduleAnyway makes the constraint a preference: the scheduler still places the Pod and ranks nodes that reduce
+      the skew higher."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: 'whenUnsatisfiable: "ScheduleAnyway tells the scheduler to still schedule it while prioritizing nodes that
+      minimize the skew."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c12
+    where: steps.anyway.body.2
+    claim: With no cluster-level defaults, the scheduler already applies ScheduleAnyway constraints on nodes and zones.
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "Built-in default constraints: \"If you don't configure any cluster-level default constraints ...
+      kube-scheduler acts as if you specified ... topologyKey: kubernetes.io/hostname whenUnsatisfiable: ScheduleAnyway
+      ... topology.kubernetes.io/zone ... ScheduleAnyway\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c13
+    where: steps.anyway.body.2
+    claim: Defaults reach only Pods that define none and belong to a Service, ReplicaSet, StatefulSet or
+      ReplicationController.
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "Cluster-level default constraints: \"applied to a Pod if, and only if: It doesn't define any constraints in
+      its .spec.topologySpreadConstraints. It belongs to a Service, ReplicaSet, StatefulSet or ReplicationController.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c14
+    where: steps.caveats.body.1
+    claim: "Nodes without the topologyKey label belong to no domain: their Pods do not count, and a new Pod cannot go onto
+      them."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: 'Implicit conventions: "Nodes missing any of these topologyKeys are bypassed. This implies that: any Pods
+      located on those bypassed nodes do not impact maxSkew calculation ... the incoming Pod has no chances to be
+      scheduled onto this kind of nodes"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c15
+    where: steps.caveats.body.2
+    claim: Nothing keeps the balance when Pods are removed; scaling down can leave the count lopsided.
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "Known limitations: \"There's no guarantee that the constraints remain satisfied when Pods are removed. For
+      example, scaling down a Deployment may result in imbalanced Pods distribution.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c16
+    where: steps.caveats.body.2
+    claim: The docs name the Descheduler as an example of a tool for rebalancing.
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: 'Known limitations: "You can use a tool such as the
+      [Descheduler](https://github.com/kubernetes-sigs/descheduler) to rebalance the Pods distribution." The page gives
+      the Descheduler as one example ("a tool such as"), not as the tool the docs name.'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: 'Said before: "The Descheduler is the tool the docs name for rebalancing." The page says "a tool such as the
+      Descheduler".'
+  - id: c17
+    where: steps.caveats.body.2
+    claim: matchLabelKeys with pod-template-hash tells the revisions of a Deployment apart.
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: 'matchLabelKeys: "you can use the label keyed with pod-template-hash, which is added automatically by the
+      Deployment controller, to distinguish between different revisions in a single Deployment."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c18
+    where: steps.recap.body.1
+    claim: A topology spread constraint counts the matching Pods in each domain; a domain is one value of a node label.
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: topologyKey / labelSelector passages quoted above (domain = <key, value> pair).
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c19
+    where: steps.recap.body.2
+    claim: maxSkew bounds the difference between any domain and the emptiest one.
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: 'maxSkew: "maximum permitted difference between the number of matching pods in the target topology and the
+      global minimum" (applies to DoNotSchedule; with ScheduleAnyway it only influences scoring).'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c20
+    where: steps.recap.body.3
+    claim: DoNotSchedule enforces the constraint and can leave Pods Pending; ScheduleAnyway only prefers it.
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "whenUnsatisfiable: \"DoNotSchedule (default) tells the scheduler not to schedule it. ScheduleAnyway tells the
+      scheduler to still schedule it while prioritizing nodes that minimize the skew.\" ('Pending' is the lesson's
+      wording; the page does not use the word in these lines.)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c21
+    where: steps.recap.body.4
+    claim: Nothing guarantees the constraint still holds after Pods are removed.
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "The page states only 'no guarantee that the constraints remain satisfied when Pods are removed' and points to
+      the Descheduler. (Known limitations: \"There's no guarantee that the constraints remain satisfied when Pods are
+      removed.\")"
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: 'Said before: "It acts when a Pod is scheduled and does not rebalance Pods that already run." The page has no
+      sentence saying it acts only at scheduling time; the text now uses the Known limitations sentence.'
+  - id: c22
+    where: facts.skew
+    claim: "Skew formula: Pods in the fullest zone minus Pods in the emptiest."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "maxSkew: \"difference between the number of matching pods in the target topology and the global minimum\"
+      (same as the 'domain count minus smallest count' reading; 'limit = 2' is a lesson choice, not a documentation
+      claim)."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c23
+    where: facts.pending
+    claim: Pending = Pods the scheduler did not place.
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: 'whenUnsatisfiable: "DoNotSchedule (default) tells the scheduler not to schedule it."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c24
+    where: codeComments.14
+    claim: "maxSkew 1: zones may differ by at most one Pod."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: 'maxSkew: "maximum permitted difference ... global minimum" (applies with DoNotSchedule, which line 16 sets).'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c25
+    where: codeComments.15
+    claim: topologyKey is the value of this node label and defines what counts as a place.
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: 'topologyKey: "topologyKey is the key of node labels. Nodes that have a label with this key and identical
+      values are considered to be in the same topology."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c26
+    where: codeComments.16
+    claim: "whenUnsatisfiable DoNotSchedule: if the constraint cannot be kept, leave the Pod Pending."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: '"DoNotSchedule (default) tells the scheduler not to schedule it."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c27
+    where: codeComments.18
+    claim: labelSelector chooses which Pods are counted.
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: 'labelSelector: "Pods that match this label selector are counted to determine the number of Pods in their
+      corresponding topology domain."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c28
+    where: scene
+    claim: The manifest fields apiVersion apps/v1, kind Deployment, topologySpreadConstraints, maxSkew, topologyKey, whenUnsatisfiable and labelSelector are accepted by a Kubernetes 1.37 API server.
+    source: spread
+    url: https://kubernetes.io/releases/
+    passage: "Auditor run on kind v1.37.0: kubectl apply of web.yaml (the lesson manifest) printed 'deployment.apps/web created' with no unknown-field warning, the rollout finished, and kubectl get deployment web -o jsonpath='{.spec.template.spec.topologySpreadConstraints[0].whenUnsatisfiable}' returned DoNotSchedule. The 1.37 API reference page was not read."
+    check: cluster
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: 'Said before: the fields "exist in the 1.37 API reference", unconfirmed because that page was too long to read. Restated as what the cluster showed.'
+  - id: c29
+    where: steps.zone-lost.body.2
+    claim: With zone b full and six replicas, the fifth Pod goes to zone a (3 and 2) and the sixth would make 4 and 2, so it
+      stays Pending.
+    source: spread
+    url: https://kubernetes.io/releases/
+    passage: "kind v1.37.0, zone labels a and b on the two workers, extended resource ksl.example/spread (10 on ksl-verify-worker, 2 on ksl-verify-worker2, each Pod limit 1), 6 replicas, maxSkew 1, DoNotSchedule: 3 Pods on ksl-verify-worker, 2 on ksl-verify-worker2, 1 Pending. Event: '0/3 nodes are available: 1 Insufficient ksl.example/spread, 1 node(s) didn't match pod topology spread constraints, 1 node(s) had untolerated taint(s). preemption: 0/3 nodes are available: 1 Preemption is not helpful for scheduling, 2 No preemption victims found for incoming pod.'"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c30
+    where: steps.zone-lost.body.1
+    claim: DoNotSchedule is the default for whenUnsatisfiable.
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: 'whenUnsatisfiable indicates how to deal with a Pod if it doesn''t satisfy the spread constraint: DoNotSchedule (default) tells the scheduler not to schedule it.'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-02
+    note: Closes the open item; the field description names DoNotSchedule as the default.
+  - id: c31
+    where: steps.place.body.1
+    claim: With four replicas and maxSkew 1 over two zones, Pods end up two and two.
+    source: spread
+    url: https://kubernetes.io/releases/
+    passage: "kubectl get pods -l app=web -o custom-columns=POD:.metadata.name,NODE:.spec.nodeName -> 2 Pods on
+      ksl-verify-worker (zone a), 2 on ksl-verify-worker2 (zone b). After scale to 6: 3 and 3. Control-plane node
+      (unlabelled, tainted) got none."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c32
+    where: steps.anyway.cmd
+    claim: The jsonpath on whenUnsatisfiable returns the configured value.
+    source: spread
+    url: https://kubernetes.io/releases/
+    passage: kubectl get deployment web -n ksl-10-4 -o
+      jsonpath='{.spec.template.spec.topologySpreadConstraints[0].whenUnsatisfiable}' -> DoNotSchedule (the manifest
+      value; the step says to change it to ScheduleAnyway, not tested).
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c33
+    where: steps.caveats.body.1
+    claim: "Nodes without the topologyKey label belong to no domain: a new Pod cannot go onto them (with DoNotSchedule)."
+    source: spread
+    url: https://kubernetes.io/releases/
+    passage: "k3s, node with no zone label, web.yaml 4 then 6 replicas: all Pending, node <none>. Event: '0/1 nodes are
+      available: 1 node(s) didn't match pod topology spread constraints (missing required label). preemption: 0/1 nodes
+      are available: 1 Preemption is not helpful for scheduling.' On kind the unlabelled, tainted control-plane node
+      received no Pods either."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c34
+    where: steps.skew.cmd
+    claim: kubectl get nodes -L topology.kubernetes.io/zone shows the zone label per node.
+    source: spread
+    url: https://kubernetes.io/releases/
+    passage: "After labelling: ksl-verify-worker ZONE a, ksl-verify-worker2 ZONE b, control-plane blank. k3s: node
+      d5fdaddad690 ZONE blank."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c35
+    where: exam
+    claim: CKA domain "Workloads and Scheduling" weighs 15% in the curriculum v1.37.
+    source: cka-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf
+    passage: "Raw PDF through pdftotext, line 33: \"15% - Workloads and Scheduling\". The curriculum text has no occurrence
+      of 'topology' (so the lesson is not named in the curriculum); it lists 'Configure Pod admission and scheduling'
+      under another domain."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c36
+    where: exam
+    claim: The CKA curriculum lists Workloads and Scheduling at 15%, and its objectives cover scheduling.
+    source: cka-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf
+    passage: '"15% - Workloads and Scheduling" with the objective "Configure Pod admission and scheduling (limits, node
+      affinity, etc.)". The name and weight match lesson.yaml exactly. The objective is general and does not name
+      topology spread constraints.'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-02
+  - id: c37
+    where: steps.anyway.body.1
+    claim: With zone b still full, ScheduleAnyway places the sixth Pod in zone a anyway, making 4 and 2 (skew 2).
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: 'whenUnsatisfiable: "ScheduleAnyway tells the scheduler to still schedule it while prioritizing nodes that minimize the skew." The 4 and 2 outcome is arithmetic from that rule and from the maxSkew definition; no page sentence states this example and no cluster output shows it.'
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-02
+  - id: c38
+    where: steps.why.body.1
+    claim: With two zones, required anti-affinity allows two replicas and leaves a third Pending.
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: 'If you set this to requiredDuringSchedulingIgnoredDuringExecution mode then only a single Pod can be scheduled into a single topology domain'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-02
+    note: inference from c2 (one Pod per domain, so two zones hold two) and c23 (a Pod the scheduler does not place is Pending).
+  - id: c39
+    where: steps.place.body.2
+    claim: A second constraint with kubernetes.io/hostname as its key would spread across nodes too.
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: 'When a Pod defines more than one topologySpreadConstraint, those constraints are combined using a logical AND operation: the kube-scheduler looks for a node for the incoming Pod that satisfies all the configured constraints. ... You can combine two topology spread constraints to control the spread of Pods both by node and by zone'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-02
+    note: inference from c3 (a hostname key makes each node a domain) plus the page's AND rule for multiple constraints.
+commands:
+  - where: manifest
+    cmd: kc-kind apply -n ksl-10-4 -f <web.yaml from lesson.yaml code.lines>
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: 'deployment.apps/web created; rollout: deployment "web" successfully rolled out; 4 Pods Ready. (A stale web.yaml
+      in the scratch dir applied a Pod named web by mistake; it was deleted at once and the real manifest was re-applied
+      from a new file.)'
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: steps.skew.cmd
+    cmd: kubectl get nodes -L topology.kubernetes.io/zone
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: ksl-verify-control-plane Ready control-plane v1.37.0 (zone blank); ksl-verify-worker Ready <none> v1.37.0 a;
+      ksl-verify-worker2 Ready <none> v1.37.0 b
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: steps.place.cmd
+    cmd: kubectl get pods -l app=web -o custom-columns=POD:.metadata.name,NODE:.spec.nodeName
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: "4 replicas: web-697dbcdb6b-2qfbz ksl-verify-worker, -cwbvz ksl-verify-worker2, -k7p45 ksl-verify-worker, -vql5l
+      ksl-verify-worker2 (2 and 2). After scale to 6: worker has 2qfbz, k7p45, mp8s8 (3); worker2 has 8qd4p, cwbvz,
+      vql5l (3). 3 and 3."
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: steps.anyway.cmd
+    cmd: kubectl get deployment web -o jsonpath='{.spec.template.spec.topologySpreadConstraints[0].whenUnsatisfiable}'
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: DoNotSchedule (run with -n ksl-10-4 added)
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.kubeadm
+    cmd: label nodes zone=a/b; apply web.yaml; get nodes -L; get pods custom-columns; scale 6; get pods; remove labels
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: 2+2 then 3+3 as above. Labels removed ("unlabeled" for both); final get nodes -L shows zone blank on all three
+      nodes. The placeholders <node-1>/<node-2> were replaced by ksl-verify-worker/ksl-verify-worker2.
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: steps.zone-lost.body
+    cmd: 6 replicas, maxSkew 1 over two zones, zone b limited to 2 Pods by a made-up extended resource ksl.example/spread
+    target: kind v1.37.0
+    status: passed
+    output: "3 Pods on ksl-verify-worker (zone a), 2 on ksl-verify-worker2 (zone b), 1 Pending (all 5 others Running). FailedScheduling: 0/3 nodes are available: 1 Insufficient ksl.example/spread, 1 node(s) didn't match pod topology spread constraints, 1 node(s) had untolerated taint(s). preemption: 0/3 nodes are available: 1 Preemption is not helpful for scheduling, 2 No preemption victims found for incoming pod."
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+    note: The extended resource ksl.example/spread (capacity 10 on worker, 2 on worker2, each Pod limit 1) stands in for "zone b has no room left". It and the zone labels were removed afterwards; clean-up was verified.
+  - where: practice.k3s
+    cmd: kubectl apply -f web.yaml; get nodes -L zone; get pods custom-columns; scale 6; get pods
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: "get nodes -L topology.kubernetes.io/zone: d5fdaddad690 Ready control-plane v1.37.0+k3s1, ZONE blank. After apply (4 replicas) and 15 s: 4 Pods Pending, NODE <none>. FailedScheduling event: 0/1 nodes are available: 1 node(s) didn't match pod topology spread constraints (missing required label). preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling. After scale to 6: 6 Pods, all NODE <none>."
+    verifiedBy: auditor
+    date: 2026-12-02
+removed:
+  - claim: During a rolling update, labelSelector counts old and new Pods alike.
+    reason: "Unsupported by the cited page: the matchLabelKeys text never states it, and a re-read of the page found no such
+      sentence."
+  - claim: The constraint acts when a Pod is scheduled and does not rebalance Pods that already run (recap).
+    reason: No sentence on the page says it acts only at scheduling time. Replaced by the Known limitations sentence about
+      Pods removed.
+  - claim: "practice.yaml k3s comment: with one node there is one domain, so the skew is always 0."
+    reason: "Contradicted by the cluster: the node has no zone label, so there is no domain and the Pods stay Pending.
+      Comment and differences rewritten."
+open: []

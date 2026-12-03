@@ -1,0 +1,30 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: cka-mock-01, question: q22, title: "PriorityClass rollout", domain: Workloads and Scheduling }
+  reason: q22 asks for a PriorityClass with a value above two existing ones (step 2) and with preemptionPolicy Never (step 5), and for a Deployment that uses it; the rolling-update settings in the same question belong to lesson 4.5, and preemption and eviction themselves are not tested.
+ownCluster:
+  kubeadm: |
+    kubectl apply -f priority.yaml
+    kubectl get priorityclasses
+    kubectl get pod checkout -o jsonpath='{.spec.priority} {.status.nominatedNodeName}'
+    # With free CPU, checkout is Running at once and nothing is preempted. To watch a preemption, stage a full node:
+    #   1. give one worker a made-up resource with capacity 2, for example ksl.example/slot, by patching the node's
+    #      status.capacity (patch the status subresource);
+    #   2. start two Pods without a class (batch-1, batch-2) that use busybox, pin them to that worker with nodeSelector,
+    #      request cpu 10m and set limits ksl.example/slot: "1";
+    #   3. start checkout with priorityClassName: critical, the same nodeSelector and limits ksl.example/slot: "1".
+    # checkout stays Pending with a nominated node, one batch Pod gets Preempted, and checkout runs after the victim's
+    # grace period.
+    kubectl get pod checkout -o jsonpath='{.spec.priority} {.status.nominatedNodeName}'
+    kubectl get events --field-selector reason=Preempted    # the event is in the victim's namespace
+    kubectl delete pod checkout
+    kubectl delete priorityclass critical
+    # then delete batch-1 and batch-2 and patch ksl.example/slot out of the node's status.capacity
+  k3s: |
+    kubectl apply -f priority.yaml
+    kubectl get priorityclasses
+    kubectl get pod checkout -o jsonpath='{.spec.priority} {.status.nominatedNodeName}'
+    kubectl delete pod checkout
+    kubectl delete priorityclass critical
+  differences: "none"

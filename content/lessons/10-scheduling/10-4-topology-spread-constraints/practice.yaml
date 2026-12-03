@@ -1,0 +1,24 @@
+simulator:
+  testable: false
+  reason: No question in the bank asks for a topology spread constraint.
+ownCluster:
+  kubeadm: |
+    # Only if your cluster nodes have no zone label (cloud clusters set it themselves)
+    kubectl label node <node-1> topology.kubernetes.io/zone=a
+    kubectl label node <node-2> topology.kubernetes.io/zone=b
+    kubectl apply -f web.yaml
+    kubectl get nodes -L topology.kubernetes.io/zone
+    kubectl get pods -l app=web -o custom-columns=POD:.metadata.name,NODE:.spec.nodeName
+    kubectl scale deployment web --replicas=6
+    kubectl get pods -l app=web -o custom-columns=POD:.metadata.name,NODE:.spec.nodeName
+    # Remove the labels you added
+    kubectl label node <node-1> topology.kubernetes.io/zone-
+    kubectl label node <node-2> topology.kubernetes.io/zone-
+  k3s: |
+    # A single node without a zone label belongs to no domain, so the Pods stay Pending until you label the node.
+    kubectl apply -f web.yaml
+    kubectl get nodes -L topology.kubernetes.io/zone
+    kubectl get pods -l app=web -o custom-columns=POD:.metadata.name,NODE:.spec.nodeName
+    kubectl scale deployment web --replicas=6
+    kubectl get pods -l app=web -o custom-columns=POD:.metadata.name,NODE:.spec.nodeName
+  differences: "kubeadm: label two nodes first and the Pods spread 2+2, then 3+3. k3s: the single node has no zone label, so every Pod stays Pending (missing required label) until you label it."

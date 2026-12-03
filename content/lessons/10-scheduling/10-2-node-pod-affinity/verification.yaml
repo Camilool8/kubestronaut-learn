@@ -1,0 +1,489 @@
+lesson: "10.2"
+claims:
+  - id: c1
+    where: steps.labels.body.2
+    claim: Kubernetes puts a standard set of labels on every node, and you add your own.
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: "Built-in node labels: \"Kubernetes also populates a standard set of labels on all nodes in a cluster.\" (the 'add your own' half is not quoted from the page)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c2
+    where: steps.labels.body.2
+    claim: "nodeSelector: the node must have every label it lists."
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: 'nodeSelector: "Kubernetes only schedules the Pod onto nodes that have each of the labels you specify."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c3
+    where: steps.required.body.1
+    claim: Node affinity offers operators such as In, NotIn and Exists instead of plain equality.
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: 'Node affinity: "You can use In, NotIn, Exists, DoesNotExist, Gt and Lt."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c4
+    where: steps.required.body.2
+    claim: With requiredDuringScheduling, the scheduler cannot place the Pod on a node that fails the rule.
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: "Node affinity: \"The scheduler can't schedule the Pod unless the rule is met. This functions like nodeSelector, but with a more expressive syntax.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c5
+    where: steps.required.body.2
+    claim: The field name has two halves (required/preferred DuringScheduling and IgnoredDuringExecution).
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: Node affinity lists requiredDuringSchedulingIgnoredDuringExecution and preferredDuringSchedulingIgnoredDuringExecution, then explains "IgnoredDuringExecution" separately.
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c6
+    where: steps.required.body.2
+    claim: With requiredDuringScheduling the hdd node is filtered out and the first cache Pod lands on an ssd node.
+    source: assign
+    url: https://kubernetes.io/releases/
+    passage: kc-kind get pods -l app=cache -o wide -n ksl-10-2 -> cache-69f47c559d-8ptpc Running on ksl-verify-worker2, cache-69f47c559d-g5967 Running on ksl-verify-worker (both labelled disk=ssd; control-plane unlabelled, none placed there)
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c7
+    where: steps.ignored.body.1
+    claim: If a node's labels change after the Pod is scheduled, the Pod keeps running.
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: 'Node affinity: "IgnoredDuringExecution means that if the node labels change after Kubernetes schedules the Pod, the Pod continues to run."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c8
+    where: steps.ignored.body.1
+    claim: If a node's labels change after the Pod is scheduled, the Pod keeps running (IgnoredDuringExecution).
+    source: assign
+    url: https://kubernetes.io/releases/
+    passage: kc-kind label node ksl-verify-worker disk=hdd --overwrite; get pods -l app=cache -o wide -> cache-69f47c559d-g5967 still Running 1/1 on ksl-verify-worker (label then restored and removed)
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c9
+    where: steps.ignored.body.2
+    claim: Node affinity decides where a Pod starts, not whether it keeps running; if the label changes later, the Pod continues to run.
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: '"In the preceding types, IgnoredDuringExecution means that if the node labels change after Kubernetes schedules the Pod, the Pod continues to run."'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: The editor's sentence said "affinity ... never whether it may keep running", stronger than the page, which states this for node affinity. Reworded to "node affinity ... not whether it keeps running".
+  - id: c10
+    where: steps.anti.body.1
+    claim: "Pod anti-affinity: this Pod should not run in a domain that already runs a Pod matching the selector."
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: 'Inter-pod affinity and anti-affinity: "this Pod should (or, in the case of anti-affinity, should not) run in an X if that X is already running one or more Pods that meet rule Y"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c11
+    where: steps.anti.body.1
+    claim: The topologyKey is the node label that names the domain.
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: '"You express the topology domain (X) using a topologyKey, which is the key for the node label that the system uses to denote the domain."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c12
+    where: steps.anti.body.2
+    claim: With topologyKey kubernetes.io/hostname each node is its own domain, so replicas land on different nodes.
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: 'Redis cache example: "The podAntiAffinity rule tells the scheduler to avoid placing multiple replicas with the app=store label on a single node. This creates each cache in a separate node." (hostname=node-as-domain is implied, not stated verbatim)'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c13
+    where: steps.anti.body.2
+    claim: Anti-affinity with topologyKey kubernetes.io/hostname puts the second replica on the other ssd node.
+    source: assign
+    url: https://kubernetes.io/releases/
+    passage: get pods -o custom-columns=POD:.metadata.name,NODE:.spec.nodeName -> cache-69f47c559d-8ptpc ksl-verify-worker2 ; cache-69f47c559d-g5967 ksl-verify-worker
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c14
+    where: steps.third.body.1
+    claim: Scaled to three, the third Pod is Pending because no ssd node without a cache Pod is left.
+    source: assign
+    url: https://kubernetes.io/releases/
+    passage: kc-kind scale deployment cache --replicas=3; get pods -> cache-69f47c559d-l8lk8 0/1 Pending, other two Running
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c15
+    where: steps.third.body.2
+    claim: "Required rules are promises: you must have the nodes to keep them."
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: "Node affinity: \"The scheduler can't schedule the Pod unless the rule is met.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c16
+    where: steps.preferred.body.1
+    claim: Both kinds of affinity have a soft form preferredDuringSchedulingIgnoredDuringExecution; in node affinity each preferred rule has a weight from 1 to 100.
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: 'Node affinity: "You can specify a weight between 1 and 100 for each instance of the preferredDuringSchedulingIgnoredDuringExecution affinity type." Inter-pod section: "Similar to node affinity are two types of Pod affinity and anti-affinity as follows: requiredDuringSchedulingIgnoredDuringExecution, preferredDuringSchedulingIgnoredDuringExecution". The page states the 1 to 100 range only in the node affinity section.'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: The sentence gave the 1 to 100 weight to both kinds of affinity again after the edit; the page states it in the Node affinity weight section only. Reworded to "In node affinity each preferred rule has a weight from 1 to 100".
+  - id: c17
+    where: steps.preferred.body.1
+    claim: In node affinity, a node adds up the weights of the preferred rules it meets, and that sum goes into its score.
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: '"the scheduler iterates through every preferred rule that the node satisfies and adds the value of the weight for that expression to a sum. The final sum is added to the score of other priority functions for the node."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c18
+    where: steps.preferred.body.2
+    claim: "A preferred rule crosses nothing out: if no node matches, the Pod is still placed."
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: 'preferredDuringScheduling...: "The scheduler tries to find a node that meets the rule. If a matching node is not available, the scheduler still schedules the Pod."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c19
+    where: steps.preferred.body.2
+    claim: Pod affinity without 'anti' turns the sign (this Pod should run in a domain that already runs matching Pods).
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: '"this Pod should ... run in an X if that X is already running one or more Pods that meet rule Y" (X is a topology domain, which may be wider than a node)'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c20
+    where: steps.cost.body.1
+    claim: Pod affinity and anti-affinity are expensive for the scheduler to evaluate, and the documentation warns they can slow scheduling a lot in large clusters.
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: '"Inter-pod affinity and anti-affinity require substantial amounts of processing which can slow down scheduling in large clusters significantly. We do not recommend using them in clusters larger than several hundred nodes."'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: "Before the wording change the text followed the page sentence closely: 'Pod affinity takes a lot of processing, and the documentation warns that it can slow scheduling in large clusters significantly.' Reworded in our own words; meaning unchanged."
+  - id: c22
+    where: steps.cost.body.2
+    claim: "nodeName: the scheduler skips the Pod, the kubelet on that node tries to run it, and the choice beats any selector or affinity rule."
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: 'nodeName: "the scheduler ignores the Pod and the kubelet on the named node tries to place the Pod on that node. Using nodeName overrules using nodeSelector or affinity and anti-affinity rules."'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: "Before the wording change the text followed the page sentence closely: 'The scheduler ignores the Pod and the kubelet on that node tries to place it, overruling selectors and affinity.' Reworded in our own words; meaning unchanged."
+  - id: c23
+    where: steps.cost.body.2
+    claim: The documentation reserves nodeName for custom schedulers and advanced cases.
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: '"nodeName is intended for use by custom schedulers or advanced use cases where you need to bypass any configured schedulers."'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: Before the wording change the text read 'keeps it for custom schedulers and advanced cases'. Reworded in our own words; meaning unchanged.
+  - id: c24
+    where: summary
+    claim: One rule pulls Pods toward nodes with a label; the other pushes them away from nodes that already hold a copy.
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: 'Node affinity (node labels) and inter-pod anti-affinity: "should not run in an X if that X is already running one or more Pods that meet rule Y"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c25
+    where: steps.recap.body.1
+    claim: nodeSelector and node affinity match node labels.
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: '"nodeSelector only selects nodes with all the specified labels"; node affinity rules are about node labels.'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c26
+    where: steps.recap.body.3
+    claim: Required rules filter nodes and can leave a Pod Pending (a single node cannot place the second replica).
+    source: assign
+    url: https://kubernetes.io/releases/
+    passage: "k3s (1 node labelled disk=ssd): replica 1 Running on d5fdaddad690, replica 2 Pending; event: 'FailedScheduling 0/1 nodes are available: 1 node(s) didn't match pod anti-affinity rules. preemption: 0/1 nodes are available: 1 No preemption victims found for incoming pod.'"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c27
+    where: steps.recap.body.3
+    claim: Node affinity is checked at placement and ignored afterwards.
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: '"In the preceding types, IgnoredDuringExecution means that if the node labels change after Kubernetes schedules the Pod, the Pod continues to run."'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: The sentence said "Every rule", but the page states this only for node affinity. Reworded to node affinity.
+  - id: c29
+    where: codeComments.14
+    claim: nodeAffinity rules are about the node's labels
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: 'API reference: "nodeAffinity: Describes node affinity scheduling rules for the pod." (https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/)'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c30
+    where: codeComments.15
+    claim: "requiredDuringScheduling... is a hard rule: no match, no placement"
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: "\"The scheduler can't schedule the Pod unless the rule is met.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c31
+    where: codeComments.19
+    claim: "podAntiAffinity: rules about Pods already there"
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: '"this Pod should (or, in the case of anti-affinity, should not) run in an X if that X is already running one or more Pods that meet rule Y"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c32
+    where: codeComments.22
+    claim: topologyKey kubernetes.io/hostname keeps away from other cache Pods within the same node
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: '"avoid placing multiple replicas with the app=store label on a single node." Note: the page also says the LimitPodHardAntiAffinityTopology admission controller limits required anti-affinity topologyKey to kubernetes.io/hostname; the lesson does not mention it.'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c33
+    where: scene
+    claim: "Manifest field names: apps/v1 Deployment; affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms[].matchExpressions[] {key, operator, values}; affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution[] {labelSelector.matchLabels, topologyKey}"
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: deployment.apps/cache created ; pod/cache-69f47c559d-8ptpc condition met ; two Pods Running on ksl-verify-worker and ksl-verify-worker2
+    check: cluster
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-02
+    note: from the recorded run of the manifest command (kubectl apply of cache-10-2.yaml on kind v1.37.0); the Deployment was accepted and its Pods ran.
+  - id: c34
+    where: exam
+    claim: CKA domain Workloads and Scheduling weighs 15%, and the curriculum includes node affinity.
+    source: cka-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf
+    passage: 'Read from the downloaded PDF text: "15% - Workloads and Scheduling" ... "Configure Pod admission and scheduling (limits, node affinity, etc.)". The GitHub page itself would not render; the PDF text came from the saved raw file.'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c35
+    where: exam
+    claim: The CKA curriculum lists Workloads and Scheduling at 15%, and its objectives cover node affinity.
+    source: cka-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf
+    passage: 'Page 2, CKA Curriculum: "15% - Workloads and Scheduling". Under it: "Configure Pod admission and scheduling (limits, node affinity, etc.)". Name and weight match lesson.yaml exam (domain "Workloads and Scheduling", weight 15). The file exists at CKA_Curriculum_v1.37.pdf on the main branch (checked with gh api and the PDF text). It does not list pod affinity or anti-affinity by name; node affinity is the objective that covers this lesson.'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-02
+  - id: c36
+    where: steps.labels.body.1
+    claim: You steer a Pod by giving it a rule about node labels; the recommended ways all use label selectors.
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: '"You can constrain a Pod so that it is restricted to run on particular node(s), or to prefer to run on particular nodes. There are several ways to do this and the recommended approaches all use label selectors to facilitate the selection." and "Like many other Kubernetes objects, nodes have labels."'
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-02
+  - id: c37
+    where: steps.labels.body.2
+    claim: nodeSelector is the simplest rule.
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: '"nodeSelector is the simplest recommended form of node selection constraint."'
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-02
+  - id: c38
+    where: steps.required.body.1
+    claim: Node affinity does what nodeSelector does with more room (a more expressive syntax).
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: '"Node affinity is conceptually similar to nodeSelector, allowing you to constrain which nodes your Pod can be scheduled on based on node labels." and "This functions like nodeSelector, but with a more expressive syntax."'
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-02
+  - id: c39
+    where: steps.recap.body.2
+    claim: Pod affinity and anti-affinity match the labels of Pods already running in a topology domain, named by topologyKey.
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: '"Inter-pod affinity and anti-affinity take the form this Pod should (or, in the case of anti-affinity, should not) run in an X if that X is already running one or more Pods that meet rule Y, where X is a topology domain like node, rack, cloud provider zone or region" and "You express the topology domain (X) using a topologyKey, which is the key for the node label that the system uses to denote the domain."'
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-02
+  - id: c40
+    where: codeComments.18
+    claim: The matchExpressions entry (key disk, operator In, values ssd) selects only nodes labelled disk=ssd.
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: 'Node affinity example: matchExpressions with key, operator In, values; "You can use In, NotIn, Exists, DoesNotExist, Gt and Lt." A rule that requires the key to be In the listed values matches only nodes carrying that label value.'
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-02
+  - id: c41
+    where: codeComments.23
+    claim: topologyKey kubernetes.io/hostname means within the same node.
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: 'Redis cache example: topologyKey "kubernetes.io/hostname" with "The podAntiAffinity rule tells the scheduler to avoid placing multiple replicas with the app=store label on a single node."'
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-02
+  - id: c43
+    where: steps.ignored.body.2
+    claim: Removing the label evicts nothing.
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: '"In the preceding types, IgnoredDuringExecution means that if the node labels change after Kubernetes schedules the Pod, the Pod continues to run."'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-02
+    note: inference from c7 and c8 (a changed node label leaves the running Pod in place; c8 ran it on kind).
+  - id: c44
+    where: steps.anti.body.2
+    claim: Losing one node now costs at most one replica.
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: '"The podAntiAffinity rule tells the scheduler to avoid placing multiple replicas with the app=store label on a single node. This creates each cache in a separate node."'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-02
+    note: inference from c10, c12 and c13 (required anti-affinity on kubernetes.io/hostname puts at most one cache Pod on each node, so one node holds at most one replica).
+  - id: c45
+    where: steps.third.body.2
+    claim: kubectl describe on the Pending Pod shows a FailedScheduling event that counts the nodes failing each rule.
+    source: assign
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+    passage: "FailedScheduling: 0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 node(s) didn't match pod anti-affinity rules. preemption: 0/3 nodes are available: 1 Preemption is not helpful for scheduling, 2 No preemption victims found for incoming pod."
+    check: cluster
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-02
+    note: from the recorded run of steps.third.cmd and practice.kubeadm (kind v1.37.0); the event lists a count per failing reason.
+commands:
+  - where: manifest
+    cmd: "kubectl apply -n ksl-10-2 -f cache-10-2.yaml (after: kubectl label node ksl-verify-worker ksl-verify-worker2 disk=ssd)"
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: deployment.apps/cache created ; pod/cache-69f47c559d-8ptpc condition met ; two Pods Running on ksl-verify-worker and ksl-verify-worker2
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: steps.required.cmd
+    cmd: kubectl get pods -l app=cache -o wide
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: Run with -n ksl-10-2. cache-69f47c559d-8ptpc 1/1 Running ksl-verify-worker2 ; cache-69f47c559d-g5967 1/1 Running ksl-verify-worker
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: steps.anti.cmd
+    cmd: kubectl get pods -l app=cache -o custom-columns=POD:.metadata.name,NODE:.spec.nodeName
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: "Run with -n ksl-10-2. POD NODE: cache-69f47c559d-8ptpc ksl-verify-worker2 ; cache-69f47c559d-g5967 ksl-verify-worker"
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: steps.third.cmd
+    cmd: kubectl scale deployment cache --replicas=3
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: "Run with -n ksl-10-2. deployment.apps/cache scaled ; third Pod cache-69f47c559d-l8lk8 Pending. FailedScheduling: 0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 node(s) didn't match pod anti-affinity rules. preemption: 0/3 nodes are available: 1 Preemption is not helpful for scheduling, 2 No preemption victims found for incoming pod."
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.kubeadm
+    cmd: label nodes disk=ssd; apply cache.yaml; get pods -o wide; get pods custom-columns; scale --replicas=3; describe pod <pending>; delete deployment cache; label disk-
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: Ran with the two workers as ssd and the control plane (tainted, unlabelled) as the hdd stand-in; all commands succeeded, 2 Running + 1 Pending, FailedScheduling as recorded above. The third 'label node <node-c> disk=hdd' and its removal were not run; on a real 3-node cluster the Pending reason will name the label mismatch instead of a taint.
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - where: practice.k3s
+    cmd: label node disk=ssd; apply cache.yaml; get pods -o wide; scale 3; describe pod <pending>; delete; label disk-
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: "Replica 1 Running on d5fdaddad690, replica 2 Pending. Event: 'Warning FailedScheduling default-scheduler 0/1 nodes are available: 1 node(s) didn't match pod anti-affinity rules. preemption: 0/1 nodes are available: 1 No preemption victims found for incoming pod.' After scale to 3 two Pending. Label removed, grep -c disk= = 0."
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+removed:
+  - claim: "steps.labels.body.1: 'Left alone, the scheduler may use any node that passes its filters.'"
+    reason: The cited page does not state it; it belongs to lesson 10.1.
+  - claim: "steps.ignored.body.2: 'Lesson 10.3 covers the tool that does remove running Pods.'"
+    reason: Not supported by the cited page; its source belongs to lesson 10.3.
+  - claim: "steps.anti.body.2: 'Lose one node and one replica goes.'"
+    reason: Not stated on the cited page and not run on a cluster.
+  - claim: "steps.third.body.2: 'All three nodes are crossed out: one for the label, two for the anti-affinity.'"
+    reason: "Cluster run: the third node was rejected for an untolerated control-plane taint, not for a label mismatch; a real untainted hdd node was not tested."
+  - claim: "steps.labels.cmd: kubectl get nodes --show-labels"
+    reason: "Failed the cluster check: output did not show the 'two ssd, one hdd' picture the step describes unless the reader labels the third node, and the step has no such precondition. No working form was given."
+  - claim: "practice.yaml reason: 'The exam checker opens it and drops it if it does not fit.'"
+    reason: Not checked by the exam and ecosystem verifier.
+open: []

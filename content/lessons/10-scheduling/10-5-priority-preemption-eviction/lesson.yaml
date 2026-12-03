@@ -1,0 +1,72 @@
+id: "10.5"
+chapter: "10"
+slug: priority-preemption-eviction
+verifiedAgainst: "1.37"
+
+maturity: []
+
+exam: { cert: CKA, bank: cka-mock-01, domain: "Workloads and Scheduling", weight: 15, source: cka-curriculum }
+
+sources:
+  - id: priority
+    title: Pod Priority and Preemption
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/pod-priority-preemption/
+    publisher: Kubernetes Documentation
+  - id: api-eviction
+    title: API-initiated Eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/api-eviction/
+    publisher: Kubernetes Documentation
+  - id: node-pressure
+    title: Node-pressure Eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    publisher: Kubernetes Documentation
+  - id: overview
+    title: Scheduling, Preemption and Eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/
+    publisher: Kubernetes Documentation
+  - id: cka-curriculum
+    title: CKA_Curriculum_v1.37.pdf
+    url: https://github.com/cncf/curriculum/blob/master/CKA_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: priority.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: scheduling.k8s.io/v1'
+    - 'kind: PriorityClass'
+    - 'metadata:'
+    - '  name: critical'
+    - 'value: 1000000'
+    - 'preemptionPolicy: PreemptLowerPriority'
+    - 'globalDefault: false'
+    - 'description: "Customer-facing services."'
+    - '---'
+    - 'apiVersion: v1'
+    - 'kind: Pod'
+    - 'metadata:'
+    - '  name: checkout'
+    - 'spec:'
+    - '  priorityClassName: critical'
+    - '  containers:'
+    - '  - name: checkout'
+    - '    image: nginx:1.27'
+    - '    resources:'
+    - '      requests:'
+    - '        cpu: "1"'
+
+facts:
+  - { id: batch, max: 4 }
+  - { id: waiting, max: 1 }
+
+scene:
+  labelKeys: [node, cpu, batch, checkout, priority, scheduler, queue, critical, pending, nominated, preempted, pdbBestEffort, preemption, nodePressure, apiEviction, respectsPdb, respectsGrace, kubelet, kubectl]
+
+steps:
+  - { id: full, lines: [19, 20, 21], sources: [priority], facts: { batch: 4, waiting: 1 } }
+  - { id: class, lines: [1, 2, 4, 5, 7, 15], sources: [priority], facts: { batch: 4, waiting: 1 } }
+  - { id: queue, lines: [5, 15], sources: [priority], facts: { batch: 4, waiting: 1 } }
+  - { id: preempt, lines: [6, 15, 21], sources: [priority], facts: { batch: 3, waiting: 0 } }
+  - { id: gentle, lines: [6], sources: [priority], facts: { batch: 3, waiting: 0 } }
+  - { id: three-ways, lines: [2], sources: [overview, priority, node-pressure, api-eviction], facts: { batch: 3, waiting: 0 } }
+  - { id: recap, lines: [2, 5, 6, 15], sources: [priority, overview, node-pressure, api-eviction], facts: { batch: 3, waiting: 0 } }
