@@ -1,0 +1,84 @@
+id: "16.4"
+chapter: "16"
+slug: gitops
+checkedOn: "2026-12-03"
+maxAgeDays: 90
+
+maturity: []
+
+# Exam topic line: Application Delivery
+exam: { cert: KCNA, bank: kcna-mock, domain: Cloud Native Application Delivery, weight: 16, source: kcna-curriculum }
+
+sources:
+  - id: principles
+    title: OpenGitOps
+    url: https://opengitops.dev/
+    publisher: OpenGitOps (CNCF)
+  - id: argocd
+    title: Overview - Argo CD
+    url: https://argo-cd.readthedocs.io/en/stable/
+    publisher: Argo CD Documentation
+  - id: concepts
+    title: Core Concepts - Argo CD
+    url: https://argo-cd.readthedocs.io/en/stable/core_concepts/
+    publisher: Argo CD Documentation
+  - id: autosync
+    title: Automated Sync Policy
+    url: https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/
+    publisher: Argo CD Documentation
+  - id: appspec
+    title: Application Specification - Argo CD
+    url: https://argo-cd.readthedocs.io/en/stable/user-guide/application-specification/
+    publisher: Argo CD Documentation
+  - id: flux
+    title: Core Concepts | Flux
+    url: https://fluxcd.io/flux/concepts/
+    publisher: Flux Documentation
+  - id: argo-cncf
+    title: Argo | CNCF
+    url: https://www.cncf.io/projects/argo/
+    publisher: CNCF
+  - id: kcna-curriculum
+    title: Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf
+    publisher: CNCF
+
+code:
+  file: guestbook-app.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: argoproj.io/v1alpha1'
+    - 'kind: Application'
+    - 'metadata:'
+    - '  name: guestbook'
+    - '  namespace: argocd'
+    - 'spec:'
+    - '  project: default'
+    - '  source:'
+    - '    repoURL: https://github.com/argoproj/argocd-example-apps.git'
+    - '    targetRevision: HEAD'
+    - '    path: guestbook'
+    - '  destination:'
+    - '    server: https://kubernetes.default.svc'
+    - '    namespace: guestbook'
+    - '  syncPolicy:'
+    - '    automated:'
+    - '      prune: true'
+    - '      selfHeal: true'
+    - '    syncOptions:'
+    - '    - CreateNamespace=true'
+
+facts:
+  - { id: drift, max: 1 }
+
+scene:
+  labelKeys: [gitRepository, commit, clusterEdge, argoCd, application, synced, outOfSync, guestbookUi, declarative, versioned, pulled, reconciled, pipelineKey, byHand, replicas1, replicas3, selfHeal, prune, branchProtection, secretsManager]
+
+steps:
+  - { id: push, lines: [], sources: [principles], facts: { drift: 0 } }
+  - { id: principles, lines: [9], sources: [principles], facts: { drift: 0 } }
+  - { id: application, lines: [1, 2, 6, 7, 8, 9, 10, 11, 12, 13, 14], sources: [argocd, concepts, appspec, argo-cncf, flux], facts: { drift: 0 } }
+  - { id: sync, lines: [15, 16], sources: [concepts, argocd, autosync, principles], facts: { drift: 0 } }
+  - { id: heal, lines: [18], sources: [autosync, concepts], facts: { drift: 0 } }
+  - { id: tradeoffs, lines: [9, 18], sources: [autosync, concepts], facts: { drift: 0 } }
+  - { id: recap, lines: [2, 9, 16, 18], sources: [principles, argocd, autosync], facts: { drift: 0 } }

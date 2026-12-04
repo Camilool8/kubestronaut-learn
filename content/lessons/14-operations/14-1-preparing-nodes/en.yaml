@@ -1,0 +1,177 @@
+title: Preparing nodes
+summary: >-
+  Watch one bare machine get five checks, one lamp at a time: kernel, cgroups, swap, runtime and packages. It ends ready
+  for kubeadm, with no cluster yet.
+
+factsTitle: One machine
+
+facts:
+  ready:
+    short: ready
+    label: Prerequisites in place
+    formula: limit = 5 lamps
+  running:
+    short: running
+    label: Kubernetes components running
+    formula: limit = 0; this lesson stops before the cluster exists
+
+sceneLabels:
+  machine: Machine
+  kernel: kernel
+  cgroups: cgroups
+  swap: swap
+  runtime: runtime
+  packages: packages
+  linuxKernel: Linux kernel
+  forward: ip_forward = 1
+  systemd: systemd
+  swapOff: "off"
+  containerd: containerd
+  cri: CRI
+  kubelet: kubelet
+  kubeadm: kubeadm
+  kubectl: kubectl
+  waiting: waiting
+  held: held
+
+codeComments:
+  "2": let the node forward IPv4 packets
+  "3": cgroup2fs means cgroup v2
+  "5": a container runtime that speaks CRI
+  "7": the runtime and the kubelet must use the same cgroup driver
+  "9": the three tools, installed on every machine
+  "10": never upgraded by accident
+
+steps:
+  bare:
+    short: A bare machine
+    label: kubeadm installs Kubernetes, not what Kubernetes stands on
+    kind: Concept
+    body:
+      - >-
+        Look at the diagram: one <b>machine</b>, a plate with nothing on it and five dark lamps along its edge. Lesson
+        14.2 uses <code>kubeadm</code> to build a cluster. This lesson comes before it: getting a machine ready.
+      - >-
+        The Kubernetes docs start with the hardware: enough memory and CPUs, full network connectivity between all
+        machines, and a unique hostname, MAC address and <code>product_uuid</code> on every node. The five lamps are
+        what this lesson adds.
+    sceneAlt: >-
+      One machine, drawn as an empty plate on a Linux kernel slab. Five lamps along its front edge are all dark: kernel,
+      cgroups, swap, runtime and packages.
+
+  kernel:
+    short: Kernel networking
+    label: Let the node forward packets
+    kind: Process
+    body:
+      - >-
+        The <b>kernel</b> lamp turns green and a packet crosses the plate from one edge to the other. By default the
+        Linux kernel does not route IPv4 packets between interfaces. Setting <code>net.ipv4.ip_forward</code> to
+        <code>1</code> changes that.
+      - >-
+        Most cluster networking implementations change this setting themselves, but some expect the administrator to do
+        it. Check it before you build the cluster.
+    cmd: sysctl net.ipv4.ip_forward
+    sceneAlt: >-
+      The kernel lamp is green. A packet crosses the plate from one edge to the other, and a sticker reads ip_forward =
+      1.
+
+  cgroups:
+    short: cgroup v2
+    label: One hierarchy, one manager
+    kind: Process
+    body:
+      - >-
+        The <b>cgroups</b> lamp turns green and a small tree appears with one manager, <code>systemd</code>. Lesson 0.3
+        introduced cgroups. The command names the version: <code>cgroup2fs</code> means v2, <code>tmpfs</code> means v1,
+        which Kubernetes has deprecated since 1.35.
+      - >-
+        The kubelet and the container runtime must use the same cgroup driver. When systemd is the init system, give
+        both its driver. Two managers mean two views of the resources, and a node can turn unstable under pressure.
+    cmd: stat -fc %T /sys/fs/cgroup/
+    sceneAlt: >-
+      The cgroups lamp is green. A small tree stands on the plate with a single manager labelled systemd.
+
+  swap:
+    short: Swap
+    label: Decide about swap before the kubelet starts
+    kind: Rule
+    body:
+      - >-
+        The <b>swap</b> lamp turns green and its sticker reads <b>off</b>. By default the kubelet fails to start when it
+        detects swap. You either disable swap or let the kubelet tolerate it, as lesson 9.5 described.
+      - >-
+        Do one or the other on purpose. <code>swapoff -a</code> lasts only until the next reboot, unless you also remove
+        the swap entries from <code>fstab</code> or update <code>systemd.swap</code>.
+    sceneAlt: >-
+      The swap lamp is green and carries the sticker off. The cgroups tree and the kernel lamp stay as before.
+
+  runtime:
+    short: A container runtime
+    label: Something that speaks CRI
+    kind: Process
+    body:
+      - >-
+        A <b>runtime</b> block now stands on the plate with a CRI socket, its lamp green. Lesson 1.5 showed the kubelet
+        calling a runtime through CRI. The docs list containerd, CRI-O, Docker Engine and Mirantis Container Runtime;
+        here it is containerd.
+      - >-
+        Lines 6 to 8 write its default config, set <code>SystemdCgroup = true</code> so it uses the systemd driver, and
+        restart it. <code>crictl</code> talks to the runtime over CRI with no Kubernetes involved: if it answers, the
+        socket the kubelet will use is working.
+    cmd: crictl info
+    sceneAlt: >-
+      A runtime block labelled containerd stands on the plate, with a socket labelled CRI on top. The runtime lamp is
+      green; four lamps are green in all.
+
+  packages:
+    short: The three tools
+    label: kubelet, kubeadm, kubectl, at one version
+    kind: Process
+    body:
+      - >-
+        Three tool chips land on the plate and the <b>packages</b> lamp turns green. <code>kubeadm</code> bootstraps the
+        cluster, the <code>kubelet</code> runs on every machine and starts Pods and containers, and <code>kubectl</code>
+        is the command line for the cluster.
+      - >-
+        kubeadm does not install or manage the other two, so keep their versions in step with the control plane you
+        want. <code>apt-mark hold</code> keeps all three out of system upgrades, because Kubernetes needs special care
+        to upgrade. Lesson 14.3 covers it.
+    cmd: kubeadm version -o short
+    sceneAlt: >-
+      Three small chips labelled kubelet, kubeadm and kubectl sit on the plate, marked held. The packages lamp is green,
+      so all five lamps are green.
+
+  still-nothing:
+    short: Still no cluster
+    label: Five lamps, zero components
+    kind: Rule
+    body:
+      - >-
+        Every lamp is green, yet the plate runs no cluster component. The <code>kubelet</code> chip blinks: in this
+        picture it is installed and waiting.
+      - >-
+        The machine is ready, but there is no cluster. Building one from prepared machines is lesson 14.2.
+    sceneAlt: >-
+      The plate with five green lamps, the systemd tree, the containerd runtime and the three tool chips marked held.
+      The kubelet chip blinks with the sticker waiting. No cluster component is on the stage.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw one machine made ready for <code>kubeadm</code>, one lamp per check.
+      - >-
+        The kernel does not forward IPv4 packets by default, so check that <code>net.ipv4.ip_forward</code> is 1. Check
+        the cgroup version with <code>stat</code>, and use the systemd cgroup driver for both the kubelet and the
+        runtime.
+      - >-
+        Swap is either off or configured on purpose, since the kubelet fails to start on swap by default. Install a
+        runtime such as containerd and set <code>SystemdCgroup = true</code>.
+      - >-
+        Install <code>kubelet</code>, <code>kubeadm</code> and <code>kubectl</code> in step with the control plane, and
+        hold them. Next, lesson 14.2: turning prepared machines into a cluster.
+    sceneAlt: >-
+      The plate with five green lamps, the tool chips and the containerd runtime. No cluster component is running.

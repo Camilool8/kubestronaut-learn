@@ -1,0 +1,85 @@
+id: "16.2"
+chapter: "16"
+slug: kustomize
+verifiedAgainst: "1.37"
+
+maturity: []
+
+exam: { cert: CKA, bank: cka-mock-01, domain: "Cluster Architecture, Installation and Configuration", weight: 25, source: cka-curriculum }
+
+sources:
+  - id: task
+    title: Declarative Management of Kubernetes Objects Using Kustomize
+    url: https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/
+    publisher: Kubernetes Documentation
+  - id: ref
+    title: The Kustomization File
+    url: https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/
+    publisher: Kubernetes SIG CLI (Kustomize)
+  - id: commonlabels
+    title: commonLabels (Kustomize reference)
+    url: https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/commonlabels/
+    publisher: Kubernetes SIG CLI (Kustomize)
+  - id: replicas
+    title: replicas (Kustomize reference)
+    url: https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/replicas/
+    publisher: Kubernetes SIG CLI (Kustomize)
+  - id: deployment
+    title: Deployments
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+    publisher: Kubernetes Documentation
+  - id: helm-chart
+    title: Kustomize example, chart inflation with helmCharts
+    url: https://github.com/kubernetes-sigs/kustomize/blob/master/examples/chart.md
+    publisher: Kubernetes SIG CLI (Kustomize)
+  - id: helm-glossary
+    title: Glossary (Helm)
+    url: https://helm.sh/docs/glossary/
+    publisher: Helm
+  - id: helm-using
+    title: Using Helm
+    url: https://helm.sh/docs/intro/using_helm/
+    publisher: Helm
+  - id: cka-curriculum
+    title: CKA_Curriculum_v1.37.pdf (GitHub file view, cncf/curriculum)
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: overlays/prod/kustomization.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: kustomize.config.k8s.io/v1beta1'
+    - 'kind: Kustomization'
+    - 'resources:'
+    - '- ../../base'
+    - 'namespace: shop-prod'
+    - 'namePrefix: prod-'
+    - 'labels:'
+    - '- pairs:'
+    - '    env: prod'
+    - 'replicas:'
+    - '- name: web'
+    - '  count: 3'
+    - 'images:'
+    - '- name: nginx'
+    - '  newTag: "1.28"'
+    - 'patches:'
+    - '- path: memory.yaml'
+
+facts:
+  - { id: changes, max: 6 }
+  - { id: edits, max: 0 }
+
+scene:
+  labelKeys: [base, prod, staging, overlay, namespace, namePrefix, labels, replicas3, tag128, patch, memoryLimit, baseUntouched, shopProd, shopStaging, settingsHashA, settingsHashB, chart, values, kubectl]
+
+steps:
+  - { id: base, lines: [3, 4], sources: [task, ref, commonlabels], facts: { changes: 0, edits: 0 } }
+  - { id: build, lines: [1, 2, 3, 4], sources: [task], facts: { changes: 0, edits: 0 } }
+  - { id: cross-cutting, lines: [5, 6, 7, 8, 9], sources: [task], facts: { changes: 3, edits: 0 } }
+  - { id: tweak, lines: [10, 11, 12, 13, 14, 15, 16, 17], sources: [task, replicas], facts: { changes: 6, edits: 0 } }
+  - { id: apply, lines: [1, 2], sources: [task], facts: { changes: 6, edits: 0 } }
+  - { id: generators, lines: [3], sources: [task, deployment], facts: { changes: 6, edits: 0 } }
+  - { id: versus, lines: [3, 16], sources: [task, helm-chart, helm-glossary, helm-using], facts: { changes: 6, edits: 0 } }
+  - { id: recap, lines: [4, 5, 6, 12, 15, 17], sources: [task], facts: { changes: 6, edits: 0 } }

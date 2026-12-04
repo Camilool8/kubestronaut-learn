@@ -1,0 +1,170 @@
+title: Loosely coupled services
+summary: >-
+  Watch one shop built two ways, as one program and as four small services, take the same change, failure and
+  replacement, then follow each thin line between the services: its name, its config, its state and its failures.
+
+factsTitle: One shop, two shapes
+
+facts:
+  blast:
+    short: affected
+    label: Parts affected by one change
+  deploys:
+    short: deploy alone
+    label: Parts that can be deployed alone
+
+sceneLabels:
+  shop: shop
+  cart: cart
+  orders: orders
+  payments: payments
+  oneProgram: one program
+  ripple: one change
+  stableName: a stable name
+  ordersPort: "orders:80"
+  config: config
+  backingStore: backing store
+  managedDatabase: managed database
+  replicas: copies
+  disposable: disposable
+  paymentsUnavailable: payments unavailable
+  pipelines: pipelines
+  trace: trace
+  independence: independence
+  complexity: complexity
+
+codeComments: {}
+
+steps:
+  coupled:
+    short: Tightly coupled
+    label: One change, everything moves
+    kind: Concept
+    body:
+      - >-
+        On the left is the shop as one program. Shop, cart, orders and payments are built and deployed together and
+        use one logical database, so the four names sit inside a single block.
+      - >-
+        Change one line in payments and the whole block is rebuilt and redeployed. The ripple from
+        <b>payments</b> reaches the block's edge: no part can change or scale without the others. That is
+        <b>tight coupling</b>.
+    sceneAlt: >-
+      One large block labelled one program, with the names shop, cart, orders and payments inside it. A ripple
+      spreads from payments out to the edge of the block.
+
+  definition:
+    short: Loosely coupled
+    label: The first words of the definition
+    kind: Concept
+    body:
+      - >-
+        Lesson 17.1's definition describes cloud native systems as <b>loosely coupled</b> systems that interoperate.
+        The right-hand shape draws that idea: four blocks, <code>shop</code>, <code>cart</code>, <code>orders</code>
+        and <code>payments</code>, joined by thin lines.
+      - >-
+        The same ripple from <b>payments</b> now stops at its own boundary. An article titled Microservices describes
+        a similar shape: a suite of small services, each in its own process, talking over lightweight mechanisms,
+        each deployable on its own.
+    sceneAlt: >-
+      Beside the single block, four separate blocks, shop, cart, orders and payments, are joined by thin lines. The
+      ripple from payments stops at payments' own boundary.
+
+  contract:
+    short: A stable name
+    label: Depend on a name and an interface, not on a place
+    kind: Rule
+    body:
+      - >-
+        The first thin line, labelled <code>orders:80</code>, is how <b>shop</b> finds <b>orders</b>. The caller
+        knows a name, not which Pods answer. Pods are created and destroyed and the set changes, so a Service lets
+        clients reach them through one name.
+      - >-
+        Watch the orders Pods behind the name be replaced by new ones while the line stays put. This is the
+        <b>Service</b> of lesson 6.2: it decouples clients from the Pods behind it.
+    sceneAlt: >-
+      The line between shop and orders carries the label orders:80. Behind the name, the orders Pod is replaced by a
+      new one, and the line does not change.
+
+  config:
+    short: Config outside
+    label: The same image everywhere, told where it is
+    kind: Rule
+    body:
+      - >-
+        The second line is what a service is told about its surroundings. The twelve-factor method keeps config,
+        which varies between deploys, strictly apart from code, in environment variables. The card plugged into
+        <b>orders</b> is that config.
+      - >-
+        The database is a backing service attached through a handle in the config. Watch it swap for a managed one:
+        only the card changes, not the code.
+    sceneAlt: >-
+      A small config card is plugged into the orders block from outside. The database behind it is swapped for a
+      managed database, and only the card changes.
+
+  stateless:
+    short: State outside
+    label: State lives outside, copies are disposable
+    kind: Rule
+    body:
+      - >-
+        The third property is inside each service. A twelve-factor process holds no state of its own and shares
+        nothing; whatever must last goes to a backing service. Here <b>cart</b> becomes three identical copies, and its state sits
+        in the <b>cart store</b> beside them.
+      - >-
+        Remove one copy. Processes are disposable: they can be started or stopped at a moment's notice, and they shut
+        down gracefully on SIGTERM. Lesson 4.3 shows that sequence from
+        Kubernetes' side.
+    sceneAlt: >-
+      The cart block becomes three identical copies, and one is removed while requests continue. The cart's state
+      sits in a backing store beside the copies, not inside them.
+
+  failure:
+    short: Fail apart
+    label: A broken neighbour should cost a feature, not the site
+    kind: Rule
+    body:
+      - >-
+        The fourth property is what a service does when something it calls is gone. <b>Payments</b> turns red and the
+        ripple stops at its line. <b>Shop</b> shows a banner, <code>payments unavailable</code>, and keeps serving
+        products.
+      - >-
+        The microservices article says applications need to be designed to tolerate the failure of services, and it
+        prefers letting each service manage its own database. Lesson 18.3 builds this with Kubernetes' own tools.
+    sceneAlt: >-
+      Payments is red and crossed out. The ripple from it stops at its line. Shop shows the banner payments
+      unavailable and keeps serving.
+
+  cost:
+    short: The price
+    label: You have built a distributed system
+    kind: Rule
+    body:
+      - >-
+        None of this is free. The right-hand picture now draws four pipelines, one behind each service, and a trace
+        line across the services to follow one request. Lesson 15.3 covers traces.
+      - >-
+        A call between services leaves the process where a function call stayed inside it. The microservices
+        article names that cost: remote calls are more expensive than in-process calls. The balance weighs
+        <b>independence</b> against <b>complexity</b>.
+    sceneAlt: >-
+      Behind the four services, four small pipelines. A trace line runs across shop, orders and payments. A balance
+      shows independence on one pan and complexity on the other.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw one shop in two shapes: a change reaches the whole block on the left and one service on the right.
+        Loosely coupled services deploy independently, scale parts separately and tolerate the failure of services.
+      - >-
+        They depend on a name and an interface, which a Service provides, and take their configuration from outside.
+      - >-
+        They keep state in backing services, so copies are disposable, and they tolerate a failing dependency.
+      - >-
+        The cost is that every call between services is a remote call, so weigh it before you split. The pipelines,
+        trace line and balance are the price. Next, lesson 18.2: patterns inside a single Pod.
+    sceneAlt: >-
+      The single block on the left and the four joined services on the right, with their pipelines, trace line and
+      balance. The ripple reaches the edge on the left and stops at one service on the right.

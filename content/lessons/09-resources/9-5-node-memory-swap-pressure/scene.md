@@ -58,7 +58,7 @@ The fill is the tank's level; its height is what the count `available` reads, so
 | `swap` | drops to about 70% | shown, partly filled | ready | ready (see the open problem below), overflow trickling to tank-swap | terminating | visible | dim | on | hidden | shown | hidden |
 | `recap` | as at `swap` | shown | ready | ready | terminating | visible | dim | on | hidden | shown | hidden |
 
-Open problem in the blueprint: `pod-b` is evicted at `hard` (evicted stays 2) but must hold the overflow that flows into swap at `swap`. This brief shows `pod-b` ready again at `swap` so the flow has a source. The fact sheet says nothing about a Pod coming back, so the lesson text does not explain it. The author of the scene needs to decide.
+`pod-b` is evicted at `hard` (evicted stays 2). The Burstable Pod drawn at `swap` is its replacement: step `hard` says a Deployment replaces the evicted Pod, so `pod-b` is shown ready again as the source of the flow into swap.
 
 ## Motion
 

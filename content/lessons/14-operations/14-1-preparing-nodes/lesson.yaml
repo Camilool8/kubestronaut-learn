@@ -1,0 +1,62 @@
+id: "14.1"
+chapter: "14"
+slug: preparing-nodes
+verifiedAgainst: "1.37"
+
+maturity: []
+
+exam: { cert: CKA, bank: cka-mock-01, domain: "Cluster Architecture, Installation and Configuration", weight: 25, source: cka-curriculum }
+
+sources:
+  - id: install
+    title: Installing kubeadm
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/
+    publisher: Kubernetes Documentation
+  - id: runtimes
+    title: Container runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    publisher: Kubernetes Documentation
+  - id: cgroups
+    title: About cgroup v2
+    url: https://kubernetes.io/docs/concepts/architecture/cgroups/
+    publisher: Kubernetes Documentation
+  - id: crictl
+    title: Debugging Kubernetes nodes with crictl
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/
+    publisher: Kubernetes Documentation
+  - id: cka-curriculum
+    title: Certified Kubernetes Administrator (CKA) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKA_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: prepare-node.sh
+  language: shell
+  lines:
+    - "# run on every machine, as root, before kubeadm"
+    - "sysctl net.ipv4.ip_forward=1"
+    - "stat -fc %T /sys/fs/cgroup/"
+    - "swapon --show"
+    - "apt-get install -y containerd"
+    - "containerd config default > /etc/containerd/config.toml"
+    - "sed -i 's/SystemdCgroup = false/SystemdCgroup = true/' /etc/containerd/config.toml"
+    - "systemctl restart containerd"
+    - "apt-get install -y kubelet kubeadm kubectl"
+    - "apt-mark hold kubelet kubeadm kubectl"
+
+facts:
+  - { id: ready, max: 5 }
+  - { id: running, max: 0 }
+
+scene:
+  labelKeys: [machine, kernel, cgroups, swap, runtime, packages, linuxKernel, forward, systemd, swapOff, containerd, cri, kubelet, kubeadm, kubectl, waiting, held]
+
+steps:
+  - { id: bare, lines: [1], sources: [install], facts: { ready: 0, running: 0 } }
+  - { id: kernel, lines: [2], sources: [runtimes], facts: { ready: 1, running: 0 } }
+  - { id: cgroups, lines: [3], sources: [cgroups, runtimes, install], facts: { ready: 2, running: 0 } }
+  - { id: swap, lines: [4], sources: [install], facts: { ready: 3, running: 0 } }
+  - { id: runtime, lines: [5, 6, 7, 8], sources: [runtimes, crictl], facts: { ready: 4, running: 0 } }
+  - { id: packages, lines: [9, 10], sources: [install], facts: { ready: 5, running: 0 } }
+  - { id: still-nothing, lines: [1, 9], sources: [install], facts: { ready: 5, running: 0 } }
+  - { id: recap, lines: [2, 3, 4, 7, 9], sources: [runtimes, cgroups, install], facts: { ready: 5, running: 0 } }

@@ -1,0 +1,164 @@
+title: Certificates and cluster PKI
+summary: >-
+  Sort the certificates of a kubeadm control plane by who signs them, into three authorities and a key pair, then watch
+  a year pass and see how the dates are renewed.
+
+factsTitle: A kubeadm control plane
+
+facts:
+  cas:
+    short: CAs
+    label: Certificate authorities
+    formula: limit = 3
+  expiring:
+    short: expire in a year
+    label: Certificates that expire within a year
+    formula: limit = 8, the leaf cards in the diagram
+
+sceneLabels:
+  apiServer: API server
+  etcd: etcd
+  controllerManager: Controller manager
+  scheduler: Scheduler
+  kubelet: kubelet
+  kubectl: kubectl
+  extensionServer: Extension API server
+  kubernetesCa: kubernetes-ca
+  etcdCa: etcd-ca
+  frontProxyCa: front-proxy-ca
+  serving: serving
+  client: client
+  peer: peer
+  saKeys: sa.key / sa.pub
+  oneYear: 1 year
+  tenYears: 10 years
+  expired: expired
+  renewed: renewed
+  selfRenewing: renews itself
+
+codeComments: {}
+
+steps:
+  why:
+    short: Everything is TLS
+    label: Each connection needs to know who is on the other end
+    kind: Concept
+    body:
+      - >-
+        Lesson 12.2 showed a person proving who they are to the API server. Kubernetes uses certificates for
+        authentication over TLS, and the components need them too.
+      - >-
+        The diagram redraws the control plane of lesson 2.1 with a padlock on every line. Servers hold certificates: the
+        API server, etcd and each kubelet. So do clients: each kubelet, the controller manager, the scheduler and the
+        API server when it reaches etcd.
+    sceneAlt: >-
+      The control plane of lesson 2.1: the API server in the middle, etcd, the controller manager, the scheduler, a
+      kubelet and kubectl around it. A small padlock sits on every line between two of them.
+
+  cluster-ca:
+    short: The cluster CA
+    label: One authority for everything around the API server
+    kind: Process
+    body:
+      - >-
+        With kubeadm, most certificates live in <code>/etc/kubernetes/pki</code>. The first family tree has
+        <b>kubernetes-ca</b> at the top, the general CA, kept as <code>ca.crt</code> and <code>ca.key</code>.
+      - >-
+        In the diagram its leaf cards are the API server, the controller manager, the scheduler and an administrator.
+        Lesson 14.2's join command carried this CA's fingerprint. Lesson 12.2 showed that a signed certificate's subject
+        is the caller's identity, so whoever holds <code>ca.key</code> can issue any identity: guard it above every
+        other file.
+    cmd: ls /etc/kubernetes/pki
+    sceneAlt: >-
+      A first tree grows from the lines around the API server. Its root is kubernetes-ca, and its four leaf cards are
+      apiserver, controller-manager, scheduler and admin.
+
+  etcd-ca:
+    short: The etcd CA
+    label: One authority for all etcd functions
+    kind: Process
+    body:
+      - >-
+        etcd has an authority of its own, <b>etcd-ca</b>, kept in the <code>etcd</code> subdirectory as
+        <code>etcd/ca.crt</code> and <code>etcd/ca.key</code>. It is for all etcd-related functions.
+      - >-
+        The second tree grows around etcd. In the diagram its leaf cards are <code>server</code>, <code>peer</code> and
+        <code>apiserver-etcd-client</code>. Lesson 14.4's snapshot command needed files from this directory.
+    cmd: ls /etc/kubernetes/pki/etcd
+    sceneAlt: >-
+      A second tree grows around etcd. Its root is etcd-ca, and its three leaf cards are server, peer and
+      apiserver-etcd-client. The first tree is still there.
+
+  front-proxy:
+    short: Third CA and key pair
+    label: The front proxy, and the sa key pair
+    kind: Concept
+    body:
+      - >-
+        The third authority is <b>kubernetes-front-proxy-ca</b>, kept as <code>front-proxy-ca.crt</code> and
+        <code>front-proxy-ca.key</code>, for the front-end proxy. Its tree is small, with one leaf,
+        <code>front-proxy-client</code>. These certificates are needed only with the aggregation layer, for an extension
+        API server.
+      - >-
+        Beside the trees sits a key pair, <code>sa.key</code> and <code>sa.pub</code>, needed on top of the CAs for
+        ServiceAccount management. The controller manager uses the private key and the API server the public one. Lesson
+        5.4 covered ServiceAccount tokens.
+    sceneAlt: >-
+      A third, small tree grows with the root front-proxy-ca and one leaf card. Beside the three trees a key pair
+      labelled sa.key / sa.pub appears.
+
+  dates:
+    short: Expiry
+    label: One year for clients, ten for CAs
+    kind: Rule
+    body:
+      - >-
+        Every card in the diagram now carries an end date. kubeadm gives the client certificates it generates one year,
+        and the CAs ten by default. The leaf cards show one year out, the roots ten.
+      - >-
+        The command shows each client certificate's expiry and the time left. It covers those in
+        <code>/etc/kubernetes/pki</code> and the ones inside <code>admin.conf</code>,
+        <code>controller-manager.conf</code> and <code>scheduler.conf</code>. A calendar advances a year: the leaf cards
+        turn amber, the roots stay as they were.
+    cmd: kubeadm certs check-expiration
+    sceneAlt: >-
+      Every leaf card shows a date one year out and every root ten years out. A calendar advances by a year, and all the
+      leaf cards turn amber while the roots stay as they were.
+
+  renew:
+    short: Renewal
+    label: Upgrades do it; otherwise you do
+    kind: Process
+    body:
+      - >-
+        A control plane upgrade makes kubeadm renew all its certificates. You can also run <code>kubeadm certs
+        renew</code> at any time. On a replicated control plane, run it on every control plane node, then restart the
+        control plane Pods.
+      - >-
+        The leaf cards turn green with new dates. kubeadm sets the kubelet up to renew its own certificate: it asks the
+        Kubernetes API for a new one as the current one nears expiry, so the kubelet loops by itself. Copy
+        <code>admin.conf</code> to <code>$HOME/.kube/config</code> again after renewing it.
+    cmd: kubectl get csr
+    sceneAlt: >-
+      The leaf cards turn green with new dates. The kubelet carries a small loop arrow marked renews itself.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: Kubernetes needs certificates for authentication over TLS, and kubeadm keeps most of them in
+        <code>/etc/kubernetes/pki</code>.
+      - >-
+        A kubeadm cluster has three authorities: <b>kubernetes-ca</b>, the general one, <b>etcd-ca</b>, for everything
+        etcd does, and <b>kubernetes-front-proxy-ca</b>, for the front-end proxy. A key pair, <code>sa.key</code> and
+        <code>sa.pub</code>, serves ServiceAccount management.
+      - >-
+        kubeadm gives client certificates one year and CAs ten. An upgrade renews them, or you run <code>kubeadm certs
+        renew</code> and restart the control plane Pods. The kubelet requests its own.
+      - >-
+        Next, lesson 14.6: what to do when the cluster itself is unwell.
+    sceneAlt: >-
+      The three trees with their leaf cards, all green with new dates, and the sa key pair beside them. The kubelet
+      carries the loop arrow.

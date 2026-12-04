@@ -1,0 +1,27 @@
+simulator:
+  testable: false
+  reason: "No question in the question banks asks for a tenancy design."
+ownCluster:
+  kubeadm: |
+    kubectl apply -f tenant.yaml
+    kubectl get resourcequota,networkpolicy,rolebinding -n team-blue
+    kubectl api-resources --namespaced=false
+    kubectl describe resourcequota budget -n team-blue
+    kubectl auth can-i create deployments -n team-blue --as=jane --as-group=team-blue
+    kubectl auth can-i create deployments -n default --as=jane --as-group=team-blue
+    kubectl run nores --image=busybox:1.36 -n team-blue --command -- sleep 5
+    kubectl delete namespace team-blue
+  k3s: |
+    kubectl apply -f tenant.yaml
+    kubectl get resourcequota,networkpolicy,rolebinding -n team-blue
+    kubectl api-resources --namespaced=false
+    kubectl describe resourcequota budget -n team-blue
+    kubectl auth can-i create deployments -n team-blue --as=jane --as-group=team-blue
+    kubectl auth can-i create deployments -n default --as=jane --as-group=team-blue
+    kubectl run nores --image=busybox:1.36 -n team-blue --command -- sleep 5
+    kubectl delete namespace team-blue
+  differences: none expected
+  note: >-
+    The bundle has no LimitRange, so the quota refuses a Pod that sets no requests: the kubectl run command fails with
+    "must specify requests.cpu" and "requests.memory". Every Pod in team-blue must set both. The
+    api-resources command prints a long list; look for nodes, persistentvolumes and the webhook configurations.

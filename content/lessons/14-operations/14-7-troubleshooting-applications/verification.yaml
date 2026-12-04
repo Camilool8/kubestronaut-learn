@@ -1,0 +1,494 @@
+lesson: "14.7"
+claims:
+  - id: c1
+    where: steps.line.body.2
+    claim: "Pending and Running are phases, while CrashLoopBackOff and ImagePullBackOff are words kubectl shows (STATUS is a display field, not the phase)."
+    source: lifecycle
+    url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
+    passage: "Pod phase: \"Make sure not to confuse Status, a kubectl display field for user intuition, with the pod's phase.\" Also: \"CrashLoopBackOff may appear in the Status field of some kubectl commands.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c2
+    where: steps.line.body.2
+    claim: "kubectl describe pod shows the state and recent events."
+    source: debug-pods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "Debugging Pods: \"Check the current state of the Pod and recent events with the following command: kubectl describe pods ${POD_NAME}\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c3
+    where: steps.pending.body.1
+    claim: "Pending means the Pod cannot be scheduled onto a node."
+    source: debug-pods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "My pod stays pending: \"If a Pod is stuck in Pending it means that it can not be scheduled onto a node.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c4
+    where: steps.pending.body.2
+    claim: "Pending usually means a shortage of resources; the page names two causes: not enough CPU or memory (free some, lower requests, add nodes) and hostPort."
+    source: debug-pods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "\"Generally this is because there are insufficient resources...\" ; \"You are using hostPort: ... a limited number of places that pod can be scheduled\"; \"delete Pods, adjust resource requests, or add new nodes\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c5
+    where: steps.image.body.1
+    claim: "ImagePullBackOff means Kubernetes could not pull the image and keeps trying with a growing delay."
+    source: images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "ImagePullBackOff: \"means that a container could not start because Kubernetes could not pull a container image... Kubernetes will keep trying to pull the image, with an increasing back-off delay.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c6
+    where: steps.image.body.1
+    claim: "The Pod has a node but its container could not start (image pull stage follows scheduling)."
+    source: debug-pods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "My pod stays waiting: \"it has been scheduled to a worker node, but it can't run on that machine... The most common cause of Waiting pods is a failure to pull the image.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c7
+    where: steps.image.body.2
+    claim: "Check that the image name is correct and that the image was pushed to the registry."
+    source: debug-pods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "\"Make sure that you have the name of the image correct. Have you pushed the image to the registry?\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c8
+    where: steps.image.body.2
+    claim: "For a private registry, the Pod needs an imagePullSecret."
+    source: images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "ImagePullBackOff: \"(for reasons such as invalid image name, or pulling from a private registry without imagePullSecret)\"; \"Specifying imagePullSecrets on a Pod\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c9
+    where: steps.crash.body.1
+    claim: "After each exit the kubelet waits 10s, 20s, 40s, up to five minutes, before restarting."
+    source: lifecycle
+    url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
+    passage: "Container restart policy: \"the kubelet restarts them with an exponential backoff delay (10s, 20s, 40s, …), that is capped at 300 seconds (5 minutes).\" Note the page also lists feature gates (ReduceDefaultCrashLoopBackOffDecay alpha since 1.33; KubeletCrashLoopBackOffMax beta since 1.35, enabled by default) that change these numbers; the lesson states the defaults without saying so, and I did not open the feature-gates reference page."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c11
+    where: steps.crash.body.2
+    claim: "kubectl logs crash --previous gives the earlier run's logs (the text now says to wait for CrashLoopBackOff first)."
+    source: running
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/
+    passage: "\"If your container has previously crashed, you can access the previous container's crash log with: kubectl logs ${POD_NAME} -c ${CONTAINER_NAME} --previous\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c12
+    where: steps.crash.body.2
+    claim: "kubectl logs crash --previous shows the earlier run's logs once STATUS reads CrashLoopBackOff; while STATUS reads Error it can fail."
+    source: running
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/
+    passage: "kind and k3s, same command: while get pods STATUS reads 'Error', 'kubectl logs crash --previous' prints 'unable to retrieve container logs for containerd://<id>' and exits 0 (tried 5 times over 75s on kind, 3 times on k3s, plus fresh Pods). Once STATUS is CrashLoopBackOff the same command prints 'missing DB_URL' (kind at 9m15s, k3s at 4m9s). So the claim holds only part of the time; the lesson should tell the reader to wait for CrashLoopBackOff or retry, and mention this message. The sim's ckad-mock-01 q17 solution documents the same behaviour. Auditor rerun on kind v1.37.0 and k3s v1.37.0+k3s1 with a fresh Pod: at STATUS Error (1 restart, 2s to 4s old) 'kubectl logs crash --previous' printed 'unable to retrieve container logs for containerd://<id>' and exited 0 on both; at STATUS CrashLoopBackOff (5 restarts) it printed 'missing DB_URL' on both. The Debug Running Pods page (opened by the auditor) says only that --previous gives the previous container's crash log; it does not mention the Error window, so this part rests on the cluster output."
+    check: cluster
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: "The text said only: Ask for the earlier run's logs with kubectl logs crash --previous, with no mention that it fails while STATUS reads Error."
+  - id: c13
+    where: steps.crash.body.2
+    claim: "kubectl describe pod adds the exit code and reason."
+    source: lifecycle
+    url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
+    passage: "Container states, Terminated: \"If you use kubectl to query a Pod with a container that is Terminated, you see a reason, an exit code, and the start and finish time\" (cited page is lifecycle, not running; running does not state it)."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c14
+    where: steps.crash.body.2
+    claim: "Typical causes: an application error, a wrong environment variable, a missing config file."
+    source: lifecycle
+    url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
+    passage: "CrashLoopBackOff: \"Application errors that cause the container to exit. Configuration errors, such as incorrect environment variables or missing configuration files.\" (Near word-for-word; see other.)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c15
+    where: steps.crash.body.1
+    claim: "The Pod reaches started, exits and falls back, again and again: CrashLoopBackOff (a container that starts and exits repeatedly)."
+    source: lifecycle
+    url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
+    passage: "\"CrashLoopBackOff state: This indicates that the backoff delay mechanism is currently in effect for a given container that is in a crash loop, failing and restarting repeatedly.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c16
+    where: steps.crash.body.1
+    claim: "crash reaches started, exits and falls back: CrashLoopBackOff; describe pod adds exit code and reason."
+    source: lifecycle
+    url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
+    passage: "describe pod crash: Last State: Terminated, Reason: Error, Exit Code: 1; get pod -o jsonpath: waiting.reason=CrashLoopBackOff, lastState.terminated.exitCode=1; events Started x5, Warning BackOff Back-off restarting failed container. Note: STATUS alternates between Error and CrashLoopBackOff (get pods at 90s on kind showed 'Error 4 (56s ago)', later 'CrashLoopBackOff 5 (91s ago)')."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c17
+    where: steps.crash.body.2
+    claim: "The container's own last words explain the failure (the scene label now reads \"last words: missing DB_URL\", the text the real container prints)."
+    source: running
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/
+    passage: "kubectl logs crash (current) and --previous (when it works): 'missing DB_URL' with the lesson command 'echo missing DB_URL; exit 1'. The scene label says 'DB_URL is not set', which is not the text the real container prints. Auditor rerun on kind and k3s: kubectl logs crash and kubectl logs crash --previous (at CrashLoopBackOff) both printed 'missing DB_URL'; lastState.terminated showed exitCode 1, reason Error."
+    check: cluster
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: "The scene label read \"last words: DB_URL is not set\"."
+  - id: c18
+    where: steps.not-ready.body.1
+    claim: "A failing readiness probe keeps the Pod out of every Service."
+    source: lifecycle
+    url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
+    passage: "Readiness probe: \"If the readiness probe returns a failed state, the EndpointSlice controller removes the Pod's IP address from the EndpointSlices of all Services that match the Pod.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c19
+    where: steps.not-ready.body.1
+    claim: "slow is Running, has not restarted, READY shows 0/1, readiness probe failing."
+    source: lifecycle
+    url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
+    passage: "get pods: slow 0/1 Running 0; describe: Restart Count: 0, Ready False, ContainersReady False, PodScheduled True; Events: Warning Unhealthy kubelet Readiness probe failed: Get \"http://10.244.2.172:8080/\": dial tcp 10.244.2.172:8080: connect: connection refused (x21 over 95s). Same on k3s."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c20
+    where: steps.not-ready.body.1
+    claim: "A not-ready Pod stays out of every Service."
+    source: lifecycle
+    url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
+    passage: "Service slowsvc selecting slow: EndpointSlice lists address 10.244.2.172 with conditions ready:false, serving:false. The address is listed but marked not ready, so no traffic goes to it; 'stays out' is true in effect, but get endpointslices shows the address."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c21
+    where: steps.not-ready.body.2
+    claim: "A failing liveness probe is also a listed cause of CrashLoopBackOff."
+    source: lifecycle
+    url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
+    passage: "CrashLoopBackOff causes: \"Container liveness probes or startup probes returning a Failure result as mentioned in the probes section.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c22
+    where: steps.not-ready.body.2
+    claim: "The events in kubectl describe pod are where you look next (for the probe failure)."
+    source: debug-pods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "Debugging Pods: \"Check the current state of the Pod and recent events with the following command: kubectl describe pods ${POD_NAME}\" (page opened by the auditor; its last-modified line reads August 24, 2026)"
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: "The step cited only lifecycle, which does not say this; debug-pods is now cited by the step."
+  - id: c23
+    where: steps.service.body.1
+    claim: "A Service's EndpointSlices list no addresses when Pods' labels do not match its selector (missing endpoints)."
+    source: debug-pods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "Debugging Services: \"For every Service object, the apiserver makes one or more EndpointSlice resources available.\" and \"My service is missing endpoints: If you are missing endpoints, try listing Pods using the labels in the Service selector.\" (The page does not say a label mismatch causes it in so many words; it implies it.)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c24
+    where: steps.service.body.1
+    claim: "A Service whose selector differs by one letter has EndpointSlices with no addresses."
+    source: debug-pods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "Deployment web (label app=web), Service web selector app=wbe: kubectl get endpointslices -> 'web-zvqpw IPv4 <unset> <unset> 1s' (ENDPOINTS <unset>); yaml shows 'endpoints: null'. Same on k3s (web-sl2vx)."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c25
+    where: steps.service.body.2
+    claim: "List Pods with the Service's selector labels and check that containerPort matches targetPort."
+    source: debug-pods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "\"try listing Pods using the labels in the Service selector\" ... \"Verify that the pod's containerPort matches the Service's targetPort\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c26
+    where: steps.service.body.2
+    claim: "kubectl exec runs a command inside a container."
+    source: running
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/
+    passage: "\"kubectl exec ${POD_NAME} -c ${CONTAINER_NAME} -- ${CMD} ${ARG1} ... \" with example \"kubectl exec cassandra -- cat /var/log/cassandra/system.log\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c27
+    where: steps.service.body.2
+    claim: "kubectl debug adds an ephemeral debug container when the image has no tools."
+    source: running
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/
+    passage: "Debugging with an ephemeral debug container: \"Ephemeral containers are useful for interactive troubleshooting when kubectl exec is insufficient because a container has crashed or a container image doesn't include debugging utilities\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c28
+    where: steps.service.body.2
+    claim: "kubectl exec runs a command in a container; kubectl debug adds an ephemeral debug container."
+    source: running
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/
+    passage: "kubectl exec slow -c web -- ls /usr/share/nginx/html -> 50x.html index.html; kubectl debug slow --image=busybox:1.36 -c dbg -- sleep 30 -> spec.ephemeralContainers[*].name = dbg"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c29
+    where: steps.method.body.1
+    claim: "The events say what Kubernetes did with the Pod (kubectl describe pod shows the current state and recent events)."
+    source: debug-pods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "Debugging Pods: \"Check the current state of the Pod and recent events with the following command: kubectl describe pods ${POD_NAME}\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c30
+    where: steps.recap.body
+    claim: "Pending is a scheduling question answered by the Pod's events; ImagePullBackOff is image name or credentials; CrashLoopBackOff means the container starts and exits and the previous logs and exit code say why; not-ready means failing readiness probe; unreachable ready Pod points to selector and ports."
+    source: debug-pods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "Restates claims already checked above (Pending: 'There should be messages from the scheduler about why it can not schedule your pod'; image name/credentials: images page; selector/containerPort: debug-pods). 'A Pod that runs but is not ready has a failing readiness probe' is the same unsupported READY 0/1 claim above only partly: the readiness-probe/endpoint link is confirmed by lifecycle."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c31
+    where: steps.line.body.2
+    claim: "STATUS is a display field, not the phase; Pending and Running are phases, CrashLoopBackOff and ImagePullBackOff are displayed words."
+    source: lifecycle
+    url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
+    passage: "kubectl get pod -o jsonpath='{.status.phase}' on kind: big=Pending, typo=Pending, crash=Running, slow=Running, while get pods showed Pending, ImagePullBackOff, CrashLoopBackOff/Error, Running. (Note: typo's phase is Pending, the STATUS column says ImagePullBackOff.)"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c32
+    where: steps.pending.body.1
+    claim: "big is Pending: it cannot be scheduled onto a node, because of a resource shortage; nothing has run so there are no logs."
+    source: debug-pods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "describe pod big: Status: Pending; Events: Warning FailedScheduling default-scheduler 0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient cpu. (k3s: 0/1 nodes are available: 1 Insufficient cpu.) kubectl logs big printed nothing."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c33
+    where: steps.image.body.1
+    claim: "typo passes scheduled, stops at image pulled; ImagePullBackOff means it keeps trying with a growing delay; the event quotes the registry's not found."
+    source: images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "describe pod typo: Normal Scheduled ... assigned ksl-14-7/typo to ksl-verify-worker2; Warning Failed ... Failed to pull image \"nginx:no-such-tag-ksl\": rpc error: code = NotFound desc = failed to pull and unpack image \"docker.io/library/nginx:no-such-tag-ksl\": ... docker.io/library/nginx:no-such-tag-ksl: not found; Warning Failed Error: ErrImagePull; Normal BackOff Back-off pulling image; Warning Failed Error: ImagePullBackOff (x4 over 93s). Events sorted by time: Pulling, Failed, Failed, BackOff, Failed. Identical wording on k3s."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c34
+    where: steps.image.body.2
+    claim: "There are no logs for typo (nothing has run)."
+    source: images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "kubectl logs typo: Error from server (BadRequest): container \"typo\" in pod \"typo\" is waiting to start: trying and failing to pull image"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c35
+    where: exam
+    claim: "The CKAD curriculum lists Application Observability and Maintenance at 15%, and its objectives cover troubleshooting applications (Debugging in Kubernetes)."
+    source: ckad-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKAD_Curriculum_v1.37.pdf
+    passage: "\"15% - Application Observability and Maintenance\" (CKAD Curriculum v1.37, page 2, objectives: \"Understand API depreciations\", \"Implement probes and health checks\", \"Use built-in CLI tools to monitor Kubernetes applications\", \"Utilize container logs\", \"Debugging in Kubernetes\"). The file was downloaded from the repo's main branch (https://raw.githubusercontent.com/cncf/curriculum/main/CKAD_Curriculum_v1.37.pdf) and read; the cited master-branch URL is handled under other."
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+    note: "The source URL pointed at the master branch; it now points at main."
+  - id: c36
+    where: exam
+    claim: "CKAD domain Application Observability and Maintenance weighs 15% and includes \"Debugging in Kubernetes\"."
+    source: ckad-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKAD_Curriculum_v1.37.pdf
+    passage: "Text of raw PDF (pdftotext): \"15% - Application Observability\" and \"• Debugging in Kubernetes\". Auditor read the PDF with pdftotext -layout: the line reads '15% - Application Observability' and the next line 'and Maintenance', so the domain name is 'Application Observability and Maintenance', as the lesson says. The PDF's own text carries no version number; v1.37 is in the file name only."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c37
+    where: steps.crash.body.2
+    claim: "It has run, so it has logs: kubectl logs crash prints the container's output."
+    source: running
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/
+    passage: "Examining pod logs: \"First, look at the logs of the affected container: kubectl logs ${POD_NAME} -c ${CONTAINER_NAME}\". Cluster (kind and k3s, 2026-12-03): kubectl logs crash printed 'missing DB_URL'."
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-03
+  - id: c38
+    where: summary
+    claim: "The status says which station, the events say why (the scheduler's messages explain a Pending Pod), and the logs say what the application said."
+    source: debug-pods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "Debugging Pods: \"Check the current state of the Pod and recent events with the following command: kubectl describe pods\"; \"There should be messages from the scheduler about why it can not schedule your pod.\" Debug Running Pods: \"look at the logs of the affected container\"."
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-03
+commands:
+  - where: steps.line.cmd
+    cmd: "kubectl get pods"
+    target: "kind v1.37.0 (kubeadm), namespace ksl-14-7"
+    status: passed
+    output: "big Pending 0/1 0; crash 0/1 Error 4 (56s ago) [later CrashLoopBackOff 5]; slow 0/1 Running 0; typo 0/1 ImagePullBackOff 0 (all at 90s). Note crash STATUS can read Error instead of CrashLoopBackOff for part of each cycle."
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.line.cmd
+    cmd: "kubectl get pods"
+    target: "k3s v1.37.0+k3s1, namespace ksl-14-7"
+    status: passed
+    output: "big 0/1 Pending 0; crash 0/1 Error 4 (63s ago); slow 0/1 Running 0; typo 0/1 ImagePullBackOff 0 (at 100s)"
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.pending.cmd
+    cmd: "kubectl describe pod big"
+    target: "kind v1.37.0 (kubeadm), namespace ksl-14-7"
+    status: passed
+    output: "Status: Pending; Requests cpu: 500; Warning FailedScheduling default-scheduler 0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient cpu. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling."
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.pending.cmd
+    cmd: "kubectl describe pod big"
+    target: "k3s v1.37.0+k3s1, namespace ksl-14-7"
+    status: passed
+    output: "Warning FailedScheduling default-scheduler 0/1 nodes are available: 1 Insufficient cpu. preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling."
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.image.cmd
+    cmd: "kubectl describe pod typo"
+    target: "kind v1.37.0 (kubeadm), namespace ksl-14-7"
+    status: passed
+    output: "State Waiting, Reason ImagePullBackOff. Events: Normal Scheduled; Normal BackOff 'Back-off pulling image \"nginx:no-such-tag-ksl\"'; Warning Failed 'Error: ImagePullBackOff'; Normal Pulling; Warning Failed 'Failed to pull image \"nginx:no-such-tag-ksl\": rpc error: code = NotFound desc = failed to pull and unpack image \"docker.io/library/nginx:no-such-tag-ksl\": failed to resolve reference \"docker.io/library/nginx:no-such-tag-ksl\": docker.io/library/nginx:no-such-tag-ksl: not found'; Warning Failed 'Error: ErrImagePull'"
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.image.cmd
+    cmd: "kubectl describe pod typo"
+    target: "k3s v1.37.0+k3s1, namespace ksl-14-7"
+    status: passed
+    output: "Same events and the same registry message as kind (containerd on both): ... docker.io/library/nginx:no-such-tag-ksl: not found; Error: ErrImagePull; Error: ImagePullBackOff"
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.crash.cmd
+    cmd: "kubectl logs crash --previous"
+    target: "kind v1.37.0 (kubeadm), namespace ksl-14-7"
+    status: passed
+    output: "At STATUS CrashLoopBackOff (5 restarts): missing DB_URL. lastState.terminated: exitCode 1, reason Error. At STATUS Error (1 restart, 2s old): unable to retrieve container logs for containerd://<id>, exit 0, so the wait-for-CrashLoopBackOff note in the step is right."
+    verifiedBy: auditor
+    date: 2026-12-03
+  - where: steps.crash.cmd
+    cmd: "kubectl logs crash --previous"
+    target: "k3s v1.37.0+k3s1, namespace ksl-14-7"
+    status: passed
+    output: "At STATUS CrashLoopBackOff (5 restarts): missing DB_URL. lastState.terminated: exitCode 1, reason Error. At STATUS Error (1 restart, 4s old): unable to retrieve container logs for containerd://<id>, exit 0."
+    verifiedBy: auditor
+    date: 2026-12-03
+  - where: steps.crash.cmd
+    cmd: "kubectl describe pod crash"
+    target: "kind v1.37.0 (kubeadm), namespace ksl-14-7"
+    status: passed
+    output: "Last State: Terminated, Reason: Error, Exit Code: 1; lastState JSON {\"terminated\":{\"exitCode\":1,\"reason\":\"Error\",...}}. Events end with Warning BackOff 'Back-off restarting failed container crash in pod crash_ksl-14-7(...)'. Same on k3s."
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.not-ready.cmd
+    cmd: "kubectl describe pod slow"
+    target: "kind v1.37.0 (kubeadm), namespace ksl-14-7"
+    status: passed
+    output: "Status Running; Ready False; Restart Count 0; Warning Unhealthy kubelet 'Readiness probe failed: Get \"http://10.244.2.172:8080/\": dial tcp 10.244.2.172:8080: connect: connection refused' (x21 over 95s)"
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.not-ready.cmd
+    cmd: "kubectl describe pod slow"
+    target: "k3s v1.37.0+k3s1, namespace ksl-14-7"
+    status: passed
+    output: "Warning Unhealthy kubelet 'Readiness probe failed: Get \"http://10.42.0.114:8080/\": dial tcp 10.42.0.114:8080: connect: connection refused' (x25 over 2m14s)"
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.service.cmd
+    cmd: "kubectl get endpointslices"
+    target: "kind v1.37.0 (kubeadm), namespace ksl-14-7"
+    status: passed
+    output: "web-zvqpw IPv4 <unset> <unset> 1s (Deployment web app=web, Service selector app=wbe, created with kubectl create service clusterip web --tcp=80:80 then kubectl set selector service web app=wbe)"
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.service.cmd
+    cmd: "kubectl get endpointslices"
+    target: "k3s v1.37.0+k3s1, namespace ksl-14-7"
+    status: passed
+    output: "web-sl2vx IPv4 <unset> <unset> 2s"
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: "kubectl run big, typo, crash and the slow manifest (the four creation commands)"
+    target: "kind v1.37.0 (kubeadm), namespace ksl-14-7"
+    status: passed
+    output: "All four created. The big Pod needs the overrides to set the container name to big and the cpu request to \"500\". slow was applied from a manifest (container web, image nginx:1.27, readinessProbe httpGet / port 8080, periodSeconds 5), so it has no labels."
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: "the whole lesson block: kubectl run big, typo, crash; apply slow; create deployment web; create service clusterip web --tcp=80:80; set selector service web app=wbe; get pods; describe big; describe typo; logs crash --previous; describe slow; get endpointslices; delete pod big typo crash slow; delete deployment web; delete service web"
+    target: "kind v1.37.0 (kubeadm), namespace ksl-14-7 (the lesson block run with -n ksl-14-7)"
+    status: passed
+    output: "All commands ran as written. After about 4 minutes: big Pending 0/1; typo ImagePullBackOff 0/1; crash CrashLoopBackOff 0/1, 5 restarts; slow Running 0/1, 0 restarts; web 1/1. FailedScheduling on big: 0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient cpu. typo events: Failed to pull image ... code = NotFound ... not found; Error: ErrImagePull; Back-off pulling image; Error: ImagePullBackOff. slow: Warning Unhealthy Readiness probe failed: Get http://10.244.1.63:8080/: connect: connection refused (x25 over 4m8s). get endpointslices: web-jtt7l IPv4 <unset> <unset>; Service selector app=wbe, Deployment label app=web. Deletes succeeded."
+    verifiedBy: auditor
+    date: 2026-12-03
+  - where: practice.k3s
+    cmd: "the whole lesson block, same as practice.kubeadm"
+    target: "k3s v1.37.0+k3s1, namespace ksl-14-7 (the lesson block run with -n ksl-14-7)"
+    status: passed
+    output: "All commands ran as written. After about 4 minutes: big Pending, typo ImagePullBackOff, crash CrashLoopBackOff (5 restarts), slow Running 0/1, web 1/1. FailedScheduling on big: 0/1 nodes are available: 1 Insufficient cpu. typo: same NotFound / ErrImagePull / ImagePullBackOff events as kind. slow: Readiness probe failed ... :8080/ connection refused (x25 over 4m7s). get endpointslices: web-x95dl IPv4 <unset> <unset>. Deletes succeeded."
+    verifiedBy: auditor
+    date: 2026-12-03
+removed:
+  - { claim: "steps.method.body.2: \"when a Deployment has no Pods at all, describe its ReplicaSet: lessons 9.2 and 12.5 showed refusals that land there.\"", reason: "The docs verifier found no page that says to describe a ReplicaSet (debug-pods names a replication controller); the correction was to remove it." }
+  - { claim: "steps.method.body.1: \"and exist only once something has run\" (about logs)", reason: "Unsupported by any cited page; inference only." }
+  - { claim: "steps.crash.body.2: \"OOMKilled is lesson 9.1.\"", reason: "Dropped to make room for the wait-for-CrashLoopBackOff sentence inside the 85-word limit; no finding concerned it." }
+open: []

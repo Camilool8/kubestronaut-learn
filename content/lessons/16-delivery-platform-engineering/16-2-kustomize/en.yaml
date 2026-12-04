@@ -1,0 +1,184 @@
+title: Kustomize
+summary: >-
+  Keep one base of plain manifests and lay a thin overlay on it for each environment, then hold the overlay up to the
+  base to see the result before any cluster is involved.
+
+factsTitle: Overlay prod
+
+facts:
+  changes:
+    short: changes
+    label: Fields the overlay changes
+    formula: limit = 6, the marks on the prod sheet
+  edits:
+    short: base edits
+    label: Edits made to the base
+    formula: limit = 0, the base is never edited
+
+sceneLabels:
+  base: base
+  prod: prod
+  staging: staging
+  overlay: overlay
+  namespace: "namespace: shop-prod"
+  namePrefix: "namePrefix: prod-"
+  labels: "env: prod"
+  replicas3: "replicas: 3"
+  tag128: "nginx:1.28"
+  patch: "patch: memory.yaml"
+  memoryLimit: memory limit
+  baseUntouched: base untouched
+  shopProd: shop-prod
+  shopStaging: shop-staging
+  settingsHashA: settings-7f9k2
+  settingsHashB: settings-b24mc
+  chart: chart
+  values: values
+  kubectl: kubectl
+
+codeComments:
+  "4": start from the shared manifests
+  "5": put every object in this namespace
+  "6": put this in front of every name
+  "9": add this label to every object
+  "12": this environment wants three replicas
+  "15": and this image tag
+  "17": "anything else: a patch file"
+
+steps:
+  base:
+    short: A base
+    label: Plain manifests, shared by everyone
+    kind: Concept
+    body:
+      - >-
+        Kustomize starts from plain manifests: a <b>Deployment</b> and a <b>Service</b>. A directory with those files
+        and a <code>kustomization.yaml</code> that lists them under <code>resources</code> is the <b>base</b>, the pile
+        on the left.
+      - >-
+        An <b>overlay</b> is another directory whose <code>kustomization.yaml</code> points at the base. The base knows
+        nothing of its overlays. The empty sheet beside it is the <code>prod</code> overlay. Its <code>labels</code>
+        field replaces the deprecated <code>commonLabels</code>.
+    sceneAlt: >-
+      The base pile stands on the left with a Deployment card and a Service card. Beside it lies an empty transparent
+      sheet labelled prod.
+
+  build:
+    short: Build
+    label: See the result before applying it
+    kind: Process
+    body:
+      - >-
+        <code>kubectl</code> has supported kustomization files since 1.14. <code>kubectl kustomize</code>, given a
+        directory, prints the resources that directory produces, so you can read them before anything is applied.
+      - >-
+        The empty sheet now lies on the base, and the view through it is the base, unchanged: the overlay names its base
+        and nothing else. Run this command after every edit. It is the same as holding the sheet up to the light.
+    cmd: kubectl kustomize overlays/prod
+    sceneAlt: >-
+      The empty prod sheet lies over the base. Beside it a view shows the same Deployment and Service cards as the base,
+      unchanged.
+
+  cross-cutting:
+    short: Everywhere at once
+    label: Namespace, prefix and labels on every object
+    kind: Process
+    body:
+      - >-
+        Three lines now mark the sheet, and each applies to every object. <code>namespace</code> puts them all in
+        <code>shop-prod</code>, <code>namePrefix</code> puts <code>prod-</code> in front of every name, and
+        <code>labels</code> adds <code>env: prod</code> to each.
+      - >-
+        Look through the sheet: every card in the view carries the namespace, the prefix and the label. Kustomize calls
+        these cross-cutting fields, one setting for all resources. The base underneath has not changed.
+    cmd: kubectl kustomize overlays/prod
+    sceneAlt: >-
+      Three marks sit on the prod sheet: namespace, namePrefix and labels. In the view, the Deployment and the Service
+      each carry all three, and the changes count reads 3.
+
+  tweak:
+    short: Per-field changes
+    label: Replicas, image tag, and a patch for the rest
+    kind: Process
+    body:
+      - >-
+        Three more marks. <code>images</code> changes the image used inside containers without a patch, here to
+        <code>nginx:1.28</code>, and the <code>replicas</code> entry sets the count for <code>web</code> to 3.
+      - >-
+        Everything else goes in a patch. The <code>patches</code> field points at a file with a <code>path</code>; here
+        <code>memory.yaml</code> sets a memory limit. Kustomize supports strategic merge and JSON patches. The view
+        shows all of it, and the base's files are still untouched.
+    cmd: kubectl kustomize overlays/prod
+    sceneAlt: >-
+      Three more marks sit on the prod sheet: replicas 3, tag 1.28 and a patch. In the view the Deployment shows 3
+      replicas, tag 1.28 and a memory limit. The changes count reads 6 and base edits stays 0.
+
+  apply:
+    short: Apply
+    label: "One flag: -k"
+    kind: Process
+    body:
+      - >-
+        <code>kubectl apply -k</code> applies the resources a kustomization directory produces, and <code>kubectl diff
+        -k</code> compares them with the cluster first. The prod view drops into a plate for <code>shop-prod</code>.
+        Create that namespace first; the field does not create it.
+      - >-
+        A second overlay, <code>staging</code>, points at the same base, and its view drops into its own plate. In this
+        example, a change made once in the base reaches both overlays at the next build: lesson 16.1's drift has no copy
+        to hide in.
+    cmd: kubectl apply -k overlays/prod
+    sceneAlt: >-
+      The prod view sits inside a plate labelled shop-prod. A second sheet, staging, rests lower in the middle column,
+      and its view sits inside a second plate labelled shop-staging.
+
+  generators:
+    short: Generated config
+    label: A ConfigMap whose name changes with its content
+    kind: Process
+    body:
+      - >-
+        A kustomization can also create objects. <code>configMapGenerator</code> and <code>secretGenerator</code> make a
+        ConfigMap or Secret and add a hash of its content to the name. In the diagram the card is
+        <code>settings-7f9k2</code>, and the Deployment points at it.
+      - >-
+        Change the content and the hash changes the name, here to <code>settings-b24mc</code>. Kustomize replaces the
+        name in the Deployment too. That edits the Pod template, so the Deployment rolls out new Pods, as the diagram
+        shows.
+    sceneAlt: >-
+      A ConfigMap card named settings-7f9k2 is linked from the Deployment, which has three Pods. Its content changes,
+      its name becomes settings-b24mc, and the three Pods are replaced by three new ones.
+
+  versus:
+    short: Helm or Kustomize
+    label: Parameters or patches
+    kind: Rule
+    body:
+      - >-
+        Lesson 16.1's chart returns on the left, with its values sheet: a package with parameters, made to be installed and configured through its values. On the right is this lesson's base with a sheet over it: differences from
+        manifests you own.
+      - >-
+        Publish and consume software as charts; keep your own applications' environments as overlays. The arrow runs
+        from the chart into the base: the two used together, with what the chart produces becoming a base that a sheet
+        changes.
+    sceneAlt: >-
+      On the left a chart with blanks and a values sheet. On the right the base with the prod sheet over it and its
+      view. An arrow runs from the chart into the base.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: Kustomize keeps a <b>base</b> of plain manifests and one small <b>overlay</b> per environment that
+        states the differences. The base is never edited.
+      - >-
+        An overlay can set a namespace, a name prefix and labels on every object, change an image tag, and patch any
+        other field. The example also asks for three replicas.
+      - >-
+        <code>kubectl kustomize</code> shows the result and <code>kubectl apply -k</code> applies it. Generated
+        ConfigMaps and Secrets get a hash of their content in the name.
+      - >-
+        Next, lesson 16.3: who runs these commands.
+    sceneAlt: >-
+      The chart, the base with the prod sheet and its marks, and the view through the sheet, as in the previous step.

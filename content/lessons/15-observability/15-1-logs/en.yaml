@@ -1,0 +1,178 @@
+title: Logs
+summary: >-
+  Follow one log line from the program that prints it to a terminal, a file on the node and a store outside the cluster,
+  and see at each joint what would make it disappear.
+
+factsTitle: One log line
+
+facts:
+  survives:
+    short: survives
+    label: Things the line survives
+    formula: "limit = 3 events: a container restart, a Pod gone, a node gone"
+  hops:
+    short: copies
+    label: Places the line has been copied to
+    formula: "limit = 3 places: a terminal, a file on the node, a store outside the cluster"
+
+sceneLabels:
+  node: Node
+  web: Pod web
+  orders: Pod orders
+  api: api
+  logTail: log-tail
+  stdout: stdout
+  logFile: log file
+  kubectl: kubectl logs
+  previous: "--previous"
+  flags: "-c  -f  --since  --tail  -l"
+  emptyDir: emptyDir
+  sharedFolder: /var/log/orders
+  loggingAgent: logging agent
+  logStore: log store
+  deleted: deleted
+  restarted: restart
+  orderPlaced: order placed
+  clusterEdge: cluster edge
+
+codeComments:
+  "7": a sidecar whose only job is to print the file
+  "9": "makes this init container a sidecar: it keeps running"
+  "10": read the file, write to stdout
+  "16": "an application that logs to a file, not to stdout"
+  "20": the shared directory both containers see
+
+steps:
+  stdout:
+    short: Standard output
+    label: "Write to stdout; the platform does the rest"
+    kind: Concept
+    body:
+      - >-
+        The simplest way for a containerized program to log is to write to <b>standard output</b> and <b>standard
+        error</b>. The container runtime picks up whatever comes out of those two streams.
+      - >-
+        In the diagram, a log line leaves the container in Pod <code>web</code> and travels down the pipe to the kubectl
+        block, where you read it.
+    cmd: kubectl logs web
+    sceneAlt: >-
+      A container in Pod web stands on a node, and a pipe runs from it to the kubectl block outside the cluster edge. A
+      log line travels down the pipe.
+
+  node-file:
+    short: A file on the node
+    label: The runtime writes the stream to disk
+    kind: Process
+    body:
+      - >-
+        The pipe's first joint is a <b>log file on the node</b>. By default the kubelet has the runtime write it under
+        <code>/var/log/pods</code>. Each file is capped at 10Mi, five are kept per container, and <code>kubectl
+        logs</code> reads just the latest one.
+      - >-
+        Watch the container restart: the kubelet keeps the terminated container and its logs, so the file stays and a
+        second one begins. <code>--previous</code> prints the log of the earlier instance, which is what you want when a
+        container has terminated.
+    cmd: kubectl logs web --previous
+    sceneAlt: >-
+      The pipe now passes through a log file on the node plate. The container has blinked and restarted, and the file is
+      still there, with a second file beginning beside it. A --previous tag sits next to kubectl.
+
+  flags:
+    short: Reading well
+    label: Flags worth knowing
+    kind: Process
+    body:
+      - >-
+        Flag chips now sit on the kubectl block, and lines from the Pods that match merge into its view. A few flags
+        turn <code>kubectl logs</code> into a tool.
+      - >-
+        <code>-c</code> names one container. <code>-f</code> streams the log. <code>--since</code> and
+        <code>--tail</code> keep only recent lines. <code>-l</code> selects Pods by label, and
+        <code>--all-containers</code> takes every container in them. <code>--timestamps</code> adds a time to each line.
+    cmd: kubectl logs -l app=web --all-containers --since=10m --tail=20
+    sceneAlt: >-
+      A row of flag chips sits under the kubectl block. Lines from three web Pods run down the pipe and merge into
+      kubectl's view.
+
+  file-app:
+    short: App logs to a file
+    label: "Nothing in the pipe: add a sidecar"
+    kind: Rule
+    body:
+      - >-
+        The <code>api</code> container of Pod <code>orders</code> writes its log to a file in a shared
+        <code>emptyDir</code> folder, not to standard output. Nothing enters the pipe, so <code>kubectl logs</code>
+        shows nothing for it.
+      - >-
+        A <b>streaming sidecar</b> fixes this: a second container that reads the file and prints it to its own standard
+        output. It is an init container with <code>restartPolicy: Always</code>, the sidecar of lesson 4.2, so it runs
+        for the Pod's whole life. The cost: logs can take twice the node storage.
+    sceneAlt: >-
+      Pod orders holds an api container that writes into a shared emptyDir folder instead of the pipe. A small log-tail
+      container reads the folder and feeds its lines into the pipe.
+
+  sidecar-read:
+    short: Read the sidecar
+    label: Name the container
+    kind: Process
+    body:
+      - >-
+        The application's lines are now on the sidecar's stream, so you ask for that container with <code>-c</code>,
+        which prints the logs of the container you name.
+      - >-
+        In the diagram, kubectl's line attaches to the pipe of <code>log-tail</code>, and <code>order placed</code>
+        appears in its view.
+    cmd: kubectl logs orders -c log-tail
+    sceneAlt: >-
+      A line from the kubectl block attaches to the log-tail container's pipe, and "order placed" appears in kubectl's
+      view.
+
+  lost:
+    short: Where logs die
+    label: Delete the Pod and the file goes with it
+    kind: Rule
+    body:
+      - >-
+        The node's files are tied to the Pod. Delete the Pod and <code>kubectl logs</code> has nothing left to read: on
+        the test cluster it answered <code>NotFound</code>. Eviction does the same: the containers go, logs included.
+      - >-
+        Kubernetes has no native storage for log data, so something else has to keep it. The kubelet and the runtime log
+        elsewhere: on systemd machines they write to <code>journald</code>.
+    sceneAlt: >-
+      Pod orders is removed, and its log file on the node disappears with it. The line has survived only the container
+      restart.
+
+  collect:
+    short: Ship them out
+    label: An agent on every node
+    kind: Process
+    body:
+      - >-
+        <b>Cluster-level logging</b> copies the lines to a backend that outlives nodes, Pods and containers. A common
+        design is a node-level agent, run as a DaemonSet (lesson 4.7): one per node, reading every container's log
+        files, with no change to applications.
+      - >-
+        The agent collects what containers write to standard output and standard error, which is the practical reason to log
+        there and not to a file of your own. It pushes lines into the <b>log store</b>; a Pod is deleted, and its lines stay.
+    sceneAlt: >-
+      A logging agent block on the node reads the log files and pushes lines through the last pipe segment, across the
+      cluster edge, into a log store. A Pod is deleted and its lines remain in the store.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        Applications log to <b>standard output and standard error</b>. The runtime writes those streams to rotated files
+        on the node, and <code>kubectl logs</code> reads the newest one.
+      - >-
+        The files survive a container restart, so <code>--previous</code> shows what a terminated container last said.
+      - >-
+        A program that logs to a file can use a sidecar that prints the file.
+      - >-
+        The files do not outlive their Pod, so a node agent can ship them to a store outside the cluster. Next, lesson
+        15.2: numbers instead of lines.
+    sceneAlt: >-
+      The whole pipe: the container, the log file on the node, kubectl, and the last segment across the cluster edge to
+      the log store. The store still holds the lines of a Pod that no longer exists.

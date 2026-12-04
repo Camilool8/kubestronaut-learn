@@ -1,0 +1,97 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: ckad-mock-01, question: q11, title: "Helm release management", domain: Application Deployment }
+    - { bank: ckad-mock-01, question: q34, title: "Install a Helm release from a values file", domain: Application Deployment }
+    - { bank: cka-mock-01, question: q09, title: "Helm release management", domain: "Cluster Architecture, Installation and Configuration" }
+    - { bank: kcna-mock, question: q82, title: "What is a Helm chart?", domain: Cloud Native Application Delivery }
+    - { bank: kcna-mock, question: q49, title: "Helm releases named payments-dev and payments-prod: what are they?", domain: Cloud Native Application Delivery }
+  reason: q11, q34 and q09 are install, upgrade and values overrides as tasks (steps 3 and 5); none of them asks for a rollback. q82 asks what a chart is (step 2) and q49 asks what the same chart installed twice gives you, a release each (step 3 and the recap). The exam checker opens them and drops any that does not fit.
+ownCluster:
+  kubeadm: |
+    # create the small chart the cluster check used
+    mkdir -p shop/templates
+    cat > shop/Chart.yaml <<'YAML'
+    apiVersion: v2
+    name: shop
+    version: 0.1.0
+    appVersion: "1.27"
+    YAML
+    cat > shop/values.yaml <<'YAML'
+    replicaCount: 1
+    image:
+      repository: nginx
+      tag: "1.27"
+    YAML
+    cat > shop/templates/deployment.yaml <<'YAML'
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: {{ .Release.Name }}-web
+    spec:
+      replicas: {{ .Values.replicaCount }}
+      selector:
+        matchLabels:
+          app: {{ .Release.Name }}-web
+      template:
+        metadata:
+          labels:
+            app: {{ .Release.Name }}-web
+        spec:
+          containers:
+          - name: web
+            image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+    YAML
+    # steps 2 to 6
+    helm template shop ./shop
+    helm install shop ./shop --set replicaCount=2
+    helm list
+    helm upgrade shop ./shop --set replicaCount=2 --set image.tag=1.28
+    helm rollback shop 1
+    helm history shop
+    helm get values shop
+    helm uninstall shop
+  k3s: |
+    # create the small chart the cluster check used
+    mkdir -p shop/templates
+    cat > shop/Chart.yaml <<'YAML'
+    apiVersion: v2
+    name: shop
+    version: 0.1.0
+    appVersion: "1.27"
+    YAML
+    cat > shop/values.yaml <<'YAML'
+    replicaCount: 1
+    image:
+      repository: nginx
+      tag: "1.27"
+    YAML
+    cat > shop/templates/deployment.yaml <<'YAML'
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: {{ .Release.Name }}-web
+    spec:
+      replicas: {{ .Values.replicaCount }}
+      selector:
+        matchLabels:
+          app: {{ .Release.Name }}-web
+      template:
+        metadata:
+          labels:
+            app: {{ .Release.Name }}-web
+        spec:
+          containers:
+          - name: web
+            image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+    YAML
+    # steps 2 to 6
+    helm template shop ./shop
+    helm install shop ./shop --set replicaCount=2
+    helm list
+    helm upgrade shop ./shop --set replicaCount=2 --set image.tag=1.28
+    helm rollback shop 1
+    helm history shop
+    helm get values shop
+    helm uninstall shop
+  differences: none. The cluster check used Helm v4.2.4+g3900f43 on both and the results were identical.

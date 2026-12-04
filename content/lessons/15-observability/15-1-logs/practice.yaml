@@ -1,0 +1,32 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: ckad-mock-01, question: q05, title: "Init container and native sidecar", domain: Application Design and Build }
+    - { bank: cka-mock-01, question: q19, title: "Sidecar log shipper", domain: Workloads and Scheduling }
+  reason: q05 and q19 are steps file-app and sidecar-read as a task - an application that writes its log to a file, a native sidecar that prints the file, and a read with kubectl logs -c.
+ownCluster:
+  kubeadm: |
+    kubectl run web --image=nginx:1.27 --labels=app=web
+    kubectl logs web
+    # the container must restart first (nginx does not restart on its own); then read the log of the earlier instance
+    kubectl logs web --previous
+    kubectl logs -l app=web --all-containers --since=10m --tail=20
+    kubectl apply -f orders.yaml
+    kubectl logs orders
+    kubectl logs orders -c log-tail
+    # on the node that runs the Pods
+    ls /var/log/pods
+    kubectl delete pod web orders
+  k3s: |
+    kubectl run web --image=nginx:1.27 --labels=app=web
+    kubectl logs web
+    # the container must restart first (nginx does not restart on its own); then read the log of the earlier instance
+    kubectl logs web --previous
+    kubectl logs -l app=web --all-containers --since=10m --tail=20
+    kubectl apply -f orders.yaml
+    kubectl logs orders
+    kubectl logs orders -c log-tail
+    # on the node that runs the Pods
+    ls /var/log/pods
+    kubectl delete pod web orders
+  differences: none expected; none recorded

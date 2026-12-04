@@ -1,0 +1,27 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: ckad-mock-01, question: q21, title: "The adapter pattern", domain: Application Design and Build }
+    - { bank: ckad-mock-01, question: q22, title: "The ambassador pattern", domain: Application Design and Build }
+    - { bank: ckad-mock-01, question: q05, title: "Init container and native sidecar", domain: Application Design and Build }
+    - { bank: kcna-mock, question: q05, title: "A second container that ships logs", domain: Kubernetes Fundamentals }
+    - { bank: kcna-mock, question: q91, title: "What an init container is for", domain: Kubernetes Fundamentals }
+  reason: ckad q21 is step 4 as a task, ckad q22 is step 5, ckad q05 covers steps 2 and 3, kcna q05 asks for step 3, and kcna q91 asks for step 2.
+ownCluster:
+  kubeadm: |
+    kubectl apply -f report.yaml
+    kubectl get pod report --watch
+    # press Ctrl-C when it shows 2/2 Running; exec fails while the Pod is still in Init
+    kubectl get pod report -o jsonpath='{.status.initContainerStatuses[*].name} {.status.containerStatuses[*].name}'
+    kubectl exec report -c adapter -- cat /work/metrics.prom
+    kubectl exec report -c app -- cat /work/app.conf
+    kubectl delete pod report
+  k3s: |
+    kubectl apply -f report.yaml
+    kubectl get pod report --watch
+    # press Ctrl-C when it shows 2/2 Running; exec fails while the Pod is still in Init
+    kubectl get pod report -o jsonpath='{.status.initContainerStatuses[*].name} {.status.containerStatuses[*].name}'
+    kubectl exec report -c adapter -- cat /work/metrics.prom
+    kubectl exec report -c app -- cat /work/app.conf
+    kubectl delete pod report
+  differences: none expected

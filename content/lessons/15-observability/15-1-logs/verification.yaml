@@ -1,0 +1,699 @@
+lesson: "15.1"
+claims:
+  - id: c1
+    where: summary
+    claim: A log line passes from the program to a terminal, a file on the node and a store outside the cluster, and can be
+      lost at each joint.
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: 'Cluster-level logging: "In a cluster, logs should have a separate storage and lifecycle independent of nodes,
+      pods, or containers."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c2
+    where: steps.stdout.body.1
+    claim: The simplest way for a containerized program to log is to write to standard output and standard error.
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: '"The easiest and most adopted logging method for containerized applications is writing to standard output and
+      standard error streams."'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: The text was a near copy of the page ('easiest and most common way ... print to'); it was reworded.
+  - id: c3
+    where: steps.stdout.body.1
+    claim: The container runtime picks up whatever comes out of those two streams.
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: "How nodes handle container logs: \"A container runtime handles and redirects any output generated to a
+      containerized application's stdout and stderr streams.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c4
+    where: steps.stdout.cmd
+    claim: kubectl logs web prints the container's log (nginx start-up lines for the web Pod).
+    source: kubectl-logs
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/
+    passage: kc-kind logs web -> nginx start-up output ('Configuration complete; ready for start up', 'nginx/1.27.5', 'start
+      worker process 42'); this is nginx output, not an 'order placed' line.
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+    note: The text said the line 'order placed' leaves container web; it now says a log line.
+  - id: c5
+    where: steps.node-file.body.1
+    claim: By default the kubelet has the runtime write the log file under /var/log/pods.
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: 'Log locations: "By default, kubelet directs your container runtime to write logs into directories within
+      `/var/log/pods`."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c6
+    where: steps.node-file.body.1
+    claim: Each file is capped at 10Mi and five are kept per container.
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: 'Log rotation: "`containerLogMaxSize` (default 10Mi) and `containerLogMaxFiles` (default 5)... the maximum size
+      for each log file and the maximum number of files allowed for each container". Cluster: configz ->
+      "containerLogMaxSize":"10Mi" "containerLogMaxFiles":5.'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c7
+    where: steps.node-file.body.1
+    claim: kubectl logs reads just the latest log file.
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: '"Only the contents of the latest log file are available through `kubectl logs`."'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: The text was close to the page's sentence ('returns only the newest'); it was reworded.
+  - id: c8
+    where: steps.node-file.body.1
+    claim: Log files are written under /var/log/pods.
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: "docker exec ksl-verify-worker ls /var/log/pods -> ksl-15-1_orders_<uid>, ksl-15-1_web_<uid>; inside
+      ksl-15-1_web_<uid>/web: 0.log 1.log"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c9
+    where: steps.node-file.body.2
+    claim: When a container restarts, the kubelet keeps the terminated container and its logs.
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: '"By default, if a container restarts, the kubelet keeps one terminated container with its logs."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c10
+    where: steps.node-file.body.2
+    claim: After a restart the file stays and a second one begins.
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: After 'nginx -s stop', pod web showed '1/1 Running 1 (15s ago)'; node dir web/ held 0.log and 1.log. The new
+      file is numbered by restart count (1.log), it is not a size rotation. The documentation pages do not state this.
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c11
+    where: steps.node-file.body.2
+    claim: --previous prints the log of the earlier instance of the container.
+    source: kubectl-logs
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/
+    passage: '-p, --previous: "If true, print the logs for the previous instance of the container in a pod if it exists."
+      Also logging page: "You can use `kubectl logs --previous` to retrieve logs from a previous instantiation of a
+      container."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c12
+    where: steps.node-file.body.2
+    claim: --previous is what you want when a container has terminated.
+    source: kubectl-logs
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/
+    passage: 'Example: "Return snapshot of previous terminated ruby container logs from pod web-1"'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: The text said --previous is what you want after a crash; no cited page says that, so it now says when a container
+      has terminated.
+  - id: c13
+    where: steps.node-file.cmd
+    claim: kubectl logs web --previous prints the earlier instance's log after a restart.
+    source: kubectl-logs
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/
+    passage: "kc-kind: after nginx -s stop, 'kubectl logs web --previous' ended with '1#1: exit'; Pod web 1/1 Running 1 (15s
+      ago). Same on k3s."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c14
+    where: steps.flags.body.2
+    claim: -c names one container.
+    source: kubectl-logs
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/
+    passage: '-c, --container: "Print the logs of this container"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c15
+    where: steps.flags.body.2
+    claim: -f streams the log.
+    source: kubectl-logs
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/
+    passage: '-f, --follow: "Specify if the logs should be streamed."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c16
+    where: steps.flags.body.2
+    claim: --since and --tail keep only recent lines.
+    source: kubectl-logs
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/
+    passage: '--since: "Only return logs newer than a relative duration like 5s, 2m, or 3h." --tail: "Lines of recent log
+      file to display."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c17
+    where: steps.flags.body.2
+    claim: -l selects Pods by label.
+    source: kubectl-logs
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/
+    passage: '-l, --selector: "Selector (label query) to filter on"; example "kubectl logs -f -l app=nginx
+      --all-containers=true".'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c18
+    where: steps.flags.body.2
+    claim: --all-containers takes every container in the selected Pods.
+    source: kubectl-logs
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/
+    passage: "--all-containers: \"Get all containers' logs in the pod(s).\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c19
+    where: steps.flags.body.2
+    claim: --timestamps adds a time to each line.
+    source: kubectl-logs
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/
+    passage: '--timestamps: "Include timestamps on each line in the log output"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c20
+    where: steps.flags.cmd
+    claim: kubectl logs -l app=web --all-containers --since=10m --tail=20 is a valid command.
+    source: kubectl-logs
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/
+    passage: 'All four flags are in the flag list; --tail: "Defaults to -1 with no selector... otherwise 10, if a selector
+      is provided." Cluster: returned 20 lines from Pod web (single Pod with app=web); same on k3s.'
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c21
+    where: steps.flags.label
+    claim: The flags in the step are worth knowing.
+    source: kubectl-logs
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/
+    passage: The body names seven flags (-c, -f, --since, --tail, -l, --all-containers, --timestamps), all in the flag list
+      of the page.
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: The label said 'Five flags worth knowing' while the body names seven; the number was removed.
+  - id: c22
+    where: steps.file-app.body.1
+    claim: An application that writes its log to a file, not to stdout, shows nothing in kubectl logs.
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: "kc-kind logs orders -n ksl-15-1 -> stdout empty (0 bytes); stderr only 'Defaulted container \"api\" out of:
+      api, log-tail (init)'. Node file api/0.log size 0."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c23
+    where: steps.file-app.body.2
+    claim: A streaming sidecar is a second container that reads the file and prints it to its own standard output.
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: 'Streaming sidecar container: "The sidecar containers read logs from a file, a socket, or journald. Each
+      sidecar container prints a log to its own `stdout` or `stderr` stream."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c24
+    where: steps.file-app.body.2
+    claim: "The sidecar is an init container with restartPolicy: Always, so it runs for the Pod's whole life."
+    source: sidecars
+    url: https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/
+    passage: '"If an init container is created with its `restartPolicy` set to `Always`, it will start and remain running
+      during the entire life of the Pod."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c25
+    where: steps.file-app.body.2
+    claim: "The cost: logs can take twice the node storage."
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: 'Streaming sidecar container: "writing logs to a file and then streaming them to `stdout` can double how much
+      storage you need on the node."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c26
+    where: steps.sidecar-read.body.1
+    claim: -c prints the logs of the container you name.
+    source: kubectl-logs
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/
+    passage: '-c, --container: "Print the logs of this container"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c27
+    where: steps.sidecar-read.cmd
+    claim: kubectl logs orders -c log-tail prints the application's lines.
+    source: kubectl-logs
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/
+    passage: "kc-kind logs orders -c log-tail -> 'tail: can't open ... No such file or directory / tail:
+      /var/log/orders/app.log has appeared; following end of new file / order placed / order placed'."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c28
+    where: steps.lost.body.1
+    claim: When a Pod is evicted, its containers go with it, logs included.
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: '"If a pod is evicted from the node, all corresponding containers are also evicted, along with their logs."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c29
+    where: steps.lost.label
+    claim: Deleting the Pod removes the file from the node.
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: "kc-kind delete pod orders --wait: 3 s later the node dirs were still listed (kubelet garbage-collects
+      asynchronously); after the namespace was deleted and some time passed, ls /var/log/pods returned nothing."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c30
+    where: steps.lost.body.2
+    claim: Kubernetes has no native storage for log data, so something else has to keep it.
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: '"Kubernetes does not provide a native storage solution for log data."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c31
+    where: steps.lost.body.2
+    claim: On systemd machines the kubelet and the runtime write to journald.
+    source: system-logs
+    url: https://kubernetes.io/docs/concepts/cluster-administration/system-logs/
+    passage: 'Log location: "On machines with systemd, the kubelet and container runtime write to journald. Otherwise, they
+      write to `.log` files in the `/var/log` directory."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c32
+    where: steps.lost.body.2
+    claim: On systemd machines the kubelet and the runtime write to journald.
+    source: system-logs
+    url: https://kubernetes.io/docs/concepts/cluster-administration/system-logs/
+    passage: '"On machines with systemd, the kubelet and container runtime write to journald." (system-logs, Log location
+      section)'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c33
+    where: steps.collect.body.1
+    claim: Cluster-level logging copies the lines to a backend that outlives nodes, Pods and containers.
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: '"In a cluster, logs should have a separate storage and lifecycle independent of nodes, pods, or containers.
+      This concept is called cluster-level logging." and "Cluster-level logging architectures require a separate backend
+      to store, analyze, and query logs."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c34
+    where: steps.collect.body.1
+    claim: A common design is a node-level agent run as a DaemonSet, one per node, with access to the log files of every
+      container there, and no change to the applications.
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: "Using a node logging agent: \"the logging agent is a container that has access to a directory with log files
+      from all of the application containers on that node. ... it is recommended to run the agent as a `DaemonSet`.
+      Node-level logging creates only one agent per node and doesn't require any changes to the applications\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c35
+    where: steps.collect.body.2
+    claim: The agent reads the files and pushes lines to the log store.
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: '"The logging agent is a dedicated tool that exposes logs or pushes logs to a backend."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c36
+    where: steps.recap.body.1
+    claim: The runtime writes the streams to rotated files on the node and kubectl logs reads the newest one.
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: '"the runtime writes the container logs to the given location" and "Only the contents of the latest log file
+      are available through `kubectl logs`."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c37
+    where: steps.recap.body.2
+    claim: The files survive a container restart, so --previous shows what a terminated container last said.
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: '"if a container restarts, the kubelet keeps one terminated container with its logs"; "`kubectl logs
+      --previous` to retrieve logs from a previous instantiation"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c38
+    where: steps.recap.body.4
+    claim: The files do not outlive their Pod.
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: "kc-kind delete pod orders: node dirs gone after the kubelet's asynchronous cleanup; 'kubectl logs web' after
+      delete -> NotFound. The docs page states eviction only."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c39
+    where: codeComments.9
+    claim: "restartPolicy: Always makes this init container a sidecar: it keeps running."
+    source: sidecars
+    url: https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/
+    passage: 'Example comment: "Setting restartPolicy: Always makes this a sidecar container." and "it will start and remain
+      running during the entire life of the Pod."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c40
+    where: codeComments.7
+    claim: A sidecar whose only job is to print the file (init container log-tail).
+    source: sidecars
+    url: https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/
+    passage: "Sidecar example uses \"tail -F /opt/logs.txt\" in an init container with restartPolicy Always; logging page:
+      sidecars 'read logs from a file ... print a log to its own stdout'."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c41
+    where: codeComments.10
+    claim: The command reads the file and writes to stdout.
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: '"The sidecar containers read logs from a file... Each sidecar container prints a log to its own stdout or
+      stderr stream."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c42
+    where: codeComments.20
+    claim: The volume 'logs' (emptyDir) is the shared directory both containers see.
+    source: sidecars
+    url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/
+    passage: "Volume emptyDir: \"emptyDir represents a temporary directory that shares a pod's lifetime.\"; VolumeMount
+      name: \"This must match the Name of a Volume.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c43
+    where: facts.survives
+    claim: "The line can survive three events: a container restart, a Pod gone, a node gone."
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: '"logs should have a separate storage and lifecycle independent of nodes, pods, or containers."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c44
+    where: facts.hops
+    claim: "The line is copied to three places: a terminal, a file on the node, a store outside the cluster."
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: 'Node file: "kubelet directs your container runtime to write logs into directories within /var/log/pods";
+      backend: "Cluster-level logging architectures require a separate backend"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c45
+    where: exam
+    claim: CKAD curriculum lists 'Utilize container logs' under Application Observability and Maintenance at 15%.
+    source: ckad-curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum_v1.37.pdf
+    passage: 'PDF page 2: "15% - Application Observability and Maintenance" ... "Utilize container logs"'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c46
+    where: steps.recap.body.3
+    claim: A program that logs to a file can use a sidecar that prints the file to its own stdout.
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: 'Streaming sidecar container: "The sidecar containers read logs from a file, a socket, or journald. Each
+      sidecar container prints a log to its own `stdout` or `stderr` stream."'
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-03
+  - id: c47
+    where: steps.recap.body.4
+    claim: A node agent can ship the log files to a store outside the cluster.
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: 'Using a node logging agent: "You can implement cluster-level logging by including a node-level logging agent
+      on each node. The logging agent is a dedicated tool that exposes logs or pushes logs to a backend."'
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-03
+  - id: c48
+    where: codeComments.16
+    claim: The api container logs to a file, not to stdout.
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: "Auditor run on kind v1.37.0: the api command appends 'order placed' to /var/log/orders/app.log; 'kubectl logs
+      orders' (container api) printed only 'Defaulted container \"api\" out of: api, log-tail (init)' and no log lines.
+      The docs pages do not describe this manifest."
+    check: cluster
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-03
+  - id: c49
+    where: steps.lost.body.1
+    claim: After the Pod is deleted, kubectl logs has nothing left to read; on the test cluster it answered NotFound.
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: "kubectl delete pod web orders -> Both Pods deleted; kubectl logs web -> NotFound"
+    check: cluster
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-03
+    note: from the recorded run of practice.kubeadm (kubectl delete pod web orders)
+  - id: c50
+    where: steps.lost.body.1
+    claim: The node's log files are tied to the Pod.
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: '"If a pod is evicted from the node, all corresponding containers are also evicted, along with their logs."'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-03
+    note: inference from c28, c29, c38 (eviction takes the logs; on the test cluster the node directories were gone after the Pod was deleted).
+  - id: c51
+    where: steps.collect.body.2
+    claim: The node-level agent collects what containers write to standard output and standard error.
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: 'Using a node logging agent: "Containers write to stdout and stderr, but with no agreed format. A node-level agent collects these logs and forwards them for aggregation."'
+    check: docs
+    status: corrected
+    verifiedBy: edit verifier
+    date: 2026-12-03
+    note: The text said the agent "sees only" these two streams; the page does not say "only" (it says the agent collects these logs), so the sentence now says "collects what containers write to".
+  - id: c52
+    where: steps.collect.body.2
+    claim: Logging to standard output and standard error, not to a file of your own, is the practical reason the agent can pick the lines up.
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: 'Streaming sidecar container: "By having your sidecar containers write to their own stdout and stderr streams, you can take advantage of the kubelet and the logging agent that already run on each node."'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-03
+    note: inference from c51, c22 (a file-only application shows nothing in kubectl logs) and c23.
+  - id: c53
+    where: steps.collect.body.2
+    claim: When a Pod is deleted, the lines already in the log store stay.
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: '"In a cluster, logs should have a separate storage and lifecycle independent of nodes, pods, or containers."'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-03
+    note: inference from c33 and c35 (the agent pushes lines to a backend whose lifecycle is independent of Pods).
+commands:
+  - where: steps.stdout.cmd
+    cmd: kubectl logs web
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: "nginx start-up output: /docker-entrypoint.sh: ... Configuration complete; ready for start up / 2026/12/03
+      19:54:28 [notice] 1#1: nginx/1.27.5 / ... start worker process 42"
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.node-file.cmd
+    cmd: kubectl logs web --previous
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: "after nginx -s stop restart: ...worker process 33 exited with code 0 / ... / 1#1: exit. Pod: web 1/1 Running 1
+      (15s ago)"
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.flags.cmd
+    cmd: kubectl logs -l app=web --all-containers --since=10m --tail=20
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: 20 lines of web's log (one Pod carries app=web)
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.sidecar-read.cmd
+    cmd: kubectl logs orders -c log-tail
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |-
+      tail: can't open '/var/log/orders/app.log': No such file or directory
+      tail: /var/log/orders/app.log has appeared; following end of new file
+      order placed
+      order placed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: kubectl apply -f orders.yaml
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: pod/orders created; orders 2/2 Running 0
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: kubectl run web --image=nginx:1.27 --labels=app=web
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: "The whole practice sequence ran on kind: logs orders -> stdout empty, stderr 'Defaulted container \"api\" out
+      of: api, log-tail (init)'; ls /var/log/pods (on the worker) listed ksl-15-1_orders_<uid>/{api,log-tail}/0.log and
+      ksl-15-1_web_<uid>/web/{0.log,1.log}; kubectl delete pod web orders succeeded and 'kubectl logs web' -> NotFound."
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: kubectl logs orders
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: "stdout empty; stderr 'Defaulted container \"api\" out of: api, log-tail (init)'"
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: ls /var/log/pods
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: "On the worker node: ksl-15-1_orders_<uid>, ksl-15-1_web_<uid>"
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: kubectl delete pod web orders
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: Both Pods deleted; kubectl logs web -> NotFound
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: kubectl logs web
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: Ran in the practice sequence; same output as the step command above.
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: kubectl logs web --previous
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: Ran in the practice sequence; same output as the step command above.
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: kubectl logs -l app=web --all-containers --since=10m --tail=20
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: Ran in the practice sequence; same output as the step command above.
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: kubectl logs orders -c log-tail
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: Ran in the practice sequence; same output as the step command above.
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+removed:
+  - { claim: "That is often the moment you want them (steps.lost body)", reason: "sentence rewritten by the editor" }
+  - claim: The node's log files belong to the Pod.
+    reason: No cited page says it; the docs verifier found it unsupported.
+  - claim: Five flags worth knowing (label)
+    reason: The body names seven flags; the count was removed from the label.
+  - claim: The line 'order placed' leaves container web (steps.stdout body, sceneAlt, scene.md)
+    reason: The web Pod runs nginx and never prints 'order placed'; the cluster verifier saw nginx start-up lines. The text
+      now says a log line.
+  - claim: --previous is what you want after a crash
+    reason: No cited page says it; reworded to when a container has terminated.
+  - claim: Scene label 'rotated' on the second slab
+    reason: The second file is numbered by restart count (1.log), not a size rotation; the label is now 'restarted'.
+open: []

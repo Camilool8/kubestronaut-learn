@@ -1,0 +1,171 @@
+title: Cost and sustainability
+summary: >-
+  Watch one monthly bill sliced three ways: by nodes, by requests and by use. The two gaps between them are the waste,
+  and the same bar, relabelled, is the energy picture.
+
+factsTitle: One monthly bill
+
+facts:
+  useful:
+    short: useful
+    label: Share of the bill doing useful work
+    formula: percent of the bar; max = 100
+  gaps:
+    short: kinds of waste
+    label: Kinds of waste identified
+    formula: max = 3
+
+sceneLabels:
+  bill: this month's bill
+  used: used
+  requested: requested
+  unrequested: unrequested
+  requestedIdle: requested, idle
+  teamBand: "team {name}"
+  idle: idle
+  rightSize: right-size
+  scaleWithDemand: scale with demand
+  consolidate: consolidate
+  interruptible: interruptible machines
+  energy: this month's energy
+  watts: watts
+  greenerHour: greener hour
+  headroomOnPurpose: headroom, on purpose
+  nodes: "{n} nodes"
+  useful: "useful: {n}%"
+
+codeComments: {}
+
+steps:
+  bill:
+    short: The bill
+    label: The bill follows provisioned time
+    kind: Concept
+    body:
+      - >-
+        You are looking at one monthly bill, drawn as a bar that keeps this length until step 5. OpenCost's
+        specification says costs such as a CPU's hourly rate accrue with the time a resource is provisioned, whatever
+        its usage. The tinted third of the bar, <b>used</b>, is an illustrative 30 percent.
+      - >-
+        The CNCF's definition of cloud native lists <b>sustainable</b> among its properties.
+    sceneAlt: >-
+      One long bar labelled this month's bill, with a row of nodes under it. About a third of the bar is tinted used
+      and the rest is blank.
+
+  requested:
+    short: What was promised
+    label: Requests, not use, fill the nodes
+    kind: Process
+    body:
+      - >-
+        Slice the bar by what was promised. The scheduler counts what a Pod requests, not what it uses: a node accepts
+        Pods only while their summed requests fit its capacity, however idle the node is. A line marks
+        <b>requested</b>, about two thirds along.
+      - >-
+        The hatched stretch beyond it is <b>unrequested</b>: capacity that no workload asked for. That is the first
+        kind of waste. Run the command and read the requests it reports under Allocated resources for each node.
+    cmd: kubectl describe node
+    sceneAlt: >-
+      The bar now has a line labelled requested about two thirds along. The stretch beyond the line is hatched and
+      labelled unrequested. One kind of waste is counted.
+
+  used:
+    short: What was used
+    label: The gap between request and use
+    kind: Process
+    body:
+      - >-
+        Slice it again by real use, from the metrics of lesson 15.2. A second line marks <b>used</b>, a third of the
+        way along. The hatched stretch between used and requested is the second kind of waste: requested, idle.
+      - >-
+        OpenCost's specification calls this workload idle cost: requested resources that go unused. Lesson 11.3 gave
+        the remedy: measure, then right-size. Compare each Pod's requests with <code>kubectl top pods</code> to see
+        your own gap.
+    cmd: kubectl top pods
+    sceneAlt: >-
+      A second line labelled used sits a third of the way along the bar. The stretch between the used line and the
+      requested line is hatched and labelled requested, idle. Two kinds of waste are counted.
+
+  allocate:
+    short: Whose money
+    label: Whose money
+    kind: Process
+    body:
+      - >-
+        The bar is cut crosswise into one coloured band per team and a grey <b>idle</b> band for capacity no workload
+        was allocated. OpenCost is an open source project that measures and allocates cloud and container costs, for
+        showback and chargeback.
+      - >-
+        Its specification charges a workload the larger of request and usage where resources are billed by
+        provisioned time. It also lists label among the dimensions by which workload costs can be totalled.
+    sceneAlt: >-
+      The bar is cut crosswise into three coloured team bands and a grey band labelled idle at the right. The lines
+      and hatched stretches are dimmed behind them.
+
+  levers:
+    short: The levers
+    label: Four moves on the same bar
+    kind: Rule
+    body:
+      - >-
+        The remedies are earlier lessons in a new order. <b>Right-size</b> requests (lesson 11.3) to close the second
+        gap. <b>Scale with demand</b> (lessons 11.1 and 11.2). <b>Consolidate</b> nodes (lesson 11.4).
+      - >-
+        A third kind of waste, here, is a guarantee the work did not need. For work that tolerates interruption, use
+        <b>interruptible machines</b>, with the defences of lesson 18.3. The bar shortens from the right, fewer nodes
+        remain, the used part stays, and useful reads an illustrative 70.
+    sceneAlt: >-
+      Four chips sit under the bar: right-size, scale with demand, consolidate and interruptible machines. The bar is
+      now much shorter, with fewer nodes under it. The used part is unchanged and fills most of it. Three kinds of
+      waste are counted.
+
+  energy:
+    short: In watts
+    label: The same picture, in watts
+    kind: Concept
+    body:
+      - >-
+        Relabel the bar from money to energy and read it again; the nodes, gaps and levers are drawn as before. The
+        Green Software Foundation names three actions: use less physical resources, use less energy, and use energy
+        more intelligently.
+      - >-
+        <b>Kepler</b> is a Prometheus exporter that reads hardware power sensors and attributes energy to Pods and
+        containers; the small meters stand for that. A batch job slides along a clock to a greener hour.
+        The CNCF has an Environmental Sustainability group for this area.
+    sceneAlt: >-
+      The bar's label now reads this month's energy, with a power sign in place of the currency sign. Small meters
+      labelled watts stand on the used part. Under the bar, a batch job has slid along a clock to a mark labelled
+      greener hour.
+
+  limits:
+    short: Do not overdo it
+    label: Headroom is not waste
+    kind: Rule
+    body:
+      - >-
+        A bar that is fully used is not the goal. The marked stretch, <b>headroom, on purpose</b>, is spare capacity
+        you keep deliberately, as protection when usage rises later. Lesson 18.3 designs for failure with it.
+      - >-
+        Know how much headroom you hold and why, instead of holding it by accident. Start where the bands of step 4
+        are widest.
+    sceneAlt: >-
+      A short stretch at the right of the bar is labelled headroom, on purpose. It is drawn differently from the
+      hatched waste beside it.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        Requests, not usage, decide whether a Pod fits on a node.
+      - >-
+        Waste shows as capacity nobody requested and as requests nobody uses. Cost allocation gives each part an owner.
+      - >-
+        The remedies are right-sizing, scaling with demand, consolidating nodes and matching machine type to the work.
+      - >-
+        The bar can be read as energy too, and Kepler attributes energy to Pods. Deliberate headroom is not waste. This
+        closes the chapter on architecture patterns; chapter 19 turns to AI workloads.
+    sceneAlt: >-
+      The shortened bar with its used part, its two lines, the hatched waste and the headroom stretch, all as at the
+      previous step.

@@ -1,0 +1,188 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: cka-mock-01, question: q10, title: "Kustomize overlay", domain: Cluster Architecture, Installation and Configuration }
+    - { bank: ckad-mock-01, question: q13, title: "Kustomize overlay", domain: Application Deployment }
+    - { bank: ckad-mock-01, question: q35, title: "Patch a Kustomize base", domain: Application Deployment }
+    - { bank: kcna-mock, question: q50, title: "Shared base, per-environment overlays", domain: Cloud Native Application Delivery }
+  reason: Questions q10 and q13 are steps 3 and 4 as tasks, q35 is step 4 (the patch), and q50 asks for step 1. No question tests generated ConfigMaps (step 6).
+ownCluster:
+  kubeadm: |
+    # Create the base: plain manifests plus a kustomization.yaml that lists them
+    mkdir -p base overlays/prod
+    cat > base/kustomization.yaml <<'EOF'
+    apiVersion: kustomize.config.k8s.io/v1beta1
+    kind: Kustomization
+    resources:
+    - deployment.yaml
+    - service.yaml
+    EOF
+    cat > base/deployment.yaml <<'EOF'
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: web
+    spec:
+      replicas: 1
+      selector:
+        matchLabels:
+          app: web
+      template:
+        metadata:
+          labels:
+            app: web
+        spec:
+          containers:
+          - name: web
+            image: nginx:1.27
+            ports:
+            - containerPort: 80
+    EOF
+    cat > base/service.yaml <<'EOF'
+    apiVersion: v1
+    kind: Service
+    metadata:
+      name: web
+    spec:
+      selector:
+        app: web
+      ports:
+      - port: 80
+        targetPort: 80
+    EOF
+    # Create the prod overlay and the patch file it points at
+    cat > overlays/prod/kustomization.yaml <<'EOF'
+    apiVersion: kustomize.config.k8s.io/v1beta1
+    kind: Kustomization
+    resources:
+    - ../../base
+    namespace: shop-prod
+    namePrefix: prod-
+    labels:
+    - pairs:
+        env: prod
+    replicas:
+    - name: web
+      count: 3
+    images:
+    - name: nginx
+      newTag: "1.28"
+    patches:
+    - path: memory.yaml
+    EOF
+    cat > overlays/prod/memory.yaml <<'EOF'
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: web
+    spec:
+      template:
+        spec:
+          containers:
+          - name: web
+            resources:
+              limits:
+                memory: 128Mi
+    EOF
+    # Print what the overlay produces, without applying anything
+    kubectl kustomize overlays/prod
+    # Create the namespace the overlay points at
+    kubectl create namespace shop-prod
+    # Build the overlay and apply it
+    kubectl apply -k overlays/prod
+    # List what is running in the namespace
+    kubectl get all -n shop-prod
+    # Delete what the overlay created
+    kubectl delete -k overlays/prod
+    # Delete the namespace
+    kubectl delete namespace shop-prod
+  k3s: |
+    # Create the base: plain manifests plus a kustomization.yaml that lists them
+    mkdir -p base overlays/prod
+    cat > base/kustomization.yaml <<'EOF'
+    apiVersion: kustomize.config.k8s.io/v1beta1
+    kind: Kustomization
+    resources:
+    - deployment.yaml
+    - service.yaml
+    EOF
+    cat > base/deployment.yaml <<'EOF'
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: web
+    spec:
+      replicas: 1
+      selector:
+        matchLabels:
+          app: web
+      template:
+        metadata:
+          labels:
+            app: web
+        spec:
+          containers:
+          - name: web
+            image: nginx:1.27
+            ports:
+            - containerPort: 80
+    EOF
+    cat > base/service.yaml <<'EOF'
+    apiVersion: v1
+    kind: Service
+    metadata:
+      name: web
+    spec:
+      selector:
+        app: web
+      ports:
+      - port: 80
+        targetPort: 80
+    EOF
+    # Create the prod overlay and the patch file it points at
+    cat > overlays/prod/kustomization.yaml <<'EOF'
+    apiVersion: kustomize.config.k8s.io/v1beta1
+    kind: Kustomization
+    resources:
+    - ../../base
+    namespace: shop-prod
+    namePrefix: prod-
+    labels:
+    - pairs:
+        env: prod
+    replicas:
+    - name: web
+      count: 3
+    images:
+    - name: nginx
+      newTag: "1.28"
+    patches:
+    - path: memory.yaml
+    EOF
+    cat > overlays/prod/memory.yaml <<'EOF'
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: web
+    spec:
+      template:
+        spec:
+          containers:
+          - name: web
+            resources:
+              limits:
+                memory: 128Mi
+    EOF
+    # Print what the overlay produces, without applying anything
+    kubectl kustomize overlays/prod
+    # Create the namespace the overlay points at
+    kubectl create namespace shop-prod
+    # Build the overlay and apply it
+    kubectl apply -k overlays/prod
+    # List what is running in the namespace
+    kubectl get all -n shop-prod
+    # Delete what the overlay created
+    kubectl delete -k overlays/prod
+    # Delete the namespace
+    kubectl delete namespace shop-prod
+  differences: "none: the same commands gave the same result on kubeadm (kind) and k3s."

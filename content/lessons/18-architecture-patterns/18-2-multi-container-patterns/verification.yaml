@@ -1,0 +1,618 @@
+lesson: "18.2"
+claims:
+  - id: c1
+    where: steps.why.body.1
+    claim: A helper container in the same Pod lets you add behaviour and leave the application's own image alone.
+    source: patterns
+    url: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
+    passage: 'Example #1: Sidecar containers: "Sidecar containers extend and enhance the "main" container, they take
+      existing containers and make them better."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c2
+    where: steps.why.body.2
+    claim: Containers in a Pod share networking and storage.
+    source: pods
+    url: https://kubernetes.io/docs/concepts/workloads/pods/
+    passage: 'Intro: "A Pod ... is a group of one or more containers, with shared storage and network resources"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c3
+    where: steps.why.body.2
+    claim: Containers in a Pod are scheduled together onto one machine.
+    source: patterns
+    url: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
+    passage: 'intro: "the containers in the Pod require that they be co-scheduled onto the same machine"; Pods page, What is a Pod?: "A Pod''s contents are always co-located and co-scheduled, and run in a shared context."'
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-03
+  - id: c4
+    where: steps.init.body.1
+    claim: An init container runs before the app containers and keeps going until it finishes.
+    source: init
+    url: https://kubernetes.io/docs/concepts/workloads/pods/init-containers/
+    passage: 'Understanding init containers: "Init containers always run to completion." Differences from sidecar
+      containers: "Init containers run and complete their tasks before the main application container starts."'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: The text said "An init container runs before the app containers and always runs to completion", a near copy of the
+      source; it was reworded.
+  - id: c5
+    where: steps.init.body.1
+    claim: Each init container must succeed before the next starts.
+    source: init
+    url: https://kubernetes.io/docs/concepts/workloads/pods/init-containers/
+    passage: 'Understanding init containers: "Each init container must complete successfully before the next one starts."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c6
+    where: steps.init.body.1
+    claim: Use an init container for setup the app's image does not need to carry.
+    source: init
+    url: https://kubernetes.io/docs/concepts/workloads/pods/init-containers/
+    passage: 'Using init containers: "Init containers can contain utilities or custom code for setup that are not present in
+      an app image."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c7
+    where: steps.init.body.1
+    claim: An init container can hold the app back until a precondition is met.
+    source: init
+    url: https://kubernetes.io/docs/concepts/workloads/pods/init-containers/
+    passage: 'Using init containers: "init containers offer a mechanism to block or delay app container startup until a set
+      of preconditions are met."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c8
+    where: steps.init.body.1
+    claim: An init container runs to completion; each must succeed before the next starts, and only after that do the app
+      containers start.
+    source: init
+    url: https://kubernetes.io/releases/
+    passage: "kc-kind get pod report --watch: 0/2 Init:0/2 -> 0/2 Init:1/2 (fetch-config Completed, exitCode 0) -> 1/2
+      PodInitializing -> 2/2 Running. Same sequence on k3s."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c9
+    where: steps.init.body.2
+    claim: fetch-config writes app.conf into the shared folder.
+    source: init
+    url: https://kubernetes.io/releases/
+    passage: kc-kind exec report -c app -- cat /work/app.conf -> region=eu (same on k3s)
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c10
+    where: steps.init.cmd
+    claim: kubectl get pod report lists the Pod and its status.
+    source: init
+    url: https://kubernetes.io/releases/
+    passage: kubectl get pod report -n ksl-18-2 -> NAME report, READY 2/2, STATUS Running, RESTARTS 0
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c11
+    where: steps.sidecar.body.1
+    claim: A sidecar runs beside the app and extends it.
+    source: patterns
+    url: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
+    passage: 'Example #1: Sidecar containers: "Sidecar containers extend and enhance the "main" container"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c12
+    where: steps.sidecar.body.1
+    claim: In the original patterns post, an Nginx container gets a partner that syncs its files from a git repository.
+    source: patterns
+    url: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
+    passage: 'Example #1: "a container that runs the Nginx web server. Add a different container that syncs the file system
+      with a git repository, share the file system between the containers and you have built Git push-to-deploy."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c13
+    where: steps.sidecar.body.1
+    claim: In the original patterns post, an Nginx container gets a partner that syncs its files from a git repository.
+    source: patterns
+    url: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
+    passage: 'Sidecar, Example #1: "As an example, consider a container that runs the Nginx web server. Add a different
+      container that syncs the file system with a git repository, share the file system between the containers and you
+      have built Git push-to-deploy."'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c14
+    where: steps.sidecar.body.2
+    claim: "Kubernetes writes a sidecar as an init container with restartPolicy: Always."
+    source: sidecars
+    url: https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/
+    passage: 'Sidecar containers in Kubernetes: "Kubernetes implements sidecar containers as a special case of init
+      containers"; Sidecar containers and Pod lifecycle: "If an init container is created with its restartPolicy set to
+      Always, it will start and remain running during the entire life of the Pod."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c15
+    where: steps.sidecar.body.2
+    claim: A sidecar stays running after the Pod starts.
+    source: sidecars
+    url: https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/
+    passage: '"sidecar containers remain running after Pod startup."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c16
+    where: steps.sidecar.body.2
+    claim: The kubelet stops a sidecar only after the app has fully stopped.
+    source: sidecars
+    url: https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/
+    passage: 'Sidecar containers and Pod lifecycle: "the kubelet postpones terminating sidecar containers until the main
+      application container has fully stopped."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c17
+    where: steps.sidecar.body.2
+    claim: "A sidecar is an init container with restartPolicy: Always and stays running after the Pod starts."
+    source: sidecars
+    url: https://kubernetes.io/releases/
+    passage: get pod -o jsonpath initContainers[*].restartPolicy -> Always; initContainerStatuses state of adapter ->
+      {"running":{...}}; fetch-config -> terminated reason Completed exitCode 0; READY 2/2 Running
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c18
+    where: steps.sidecar.body.2
+    claim: The kubelet stops the sidecar only after the app has fully stopped.
+    source: sidecars
+    url: https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/
+    passage: 'Sidecar containers: "Upon Pod termination, the kubelet postpones terminating sidecar containers until the main application container has fully stopped."'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-03
+  - id: c19
+    where: steps.sidecar.body.2
+    claim: "Line 14 of the manifest is the restartPolicy: Always line."
+    source: sidecars
+    url: https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/
+    passage: "Counting code.lines from 1: line 14 is '    restartPolicy: Always'."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c20
+    where: steps.sidecar.cmd
+    claim: The jsonpath lists the init container names, then the container names.
+    source: sidecars
+    url: https://kubernetes.io/releases/
+    passage: kubectl get pod report -o jsonpath='{.status.initContainerStatuses[*].name}
+      {.status.containerStatuses[*].name}' -> fetch-config adapter app (kind and k3s)
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c21
+    where: steps.adapter.body.1
+    claim: An adapter puts an application's output into a common shape.
+    source: patterns
+    url: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
+    passage: 'Example #3: "Adapter containers standardize and normalize output."'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: The text said "An adapter standardizes an application's output", a near copy of the source; it was reworded.
+  - id: c22
+    where: steps.adapter.body.1
+    claim: The post's example is monitoring many applications that each export data their own way; adapters turn it all into
+      one representation.
+    source: patterns
+    url: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
+    passage: 'Example #3: "monitoring N different applications. Each application may be built with a different way of
+      exporting monitoring data ... transform the heterogeneous monitoring data from different systems into a single
+      unified representation"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c23
+    where: steps.adapter.body.1
+    claim: "The post's example is monitoring many applications that each export data their own way: adapters turn all of it
+      into one representation."
+    source: patterns
+    url: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
+    passage: 'Adapter, Example #3: "Consider the task of monitoring N different applications. Each application may be built
+      with a different way of exporting monitoring data... you can transform the heterogeneous monitoring data from
+      different systems into a single unified representation"'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c25
+    where: steps.adapter.body.2
+    claim: "app writes 'rows: N' and the adapter reshapes it into a 'name value' line that can be read from
+      /work/metrics.prom."
+    source: patterns
+    url: https://kubernetes.io/releases/
+    passage: "exec -c app -- cat /work/stats.txt -> rows: 3361; exec -c adapter -- cat /work/metrics.prom -> report_rows
+      6770 (kind), report_rows 16865 (k3s)"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c26
+    where: steps.adapter.cmd
+    claim: kubectl exec report -c adapter -- cat /work/metrics.prom reads the adapter's file.
+    source: patterns
+    url: https://kubernetes.io/releases/
+    passage: kubectl exec report -c adapter -- cat /work/metrics.prom -> report_rows 6770
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c27
+    where: steps.ambassador.body.1
+    claim: "An ambassador stands between the app and the outside: the app's calls go to it, and it carries them out."
+    source: patterns
+    url: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
+    passage: 'Example #2: "Ambassador containers proxy a local connection to the world."'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: The text said "An ambassador proxies a local connection to the outside world", a near copy of the source; it was
+      reworded.
+  - id: c28
+    where: steps.ambassador.body.1
+    claim: The post's example is a Redis cluster with read replicas and one write master; the ambassador splits reads from
+      writes.
+    source: patterns
+    url: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
+    passage: 'Example #2: "a Redis cluster with read-replicas and a single write master ... The ambassador is a proxy is
+      responsible for splitting reads and writes and sending them on to the appropriate servers."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c29
+    where: steps.ambassador.body.1
+    claim: The app only connects to localhost because the containers share a network namespace.
+    source: patterns
+    url: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
+    passage: 'Example #2: "Because these two containers share a network namespace, they share an IP address and your
+      application can open a connection on "localhost" and find the proxy"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c30
+    where: steps.ambassador.body.1
+    claim: "The post's example is a Redis cluster with read replicas and one write master: the ambassador splits reads from
+      writes, and the app only connects to localhost."
+    source: patterns
+    url: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
+    passage: 'Ambassador, Example #2: "consider a Redis cluster with read-replicas and a single write master... The
+      ambassador is a proxy is responsible for splitting reads and writes... your application can open a connection on
+      "localhost""'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c31
+    where: steps.when-not.body.1
+    claim: Everything in a Pod is scheduled onto one machine as a unit.
+    source: patterns
+    url: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
+    passage: 'intro: "The Pod is the atomic unit of scheduling in a Kubernetes cluster, precisely because the symbiotic
+      nature of the containers in the Pod require that they be co-scheduled onto the same machine"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c32
+    where: steps.when-not.body.1
+    claim: Replicas come from running more Pods, not more containers.
+    source: pods
+    url: https://kubernetes.io/docs/concepts/workloads/pods/
+    passage: "Pods with multiple containers: \"You don't need to run multiple containers to provide replication (for
+      resilience or capacity)\"; Workload resources: \"you should use multiple Pods, one for each instance.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c33
+    where: steps.when-not.body.1
+    claim: Add a helper to the Pod only if it depends closely on the app and has to share its resources.
+    source: pods
+    url: https://kubernetes.io/docs/concepts/workloads/pods/
+    passage: 'Pods with multiple containers: "multiple co-located containers that are tightly coupled and need to share
+      resources ... You should use this pattern only in specific instances in which your containers are tightly
+      coupled."'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: The text said "Put a helper in the Pod only when it is tightly coupled to the app and needs to share its
+      resources", a near copy of the source; it was reworded.
+  - id: c34
+    where: steps.recap.body.4
+    claim: Add a helper to the Pod only if it depends closely on the app and has to share its resources.
+    source: pods
+    url: https://kubernetes.io/docs/concepts/workloads/pods/
+    passage: 'Pods with multiple containers: "multiple co-located containers that are tightly coupled and need to share
+      resources ... You should use this pattern only in specific instances in which your containers are tightly
+      coupled."'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: The text said "Put a helper in the Pod only when it is tightly coupled to the app and needs to share its
+      resources", a near copy of the source; it was reworded.
+  - id: c35
+    where: steps.recap.body.1
+    claim: Helper containers add behaviour without changing the app's image because containers in a Pod share networking and
+      storage.
+    source: pods
+    url: https://kubernetes.io/docs/concepts/workloads/pods/
+    passage: 'Pods intro: "shared storage and network resources"; patterns Example #3: "these Pods share namespaces and file
+      systems, the coordination of these two containers is simple"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c36
+    where: steps.recap.body.2
+    claim: "A sidecar is written as an init container with restartPolicy: Always (and init containers prepare something and
+      exit before the app starts)."
+    source: sidecars
+    url: https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/
+    passage: '"If an init container is created with its restartPolicy set to Always, it will start and remain running during
+      the entire life of the Pod."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c37
+    where: steps.recap.body.3
+    claim: An adapter reshapes the app's output for the outside; an ambassador proxies its calls to the outside.
+    source: patterns
+    url: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
+    passage: '"Adapter containers standardize and normalize output." / "Ambassador containers proxy a local connection to
+      the world."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c38
+    where: codeComments.7
+    claim: "init: runs to completion before the app containers"
+    source: init
+    url: https://kubernetes.io/docs/concepts/workloads/pods/init-containers/
+    passage: '"Init containers always run to completion." and "the main container does not start until all the init
+      containers have successfully completed."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c39
+    where: codeComments.12
+    claim: "a sidecar: an init container that keeps running"
+    source: sidecars
+    url: https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/
+    passage: '"sidecar containers remain running after Pod startup."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c40
+    where: codeComments.14
+    claim: "restartPolicy: Always is what makes an init container a sidecar"
+    source: sidecars
+    url: https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/
+    passage: 'Example application: "# Setting restartPolicy: Always makes this a sidecar container."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c41
+    where: codeComments.15
+    claim: "adapter: rewrites the app's output into the format a scraper reads"
+    source: patterns
+    url: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
+    passage: 'Example #3: "transform the heterogeneous monitoring data ... into a single unified representation"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c42
+    where: exam
+    claim: CKAD, domain Application Design and Build, weight 20, covers multi-container Pod design.
+    source: ckad-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKAD_Curriculum_v1.37.pdf
+    passage: 'Curriculum v1.37 text: "20% - Application Design and Build" ... "Understand multi-container Pod design"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c43
+    where: exam
+    claim: The CKAD curriculum lists Application Design and Build at 20%, and its objectives cover multi-container Pod
+      design patterns.
+    source: ckad-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKAD_Curriculum_v1.37.pdf
+    passage: 'page 2: "20% - Application Design and Build"; objective: "Understand multi-container Pod design patterns (e.g.
+      sidecar, init and others)"'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c44
+    where: scene
+    claim: Manifest apiVersion/kind/fields (v1 Pod; initContainers; containers; volumes; emptyDir; volumeMounts
+      name/mountPath; restartPolicy on an init container; command; image; name).
+    source: sidecars
+    url: https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/
+    passage: "kubectl apply -f report.yaml: pod/report created; kubectl get pod report: report 2/2 Running; jsonpath: fetch-config adapter app (init containers fetch-config, then adapter and app)."
+    check: cluster
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-03
+    note: from the recorded run of the manifest on kind v1.37.0 and k3s v1.37.0+k3s1 (commands, where manifest and practice).
+  - id: c45
+    where: codeComments.25
+    claim: A volume declared in the Pod is a shared directory that every container in the Pod can mount to share data.
+    source: pods
+    url: https://kubernetes.io/docs/concepts/workloads/pods/
+    passage: 'Storage in Pods: "A Pod can specify a set of shared storage volumes. All containers in the Pod can access the shared volumes, allowing those containers to share data."'
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-03
+  - id: c46
+    where: steps.sidecar.body.2
+    claim: Both the sidecar and the app mount the emptyDir work folder.
+    source: sidecars
+    url: https://kubernetes.io/releases/
+    passage: "Audit run of report.yaml on kind v1.37.0 and k3s v1.37.0+k3s1: the app writes /work/stats.txt, the adapter (sidecar) reads it and writes /work/metrics.prom: report_rows 11699 (kind), report_rows 19800 (k3s); fetch-config's app.conf read from the app container: region=eu. The manifest mounts volume work in all three containers (lines 11, 17, 23)."
+    check: cluster
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-03
+commands:
+  - where: manifest
+    cmd: kubectl apply -f report.yaml
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: >
+      namespace/ksl-18-2 created
+
+      pod/report created
+
+      kc-kind wait --for=condition=Ready pod --all: pod/report condition met
+
+      STATUS seen right after creation: Init:0/2, then Running (2/2). Line 15 (the awk command) survived quoting when
+      written to a file: it reads exactly  command: ["sh", "-c", "while true; do awk '{print \"report_rows \" $2}'
+      /work/stats.txt > /work/metrics.prom 2>/dev/null; sleep 5; done"]  and produces the metrics line. No fix needed.
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.init.cmd
+    cmd: kubectl get pod report
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      NAME     READY   STATUS    RESTARTS   AGE
+      report   2/2     Running   0          21s
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.sidecar.cmd
+    cmd: kubectl get pod report -o jsonpath='{.status.initContainerStatuses[*].name} {.status.containerStatuses[*].name}'
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      fetch-config adapter app
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.adapter.cmd
+    cmd: kubectl exec report -c adapter -- cat /work/metrics.prom
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      report_rows 6770
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: |
+      kubectl apply -f report.yaml
+      kubectl get pod report --watch
+      # press Ctrl-C when it shows 2/2 Running; exec fails while the Pod is still in Init
+      kubectl get pod report -o jsonpath='{.status.initContainerStatuses[*].name} {.status.containerStatuses[*].name}'
+      kubectl exec report -c adapter -- cat /work/metrics.prom
+      kubectl exec report -c app -- cat /work/app.conf
+      kubectl delete pod report
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: >
+      watch: 0/2 Init:0/2 (x3) -> 0/2 Init:1/2 -> 1/2 PodInitializing -> 2/2 Running
+
+      jsonpath: fetch-config adapter app
+
+      metrics.prom: report_rows 11327
+
+      app.conf: region=eu
+
+      pod "report" deleted. Caveat: exec run immediately after apply fails with 'container not found ("adapter")' while
+      the Pod is still in Init. A comment line added to the block after the run tells the reader to wait for 2/2
+      Running; the commands are unchanged.
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.k3s
+    cmd: |
+      kubectl apply -f report.yaml
+      kubectl get pod report --watch
+      # press Ctrl-C when it shows 2/2 Running; exec fails while the Pod is still in Init
+      kubectl get pod report -o jsonpath='{.status.initContainerStatuses[*].name} {.status.containerStatuses[*].name}'
+      kubectl exec report -c adapter -- cat /work/metrics.prom
+      kubectl exec report -c app -- cat /work/app.conf
+      kubectl delete pod report
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: >
+      watch: 0/2 Init:0/2 (x3) -> 0/2 Init:1/2 -> 1/2 PodInitializing -> 2/2 Running
+
+      jsonpath: fetch-config adapter app
+
+      metrics.prom: report_rows 16865
+
+      app.conf: region=eu
+
+      pod "report" deleted. A comment line added to the block after the run tells the reader to wait for 2/2 Running;
+      the commands are unchanged.
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: manifest
+    cmd: kubectl apply -f report.yaml
+    target: kind v1.37.0 and k3s v1.37.0+k3s1 (auditor re-run, namespace ksl-18-2, manifest written to a file from lesson.yaml code.lines)
+    status: passed
+    output: >
+      pod/report created on both. Status right after creation: Pending (kind) and Init:0/2 (k3s), then 2/2 Running within 3 s.
+      jsonpath: fetch-config adapter app. metrics.prom: report_rows 11699 (kind), report_rows 19800 (k3s). app.conf: region=eu on both.
+      Line 15 (awk) needed no fix when written to a file. Namespace deleted on both clusters.
+    verifiedBy: auditor
+    date: 2026-12-03
+removed:
+  - claim: Lesson 15.1 ships logs this way. (end of the sidecar step's first paragraph)
+    reason: "Unsupported: lesson 15.1 describes a sidecar that prints a log file to standard output, not one that ships
+      logs. No page confirmed the wording, so the sentence was deleted."
+  - claim: "A test: would you ever want three of one and one of the other? If so, they are two workloads. (when-not step)"
+    reason: Neither the Pods page nor the patterns post states this rule of thumb, and the finding offered no source. The
+      sentence was deleted.
+  - claim: "practice.yaml reason: 'The exam checker opens them and drops any that does not fit.'"
+    reason: No verifier confirmed it. Replaced with a sentence that only says which question fits which step.
+  - claim: "the plain name value line of lesson 15.2 (adapter step, second paragraph)"
+    reason: "Lesson 15.2 describes /metrics lines as 'of the form name and labels, then a value', so the cross-reference was not an exact match and no documentation page cited by this step settles it. The reference was deleted; the sentence now says only 'a plain name value line'."
+open: []

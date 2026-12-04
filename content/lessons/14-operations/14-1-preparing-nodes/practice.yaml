@@ -1,0 +1,28 @@
+simulator:
+  testable: false
+  reason: The simulator's nodes are already prepared, so no question in the bank asks you to prepare one.
+ownCluster:
+  kubeadm: |
+    # On a node of the cluster, as root. These checks only read; they change nothing.
+    sysctl net.ipv4.ip_forward
+    stat -fc %T /sys/fs/cgroup/
+    swapon --show
+    crictl info
+    containerd config dump | grep SystemdCgroup
+    kubeadm version -o short
+    # The install lines of prepare-node.sh are for a new machine. Not run here:
+    #   apt-get install -y containerd
+    #   containerd config default > /etc/containerd/config.toml
+    #   sed -i 's/SystemdCgroup = false/SystemdCgroup = true/' /etc/containerd/config.toml
+    #   systemctl restart containerd
+    #   apt-get install -y kubelet kubeadm kubectl
+    #   apt-mark hold kubelet kubeadm kubectl
+  k3s: |
+    # On a k3s node, as root. The same read-only checks; compare what they print with the kubeadm node. A k3s node has no swapon or kubeadm, so swap is read from /proc/swaps and kubeadm is not checked.
+    sysctl net.ipv4.ip_forward
+    stat -fc %T /sys/fs/cgroup/
+    cat /proc/swaps
+    crictl info
+    containerd config dump | grep SystemdCgroup
+    # The install lines of prepare-node.sh are for a new machine and do not apply to a node that already runs k3s. Not run.
+  differences: "kubeadm node (kind): ip_forward 1, cgroup2fs, swap listed, kubelet cgroup driver systemd, containerd SystemdCgroup true, kubeadm v1.37.0. k3s node: ip_forward 1, cgroup2fs, swap listed in /proc/swaps (no swapon), kubelet cgroup driver cgroupfs, containerd SystemdCgroup false, no kubeadm."

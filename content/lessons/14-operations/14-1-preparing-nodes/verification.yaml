@@ -1,0 +1,622 @@
+lesson: "14.1"
+claims:
+  - id: c1
+    where: steps.bare.body.1
+    claim: The Kubernetes docs start with enough memory and CPUs, full network connectivity between all machines, and a
+      unique hostname, MAC address and product_uuid on every node.
+    source: install
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/
+    passage: 'Before you begin: "2 GB or more of RAM per machine"; "2 CPUs or more for control plane machines."; "Full
+      network connectivity between all machines in the cluster"; "Unique hostname, MAC address, and product_uuid for
+      every node."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c2
+    where: steps.kernel.body.0
+    claim: By default the Linux kernel does not route IPv4 packets between interfaces.
+    source: runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: 'IPv4 packet forwarding: "By default, the Linux kernel does not allow IPv4 packets to be routed between
+      interfaces."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c3
+    where: steps.kernel.body.0
+    claim: Setting net.ipv4.ip_forward to 1 changes that.
+    source: runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: 'IPv4 packet forwarding: "Verify that net.ipv4.ip_forward is set to 1 with: sysctl net.ipv4.ip_forward"; manual
+      setup writes net.ipv4.ip_forward = 1 and applies it with sysctl --system.'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c4
+    where: steps.kernel.body.1
+    claim: Most cluster networking implementations change ip_forward themselves, but some expect the administrator to do it.
+    source: runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: 'The page says only: "Most Kubernetes cluster networking implementations will change this setting (if needed),
+      but some might expect the administrator to do it for them." It does not say a node cannot pass Pod traffic without
+      it.'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: The text said a node that cannot forward packets cannot pass traffic between its Pods and the other nodes; the
+      cited page does not say that.
+  - id: c5
+    where: codeComments.2
+    claim: ip_forward=1 lets the node forward IPv4 packets.
+    source: runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: The page states only that the kernel by default does not route IPv4 packets between interfaces and that some
+      networking implementations expect the admin to enable it. It does not mention Pods in that section.
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: The comment said "let the node forward packets between Pods"; the cited page does not mention Pods.
+  - id: c6
+    where: steps.kernel.cmd
+    claim: net.ipv4.ip_forward is 1 on a prepared node (sysctl net.ipv4.ip_forward shows it).
+    source: runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: "on the node (docker exec ksl-verify-control-plane, stood in for ssh): `sysctl net.ipv4.ip_forward` ->
+      net.ipv4.ip_forward = 1; same on ksl-k3s"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c7
+    where: steps.cgroups.body.0
+    claim: "The command stat -fc %T /sys/fs/cgroup/ names the version: cgroup2fs means v2, tmpfs means v1."
+    source: cgroups
+    url: https://kubernetes.io/docs/concepts/architecture/cgroups/
+    passage: 'Identifying the cgroup version: "For cgroup v2, the output is cgroup2fs." "For cgroup v1, the output is tmpfs."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c8
+    where: steps.cgroups.body.0
+    claim: Kubernetes has deprecated cgroup v1 since 1.35.
+    source: cgroups
+    url: https://kubernetes.io/docs/concepts/architecture/cgroups/
+    passage: 'Deprecation of cgroup v1: "Feature state: Deprecated since Kubernetes v1.35" / "Kubernetes has deprecated
+      cgroup v1."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c9
+    where: steps.cgroups.body.0
+    claim: cgroup v1 is deprecated by Kubernetes since 1.35.
+    source: cgroups
+    url: https://kubernetes.io/docs/concepts/architecture/cgroups/
+    passage: '"Feature state: Deprecated since Kubernetes v1.35"'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c10
+    where: steps.cgroups.body.0
+    claim: cgroup2fs means cgroup v2 (the stat command prints it on a v2 node).
+    source: cgroups
+    url: https://kubernetes.io/docs/concepts/architecture/cgroups/
+    passage: "on the node: `stat -fc %T /sys/fs/cgroup/` -> cgroup2fs on kind control plane and on k3s. The tmpfs-means-v1
+      half was not observed (no v1 node)."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c11
+    where: codeComments.3
+    claim: cgroup2fs means cgroup v2.
+    source: cgroups
+    url: https://kubernetes.io/docs/concepts/architecture/cgroups/
+    passage: '"For cgroup v2, the output is cgroup2fs."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c12
+    where: steps.cgroups.body.1
+    claim: The kubelet and the container runtime must use the same cgroup driver.
+    source: runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: "Cgroup drivers: \"It's critical that the kubelet and the container runtime use the same cgroup driver and are
+      configured the same.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c13
+    where: steps.cgroups.body.1
+    claim: The kubelet and the container runtime must use the same cgroup driver.
+    source: runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: '"If you configure `systemd` as the cgroup driver for the kubelet, you must also configure `systemd` as the
+      cgroup driver for the container runtime."'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c14
+    where: codeComments.7
+    claim: The runtime and the kubelet must use the same cgroup driver.
+    source: runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: "\"It's critical that the kubelet and the container runtime use the same cgroup driver and are configured the
+      same.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c15
+    where: steps.cgroups.body.1
+    claim: When systemd is the init system, give both the kubelet and the runtime the systemd driver.
+    source: runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: '"use systemd as the cgroup driver for the kubelet and the container runtime when systemd is the selected init
+      system."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c16
+    where: steps.cgroups.body.1
+    claim: Two managers mean two views of the resources, and a node can turn unstable under pressure.
+    source: runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: '"Two cgroup managers result in two views of the available and in-use resources in the system. In some cases,
+      nodes ... become unstable under resource pressure."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c17
+    where: steps.cgroups.body.1
+    claim: The kubelet and the runtime must use the same cgroup driver; systemd is the driver on a systemd node.
+    source: runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: "kind: kubelet configz cgroupDriver=systemd; `crictl info` runc options SystemdCgroup: true (kubelet and
+      runtime match). k3s: kubelet cgroupDriver=cgroupfs and containerd SystemdCgroup = false (match, but both
+      cgroupfs). Observed only that the pairs match; the 'unstable under pressure' consequence was not tested."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c18
+    where: steps.swap.body.0
+    claim: By default the kubelet fails to start when it detects swap.
+    source: install
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/
+    passage: 'Swap configuration: "The default behavior of a kubelet is to fail to start if swap memory is detected on a node."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c19
+    where: steps.swap.body.0
+    claim: You either disable swap or let the kubelet tolerate it.
+    source: install
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/
+    passage: 'Swap configuration: "This means that swap should either be disabled or tolerated by kubelet."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c20
+    where: steps.swap.body.1
+    claim: swapoff -a lasts only until the next reboot, unless you also remove the swap entries from fstab or update
+      systemd.swap.
+    source: install
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/
+    passage: '"sudo swapoff -a can be used to disable swapping temporarily. To make this change persistent across reboots,
+      make sure swap is disabled in config files like /etc/fstab, systemd.swap"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c21
+    where: steps.swap.body.1
+    claim: swapoff -a lasts only until the next reboot, unless you also remove the swap entries from fstab or update
+      systemd.swap.
+    source: install
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/
+    passage: '"To disable swap, `sudo swapoff -a` can be used to disable swapping temporarily. To make this change
+      persistent across reboots, make sure swap is disabled in config files like `/etc/fstab`, `systemd.swap`, depending
+      how it was configured on your system."'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c22
+    where: steps.runtime.body.0
+    claim: The Kubernetes docs list containerd, CRI-O, Docker Engine and Mirantis Container Runtime.
+    source: runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: 'Container runtimes list on the page: containerd, CRI-O, Docker Engine, Mirantis Container Runtime (page also
+      states "Kubernetes 1.37 requires that you use a runtime that conforms with the Container Runtime Interface
+      (CRI).")'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c23
+    where: steps.runtime.body.0
+    claim: The Kubernetes docs list containerd, CRI-O, Docker Engine and Mirantis Container Runtime.
+    source: runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: 'In-page index: "containerd", "CRI-O", "Docker Engine", "Mirantis Container Runtime"'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c24
+    where: codeComments.5
+    claim: A container runtime that speaks CRI is needed.
+    source: runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: '"Kubernetes 1.37 requires that you use a runtime that conforms with the Container Runtime Interface (CRI)."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c25
+    where: steps.runtime.body.1
+    claim: SystemdCgroup = true makes containerd use the systemd driver, set under the runc options in
+      /etc/containerd/config.toml, then restart.
+    source: runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: 'containerd: "To use the systemd cgroup driver in /etc/containerd/config.toml with runc, set ...
+      [..runtimes.runc.options] SystemdCgroup = true"; "make sure to restart containerd: sudo systemctl restart
+      containerd"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c26
+    where: steps.runtime.body.1
+    claim: containerd config default writes its default config (line 6).
+    source: runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: 'containerd note: "Consider resetting the containerd configuration with containerd config default >
+      /etc/containerd/config.toml"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c27
+    where: steps.runtime.body.1
+    claim: The SystemdCgroup setting sits under the runc options in /etc/containerd/config.toml.
+    source: runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: '"To use the `systemd` cgroup driver in `/etc/containerd/config.toml` with `runc`, set the following config
+      based on your Containerd version" (SystemdCgroup = true appears only in the code blocks)'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c28
+    where: steps.runtime.body.1
+    claim: SystemdCgroup = true sits under the runc options in the containerd config and makes it use the systemd driver.
+    source: runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: "kind node: `containerd config dump | grep SystemdCgroup` -> SystemdCgroup = true (two entries); `crictl info`
+      shows runc options SystemdCgroup: true. k3s: `containerd config dump | grep SystemdCgroup` -> SystemdCgroup =
+      false, config.toml line 39."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c29
+    where: steps.packages.body.0
+    claim: kubeadm bootstraps the cluster, the kubelet runs on every machine and starts Pods and containers, kubectl is the
+      command line for the cluster.
+    source: install
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/
+    passage: 'Installing kubeadm, kubelet and kubectl: "kubeadm: the command to bootstrap the cluster." "kubelet: the
+      component that runs on all of the machines in your cluster and does things like starting pods and containers."
+      "kubectl: the command line util to talk to your cluster."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c30
+    where: steps.packages.body.1
+    claim: kubeadm does not install or manage kubelet or kubectl, so keep their versions in step with the control plane.
+    source: install
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/
+    passage: '"kubeadm will not install or manage kubelet or kubectl for you, so you will need to ensure they match the
+      version of the Kubernetes control plane you want kubeadm to install for you."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c31
+    where: steps.packages.body.1
+    claim: apt-mark hold keeps all three out of system upgrades because Kubernetes needs special care to upgrade.
+    source: install
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/
+    passage: '"These instructions exclude all Kubernetes packages from any system upgrades. This is because kubeadm and
+      Kubernetes require special attention to upgrade."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c32
+    where: steps.packages.body.1
+    claim: apt-mark hold keeps all three tools out of system upgrades, because Kubernetes needs special care to upgrade.
+    source: install
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/
+    passage: 'Warning block: "These instructions exclude all Kubernetes packages from any system upgrades. This is because
+      kubeadm and Kubernetes require special attention to upgrade." (the apt-mark hold command appears in the code
+      block)'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c33
+    where: codeComments.9
+    claim: kubelet, kubeadm, kubectl are the three tools installed on every machine.
+    source: install
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/
+    passage: '"sudo apt-get install -y kubelet kubeadm kubectl" (page header: install kubeadm, kubelet and kubectl; kubelet
+      "runs on all of the machines in your cluster").'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c34
+    where: codeComments.10
+    claim: apt-mark hold means the packages are never upgraded by accident.
+    source: install
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/
+    passage: '"sudo apt-mark hold kubelet kubeadm kubectl"; "These instructions exclude all Kubernetes packages from any
+      system upgrades."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c35
+    where: steps.packages.body.0
+    claim: kubeadm, kubelet and kubectl are installed together on the machine.
+    source: install
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/
+    passage: "kind node: `kubeadm version -o short` -> v1.37.0; /usr/bin/kubelet, /usr/bin/kubectl, /usr/bin/kubeadm exist.
+      The hold was NOT observed: `dpkg -l` and `apt-mark showhold` printed nothing (kind images are not apt-installed).
+      Only the installed-tools half is confirmed."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c36
+    where: exam
+    claim: The CKA curriculum lists Cluster Architecture, Installation and Configuration at 25%, and its objectives cover
+      preparing nodes.
+    source: cka-curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKA_Curriculum_v1.37.pdf
+    passage: '"25% - Cluster Architecture, Installation and Configuration"; objective: "Prepare underlying infrastructure
+      for installing a Kubernetes cluster" (CKA_Curriculum_v1.37.pdf, page 2)'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c37
+    where: steps.still-nothing.body.0
+    claim: The kubelet is a tool installed on the machine that runs on every machine in the cluster.
+    source: install
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/
+    passage: '"kubelet: the component that runs on all of the machines in your cluster and does things like starting pods
+      and containers."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c38
+    where: steps.recap.body.1
+    claim: The kernel does not forward IPv4 packets by default, so check that net.ipv4.ip_forward is 1.
+    source: runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: 'IPv4 packet forwarding: "By default, the Linux kernel does not allow IPv4 packets to be routed between
+      interfaces."'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: The recap said "Set net.ipv4.ip_forward to 1 so the kernel forwards packets", without saying that most networking
+      implementations set it themselves.
+  - id: c39
+    where: steps.recap.body.2
+    claim: Swap is either off or configured on purpose, since the kubelet fails to start on swap by default.
+    source: install
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/
+    passage: 'Swap configuration: "The default behavior of a kubelet is to fail to start if swap memory is detected on a node."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c42
+    where: steps.runtime.body.1
+    claim: crictl is a command-line interface for CRI-compatible container runtimes, so it talks to the runtime over CRI without
+      Kubernetes in between.
+    source: crictl
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/
+    passage: '"crictl is a command-line interface for CRI-compatible container runtimes. You can use it to inspect and debug
+      container runtimes and applications on a Kubernetes node."'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-03
+  - id: c43
+    where: steps.runtime.body.1
+    claim: If crictl answers, the socket the kubelet will use is working.
+    source: crictl
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/
+    passage: '"crictl is a command-line interface for CRI-compatible container runtimes."'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-03
+    note: inference from c42 and the passed record of crictl info (steps.runtime.cmd), which printed the runtime and cgroup
+      settings on kind v1.37.0.
+commands:
+  - where: steps.kernel.cmd
+    cmd: sysctl net.ipv4.ip_forward
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      net.ipv4.ip_forward = 1
+      (run on the node with docker exec ksl-verify-control-plane, standing in for ssh)
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.cgroups.cmd
+    cmd: stat -fc %T /sys/fs/cgroup/
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      cgroup2fs
+      (run on the node with docker exec, standing in for ssh)
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.runtime.cmd
+    cmd: crictl info
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: >
+      "defaultRuntimeName": "runc"; "runtimeType": "io.containerd.runc.v2"; "SystemdCgroup": true (twice). Node
+      CONTAINER-RUNTIME column: containerd://2.3.4. crictl info has no field named cgroup driver; the driver appears as
+      SystemdCgroup under the runc options. (run with docker exec, reduced to the runtime and cgroup lines)
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.packages.cmd
+    cmd: kubeadm version -o short
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      v1.37.0
+      (run on the node with docker exec, standing in for ssh)
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: sysctl net.ipv4.ip_forward
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      net.ipv4.ip_forward = 1
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: stat -fc %T /sys/fs/cgroup/
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      cgroup2fs
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: swapon --show
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      NAME TYPE SIZE USED PRIO
+      /dev/zram0 partition 11.7G 3.1M 32767
+      /dev/vdc partition 1024M 0B 1
+      (swap is on here, inherited from the host VM; the kubelet runs with failSwapOn=false)
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: crictl info
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      crictl info works; runc options SystemdCgroup: true
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: containerd config dump | grep SystemdCgroup
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |2
+                  SystemdCgroup = true
+                  SystemdCgroup = true
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: kubeadm version -o short
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      v1.37.0
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.k3s
+    cmd: sysctl net.ipv4.ip_forward
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: |
+      net.ipv4.ip_forward = 1
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.k3s
+    cmd: stat -fc %T /sys/fs/cgroup/
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: |
+      cgroup2fs
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.k3s
+    cmd: cat /proc/swaps
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: |
+      lists /dev/zram0 (12304232 KB) and /dev/vdc (1048572 KB), so swap is on here too
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.k3s
+    cmd: crictl info
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: >
+      crictl info works (/bin/crictl): runc options SystemdCgroup: false. crictl version: RuntimeName containerd,
+      RuntimeVersion v2.3.4-k3s1.
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.k3s
+    cmd: containerd config dump | grep SystemdCgroup
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: >
+      SystemdCgroup = false (also /var/lib/rancher/k3s/agent/etc/containerd/config.toml line 39). Prints warnings on
+      stderr about config migration.
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: manifest
+    cmd: lines 2 to 4 of prepare-node.sh (sysctl net.ipv4.ip_forward=1 read as sysctl net.ipv4.ip_forward; stat -fc %T /sys/fs/cgroup/; swapon --show)
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: |
+      Lines 2 to 4 ran as read-only checks; outputs are in the records above (ip_forward = 1, cgroup2fs, swap listed).
+    note: The manifest is a shell script, not applied with kubectl. Lines 5 to 10 are installation steps for a new machine and were not run.
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+removed:
+  - claim: Lesson 6.1's network model has every node pass traffic between its Pods and the other nodes. A node that cannot
+      forward packets cannot do that.
+    reason: The cited page does not say a node cannot pass Pod traffic without ip_forward; it says most networking
+      implementations set it themselves. Replaced with that statement.
+  - claim: "steps.swap cmd: swapon --show"
+    reason: The command ran, but on both test nodes it lists swap devices while the step shows swap off, and the verifier
+      gave no working form.
+  - claim: "practice.k3s: swapon --show"
+    reason: swapon is not in the k3s container. Replaced with cat /proc/swaps, which the verifier ran.
+  - claim: "practice.k3s: kubeadm version -o short"
+    reason: A k3s node has no kubeadm; the command fails there.
+open: []

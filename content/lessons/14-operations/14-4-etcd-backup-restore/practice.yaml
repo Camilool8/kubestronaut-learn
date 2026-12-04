@@ -1,0 +1,28 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: cka-mock-01, question: q26, title: "Back up and restore etcd on a separate cluster", domain: "Cluster Architecture, Installation and Configuration" }
+    - { bank: kcna-mock, question: q96, title: "Why etcd has an odd number of members", domain: Kubernetes Fundamentals }
+  reason: q26 is steps 2 to 6 as a task on a separate cluster, but the bank marks it as a legacy question (etcd backup and restore was removed from the CKA blueprint in February 2025); q96 asks for step 7, why etcd runs with an odd number of members.
+ownCluster:
+  kubeadm: |
+    # The etcd image has no /backup and no writable directory except /var/lib/etcd, so the files go there.
+    # Replace <node> with the control plane node name.
+    kubectl -n kube-system exec etcd-<node> -- etcdctl snapshot save /var/lib/etcd/ksl-14-4.db \
+      --endpoints=https://127.0.0.1:2379 \
+      --cacert=/etc/kubernetes/pki/etcd/ca.crt \
+      --cert=/etc/kubernetes/pki/etcd/server.crt \
+      --key=/etc/kubernetes/pki/etcd/server.key
+    kubectl -n kube-system exec etcd-<node> -- etcdutl snapshot status /var/lib/etcd/ksl-14-4.db --write-out=table
+    # Restore into a scratch directory. This does not switch etcd to it.
+    kubectl -n kube-system exec etcd-<node> -- etcdutl snapshot restore /var/lib/etcd/ksl-14-4.db --data-dir /var/lib/etcd/ksl-14-4-restored
+    # Afterwards, remove the two scratch files from /var/lib/etcd on the node.
+
+    # NOT RUN, and it stops the control plane while it happens.
+    # Switching etcd to the restored directory: stop all API server instances, restore state in all etcd
+    # instances, restart all API server instances, then restart kube-scheduler, kube-controller-manager and the
+    # kubelets so they do not rely on stale data.
+  k3s: |
+    # On the k3s test cluster no etcd Pod exists: kubectl get pods -A | grep -i etcd returned nothing.
+    # The etcd commands above do not apply to it as written.
+  differences: On the kubeadm test cluster an etcd Pod runs in kube-system; on the k3s test cluster no etcd Pod exists.

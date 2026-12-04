@@ -1,0 +1,19 @@
+simulator:
+  testable: false
+  reason: The simulator's certificates are not a task.
+ownCluster:
+  kubeadm: |
+    # on the control plane node
+    ls /etc/kubernetes/pki
+    ls /etc/kubernetes/pki/etcd
+    kubeadm certs check-expiration
+    openssl x509 -in /etc/kubernetes/pki/apiserver.crt -noout -subject -issuer -enddate
+    kubectl get csr
+    # not run here: renews the certificates by hand. Run it on every control plane node, then restart the
+    # control plane Pods so they load the new files.
+    # kubeadm certs renew all
+  k3s: |
+    # on the server node; k3s has no /etc/kubernetes/pki
+    ls /var/lib/rancher/k3s/server/tls
+    kubectl get csr
+  differences: kubeadm keeps its certificates in /etc/kubernetes/pki, in three authority trees. k3s keeps them in /var/lib/rancher/k3s/server/tls, with server-ca, client-ca and request-header-ca, so the kubeadm commands do not apply there. kubectl get csr returned no resources on both test clusters.

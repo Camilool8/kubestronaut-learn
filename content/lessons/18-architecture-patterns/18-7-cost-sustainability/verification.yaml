@@ -1,0 +1,424 @@
+lesson: "18.7"
+claims:
+  - id: c1
+    where: exam
+    claim: No CKA, CKAD or KCNA objective names cost or sustainability, so this lesson maps to no exam.
+    source: resources
+    url: https://github.com/cncf/curriculum
+    passage: "All objectives in the three PDFs read. None names cost, sustainability, energy or chargeback. Nearest in a
+      named domain: CKA 15% Workloads and Scheduling, 'Configure Pod admission and scheduling (limits, node affinity,
+      etc.)'. Nothing under CKAD 'Application Design and Build' or KCNA 'Cloud Native Architecture' touches cost."
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c2
+    where: steps.bill.body.0
+    claim: OpenCost's specification says costs such as a CPU's hourly rate accrue with the time a resource is provisioned,
+      whatever its usage.
+    source: opencost-spec
+    url: https://opencost.io/docs/specification/
+    passage: 'Resource Allocation Costs: "expenses that accumulate based on the amount of time provisioned irrespective of
+      usage (e.g. CPU hourly rate)"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c3
+    where: steps.bill.body.0
+    claim: OpenCost's specification says costs such as a CPU's hourly rate accrue with the time a resource is provisioned,
+      whatever its usage.
+    source: opencost-spec
+    url: https://opencost.io/docs/specification/
+    passage: "Page: 'Resource Allocation Costs are expenses that accumulate based on the amount of time provisioned
+      irrespective of usage'"
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c4
+    where: steps.bill.body.1
+    claim: The CNCF definition of cloud native lists sustainable among its properties.
+    source: def
+    url: https://raw.githubusercontent.com/cncf/toc/main/DEFINITION.md
+    passage: '"secure, resilient, manageable, sustainable, and observable."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c5
+    where: steps.bill.label
+    claim: The bill follows provisioned time.
+    source: opencost-spec
+    url: https://opencost.io/docs/specification/
+    passage: 'Resource Allocation Costs: "expenses that accumulate based on the amount of time provisioned irrespective of
+      usage (e.g. CPU hourly rate)"'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: "The label said 'You pay for nodes, not for Pods', which the specification does not state. The label and the body
+      sentence 'the bill is the nodes: capacity, not Pods' were replaced by the provisioned-time statement the
+      specification does make."
+  - id: c6
+    where: steps.requested.body.0
+    claim: "The scheduler counts what a Pod requests, not what it uses: a node accepts Pods only while their summed requests
+      fit its capacity, however idle the node is."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: 'How Pods with resource requests are scheduled: "the sum of the resource requests of the scheduled containers
+      is less than the capacity of the node. Note that although actual memory or CPU resource usage on nodes is very
+      low, the scheduler still refuses to place a Pod"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c7
+    where: steps.requested.body.1
+    claim: kubectl describe node reports the requests for each node under Allocated resources.
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "The page's scheduling example shows kubectl describe nodes output: \"Allocated resources: ... CPU Requests CPU
+      Limits Memory Requests Memory Limits\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c8
+    where: steps.requested.body.0
+    claim: A node accepts Pods only while their summed requests fit its capacity, however idle the node is.
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "Ran a Pod 'big' requesting cpu 11 on kind (nodes have 10 CPU): Pending, event 'FailedScheduling ... 0/3 nodes
+      are available: 1 node(s) had untolerated taint(s), 2 Insufficient cpu.' Workers had near-zero real CPU use
+      (kubectl top pods showed 0m) yet requests of 2500m and 1100m were allocated."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c9
+    where: steps.requested.body.1
+    claim: kubectl describe node reports the requests for each node.
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "Auditor run on kind v1.37.0 with Deployment web (3 replicas, requests cpu 500m, memory 256Mi): kubectl
+      describe node ksl-verify-worker printed 'Allocated resources: ... Resource Requests Limits / cpu 1400m (14%) 3 (30%)
+      / memory 862Mi (7%) 3000Mi (24%)'. The bare command printed 3 Allocated resources blocks, one per node. On k3s
+      (1 node) the block read cpu 1700m (17%), memory 908Mi (7%)."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c10
+    where: steps.used.body.1
+    claim: OpenCost's specification calls requested-but-unused resources workload idle cost.
+    source: opencost-spec
+    url: https://opencost.io/docs/specification/
+    passage: '"Workload Idle Costs is a cost-weighted measurement of requested resources that are unused."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c11
+    where: steps.used.body.1
+    claim: OpenCost's specification calls requested-but-unused resources workload idle cost.
+    source: opencost-spec
+    url: https://opencost.io/docs/specification/
+    passage: "Page: 'Workload Idle Costs is a cost-weighted measurement of requested resources that are unused.'"
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c12
+    where: steps.used.body.1
+    claim: Comparing each Pod's requests with kubectl top pods shows your own gap between request and use.
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "Auditor run, kind v1.37.0 and k3s v1.37.0+k3s1: three web Pods each request cpu 500m, memory 256Mi; kubectl
+      top pods after about 90 s: kind 0m CPU with 6Mi to 7Mi memory each, k3s 0m CPU with 6Mi to 9Mi. Total CPU requested
+      1500m against total used 0m (below the 1m the tool displays), so the ratio cannot be stated as a number; memory
+      768Mi requested against about 20Mi used."
+    check: cluster
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-03
+  - id: c13
+    where: steps.allocate.body.0
+    claim: OpenCost is an open source project that measures and allocates cloud and container costs, for showback and
+      chargeback.
+    source: opencost
+    url: https://opencost.io/docs/
+    passage: '"a vendor-neutral open source project for measuring and allocating cloud infrastructure and container costs";
+      "built for Kubernetes cost monitoring to power real-time cost monitoring, showback, and chargeback"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c14
+    where: steps.allocate.body.0
+    claim: OpenCost is an open source project that measures and allocates cloud and container costs, for showback and
+      chargeback.
+    source: opencost
+    url: https://opencost.io/docs/
+    passage: "Page: 'OpenCost is a vendor-neutral open source project for measuring and allocating cloud infrastructure and
+      container costs.' and 'It's built for Kubernetes cost monitoring to power real-time cost monitoring, showback, and
+      chargeback.'"
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c15
+    where: steps.allocate.body.0
+    claim: A grey idle band is capacity no workload was allocated.
+    source: opencost-spec
+    url: https://opencost.io/docs/specification/
+    passage: The spec says "Cluster Idle Costs are the portion of Resource Allocation Costs that are not allocated to any
+      workload" (workload, not team).
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: It said the grey idle band is what no team requested; the specification speaks of workloads, not teams. The
+      scene.md motion beat was changed to match.
+  - id: c16
+    where: steps.allocate.body.1
+    claim: The specification charges a workload the larger of request and usage where resources are billed by provisioned
+      time.
+    source: opencost-spec
+    url: https://opencost.io/docs/specification/
+    passage: '"Workload Costs should be understood as max(request, usage) when Assets have Resource Allocation Costs, e.g.
+      CPU or GPU."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c17
+    where: steps.allocate.body.1
+    claim: The specification charges a workload the larger of request and usage where resources are billed by provisioned
+      time.
+    source: opencost-spec
+    url: https://opencost.io/docs/specification/
+    passage: "Page: 'Workload Costs should be understood as max(request, usage) when Assets have Resource Allocation Costs,
+      e.g. CPU or GPU.'"
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c18
+    where: steps.allocate.body.1
+    claim: The specification lists label among the dimensions by which workload costs can be totalled.
+    source: opencost-spec
+    url: https://opencost.io/docs/specification/
+    passage: 'The spec lists the supported workload cost aggregations, which include "label", "annotation", "namespace" and
+      "controller name": "The following workload cost aggregations are supported in a complete implementation in the
+      OpenCost Spec:"'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: The sentence also said the labels of lesson 3.5 can group workloads into a team's band. The specification never
+      mentions teams, and lesson 3.5 is about feature gates, not labels. The clause was deleted.
+  - id: c21
+    where: steps.energy.body.0
+    claim: "The Green Software Foundation names three actions: use less physical resources, use less energy, and use energy
+      more intelligently."
+    source: gsf
+    url: https://greensoftware.foundation/articles/what-is-green-software
+    passage: 'Three actions: "Using less physical resources", "Using less energy", and using energy more intelligently,
+      defined as "consuming lower-carbon sources of energy or consuming electricity in a way that helps accelerate the
+      energy transition"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c22
+    where: steps.energy.body.0
+    claim: "The Green Software Foundation names three actions: use less physical resources, use less energy, and use energy
+      more intelligently."
+    source: gsf
+    url: https://greensoftware.foundation/articles/what-is-green-software
+    passage: "Page: 'Using less physical resources' / 'Using less energy' / 'Using energy more intelligently', introduced by
+      'there are only three actions that reduce the carbon emissions of software'"
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c23
+    where: steps.energy.body.1
+    claim: Kepler is a Prometheus exporter that reads hardware power sensors and attributes energy to Pods and containers.
+    source: kepler
+    url: https://sustainable-computing.io/
+    passage: '"a Prometheus exporter that reads hardware power sensors"; "attributes energy to containers, pods, VMs, and
+      processes"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c24
+    where: steps.energy.body.1
+    claim: Kepler is a Prometheus exporter that reads hardware power sensors and attributes energy to Pods and containers.
+    source: kepler
+    url: https://sustainable-computing.io/
+    passage: "Page: 'Kepler is a Prometheus exporter.' / 'reads hardware power sensors' / 'attributes energy to containers,
+      pods, VMs, and processes.'"
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c25
+    where: steps.energy.body.1
+    claim: The CNCF has an Environmental Sustainability group for this area.
+    source: tagenv
+    url: https://contribute.cncf.io/community/tcgs/
+    passage: 'Listed as an active Technical Community Group: "Continuing the work of the former TAG Environmental
+      Sustainability"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c26
+    where: steps.energy.body.1
+    claim: The CNCF has an Environmental Sustainability group for this area.
+    source: tagenv
+    url: https://contribute.cncf.io/community/tcgs/
+    passage: "Page, under 'Current TCGs': 'Continuing the work of the former TAG Environmental Sustainability'. It is a
+      Technical Community Group, not a TAG; 'group' is accurate."
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c27
+    where: steps.limits.body.0
+    claim: Headroom is spare capacity kept deliberately, as protection when usage rises later.
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: '"This protects against a resource shortage on a node when resource usage later increases, for example, during
+      a daily peak in request rate."'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: It also said the surge of lesson 4.4's rollout uses the headroom; the cited page says nothing about rollout surge,
+      so that clause was deleted.
+  - id: c28
+    where: steps.recap.body.0
+    claim: Requests, not usage, decide whether a Pod fits on a node.
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: The scheduling passage supports the requests-not-usage half.
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: It said 'A cluster costs what its nodes cost, and requests, not usage, decide how many nodes that is'; the first
+      half is not on the page and the node count also depends on autoscaler and operator choices.
+  - id: c29
+    where: steps.recap.body.3
+    claim: Kepler attributes energy to Pods.
+    source: kepler
+    url: https://sustainable-computing.io/
+    passage: '"attributes energy to containers, pods, VMs, and processes"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c30
+    where: steps.recap.body.3
+    claim: The bar can be read as energy too, and Kepler attributes energy to Pods.
+    source: kepler
+    url: https://sustainable-computing.io/
+    passage: "Page: 'attributes energy to containers, pods, VMs, and processes.'"
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c32
+    where: steps.levers.body.0
+    claim: Right-sizing requests closes the second gap, between requested and used.
+    source: opencost-spec
+    url: https://opencost.io/docs/specification/
+    passage: '"Workload Idle Costs is a cost-weighted measurement of requested resources that are unused."'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-03
+    note: inference from c6, c10 and c12, which state that requests fill nodes and that requested-but-unused resources are the
+      idle cost. The lever names and lesson numbers are course pointers (11.1 to 11.4, 18.3) and need no claim.
+commands:
+  - where: steps.requested.cmd
+    cmd: kubectl describe node
+    target: kind v1.37.0 (kubeadm), run for the node ksl-verify-worker and bare
+    status: passed
+    output: |
+      $ kubectl describe node ksl-verify-worker   (Allocated resources block only)
+      Allocated resources:
+        (Total limits may be over 100 percent, i.e., overcommitted.)
+        Resource           Requests     Limits
+        --------           --------     ------
+        cpu                1400m (14%)  3 (30%)
+        memory             862Mi (7%)   3000Mi (24%)
+        ephemeral-storage  0 (0%)       0 (0%)
+      The bare command, without a node name, printed 3 Allocated resources blocks (one per node).
+    verifiedBy: auditor
+    date: 2026-12-03
+  - where: steps.used.cmd
+    cmd: kubectl top pods
+    target: kind v1.37.0 (kubeadm), run with -n ksl-18-7
+    status: passed
+    output: |
+      NAME                   CPU(cores)   MEMORY(bytes)
+      web-7b4b84f5dd-5mw85   0m           6Mi
+      web-7b4b84f5dd-6zx2q   0m           6Mi
+      web-7b4b84f5dd-qxl5x   0m           6Mi
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: |
+      kubectl create deployment web --image=nginx:1.27 --replicas=3
+      kubectl set resources deployment web --requests=cpu=500m,memory=256Mi
+      kubectl describe node | grep -A8 "Allocated resources"
+      kubectl top pods
+      kubectl delete deployment web
+    target: kind v1.37.0 (kubeadm), run with -n ksl-18-7
+    status: passed
+    output: >
+      deployment created; 'requirements updated'; rollout successful; describe node grep prints three Allocated
+      resources blocks (one per node); top pods shows 3 Pods at 0m / 6Mi; deployment "web" deleted. top pods fails right
+      after start until metrics are collected.
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.k3s
+    cmd: |
+      kubectl create deployment web --image=nginx:1.27 --replicas=3
+      kubectl set resources deployment web --requests=cpu=500m,memory=256Mi
+      kubectl describe node | grep -A8 "Allocated resources"
+      kubectl top pods
+      kubectl delete deployment web
+    target: k3s v1.37.0+k3s1, run with -n ksl-18-7
+    status: passed
+    output: >
+      Allocated resources: cpu 2 (20%) 0 (0%); memory 1100Mi (9%) 170Mi (1%). top pods: web-7b4b84f5dd-2474s 0m 7Mi;
+      -ctcgr 0m 9Mi; -tds5d 0m 6Mi. Deleted OK. Single node, so one block is printed.
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+removed:
+  - claim: "The bill is the nodes: capacity, not Pods (label 'You pay for nodes, not for Pods')"
+    reason: The OpenCost specification does not state it. Replaced by the provisioned-time statement it does make.
+  - claim: A total bill changes nobody's habits, so cost must land on a team (label 'Cost has to land on a team to change
+      behaviour')
+    reason: Opinion; the OpenCost page mentions showback and chargeback but not behaviour change. The label is now 'Whose
+      money'.
+  - claim: An unlabelled workload has no team band
+    reason: The OpenCost specification does not define it.
+  - claim: A batch job sliding to a greener hour pictures the third action
+    reason: The Green Software Foundation page does not mention shifting jobs in time. The text now only describes the picture.
+  - claim: Relabelled as energy, the bar has the same nodes, gaps and levers
+    reason: The Green Software Foundation page does not say cost waste and energy waste coincide. The text now only says how
+      the picture is drawn.
+  - claim: The surge of lesson 4.4's rollout uses the headroom
+    reason: The cited Kubernetes page says nothing about rollout surge.
+  - claim: A cluster costs what its nodes cost, and requests decide how many nodes that is
+    reason: The cluster cost half is not on the cited page; the node count also depends on autoscaler and operator choices.
+  - claim: An engineer's week that saves less than it costs is waste too
+    reason: No cited page states it. The advice to start where the bands are widest was kept.
+open: []

@@ -1,0 +1,32 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: cka-mock-01, question: q07, title: "Fix the NotReady node", domain: Troubleshooting }
+    - { bank: cka-mock-01, question: q05, title: "Repair the aux cluster's scheduler", domain: Troubleshooting }
+  reason: q07 is steps 2 and 3 as a task (a NotReady worker, diagnosed and repaired from the node itself); q05 goes with step 5 (a cluster that places nothing, repaired from the control plane node's static Pod manifest directory).
+ownCluster:
+  kubeadm: |
+    kubectl get nodes
+    kubectl get pods -n kube-system
+    kubectl describe node <node>
+    # on the node (ssh to it):
+    systemctl status kubelet
+    journalctl -u kubelet --no-pager | tail -n 20
+    crictl ps -a
+    crictl pods
+    # on the control plane node:
+    ls /etc/kubernetes/manifests
+    crictl ps -a
+    kubectl get --raw='/readyz?verbose'
+    kubectl logs -n kube-system kube-scheduler-<node> --tail=5
+  k3s: |
+    # On the k3s test node there is no systemd. The kubelet, containerd and the control plane run inside one k3s process, and
+    # /etc/kubernetes/manifests does not exist. Steps 3 to 5 of the lesson do not apply as written. The systemctl line below
+    # was not run on the test node.
+    kubectl get nodes
+    kubectl get pods -n kube-system
+    kubectl describe node <node>
+    # on the node (ssh to it):
+    systemctl status k3s
+  differences: >-
+    On the k3s test node there is no systemd (systemctl and journalctl are absent). The kubelet, containerd and the control plane run inside one k3s server process, kube-system lists no kube-apiserver, kube-scheduler, kube-controller-manager or etcd Pods, and /etc/kubernetes/manifests does not exist (the static Pod directory, /var/lib/rancher/k3s/agent/pod-manifests, was empty). crictl is present and lists workload containers only. kubectl get nodes, describe node and the readyz check work as on kubeadm. The k3s service name on a real install was not seen.

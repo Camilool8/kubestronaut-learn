@@ -1,0 +1,178 @@
+title: Helm
+summary: >-
+  Watch a chart become a named release, upgrade it to revision 2, then roll it back and see the revision count go up to
+  3, not down to 1.
+
+factsTitle: Release shop
+
+facts:
+  revision:
+    short: revision
+    label: Revision of the release shop
+    formula: limit = 3; each install, upgrade or rollback raises it by one
+  objects:
+    short: objects
+    label: Objects tracked by the release
+    formula: limit = 1 (the Deployment)
+
+sceneLabels:
+  staging: staging
+  prod: prod
+  chart: chart shop
+  chartYaml: Chart.yaml
+  valuesYaml: values.yaml
+  templates: templates
+  yourValues: your values
+  release: release shop
+  revision1: revision 1
+  revision2: revision 2
+  revision3: revision 3
+  deployed: deployed
+  rollbackTo1: rollback to 1
+  ledger: releases
+  chartRepository: chart repository
+  readFirst: read first
+  blank: blank
+  filled: filled
+
+codeComments:
+  "4": filled in with the name you give the installation
+  "6": filled in from values.yaml, or from your own value
+  "17": "two more blanks: which image and which tag"
+
+steps:
+  pile:
+    short: A pile of YAML
+    label: One application is many objects, in several copies
+    kind: Concept
+    body:
+      - >-
+        A real application is a set of objects that belong together, and you run it more than once: staging, production,
+        a customer's own copy. The two piles are those copies, and the four highlighted cards are where they differ. The
+        person between them keeps them in step by hand.
+      - >-
+        <b>Helm</b>, a graduated CNCF project, is a package manager for Kubernetes.
+    sceneAlt: >-
+      Two piles of manifests stand side by side, labelled staging and prod, with a person between them. Four cards in
+      each pile are highlighted: the values where the two differ.
+
+  chart:
+    short: A chart
+    label: Manifests with blanks, plus defaults
+    kind: Process
+    body:
+      - >-
+        A <b>chart</b> is a directory. <code>Chart.yaml</code> holds its name and version, <code>templates</code> holds
+        manifests with blanks in them, and <code>values.yaml</code> holds the default values. The folder opens into
+        those three cards.
+      - >-
+        The file on the left is one template. <code>{{ .Values.replicaCount }}</code> is a blank filled from the values,
+        and <code>{{ .Release.Name }}</code> one filled from the name you give the installation. <code>helm
+        template</code> fills the blanks and prints plain manifests, without contacting a cluster.
+    cmd: helm template shop ./shop
+    sceneAlt: >-
+      The chart folder has opened into three cards: Chart.yaml, values.yaml and templates. A sheet labelled your values
+      lies over the templates card, and its blanks are now filled.
+
+  install:
+    short: A release
+    label: Install a chart, get a named release
+    kind: Process
+    body:
+      - >-
+        Installing a chart makes Helm create a <b>release</b> to track that installation. The first is revision 1, and
+        the Deployment lands in the cluster inside a frame labelled "release shop, revision 1".
+      - >-
+        <code>--set</code> gives overrides on the command line, and <code>-f</code> reads them from a YAML file. Both
+        beat the defaults in <code>values.yaml</code>, and <code>--set</code> beats <code>-f</code>. Install the chart
+        again under another name and you get a second release of its own.
+    cmd: helm install shop ./shop --set replicaCount=2
+    sceneAlt: >-
+      A Deployment has dropped into the cluster inside a frame labelled release shop, revision 1.
+
+  look:
+    short: Look at it
+    label: Helm remembers what it installed
+    kind: Process
+    body:
+      - >-
+        Helm tracks each release it creates, so you can ask what is installed. <code>helm list --deployed</code> shows
+        the releases deployed now, and <code>helm status</code> reads one release's state and configuration again.
+      - >-
+        The record lives in the cluster itself: on the test cluster, one Secret per revision, labelled
+        <code>owner=helm</code>, in the release's namespace. The ledger card is a simplified picture of that list:
+        release, revision, status and chart.
+    cmd: helm list
+    sceneAlt: >-
+      A ledger card sits below the cluster with one row: release shop, revision 1, deployed, chart shop. The frame still
+      reads release shop, revision 1.
+
+  upgrade:
+    short: Upgrade
+    label: "Change a value: revision 2"
+    kind: Process
+    body:
+      - >-
+        <code>helm upgrade</code> changes a release that already exists, using the values you give it. Helm applies only
+        what differs from the last release: the Deployment's chip turns from purple to blue as the image changes. Lesson
+        4.5's rolling update happens underneath.
+      - >-
+        Each install, upgrade or rollback raises the revision by one. The frame now reads revision 2 and the ledger
+        gains a second row.
+    cmd: helm upgrade shop ./shop --set replicaCount=2 --set image.tag=1.28
+    sceneAlt: >-
+      The frame now reads release shop, revision 2. The Deployment's chip has turned from purple to blue. The ledger has
+      two rows.
+
+  rollback:
+    short: Roll back
+    label: Return the whole release to an earlier revision
+    kind: Process
+    body:
+      - >-
+        The new image misbehaves. <code>helm rollback shop 1</code> returns the release to revision 1, and the chip
+        turns purple again. The revision does not go back: a rollback also adds 1, so the frame reads revision 3 and the
+        third ledger row says "rollback to 1".
+      - >-
+        <code>helm history shop</code> lists the revision numbers. <code>helm uninstall shop</code> removes the release
+        from the cluster and its record too, unless you pass <code>--keep-history</code>.
+    cmd: helm rollback shop 1
+    sceneAlt: >-
+      The frame reads release shop, revision 3. The Deployment's chip is purple again. The ledger has three rows, the
+      third marked rollback to 1.
+
+  care:
+    short: Use with care
+    label: Check a chart before you install it
+    kind: Rule
+    body:
+      - >-
+        Before you install a chart from a repository, read what it offers: <code>helm show values</code> lists the
+        options you can set. In the picture a chart parcel stops under a magnifier, outside the cluster.
+      - >-
+        Pin the chart version you install with <code>--version</code>; without it Helm uses the latest.
+        <code>version</code> in <code>Chart.yaml</code> is the chart's own number and <code>appVersion</code> is the
+        application's. They are separate, and <code>appVersion</code> is only informational.
+    sceneAlt: >-
+      A parcel labelled chart shop has left the chart repository and stands under a magnifier labelled read first,
+      outside the cluster. The cluster still shows release shop at revision 3 and three ledger rows.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        A <b>chart</b> is a package of manifest templates with default values. Your values and the release name fill its
+        blanks.
+      - >-
+        Installing it creates a named <b>release</b>, and the same chart can be installed many times, each time as a
+        release of its own.
+      - >-
+        Helm tracks each release by revision. An upgrade applies a change as a new revision, and a rollback returns to
+        an earlier revision but is recorded as one more.
+      - >-
+        Look at what a chart contains before you install it, and pin its version. Next, lesson 16.2: Kustomize.
+    sceneAlt: >-
+      The frame reads release shop, revision 3, and the ledger lists three rows. A chart parcel waits outside the
+      cluster, under the magnifier labelled read first.
