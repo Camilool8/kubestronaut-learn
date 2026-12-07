@@ -1,0 +1,68 @@
+simulator:
+  testable: false
+  reason: No bank question covers this lesson.
+ownCluster:
+  kubeadm: |
+    # config.toml in this lesson is the configuration file of the Kubernetes MCP server. Lesson 20.7 uses it.
+    # There is nothing to run for it here. The commands below make the agent's identity and test it.
+    # Replace <namespace> with a namespace you can use, and pass it with -n.
+
+    # 1. The agent's own identity.
+    kubectl create serviceaccount agent -n <namespace>
+
+    # 2. Bind the built-in view role to it, in this namespace only.
+    kubectl create rolebinding agent-view --clusterrole=view --serviceaccount=<namespace>:agent -n <namespace>
+
+    # 3. Ask as the agent. Expected: no.
+    kubectl auth can-i delete pods --as=system:serviceaccount:<namespace>:agent -n <namespace>
+
+    # 4. Two more questions. Expected: list pods yes, get secrets no.
+    kubectl auth can-i list pods --as=system:serviceaccount:<namespace>:agent -n <namespace>
+    kubectl auth can-i get secrets --as=system:serviceaccount:<namespace>:agent -n <namespace>
+
+    # 5. Read everything the agent may do.
+    kubectl auth can-i --list --as=system:serviceaccount:<namespace>:agent -n <namespace>
+
+    # 6. Use the permissions as the agent. The delete is refused with a Forbidden error that names the agent and the verb.
+    kubectl get pods --as=system:serviceaccount:<namespace>:agent -n <namespace>
+    kubectl delete pod <name> --as=system:serviceaccount:<namespace>:agent -n <namespace>
+
+    # 7. A token, asking for one hour. The server may return a different lifetime.
+    kubectl create token agent --duration=1h -n <namespace>
+
+    # 8. Clean up.
+    kubectl delete rolebinding agent-view -n <namespace>
+    kubectl delete serviceaccount agent -n <namespace>
+  k3s: |
+    # config.toml in this lesson is the configuration file of the Kubernetes MCP server. Lesson 20.7 uses it.
+    # There is nothing to run for it here. The commands below make the agent's identity and test it.
+    # Replace <namespace> with a namespace you can use, and pass it with -n.
+
+    # 1. The agent's own identity.
+    kubectl create serviceaccount agent -n <namespace>
+
+    # 2. Bind the built-in view role to it, in this namespace only.
+    kubectl create rolebinding agent-view --clusterrole=view --serviceaccount=<namespace>:agent -n <namespace>
+
+    # 3. Ask as the agent. Expected: no.
+    kubectl auth can-i delete pods --as=system:serviceaccount:<namespace>:agent -n <namespace>
+
+    # 4. Two more questions. Expected: list pods yes, get secrets no.
+    kubectl auth can-i list pods --as=system:serviceaccount:<namespace>:agent -n <namespace>
+    kubectl auth can-i get secrets --as=system:serviceaccount:<namespace>:agent -n <namespace>
+
+    # 5. Read everything the agent may do.
+    kubectl auth can-i --list --as=system:serviceaccount:<namespace>:agent -n <namespace>
+
+    # 6. Use the permissions as the agent. The delete is refused with a Forbidden error that names the agent and the verb.
+    kubectl get pods --as=system:serviceaccount:<namespace>:agent -n <namespace>
+    kubectl delete pod <name> --as=system:serviceaccount:<namespace>:agent -n <namespace>
+
+    # 7. A token, asking for one hour. The server may return a different lifetime.
+    kubectl create token agent --duration=1h -n <namespace>
+
+    # 8. Clean up.
+    kubectl delete rolebinding agent-view -n <namespace>
+    kubectl delete serviceaccount agent -n <namespace>
+  differences: >-
+    Checked on kubeadm (kind v1.37.0) and k3s (v1.37.0+k3s1): the answers and the Forbidden message were identical. Only the length of the can-i --list output differs, because it depends on the CRDs installed.
