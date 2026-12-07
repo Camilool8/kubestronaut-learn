@@ -1,0 +1,42 @@
+// usage: node mkcl.mjs <name> [id ...] -> run-cl<name>.js : cluster check only, for lessons whose first cluster check could not reach the clusters
+import fs from "node:fs";
+const [name, ...ids] = process.argv.slice(2);
+let s = fs.readFileSync(`run-${name}.js`, "utf8");
+const cut = s.indexOf("const results = await pipeline(");
+if (cut < 0) throw new Error("pipeline not found");
+s = s.slice(0, cut).replace(/name: '[^']*'/, `name: 'cluster-recheck-${name}'`).replace(/const \{ lessons, date, kube \} = \{"date":"[0-9-]+"/, `const { lessons, date, kube } = {"date":"2026-12-07"`);
+s += `
+const ONLY = ${JSON.stringify(ids)}
+const mergePrompt = (l, c) => \`You are the REVISER of the draft of lesson \${l.id} "\${l.title}" in \${dirOf(l)}/ . Someone else wrote it. When the draft was first verified the two test clusters could not be reached, so verification.yaml lists the commands as unverified and some claims as unconfirmed, and practice.yaml may lack observed output. An independent cluster verifier has now run everything on the clusters; its findings are below as JSON. You bring the files in line with those findings. You decide nothing new.
+\${RULES}
+\${NOCLUSTER}
+Read first: \${REPO}/content/README.md (the rules and the exact shape of verification.yaml), then the five files of the lesson.
+
+Procedure:
+1. Commands: for each command the cluster verifier reports, replace the matching entry in verification.yaml "commands" (or add one): where, cmd, target, status ("passed" with the real output; a command it ran with only the namespace or an example name changed counts as passed, with what was changed in "note"; anything really not run stays "unverified" with its reason), verifiedBy "cluster verifier", date \${date}. Every cmd in en.yaml must have an entry whose cmd text is identical. Delete old entries that say the cluster was unreachable. If a command failed as written and the verifier gave a working form, put that form in en.yaml or practice.yaml; if it gave none, remove the cmd from the step and say so under "removed".
+2. Claims: for each verifier claim with verdict "confirmed", find the claim in verification.yaml that covers the same sentence; set status confirmed, check cluster, verifiedBy "cluster verifier", passage = the recorded output lines, date \${date}; add a new claim if none exists. For a verdict "wrong", change the sentence in en.yaml as little as possible to say what the output shows, and record status corrected with a note of what it said before.
+3. Sentences in en.yaml that say what a command prints must match the recorded output. Where the text was made vague only because nothing had been run ("the cluster check could not run this"), replace it with what was observed, within the limits (85 words and 2 paragraphs per body, a Recap 4 and 120; 24 characters per short).
+4. practice.yaml: make the ownCluster blocks show the commands as run, with the observed output as short comments, the install commands of any add-on as comments (they are given in the cluster rules below), and "differences" as observed. A cluster on which nothing was run keeps a plain statement of that and why.
+5. "open": delete every entry that the findings settle. Keep an entry only for a claim that is still unconfirmed.
+6. Never write a token, a person's name, an e-mail address, a local path under /Users or /private, or the name of any cluster other than the two test clusters into any file.
+7. Run  cd \${REPO} && pnpm vitest run tests/unit/content-drafts.test.ts -t "draft \${l.id}"  and fix until those tests pass (ignore a failure about content/STATUS.md).
+
+Report (plain text): each change and the finding behind it; what is still unverified or open.
+
+For reference, the cluster rules the verifier worked under:
+\${CLUSTER(l)}
+
+FINDINGS of the cluster verifier: \${JSON.stringify(c)}\`
+
+phase('Verify')
+const todo = lessons.filter((l) => (!l.skipVerify || !l.skipVerify.includes('cluster')) && (!ONLY.length || ONLY.includes(l.id)))
+const out = await parallel(todo.map((l) => async () => {
+  const cluster = await agent(clusterPrompt(l), { label: \`cluster \${l.id}\`, phase: 'Verify', schema: FINDINGS, model: 'sonnet', agentType: 'general-purpose' })
+  if (!cluster) return { id: l.id, failed: true }
+  const merge = await agent(mergePrompt(l, cluster), { label: \`merge \${l.id}\`, phase: 'Revise', model: 'sonnet', agentType: 'general-purpose' })
+  return { id: l.id, failedCommands: (cluster.commands ?? []).filter((x) => x.status !== 'passed'), notConfirmed: (cluster.claims ?? []).filter((x) => x.verdict !== 'confirmed'), other: cluster.other ?? [], merge }
+}))
+return out
+`;
+fs.writeFileSync(`run-cl${name}.js`, s);
+console.log(`run-cl${name}.js`, s.length);

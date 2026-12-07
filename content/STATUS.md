@@ -7,7 +7,7 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 - **Cluster**: commands run with their output recorded, out of all commands. The rest are unverified.
 - **Simulator**: the bank questions that test the lesson, or `own cluster` when the practice note carries commands instead.
 
-132 of 148 lessons drafted.
+147 of 148 lessons drafted.
 
 ## 00 Why any of this exists
 
@@ -241,26 +241,26 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
-| 19.1 | Why AI reshaped Kubernetes | no | | | | |
-| 19.2 | GPUs the device-plugin way | no | | | | |
-| 19.3 | GPUs the DRA way | no | | | | |
-| 19.4 | Training at scale | no | | | | |
-| 19.5 | Serving models | no | | | | |
-| 19.6 | Model-aware routing | no | | | | |
-| 19.7 | Models as OCI artifacts | no | | | | |
-| 19.8 | AI conformance and the AI community | no | | | | |
+| 19.1 | Why AI reshaped Kubernetes | yes | 25/25 | none | nothing to run |  |
+| 19.2 | GPUs the device-plugin way | yes | 44/44 | 5/5 | own cluster |  |
+| 19.3 | GPUs the DRA way | yes | 50/50 | 13/15 | own cluster |  |
+| 19.4 | Training at scale | yes | 55/55 | 6/7 | own cluster |  |
+| 19.5 | Serving models | yes | 54/54 | 10/12 | own cluster |  |
+| 19.6 | Model-aware routing | yes | 38/38 | 7/9 | own cluster |  |
+| 19.7 | Models as OCI artifacts | yes | 40/40 | 12/12 | own cluster |  |
+| 19.8 | AI conformance and the AI community | yes | 62/62 | none | nothing to run |  |
 
 ## 20 Operating Kubernetes with AI agents
 
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
-| 20.1 | Agents and MCP: how a model reaches a cluster | no | | | | |
-| 20.2 | The guardrail model | no | | | | |
-| 20.3 | Prompt injection through the cluster | no | | | | |
-| 20.4 | Cloud vendor agents | no | | | | |
-| 20.5 | Open-source CLIs and servers | no | | | | |
-| 20.6 | CNCF agent projects and Agent Sandbox | no | | | | |
-| 20.7 | Lab design: a read-only diagnosis agent | no | | | | |
+| 20.1 | Agents and MCP: how a model reaches a cluster | yes | 46/46 | none | nothing to run |  |
+| 20.2 | The guardrail model | yes | 58/58 | 15/15 | own cluster |  |
+| 20.3 | Prompt injection through the cluster | yes | 43/43 | 18/18 | own cluster |  |
+| 20.4 | Cloud vendor agents | yes | 44/44 | none | nothing to run |  |
+| 20.5 | Open-source CLIs and servers | yes | 33/33 | none | nothing to run |  |
+| 20.6 | CNCF agent projects and Agent Sandbox | yes | 37/37 | 8/10 | own cluster |  |
+| 20.7 | Lab design: a read-only diagnosis agent | yes | 48/48 | 7/8 | own cluster |  |
 
 ## Open questions
 
