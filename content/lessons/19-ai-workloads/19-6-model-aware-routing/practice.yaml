@@ -1,0 +1,32 @@
+simulator:
+  testable: false
+  reason: No bank question covers this lesson.
+ownCluster:
+  kubeadm: |
+    # 1. Install the Inference Extension CRDs on a cluster that already has the Gateway API CRDs.
+    #    The cluster check used release v1.6.2 of the project.
+    kubectl apply --server-side -f https://github.com/kubernetes-sigs/gateway-api-inference-extension/releases/download/v1.6.2/manifests.yaml
+
+    # 2. Create the InferencePool and the HTTPRoute from llm-route.yaml (the manifest of this lesson).
+    kubectl apply -f llm-route.yaml
+
+    # 3. List the pools in the namespace (the command of step 4).
+    kubectl get inferencepools
+
+    # 4. Read the field that names the Endpoint Picker.
+    kubectl explain inferencepool.spec.endpointPickerRef
+
+    # 5. Read the route's backendRef: the pool is named by group and kind.
+    kubectl get httproute llm -o yaml
+
+    # 6. Delete both objects.
+    kubectl delete -f llm-route.yaml
+
+    # What this shows: the API server accepts and stores the two objects, and the route names the pool as its
+    # backend. Needs the cluster check: the output of steps 2 to 5.
+    # What this does not show: with no gateway implementation, no Endpoint Picker and no model server installed,
+    # no request is routed and no queue is read.
+  k3s: |
+    # Not run. The Inference Extension CRDs were not installed on the k3s test cluster, so none of the commands
+    # of the kubeadm tab was tried there.
+  differences: None expected beyond the install of the CRDs.

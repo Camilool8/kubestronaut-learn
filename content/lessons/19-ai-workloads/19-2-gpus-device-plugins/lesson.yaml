@@ -1,0 +1,63 @@
+id: "19.2"
+chapter: "19"
+slug: gpus-device-plugins
+verifiedAgainst: "1.37"
+
+maturity: []
+
+exam: null
+
+sources:
+  - id: devplug
+    title: Device Plugins
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/
+    publisher: Kubernetes Documentation
+  - id: gpus
+    title: Schedule GPUs
+    url: https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/
+    publisher: Kubernetes Documentation
+  - id: nvidia-plugin
+    title: NVIDIA/k8s-device-plugin README
+    url: https://raw.githubusercontent.com/NVIDIA/k8s-device-plugin/main/README.md
+    publisher: NVIDIA
+  - id: ext
+    title: Advertise Extended Resources for a Node
+    url: https://kubernetes.io/docs/tasks/administer-cluster/extended-resource-node/
+    publisher: Kubernetes Documentation
+
+code:
+  file: infer.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: v1'
+    - 'kind: Pod'
+    - 'metadata:'
+    - '  name: infer'
+    - 'spec:'
+    - '  restartPolicy: Never'
+    - '  containers:'
+    - '  - name: model'
+    - '    image: nginx:1.27'
+    - '    resources:'
+    - '      limits:'
+    - '        nvidia.com/gpu: 1'
+
+facts:
+  - { id: advertised, max: 4 }
+  - { id: holding, max: 4 }
+
+scene:
+  labelKeys: [node, gpu, nodeCapacity, cpu, memory, gpuCount, devicePlugin, infer, pod, one, pending, idle, timeSlicing, mps, mig, label, whichOne]
+  labelParams:
+    gpuCount: [n]
+
+steps:
+  - { id: invisible, lines: [12], sources: [devplug, ext], facts: { advertised: 0, holding: 0 } }
+  - { id: plugin, lines: [12], sources: [devplug, nvidia-plugin], facts: { advertised: 2, holding: 0 } }
+  - { id: ask, lines: [10, 11, 12], sources: [devplug, gpus], facts: { advertised: 2, holding: 0 } }
+  - { id: place, lines: [12], sources: [devplug], facts: { advertised: 2, holding: 1 } }
+  - { id: whole, lines: [12], sources: [devplug], facts: { advertised: 2, holding: 2 } }
+  - { id: slices, lines: [12], sources: [nvidia-plugin, ext], facts: { advertised: 4, holding: 4 } }
+  - { id: partition, lines: [12], sources: [nvidia-plugin], facts: { advertised: 4, holding: 4 } }
+  - { id: which, lines: [12], sources: [gpus], facts: { advertised: 4, holding: 4 } }
+  - { id: recap, lines: [12], sources: [devplug, gpus, nvidia-plugin], facts: { advertised: 4, holding: 4 } }

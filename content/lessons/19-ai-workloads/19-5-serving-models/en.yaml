@@ -1,0 +1,191 @@
+title: Serving models
+summary: >-
+  Start with one model server and a plain Deployment, see what KServe adds on top, then create a group of Pods as one
+  replica with LeaderWorkerSet and count them, and finish with what to scale on and what scaling to zero costs.
+
+factsTitle: Model llm
+
+facts:
+  replicas:
+    short: replicas
+    label: Replicas of the model
+    formula: limit = 2 copies of the model
+  pods:
+    short: pods
+    label: Pods that make up those replicas
+    formula: limit = 6, which is 2 groups of 3 Pods
+
+sceneLabels:
+  modelServer: model server
+  gpu: GPU
+  http: HTTP
+  deployment: Deployment
+  service: Service
+  volume: model cache
+  inferenceService: InferenceService
+  route: route
+  autoscaler: autoscaler
+  node: node
+  model: model
+  group: group
+  leader: leader
+  worker: worker
+  leaderWorkerSet: LeaderWorkerSet llm
+  cpu: CPU
+  waitingRequests: waiting requests
+  zero: zero
+  coldStart: cold start
+
+codeComments:
+  "6": two copies of the model
+  "8": each copy is three Pods
+  "13": a stand-in; a real one runs a model server
+
+steps:
+  server:
+    short: A model server
+    label: A program that answers over HTTP
+    kind: Concept
+    body:
+      - >-
+        In the diagram one Pod, <code>model server</code>, has a GPU beside it, and an HTTP arrow arrives at it. Line 13
+        is the image of its container.
+      - >-
+        <b>vLLM</b> is a library for LLM inference and serving. Its server answers over HTTP and implements the OpenAI
+        Completions and Chat APIs. To Kubernetes it is a container: in the vLLM Kubernetes example, a Service forwards
+        to the container's port 8000.
+    sceneAlt: >-
+      One Pod labelled model server, with a GPU beside it. An HTTP arrow arrives at the Pod.
+
+  plain:
+    short: The plain way
+    label: A Deployment and a Service already work
+    kind: Process
+    body:
+      - >-
+        The vLLM documentation deploys the server with objects you know. A <b>Deployment</b> runs the server, and its
+        container asks for one GPU. Storage holds the model cache (the page calls it optional), and a <b>Service</b>
+        sits in front.
+      - >-
+        In the diagram the Deployment box owns the Pod, the Service stands in front of it, and a volume lies behind. In
+        this plain setup, getting the model onto the node, rolling out a new version gradually and scaling are left to
+        you.
+    sceneAlt: >-
+      A Deployment box owns the model server Pod. A Service stands in front of the Pod and a volume lies behind it,
+      joined to the Pod by a mount line.
+
+  kserve:
+    short: KServe
+    label: One object to deploy a model
+    kind: Process
+    body:
+      - >-
+        <b>KServe</b> is a CNCF incubating project for deploying and scaling AI models (as of 2026-12-07). You write one
+        <code>InferenceService</code>, its main abstraction for deploying a model with scaling, versioning and traffic
+        management. A <code>ServingRuntime</code> is a runtime definition scoped to a namespace.
+      - >-
+        KServe lists chat completion, streaming and embedding endpoints, canary rollouts and scaling on token
+        throughput, queue depth and GPU utilization among its features. In the diagram lines run from the card to the
+        Deployment, the Service, a route card and an autoscaler.
+    sceneAlt: >-
+      A short card, InferenceService, stands to the right. Lines run from it to the Deployment, the Service, a route
+      card and an autoscaler card.
+
+  too-big:
+    short: Too big for one node
+    label: When one replica is several Pods
+    kind: Concept
+    body:
+      - >-
+        In this example the model is too large for one node's GPUs. It is split across three Pods on three nodes that
+        answer together, so losing one stops all three. The diagram lays the model as one long bar across them, with an
+        outline round the three.
+      - >-
+        In lesson 4.4 a replica was one Pod. <b>LeaderWorkerSet</b> is an API for deploying a group of Pods as the unit
+        of replication: a replica is a group of one leader and a set of workers.
+    sceneAlt: >-
+      Three nodes side by side. One long bar lies across a Pod on each node, with an outline round the three Pods.
+
+  group:
+    short: LeaderWorkerSet
+    label: Replicas of groups
+    kind: Process
+    body:
+      - >-
+        Line 6 asks for two replicas and line 8 sets the group size to 3. Line 7 opens the group's template and line 9
+        is the workers' template. The diagram shows two outlined groups of three Pods; the leaders carry a flag.
+      - >-
+        The Pods of a group are created in parallel, and each has an index in its group. The command lists six Pods:
+        <code>llm-0</code> and <code>llm-1</code> are the leaders, <code>llm-0-1</code> and <code>llm-0-2</code> the
+        workers of the first group.
+    cmd: kubectl get pods -l leaderworkerset.sigs.k8s.io/name=llm
+    sceneAlt: >-
+      Two outlined groups of three Pods stand across three nodes, with a LeaderWorkerSet llm box above them. Each
+      group's leader carries a flag.
+
+  together:
+    short: A group lives as one
+    label: Scale and restart by group
+    kind: Rule
+    body:
+      - >-
+        Everything now happens per group. A rollout and a rolling update work at the group level. On the test cluster
+        (LeaderWorkerSet v1.1.0), deleting one Pod of a group recreated the whole group.
+      - >-
+        In the diagram a third group fades in and out as one block when line 6 changes, and in one group a Pod blinks
+        and the whole group restarts together. The command shows the set with its ready and desired replicas: 2, not 6.
+    cmd: kubectl get leaderworkersets
+    sceneAlt: >-
+      Two groups of three ready Pods stand under the LeaderWorkerSet. During the step a third group fades in and out as
+      one block, and in the second group one Pod blinks and all three of its Pods restart together.
+
+  signal:
+    short: What to scale on
+    label: CPU is the wrong signal
+    kind: Rule
+    body:
+      - >-
+        Lesson 11.1's autoscaler watched CPU. A model server does its work on the GPU, so in this example its CPU reads
+        low while requests pile up. In the diagram the autoscaler's needle follows <code>waiting requests</code>.
+      - >-
+        vLLM publishes requests running and requests waiting on the <code>/metrics</code> endpoint of its API server. A
+        HorizontalPodAutoscaler can scale on a custom metric. The AI conformance checklist for 1.37 says
+        that where a platform supports the HPA, it must work for accelerator Pods, custom metrics included.
+    sceneAlt: >-
+      Two dials stand over the groups: CPU, low, and waiting requests, high. An autoscaler card at the left links to the
+      waiting requests dial, and its needle follows that dial.
+
+  zero:
+    short: Scaling to zero
+    label: Free when idle, slow to wake
+    kind: Concept
+    body:
+      - >-
+        KServe lists scale-to-zero on CPU and GPU among its features. A replica that waits for requests still holds its
+        GPU, so scaling to zero is what frees it. In the diagram the groups fade to an outline tagged <code>zero</code>.
+      - >-
+        Then a request arrives and the diagram's clock runs: in this example the first request waits until a replica is
+        back and the model is loaded. Whether that wait is acceptable depends on the product. Lesson 19.7 shows one way
+        to shorten it.
+    sceneAlt: >-
+      The two groups are now dashed outlines with a zero tag and no Pods. A request arrives, and a cold start clock runs.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        A model server such as <b>vLLM</b> is a container that answers an HTTP API, and a Deployment and a Service can
+        run it.
+      - >-
+        <b>KServe</b> deploys a model through one <code>InferenceService</code>.
+      - >-
+        A model spread over several nodes needs a group of Pods as one replica, which <b>LeaderWorkerSet</b> provides:
+        line 6 counts groups and line 8 sizes each one.
+      - >-
+        Scale on the server's own load, such as waiting requests, and weigh scale-to-zero against the wait for the first
+        request. Next, lesson 19.6: choosing which replica gets a request.
+    sceneAlt: >-
+      Two groups of three ready Pods stand across three nodes, with the LeaderWorkerSet llm box above them. Each leader
+      carries a flag.

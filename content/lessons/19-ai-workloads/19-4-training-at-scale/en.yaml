@@ -1,0 +1,194 @@
+title: Training at scale
+summary: >-
+  Follow one training run, a leader and two workers, as JobSet turns it into one object, Kueue holds it at a quota gate
+  and decides when it starts, gang scheduling makes placement all or nothing, and Kubeflow Trainer lets a user submit a
+  single TrainJob instead of the file.
+
+factsTitle: Queue team
+
+facts:
+  running:
+    short: admitted
+    label: Training runs admitted
+    formula: limit = 1 run; the quota is 1 CPU and each run asks for 600m
+  waiting:
+    short: waiting
+    label: Training runs waiting
+    formula: held back by the queue; at most 1 here
+
+sceneLabels:
+  leader: leader
+  worker: worker
+  jobSet: JobSet train
+  job: Job
+  localQueue: LocalQueue team
+  clusterQueue: ClusterQueue
+  quota: quota
+  oneCpu: 1 CPU
+  used: used
+  workload: Workload
+  admitted: admitted
+  suspended: suspended
+  waiting: waiting
+  node: node
+  gangScheduling: "Gang scheduling: Beta, off by default"
+  allOrNothing: all or nothing
+  trainJob: TrainJob
+  runtime: runtime
+  person: data scientist
+
+codeComments:
+  "4": a new name on every create
+  "6": the queue this run waits in
+  "9": "first group: one leader"
+  "22": "second group: the workers"
+  "26": two worker Pods
+
+steps:
+  shape:
+    short: A run has roles
+    label: One leader, several workers, one result
+    kind: Concept
+    body:
+      - >-
+        Lesson 4.8's Job runs copies of one Pod template. This training run has roles: one <b>leader</b> and two
+        <b>workers</b>, each with its own template, which reach each other by hostname. In this example the run produces
+        a result only when all three are there.
+      - >-
+        A single Job cannot describe that, and three separate Jobs would not belong together. The dashed outline in the
+        diagram marks the three Pods as one run.
+    sceneAlt: >-
+      A leader Pod and two worker Pods are joined by lines, with a dashed outline round all three.
+
+  jobset:
+    short: JobSet
+    label: A group of Jobs managed as one
+    kind: Process
+    body:
+      - >-
+        <b>JobSet</b> is an API for managing a group of Jobs as one unit. Under <code>replicatedJobs</code>, line 9
+        starts <code>leader</code> and line 22 starts <code>workers</code>. Each is a Job template. In the diagram the
+        outline is now a solid JobSet box, and two Job boxes inside it own the Pods.
+      - >-
+        The JobSet creates the Jobs. By default it gives the Pods stable hostnames, and you can set success and failure
+        policies. One failure policy recreates the whole set when any Job fails.
+    cmd: kubectl get jobsets
+    sceneAlt: >-
+      The dashed outline has become a solid box, JobSet train. Inside it, a leader Job owns the leader Pod and a workers
+      Job owns the two worker Pods.
+
+  scarce:
+    short: Who goes first?
+    label: More runs than GPUs
+    kind: Concept
+    body:
+      - >-
+        In this example two teams each submit a run, and the cluster has room for one. A second JobSet box now stands
+        beside the first at the cluster edge, with no Pods. The first run's Pods are dimmed: nothing has started.
+      - >-
+        What is missing is a queue with rules. <b>Kueue</b> manages quotas and how jobs use them. It decides when a job
+        waits, when it is admitted to start and when it is preempted, for Jobs, JobSets and more.
+    sceneAlt: >-
+      Two JobSet boxes stand side by side at the cluster edge. The first run's three Pods are dimmed. The second box has
+      no Pods.
+
+  queue:
+    short: Queues and quota
+    label: ClusterQueue holds the quota; LocalQueue is the door
+    kind: Process
+    body:
+      - >-
+        A <b>ClusterQueue</b> is a cluster-scoped object that governs a pool of resources, and its
+        <code>nominalQuota</code> says how much is available. A <b>LocalQueue</b> is namespaced and points to one
+        ClusterQueue. A job joins it with the label on line 6.
+      - >-
+        Here the quota is 1 CPU, and one run asks for 600m: three Pods of 200m. The diagram shows a gate at the cluster
+        edge with a plate reading 1 CPU, and a door named team that leads to it. The command lists the ClusterQueues.
+    cmd: kubectl get clusterqueues
+    sceneAlt: >-
+      A gate stands in the cluster edge with a plate reading 1 CPU and an empty meter. A small door, LocalQueue team, in
+      the namespace leads to the gate.
+
+  admit:
+    short: Admitted
+    label: Suspended until all of it fits
+    kind: Process
+    body:
+      - >-
+        Kueue makes a <b>Workload</b> for the JobSet, not for each of its Jobs. The Workload is Kueue's unit of
+        admission, so the run is admitted as one. Until then Kueue holds the JobSet suspended, with no Pods.
+      - >-
+        Here 600m fits into the 1 CPU quota. In the diagram the JobSet passes the gate, the meter fills to 0.6, and the
+        three Pods start together. The command lists the Workload with <code>ADMITTED</code> True.
+    cmd: kubectl get workloads.kueue.x-k8s.io
+    sceneAlt: >-
+      The JobSet box has passed the gate and carries the sticker admitted. The meter on the 1 CPU plate reads 0.6 used.
+      A Workload card sits beside it, and the three Pods are together inside the box.
+
+  wait:
+    short: The second run waits
+    label: No partial start
+    kind: Process
+    body:
+      - >-
+        Create the same file again. Line 4 gives the second run a new name. It needs another 600m, and only 400m of the
+        quota is free.
+      - >-
+        Kueue does not start two of its three Pods. The second Workload is not admitted: the command shows that JobSet
+        with <code>SUSPENDED</code> true, and it has no Pods. On the test cluster it was admitted once the first run had
+        completed. In the diagram its box stops at the gate, greyed.
+    cmd: kubectl get jobsets
+    sceneAlt: >-
+      A second JobSet box has stopped at the gate, greyed and marked waiting, with no Pods. The first run is still
+      admitted, and the meter reads 0.6 of 1.
+
+  gang:
+    short: Admitted is not placed
+    label: Gang scheduling in the scheduler
+    kind: Rule
+    body:
+      - >-
+        The queue answered <b>may it start</b>. Whether every Pod finds a node is the scheduler's question. <b>Gang
+        scheduling</b>, from lesson 10.6, makes that all-or-nothing too: if the cluster cannot place the whole group, no
+        Pod is bound to a node. In the diagram the three Pods land together.
+      - >-
+        It depends on the PodGroup API, and the Workload API defines the scheduling requirements of a multi-Pod
+        application. It is Beta since 1.37 and off by default, as on this lesson's cluster.
+    sceneAlt: >-
+      Two nodes now stand inside the cluster. The three Pods of the first run have dropped onto them at the same moment
+      and are ready. A tag reads Gang scheduling: Beta, off by default, all or nothing.
+
+  trainer:
+    short: Kubeflow Trainer
+    label: A form for the person who trains
+    kind: Concept
+    body:
+      - >-
+        A data scientist should not have to write lines 1 to 36. <b>Kubeflow Trainer</b> is a Kubernetes-native
+        distributed AI platform for fine-tuning large language models. It reuses building blocks such as JobSet.
+      - >-
+        Platform administrators handle runtime and policy management, and users train with a single <b>TrainJob</b>
+        resource. Kueue lists Kubeflow training jobs among the jobs it supports. In the diagram a person holds a short
+        TrainJob card, and the runtime card behind it expands into the JobSet box.
+    sceneAlt: >-
+      A data scientist holds a short TrainJob card. Behind it a runtime card moves into the JobSet box, which is the
+      same box as before.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        A training run is several roles that belong together. <b>JobSet</b> manages the Jobs for those roles as one unit.
+      - >-
+        <b>Kueue</b> manages quotas and decides when a run waits and when it starts. In this lesson's cluster the first
+        run was admitted whole and the second waited whole.
+      - >-
+        Gang scheduling applies an all-or-nothing rule to placement inside the scheduler.
+      - >-
+        <b>Kubeflow Trainer</b> lets a user submit a single TrainJob. Next, lesson 19.5: the trained model has to answer
+        requests.
+    sceneAlt: >-
+      The first run is admitted, with its three Pods ready on the nodes, and the second run waits greyed at the gate.
+      The meter reads 0.6 of 1.

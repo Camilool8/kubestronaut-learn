@@ -1,0 +1,44 @@
+simulator:
+  testable: false
+  reason: No question in the simulator's banks covers Dynamic Resource Allocation.
+ownCluster:
+  kubeadm: |
+    # Install the example driver once, from its Helm chart:
+    # helm upgrade -i --create-namespace --namespace dra-example-driver dra-example-driver \
+    #   oci://registry.k8s.io/dra-example-driver/charts/dra-example-driver --version 0.5.0
+    kubectl get deviceclasses
+    # gpu.example.com
+    kubectl get resourceslices
+    # Two slices, one per worker, DRIVER gpu.example.com.
+    kubectl apply -f train.yaml
+    # train.yaml is the manifest shown in the code panel.
+    kubectl get resourceclaims
+    # train-gpu-<suffix> and legacy-extended-resources-<suffix>, both allocated,reserved.
+    kubectl logs train
+    # GPU_DEVICE_0=gpu-0 (plus sharing and time-slice lines)
+    kubectl logs legacy
+    # GPU_DEVICE_0=gpu-0 as well: the Pod runs on the other node, and device names are per node.
+    # The legacy Pod asks the old way; DRA answers with a claim nobody wrote.
+    kubectl get resourceclaims
+    # -o wide shows only NAME, STATE, AGE. To read the device a claim holds:
+    kubectl get resourceclaim <claim-name> -o jsonpath='{.status.allocation.devices.results[*].device}'
+    # gpu-0
+    kubectl delete -f train.yaml
+    # The claims go away with the Pods.
+  k3s: |
+    # Run these on a cluster with no DRA driver installed.
+    kubectl get deviceclasses
+    # No resources found.
+    kubectl get resourceslices
+    # No resources found.
+    kubectl apply -f train.yaml
+    kubectl get resourceclaims
+    # train-gpu-<suffix> is pending; there is no claim for legacy.
+    kubectl get pods
+    # train and legacy are both 0/1 Pending.
+    kubectl describe pod train
+    # FailedScheduling: request gpu: device class gpu.example.com does not exist.
+    kubectl describe pod legacy
+    # FailedScheduling: 1 Insufficient deviceclass.resource.kubernetes.io/gpu.example.com.
+    kubectl delete -f train.yaml
+  differences: With the driver both claims are allocated and both Pods run, each holding gpu-0 on its own node. Without one, no DeviceClass or ResourceSlice exists and both Pods stay Pending, each with a FailedScheduling event.
