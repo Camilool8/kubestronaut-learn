@@ -1,0 +1,68 @@
+import fs from 'node:fs';
+const A=new URL('.',import.meta.url).pathname.replace(/\/$/,'');const S=A.replace(/\/audit$/,'');const root=process.cwd();
+const only=process.argv[3]?process.argv[3].split(','):null;const name=process.argv[2];
+let lessons=JSON.parse(fs.readFileSync(A+'/fixargs.json','utf8')).filter(l=>!l.published);
+if(only)lessons=lessons.filter(l=>only.includes(l.id)||only.includes(l.id.split('.')[0]+'.*'));
+const ec=fs.readFileSync(root+'/content/pipeline/edit-check.js.txt','utf8');
+const i=ec.indexOf('const prompt = '),j=ec.indexOf("phase('Check edits')");
+const checkCode=ec.slice(i,j).replace('const prompt =','const checkPrompt =').replace('const SCHEMA =','const CHECK_SCHEMA =');
+const extra=fs.readFileSync(S+'/bp/extra.txt','utf8');
+const head=`export const meta = {
+  name: 'course-audit-fixes',
+  description: 'Apply the audit findings lesson by lesson, then check every rewritten sentence independently',
+  phases: [{ title: 'Fix', detail: 'one editor per lesson' }, { title: 'Check edits', detail: 'one independent checker per edited lesson' }],
+}
+const { root, chapterDir, date, scratch } = ${JSON.stringify({root,chapterDir:'.',date:'2026-12-08',scratch:S})}
+const LESSONS = ${JSON.stringify(lessons)}
+const EXTRA = ${JSON.stringify(extra)}
+${checkCode}
+const FIX_SCHEMA = { type: 'object', required: ['lesson', 'editedParts', 'applied', 'rejected', 'needsDecision', 'testsPass'], properties: {
+  lesson: { type: 'string' }, testsPass: { type: 'boolean' },
+  editedParts: { type: 'array', items: { type: 'string' }, description: 'en.yaml key paths whose text you changed, e.g. steps.sync.body.1, summary, facts.gaps.label' },
+  recordOnly: { type: 'array', items: { type: 'string' }, description: 'claim ids whose record (passage, where, claim text) you corrected without changing en.yaml' },
+  applied: { type: 'array', items: { type: 'string' }, description: 'one line per change: where, before -> after' },
+  rejected: { type: 'array', items: { type: 'string' }, description: 'each finding you did not apply, and why' },
+  deleted: { type: 'array', items: { type: 'string' }, description: 'every sentence or clause removed outright from en.yaml, with the reason' },
+  needsDecision: { type: 'array', items: { type: 'string' }, description: 'a finding that is real but cannot be fixed by a small edit inside this lesson' },
+} }
+const fixPrompt = (l) => \`You are an editor on a Kubernetes course (course version: Kubernetes 1.37). An audit read every lesson and listed problems. Your job is to fix the listed problems of ONE lesson with the smallest edits that work, and nothing else.
+
+LESSON \${l.id}. Folder: \${l.dir} (en.yaml = every word the learner reads; lesson.yaml = structure; scene.md = brief for the diagram; practice.yaml; verification.yaml = each claim, its source page, the supporting passage). Read \${root}/content/README.md for the package format and limits, then read en.yaml and verification.yaml in full.
+The findings: \${l.findings}. Read it in full. Its parts:
+- factFindings: sentences that say more than their source supports, facts with no claim behind them, contradictions inside the lesson, numbers that disagree.
+- recordProblems: claims in verification.yaml whose recorded quotation is not on the cited page (quote_wrong_but_supported: the page does support the claim, in other words), or which the page does not support.
+- readingIssues: tangled sentences, unclear references, terms with two names, wrong pointers to other lessons, a Recap that adds or misses something, contradictions with other lessons.
+- connection: how the lesson opens from what came before and hands off to the next lesson. "none" means it starts or ends cold.
+- termsUsedButNotTaughtYet: technical terms this lesson uses as known, that the course only explains in a later lesson (or nowhere).
+- orderNotes, chapterOpening, chapterClosing, editorNote: when present.
+Local plain-text copies of this lesson's source pages are listed in the "files" map of \${l.residue} (URL to file path; use Grep with distinctive words, the lines are long).
+The other lessons are under \${root}/content/lessons/<chapter>/<lesson>/en.yaml; the list of all lessons with titles is in \${root}/content/STATUS.md.
+
+RULES
+- You may write only inside this lesson's folder. Do not run git. Do not run kubectl, helm, kind, docker or anything that reaches a cluster. Never write a person's name, an e-mail address or a local file path into a file.
+- Judge each finding first. Open the text it points at. If the finding is wrong, already fixed, or only a matter of taste, do not apply it and list it under rejected with one line of reason. Reject rather than make the text worse.
+- NO NEW FACTS FROM MEMORY. A sentence about the world may say only what (a) a confirmed or corrected claim in this lesson's verification.yaml supports, or (b) words you find in a local page copy of this lesson's sources. When a sentence says more than its passage, narrow the sentence to what the passage says. When a fact has no support in the claims or the local copies, you may open up to three pages of a primary source to look for it (kubernetes.io, the project's own documentation or repository, the specification): if you find the words, keep the sentence, add the page to lesson.yaml sources and to that step's sources, and say in your report which page and which words (an independent checker will add the claim). Only when that fails, rewrite the sentence so it only describes the diagram or the example, or delete it.
+- NEVER REMOVE A SUPPORTED FACT. If a confirmed claim backs a statement, the statement stays. A finding that a term is "not taught yet" is answered by adding a few explaining words or a pointer, never by deleting the fact. Before you accept that a term is not taught, search the earlier lessons with Grep (for example, CNCF maturity levels such as Graduated are taught in lesson 0.7, long before 17.3).
+- PROTECT THE POINT OF EACH STEP. The sentence that carries a step's idea (often a conclusion: "the way back is to revert the commit", "so review is access control") must survive in some supported form: sourced, or worded as a conclusion from facts the lesson states. List every sentence or clause you deleted outright under "deleted", with the reason.
+- A sentence that is the lesson's own reasoning from facts it already states may stay if it is worded as a conclusion ("so", "which means") and each fact it rests on is a confirmed claim. Do not delete the point of a lesson to satisfy a finding: narrow it.
+- A term used before it is taught: add a few plain words that say what it is, taken from how the later lesson itself explains it (open that lesson's en.yaml and use its meaning), and add the pointer "(lesson X.Y)". If no lesson explains it and you cannot define it from this lesson's sources, replace the term by a plain description or report it under needsDecision.
+- A wrong pointer: check the right lesson in STATUS.md and by opening its en.yaml, then fix the number or the wording.
+- A cold opening (connection.opens is "none", or chapterOpening is present): add one short clause or sentence to the first step that picks up what the learner just saw. A pointer to another lesson is not a fact and needs no source. Do the same for a cold ending in the Recap. Do not write "In the previous chapter we..." filler: name the thing that continues.
+- A contradiction with another lesson: open the other lesson. Make this lesson say what its own source supports; if the other lesson is the one that is wrong, say so under needsDecision and leave this one.
+- recordProblems of kind quote_wrong_but_supported: find the supporting words in the local page copy with Grep and replace the claim's "passage" in verification.yaml with those exact words (section name, then the quotation in double quotes). If you cannot find them, leave the record and list it under needsDecision. For not_supported: narrow or remove the sentence in en.yaml that the claim covers, and set the claim's text to match; if the sentence is removed, move the claim to "removed" with the reason.
+- Keep the limits: a step body has at most 2 paragraphs and 85 words; a Recap at most 4 paragraphs and 120 words; a note at most 50 words; a step's "short" at most 24 characters. Body markup is <b> and <code> only. If an addition would break a limit, shorten elsewhere in the same paragraph without dropping a fact. British spelling (colour, labelled, organise), second person ("you"), plain short sentences, no dashes used as punctuation, no semicolon chains.
+- Do not change step ids, fact ids, step kinds, the code file, any "cmd", or scene label keys. Do not rewrite sentences that no finding points at. Do not change the meaning of what the diagram shows; if a finding can only be fixed by changing the diagram's design, list it under needsDecision. You may edit sceneAlt, sceneLabels values, scene.md and lesson.yaml only where a finding is about a mismatch in them.
+- When done, run in \${root}: pnpm vitest run tests/unit/content-drafts.test.ts -t "draft \${l.id}" and fix what it reports inside your lesson folder (ignore a failure about content/STATUS.md).
+
+Report: editedParts must list every en.yaml key path whose text you changed (an independent checker will verify exactly those), recordOnly the claim ids you only corrected in the record, applied one line per change, deleted, rejected and needsDecision as described.\`
+const results = await pipeline(LESSONS,
+  (l) => agent(fixPrompt(l), { label: \`fix \${l.id}\`, phase: 'Fix', model: 'sonnet', agentType: 'general-purpose', schema: FIX_SCHEMA }),
+  (fix, l) => {
+    if (!fix) return { id: l.id, failed: 'fix' }
+    if (!fix.editedParts || fix.editedParts.length === 0) return { id: l.id, fix, check: null }
+    const extra = \`The audit editor changed these parts to fix findings listed in \${l.findings} (read it to see why each change was made). Local plain-text copies of this lesson's source pages are in the "files" map of \${l.residue}: search them with Grep before fetching anything. If a rewritten sentence now says less than before, that is intended; check that what remains is supported. Also check that the editor kept the lesson's point: if a step lost the sentence that carried its idea (compare with git-tracked wording quoted in the findings file), and that sentence is supported by a page or is a sound conclusion from confirmed claims, put it back and record it. If the editor says it found support on a new page, open that page and verify the words yourself.\\n\` + EXTRA
+    return agent(checkPrompt({ id: l.id, dir: l.rel, steps: fix.editedParts.join(', '), extra }), { label: \`edits \${l.id}\`, phase: 'Check edits', model: 'sonnet', agentType: 'general-purpose', schema: CHECK_SCHEMA }).then((check) => ({ id: l.id, fix, check }))
+  })
+return results.map((r, i) => r ?? { id: LESSONS[i].id, failed: 'pipeline' })
+`;
+fs.writeFileSync(`${A}/${name}.js`,head);console.log(`${A}/${name}.js`,lessons.length);

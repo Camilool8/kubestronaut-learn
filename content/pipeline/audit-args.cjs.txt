@@ -1,0 +1,15 @@
+const fs=require('fs');const YAML=require(process.cwd()+'/node_modules/yaml');const A=__dirname;const R=process.cwd();
+const cur=YAML.parse(fs.readFileSync('src/curriculum/en.yaml','utf8'));
+const miss=require(A+'/quote-miss.json');const files=require(A+'/files.json');
+fs.mkdirSync(A+'/residue',{recursive:true});
+const lessons=[],chapters=[];const outline=[];
+const dirs=fs.readdirSync('content/lessons').sort();
+for(const ch of dirs){const n=ch.slice(0,2);const ls=fs.readdirSync('content/lessons/'+ch).map(l=>{const m=l.match(/^(\d+)-(\d+)/);return {id:m[1]+'.'+m[2],dir:`${R}/content/lessons/${ch}/${l}`,k:+m[2]}});
+ if(n==='04')ls.push({id:'4.4',dir:`${R}/src/lessons/04-workloads/4-4-replicasets-deployments`,k:4,published:true});
+ ls.sort((a,b)=>a.k-b.k);chapters.push({n,slug:ch,lessons:ls});
+ for(const l of ls){const en=YAML.parse(fs.readFileSync(l.dir+'/en.yaml','utf8'));l.title=en.title;outline.push(`${l.id} ${en.title}`);
+  if(!l.published){const r=miss.filter(x=>x.lesson===l.id).map(({id,r,missing})=>({id,reason:r,missing}));const f=`${A}/residue/${l.id}.json`;fs.writeFileSync(f,JSON.stringify({lesson:l.id,claims:r,files:files[l.id]||{}},null,1));lessons.push({id:l.id,dir:l.dir,residue:f,n:r.length})}}
+ outline.push('');}
+chapters.forEach((c,i)=>{c.prevLast=i?chapters[i-1].lessons.at(-1).dir:null;c.nextFirst=i<chapters.length-1?chapters[i+1].lessons[0].dir:null;c.outlineHead=`Chapter ${c.n} (${c.slug})`});
+fs.writeFileSync(A+'/args.json',JSON.stringify({root:R,lessons,chapters,outline:outline.join('\n')}));
+console.log(lessons.length,chapters.length,outline.slice(0,14).join(' / '));

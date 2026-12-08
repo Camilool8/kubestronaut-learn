@@ -1,0 +1,22 @@
+const fs=require('fs'),path=require('path');const YAML=require(process.cwd()+'/node_modules/yaml');
+const root='content/lessons';const out=[];const urls=new Map();let claims=0,cmds=0;
+const cur=fs.readFileSync('src/curriculum/chapters.ts','utf8');
+const titles={};for(const m of cur.matchAll(/"id": "([\d.]+)",\s*"slug": "([^"]+)"/g))titles[m[1]]=m[2];
+const refs=[];
+for(const ch of fs.readdirSync(root).sort()){for(const l of fs.readdirSync(path.join(root,ch))){const d=path.join(root,ch,l);
+ const id=l.match(/^(\d+)-(\d+)/);const lid=id[1]+'.'+id[2];
+ const en=fs.readFileSync(d+'/en.yaml','utf8');const v=YAML.parse(fs.readFileSync(d+'/verification.yaml','utf8'));
+ claims+=(v.claims||[]).length;cmds+=(v.commands||[]).length;
+ for(const c of v.claims||[]){if(c.url){if(!urls.has(c.url))urls.set(c.url,0);urls.set(c.url,urls.get(c.url)+1)}}
+ for(const m of en.matchAll(/[Ll]essons? (\d+\.\d+)(?:(?:,| and| to) (\d+\.\d+))*/g)){for(const r of m[0].matchAll(/\d+\.\d+/g))refs.push([lid,r[0]])}
+ const words=en.split(/\s+/).length;out.push([lid,words,(v.claims||[]).length]);
+}}
+const num=s=>{const [a,b]=s.split('.').map(Number);return a*100+b};
+let fwd=0,back=0,self=0,bad=[];const fw=[];
+for(const [a,b] of refs){if(!titles[b])bad.push(a+'->'+b);else if(b===a)self++;else if(num(b)>num(a)){fwd++;fw.push(a+'->'+b)}else back++}
+console.log({lessons:out.length,claims,cmds,uniqueUrls:urls.size,refs:refs.length,fwd,back,self,bad});
+const hosts={};for(const u of urls.keys()){try{const h=new URL(u).host;hosts[h]=(hosts[h]||0)+1}catch{hosts['BAD '+u]=1}}
+console.log(Object.entries(hosts).sort((a,b)=>b[1]-a[1]).slice(0,25));
+const noref=out.filter(([id])=>!refs.some(r=>r[0]===id)).map(x=>x[0]);console.log('lessons with no pointer to another lesson:',noref.length,noref.join(' '));
+const notref=Object.keys(titles).filter(t=>!refs.some(r=>r[1]===t&&r[0]!==t));console.log('lessons never pointed to:',notref.length,notref.join(' '));
+fs.writeFileSync(__dirname+'/urls.json',JSON.stringify([...urls.keys()]));

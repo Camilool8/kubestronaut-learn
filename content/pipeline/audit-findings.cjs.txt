@@ -1,0 +1,31 @@
+const fs=require('fs');const A=__dirname;const R=process.cwd();
+const d=require(A+'/result.json');const a=require(A+'/args.json');
+fs.mkdirSync(A+'/fix',{recursive:true});
+const manual={
+ '3.5':'Lessons 3.5 and 3.6 describe the beta clock differently. The deprecation policy is the authority: make this lesson say exactly what the policy page says about how long a beta API version is served, and no more.',
+ '3.6':'Lessons 3.5 and 3.6 describe the beta clock differently. The deprecation policy is the authority: make this lesson say exactly what the policy page says about how long a beta API version is served after deprecation, and no more.',
+ '9.1':'Lesson 9.5 teaches that the kubelet ranks Pods for node-pressure eviction by usage above requests, then priority, and does not use the QoS class itself, while the kernel OOM killer does follow QoS. Reword the eviction-order step here so it does not teach an order 9.5 has to take back: say only what the cited pages say, and point to lesson 9.5 for the full ranking.',
+ '12.1':'This lesson is the map of chapter 12. Lesson 12.11 (hardening the cluster\'s own components: API server, kubelet, etcd doors) works on the Cluster ring, and lesson 12.7 (Secrets at rest: Git, etcd, the API server) is on the API/stored side. Move the 12.11 tag from the Code ring to the Cluster ring, and regroup 12.7, in en.yaml (body, sceneAlt, sceneLabels) and in scene.md and lesson.yaml where they name those tags.',
+ '18.1':'Lesson 18.3 says tolerating a failing dependency inside the application is this lesson\'s subject, while this lesson sends the learner to 18.3 for it. Fix the pointer here: say what 18.3 really covers (probes, PodDisruptionBudgets, spreading: the Kubernetes side of resilience).',
+ '19.1':'Lesson 19.6 and lesson 6.3 are the reference for how a Service picks a backend (kube-proxy: random choice, or session affinity). Do not call it round-robin unless the cited page does; describe the diagram\'s dealing order as a simplification, as 19.6 does.',
+ '20.7':'This is the last lesson of the whole course. Keep the Recap\'s content, and make its final paragraph close the course, not only the lab: in one or two sentences, tie back to where the course began (chapter 00: why containers and Kubernetes exist) and to the line that ran through it (a desired state, written down, that a loop keeps true; knowing what each part may do). Course pointers need no source. Stay within the Recap limits.',
+};
+const out=[];let n=0;
+const chapOf=id=>d.chapters.find(c=>+c.n===+id.split('.')[0]);
+for(const c of a.chapters){const cr=d.chapters.find(x=>x.n===c.n).r;
+ c.lessons.forEach((l,i)=>{const fr=d.facts.find(f=>f.id===l.id);const lr=cr.lessons.find(x=>x.id===l.id||x.id===l.id.replace(/^0?/,''))||cr.lessons[i];
+  const o={lesson:l.id,title:l.title};
+  o.factFindings=fr?fr.r.findings:[];o.recordProblems=fr?fr.r.residueProblems:[];
+  const keepLow=['inconsistent_term','grammar_or_typo','wrong_pointer','contradiction','ambiguous_reference','recap_new_fact','used_before_taught'];
+  o.readingIssues=(lr?lr.issues:[]).filter(x=>x.severity!=='low'||keepLow.includes(x.type));
+  o.connection={opens:lr&&lr.opens,handsOff:lr&&lr.handsOff};
+  o.termsUsedButNotTaughtYet=cr.termsAssumed.filter(t=>t.firstUse.includes(l.id)&&/not found|later/i.test(t.explainedIn));
+  o.orderNotes=(cr.orderIssues||[]).filter(s=>new RegExp('(^|[^\\d.])'+l.id.replace('.','\\.')+'([^\\d]|$)').test(s));
+  if(i===0&&cr.seamPrev)o.chapterOpening='This is the first lesson of chapter '+c.n+'. The previous chapter ended like this: '+cr.seamPrev+' Chapter question, as an editor summarised it: '+cr.arc;
+  if(i===c.lessons.length-1&&cr.seamNext)o.chapterClosing=cr.seamNext;
+  if(manual[l.id])o.editorNote=manual[l.id];
+  const cnt=o.factFindings.length+o.recordProblems.length+o.readingIssues.length+o.termsUsedButNotTaughtYet.length+o.orderNotes.length;
+  const f=`${A}/fix/${l.id}.json`;fs.writeFileSync(f,JSON.stringify(o,null,1));n+=cnt;
+  out.push({id:l.id,dir:l.dir,rel:l.dir.replace(R+'/content/lessons/',''),findings:f,residue:`${A}/residue/${l.id}.json`,count:cnt,published:!!l.published});
+ });}
+fs.writeFileSync(A+'/fixargs.json',JSON.stringify(out));console.log(out.length,'lessons',n,'items; max',Math.max(...out.map(o=>o.count)),'min',Math.min(...out.map(o=>o.count)));
