@@ -248,10 +248,10 @@ claims:
     date: 2026-12-03
   - id: c25
     where: steps.renew.body.1
-    claim: Copy admin.conf to $HOME/.kube/config again after renewing it.
+    claim: If you copied admin.conf to $HOME/.kube/config, copy it again after renewing.
     source: kubeadm-certs
     url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/
-    passage: "Copying the administrator certificate (optional): 'to update the contents of $HOME/.kube/config after renewing the admin.conf, you could run... sudo cp -i /etc/kubernetes/admin.conf $HOME/.kube/config'. Page says optional, step says it as a plain instruction."
+    passage: "Copying the administrator certificate (optional): 'Clusters built with kubeadm often copy the admin.conf certificate into $HOME/.kube/config... On such a system, to update the contents of $HOME/.kube/config after renewing the admin.conf, you could run... sudo cp -i /etc/kubernetes/admin.conf $HOME/.kube/config'."
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -451,7 +451,7 @@ claims:
     date: 2026-12-03
   - id: c45
     where: steps.renew.body.1
-    claim: The kubelet requests its own certificate from the Kubernetes API (CSR) and is not in the kubeadm renew list
+    claim: The kubelet has no row in the kubeadm certs check-expiration table, and kubectl get csr lists no requests on the test clusters
     source: rotation
     url: https://kubernetes.io/docs/tasks/tls/certificate-rotation/
     passage: "kubeadm certs check-expiration table has no kubelet row. kubectl get csr on kind and k3s: 'No resources found' (empty; the lesson does not claim a CSR is visible)."
@@ -481,7 +481,7 @@ claims:
     date: 2026-12-03
   - id: c48
     where: steps.cluster-ca.body.1
-    claim: Whoever holds ca.key can issue any identity, so guard it above every other file.
+    claim: Whoever holds ca.key can sign certificates for the API server, controller manager, scheduler and admin identities, so protect it closely.
     source: pki
     url: https://kubernetes.io/docs/setup/best-practices/certificates/
     passage: "Table: 'ca.crt,key | kubernetes-ca | Kubernetes general CA'"
@@ -490,6 +490,17 @@ claims:
     verifiedBy: edit verifier
     date: 2026-12-03
     note: inference from c8, c44 and c4 (this CA signs the client certificates of the API server, controller manager, scheduler and admin) and from lesson 12.2 (the certificate subject is the identity; course pointer, no claim).
+  - id: c49
+    where: steps.dates.body.0
+    claim: The leaf cards, serving ones too, show one year out, the roots ten.
+    source: kubeadm-certs
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/
+    passage: "Leaf certs (admin.conf, apiserver, apiserver-etcd-client, apiserver-kubelet-client, controller-manager.conf, etcd-healthcheck-client, etcd-peer, etcd-server, front-proxy-client, scheduler.conf, super-admin.conf): EXPIRES Nov 29, 2027 02:54 UTC, RESIDUAL TIME 360d. CAs ca, etcd-ca, front-proxy-ca: EXPIRES Nov 26, 2036 02:54 UTC, 9y."
+    check: cluster
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: from the recorded run of steps.dates.cmd. The serving certificates apiserver and etcd-server show 360d like the client ones.
 commands:
   - where: steps.cluster-ca.cmd
     cmd: ls /etc/kubernetes/pki

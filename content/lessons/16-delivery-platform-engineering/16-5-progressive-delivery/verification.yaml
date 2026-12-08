@@ -12,10 +12,10 @@ claims:
     date: 2026-12-03
   - id: c2
     where: steps.all-in.body.1
-    claim: Readiness probes do not fit deeper checks.
+    claim: A rolling update relies on readiness probes, which are unsuitable for deeper checks.
     source: rollouts
     url: https://argoproj.github.io/argo-rollouts/
-    passage: 'Why Argo Rollouts?: "Readiness probes are unsuitable for deeper, stress, or one-time checks." (near word-for-word, see other)'
+    passage: 'Why Argo Rollouts?: the Deployment RollingUpdate "provides a basic set of safety guarantees (readiness probes) during an update"; "Readiness probes are unsuitable for deeper, stress, or one-time checks"'
     check: docs
     status: corrected
     verifiedBy: auditor
@@ -75,7 +75,7 @@ claims:
     date: 2026-12-03
   - id: c8
     where: steps.rollout.body.0
-    claim: A Rollout is equivalent to a Deployment.
+    claim: The Rollout resource is equivalent to a Deployment.
     source: concepts
     url: https://argoproj.github.io/argo-rollouts/concepts/
     passage: 'Rollout and Deployment: "A Rollout is Kubernetes workload resource which is equivalent to a Kubernetes Deployment object."'
@@ -107,10 +107,10 @@ claims:
     date: 2026-12-03
   - id: c11
     where: steps.first-step.body.0
-    claim: "The image patch to nginx:1.28 triggers the first setWeight: 20 step, then the pause."
-    source: canary
-    url: https://argoproj.github.io/argo-rollouts/features/canary/
-    passage: 'Rollouts home page, How does it work?: "When the `spec.template` is changed, that signals to the Argo Rollouts controller that a new ReplicaSet will be introduced." and "The controller will use the strategy set within the `spec.strategy` field". Canary page: setWeight is "the percentage of traffic that should be sent to the canary"; "when there is a change to the `.spec.template`". The first step then the pause follows the order of the example steps; the cluster run (c12) shows it.'
+    claim: "A change to the Pod template starts the release: the first step is setWeight: 20, a weight of 20 percent, then the pause."
+    source: rollouts
+    url: https://argoproj.github.io/argo-rollouts/
+    passage: 'How does it work?: "When the `spec.template` is changed, that signals to the Argo Rollouts controller that a new ReplicaSet will be introduced. The controller will use the strategy set within the `spec.strategy` field". The canary page (canary source) says setWeight is "the percentage of traffic that should be sent to the canary". The spec page: "- setWeight: 20 # Sets the ratio of canary ReplicaSet to 20%". The first step then the pause follows the order of the example steps; the cluster run (c12) shows it.'
     check: docs
     status: confirmed
     verifiedBy: auditor
@@ -180,10 +180,10 @@ claims:
     date: 2026-12-03
   - id: c18
     where: steps.climb.body.1
-    claim: A Rollout manages the creation, scaling and deletion of ReplicaSets (old and new).
+    claim: The Rollouts controller manages the creation, scaling and deletion of the ReplicaSets that the Rollout defines (old and new).
     source: rollouts
     url: https://argoproj.github.io/argo-rollouts/
-    passage: 'How does it work?: "manage the creation, scaling, and deletion of ReplicaSets."'
+    passage: 'How does it work?: "the Argo Rollouts controller will manage the creation, scaling, and deletion of ReplicaSets. These ReplicaSets are defined by the spec.template field inside the Rollout resource"'
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -274,9 +274,9 @@ claims:
   - id: c28
     where: steps.recap.body.2
     claim: An analysis measures the new version and aborts automatically when it fails.
-    source: analysis
-    url: https://argoproj.github.io/argo-rollouts/features/analysis/
-    passage: '"If the analysis is unsuccessful the rollout will be aborted." (canary page); "The failed analysis causes the Rollout to abort" (analysis page)'
+    source: canary
+    url: https://argoproj.github.io/argo-rollouts/features/canary/
+    passage: 'Spec field analysis: "If the analysis is unsuccessful the rollout will be aborted."'
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -294,10 +294,10 @@ claims:
     note: Merged with the docs claim on the Rollout specification (c33).
   - id: c30
     where: steps.recap.body.3
-    claim: Traffic management gives finer shares, and blue-green runs both versions and moves the active Service to the new one.
+    claim: Traffic management gives finer shares than counting Pods.
     source: canary
     url: https://argoproj.github.io/argo-rollouts/features/canary/
-    passage: 'Traffic routers: "If a user wants to have more fine-grained control of the percentages without a large number of Replicas"; Blue-Green: "has both the new and old version of the application deployed at the same time"; "The rollout \"promotes\" the revision 2 ReplicaSet by updating the `activeService` to point to it."'
+    passage: 'Traffic routers: "fine-grained control of the percentages without a large number of Replicas, that user should use the traffic management functionality"'
     check: docs
     status: confirmed
     verifiedBy: auditor
@@ -348,12 +348,12 @@ claims:
     claim: "Manifest: apiVersion argoproj.io/v1alpha1, kind Rollout, fields replicas, selector.matchLabels, strategy.canary.steps, setWeight, pause.duration, template."
     source: specification
     url: https://argoproj.github.io/argo-rollouts/features/specification/
-    passage: 'Rollout is a CRD, not in the Kubernetes 1.37 API reference. The Argo Rollouts spec page shows the same apiVersion, kind and fields: "apiVersion: argoproj.io/v1alpha1 kind: Rollout", "replicas: 5", "- setWeight: 20", "duration: 1h". The cluster verifier applied the manifest on kind v1.37.0 and the Rollout was created.'
-    check: docs
-    status: corrected
-    verifiedBy: auditor
-    date: 2026-12-03
-    note: The claim was checked against the Kubernetes API reference, which does not list a CRD; it is now checked against the Rollout Specification page.
+    passage: 'Rollout is a CRD, not in the Kubernetes 1.37 API reference. The Argo Rollouts spec page shows the same apiVersion, kind and fields: "apiVersion: argoproj.io/v1alpha1 kind: Rollout", "replicas: 5", "- setWeight: 20", "duration: 1h". From the recorded run of manifest: kubectl apply -n ksl-16-5 -f web-rollout.yaml printed "rollout.argoproj.io/web created" and all 5 Pods were Ready (kind v1.37.0).'
+    check: cluster
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: The claim was first checked against the Kubernetes API reference, which does not list a CRD; it is now checked against the Rollout Specification page and the recorded apply on kind v1.37.0.
   - id: c36
     where: steps.first-step.body.1
     claim: The new Pods of a canary step are the canary, a small group; the first step reaches one Pod, not five.
@@ -384,16 +384,6 @@ claims:
     status: confirmed
     verifiedBy: auditor
     date: 2026-12-03
-  - id: c39
-    where: facts.harmed
-    claim: The share of users reached by the new version follows the canary weight, which is the share of traffic sent to the canary (a best effort without a traffic router); a rolling update ends with all Pods, so all users, on the new version.
-    source: canary
-    url: https://argoproj.github.io/argo-rollouts/features/canary/
-    passage: "Canary page: \"The `setWeight` field dictates the percentage of traffic that should be sent to the canary.\"; without a traffic router \"the Rollout makes a best effort attempt to achieve the percentage\". The harmed count is the lesson's model of that share, with a made-up bad version."
-    check: docs
-    status: confirmed
-    verifiedBy: auditor
-    date: 2026-12-03
   - id: c41
     where: codeComments.12
     claim: "setWeight: 20 sends the first step to a fifth of the Pods."
@@ -416,14 +406,56 @@ claims:
     date: 2026-12-03
   - id: c43
     where: summary
-    claim: A failed analysis aborts the rollout and sends the canary weight back to zero; a rolling update has no such check.
+    claim: A failed analysis aborts the rollout and sends the canary weight back to zero.
     source: analysis
     url: https://argoproj.github.io/argo-rollouts/features/analysis/
-    passage: '"The failed analysis causes the Rollout to abort, setting the canary weight back to zero."; Why Argo Rollouts?: "No ability to query external metrics to verify an update".'
+    passage: '"The failed analysis causes the Rollout to abort, setting the canary weight back to zero."'
     check: docs
     status: confirmed
     verifiedBy: auditor
     date: 2026-12-03
+  - id: c44
+    where: steps.recap.body.3
+    claim: Blue-green has both the new and old version deployed at the same time.
+    source: concepts
+    url: https://argoproj.github.io/argo-rollouts/concepts/
+    passage: 'Blue-Green: "has both the new and old version of the application deployed at the same time"'
+    check: docs
+    status: confirmed
+    verifiedBy: audit quotation check
+    date: 2026-12-08
+  - id: c45
+    where: steps.recap.body.3
+    claim: On promotion the rollout points the active Service at the new ReplicaSet.
+    source: bluegreen
+    url: https://argoproj.github.io/argo-rollouts/features/bluegreen/
+    passage: '"The rollout \"promotes\" the revision 2 ReplicaSet by updating the `activeService` to point to it."'
+    check: docs
+    status: confirmed
+    verifiedBy: audit quotation check
+    date: 2026-12-08
+  - id: c46
+    where: steps.first-step.body.0
+    claim: The patch command changes the Rollout's image to nginx:1.28.
+    source: canary
+    url: https://argoproj.github.io/argo-rollouts/features/canary/
+    passage: 'kubectl patch rollout web --type json -p ''[{"op":"replace","path":"/spec/template/spec/containers/0/image","value":"nginx:1.28"}]'' printed: rollout.argoproj.io/web patched; the next poll shows one new ReplicaSet Pod beside four old (idx1 Paused: old 4 / new 1).'
+    check: cluster
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: from the recorded run of steps.first-step.cmd (kind v1.37.0, run with -n ksl-16-5)
+  - id: c47
+    where: steps.climb.body.1
+    claim: kubectl get replicasets -l app=web lists the old and new ReplicaSets, whose sizes change as the release climbs.
+    source: canary
+    url: https://argoproj.github.io/argo-rollouts/features/canary/
+    passage: "t=0s idx0 Progressing: old 4 / new 1; t=31s idx2 Progressing: old 3 / new 3 (transient); t=41s idx3 Paused: old 2 / new 3; t=62s idx4 Healthy: old 0 / new 5"
+    check: cluster
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: from the recorded run of steps.climb.cmd (kind v1.37.0, run with -n ksl-16-5)
 commands:
   - where: manifest
     cmd: kubectl apply -f web-rollout.yaml

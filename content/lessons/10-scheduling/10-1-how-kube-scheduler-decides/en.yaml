@@ -43,8 +43,8 @@ steps:
     kind: Concept
     body:
       - >-
-        Lesson 2.3 followed a Pod from <code>kubectl</code> to a running container and drew the scheduler as one box.
-        This chapter opens that box.
+        Lesson 2.5 drew the scheduler as one box that filters and scores nodes. This chapter opens that box and goes
+        through each step.
       - >-
         Look at the Pod above the four nodes. Its <code>nodeName</code> field is blank: no node is assigned. The
         <b>kube-scheduler</b>, beside the API server, watches for Pods like this one. For each, it becomes responsible
@@ -63,7 +63,7 @@ steps:
         the others. The nodes that stay are the <b>feasible nodes</b>.
       - >-
         Filter plugins do the dropping. <code>NodeResourcesFit</code> checks that the node has what the Pod requests
-        (lesson 9.1). <code>TaintToleration</code> handles taints, <code>NodeAffinity</code> node selectors. Here node-1
+        (lesson 9.1). <code>TaintToleration</code> handles taints (lesson 10.3), <code>NodeAffinity</code> node selectors (lesson 10.2). Here node-1
         is crossed out as <b>no room</b> and node-4 as <b>tainted</b>. Two nodes are left.
     cmd: kubectl get nodes -o custom-columns=NAME:.metadata.name,CPU:.status.allocatable.cpu,TAINTS:.spec.taints[*].key
     sceneAlt: >-
@@ -122,11 +122,12 @@ steps:
     kind: Rule
     body:
       - >-
-        Now a second Pod, <code>web-big</code>, asks for more CPU than any node has. All four nodes are crossed out and
-        nothing is bound: the Pod waits, marked <b>Pending</b>, until the scheduler can place it.
+        A second Pod, <code>web-big</code>, asks for more CPU than any node has. All four nodes are crossed out: the
+        Pod waits, marked <b>Pending</b>, until the scheduler can place it.
       - >-
         The scheduler records why in a <code>FailedScheduling</code> event, which the command shows: <code>0/N nodes are
-        available</code>, then a count per reason, such as <code>Insufficient cpu</code>. That line says why. PostFilter plugins run only in this case; a typical one is preemption (lesson 10.5).
+        available</code>, then a count per reason, such as <code>Insufficient cpu</code>. That line says why. PostFilter plugins run after Filter, only when no node fits. A typical one is preemption, which
+        tries to displace other Pods (lesson 10.5).
     cmd: kubectl describe pod web-big
     sceneAlt: >-
       Ghost Pod web-big waits above the nodes with the sticker Pending. All four nodes are crossed out, each with its

@@ -34,8 +34,9 @@ steps:
     kind: Concept
     body:
       - >-
-        The diagram is a family tree: Deployment <code>web</code> on top, one ReplicaSet under it, three Pods under
-        that. Some objects <b>own</b> others. A ReplicaSet owns its Pods, and those Pods are its
+        Lesson 3.6 handed over to deleting objects. To see what a delete takes with it, start with the family tree in the
+        diagram: Deployment <code>web</code> on top, one ReplicaSet (lesson 4.4) under it, three Pods under that. Some
+        objects <b>own</b> others. A ReplicaSet owns its Pods, and those Pods are its
         <b>dependents</b>.
       - >-
         The link is stored on the dependent, in <code>metadata.ownerReferences</code>. Kubernetes fills it in for the
@@ -72,7 +73,7 @@ steps:
       - >-
         In <b>foreground</b> deletion the order is reversed. The tree is back, and the API server marks the
         Deployment instead of removing it: it sets a <code>deletionTimestamp</code> and a
-        <code>foregroundDeletion</code> finalizer. The Deployment stays on screen, labelled terminating.
+        <code>foregroundDeletion</code> finalizer, a hold on deletion explained two steps on. The Deployment stays on screen, labelled terminating.
       - >-
         The dependents, the ReplicaSet and the Pods, go. Only after they are deleted is the owner removed.
     cmd: kubectl delete deployment web --cascade=foreground
@@ -102,9 +103,10 @@ steps:
     kind: Concept
     body:
       - >-
-        A <b>finalizer</b> is a key in <code>metadata.finalizers</code> that makes Kubernetes wait for a condition
-        before it fully removes an object marked for deletion. The new claim <code>data</code>, mounted by the Pod
-        <code>writer</code>, carries one: the tag <code>kubernetes.io/pvc-protection</code>.
+        A <b>finalizer</b> is a key in <code>metadata.finalizers</code>. It makes Kubernetes wait for a condition
+        before it fully removes an object that is marked for deletion. The new claim <code>data</code> (a PVC, a request
+        for storage, lesson 8.2), which the Pod <code>writer</code> mounts (lesson 8.1), carries one: the tag
+        <code>kubernetes.io/pvc-protection</code>.
       - >-
         Delete such an object and the API server only sets <code>deletionTimestamp</code>. The object stays, terminating, until its finalizers list is empty. Each controller removes its
         own key once its cleanup is done.
@@ -121,8 +123,8 @@ steps:
         Delete the claim while <code>writer</code> still uses it. The claim does not go. It turns
         <b>terminating</b>, and its tag, the finalizer <code>kubernetes.io/pvc-protection</code>, stays lit.
       - >-
-        Removal of a claim in use is postponed until no Pod uses it. The delete is waiting for someone else: the
-        Pod still holds its mount link.
+        Removal of a claim in use is postponed until no Pod uses it. The delete waits because the Pod still uses
+        the claim: it holds the mount link.
     cmd: kubectl delete pvc data --wait=false
     sceneAlt: >-
       The PVC data is faded and labelled terminating, but still drawn. Its tag is lit and Pod writer keeps its

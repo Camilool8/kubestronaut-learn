@@ -54,7 +54,7 @@ steps:
       - >-
         Here is lesson 4.5's rolling update again. In the diagram, five new Pods replace the five old ones. The new version is made up: it starts cleanly, then fails one request in five.
       - >-
-        Readiness probes do not fit deeper checks. The Argo Rollouts documentation lists what a Deployment rolling
+        A rolling update relies on readiness probes, which are unsuitable for deeper checks. The Argo Rollouts documentation lists what a Deployment rolling
         update lacks: little control over its speed, no way to query metrics, and no automatic abort and rollback.
         So the error-rate chart climbs unnoticed, and <b>harmed</b> reads 100.
     sceneAlt: >-
@@ -68,8 +68,8 @@ steps:
     body:
       - >-
         Argo Rollouts adds progressive delivery to Kubernetes: canary and blue-green releases, with promotion or
-        rollback driven by metrics. It is a controller with its own custom resources (lesson 13.1), and its
-        <code>Rollout</code> is equivalent to a Deployment.
+        rollback driven by metrics. It is a controller with its own custom resources (lesson 13.1). The
+        <code>Rollout</code> resource is equivalent to a Deployment.
       - >-
         In the diagram a Rollout block replaces the Deployment block, with a staircase of four steps drawn
         beside it. The manifest keeps a replica count, a selector and a Pod template. What is new is the
@@ -85,10 +85,10 @@ steps:
     kind: Process
     body:
       - >-
-        The patch changes the image to <code>nginx:1.28</code>. In the diagram, one new Pod appears on the first
-        stair beside four old ones: the first step, <code>setWeight: 20</code>. Then comes the <code>pause</code>.
+        The patch changes the image to <code>nginx:1.28</code>. In the diagram, one new Pod appears beside four old
+        ones: the first step, <code>setWeight: 20</code>, a weight of 20 percent. Then comes the <code>pause</code>.
       - >-
-        With no traffic router, the controller makes a best effort to reach the weight by scaling the new and old
+        With no traffic router (see Variations), the controller makes a best effort to reach the weight by scaling the new and old
         ReplicaSets: here one new Pod to four old. That small group is the <b>canary</b>. If the release is bad, it
         has reached one Pod, not five.
     cmd: >-
@@ -108,7 +108,7 @@ steps:
         new Pods, two old. After the second pause it reaches the top, with five new. A pause with no duration waits
         indefinitely.
       - >-
-        The old and new ReplicaSets in the diagram shrink and grow as the release climbs. The command lists them.
+        A Rollout manages the creation, scaling and deletion of ReplicaSets, so the old and new ones in the diagram shrink and grow as the release climbs. The command lists them.
     cmd: kubectl get replicasets -l app=web
     sceneAlt: >-
       The new Pods climb the staircase one stop at a time: three new beside two old on the 60 stair, then five new on

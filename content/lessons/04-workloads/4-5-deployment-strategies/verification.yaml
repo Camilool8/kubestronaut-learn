@@ -31,7 +31,7 @@
    "claim": "With RollingUpdate, old Pods are replaced a few at a time.",
    "source": "deployment",
    "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
-   "passage": "Rolling Update Deployment: \"(gradually scale down the old ReplicaSets and scale up the new one)\". The words \"a few at a time\" are a paraphrase; the page controls the pace with maxUnavailable and maxSurge.",
+   "passage": "Rolling Update Deployment: \"gradually scale down the old ReplicaSets and scale up the new one\"",
    "check": "docs",
    "status": "confirmed",
    "verifiedBy": "docs verifier",
@@ -52,7 +52,7 @@
   {
    "id": "c5",
    "where": "steps.two-built-in.body.1",
-   "claim": "Blue/green and canary are two more strategies that you build from Deployments, labels and a Service.",
+   "claim": "Blue/green and canary are two more release patterns, and you build both from Deployments, labels and a Service.",
    "source": "deployment",
    "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
    "passage": "Canary deployments: \"you can create multiple Deployments, one for each release, following the canary pattern\". The cited page says nothing about blue/green; that part rests on the CNCF glossary page cited in the next step.",
@@ -91,7 +91,7 @@
    "claim": "One environment serves production while the other is updated, and after testing, traffic is switched over.",
    "source": "glossary-bg",
    "url": "https://glossary.cncf.io/blue-green-deployment/",
-   "passage": "\"Once testing has concluded on the non-active (green) environment, production traffic is switched over (often via the use of a load balancer).\" The fetch tool summarised the \"one serves production while the other is updated\" half and did not return it as an exact quote.",
+   "passage": "\"One serves production traffic (the version all users are currently using), whilst the other is updated. Once testing has concluded on the non-active (green) environment, production traffic is switched over\"",
    "check": "docs",
    "status": "confirmed",
    "verifiedBy": "docs verifier",
@@ -115,7 +115,7 @@
    "claim": "The Service selects version: blue, so only Pods whose labels match the selector get traffic.",
    "source": "service",
    "url": "https://kubernetes.io/docs/concepts/services-networking/service/",
-   "passage": "Service: \"The set of Pods targeted by a Service is usually determined by a selector that you define.\" API reference spec.selector: \"Route service traffic to pods with label keys and values matching this selector.\"",
+   "passage": "Service: \"The set of Pods targeted by a Service is usually determined by a selector that you define.\" \"The controller for that Service continuously scans for Pods that match its selector\"",
    "check": "docs",
    "status": "confirmed",
    "verifiedBy": "docs verifier",
@@ -172,10 +172,10 @@
   {
    "id": "c15",
    "where": "steps.switch.body.0",
-   "claim": "The Service's controller watches for Pods that match the selector and keeps its EndpointSlices up to date, so the Pods behind the Service change with it.",
+   "claim": "The controller that keeps a Service's EndpointSlices (the EndpointSlice controller, lesson 2.5) watches for Pods that match the selector and updates the Service's EndpointSlices, so the Pods behind the Service change with it.",
    "source": "service",
    "url": "https://kubernetes.io/docs/concepts/services-networking/service/",
-   "passage": "\"The controller for that Service continuously scans for Pods that match its selector, and then makes any necessary updates to the set of EndpointSlices for the Service.\" Also: \"Kubernetes updates the EndpointSlices for a Service whenever the set of Pods in a Service changes.\"",
+   "passage": "\"The controller for that Service continuously scans for Pods that match its selector, and then makes any necessary updates to the set of EndpointSlices for the Service.\" Also: \"Kubernetes updates the EndpointSlices for a Service whenever the set of Pods in a Service changes.\" The Service page does not name it the EndpointSlice controller; that name comes from the kube-controller-manager page confirmed in lesson 2.5, whose title fits the pointer.",
    "check": "docs",
    "status": "confirmed",
    "verifiedBy": "docs verifier",
@@ -232,7 +232,7 @@
   {
    "id": "c20",
    "where": "steps.canary.body.0",
-   "claim": "A canary sends the new release a small share of the traffic first, and the share grows in steps.",
+   "claim": "A canary sends the new release a small share of traffic first, and the share grows in steps.",
    "source": "glossary-canary",
    "url": "https://glossary.cncf.io/canary-deployment/",
    "passage": "\"The traffic is gradually moved from the original version of the application to the updated version.\"",
@@ -244,7 +244,7 @@
   {
    "id": "c21",
    "where": "steps.canary.body.0",
-   "claim": "A canary sends the new release a small share of the traffic first, and the share grows in steps.",
+   "claim": "A canary sends the new release a small share of traffic first, and the share grows in steps.",
    "source": "glossary-canary",
    "url": "https://glossary.cncf.io/canary-deployment/",
    "passage": "\"The traffic is gradually moved from the original version of the application to the updated version.\"",
@@ -256,10 +256,10 @@
   {
    "id": "c22",
    "where": "steps.canary.body.0",
-   "claim": "With plain objects you run one Deployment per release; both share a label (here app: web) and each keeps its own label to tell them apart.",
+   "claim": "You run one Deployment per release; both share app: web, and each keeps its own version label to tell them apart.",
    "source": "management",
    "url": "https://kubernetes.io/docs/concepts/workloads/management/",
-   "passage": "Canary deployments: \"Both Deployments share a common label (for example, app: my-app) that allows a single Service to route traffic to both sets of Pods. A track label (stable or canary) distinguishes the two releases.\"",
+   "passage": "Canary deployments: \"Both Deployments share a common label (for example, app: my-app) that allows a single Service to route traffic to both sets of Pods. A track label (stable or canary) distinguishes the two releases.\" The page names the label track; the name version is this lesson's manifest, shown on the cluster in c12 and c24 (labels app=web,version=green).",
    "check": "docs",
    "status": "confirmed",
    "verifiedBy": "docs verifier",
@@ -490,14 +490,15 @@
   {
    "id": "c42",
    "where": "codeComments.8",
-   "claim": "The selector line version decides which release gets the Service's traffic.",
+   "claim": "While the version line is in the selector, it decides which release is live.",
    "source": "service",
    "url": "https://kubernetes.io/docs/concepts/services-networking/service/",
    "passage": "Service: \"The set of Pods targeted by a Service is usually determined by a selector that you define.\" That the version line is the one that picks the release is this lesson's manifest, shown on the cluster in c16 and c19.",
    "check": "docs",
    "status": "confirmed",
-   "verifiedBy": "auditor",
-   "date": "2026-11-29"
+   "verifiedBy": "edit verifier",
+   "date": "2026-12-08",
+   "note": "inference from c10, c16, c19: only Pods matching the whole selector get traffic, and patching version to green or blue moved the endpoints; once the line is removed (c24) both releases match."
   }
  ],
  "commands": [

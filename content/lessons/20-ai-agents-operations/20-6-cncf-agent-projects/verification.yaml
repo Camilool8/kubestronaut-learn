@@ -2,7 +2,7 @@ lesson: "20.6"
 claims:
   - id: c1
     where: steps.four-jobs.body.1
-    claim: Three of the projects are in the CNCF, each at the stage its CNCF page states as of 2026-12-07.
+    claim: Three of the projects are in the CNCF, each at the maturity level its CNCF page states as of 2026-12-07.
     source: k8sgpt-cncf
     url: https://www.cncf.io/projects/k8sgpt/
     passage: "K8sGPT: 'accepted to CNCF on December 19, 2023 at the Sandbox maturity level.' HolmesGPT: 'accepted to CNCF on
@@ -88,7 +88,7 @@ claims:
       same README section.
   - id: c8
     where: steps.analyzer.body.1
-    claim: "K8sGPT CNCF stage: Sandbox, accepted 19 December 2023."
+    claim: "K8sGPT CNCF maturity level: Sandbox, accepted 19 December 2023."
     source: k8sgpt-cncf
     url: https://www.cncf.io/projects/k8sgpt/
     passage: "'K8sGPT was accepted to CNCF on December 19, 2023 at the Sandbox maturity level.'"
@@ -133,7 +133,7 @@ claims:
     date: 2026-12-07
   - id: c13
     where: steps.investigator.body.1
-    claim: "HolmesGPT CNCF stage: Sandbox, accepted 8 October 2025."
+    claim: "HolmesGPT CNCF maturity level: Sandbox, accepted 8 October 2025."
     source: holmes-cncf
     url: https://www.cncf.io/projects/holmesgpt/
     passage: "'HolmesGPT was accepted to CNCF on October 8, 2025 at the Sandbox maturity level.'"
@@ -188,7 +188,7 @@ claims:
     date: 2026-12-07
   - id: c18
     where: steps.framework.body.1
-    claim: "kagent CNCF stage: Sandbox, accepted 22 May 2025."
+    claim: "kagent CNCF maturity level: Sandbox, accepted 22 May 2025."
     source: kagent-cncf
     url: https://www.cncf.io/projects/kagent/
     passage: "'kagent was accepted to CNCF on May 22, 2025 at the Sandbox maturity level.'"
@@ -280,7 +280,7 @@ claims:
     claim: kubectl get sandboxes lists the Sandbox and whether it is ready; kubectl get pods shows the Pod it owns, named
       like the Sandbox.
     source: sandbox
-    url: https://kubernetes.io/releases/
+    url: https://github.com/kubernetes-sigs/agent-sandbox
     passage: kc-kind get sandboxes -> 'scratch   True    DependenciesReady   60s'; kc-kind get pods ->
       'scratch   1/1     Running   0          59s'; ownerReferences[0].kind -> Sandbox (apiVersion
       agents.x-k8s.io/v1beta1, name scratch)
@@ -303,14 +303,16 @@ claims:
     date: 2026-12-07
   - id: c27
     where: steps.isolation.body.0
-    claim: With no such runtime, as on this lesson's cluster, a Sandbox is an ordinary Pod.
+    claim: With no RuntimeClass set, as on this lesson's cluster, a Sandbox is an ordinary Pod.
     source: sandbox
-    url: https://kubernetes.io/releases/
+    url: https://github.com/kubernetes-sigs/agent-sandbox
     passage: kc-kind get pod scratch -o jsonpath={.spec.runtimeClassName} -> empty output
     check: cluster
     status: confirmed
     verifiedBy: cluster verifier
     date: 2026-12-07
+    note: from the recorded run of practice.kubeadm. The editor first wrote 'no such runtime installed'; no record shows the
+      installed runtimes, so the sentence now says what the output shows.
   - id: c28
     where: steps.isolation.body.1
     claim: Extensions add templates, claims and warm pools of ready sandboxes.
@@ -324,7 +326,7 @@ claims:
     date: 2026-12-07
   - id: c29
     where: steps.isolation.body.1
-    claim: The AI conformance checklist for 1.37 lists workload sandboxing at level SHOULD.
+    claim: The v1.37 AI conformance checklist lists workload sandboxing as a SHOULD.
     source: aic
     url: https://github.com/cncf/k8s-ai-conformance/blob/main/docs/AIConformance-1.37.yaml
     passage: "Entry workload_sandboxing, level SHOULD: 'Provide a mechanism to run workloads in a sandbox that provides
@@ -338,7 +340,7 @@ claims:
     claim: K8sGPT finds problems with analyzers and can use a model to explain them.
     source: k8sgpt
     url: https://github.com/k8sgpt-ai/k8sgpt
-    passage: Analyzers 'triage and diagnose issues'; '--explain' gives 'a more detailed explanation of the issues'.
+    passage: "Analyzers 'triage and diagnose issues'; 'use k8sgpt analyze --explain to get a more detailed explanation of the issues'."
     check: docs
     status: corrected
     verifiedBy: auditor
@@ -347,7 +349,7 @@ claims:
       page.
   - id: c31
     where: steps.recap.body.1
-    claim: HolmesGPT investigates from an alert by running an agent loop over observability data.
+    claim: HolmesGPT investigates incidents, can start from an alert, and runs an agent loop over observability data.
     source: holmes
     url: https://github.com/HolmesGPT/holmesgpt
     passage: "'HolmesGPT uses an agentic loop to query live observability data from multiple sources'; 'Fetch alerts from
@@ -404,7 +406,7 @@ claims:
     claim: podTemplate holds an ordinary Pod template.
     source: sandbox
     url: https://github.com/kubernetes-sigs/agent-sandbox
-    passage: "Getting Started example: 'spec:\\n  podTemplate:\\n    spec:\\n      containers:' with
+    passage: "Getting Started example: 'podTemplate: spec: containers: - name: my-container' with
       'agents.x-k8s.io/v1beta1', kind Sandbox."
     check: docs
     status: confirmed
@@ -414,13 +416,36 @@ claims:
     where: facts.sandboxPods
     claim: One Sandbox owns one Pod; deleting the Sandbox removes the Pod.
     source: sandbox
-    url: https://kubernetes.io/releases/
+    url: https://github.com/kubernetes-sigs/agent-sandbox
     passage: "kc-kind delete -f scratch: 'sandbox.agents.x-k8s.io \"scratch\" deleted'; 10 s later the Pod was
       'Terminating'; it was gone when the namespace deletion finished."
     check: cluster
     status: confirmed
     verifiedBy: cluster verifier
     date: 2026-12-07
+  - id: c39
+    where: steps.four-jobs.body.1
+    claim: That code is untrusted, which is why the last job (containing it) exists.
+    source: sandbox
+    url: https://github.com/kubernetes-sigs/agent-sandbox
+    passage: "Use Cases: 'AI Agent Runtimes: Isolated environments for executing untrusted, LLM-generated code.'"
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: inference from c3, c19.
+  - id: c40
+    where: steps.framework.body.1
+    claim: The page names no resource kind, so the label Agent in the diagram is the lesson's own.
+    source: kagent
+    url: https://kagent.dev/docs/kagent/introduction/what-is-kagent
+    passage: "Page says 'Agent lifecycle via CRDs' and 'Agents: Autonomous systems that plan, execute...', and names
+      ConfigMaps and HTTPRoute, but no agent kind or apiVersion."
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: inference from c17.
   - id: c38
     where: steps.investigator.body.0
     claim: HolmesGPT writes findings back to the alert source.

@@ -53,7 +53,7 @@ steps:
         <code>uts</code> and <code>net</code>, are unlit and read <b>host</b>.
       - >-
         The kernel lists a process's namespaces as entries under <code>/proc/PID/ns</code>. If two processes are in the
-        same namespace, the entries for it have the same device and inode number.
+        same namespace, the entries for it have the same device and inode number (the bracketed number).
     cmd: ls -l /proc/self/ns
     sceneAlt: >-
       A Linux node plate holds one shell process. Four unlit lamps under it, pid, mnt, uts and net, are each labelled
@@ -88,8 +88,8 @@ steps:
         rules and port numbers.
       - >-
         The <b>uts</b> and <b>net</b> lamps now read private. The node network link is cut and a small <b>lo</b> tile
-        appears: <code>ip addr</code> in the new shell lists only a loopback device, still down. Connecting it to
-        anything is the CNI plugin's job in chapter 06.
+        appears: <code>ip addr</code> in the new shell lists only a loopback device, still down. The most common
+        container runtimes use a CNI plugin to manage the network (chapter 06).
     cmd: unshare --pid --fork --mount-proc --uts --net sh
     sceneAlt: >-
       All four lamps are lit and read private. The link from the process to the node network is cut, and a small lo tile
@@ -101,8 +101,8 @@ steps:
     kind: Action
     body:
       - >-
-        The shell still sees the node's files. <code>--root</code> runs a command with another directory as its root.
-        Fill that directory with the files of an image and the shell sees those files and none of the node's.
+        The shell still sees the node's files. <code>--root</code> runs a command with another directory as its root, so
+        that directory, not the node's, becomes the root of the shell's file tree.
       - >-
         A stack of <b>rootfs</b> tiles slides under the process and the link to the node's file tree is cut. The four
         lamps still read <b>private</b>. Lesson 1.2 shows where those files come from.
@@ -121,7 +121,7 @@ steps:
         memory limit.
       - >-
         A band labelled <b>cgroup</b> closes around the process and its lamps, with a <b>100M</b> limit mark. If usage
-        reaches the limit and cannot be reduced, the kernel invokes the OOM killer in that cgroup.
+        reaches the limit and cannot be reduced, the kernel invokes the out-of-memory (OOM) killer in that cgroup.
     note:
       title: The last command
       text: >-
@@ -137,7 +137,7 @@ steps:
     kind: Concept
     body:
       - >-
-        Nobody types these commands for each container. A container runtime such as <b>runc</b> spawns containers
+        You do not type these commands for each container. A container runtime such as <b>runc</b> spawns containers
         according to the OCI specification, and that specification describes a configuration. The <b>config.json</b>
         card has three lines, each linked to a part around the process.
       - >-
@@ -154,11 +154,11 @@ steps:
     kind: Action
     body:
       - >-
-        Now look inside a Pod. Create one named <b>peek</b> with <code>kubectl run peek --image=busybox:1.36
+        Now look inside a Pod (lesson 4.1). Create one named <b>peek</b> with <code>kubectl run peek --image=busybox:1.36
         --restart=Never -- sleep 3600</code>, then list the processes in its container with the command below.
       - >-
-        It prints two lines: <code>sleep</code> as PID 1, and <code>ps</code> itself. That is the private process list
-        of step 2, set up by the runtime on the node. In the diagram a <b>Pod</b> box now surrounds the dashed outline,
+        It lists two processes: <code>sleep</code> as PID 1, and <code>ps</code> itself. That is the private process list
+        from the pid step, set up by the runtime on the node. In the diagram a <b>Pod</b> box now surrounds the dashed outline,
         and the tag on the process reads <b>PID 1: sleep</b>.
     cmd: kubectl exec peek -- ps
     sceneAlt: >-
@@ -171,7 +171,7 @@ steps:
     body:
       - >-
         You started from one shell process on a node and, step by step, isolated what it sees and limited what it uses.
-        It was the same process the whole time: a container is a process.
+        A container is that process with its own namespaces and a cgroup.
       - >-
         <b>Namespaces</b> give a process its own isolated instance of a resource. With <code>unshare</code> you made
         four: process IDs, mount points, hostname and network.

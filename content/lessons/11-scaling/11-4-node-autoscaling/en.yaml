@@ -59,7 +59,7 @@ steps:
         Cluster Autoscaler, for one, checks for them every 10 seconds by default. The new
         <b>node autoscaler</b> block is wired only to the two Pending Pods.
       - >-
-        It works from Pod resource requests and does not directly take real usage into account. So the high needle on one node changes nothing: the autoscaler ignores it.
+        The node autoscaler works from Pod resource requests and does not directly take real usage into account. So the high needle on one node changes nothing: the autoscaler ignores it.
     sceneAlt: >-
       The node autoscaler block appears with lines to the two Pending Pods only. On one node the gauge's real-use
       needle is high, and the block does not react to it.
@@ -71,7 +71,7 @@ steps:
     body:
       - >-
         Cluster Autoscaler builds a template of a machine that does not exist yet and checks whether the
-        unschedulable Pods would fit. Whatever Node is provisioned must have enough resources to satisfy their requests.
+        unschedulable Pods would fit. Whatever node is provisioned must have enough resources to satisfy their requests.
       - >-
         In the diagram, a ghost <b>node-4</b> shows the two Pods fitted inside it in outline. The cloud hands out the
         machine, node-4 turns solid, and the Pods land on it.
@@ -104,8 +104,8 @@ steps:
         The other half runs the other way. The HPA has scaled down, and node-4 holds one Pod. Consolidation asks: if
         this node were gone, would its Pods fit on the others? Like provisioning, it counts requests, not real usage.
       - >-
-        The Pod's outline fits on node-2, so node-4 is tainted, its Pod is evicted and moves, and it disappears. Removing a non-empty
-        Node terminates its Pods. Cluster Autoscaler by default checks nodes below 50% utilization, unneeded for over
+        The Pod's outline fits on node-2. So node-4 is tainted, its Pod is evicted and moves to node-2, and then node-4 is
+        removed. Removing a non-empty Node terminates its Pods. Cluster Autoscaler by default checks nodes below 50% utilisation, unneeded for over
         10 minutes.
     sceneAlt: >-
       Node-4 holds a single Pod and its gauge is low. The Pod's outline is tried on node-2 and fits. Node-4 is
@@ -117,12 +117,12 @@ steps:
     kind: Rule
     body:
       - >-
-        Cluster Autoscaler will not remove a node that runs a Pod with a restrictive <b>PodDisruptionBudget</b>, a Pod
-        no controller backs, a Pod with local storage (unless annotated), or a Pod that scheduling constraints keep
-        from moving elsewhere.
+        A node can stay because of the Pods on it. Cluster Autoscaler lists these: a restrictive
+        <b>PodDisruptionBudget</b>, a Pod no controller backs, a Pod with local storage (unless annotated), or a Pod
+        that scheduling constraints keep from moving elsewhere.
       - >-
-        Here node-3 has one Pod wearing a shield. The removal arrow stops at it. One such Pod keeps its node, so when a
-        cluster will not shrink, look for it.
+        Here node-3 has one Pod wearing a shield. The removal arrow stops at it. One such Pod can keep its node from being
+        removed, so when a cluster will not shrink, look for it.
     sceneAlt: >-
       Node-3 holds one Pod wearing a PDB shield. An arrow from the node autoscaler toward node-3 stops at the shield,
       and the node stays.
@@ -133,7 +133,7 @@ steps:
     kind: Rule
     body:
       - >-
-        Put the chapter together. Load rises, so the <b>HPA</b> adds replicas. They do not fit, so Pods go Pending.
+        Put lessons 11.1 to 11.4 together. Load rises, so the <b>HPA</b> adds replicas. They do not fit, so Pods go Pending.
         Pending Pods make the <b>node autoscaler</b> add a Node.
       - >-
         It all depends on honest requests, which is the VPA's job: requests that are too high can wrongly keep a node
@@ -153,7 +153,7 @@ steps:
       - >-
         It reasons from Pod resource requests, and does not directly take real usage into account.
       - >-
-        <b>Cluster Autoscaler</b> resizes node groups you configure beforehand; <b>Karpenter</b> provisions individual
+        <b>Cluster Autoscaler</b> adds Nodes to, and removes them from, node groups you configure beforehand; <b>Karpenter</b> provisions individual
         machines from a NodePool.
       - >-
         Removal terminates the Pods on a node, so a restrictive PodDisruptionBudget or a Pod that cannot be moved can

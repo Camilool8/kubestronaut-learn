@@ -54,7 +54,7 @@ steps:
     body:
       - >-
         You apply the manifest with the toleration lines still commented out. The DaemonSet controller makes one
-        Pod for each node that qualifies and fixes it to that node with a node affinity. The scheduler then places it.
+        Pod for each node that qualifies and pins it to that node with a node affinity, a rule about which node a Pod may use (lesson 10.2). The scheduler then places it.
       - >-
         Two Pods land, on <code>worker-1</code> and <code>worker-2</code>. The control plane plate stays empty and
         carries a <b>taint</b> mark: kubeadm puts a NoSchedule taint on control plane nodes.
@@ -69,13 +69,13 @@ steps:
     kind: Process
     body:
       - >-
-        Remove the comment marks on lines 14 to 16 and apply again. The toleration matches the control plane taint,
-        so a third Pod lands on the control plane plate. The worker Pod may be replaced during the update.
+        Remove the comment marks on lines 14 to 16 and apply again. A <b>toleration</b> lets a Pod onto a node with a
+        matching taint (lesson 10.3). This one matches the control plane taint, so a third Pod lands on the control
+        plane plate. The worker Pod may be replaced during the update.
       - >-
-        The controller also adds tolerations: <code>not-ready</code> and <code>unreachable</code> (NoExecute);
-        <code>disk-pressure</code>, <code>memory-pressure</code>, <code>pid-pressure</code> and
-        <code>unschedulable</code> (NoSchedule); <code>network-unavailable</code> only with
-        <code>hostNetwork: true</code>.
+        The controller adds more. For the NoExecute effect: <code>not-ready</code> and
+        <code>unreachable</code>. For the NoSchedule effect: <code>disk-pressure</code>, <code>memory-pressure</code>,
+        <code>pid-pressure</code> and <code>unschedulable</code>. Also <code>network-unavailable</code>, only with <code>hostNetwork: true</code>.
     cmd: kubectl apply -f agent.yaml
     sceneAlt: >-
       An agent Pod has landed on the control plane plate as well. All three node plates carry one agent Pod each.
@@ -89,7 +89,7 @@ steps:
         The set follows the cluster. A node that joins gets its Pod, and a node that leaves has its Pod
         removed. The fourth plate that slides in is only an example: the node count stays at 3.
       - >-
-        To cover only some nodes, give the Pod template a <code>nodeSelector</code> or an <code>affinity</code>.
+        To cover only some nodes, give the Pod template a <code>nodeSelector</code> or an <code>affinity</code> (lesson 10.2).
         With neither, every node gets a Pod.
     cmd: kubectl get daemonset node-agent
     sceneAlt: >-
@@ -124,7 +124,7 @@ steps:
         onto it.
       - >-
         You cannot manage it from there: deleting the mirror does not remove the static Pod. A static Pod also
-        cannot refer to a ServiceAccount, a ConfigMap or a Secret.
+        cannot refer to a ServiceAccount, a ConfigMap or a Secret (lessons 5.4, 5.1, 5.2).
     cmd: kubectl get pods -n kube-system -o wide
     sceneAlt: >-
       Beside the API marker, a faint ghost copy of the static Pod appears, joined to the real Pod on the control
@@ -136,7 +136,7 @@ steps:
     kind: Rule
     body:
       - >-
-        The ghost goes out and comes back: <code>kubectl delete</code> on the mirror left the real Pod running.
+        You delete the mirror with <code>kubectl delete</code>. The ghost goes out and comes back, because the real Pod keeps running.
         Then the file is removed, and the Pod and its ghost both go. The kubelet removes a static Pod when its file
         leaves the directory.
       - >-

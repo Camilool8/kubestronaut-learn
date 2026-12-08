@@ -41,8 +41,8 @@ steps:
     kind: Concept
     body:
       - >-
-        Chapter 4 and this chapter gave a database what it needs to exist: stable names, ordered Pods and a volume for
-        each. In the diagram, three database Pods stand on their volumes, and one is marked <b>primary</b>.
+        StatefulSets (lesson 4.6) and the volumes of this chapter gave a database stable names, ordered Pods and a volume
+        for each. In the diagram, three database Pods stand on their volumes, and one is marked <b>primary</b>.
       - >-
         Beside them a <b>person</b> holds a list of four chores: set up replicas, fail over, back up, upgrade and
         understand. The Kubernetes documentation names backups, restores, upgrades and choosing a leader among the tasks
@@ -59,11 +59,10 @@ steps:
       - >-
         An <b>operator</b> is a software extension that manages an application through custom resources. It follows the
         control loop of lesson 2.2 and aims to capture the key aim of a human operator. In the diagram, a controller
-        enters, with a watch line to an empty custom resource.
+        enters, with a watch line to an empty sheet.
       - >-
-        You deploy an operator by adding its CustomResourceDefinition and its controller to the cluster. Then you manage
-        the application by creating, editing or deleting objects of the kind the operator defines. Writing one is lesson
-        13.2.
+        The most common way to deploy an operator is to add its CustomResourceDefinition and its controller to the cluster. Then you manage
+        the application by creating, editing or deleting objects of the kind it defines. Lesson 13.2 covers operators.
     sceneAlt: >-
       A controller labelled operator has entered, with a dashed watch line to an empty sheet. The three database Pods,
       the volumes and the person with four chores are unchanged.
@@ -75,11 +74,11 @@ steps:
     body:
       - >-
         With a PostgreSQL operator such as CloudNativePG, the database is one <code>Cluster</code> object: here, three
-        instances with 10Gi each. The sheet fills in, the operator's links reach the three Pods, and two Services
-        appear, <b>read-write</b> and <b>read-only</b>. The first routes to the primary, the second spreads reads over
+        instances and a storage size of 10Gi. The sheet fills in, the operator's links reach the three Pods, and the
+        diagram shows two Services, <b>read-write</b> and <b>read-only</b>. The first routes to the primary, the second spreads reads over
         the replicas.
       - >-
-        CloudNativePG does not use a StatefulSet for the data. The CNCF lists it as Incubating since November 2, 2026.
+        CloudNativePG does not use <code>StatefulSet</code>s for managing data persistence. The CNCF lists it as Incubating since 2 November 2026.
         The chore <b>set up replicas</b> is struck off.
     sceneAlt: >-
       The sheet Cluster shop-db is filled in. The operator links to the three Pods. A read-write Service points at the
@@ -92,10 +91,9 @@ steps:
     body:
       - >-
         The primary Pod goes dark and is dimmed. A replica is promoted to primary, and the <b>read-write</b> Service now
-        points at it. CloudNativePG documents that the <code>-rw</code> Service is updated to point at the promoted
-        primary.
+        points at it. CloudNativePG documents that on failover it updates the read-write Service (named <code>-rw</code>) to point at the promoted primary.
       - >-
-        CloudNativePG documents that a failover or a switchover needs no manual step. Applications connect through the
+        CloudNativePG documents that a failover or a switchover (a planned change of primary) needs no manual step. Applications connect through the
         read-write Service, which routes to the primary. The chore <b>fail over</b> is struck off.
     sceneAlt: >-
       The former primary is dimmed. A replica now carries the primary mark and the read-write Service points at it. The
@@ -110,8 +108,8 @@ steps:
         A backup arrow runs from the primary's volume to an <b>object storage</b> block outside the cluster edge. A
         small ghost cluster, labelled <b>restored</b>, grows from it.
       - >-
-        CloudNativePG documents continuous backup and recovery from volume snapshots, which depend on the storage class
-        (lesson 8.5), and lists archiving to object stores under its Barman Cloud Plugin. The chore <b>back up</b> is
+        CloudNativePG documents continuous backup and recovery from volume snapshots, if the storage class supports them
+        (lesson 8.5), and lists archiving to object stores as a plugin. The chore <b>back up</b> is
         struck off.
     sceneAlt: >-
       An object storage block stands outside the cluster edge. An arrow from the primary's volume leads to it, and a
@@ -127,8 +125,8 @@ steps:
         manages the storage system, drawn as a <b>storage pool</b>.
       - >-
         Rook is an open source storage orchestrator for Ceph, a distributed system that provides file, block and object
-        storage. The CNCF lists Rook as Graduated since October 7, 2020. Longhorn, distributed storage, is Incubating,
-        and Vitess, a MySQL-compatible database, is Graduated.
+        storage. The CNCF lists Rook as Graduated since 7 October 2020. Longhorn, distributed storage, is Incubating,
+        and Vitess, a MySQL-compatible database, is Graduated (maturity levels: lesson 0.7).
     sceneAlt: >-
       The view is wider. Under the three nodes, a storage pool drawn as three storage Pods, managed by a second
       controller labelled storage operator. The database and its chores are as before.
@@ -142,8 +140,7 @@ steps:
         Three chores are struck off. <b>Upgrade and understand</b> stays on the person's list in this example: the
         operator took over the routine chores, and the list is shorter, not empty.
       - >-
-        The dotted block outside the cluster edge is a managed database, the alternative to running the data inside the
-        cluster. The storage pool is gone from the diagram.
+        The dotted block outside the cluster edge is a managed database. The storage pool is gone from the diagram.
     sceneAlt: >-
       The storage pool is gone. Beside the person, three chores are struck and upgrade and understand remains. A dotted
       link runs from the application to a managed database block outside the cluster edge.

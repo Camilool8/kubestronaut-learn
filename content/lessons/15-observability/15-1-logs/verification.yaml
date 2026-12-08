@@ -60,7 +60,7 @@ claims:
     date: 2026-12-03
   - id: c6
     where: steps.node-file.body.1
-    claim: Each file is capped at 10Mi and five are kept per container.
+    claim: By default each file is capped at 10Mi and five are kept per container, both kubelet settings.
     source: logging
     url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
     passage: 'Log rotation: "`containerLogMaxSize` (default 10Mi) and `containerLogMaxFiles` (default 5)... the maximum size
@@ -365,8 +365,8 @@ claims:
     date: 2026-12-03
   - id: c34
     where: steps.collect.body.1
-    claim: A common design is a node-level agent run as a DaemonSet, one per node, with access to the log files of every
-      container there, and no change to the applications.
+    claim: A common design is a node-level agent run as a DaemonSet, one per node, reading container log files, with no
+      change to the applications.
     source: logging
     url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
     passage: "Using a node logging agent: \"the logging agent is a container that has access to a directory with log files
@@ -378,14 +378,15 @@ claims:
     date: 2026-12-03
   - id: c35
     where: steps.collect.body.2
-    claim: The agent reads the files and pushes lines to the log store.
+    claim: The agent sends the lines to the log store; agents can push them (the page says an agent exposes or pushes logs).
     source: logging
     url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
     passage: '"The logging agent is a dedicated tool that exposes logs or pushes logs to a backend."'
     check: docs
-    status: confirmed
-    verifiedBy: docs verifier
-    date: 2026-12-03
+    status: corrected
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: The text said many agents push lines; the page says an agent exposes or pushes logs, so it now says agents can push them.
   - id: c36
     where: steps.recap.body.1
     claim: The runtime writes the streams to rotated files on the node and kubectl logs reads the newest one.
@@ -544,8 +545,8 @@ claims:
     claim: The node's log files are tied to the Pod.
     source: logging
     url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
-    passage: '"If a pod is evicted from the node, all corresponding containers are also evicted, along with their logs."'
-    check: docs
+    passage: 'Cluster (c29, c38): after the Pod was deleted the node log directories were gone and kubectl logs returned NotFound. Docs: "If a pod is evicted from the node, all corresponding containers are also evicted, along with their logs."'
+    check: cluster
     status: confirmed
     verifiedBy: edit verifier
     date: 2026-12-03
@@ -563,7 +564,7 @@ claims:
     note: The text said the agent "sees only" these two streams; the page does not say "only" (it says the agent collects these logs), so the sentence now says "collects what containers write to".
   - id: c52
     where: steps.collect.body.2
-    claim: Logging to standard output and standard error, not to a file of your own, is the practical reason the agent can pick the lines up.
+    claim: One practical reason to log to standard output and standard error is that the node agent already collects those streams.
     source: logging
     url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
     passage: 'Streaming sidecar container: "By having your sidecar containers write to their own stdout and stderr streams, you can take advantage of the kubelet and the logging agent that already run on each node."'

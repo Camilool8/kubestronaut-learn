@@ -146,7 +146,7 @@ claims:
     claim: "The Pod sends the token in an Authorization: Bearer header to https://kubernetes.default.svc."
     source: access-from-pod
     url: https://kubernetes.io/docs/tasks/run-application/access-api-from-pod/
-    passage: "Without using a proxy: APISERVER=https://kubernetes.default.svc ... curl --cacert ${CACERT} --header \"Authorization: Bearer ${TOKEN}\" -X GET ${APISERVER}/api"
+    passage: "Directly accessing the REST API: \"APISERVER = https://kubernetes.default.svc\"; \"curl --cacert ${ CACERT } --header \"Authorization: Bearer ${ TOKEN } \" -X GET ${ APISERVER } /api\""
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -162,8 +162,8 @@ claims:
     verifiedBy: docs verifier
     date: 2026-11-29
   - id: c17
-    where: steps.call.body.2
-    claim: "The API server knows this caller as system:serviceaccount:default:runner."
+    where: steps.call.body.1
+    claim: "The API server knows this caller as system:serviceaccount:default:runner, where default is the namespace and runner the service account."
     source: authn
     url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
     passage: "Service account tokens: \"Service accounts authenticate with the username system:serviceaccount:(NAMESPACE):(SERVICEACCOUNT), and are assigned to the groups system:serviceaccounts and system:serviceaccounts:(NAMESPACE).\""
@@ -173,8 +173,8 @@ claims:
     date: 2026-11-29
     note: "The cited pages did not state the username format. The sentence is kept and the Authenticating page was added as a source; there it reads: \"Service accounts authenticate with the username system:serviceaccount:(NAMESPACE):(SERVICEACCOUNT)\"."
   - id: c18
-    where: steps.call.body.2
-    claim: "The API server knows the caller as system:serviceaccount:default:runner and answers 403 because runner has no permission."
+    where: steps.call.body.1
+    claim: "The API server knows the caller as system:serviceaccount:default:runner (namespace, then account) and answers 403 because nothing grants runner any permission."
     source: access-from-pod
     url: https://kubernetes.io/releases/
     passage: "Run with namespace ksl-5-4: curl -s ... https://kubernetes.default.svc/api/v1/namespaces/ksl-5-4/pods -> message: \"pods is forbidden: User \\\"system:serviceaccount:ksl-5-4:runner\\\" cannot list resource \\\"pods\\\" in API group \\\"\\\" in the namespace \\\"ksl-5-4\\\"\", code 403. With -o /dev/null -w %{http_code} -> 403. Same on k3s."
@@ -248,7 +248,7 @@ claims:
     claim: "Since 1.24 Kubernetes no longer generates long-lived token Secrets on its own, and the docs advise against them."
     source: sa-admin
     url: https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/
-    passage: "Auto-generated legacy ServiceAccount token clean up: \"Before version 1.24, Kubernetes automatically generated Secret-based tokens for ServiceAccounts.\" Service Accounts page (read past the 100000-character cut, offset 100000): \"In versions prior to v1.24, a permanent token was automatically created for each service account.\" and \"This method is not recommended anymore, especially at scale, because of the risks associated with static, long-lived credentials.\" Neither page states 'no longer generated' in those words; it follows from the 'before 1.24' wording."
+    passage: "Auto-generated legacy ServiceAccount token clean up: \"Before version 1.24, Kubernetes automatically generated Secret-based tokens for ServiceAccounts.\" Service Accounts page, Long-lived API tokens for a ServiceAccount: \"In versions prior to v1.24, a permanent token was automatically created for each service account.\" and \"This method is not recommended anymore, especially at scale, because of the risks associated with static, long-lived credentials\". Neither page states 'no longer generated' in those words; it follows from the 'before 1.24' wording."
     check: docs
     status: confirmed
     verifiedBy: auditor
@@ -359,7 +359,7 @@ claims:
     claim: "A ServiceAccount is an identity for software, not for a person."
     source: sa
     url: https://kubernetes.io/docs/concepts/security/service-accounts/
-    passage: "Table: ServiceAccount intended use \"Workloads, automation\"; user or group \"People\""
+    passage: "Users vs. service accounts, table: \"Intended use Workloads, automation People\""
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -379,11 +379,12 @@ claims:
     claim: "Manifest fields apiVersion v1, kind ServiceAccount, metadata.name, kind Pod, spec.serviceAccountName, containers[].name/image/command all exist in the 1.37 API reference."
     source: sa
     url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/
-    passage: "PodSpec: \"serviceAccountName (string): ServiceAccountName is the name of the ServiceAccount to use to run this pod.\"; Container: name, image, command listed. ServiceAccount page: \"apiVersion: v1\"; metadata described as ObjectMeta. Navigation lists v1.37."
-    check: docs
+    passage: "serviceaccount/runner created; pod/app created; pod/app condition met (manifest applied on kind v1.37.0 and k3s v1.37.0+k3s1, Pod running)."
+    check: cluster
     status: confirmed
-    verifiedBy: docs verifier
-    date: 2026-11-29
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: "from the recorded run of the manifest command"
   - id: c39
     where: exam
     claim: "The CKAD curriculum lists Application Environment, Configuration and Security at 25%, and its objectives cover ServiceAccounts."

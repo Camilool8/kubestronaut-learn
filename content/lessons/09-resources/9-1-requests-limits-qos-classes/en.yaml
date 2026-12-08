@@ -47,11 +47,12 @@ steps:
     kind: Concept
     body:
       - >-
-        Every container can state two numbers for CPU and two for memory. The <b>request</b> is what it needs; the
-        <b>limit</b> is the most it may use. On each bar a solid mark is the request and a dashed mark the limit.
+        Chapter 8 pointed here: how much CPU and memory Pods may use. A container states two numbers
+        for CPU and two for memory. The <b>request</b> is what it needs; the <b>limit</b> is the most it may use. On each bar, solid
+        is the request, dashed the limit.
       - >-
-        Two readers use them: the scheduler reads requests when it places the Pod, and the kernel enforces limits while
-        the container runs. CPU counts in cores, so <code>250m</code> is 250 thousandths of one. Memory counts in bytes;
+        The scheduler reads requests when it places the Pod, and the kernel enforces limits while
+        the container runs. CPU counts in cores: <code>250m</code> is 250 thousandths of one. Memory counts in bytes;
         <code>Mi</code> is a power-of-two unit.
     sceneAlt: >-
       One node is drawn as two bars, CPU and memory. Pod web stands in front, and each bar carries a solid floor mark
@@ -114,8 +115,8 @@ steps:
         container uses more than its limit, the kernel may terminate it, and the kubelet restarts a container that can
         be restarted.
       - >-
-        The memory needle crosses the dashed ceiling at 128Mi and the container flashes and restarts. The practice note
-        has a Pod, <code>hog</code>, that does this on purpose: its status records <code>OOMKilled</code> with exit code
+        The memory needle crosses the dashed ceiling at 128Mi and the container flashes and restarts. The practice for this
+        lesson has a Pod, <code>hog</code>, that does this on purpose: its status records <code>OOMKilled</code> with exit code
         137, which is what the command reads.
     cmd: kubectl get pod hog -o jsonpath='{.status.containerStatuses[0].lastState.terminated.reason}'
     sceneAlt: >-
@@ -129,9 +130,10 @@ steps:
     body:
       - >-
         From those numbers Kubernetes gives every Pod a <b>QoS class</b>. The three small Pods show them.
-        <b>Guaranteed</b>: every container has a CPU and a memory request and limit, and each request equals its limit.
+        <b>Guaranteed</b>: every container has a CPU and a memory request and limit, and each request equals its limit. A Pod
+        can instead set equal Pod-level values (lesson 9.4).
       - >-
-        <b>BestEffort</b>: no container has any CPU or memory request or limit. <b>Burstable</b>: everything else that
+        <b>BestEffort</b>: no container has any CPU or memory request or limit, and the Pod has no Pod-level ones. <b>Burstable</b>: everything else that
         sets at least one. That is <code>web.yaml</code>, so the middle Pod lights up.
     cmd: kubectl get pod web -o jsonpath='{.status.qosClass}'
     sceneAlt: >-
@@ -144,17 +146,17 @@ steps:
     kind: Rule
     body:
       - >-
-        The class matters when a node runs out of resources. Kubernetes evicts <b>BestEffort</b> Pods first, then
+        The class matters when a node runs out of resources. In general <b>BestEffort</b> Pods are evicted first, then
         <b>Burstable</b>, and <b>Guaranteed</b> last. For resource pressure, only Pods that exceed their requests are
-        candidates.
+        candidates. Lesson 9.5 gives the exact ranking.
       - >-
         So an honest request does two things: it reserves room on the node, and it keeps the Pod out of the first group
-        to go. Lesson 9.5 follows eviction step by step.
+        to go. 
     note:
       title: A limit with no request
       text: >-
         Give a container a limit and no request, and Kubernetes copies the limit and uses it as the request. That holds
-        only if no admission-time mechanism has already applied a default request.
+        only if no admission-time mechanism, such as the LimitRange of lesson 9.2, has already applied a default request.
     sceneAlt: >-
       The three Pods now stand in eviction order: BestEffort marked 1 and evicted first, Burstable marked 2, Guaranteed
       marked 3 and evicted last.
@@ -172,7 +174,7 @@ steps:
         Over the CPU limit, the container is throttled. Over the memory limit, it may be killed and recorded as
         <code>OOMKilled</code>.
       - >-
-        Requests and limits together give the QoS class, and the class sets the eviction order. Next, lesson 9.2:
+        Requests and limits together give the QoS class, and the class shapes the eviction order. Next, lesson 9.2:
         defaults and ceilings for a whole namespace.
     sceneAlt: >-
       The two bars keep their floor and ceiling marks, with 250m promised and one OOM kill counted. The three Pods stand

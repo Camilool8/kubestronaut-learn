@@ -40,13 +40,12 @@ steps:
     kind: Concept
     body:
       - >-
-        Lesson 10.2 kept replicas apart with anti-affinity: at most one per node, or per zone. With two zones that
-        allows two replicas and leaves a third Pending. Usually you want something finer: any number of replicas, kept
+        Lesson 10.2 kept replicas apart with required anti-affinity: one Pod per domain, such as a zone. With
+        two zones that allows two replicas and leaves a third Pending. You usually want finer control: any number of replicas, kept
         as even as possible. That is a <b>topology spread constraint</b>: it controls how Pods spread over failure
         domains such as zones and nodes.
       - >-
-        Two zones are drawn as trays of two nodes each. The counter above each is the number of <code>web</code> Pods in
-        it.
+        Two zones are drawn as trays of two nodes. Each counter is the number of <code>web</code> Pods in its zone.
     sceneAlt: >-
       Two empty trays, zone a and zone b, each hold two nodes. A counter above each tray reads 0.
 
@@ -59,8 +58,8 @@ steps:
         <code>topologyKey</code> names a node label. Nodes that share a value of that label form one <b>domain</b>, here
         a zone. The scheduler counts, in each domain, the Pods that match <code>labelSelector</code>.
       - >-
-        <b>Skew</b> is a domain's count minus the smallest count. <code>maxSkew</code> is the most it may be. The
-        bracket between the counters shows it. With <code>maxSkew: 1</code> a zone may be one Pod ahead, never two.
+        <b>Skew</b> is a domain's count minus the smallest count. <code>maxSkew</code> is the largest skew allowed. The
+        bracket between the counters shows it. With <code>maxSkew: 1</code> and <code>DoNotSchedule</code> a zone may be one Pod ahead, never two.
     cmd: kubectl get nodes -L topology.kubernetes.io/zone
     sceneAlt: >-
       The two trays and their counters, both 0. A bracket between the counters is labelled skew 0.
@@ -106,9 +105,9 @@ steps:
         scheduler still places the Pod and ranks nodes that reduce the skew higher. With zone b still full, the sixth
         Pod lands in zone a anyway: 4 and 2, and the bracket turns amber at skew 2.
       - >-
-        If you set no cluster-level defaults, the scheduler already applies <code>ScheduleAnyway</code> constraints on
-        nodes and zones. They reach only Pods that define none and belong to a Service, ReplicaSet, StatefulSet or
-        ReplicationController.
+        If your cluster sets no defaults, the scheduler already applies <code>ScheduleAnyway</code>
+        ones on nodes and zones. These defaults reach only Pods that define none and belong to a Service, ReplicaSet,
+        StatefulSet or ReplicationController.
     cmd: kubectl get deployment web -o jsonpath='{.spec.template.spec.topologySpreadConstraints[0].whenUnsatisfiable}'
     sceneAlt: >-
       A sixth Pod lands in zone a. The counters read 4 and 2, and the bracket is amber, labelled skew 2.
@@ -122,9 +121,9 @@ steps:
         Nodes without the <code>topologyKey</code> label belong to no domain: their Pods do not count, and a new Pod
         cannot go onto them.
       - >-
-        Nothing keeps the balance when Pods are removed. Scale down and the tray count can end lopsided, as shown: 0 and
-        2. The docs name the Descheduler as an example of a tool for rebalancing. <code>matchLabelKeys</code> with
-        <code>pod-template-hash</code> tells the revisions of a Deployment apart.
+        Nothing keeps the balance when Pods are removed. Scale down and the counts can end lopsided: here zone a lost all
+        its Pods, 0 and 2. The docs give the Descheduler as an example of a tool that rebalances. <code>matchLabelKeys</code>
+        with <code>pod-template-hash</code> tells Deployment revisions apart.
     sceneAlt: >-
       Zone a has lost its Pods, so the counters read 0 and 2 and the bracket reads skew 2. A caution sticker says no
       rebalancing, and no Pod moves.

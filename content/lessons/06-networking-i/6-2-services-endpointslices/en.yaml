@@ -74,7 +74,7 @@ steps:
     kind: Process
     body:
       - >-
-        The Service does not hold the Pod addresses itself. Its controller keeps checking which Pods match the
+        The Service does not hold the Pod addresses itself. The controller for the Service keeps checking which Pods match the
         <code>selector</code> and updates the Service's <b>EndpointSlices</b>, the list beside it. Each slice is tied to
         its Service by the label <code>kubernetes.io/service-name</code>.
       - >-
@@ -91,9 +91,9 @@ steps:
     kind: Process
     body:
       - >-
-        Delete the Pods, then read the list again. In practice an entry is <b>ready</b> when it is serving and not
-        terminating. A Pod being deleted is marked terminating, and the list is updated to include its replacement.
-        Lesson 4.3 covers how a Pod becomes Ready.
+        Delete the Pods, then read the list again. A Pod being deleted is marked terminating, and the list is updated
+        to include its replacement. In practice an entry is <b>ready</b> when it is serving (answering requests) and
+        not terminating. Lesson 4.3 covers how a Pod becomes Ready.
       - >-
         Rows in the list blink out and come back with new addresses. The client's arrow to the Service never moves: it
         only ever knew the Service.
@@ -110,7 +110,7 @@ steps:
       - >-
         To reach the Service from outside the cluster, change its type to <code>NodePort</code>. The control plane
         allocates a port from the range in <code>--service-node-port-range</code> (default 30000 to 32767). Every node
-        then sends traffic that arrives on that number into the Service.
+        then sends traffic that arrives on that number into the Service. Lesson 6.3 shows how.
       - >-
         Both node plates now carry a door with the same number. An outside client's arrow enters through one of them.
     cmd: kubectl get service web
@@ -128,9 +128,9 @@ steps:
         supports them, one is created for the Service. It is not instant: the details appear later in the Service's
         <code>status.loadBalancer</code>.
       - >-
-        Usually the NodePort setup comes first, and then the cloud-controller-manager points the load balancer at that
-        node port. Kubernetes itself supplies no load balancer: on a cluster where nothing does,
-        <code>EXTERNAL-IP</code> stays pending.
+        Usually the NodePort setup comes first, and then the cloud controller manager points the load balancer at that
+        node port. Kubernetes itself supplies no load balancer. On the kind and k3s test clusters,
+        <code>EXTERNAL-IP</code> stayed pending.
     cmd: kubectl get service web --watch
     sceneAlt: >-
       A load balancer block outside the cluster edge shows an external address and links to the doors on both nodes. The
@@ -145,13 +145,13 @@ steps:
         A Service <b>without a selector</b> gets no EndpointSlices automatically. You add them yourself, so the Service
         can stand in front of a backend that runs outside the cluster.
       - >-
-        A <b>headless</b> Service, <code>clusterIP: None</code>, gets no cluster IP. kube-proxy ignores it, and the
+        A <b>headless</b> Service, <code>clusterIP: None</code>, gets no cluster IP. kube-proxy, the node component that keeps Service rules in place (lesson 2.6), ignores it, and the
         platform does not balance or proxy its traffic. The sketch draws it hollow, with lines straight to its Pods.
         Lesson 4.6 used one for StatefulSets.
     note:
       title: Endpoints
       text: >-
-        The older Endpoints API is deprecated, since Kubernetes v1.33. For a Service without a selector, create
+        The older Endpoints API has been deprecated since Kubernetes v1.33. For a Service without a selector, create
         EndpointSlice objects directly instead of Endpoints objects.
     sceneAlt: >-
       The main diagram fades back. Two small sketches appear: a Service with a hand-written list of addresses and no
@@ -172,7 +172,7 @@ steps:
         <code>NodePort</code> adds a port on every node. <code>LoadBalancer</code> adds an external load balancer from
         the platform.
       - >-
-        The address is virtual, so something must turn it into a real Pod. That is lesson 6.3.
+        The cluster IP is used by a virtual IP mechanism, which lesson 6.3 covers.
     sceneAlt: >-
       The client's arrow points at Service web. Its EndpointSlice lists three ready addresses, with selector links to
       three Pods on two nodes. Doors on both nodes link to a load balancer outside the cluster edge.

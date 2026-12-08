@@ -13,7 +13,7 @@ facts:
   refused:
     short: refused
     label: Pods refused at the gate
-    formula: each one fails with HTTP 403 Forbidden
+    formula: the API server answers 403 Forbidden
 
 sceneLabels:
   ns: team-a
@@ -110,8 +110,8 @@ steps:
         Scale <code>api</code> to four. The fourth Pod is fine by itself and passes the LimitRange. But its 300m would
         make the total 1300m, over the 1000m cap, so the second post stops it.
       - >-
-        The scale command itself succeeds. The refusal reaches the Deployment's ReplicaSet, which records it as a
-        <code>FailedCreate</code> event, so only three Pods are ready. The refused count goes to 2 and the bar stays
+        The scale command itself succeeds. The API server answers the ReplicaSet's request with 403 Forbidden, and the
+        ReplicaSet records it as a <code>FailedCreate</code> event, so only three Pods are ready. The refused count goes to 2 and the bar stays
         full. The command lists those events.
     note:
       title: Quota needs numbers
@@ -132,7 +132,7 @@ steps:
         CPU and memory are not the only limit. A Pod can run out of process IDs while every other number looks fine,
         and then host daemons such as the kubelet may be unable to run.
       - >-
-        The cap on processes per Pod is set on the node, with the kubelet's <code>PodPidsLimit</code>. It is not a
+        The PID limit, the cap on processes per Pod, is set on the node with the kubelet's <code>PodPidsLimit</code>. It is not a
         field of a Pod, and each node can have its own. The two posts dim and a PIDs per Pod counter appears on the node.
     sceneAlt: >-
       Under the namespace plate a node appears with a small counter, PIDs per Pod. The two check posts are dimmed.
@@ -146,8 +146,9 @@ steps:
         A <b>LimitRange</b> checks each Pod when it is admitted. It fills in missing requests and limits and refuses
         values outside its minimum and maximum. Pods that already run stay as they are.
       - >-
-        A <b>ResourceQuota</b> caps the namespace total and refuses what would go over it. Both refusals are HTTP 403
-        Forbidden.
+        A <b>ResourceQuota</b> caps the namespace total and refuses what would go over it. The API server answers both
+        refusals with HTTP 403 Forbidden. For the fourth api Pod, you see it as a <code>FailedCreate</code> event, not
+        as a kubectl error.
       - >-
         PID limits are not in the namespace. They are set per node, in the kubelet.
       - >-

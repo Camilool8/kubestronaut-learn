@@ -12,7 +12,7 @@ claims:
     date: 2026-12-02
   - id: c2
     where: steps.idea.body.0
-    claim: "Knative Serving runs containers on Kubernetes and can scale them down to zero Pods."
+    claim: "Knative Serving runs your container on Kubernetes and scales it with the load, down to zero Pods."
     source: serving
     url: https://knative.dev/docs/serving/
     passage: "Common use cases: \"Rapid deployment of serverless containers.\" \"Autoscaling, including scaling pods down to zero.\""
@@ -105,7 +105,7 @@ claims:
     note: "Said before: \"A Route maps a network endpoint to one or more Revisions.\" Reworded in our own words."
   - id: c11
     where: steps.objects.body.1
-    claim: "A Deployment stands under the Revision; the first deploy starts one Pod, which goes after about 90 seconds without traffic."
+    claim: "A Deployment stands under the Revision; on a real cluster the first deploy starts one Pod; on the test cluster the Pod was gone after about 90 seconds idle."
     source: first
     url: https://knative.dev/docs/getting-started/first-service/
     passage: "kubectl get pods -n ksl-11-5 about 9s after apply (auditor rerun: 1 Pod 2/2 Running 2s after Ready; Pod count 0 about 90s after apply): hello-00001-deployment-77f6bb58c4-rfw66 2/2 Running. The Pod count only fell to 0 about 88s later (get revision: ACTUAL REPLICAS 0 DESIRED REPLICAS 0). The deployment hello-00001-deployment exists."
@@ -116,10 +116,10 @@ claims:
     note: "Said before: \"A Deployment stands under the Revision, with zero Pods.\" A first deploy starts one Pod."
   - id: c12
     where: steps.cold.body.0
-    claim: "With no Pods, the HTTP router sends the request to the activator, which holds it."
+    claim: "With no Pods, the ingress router (the HTTP router, the pluggable ingress layer) sends the request to the activator, which holds it."
     source: flow
     url: https://knative.dev/docs/serving/request-flow/
-    passage: "HTTP Request Flows, introduction: \"at low or zero traffic, incoming requests are routed to the activator.\" Also: \"the activator serves as a buffer or queue for incoming requests.\""
+    passage: "HTTP Request Flows: \"Routing decisions are made once on a per-request level at the HTTP Router (the pluggable ingress layer)\"; \"When there is low or zero traffic to a particular Revision, the HTTP router sends traffic to the activator\"; \"The activator serves as a buffer or queue for incoming requests\""
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -154,17 +154,6 @@ claims:
     status: confirmed
     verifiedBy: cluster verifier
     date: 2026-12-02
-  - id: c16
-    where: steps.busy.body.0
-    claim: "The diagram grows from one Pod to three; the number is only an illustration."
-    source: flow
-    url: https://knative.dev/docs/serving/request-flow/
-    passage: "hey -n 200 -c 30 against hello: 180 [200] responses in 0.13s, Pod count stayed 1. Sustained hey -z 45s -c 30 (181042 responses, 4022 req/s): highest Pod count seen 2, not 3. Auditor rerun: hey -n 200 -c 30 gave highest Pod count 1; hey -z 45s -c 30 gave 2. The count of 3 stays a docs/illustration statement, not observed."
-    check: cluster
-    status: corrected
-    verifiedBy: auditor
-    date: 2026-12-02
-    note: "Said before: \"the diagram grows from one Pod to three\" with no caveat. Three Pods was not reached on the test cluster; the text now calls the number an illustration."
   - id: c17
     where: steps.busy.body.0
     claim: "Lines 8 and 9 add an autoscaling annotation to the template."
@@ -188,7 +177,7 @@ claims:
     date: 2026-12-02
   - id: c19
     where: steps.busy.body.1
-    claim: "With spare capacity the router gets the Pods' addresses directly and the activator leaves the path."
+    claim: "When a Revision has spare capacity, the ingress router gets the Pods' addresses directly and the activator leaves the path."
     source: flow
     url: https://knative.dev/docs/serving/request-flow/
     passage: "High scale: \"the ingress router is programmed directly with the pod adresses of the Revision\" / \"the activator is removed from the traffic flow\""
@@ -218,7 +207,7 @@ claims:
     date: 2026-12-02
   - id: c22
     where: steps.zero.body.1
-    claim: "With low or zero traffic the router sends requests to the activator again."
+    claim: "With low or zero traffic, the ingress router sends requests to the activator again."
     source: flow
     url: https://knative.dev/docs/serving/request-flow/
     passage: "\"the ingress router will be re-programmed to send traffic to the activator pods.\""
@@ -375,7 +364,7 @@ claims:
     claim: "a Revision is a snapshot of this template"
     source: serving
     url: https://knative.dev/docs/serving/
-    passage: "Revision: \"is a point-in-time snapshot of the code and configuration for each modification made to the workload.\" Traffic page: \"Deploy a second Revision of your app by modifying at least one field in the template spec.\""
+    passage: "Revisions: \"The revision.serving.knative.dev resource is a point-in-time snapshot of the code and configuration for each modification made to the workload.\""
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -433,6 +422,38 @@ claims:
     status: confirmed
     verifiedBy: exam and ecosystem verifier
     date: 2026-12-02
+  - id: c43
+    where: steps.idea.body.0
+    claim: "Knative scales the container with the load, down to zero Pods when nothing is asking for it."
+    source: serving
+    url: https://knative.dev/docs/serving/
+    passage: "Common use cases: \"Autoscaling, including scaling pods down to zero.\""
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: "inference from c2, c20 and c21: scale to zero is on by default, and on the test cluster the Pods left after the load stopped."
+  - id: c44
+    where: steps.revisions.body.0
+    claim: "A Revision is a snapshot, so a changed TARGET adds a second Revision, hello-00002, beside hello-00001 rather than editing it."
+    source: traffic
+    url: https://knative.dev/docs/serving/traffic-management/
+    passage: "\"Deploy a second Revision of your app by modifying at least one field in the template spec of the Service resource. For example, you can modify the image of the Service, or an env environment variable.\""
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: "inference from c9 and c23; the traffic page also says a changed template field deploys a second Revision."
+  - id: c45
+    where: steps.busy.label
+    claim: "The autoscaler scales on concurrent requests (requests in flight)."
+    source: concurrency
+    url: https://knative.dev/docs/serving/autoscaling/concurrency/
+    passage: "\"the Autoscaler will create a new replica when the average number of concurrent requests across all existing replicas reaches 7.\""
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
 commands:
   - where: steps.objects.cmd
     cmd: "kubectl get ksvc,configuration,revision,route"

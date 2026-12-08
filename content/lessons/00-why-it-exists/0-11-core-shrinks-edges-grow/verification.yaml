@@ -67,7 +67,7 @@ claims:
     date: 2026-11-29
   - id: c7
     where: steps.moved-out.body.1
-    claim: CSI drivers take over storage operations.
+    claim: 'Storage goes behind CSI: CSI drivers take over storage operations.'
     source: csi-migration
     url: https://kubernetes.io/blog/2022/09/26/storage-in-tree-to-csi-migration-status-update-1.25/
     passage: 'Quick recap: "Kubernetes hands control of all storage management operations (previously targeting in-tree
@@ -170,18 +170,18 @@ claims:
     claim: The command (kubectl get crds) lists the definitions in your cluster.
     source: custom-resources
     url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/
-    passage: 'No cited page shows this command. Cluster output on 2026-11-29 shows it: kc-k3s get crds prints a table NAME / SCOPE / VERSIONS / CREATED AT with one row per definition; kc-kind get crds prints "No resources found".'
+    passage: 'No cited page shows this command. Recorded output: on k3s v1.37.0+k3s1 it lists 39 CRDs (accesscontrolpolicies.hub.traefik.io ... addons.k3s.cattle.io, gatewayclasses/gateways/grpcroutes/httproutes.gateway.networking.k8s.io, helmcharts.helm.cattle.io ...); on kind v1.37.0 it prints "No resources found".'
     check: cluster
     status: confirmed
-    verifiedBy: auditor
-    date: 2026-11-29
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: from the recorded run of steps.extend.cmd and practice.k3s
   - id: c17
     where: steps.extend.body.2
-    claim: The command (kubectl get crds) lists the definitions in your cluster; a fresh kind cluster has none.
+    claim: A fresh kind cluster has no CRDs, so the command prints an empty list.
     source: custom-resources
-    url: https://kubernetes.io/releases/
-    passage: kc-kind get crds -> 'No resources found'; kc-k3s get crds -> table NAME / SCOPE / VERSIONS / CREATED AT with 39
-      rows. The command works, but on kind the learner sees an empty list; step text does not warn of that.
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/
+    passage: No resources found
     check: cluster
     status: corrected
     verifiedBy: auditor
@@ -219,26 +219,26 @@ claims:
     where: steps.gateway.body.1
     claim: Gateway API resources are defined as custom resources and you install the Gateway API CRDs (Kubernetes does not
       implement them natively).
-    source: gateway-api
-    url: https://kubernetes.io/releases/
-    passage: kc-kind get crds -> 'No resources found' (no Gateway API kinds on fresh kubeadm). kc-k3s get crds lists
-      gatewayclasses.gateway.networking.k8s.io, gateways..., httproutes..., grpcroutes..., referencegrants... as CRDs,
-      i.e. the Gateway API kinds exist only as installed CRDs.
+    source: gateway-concept
+    url: https://kubernetes.io/docs/concepts/services-networking/gateway/
+    passage: 'Recorded output: on kind v1.37.0 kubectl get crds prints "No resources found" (no Gateway API kinds). On k3s v1.37.0+k3s1 it lists backendtlspolicies/gatewayclasses/gateways/grpcroutes/httproutes/referencegrants.gateway.networking.k8s.io as CRDs.'
     check: cluster
     status: confirmed
     verifiedBy: cluster verifier
     date: 2026-11-29
+    note: from the recorded run of steps.extend.cmd and practice.k3s
   - id: c21
     where: steps.read-the-course.body.1
-    claim: The Kubernetes docs call it highly extensible and say you rarely need to fork or patch its code.
+    claim: The Kubernetes docs call it highly extensible and say you rarely need to fork it or submit patches to it.
     source: extend
     url: https://kubernetes.io/docs/concepts/extend-kubernetes/
     passage: 'Intro: "Kubernetes is highly configurable and extensible. As a result, there is rarely a need to fork or
       submit patches to the Kubernetes project code."'
     check: docs
-    status: confirmed
-    verifiedBy: docs verifier
-    date: 2026-11-29
+    status: corrected
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: The text said 'fork or patch its code'. The page says 'fork or submit patches to the Kubernetes project code'. Reworded to match.
   - id: c22
     where: steps.read-the-course.body.2
     claim: A custom resource is an extension which a default installation does not necessarily have.
@@ -254,10 +254,8 @@ claims:
     where: steps.read-the-course.body.2
     claim: An extension such as a custom resource is something a default installation does not necessarily have.
     source: custom-resources
-    url: https://kubernetes.io/releases/
-    passage: kc-kind get crds -> 'No resources found' on a fresh kubeadm (kind) v1.37.0 cluster; kc-k3s get crds -> 39 CRDs
-      (traefik.io, hub.traefik.io, gateway.networking.k8s.io, k3s.cattle.io, helm.cattle.io). So it varies by
-      installation.
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/
+    passage: 'Recorded output: kubectl get crds on kind v1.37.0 prints "No resources found"; on k3s v1.37.0+k3s1 it lists 39 CRDs (traefik.io, hub.traefik.io, gateway.networking.k8s.io, k3s.cattle.io, helm.cattle.io). So it varies by installation.'
     check: cluster
     status: confirmed
     verifiedBy: cluster verifier
@@ -267,8 +265,7 @@ claims:
     claim: Dockershim was removed.
     source: dockershim-faq
     url: https://kubernetes.io/blog/2022/02/17/dockershim-faq/
-    passage: Cloud providers and storage are supported by the cloud and CSI pages. Dockershim was removed, not moved behind
-      an interface (see the moved-out claim).
+    passage: 'Intro: "The Kubernetes v1.24 release actually removed the dockershim from Kubernetes."'
     check: docs
     status: corrected
     verifiedBy: auditor
@@ -277,35 +274,36 @@ claims:
       says cloud providers and storage moved out behind interfaces and dockershim was removed.
   - id: c26
     where: steps.recap.body.1
-    claim: The cloud providers and the storage drivers moved out of the core.
+    claim: The cloud providers moved out of the core, and storage moved behind CSI.
     source: cloud-provider-migration
     url: https://kubernetes.io/blog/2024/05/20/completing-cloud-provider-migration/
-    passage: 'Cloud provider page: "Starting in v1.31, in-tree cloud providers will be permanently disabled and removed from core Kubernetes components." CSI page: "we can reduce the burden of maintaining the in-tree storage plugins and eventually remove them from the core Kubernetes binary."'
+    passage: 'Cloud provider page: "all cloud provider integrations have been successfully migrated from the core Kubernetes repository to external plugins". CSI page: "Kubernetes hands control of all storage management operations (previously targeting in-tree drivers) to CSI drivers."'
     check: docs
     status: confirmed
-    verifiedBy: auditor
-    date: 2026-11-29
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: Storage is stated as moved behind CSI (the handover), not as the in-tree plugins already removed.
   - id: c27
     where: steps.recap.body.2
-    claim: The core got smaller while what a cluster can do kept growing.
+    claim: The core components shrank.
     source: cloud-provider-migration
     url: https://kubernetes.io/blog/2024/05/20/completing-cloud-provider-migration/
-    passage: 'Cloud provider page: "removing roughly 1.5 million lines of code and reducing the binary sizes of core components by approximately 40%". Custom resources page: "A custom resource is an extension of the Kubernetes API that is not necessarily available in a default Kubernetes installation."'
+    passage: 'Intro: "removing roughly 1.5 million lines of code and reducing the binary sizes of core components by approximately 40%"'
     check: docs
     status: confirmed
     verifiedBy: edit verifier
-    date: 2026-11-29
-    note: inference from c11 (the core components shrank) and c29 (new capabilities are added from outside).
+    date: 2026-12-08
+    note: Stated by the page. The sentence no longer says 'So', because the shrinking follows from the removal (c11), not from the outside additions.
   - id: c28
     where: steps.recap.body.1
-    claim: Vendor-specific code that once lived inside Kubernetes has left it.
+    claim: Vendor-specific code that once lived inside Kubernetes is leaving it.
     source: cloud-provider-migration
     url: https://kubernetes.io/blog/2024/05/20/completing-cloud-provider-migration/
-    passage: 'Starting in v1.31, in-tree cloud providers will be permanently disabled and removed from core Kubernetes components.'
+    passage: 'Cloud provider page: "all cloud provider integrations have been successfully migrated from the core Kubernetes repository to external plugins".'
     check: docs
     status: confirmed
     verifiedBy: edit verifier
-    date: 2026-11-29
+    date: 2026-12-08
     note: inference from c1 (it was built in), c26 (cloud providers and storage drivers moved out) and c24 (dockershim was removed).
   - id: c29
     where: steps.recap.body.2
@@ -316,17 +314,18 @@ claims:
     check: docs
     status: confirmed
     verifiedBy: edit verifier
-    date: 2026-11-29
+    date: 2026-12-08
+    note: inference from c13, c15 and c19 (the API serves custom resources without a new server, a controller adds behaviour, Gateway API is custom resources).
   - id: c30
     where: steps.read-the-course.body.2
-    claim: The parts behind an interface (the container runtime, the network plugin) are chosen and installed as part of setting up the cluster.
+    claim: Parts behind an interface, such as the container runtime and the network plugin, are chosen and installed when you set up the cluster.
     source: container-runtimes
     url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
-    passage: 'Container Runtimes: "You need to install a container runtime into each node in the cluster so that Pods can run there." Extending Kubernetes, Network plugins: "Your Kubernetes cluster needs a network plugin in order to have a working Pod network"'
+    passage: 'Container Runtimes: "You need to install a container runtime into each node in the cluster so that Pods can run there." Container Runtimes lists containerd, CRI-O, Docker Engine and Mirantis Container Runtime. Extending Kubernetes: "Your Kubernetes cluster needs a network plugin in order to have a working Pod network" and "Network Plugins allow for different implementations of pod networking."'
     check: docs
     status: confirmed
     verifiedBy: edit verifier
-    date: 2026-11-29
+    date: 2026-12-08
   - id: c31
     where: steps.read-the-course.body.2
     claim: Knowing whether something is core, behind an interface or an extension tells you where to look first when it is missing.

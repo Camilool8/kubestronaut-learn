@@ -48,8 +48,8 @@ steps:
     kind: Process
     body:
       - >-
-        The first question: how much CPU and memory is <code>web</code> using? Each kubelet includes cAdvisor, which
-        gathers container metrics. <b>metrics-server</b>, the add-on of lesson 11.1, pulls them from every kubelet and
+        Lesson 15.1 gave you logs. Now ask for numbers. The first question: how much CPU and memory is <code>web</code>
+        using? Each kubelet includes cAdvisor, a collector that gathers container metrics. <b>metrics-server</b>, the add-on of lesson 11.1, pulls them from every kubelet and
         serves them through the Metrics API.
       - >-
         In the diagram, the first tap sits on the node under the Pods, and its reading flows through metrics-server to
@@ -65,7 +65,7 @@ steps:
     kind: Rule
     body:
       - >-
-        Now ask the same question about yesterday. The calendar page labelled <b>yesterday</b> is blank. metrics-server
+        Now ask about yesterday. The calendar page labelled <b>yesterday</b> is blank. metrics-server
         stores only the latest values, so each new reading replaces the one before.
       - >-
         Its main job is to feed CPU and memory usage to the autoscalers of chapter 11. So <code>kubectl top</code> is a
@@ -111,16 +111,15 @@ steps:
 
   app:
     short: The application
-    label: Only the app knows its requests
+    label: The third tap is the application
     kind: Concept
     body:
       - >-
-        The third question, how many requests and how fast, no part of Kubernetes can answer: the kubelet sees a process
-        using CPU, not what the process is doing. The application has to count its own work and publish it, which is the
-        third tap.
+        The third question is how many requests and how fast. The built-in sources shown so far, cAdvisor, metrics-server
+        and kube-state-metrics, report usage and object state, not request counts. The third tap sits on the application.
       - >-
-        Prometheus offers four core metric types; three appear here. A <b>counter</b> only goes up, like requests
-        served. A <b>gauge</b> goes up and down, like concurrent requests. A <b>histogram</b> counts observations in
+        Prometheus offers four core metric types; three appear here. A <b>counter</b> only increases, apart from
+        resetting to zero on restart, like requests served. A <b>gauge</b> goes up and down, like concurrent requests. A <b>histogram</b> counts observations in
         buckets, like request durations.
     sceneAlt: >-
       A third tap on the application Pod is open. Three small stickers appear beside it: a counter ticking, a gauge
@@ -132,12 +131,12 @@ steps:
     kind: Process
     body:
       - >-
-        Add the missing piece. <b>Prometheus</b>, a graduated CNCF project, collects by pull: it scrapes metrics from
-        its targets over HTTP and finds them by service discovery or static configuration. In the diagram a puller
-        visits all three taps in turn.
+        Add the missing piece. <b>Prometheus</b>, a graduated CNCF project (lesson 0.7), collects by pull: it scrapes metrics from
+        its targets over HTTP and finds them by service discovery (automatic) or static configuration (a fixed list). In the diagram a puller
+        visits all three taps.
       - >-
         It stores each value as a time series, identified by a metric name and key/value labels. Because it keeps what
-        it reads, it can answer what was this an hour ago. You ask in PromQL.
+        it reads, it can answer what was this an hour ago. You ask in PromQL, its query language.
     sceneAlt: >-
       A Prometheus block with a time series store visits the three taps in turn. A line chart grows in the store, and
       the hours-kept count climbs to 24.
@@ -148,12 +147,12 @@ steps:
     kind: Rule
     body:
       - >-
-        A metric is small: one number per series per scrape, whatever the traffic, so you can keep them for every Pod
-        all the time. The price is detail. Prometheus is designed for reliability and suits purely numeric series; it is
+        A metric is small: one sample per series per scrape, about 1-2 bytes on average, so the cost grows with the
+        number of series and the retention. The price is detail. Prometheus is designed for reliability and suits purely numeric series; it is
         a poor choice where you need 100% accuracy, such as per-request billing.
       - >-
-        The chart shows a spike: something rose at one moment. For the single event, go to the logs of lesson 15.1. For
-        one request's path, go to the traces of lesson 15.3.
+        The chart shows a spike: something rose at one moment. For the event, see the logs of lesson 15.1. For one
+        request's path, see the traces of lesson 15.3.
     sceneAlt: >-
       The chart has a spike. A question mark over it points toward two stickers, logs and traces.
 
@@ -168,10 +167,10 @@ steps:
       - >-
         Kubernetes components publish their own numbers at <code>/metrics</code> in Prometheus format.
       - >-
-        <b>kube-state-metrics</b> turns the state of API objects into metrics. In the diagram the application's tap
-        offers request counts, and a count of requests served is a <b>counter</b>.
+        <b>kube-state-metrics</b> turns the state of API objects into metrics. The application is the third source,
+        for example a <b>counter</b> of requests served.
       - >-
-        <b>Prometheus</b> scrapes all of these, stores them as labelled time series and lets you query them over time.
+        <b>Prometheus</b> scrapes components, kube-state-metrics and applications, stores them as labelled time series and lets you query them over time.
         Next, lesson 15.3: following one request.
     sceneAlt: >-
       All three taps are open and Prometheus holds 24 hours of history, with a spike on its chart. Four questions can be

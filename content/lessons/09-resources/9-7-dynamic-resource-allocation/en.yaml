@@ -41,8 +41,8 @@ steps:
     kind: Concept
     body:
       - >-
-        Before DRA, a device reached a Pod through a <b>device plugin</b>. The plugin registers a resource name of the
-        form <code>vendor-domain/resourcetype</code>, and a container asks for a whole number of them under
+        Lesson 9.6 ended on claiming devices. Before DRA, a device reached a Pod through a <b>device plugin</b> (lesson
+        13.4). The plugin registers an extended resource name of the form <code>vendor-domain/resourcetype</code>, and a container asks for a whole number of them under
         <code>resources.limits</code>.
       - >-
         Extended resources count whole units only, and two containers cannot use the same device. Look at the racks: the
@@ -58,7 +58,7 @@ steps:
     body:
       - >-
         <b>Dynamic Resource Allocation</b> (DRA) is how Pods request devices such as accelerators, and how several Pods
-        can share them. It describes devices instead of counting them, and it graduated to stable in Kubernetes 1.34.
+        can share them. It describes devices instead of counting them, and its core graduated to stable in Kubernetes 1.34 (lesson 3.5).
       - >-
         A DRA driver creates <b>ResourceSlices</b>, which describe a node's devices to Kubernetes. Watch a slip rise
         from each rack to the API: each carries information about that node's GPUs. Line 1 shows the API version the
@@ -74,8 +74,7 @@ steps:
     body:
       - >-
         The new card at the API, <code>gpu.example.com</code>, is a <b>DeviceClass</b>: a named category of devices.
-        Dashed lines link it to all four GPUs. A user refers to it by name, as line 11 does, without having to know
-        which driver stands behind it.
+        Dashed lines link it to all four GPUs. A user refers to it by name, as line 11 does.
       - >-
         The documentation compares DRA with dynamic volume provisioning, where a claim draws on a StorageClass. That was
         lesson 8.3: class, claim, Pod. The same three parts return here with devices in place of disks.
@@ -89,7 +88,7 @@ steps:
     kind: Process
     body:
       - >-
-        The claim card is next. Line 2 shows a <b>ResourceClaimTemplate</b>. Its request, named <code>gpu</code>, names
+        The claim card is next. Line 2 shows a <b>ResourceClaimTemplate</b>, which makes a claim for each Pod. Its request, named <code>gpu</code>, names
         the class on line 11 and adds a condition on lines 12 to 14: at least 16Gi of memory.
       - >-
         Three of the four GPUs light up and the 8Gi one dims. A device plugin cannot hold such a condition, because it
@@ -101,16 +100,16 @@ steps:
 
   allocate:
     short: Allocation
-    label: The scheduler picks node and device together
+    label: The scheduler allocates a device and places the Pod
     kind: Process
     body:
       - >-
         The Pod names the claim under <code>spec.resourceClaims</code> (lines 21 to 23), and its container lists the
         same name under <code>resources.claims</code> (lines 28 and 29). Those two fragments wire a Pod to a claim.
       - >-
-        The scheduler answers one question: which node has room for the Pod and a free device that satisfies the claim.
-        A cord ties the claim to one 24Gi GPU on node-2, the claim records it, and the Pod lands there. The driver
-        prepares that device for the container.
+        Kubernetes looks for a node that can reach a free device matching the claim. The scheduler records the
+        allocation on the claim and places the Pod on that node. A cord ties the claim to one 24Gi GPU on node-2, and
+        the driver prepares it.
     sceneAlt: >-
       A box labelled Kubernetes has appeared. A cord ties the claim to one 24Gi GPU on node-2, tagged allocated, and Pod
       train stands on node-2 with a line to the claim.
@@ -123,7 +122,9 @@ steps:
       - >-
         Pods can share a claim when you create the <b>ResourceClaim</b> yourself and each Pod names it with
         <code>resourceClaimName</code>. Lines 21 to 23 use <code>resourceClaimTemplateName</code> instead, which gives
-        each Pod its own claim. The diagram shows the shared form: a second Pod on node-2 points at the same claim and
+        each Pod its own claim.
+      - >-
+        The diagram shows the shared form: a second Pod on node-2 points at the same claim and
         the same 24Gi GPU. A device plugin cannot do this, because it cannot share a device between containers.
     sceneAlt: >-
       A second Pod stands on node-2 beside Pod train. Both have a line to the same claim, and the claim's cord still

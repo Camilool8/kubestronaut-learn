@@ -52,7 +52,7 @@ claims:
     date: 2026-11-29
   - id: c6
     where: "steps.iptables.body.0"
-    claim: "In iptables mode kube-proxy installs rules in the kernel's netfilter subsystem that send each endpoint's traffic to a backend Pod chosen at random by default."
+    claim: "In iptables mode kube-proxy uses the kernel's netfilter subsystem, which holds packet forwarding rules; for each endpoint it adds rules that by default select a backend Pod at random for Service traffic."
     source: virtual-ips
     url: https://kubernetes.io/docs/reference/networking/virtual-ips/
     passage: "iptables proxy mode: \"configures packet forwarding rules using the iptables API of the kernel netfilter subsystem. For each endpoint, it installs iptables rules which, by default, select a backend Pod at random.\""
@@ -113,7 +113,7 @@ claims:
     date: 2026-11-29
   - id: c12
     where: "steps.nftables.body.0"
-    claim: "nftables mode applies endpoint changes and handles packets more efficiently, though packet gains show mainly with tens of thousands of Services."
+    claim: "nftables mode applies endpoint changes and handles packets more efficiently, but the gain shows mainly with tens of thousands of Services."
     source: virtual-ips
     url: https://kubernetes.io/docs/reference/networking/virtual-ips/
     passage: "nftables proxy mode: \"able to process changes to service endpoints faster and more efficiently than the iptables mode, and is also able to more efficiently process packets in the kernel (though this only becomes noticeable in clusters with tens of thousands of services)\""
@@ -135,7 +135,7 @@ claims:
     note: "The text said: the packet takes one step: 1 rule checked (a compact table with one lookup), citing virtual-ips. It now says what the blog says and nftables-blog is added to the step sources."
   - id: c14
     where: "steps.nftables.body.1"
-    claim: "In Kubernetes 1.37 the default mode is still iptables; a future version will change it to nftables."
+    claim: "In Kubernetes 1.37 the default mode is still iptables. A future version will change it to nftables."
     source: virtual-ips
     url: https://kubernetes.io/docs/reference/networking/virtual-ips/
     passage: "Proxy modes: \"In Kubernetes 1.37, this is iptables, but a future version of Kubernetes will change the default to nftables.\" Also kube-proxy ref: \"--proxy-mode ... 'iptables' (default)\" (https://kubernetes.io/docs/reference/command-line-tools-reference/kube-proxy/). Sentence is near-verbatim."
@@ -175,7 +175,7 @@ claims:
     date: 2026-11-29
   - id: c18
     where: "steps.ipvs.body.1"
-    claim: "IPVS mode is deprecated since Kubernetes 1.35, disabled by default from 1.40, removed in 1.43."
+    claim: "IPVS mode is deprecated since Kubernetes 1.35. It will be disabled by default from 1.40 and removed in 1.43."
     source: virtual-ips
     url: https://kubernetes.io/docs/reference/networking/virtual-ips/
     passage: "IPVS proxy mode: \"Feature state: Deprecated since Kubernetes v1.35 ... Support for ipvs mode will be disabled by default from Kubernetes v1.40 (you can re-enable it with the KubeProxyIPVS feature gate); ipvs mode will be fully removed in Kubernetes v1.43.\" Feature-gates page lists KubeProxyIPVS: true, Deprecated, since 1.37 (the gate's own stage, consistent; not the mode's 1.35 date)."
@@ -317,7 +317,7 @@ claims:
     date: 2026-11-29
   - id: c33
     where: "steps.ipvs.body.1"
-    claim: "Deprecated since Kubernetes 1.35, it is disabled by default from 1.40 and removed in 1.43."
+    claim: "IPVS mode is deprecated since Kubernetes 1.35. It will be disabled by default from 1.40 and removed in 1.43."
     source: virtual-ips
     url: https://kubernetes.io/docs/reference/networking/virtual-ips/
     passage: "'Feature state: Deprecated since Kubernetes v1.35'; 'Support for ipvs mode will be disabled by default from Kubernetes v1.40'; 'ipvs mode will be fully removed in Kubernetes v1.43.'"
@@ -387,17 +387,17 @@ claims:
     date: 2026-11-29
   - id: c40
     where: "steps.nftables.body.0"
-    claim: "It applies endpoint changes and handles packets more efficiently, though packet gains show mainly with tens of thousands of Services."
+    claim: "It applies endpoint changes and handles packets more efficiently, but the gain shows mainly with tens of thousands of Services."
     source: virtual-ips
     url: https://kubernetes.io/docs/reference/networking/virtual-ips/
-    passage: "'...is able to process changes to service endpoints faster and more efficiently than the iptables mode, and is also able to more efficiently process packets in the kernel (though this only becomes noticeable in clusters with tens of thousands of services).' The lesson omits the tens-of-thousands qualifier."
+    passage: "'...is able to process changes to service endpoints faster and more efficiently than the iptables mode, and is also able to more efficiently process packets in the kernel (though this only becomes noticeable in clusters with tens of thousands of services).'"
     check: cncf
     status: confirmed
     verifiedBy: exam and ecosystem verifier
     date: 2026-11-29
   - id: c41
     where: "steps.nftables.body.1"
-    claim: "In Kubernetes 1.37 the default mode is still iptables; a future version will change it to nftables."
+    claim: "In Kubernetes 1.37 the default mode is still iptables. A future version will change it to nftables."
     source: virtual-ips
     url: https://kubernetes.io/docs/reference/networking/virtual-ips/
     passage: "'In Kubernetes 1.37, this is iptables, but a future version of Kubernetes will change the default to nftables.' The kube-proxy command reference also lists 'iptables' (default) for Linux."
@@ -475,26 +475,17 @@ claims:
     status: confirmed
     verifiedBy: cluster verifier
     date: 2026-11-29
-  - id: c49
-    where: "steps.iptables.body.0"
-    claim: "iptables mode installs netfilter rules that send a Service's traffic to a backend Pod, one rule chain per Service/endpoint."
-    source: virtual-ips
-    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
-    passage: "docker exec ksl-verify-worker sh -c 'iptables-save | grep 10.96.79.211' -> '-A KUBE-SERVICES -d 10.96.79.211/32 -p tcp -m comment --comment \"ksl-6-3/web cluster IP\" -m tcp --dport 80 -j KUBE-SVC-Y3AGSKQ3H7H6BTOF'"
-    check: cluster
-    status: confirmed
-    verifiedBy: cluster verifier
-    date: 2026-11-29
-  - id: c50
-    where: "steps.nftables.body.0"
-    claim: "nftables mode needs Linux kernel 5.13 or later."
-    source: virtual-ips
-    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
-    passage: "nftables proxy mode: \"This proxy mode is only available on Linux nodes, and requires kernel 5.13 or later.\" Read by the auditor on the page; the cluster cannot test the floor."
+  - id: c51
+    where: "steps.ebpf.body.0"
+    claim: "Cilium is a network plugin."
+    source: cilium-kpr
+    url: https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/
+    passage: "This will install Cilium as a CNI plugin with the eBPF kube-proxy replacement"
     check: docs
     status: confirmed
-    verifiedBy: auditor
-    date: 2026-11-29
+    verifiedBy: edit verifier
+    date: 2026-12-08
+
 commands:
   - where: steps.kube-proxy.cmd
     cmd: "kubectl get pods -n kube-system -l k8s-app=kube-proxy -o wide"
@@ -564,4 +555,5 @@ removed:
   - { claim: "steps.see-it.body.0: 'Whatever the mode, you check the same things: the Service's address, its endpoints, and that kube-proxy is running.'", reason: "Advice, not a documented fact, and not true when an eBPF replacement runs and there is no kube-proxy to check." }
   - { claim: "steps.recap.body.2 and the ipvs step label: IPVS called 'the kernel's load balancer' / 'A load balancer in the kernel'", reason: "The page never calls IPVS that. Reworded to the page's own terms." }
   - { claim: "practice.yaml (k3s): 'kube-proxy runs inside the k3s process'", reason: "On no cited page. The cluster run shows only that k3s has no kube-proxy Pod and no ConfigMap; the text now says that." }
+  - { claim: "steps.iptables.body.0: 'iptables mode installs netfilter rules that send a Service's traffic to a backend Pod, one rule chain per Service/endpoint.' (c49)", reason: "sentence rewritten by the editor" }
 open: []

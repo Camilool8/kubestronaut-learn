@@ -63,7 +63,7 @@ steps:
         stand for pods, nodes and deployments. Clients act on a resource with a small set of verbs, the tags under the
         <code>kubectl</code> link.
       - >-
-        Every <b>write</b> request passes authentication, authorization and admission before the object is stored.
+        Every <b>write</b> request passes three checks before the object is stored: authentication (who you are), authorization (what you may do) and admission (whether the object is acceptable). Chapter 12 covers them.
     cmd: kubectl api-resources
     sceneAlt: >-
       Three shelves labelled pods, nodes and deployments now sit inside the API server. A row of verb tags, from get to
@@ -92,13 +92,12 @@ steps:
     kind: Process
     body:
       - >-
-        Follow a new Pod. A controller creates the Pod object: one write through the API server, and a card appears on
-        the pods shelf. The scheduler, watching for Pods with no node, gets the event, picks a node and writes that
-        choice back.
+        Follow a new Pod. A controller creates the Pod object, one write through the API server, and a card appears on
+        the pods shelf. The scheduler, watching for Pods with no node, gets the event, picks a node and writes it back.
       - >-
-        The kubelet on that node, watching for Pods assigned to it, gets that event, starts the containers and reports
-        the status back. Three writes, all through the API server. No component sent a message to another: each reacted
-        to its own watch.
+        The kubelet is a controller, and controllers typically watch. It reacts, starts the containers and reports
+        status back. That is three writes. The components did not call each other: each change
+        went to the API server and reached the others through a watch.
     sceneAlt: >-
       A write marker travels from the controller to the API server and the Pod card appears on the pods shelf. An event
       marker runs down the scheduler's watch, the scheduler's write comes back and the card gains a node field. A second
@@ -128,7 +127,7 @@ steps:
     body:
       - >-
         Kubernetes stores each object's state in etcd, and in the diagram the API server is the only block with a link
-        to it. So every read, write and watch in the cluster passes through one place.
+        to it. So the API server is how users and components reach the stored state.
       - >-
         All API usage from nodes ends at the API server, over HTTPS with the node's client credentials. The server has
         two paths out to nodes: to the kubelet, and through its proxy to any node, Pod or Service. The thin link to one
@@ -143,15 +142,15 @@ steps:
     kind: Recap
     body:
       - >-
-        The <b>API server</b> is the front door: a resource-based HTTP API that <code>kubectl</code> and every component
-        use.
+        The <b>API server</b> is the front door: a resource-based HTTP API that <code>kubectl</code> and the cluster's
+        components use.
       - >-
         Components list once and then <b>watch</b>. The server delivers each change as an event.
       - >-
-        One new Pod became three writes by three clients that never spoke to each other.
+        One new Pod took three writes, and the clients coordinated only through the API server.
       - >-
-        A <code>resourceVersion</code> lets a watcher resume where it left off. Lesson 2.5 looks at two of those
-        clients, the scheduler and the controller manager.
+        A <code>resourceVersion</code> lets a watcher resume where it left off. Lesson 2.5 looks at three of those
+        clients: the scheduler, the controller manager and the cloud controller manager.
     sceneAlt: >-
       The API server in the middle with etcd behind it, the scheduler, a controller and two kubelets joined to it by
       watch lines, and the Pod card showing its version tag.

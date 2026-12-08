@@ -3,7 +3,7 @@
   "claims": [
     {
       "id": "c1",
-      "where": "steps.finish.body.1",
+      "where": "steps.finish.body.0",
       "claim": "A Job creates Pods and keeps going until enough of them have finished successfully.",
       "source": "job",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/",
@@ -15,11 +15,11 @@
     },
     {
       "id": "c2",
-      "where": "steps.finish.body.2",
-      "claim": "A Job's Pod template can use only restartPolicy Never or OnFailure.",
+      "where": "steps.finish.body.1",
+      "claim": "A Job's Pod template can use only restartPolicy Never or OnFailure, not the default Always.",
       "source": "job",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/",
-      "passage": "Pod Template: \"Only a RestartPolicy equal to Never or OnFailure is allowed.\"",
+      "passage": "Pod Template: \"Only a RestartPolicy equal to Never or OnFailure is allowed.\" Job patterns: \"Note: If RestartPolicy is not set, the default value is Always.\"",
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
@@ -39,11 +39,11 @@
     },
     {
       "id": "c4",
-      "where": "steps.parallel.body.1",
+      "where": "steps.parallel.body.0",
       "claim": "completions is how many Pods must succeed; parallelism is how many may run at once.",
       "source": "job",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/",
-      "passage": "API ref (Job v1) JobSpec: completions \"Specifies the desired number of successfully finished pods the job should be run with\"; parallelism \"Specifies the maximum desired number of pods the job should run at any given time\". Job page: \"For a fixed completion count Job, you should set .spec.completions to the number of completions needed.\"",
+      "passage": "Parallel Jobs with a fixed completion count: \"the Job represents the overall task, and is complete when there are .spec.completions successful Pods.\" Requested parallelism: \"The requested parallelism ( .spec.parallelism ) can be set to any non-negative value.\"",
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
@@ -64,10 +64,10 @@
     {
       "id": "c6",
       "where": "codeComments.7",
-      "claim": "parallelism: 2 means at most two at a time.",
+      "claim": "parallelism: 2 is the requested number of Pods running at a time.",
       "source": "job",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/",
-      "passage": "API ref JobSpec: parallelism \"Specifies the maximum desired number of pods the job should run at any given time\"",
+      "passage": "Controlling parallelism: \"The requested parallelism ( .spec.parallelism ) can be set to any non-negative value.\" and \"Actual parallelism (number of pods running at any instant) may be more or less than requested parallelism, for a variety of reasons\"",
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
@@ -75,7 +75,7 @@
     },
     {
       "id": "c7",
-      "where": "steps.parallel.body.2",
+      "where": "steps.parallel.body.1",
       "claim": "Leave both fields out and each defaults to 1: one Pod, run once.",
       "source": "job",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/",
@@ -87,7 +87,7 @@
     },
     {
       "id": "c8",
-      "where": "steps.failure.body.1",
+      "where": "steps.failure.body.0",
       "claim": "The Job controller creates a replacement for a failed Pod after a pause that grows from 10 seconds, doubling, up to ten minutes.",
       "source": "job",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/",
@@ -99,7 +99,7 @@
     },
     {
       "id": "c9",
-      "where": "steps.failure.body.2",
+      "where": "steps.failure.body.1",
       "claim": "backoffLimit is 6 by default.",
       "source": "job",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/",
@@ -115,7 +115,7 @@
       "claim": "backoffLimit is the retry limit (the default is 6).",
       "source": "job",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/",
-      "passage": "API ref JobSpec backoffLimit: \"Specifies the number of retries before marking this job failed. Defaults to 6\"",
+      "passage": "Pod backoff failure policy: \"set .spec.backoffLimit to specify the number of retries before considering a Job as failed. The .spec.backoffLimit is set by default to 6, unless the backoff limit per index (only Indexed Job) is specified.\"",
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
@@ -123,7 +123,7 @@
     },
     {
       "id": "c11",
-      "where": "steps.failure.body.2",
+      "where": "steps.failure.body.1",
       "claim": "Past the backoff limit the Job gets the Failed condition.",
       "source": "job",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/",
@@ -135,7 +135,7 @@
     },
     {
       "id": "c12",
-      "where": "steps.complete.body.1",
+      "where": "steps.complete.body.0",
       "claim": "When the sixth Pod succeeds the Job gets the Complete condition.",
       "source": "job",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/",
@@ -147,7 +147,7 @@
     },
     {
       "id": "c13",
-      "where": "steps.complete.body.1",
+      "where": "steps.complete.body.0",
       "claim": "kubectl get pods lists completed Pods.",
       "source": "job",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/",
@@ -159,11 +159,11 @@
     },
     {
       "id": "c14",
-      "where": "steps.complete.body.2",
-      "claim": "With ttlSecondsAfterFinished set, the TTL controller cleans up the finished Job; without it, the TTL controller leaves the Job alone.",
+      "where": "steps.complete.body.1",
+      "claim": "With ttlSecondsAfterFinished set, the TTL controller, which deletes finished Jobs, cleans up the finished Job; without it, the TTL controller leaves the Job alone.",
       "source": "job",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/",
-      "passage": "TTL mechanism for finished Jobs: \"If the field is unset, this Job won't be cleaned up by the TTL controller after it finishes.\"",
+      "passage": "TTL mechanism for finished Jobs: \"Another way to clean up finished Jobs (either Complete or Failed) automatically is to use a TTL mechanism provided by a TTL controller for finished resources, by specifying the .spec.ttlSecondsAfterFinished field of the Job.\" and \"If the field is unset, this Job won't be cleaned up by the TTL controller after it finishes.\"",
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
@@ -175,7 +175,7 @@
       "claim": "ttlSecondsAfterFinished: 600 cleans up the finished Job after 600 seconds.",
       "source": "job",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/",
-      "passage": "API ref JobSpec: \"If this field is set, ttlSecondsAfterFinished after the Job finishes, it is eligible to be automatically deleted.\" (eligible, not exact; minor wording)",
+      "passage": "TTL mechanism for finished Jobs: \"The Job pi-with-ttl will be eligible to be automatically deleted, 100 seconds after it finishes.\" and \"When the TTL controller cleans up the Job, it will delete the Job cascadingly\" (eligible, not exact; minor wording)",
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
@@ -195,7 +195,7 @@
     },
     {
       "id": "c17",
-      "where": "steps.cron.body.1",
+      "where": "steps.cron.body.0",
       "claim": "A CronJob creates Jobs on a repeating schedule; it makes Jobs, not Pods.",
       "source": "cronjob",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/",
@@ -207,7 +207,7 @@
     },
     {
       "id": "c18",
-      "where": "steps.cron.body.2",
+      "where": "steps.cron.body.1",
       "claim": "The schedule has five fields: minute, hour, day of month, month, day of week.",
       "source": "cronjob",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/",
@@ -219,7 +219,7 @@
     },
     {
       "id": "c19",
-      "where": "steps.cron.body.2",
+      "where": "steps.cron.body.1",
       "claim": "With no spec.timeZone, the kube-controller-manager reads the schedule in its own local time zone.",
       "source": "cronjob",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/",
@@ -231,7 +231,7 @@
     },
     {
       "id": "c20",
-      "where": "steps.overlap.body.1",
+      "where": "steps.overlap.body.0",
       "claim": "concurrencyPolicy: Allow (default) runs both; Forbid skips the new run; Replace swaps the old Job for the new one.",
       "source": "cronjob",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/",
@@ -243,7 +243,7 @@
     },
     {
       "id": "c21",
-      "where": "steps.overlap.body.2",
+      "where": "steps.overlap.body.1",
       "claim": "startingDeadlineSeconds sets how late a missed run may still start.",
       "source": "cronjob",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/",
@@ -255,7 +255,7 @@
     },
     {
       "id": "c22",
-      "where": "steps.overlap.body.2",
+      "where": "steps.overlap.body.1",
       "claim": "The CronJob keeps 3 successful Jobs and 1 failed one by default.",
       "source": "cronjob",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/",
@@ -267,19 +267,20 @@
     },
     {
       "id": "c23",
-      "where": "steps.overlap.body.2",
-      "claim": "A Job may be created twice, or not at all, so make it idempotent.",
+      "where": "steps.overlap.body.1",
+      "claim": "A Job may be created twice, or not at all, so it should be safe to run twice with the same result (idempotent).",
       "source": "cronjob",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/",
       "passage": "Job creation: \"there are certain circumstances where two Jobs might be created, or no Job might be created.\" ... \"the Jobs that you define should be idempotent.\"",
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
-      "date": "2026-11-29"
+      "date": "2026-11-29",
+      "note": "inference from the page: it says two Jobs might be created, or none, and that the Jobs you define should be idempotent; en.yaml now says \"should\" in place of \"must\"."
     },
     {
       "id": "c24",
-      "where": "steps.by-hand.body.1",
+      "where": "steps.by-hand.body.0",
       "claim": "kubectl create job --from=cronjob/report makes a Job from a CronJob; only a CronJob is accepted as the source.",
       "source": "kubectl-create-job",
       "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_job/",
@@ -291,7 +292,7 @@
     },
     {
       "id": "c25",
-      "where": "steps.by-hand.body.2",
+      "where": "steps.by-hand.body.1",
       "claim": "suspend: true pauses future runs and leaves Jobs that have already started alone.",
       "source": "cronjob",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/",
@@ -303,11 +304,11 @@
     },
     {
       "id": "c26",
-      "where": "steps.recap.body.1",
+      "where": "steps.recap.body.0",
       "claim": "A Job runs Pods until enough have succeeded; completions and parallelism shape it; backoffLimit bounds the retries.",
       "source": "job",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/",
-      "passage": "Intro: \"continue to retry execution of the Pods until a specified number of them successfully terminate\"; API ref backoffLimit: \"Specifies the number of retries before marking this job failed.\"",
+      "passage": "Intro: \"continue to retry execution of the Pods until a specified number of them successfully terminate\"; Pod backoff failure policy: \"set .spec.backoffLimit to specify the number of retries before considering a Job as failed.\"",
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
@@ -315,7 +316,7 @@
     },
     {
       "id": "c27",
-      "where": "steps.recap.body.2",
+      "where": "steps.recap.body.1",
       "claim": "Completed Pods can be listed with kubectl get pods; the TTL controller cleans up a finished Job only if ttlSecondsAfterFinished is set.",
       "source": "job",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/",
@@ -327,7 +328,7 @@
     },
     {
       "id": "c28",
-      "where": "steps.recap.body.3",
+      "where": "steps.recap.body.2",
       "claim": "A CronJob stamps out Jobs on a cron schedule, and concurrencyPolicy says what happens when they overlap.",
       "source": "cronjob",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/",
@@ -363,7 +364,7 @@
     },
     {
       "id": "c31",
-      "where": "steps.complete.body.1",
+      "where": "steps.complete.body.0",
       "claim": "Six grey Pods with check marks and the one red failed Pod are still on stage.",
       "source": "job",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/",
@@ -389,7 +390,7 @@
     },
     {
       "id": "c33",
-      "where": "steps.parallel.body.2",
+      "where": "steps.parallel.body.1",
       "claim": "Leave completions and parallelism out and each defaults to 1.",
       "source": "job",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/",
@@ -401,7 +402,7 @@
     },
     {
       "id": "c34",
-      "where": "steps.parallel.body.1",
+      "where": "steps.parallel.body.0",
       "claim": "completions: 6 with parallelism: 2 runs two Pods at once.",
       "source": "job",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/",
@@ -437,7 +438,7 @@
     },
     {
       "id": "c37",
-      "where": "steps.failure.body.2",
+      "where": "steps.failure.body.1",
       "claim": "Past backoffLimit the Job gets the Failed condition.",
       "source": "job",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/",
@@ -449,11 +450,11 @@
     },
     {
       "id": "c38",
-      "where": "steps.failure.body.1",
+      "where": "steps.failure.body.0",
       "claim": "A failed Pod stays on stage and the controller creates a replacement after a pause that starts at 10 seconds.",
       "source": "job",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/",
-      "passage": "Failed Pods stayed in Error (get pods: 4 Error, RESTARTS 0). First replacements were created about 21s after the first pair (events 100s -> 79s ago). The doubling and the ten minute cap were not tested (only 2 retries); the simulator solution for q44 says the cap is six minutes, which disagrees with the lesson. Check the Job page.",
+      "passage": "Failed Pods stayed in Error (get pods: 4 Error, RESTARTS 0). First replacements were created about 21s after the first pair (events 100s -> 79s ago). The doubling and the ten minute cap were not tested here; the Job page states them (see c8).",
       "check": "cluster",
       "status": "confirmed",
       "verifiedBy": "cluster verifier",
@@ -461,7 +462,7 @@
     },
     {
       "id": "c39",
-      "where": "steps.failure.body.1",
+      "where": "steps.failure.body.0",
       "claim": "The example Job as written does not fail by itself; the failure in the scene is supposed.",
       "source": "job",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/",
@@ -474,7 +475,7 @@
     },
     {
       "id": "c40",
-      "where": "steps.complete.body.1",
+      "where": "steps.complete.body.0",
       "claim": "After the sixth success the Job has the Complete condition, and kubectl get pods lists completed Pods.",
       "source": "job",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/",
@@ -486,7 +487,7 @@
     },
     {
       "id": "c41",
-      "where": "steps.complete.body.2",
+      "where": "steps.complete.body.1",
       "claim": "ttlSecondsAfterFinished set means the TTL controller cleans up the finished Job.",
       "source": "job",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/",
@@ -498,7 +499,7 @@
     },
     {
       "id": "c42",
-      "where": "steps.cron.body.1",
+      "where": "steps.cron.body.0",
       "claim": "A CronJob creates Jobs, not Pods, on each tick.",
       "source": "cronjob",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/",
@@ -510,7 +511,7 @@
     },
     {
       "id": "c43",
-      "where": "steps.cron.body.2",
+      "where": "steps.cron.body.1",
       "claim": "With no spec.timeZone the kube-controller-manager reads the schedule in its own local time zone.",
       "source": "cronjob",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/",
@@ -522,7 +523,7 @@
     },
     {
       "id": "c44",
-      "where": "steps.overlap.body.1",
+      "where": "steps.overlap.body.0",
       "claim": "concurrencyPolicy default is Allow.",
       "source": "cronjob",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/",
@@ -534,7 +535,7 @@
     },
     {
       "id": "c45",
-      "where": "steps.overlap.body.2",
+      "where": "steps.overlap.body.1",
       "claim": "The CronJob keeps 3 successful and 1 failed Jobs by default.",
       "source": "cronjob",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/",
@@ -546,7 +547,7 @@
     },
     {
       "id": "c46",
-      "where": "steps.by-hand.body.1",
+      "where": "steps.by-hand.body.0",
       "claim": "kubectl create job --from only accepts a CronJob as source.",
       "source": "kubectl-create-job",
       "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_job/",
@@ -558,7 +559,7 @@
     },
     {
       "id": "c47",
-      "where": "steps.by-hand.body.2",
+      "where": "steps.by-hand.body.1",
       "claim": "suspend: true pauses future runs.",
       "source": "cronjob",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/",
@@ -570,7 +571,7 @@
     },
     {
       "id": "c48",
-      "where": "steps.finish.body.1",
+      "where": "steps.finish.body.0",
       "claim": "With restartPolicy Always, the default, the kubelet restarts a container after any termination, including exit code 0.",
       "source": "pod-lifecycle",
       "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
@@ -582,7 +583,7 @@
     },
     {
       "id": "c49",
-      "where": "steps.finish.body.1",
+      "where": "steps.finish.body.0",
       "claim": "Everything so far keeps Pods running: a container that exits is started again.",
       "source": "pod-lifecycle",
       "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
@@ -595,7 +596,7 @@
     },
     {
       "id": "c50",
-      "where": "steps.finish.body.1",
+      "where": "steps.finish.body.0",
       "claim": "A batch task is the opposite: exiting is success.",
       "source": "job",
       "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/",
@@ -605,6 +606,18 @@
       "verifiedBy": "edit verifier",
       "date": "2026-12-01",
       "note": "inference from c1, c2 and c48: a Job's Pod ends and counts as done when it terminates successfully, and its restartPolicy cannot be Always."
+    },
+    {
+      "id": "c51",
+      "where": "steps.finish.body.1",
+      "claim": "restartPolicy Never leaves a failed container stopped; OnFailure restarts it.",
+      "source": "pod-lifecycle",
+      "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+      "passage": "Supported container restart policies: \"OnFailure: Only restarts the container if it exits with an error (non-zero exit status). Never: Does not automatically restart the terminated container.\"",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "edit verifier",
+      "date": "2026-12-08"
     }
   ],
   "commands": [

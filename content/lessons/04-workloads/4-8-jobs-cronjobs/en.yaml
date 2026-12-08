@@ -27,7 +27,7 @@ sceneLabels:
 
 codeComments:
   "6": finished when six Pods have succeeded
-  "7": at most two at a time
+  "7": two Pods at a time (requested)
   "8": the retry limit (the default is 6)
   "9": clean up the finished Job after 600 seconds
   "12": Never and OnFailure are the only values a Job allows
@@ -43,7 +43,8 @@ steps:
         exiting is success. A <b>Job</b> creates Pods and keeps going until enough of them have finished successfully.
       - >-
         The six empty boxes are the work to be done. A Job's Pod template can use only <code>restartPolicy: Never</code>
-        or <code>OnFailure</code>.
+        or <code>OnFailure</code>, not the default <code>Always</code> (lesson 4.1). <code>Never</code> leaves a failed
+        container stopped. <code>OnFailure</code> restarts it.
     sceneAlt: >-
       The Job resize block stands below a row of six empty boxes. No Pods exist yet.
 
@@ -67,7 +68,7 @@ steps:
     kind: Process
     body:
       - >-
-        Suppose one Pod fails, which this example Job would not do by itself: it turns red and stays on stage. The Job
+        Suppose one Pod fails, which this example Job would not do by itself. That Pod turns red and stays on stage. The Job
         controller creates a replacement after a pause. The pause grows with each retry, from 10 seconds, doubling, up
         to ten minutes.
       - >-
@@ -88,8 +89,8 @@ steps:
         grey Pods with check marks and the one red failed Pod are still on stage. <code>kubectl get pods</code> lists
         completed Pods.
       - >-
-        With <code>ttlSecondsAfterFinished</code> set, the TTL controller cleans up the finished Job. Without it, the
-        TTL controller leaves the Job alone.
+        With <code>ttlSecondsAfterFinished</code> set, the TTL controller, which deletes finished Jobs, cleans up the
+        finished Job. Without it, the TTL controller leaves the Job alone.
     note:
       title: A deadline
       text: >-
@@ -128,7 +129,7 @@ steps:
         new one. The three sketches show each outcome.
       - >-
         <code>startingDeadlineSeconds</code> sets how late a missed run may still start. The CronJob keeps 3 successful
-        Jobs and 1 failed one by default. A Job may be created twice, or not at all, so make it idempotent.
+        Jobs and 1 failed one by default. A Job may be created twice, or not at all, so it should be safe to run twice with the same result.
     cmd: kubectl get jobs --watch
     sceneAlt: >-
       The last small Job still has a running Pod as the next tick comes. Three sketches show the outcomes: both Jobs

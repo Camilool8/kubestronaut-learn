@@ -23,7 +23,7 @@ claims:
     verifiedBy: cluster verifier
     date: 2026-12-02
   - id: c3
-    where: steps.etcd.body.1
+    where: steps.etcd.body.0
     claim: By default the API server stores Secrets in etcd unencrypted.
     source: secret
     url: https://kubernetes.io/docs/concepts/configuration/secret/
@@ -33,8 +33,8 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c4
-    where: steps.etcd.body.1
-    claim: Anyone who can reach etcd can read the Secrets.
+    where: steps.etcd.body.0
+    claim: Anyone who can reach etcd can read the Secrets, without going through the API server (lesson 12.2 covers who is calling the API).
     source: secret
     url: https://kubernetes.io/docs/concepts/configuration/secret/
     passage: Anyone with API access can retrieve or modify a Secret, and so can anyone with access to etcd.
@@ -43,7 +43,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c5
-    where: steps.etcd.body.1
+    where: steps.etcd.body.0
     claim: By default the API server stores Secrets in etcd unencrypted and anyone who can reach etcd can read them.
     source: encrypt
     url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
@@ -55,8 +55,8 @@ claims:
     verifiedBy: cluster verifier
     date: 2026-12-02
   - id: c6
-    where: steps.etcd.body.2
-    claim: "On a kubeadm cluster you can ask etcd for the key of a Secret db directly with etcdctl and look for the word s3cr3t in the output."
+    where: steps.etcd.body.1
+    claim: "On a kubeadm cluster (lesson 14.2) you can check a Secret db in the default namespace by asking etcd for its key with etcdctl (lesson 14.4) and looking for the word s3cr3t in the output."
     source: encrypt
     url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
     passage: "Verify that newly written data is encrypted: the page gives ETCDCTL_API=3 etcdctl --cacert=/etc/kubernetes/pki/etcd/ca.crt --cert=/etc/kubernetes/pki/etcd/server.crt --key=/etc/kubernetes/pki/etcd/server.key get /registry/secrets/default/secret1 | hexdump -C. The page does not say the password is readable on an unencrypted cluster; that part was shown by the cluster run on kind v1.37.0 (auditor run, 2026-12-02): etcdctl get /registry/secrets/ksl-12-7/db printed the raw word s3cr3t and no k8s:enc: prefix."
@@ -274,7 +274,7 @@ claims:
     verifiedBy: cluster verifier
     date: 2026-12-02
   - id: c26
-    where: steps.external.body.1
+    where: steps.external.body.0
     claim: A Secret manifest checked into a source repository, with its data encoded as base64, is available to
       everyone who can read the manifest.
     source: good
@@ -289,18 +289,18 @@ claims:
     note: The text said "In Git, a Secret manifest is readable by everyone who can read the repository, base64 or
       not."
   - id: c27
-    where: steps.external.body.1
-    claim: The cluster is a remaining exposure unless a secrets manager outside it holds the values.
+    where: steps.external.body.0
+    claim: In the cluster the Secret remains exposed unless a secrets manager outside it holds the values.
     source: good
     url: https://kubernetes.io/docs/concepts/security/secrets-good-practices/
     passage: 'Configure access to external Secrets: "You can use third-party Secrets store providers to keep your
-      confidential data outside your cluster"'
+      confidential data outside your cluster and then configure Pods to access that information."'
     check: docs
     status: confirmed
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c28
-    where: steps.external.body.2
+    where: steps.external.body.1
     claim: An operator can inject values from the external store into a Secret.
     source: eso
     url: https://external-secrets.io/latest/
@@ -311,7 +311,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c29
-    where: steps.external.body.2
+    where: steps.external.body.1
     claim: An operator can inject values from the external store into a Secret.
     source: eso
     url: https://external-secrets.io/latest/
@@ -322,7 +322,7 @@ claims:
     verifiedBy: exam and ecosystem verifier
     date: 2026-12-02
   - id: c30
-    where: steps.external.body.2
+    where: steps.external.body.1
     claim: A CSI driver can mount the external values into the Pod as a volume.
     source: csi
     url: https://secrets-store-csi-driver.sigs.k8s.io/
@@ -333,7 +333,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c31
-    where: steps.external.body.2
+    where: steps.external.body.1
     claim: A CSI driver can mount secrets into the Pod as a volume.
     source: csi
     url: https://secrets-store-csi-driver.sigs.k8s.io/
@@ -445,12 +445,9 @@ claims:
     where: scene
     claim: Manifest fields apiVersion apiserver.config.k8s.io/v1, kind EncryptionConfiguration, resources,
       providers, kms.apiVersion v2, name, endpoint, identity.
-    source: encrypt
-    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
-    passage: "Example on the encrypt page: apiVersion: apiserver.config.k8s.io/v1 / kind: EncryptionConfiguration
-      / resources: / providers: / identity: {}; KMS page: apiVersion 'Set this to v2', name, endpoint. These
-      are not in the kubernetes-api reference (config API), so I could not check that reference as the task
-      directs."
+    source: kms
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kms-provider/
+    passage: 'KMS v2: "apiVersion : API Version for KMS provider. Set this to v2 . name : Display name of the KMS plugin. endpoint : Listen address of the gRPC server (KMS plugin)." The example block starts "apiVersion : apiserver.config.k8s.io/v1"; the encrypt page shows kind: EncryptionConfiguration, resources, providers and identity: {}.'
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -499,6 +496,28 @@ claims:
     status: confirmed
     verifiedBy: auditor
     date: 2026-12-02
+  - id: c46
+    where: steps.etcd.body.0
+    claim: Reading from etcd passes no authentication step of the API server, because etcd is reached directly.
+    source: secret
+    url: https://kubernetes.io/docs/concepts/configuration/secret/
+    passage: Anyone with API access can retrieve or modify a Secret, and so can anyone with access to etcd.
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: inference from c4 (access to etcd is listed apart from API access) and c6 (etcdctl reads the key directly from etcd).
+  - id: c47
+    where: steps.external.body.0
+    claim: Two places remain open at this point, Git and the cluster, unless a secrets manager outside the cluster holds the values.
+    source: good
+    url: https://kubernetes.io/docs/concepts/security/secrets-good-practices/
+    passage: '"You can use third-party Secrets store providers to keep your confidential data outside your cluster and then configure Pods to access that information."'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: inference from c26 and c27.
 commands:
   - where: steps.base64.cmd
     cmd: kubectl get secret db -o jsonpath='{.data.password}'

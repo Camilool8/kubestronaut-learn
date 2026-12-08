@@ -130,7 +130,7 @@
    "claim": "By default the API server stores Secrets in etcd with no encryption.",
    "source": "encrypt",
    "url": "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
-   "passage": "\"By default, the API server stores plain-text representations of resources into etcd, with no at-rest encryption.\" Secret page Caution: \"stored unencrypted in the API server's underlying data store (etcd)\"",
+   "passage": "encrypt page: \"By default, the API server stores plain-text representations of resources into etcd, with no at-rest encryption.\" Secret page Caution: \"Kubernetes Secrets are, by default, stored unencrypted in the API server's underlying data store (etcd).\"",
    "check": "docs",
    "status": "confirmed",
    "verifiedBy": "docs verifier",
@@ -176,7 +176,7 @@
   {
    "id": "c15",
    "where": "steps.at-rest.body.1",
-   "claim": "The docs call kms v2 a good choice when a third-party tool manages keys, and do not recommend aescbc.",
+   "claim": "Of the encryption providers the docs list, kms v2 is called a good choice when a third-party tool manages keys, and aescbc is not recommended.",
    "source": "encrypt",
    "url": "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
    "passage": "Providers table, kms v2: \"A good choice if using a third party tool for key management.\"; aescbc: \"Not recommended due to CBC's vulnerability to padding oracle attacks.\"",
@@ -309,10 +309,10 @@
   {
    "id": "c26",
    "where": "steps.close.body.0",
-   "claim": "Protection is RBAC limits and encryption at rest.",
+   "claim": "The docs name steps taken around the Secret: RBAC limits and encryption at rest.",
    "source": "secret",
    "url": "https://kubernetes.io/docs/concepts/configuration/secret/",
-   "passage": "Caution lists \"Enable Encryption at Rest for Secrets\" and \"Enable or configure RBAC rules with least-privilege access to Secrets\"",
+   "passage": "Caution: \"In order to safely use Secrets, take at least the following steps: Enable Encryption at Rest for Secrets. Enable or configure RBAC rules with least-privilege access to Secrets.\"",
    "check": "docs",
    "status": "corrected",
    "note": "The text also said to keep manifests with real values out of Git; that part was not on the cited page and was removed.",
@@ -346,13 +346,13 @@
   {
    "id": "c30",
    "where": "steps.recap.body.3",
-   "claim": "Real protection is RBAC and encryption at rest.",
+   "claim": "RBAC and encryption at rest are the first steps the docs name.",
    "source": "secret",
    "url": "https://kubernetes.io/docs/concepts/configuration/secret/",
-   "passage": "Caution lists \"Enable Encryption at Rest for Secrets\" and \"Enable or configure RBAC rules with least-privilege access to Secrets\"",
+   "passage": "Caution: \"take at least the following steps: Enable Encryption at Rest for Secrets. Enable or configure RBAC rules with least-privilege access to Secrets. Restrict Secret access to specific containers. Consider using external Secret store providers.\"",
    "check": "docs",
    "status": "corrected",
-   "note": "The text also named real values kept out of Git; removed (no supporting page).",
+   "note": "The text said real protection is RBAC and encryption at rest and named real values kept out of Git. The page lists them as the first of at least four steps, so the sentence now says the first steps.",
    "verifiedBy": "auditor",
    "date": "2026-11-29"
   },
@@ -439,6 +439,42 @@
    "status": "confirmed",
    "verifiedBy": "auditor",
    "date": "2026-11-29"
+  },
+  {
+   "id": "c38",
+   "where": "steps.same-shape.body.1",
+   "claim": "The cluster treats a Secret differently from a ConfigMap.",
+   "source": "secret",
+   "url": "https://kubernetes.io/docs/concepts/configuration/secret/",
+   "passage": "Intro: \"Kubernetes, and applications that run in your cluster, can also take additional precautions with Secrets, such as avoiding writing sensitive data to nonvolatile storage.\" See also c18 (sent only to a node that needs it, kept in tmpfs).",
+   "check": "docs",
+   "status": "confirmed",
+   "verifiedBy": "edit verifier",
+   "date": "2026-12-08"
+  },
+  {
+   "id": "c39",
+   "where": "steps.create.body.0",
+   "claim": "Base64 is a way of writing bytes as text.",
+   "source": "rfc4648",
+   "url": "https://www.rfc-editor.org/rfc/rfc4648",
+   "passage": "Section 1: \"Base encoding of data is used in many situations to store or transfer data in environments that, perhaps for legacy reasons, are restricted to US-ASCII data.\"",
+   "check": "docs",
+   "status": "confirmed",
+   "verifiedBy": "edit verifier",
+   "date": "2026-12-08"
+  },
+  {
+   "id": "c40",
+   "where": "steps.consume.body.1",
+   "claim": "tmpfs is a file system held in memory.",
+   "source": "tmpfs-kernel",
+   "url": "https://docs.kernel.org/filesystems/tmpfs.html",
+   "passage": "\"Tmpfs is a file system which keeps all of its files in virtual memory.\"",
+   "check": "docs",
+   "status": "confirmed",
+   "verifiedBy": "edit verifier",
+   "date": "2026-12-08"
   }
  ],
  "commands": [
@@ -449,7 +485,8 @@
    "status": "passed",
    "output": "secret/db-cli created (tested as db-cli, since db already exists from db.yaml); type Opaque, DATA 1; describe shows 'password:  6 bytes'. Also run under name db in the practice sequence: secret/db created.\n",
    "verifiedBy": "cluster verifier",
-   "date": "2026-11-29"
+   "date": "2026-11-29",
+   "note": "Run with the name db-cli instead of db because db already existed; only the name changed."
   },
   {
    "where": "steps.not-encryption.cmd",
@@ -507,7 +544,7 @@
   },
   {
    "where": "steps.at-rest",
-   "cmd": "etcdctl get /registry/secrets/ksl-5-2/db (read-only, one key, via crictl exec in ksl-verify-control-plane), piped through strings",
+   "cmd": "etcdctl get /registry/secrets/ksl-5-2/db (read-only, one key, via crictl exec in the kind control-plane node), piped through strings",
    "target": "kind v1.37.0 (kubeadm)",
    "status": "passed",
    "output": "The text s3cr3t appears in clear in the stored value: yes.\n",

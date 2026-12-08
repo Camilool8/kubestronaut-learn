@@ -66,10 +66,10 @@ steps:
     kind: Process
     body:
       - >-
-        In <b>iptables</b> mode, kube-proxy installs rules in the kernel's netfilter subsystem that send each
-        endpoint's traffic to a backend Pod, chosen at random by default. The packet is checked against the list of
-        rules, then leaves readdressed <code>to: Pod web-2</code>; a faint copy of the old address stays at the
-        node's edge.
+        In <b>iptables</b> mode, kube-proxy uses the kernel's netfilter subsystem, which holds forwarding rules.
+        For each endpoint it adds rules that, by default, select a backend Pod at random for Service traffic. The
+        packet is checked against the rules, then leaves readdressed <code>to: Pod web-2</code>; a faint copy of the
+        old address stays.
       - >-
         The weakness is size: checking a packet takes longer as Services grow, and with tens of thousands of Services
         kube-proxy can be slow to program changes. Made-up count: 1,000 Services, 500 checked.
@@ -86,11 +86,10 @@ steps:
     body:
       - >-
         <b>nftables</b> is the newer replacement for the iptables API, built for better performance and scalability.
-        Its kube-proxy mode needs Linux kernel 5.13 or later; it applies endpoint changes and handles packets
-        more efficiently, though packet gains show mainly with tens of thousands of Services.
+        Its kube-proxy mode needs Linux kernel 5.13 or later. It applies endpoint changes and handles packets
+        more efficiently, but the gain shows mainly with tens of thousands of Services.
       - >-
-        The long list folds into a compact table with one lookup arrow, so time stays about constant: 1 rule checked (made up). In Kubernetes 1.37 the default
-        mode is still <code>iptables</code>; a future version will change it to nftables.
+        The long list folds into a compact table with one lookup arrow, so time stays about constant: 1 rule checked (made up). In Kubernetes 1.37 the default mode is still <code>iptables</code>. A future version will change it to nftables.
     cmd: kubectl logs -n kube-system -l k8s-app=kube-proxy --tail=20
     sceneAlt: >-
       The long list has folded into a compact table with one lookup arrow. The packet goes from the node's edge,
@@ -104,11 +103,10 @@ steps:
       - >-
         <b>IPVS</b> mode uses the kernel's IPVS together with the iptables API. It keeps its data in a hash table in
         kernel space, and you choose a scheduling algorithm with <code>ipvs.scheduler</code>, such as
-        <code>rr</code>, <code>wrr</code> or <code>lc</code>. The table is redrawn as a dial of those names; the packet is already at Pod web-2, its old address shown at the
-        edge.
+        <code>rr</code>, <code>wrr</code> or <code>lc</code>. The diagram redraws the table as a dial of those names.
       - >-
-        <b>Deprecated</b> since Kubernetes 1.35, it is disabled by default from 1.40 and removed in 1.43. The docs
-        recommend nftables instead.
+        IPVS mode is <b>deprecated</b> since Kubernetes 1.35. It will be disabled by default from 1.40 and removed in
+        1.43. The docs recommend nftables instead.
     sceneAlt: >-
       The table is now drawn as a dial labelled with scheduler names such as rr, wrr and lc. The packet is at Pod
       web-2, "to: Pod web-2", and its old address "to: Service web" is still shown at the edge.
@@ -119,7 +117,7 @@ steps:
     kind: Concept
     body:
       - >-
-        Some clusters run no kube-proxy: another component takes over its job. Cilium is one. Its documentation
+        Some clusters run no kube-proxy: another component takes over its job. Cilium, a network plugin (lesson 7.7), is one. Its documentation
         describes a cluster without kube-proxy, where Cilium's eBPF replacement handles Services.
       - >-
         In the diagram the kube-proxy block, the API chip, the table and the dial are gone. A small program mark sits on the cable where the

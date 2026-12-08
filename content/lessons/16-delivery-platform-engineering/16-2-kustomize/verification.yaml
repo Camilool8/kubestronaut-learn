@@ -81,7 +81,7 @@ claims:
     date: 2026-12-03
   - id: c8
     where: steps.build.body.1
-    claim: With the empty overlay the view is the base unchanged.
+    claim: With the empty overlay (it names its base and nothing else) the view through it is the base unchanged.
     source: task
     url: https://kubernetes.io/releases/
     passage: "Auditor run on kind v1.37.0: an overlay whose kustomization.yaml holds only the apiVersion, kind and resources: - ../../base lines printed output byte-identical to kubectl kustomize base (cmp reported no difference)."
@@ -230,7 +230,7 @@ claims:
     date: 2026-12-03
   - id: c22
     where: steps.apply.body.0
-    claim: kubectl apply -k overlays/prod fails if the namespace does not exist; the namespace field does not create it.
+    claim: Create the namespace first; the namespace field does not create it (kubectl apply -k overlays/prod fails if the namespace does not exist).
     source: task
     url: https://kubernetes.io/releases/
     passage: "Auditor run on kind and k3s v1.37.0, namespace shop-prod absent: kubectl apply -k overlays/prod gave 'Error from server (NotFound): error when creating \"overlays/prod\": namespaces \"shop-prod\" not found' for both objects. After kubectl create namespace, the same apply created service/prod-web and deployment.apps/prod-web. The namespace field does not create the Namespace."
@@ -254,7 +254,7 @@ claims:
     date: 2026-12-03
   - id: c24
     where: steps.apply.body.1
-    claim: A second overlay pointing at the same base picks up a change made once in the base.
+    claim: A second overlay pointing at the same base picks up a change made once in the base at the next build, so two copies kept in step by hand (lesson 16.1) are not needed.
     source: task
     url: https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/
     passage: "Bases and Overlays: \"A base ... can be used in multiple overlays.\" (the build-time propagation is an
@@ -343,7 +343,7 @@ claims:
       base and changed in the base or by an overlay. Sentence unchanged."
   - id: c44
     where: steps.versus.body.0
-    claim: A chart is a package with parameters (a package of templates with values).
+    claim: A chart is a package with parameters, installed and configured through its values.
     source: helm-glossary
     url: https://helm.sh/docs/glossary/
     passage: 'Helm glossary, Chart: "A Helm package that contains information sufficient for installing a set of Kubernetes resources into a Kubernetes cluster."; lesson 16.1 claim c38: a chart is a package of manifest templates with default values that your values fill.'
@@ -354,7 +354,7 @@ claims:
     note: inference from lesson 16.1 c38 (chart is a package of templates with values). Page opened in this task, https://helm.sh/docs/glossary/.
   - id: c45
     where: steps.versus.body.0
-    claim: On the right, this lesson's base with a sheet over it holds the differences from manifests you own.
+    claim: On the right, this lesson's base with a sheet over it is a set of differences from manifests you own.
     source: task
     url: https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/
     passage: 'Bases and Overlays: "A base has no knowledge of an overlay and can be used in multiple overlays." and "An overlay is a directory with a kustomization.yaml that refers to other kustomization directories as its bases."'
@@ -365,7 +365,7 @@ claims:
     note: inference from c2, c3, c4 and c33 (base of plain manifests, overlay states the differences, base never edited).
   - id: c46
     where: steps.versus.body.0
-    claim: A chart is made to be installed and configured through its values.
+    claim: A chart is installed and configured through its values.
     source: helm-using
     url: https://helm.sh/docs/intro/using_helm/
     passage: 'Helm glossary: "Helm makes it easy to install applications and resources into Kubernetes clusters." Using Helm: "To see what options are configurable on a chart, use helm show values". The sentence was reworded to what these pages support.'
@@ -398,7 +398,7 @@ claims:
     note: inference from c44 and c47 (a chart is a package that is shared), c2, c3 and c33 (a base with one overlay per environment). It is the course's advice, not a statement on a page.
   - id: c33
     where: steps.recap.body.0
-    claim: Kustomize keeps a base of plain manifests and one small overlay per environment; the base is never edited.
+    claim: Kustomize keeps a base of plain manifests and one small overlay per environment that states the differences; in this example the overlay leaves the base files untouched.
     source: task
     url: https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/
     passage: '"A base has no knowledge of an overlay and can be used in multiple overlays."'
@@ -519,6 +519,7 @@ commands:
     cmd: kubectl kustomize overlays/prod
     target: kind v1.37.0 (kubeadm)
     status: passed
+    note: The empty-overlay view that steps.build.body.1 describes was run separately and is recorded under claim c8 (byte-identical to the base).
     output: "Service prod-web and Deployment prod-web, both namespace: shop-prod, labels env: prod; Deployment replicas: 3,
       image nginx:1.28, resources.limits.memory 128Mi; Service selector app: web; Pod template labels app: web only.
       Output md5 identical on k3s. Run with the finished overlay, not the empty one the step text describes."

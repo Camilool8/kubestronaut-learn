@@ -49,7 +49,7 @@ steps:
     kind: Concept
     body:
       - >-
-        The simplest way for a containerized program to log is to write to <b>standard output</b> and <b>standard
+        Chapter 15 is about seeing what a running cluster is doing, and the first signal is the log line. The simplest way for a containerised program to log is to write to <b>standard output</b> and <b>standard
         error</b>. The container runtime picks up whatever comes out of those two streams.
       - >-
         In the diagram, a log line leaves the container in Pod <code>web</code> and travels down the pipe to the kubectl
@@ -66,12 +66,12 @@ steps:
     body:
       - >-
         The pipe's first joint is a <b>log file on the node</b>. By default the kubelet has the runtime write it under
-        <code>/var/log/pods</code>. Each file is capped at 10Mi, five are kept per container, and <code>kubectl
-        logs</code> reads just the latest one.
+        <code>/var/log/pods</code>. By default each file is capped at 10Mi and five are kept per container, both
+        kubelet settings. <code>kubectl logs</code> reads just the latest one.
       - >-
-        Watch the container restart: the kubelet keeps the terminated container and its logs, so the file stays and a
-        second one begins. <code>--previous</code> prints the log of the earlier instance, which is what you want when a
-        container has terminated.
+        On a restart the kubelet keeps the terminated container and its logs, so the file stays and a
+        second log file begins. <code>--previous</code> prints the log of the earlier instance, useful once a container has
+        terminated.
     cmd: kubectl logs web --previous
     sceneAlt: >-
       The pipe now passes through a log file on the node plate. The container has blinked and restarted, and the file is
@@ -137,7 +137,7 @@ steps:
         the test cluster it answered <code>NotFound</code>. Eviction does the same: the containers go, logs included.
       - >-
         Kubernetes has no native storage for log data, so something else has to keep it. The kubelet and the runtime log
-        elsewhere: on systemd machines they write to <code>journald</code>.
+        elsewhere: on systemd machines they write to <code>journald</code> and not to <code>.log</code> files.
     sceneAlt: >-
       Pod orders is removed, and its log file on the node disappears with it. The line has survived only the container
       restart.
@@ -149,11 +149,11 @@ steps:
     body:
       - >-
         <b>Cluster-level logging</b> copies the lines to a backend that outlives nodes, Pods and containers. A common
-        design is a node-level agent, run as a DaemonSet (lesson 4.7): one per node, reading every container's log
+        design is a node-level agent, run as a DaemonSet (lesson 4.7): one per node, reading container log
         files, with no change to applications.
       - >-
-        The agent collects what containers write to standard output and standard error, which is the practical reason to log
-        there and not to a file of your own. It pushes lines into the <b>log store</b>; a Pod is deleted, and its lines stay.
+        The agent collects what containers write to standard output and standard error, so one reason to log there is that
+        the agent already collects those streams. It sends lines to the <b>log store</b>; agents can push them. A Pod is deleted, and its lines stay.
     sceneAlt: >-
       A logging agent block on the node reads the log files and pushes lines through the last pipe segment, across the
       cluster edge, into a log store. A Pod is deleted and its lines remain in the store.

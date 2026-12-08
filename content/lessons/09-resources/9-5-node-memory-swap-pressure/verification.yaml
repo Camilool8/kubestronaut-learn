@@ -90,14 +90,14 @@
   {
    "id": "c8",
    "where": "steps.soft.body.2",
-   "claim": "The kubelet sets the MemoryPressure condition for the memory.available signal when a threshold is met, whatever its grace period.",
+   "claim": "The kubelet reports MemoryPressure as soon as the line is crossed, before the grace period ends.",
    "source": "eviction",
    "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/",
-   "passage": "Node conditions: \"The kubelet reports node conditions to reflect that the node is under pressure because hard or soft eviction threshold is met, independent of configured grace periods.\" Table row: MemoryPressure | memory.available | Available memory on the node has satisfied an eviction threshold.",
+   "passage": "Node conditions: \"The kubelet reports node conditions to reflect that the node is under pressure because hard or soft eviction threshold is met, independent of configured grace periods.\" Table row: MemoryPressure | memory.available | Available memory on the node has satisfied an eviction threshold. Node condition oscillation: \"nodes oscillate above and below soft eviction thresholds without holding for the defined grace periods. This causes the reported node condition to constantly switch between true and false\".",
    "check": "docs",
    "status": "corrected",
-   "verifiedBy": "auditor",
-   "date": "2026-12-02",
+   "verifiedBy": "edit verifier",
+   "date": "2026-12-08",
    "note": "The text said the lamp turned on after the kubelet terminated the Pod, as if the condition waited for the grace period. The page says conditions are reported independent of grace periods, so the sentence was reworded."
   },
   {
@@ -236,7 +236,7 @@
   {
    "id": "c24",
    "where": "steps.oom.body.2",
-   "claim": "The killer adds oom_score_adj to a score from the share of node memory in use and kills the highest.",
+   "claim": "The kernel's OOM killer scores a container by its share of node memory in use, adds oom_score_adj and kills the highest.",
    "source": "eviction",
    "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/",
    "passage": "\"the oom_killer calculates an oom_score based on the percentage of memory it's using on the node, and then adds the oom_score_adj ... It then kills the container with the highest score.\"",
@@ -334,50 +334,15 @@
   {
    "id": "c33",
    "where": "steps.swap.body.2",
-   "claim": "With LimitedSwap only Burstable Pods may swap.",
+   "claim": "With LimitedSwap, BestEffort and Guaranteed Pods, high-priority Pods and Burstable containers with request equal to limit cannot swap; the others get a share based on their request, the node's memory and its swap.",
    "source": "swap",
    "url": "https://kubernetes.io/docs/concepts/cluster-administration/swap-memory-management/",
-   "passage": "\"With LimitedSwap, Pods that do not fall under the Burstable QoS classification (i.e. BestEffort/Guaranteed QoS Pods) are prohibited from utilizing swap memory.\" Page adds: high-priority Pods may not swap either, and Burstable containers with request equal to limit opt out. The lesson omits both; 'Burstable may swap' is incomplete.",
+   "passage": "\"With LimitedSwap, Pods that do not fall under the Burstable QoS classification (i.e. BestEffort/Guaranteed QoS Pods) are prohibited from utilizing swap memory.\" \"In addition, high-priority pods are not permitted to use swap\". \"for containers within Burstable QoS Pods, it is possible to opt-out of swap usage by specifying memory requests that are equal to memory limits.\" \"the amount of swap that a container is able to use is proportionate to its memory request, the node's total physical memory and the total amount of swap memory on the node that is available for use by Pods.\"",
    "check": "docs",
    "status": "confirmed",
-   "verifiedBy": "docs verifier",
-   "date": "2026-12-02"
-  },
-  {
-   "id": "c34",
-   "where": "steps.swap.body.2",
-   "claim": "With LimitedSwap only Burstable Pods may swap.",
-   "source": "swap",
-   "url": "https://kubernetes.io/docs/concepts/cluster-administration/swap-memory-management/",
-   "passage": "With LimitedSwap, Pods that do not fall under the Burstable QoS classification (i.e. BestEffort/Guaranteed QoS Pods) are prohibited from utilizing swap memory.",
-   "check": "cncf",
-   "status": "confirmed",
-   "verifiedBy": "exam and ecosystem verifier",
-   "date": "2026-12-02"
-  },
-  {
-   "id": "c35",
-   "where": "steps.swap.body.2",
-   "claim": "Each may swap up to a share worked out from its memory request.",
-   "source": "swap",
-   "url": "https://kubernetes.io/docs/concepts/cluster-administration/swap-memory-management/",
-   "passage": "\"the amount of swap that a container is able to use is proportionate to its memory request, the node's total physical memory and the total amount of swap memory on the node that is available for use by Pods.\"",
-   "check": "docs",
-   "status": "confirmed",
-   "verifiedBy": "docs verifier",
-   "date": "2026-12-02"
-  },
-  {
-   "id": "c36",
-   "where": "steps.swap.body.2",
-   "claim": "Each Burstable Pod may swap only up to a share worked out from its memory request.",
-   "source": "swap",
-   "url": "https://kubernetes.io/docs/concepts/cluster-administration/swap-memory-management/",
-   "passage": "How is the swap limit being determined with LimitedSwap?: \"the amount of swap that a container is able to use is proportionate to its memory request, the node's total physical memory and the total amount of swap memory on the node that is available for use by Pods.\"",
-   "check": "docs",
-   "status": "confirmed",
-   "verifiedBy": "auditor",
-   "date": "2026-12-02"
+   "verifiedBy": "edit verifier",
+   "date": "2026-12-08",
+   "note": "The earlier wording said only Burstable Pods may swap and omitted two exclusions; the editor rewrote the sentence to include them."
   },
   {
    "id": "c37",
@@ -418,14 +383,14 @@
   {
    "id": "c41",
    "where": "steps.recap.body.2",
-   "claim": "Swap is supported on Linux nodes and, with LimitedSwap, open to Burstable Pods only.",
+   "claim": "Swap is supported on Linux nodes and, with LimitedSwap, open only to some Burstable Pods.",
    "source": "swap",
    "url": "https://kubernetes.io/docs/concepts/cluster-administration/swap-memory-management/",
-   "passage": "\"Linux nodes support swap; you need to configure each node to enable it.\" Burstable-only: see steps.swap.body.2 (same caveat on high-priority Pods).",
+   "passage": "\"The swap behaviors you can choose for Linux nodes are: NoSwap (default) ... LimitedSwap\". With LimitedSwap, Pods that are not Burstable, high-priority Pods and Burstable containers with request equal to limit cannot swap (see c33).",
    "check": "docs",
    "status": "confirmed",
-   "verifiedBy": "docs verifier",
-   "date": "2026-12-02"
+   "verifiedBy": "edit verifier",
+   "date": "2026-12-08"
   },
   {
    "id": "c42",
@@ -441,7 +406,7 @@
   },
   {
    "id": "c43",
-   "where": "maturity.kubelet memorySwap.swapBehavior (swap on Linux nodes)",
+   "where": "maturity.NodeSwap feature gate (swap support on Linux nodes)",
    "claim": "Swap on Linux nodes is GA since 1.34.",
    "source": "feature-gates",
    "url": "https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/",
@@ -549,18 +514,6 @@
    "date": "2026-12-02"
   },
   {
-   "id": "c52",
-   "where": "steps.soft.body.1",
-   "claim": "A threshold is a signal and a value.",
-   "source": "eviction",
-   "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/",
-   "passage": "Eviction thresholds: \"Eviction thresholds have the form [eviction-signal][operator][quantity]\"",
-   "check": "docs",
-   "status": "confirmed",
-   "verifiedBy": "auditor",
-   "date": "2026-12-02"
-  },
-  {
    "id": "c53",
    "where": "steps.recap.body.1",
    "claim": "Pods above their requests go first, then by priority.",
@@ -575,14 +528,15 @@
   {
    "id": "c54",
    "where": "steps.recap.body.1",
-   "claim": "The kernel OOM killer follows the QoS class.",
+   "claim": "The kernel OOM killer adds an adjustment set by the QoS class to a score from memory use.",
    "source": "eviction",
    "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/",
    "passage": "Node out of memory behavior: \"The kubelet sets an oom_score_adj value for each container based on the QoS for the pod.\" and the oom_killer \"adds the oom_score_adj to get an effective oom_score for each container. It then kills the container with the highest score.\"",
    "check": "docs",
-   "status": "confirmed",
-   "verifiedBy": "auditor",
-   "date": "2026-12-02"
+   "status": "corrected",
+   "verifiedBy": "edit verifier",
+   "date": "2026-12-08",
+   "note": "The text said the killer starts from a score set by the QoS class. The page says the score comes from the percentage of node memory in use and the QoS-based oom_score_adj is added to it."
   },
   {
    "id": "c55",
@@ -600,15 +554,15 @@
   {
    "id": "c56",
    "where": "steps.overcommit.body.1",
-   "claim": "If the node itself runs out, every Pod on it is in trouble.",
+   "claim": "If the node itself runs out, workloads get killed to recover.",
    "source": "eviction",
    "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/",
-   "passage": "\"the kubelet can proactively fail one or more pods on the node to reclaim resources and prevent starvation.\"",
+   "passage": "\"the kubelet can proactively fail one or more pods on the node to reclaim resources and prevent starvation.\" Node out of memory behavior: \"the node depends on the oom_killer to respond ... It then kills the container with the highest score.\"",
    "check": "docs",
    "status": "confirmed",
    "verifiedBy": "edit verifier",
-   "date": "2026-12-02",
-   "note": "inference from c1 and c22: the kubelet evicts Pods to prevent starvation, and if the node hits an OOM event first the node depends on the oom_killer."
+   "date": "2026-12-08",
+   "note": "inference from c1 and c22: the kubelet terminates Pods to reclaim resources, and if memory runs out first the kernel OOM killer kills a container. Rewritten from 'every Pod on it is in trouble', which the page does not say."
   },
   {
    "id": "c57",
@@ -659,6 +613,18 @@
    "verifiedBy": "edit verifier",
    "date": "2026-12-02",
    "note": "inference from c59, c19 and c53: with no request, any usage exceeds it, and Pods above their requests are ranked first."
+  },
+  {
+   "id": "c61",
+   "where": "steps.soft.body.2",
+   "claim": "NoSchedule keeps new Pods off the tainted node.",
+   "source": "taints",
+   "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+   "passage": "\"NoSchedule No new Pods will be scheduled on the tainted node unless they have a matching toleration.\"",
+   "check": "docs",
+   "status": "confirmed",
+   "verifiedBy": "edit verifier",
+   "date": "2026-12-08"
   }
  ],
  "commands": [
@@ -778,6 +744,22 @@
   },
   {
    "claim": "steps.hard.body.2: \"Evicted Pods appear as Failed with reason Evicted; get pods --field-selector status.phase=Failed lists them.\"",
+   "reason": "sentence rewritten by the editor"
+  },
+  {
+   "claim": "steps.swap.body.2: \"With LimitedSwap only Burstable Pods may swap.\"",
+   "reason": "sentence rewritten by the editor"
+  },
+  {
+   "claim": "steps.swap.body.2: \"Each may swap up to a share worked out from its memory request.\"",
+   "reason": "sentence rewritten by the editor"
+  },
+  {
+   "claim": "steps.swap.body.2: \"Each Burstable Pod may swap only up to a share worked out from its memory request.\"",
+   "reason": "sentence rewritten by the editor"
+  },
+  {
+   "claim": "steps.soft.body.1: \"A threshold is a signal and a value.\"",
    "reason": "sentence rewritten by the editor"
   }
  ],

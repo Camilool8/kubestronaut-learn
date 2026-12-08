@@ -159,7 +159,7 @@ claims:
     date: 2026-12-03
   - id: c15
     where: steps.cgroups.body.1
-    claim: When systemd is the init system, give both the kubelet and the runtime the systemd driver.
+    claim: When systemd is the init system, set the systemd driver in both the kubelet and the runtime.
     source: runtimes
     url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
     passage: '"use systemd as the cgroup driver for the kubelet and the container runtime when systemd is the selected init
@@ -444,8 +444,7 @@ claims:
     date: 2026-12-03
   - id: c42
     where: steps.runtime.body.1
-    claim: crictl is a command-line interface for CRI-compatible container runtimes, so it talks to the runtime over CRI without
-      Kubernetes in between.
+    claim: crictl is a command-line interface for CRI-compatible container runtimes.
     source: crictl
     url: https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/
     passage: '"crictl is a command-line interface for CRI-compatible container runtimes. You can use it to inspect and debug
@@ -456,16 +455,51 @@ claims:
     date: 2026-12-03
   - id: c43
     where: steps.runtime.body.1
-    claim: If crictl answers, the socket the kubelet will use is working.
+    claim: If crictl info answers, the runtime is running and reachable over CRI.
     source: crictl
     url: https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/
-    passage: '"crictl is a command-line interface for CRI-compatible container runtimes."'
+    passage: '"crictl is a command-line interface for CRI-compatible container runtimes."; "You can set the endpoint for crictl
+      ..."; "If you don''t set an endpoint, crictl attempts to connect to a list of known endpoints"'
     check: docs
     status: confirmed
     verifiedBy: edit verifier
-    date: 2026-12-03
-    note: inference from c42 and the passed record of crictl info (steps.runtime.cmd), which printed the runtime and cgroup
-      settings on kind v1.37.0.
+    date: 2026-12-08
+    note: inference from c42, the crictl page ("crictl attempts to connect to ... endpoints") and the passed record of crictl
+      info (steps.runtime.cmd), which printed the runtime and cgroup settings on kind v1.37.0.
+  - id: c44
+    where: steps.recap.body.1
+    claim: When systemd is the init system, use the systemd cgroup driver for both the kubelet and the runtime.
+    source: runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: '"use systemd as the cgroup driver for the kubelet and the container runtime when systemd is the selected init
+      system."'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: same passage as c15; the condition is back in the sentence.
+  - id: c45
+    where: steps.recap.body.1
+    claim: The cgroup version is checked with stat.
+    source: cgroups
+    url: https://kubernetes.io/docs/concepts/architecture/cgroups/
+    passage: "cgroup2fs"
+    check: cluster
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: from the recorded run of steps.cgroups.cmd (stat -fc %T /sys/fs/cgroup/ printed cgroup2fs on kind v1.37.0); c7 gives the docs reading.
+  - id: c46
+    where: steps.swap.body.1
+    claim: Disable swap or tolerate it on purpose; do one or the other.
+    source: install
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/
+    passage: 'Swap configuration: "This means that swap should either be disabled or tolerated by kubelet."'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: inference from c18 and c19.
 commands:
   - where: steps.kernel.cmd
     cmd: sysctl net.ipv4.ip_forward

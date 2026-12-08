@@ -36,7 +36,7 @@ claims:
     note: Said "etcd is the one thing to back up on a schedule."
   - id: c4
     where: steps.only-copy.body.1
-    claim: The documentation calls periodic etcd backups important, and names losing all control plane nodes as the disaster they recover from.
+    claim: The documentation calls periodic etcd backups important for disaster scenarios such as losing all control plane nodes.
     source: etcd-task
     url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
     passage: 'Backing up an etcd cluster: "Periodically backing up the etcd cluster data is important to recover Kubernetes
@@ -69,7 +69,7 @@ claims:
     date: 2026-12-03
   - id: c7
     where: steps.save.body.0
-    claim: The etcd Pod's description lists where the TLS files are.
+    claim: The etcd Pod's description (kubectl describe) lists where the TLS files are.
     source: etcd-task
     url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
     passage: 'Snapshot using etcdctl options: "where `trusted-ca-file`, `cert-file` and `key-file` can be obtained from the
@@ -80,7 +80,7 @@ claims:
     date: 2026-12-03
   - id: c8
     where: steps.save.body.0
-    claim: The etcd Pod's description lists where the three TLS files are.
+    claim: kubectl describe on the etcd Pod lists where the three TLS files are.
     source: etcd-task
     url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
     passage: "kc-kind -n kube-system describe pod etcd-ksl-verify-control-plane | grep ...:
@@ -243,8 +243,7 @@ claims:
     note: Said "Everything written after the snapshot is lost." (the page implies it but does not state it)
   - id: c22
     where: steps.what-returns.body.1
-    claim: A restore also replaces the member ID and cluster ID stored in the snapshot, so the restored member is no longer
-      the member it was.
+    claim: A restore gives the member a new member ID and cluster ID, so the restored member is a new member, not the old one.
     source: recovery
     url: https://etcd.io/docs/v3.6/op-guide/recovery/
     passage: 'Restoring a cluster: "Restoring overwrites some snapshot metadata (specifically, the member ID and cluster
@@ -257,8 +256,7 @@ claims:
       longer has its former identity." (nearly the page's words)
   - id: c23
     where: steps.what-returns.body.1
-    claim: A restore also replaces the member ID and cluster ID stored in the snapshot, so the restored member is no longer
-      the member it was.
+    claim: A restore gives the member a new member ID and cluster ID, so the restored member is a new member, not the old one.
     source: recovery
     url: https://etcd.io/docs/v3.6/op-guide/recovery/
     passage: "Running member ID from etcdctl endpoint status: e5be8f530d20c0e3. etcdutl snapshot restore log: added member
@@ -301,7 +299,7 @@ claims:
     date: 2026-12-03
   - id: c29
     where: steps.ha.body.1
-    claim: Lose more members than that and the cluster loses quorum; etcd's recovery from it is also snapshot and restore.
+    claim: Lose more members than that and the cluster loses quorum; etcd's recovery from it is snapshot and restore.
     source: recovery
     url: https://etcd.io/docs/v3.6/op-guide/recovery/
     passage: '"To recover from disastrous failure, etcd v3 provides snapshot and restore facilities"'
@@ -430,7 +428,7 @@ claims:
     note: inference from c2.
   - id: c41
     where: steps.only-copy.body.1
-    claim: Lose a worker node and its Pods are replaced; lose etcd's data and the cluster no longer knows what it was running.
+    claim: Lose etcd's data and the cluster no longer knows what it was running.
     source: etcd-task
     url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
     passage: 'Backing up an etcd cluster: "All Kubernetes objects are stored in etcd."'
@@ -484,7 +482,7 @@ claims:
     date: 2026-12-03
   - id: c46
     where: steps.ha.body.1
-    claim: Replication protects against a dead machine, not against a mistake, because a delete reaches every member; only a snapshot is a way back in time.
+    claim: Replication protects against a dead machine, not against a mistake, because a delete reaches every member; replication gives no way back in time. A snapshot does.
     source: recovery
     url: https://etcd.io/docs/v3.6/op-guide/recovery/
     passage: 'Disaster recovery: "etcd is designed to withstand machine failures." and "a given snapshot only contains the data lineage up until the point of when it was taken"'
@@ -492,7 +490,7 @@ claims:
     status: confirmed
     verifiedBy: edit verifier
     date: 2026-12-03
-    note: inference from c25, c45, c15. The delete reaching all three vaults is also the diagram.
+    note: inference from c25, c45, c15, c16. The delete reaching all three vaults is also the diagram.
   - id: c47
     where: steps.ha.label
     claim: Replication is not a backup.
@@ -504,6 +502,37 @@ claims:
     verifiedBy: edit verifier
     date: 2026-12-03
     note: inference from c45, c46.
+  - id: c48
+    where: steps.only-copy.body.1
+    claim: Lose a worker node and its Pods are replaced.
+    source: replicaset
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/
+    passage: 'Bare Pods: "a ReplicaSet replaces Pods that are deleted or terminated for any reason, such as in the case of node failure or disruptive node maintenance"'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: A Deployment owns a ReplicaSet, so this holds for Deployment Pods.
+  - id: c49
+    where: steps.save.body.0
+    claim: etcdctl is the command-line client for a running etcd.
+    source: etcd-task
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: 'Understanding etcdctl and etcdutl: "etcdctl: This is the primary command-line client for interacting with etcd over a network."'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+  - id: c50
+    where: steps.verify.body.0
+    claim: etcdutl is a tool that works directly on etcd data files.
+    source: etcd-task
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: 'Understanding etcdctl and etcdutl: "etcdutl: This is an administration utility designed to operate directly on etcd data files"'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
 commands:
   - where: practice.kubeadm (run form of steps.save.cmd)
     cmd: kubectl -n kube-system exec etcd-ksl-verify-control-plane -- etcdctl snapshot save /var/lib/etcd/ksl-14-4.db

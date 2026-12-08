@@ -53,7 +53,7 @@ steps:
         <code>apps</code>, version <code>v1</code>. The Service on line 1 says only <code>v1</code>, because the core
         group has no name.
       - >-
-        The root of the tree has two branches, and the path strip reads <code>/apis</code>. Named groups are served under <code>/apis/GROUP/VERSION</code>. The
+        The root of the tree has two branches, <code>/api</code> and <code>/apis</code>. The path strip reads <code>/apis</code>, as the Deployment is in a named group. Named groups are served under <code>/apis/GROUP/VERSION</code>. The
         core group is served under <code>/api/v1</code>.
     cmd: kubectl api-versions
     sceneAlt: >-
@@ -103,7 +103,7 @@ steps:
         Under a version come resource types, the names used in the URL: here <code>deployments</code>. One
         Deployment is one resource, so the branch ends at <code>web</code>, and the object sheet appears there. The path strip now reads the full path.
       - >-
-        A namespaced object lives at <code>/apis/GROUP/VERSION/namespaces/NAMESPACE/RESOURCETYPE/NAME</code>. A
+        A namespaced object in a named group lives at <code>/apis/GROUP/VERSION/namespaces/NAMESPACE/RESOURCETYPE/NAME</code>. In the core group it is <code>/api/v1/namespaces/NAMESPACE/RESOURCETYPE/NAME</code>. A
         cluster-wide one has the same path without the <code>namespaces</code> part.
     cmd: kubectl get --raw /apis/apps/v1/namespaces/default/deployments/web
     sceneAlt: >-
@@ -112,7 +112,7 @@ steps:
 
   verbs:
     short: Verbs
-    label: Every action is an HTTP method on that path
+    label: HTTP methods act on that path
     kind: Rule
     body:
       - >-
@@ -137,7 +137,7 @@ steps:
         list of every group version the cluster supports is published at <code>/api</code> and
         <code>/apis</code>, the two branches at the root.
       - >-
-        Aggregated discovery, stable since 1.30, publishes all the resources through those two endpoints. A pulse
+        Aggregated discovery, stable since 1.30, publishes all the resources through those two endpoints, which sharply cuts the requests needed to fetch the discovery data. A pulse
         runs down every branch and back, and a small table appears.
     cmd: kubectl api-resources
     sceneAlt: >-
@@ -150,7 +150,7 @@ steps:
     kind: Process
     body:
       - >-
-        The server also offers OpenAPI v3. Its endpoint, <code>/openapi/v3</code>, lists all the group/versions
+        The server also publishes a description of its API as OpenAPI v3. Its endpoint, <code>/openapi/v3</code>, lists all the group/versions
         available and returns only JSON. OpenAPI v3 is stable, since 1.27.
       - >-
         The table is gone. The <code>replicas</code> line of the object sheet opens a small card with its type and
@@ -170,11 +170,11 @@ steps:
         You saw: <code>apiVersion</code> is a group and a version, written <code>group/version</code>. The core group
         has no name, so it is just <code>v1</code>, served under <code>/api/v1</code>.
       - >-
-        A namespaced object lives at
-        <code>/apis/GROUP/VERSION/namespaces/NAMESPACE/RESOURCETYPE/NAME</code>. The diagram shows the full tree and the full path.
+        A namespaced object in a named group lives at
+        <code>/apis/GROUP/VERSION/namespaces/NAMESPACE/RESOURCETYPE/NAME</code>. In the core group the path starts with <code>/api/v1</code> and has no group segment. The diagram shows the full tree and the full path.
       - >-
-        Every action on that path is an HTTP method: <code>GET</code>, <code>POST</code>, <code>PUT</code>,
-        <code>PATCH</code> or <code>DELETE</code>. The cluster describes itself through discovery and OpenAPI. The card for <code>spec.replicas</code> stays open.
+        For almost all resource types, the standard HTTP methods act on that path: <code>GET</code>, <code>POST</code>, <code>PUT</code>,
+        <code>PATCH</code> and <code>DELETE</code>. The cluster describes itself through discovery and OpenAPI. The card for <code>spec.replicas</code> stays open.
       - >-
         Next, lesson 3.5: what alpha, beta and stable in a version name promise.
     sceneAlt: >-

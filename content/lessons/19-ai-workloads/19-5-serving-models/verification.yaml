@@ -55,7 +55,7 @@ claims:
     claim: In the vLLM Kubernetes example, a Service forwards to the container's port 8000.
     source: vllm-k8s
     url: https://docs.vllm.ai/en/latest/deployment/k8s/
-    passage: "2. Create a Kubernetes Service for vLLM: GPU Service has port: 80, targetPort: 8000; Deployment has containerPort: 8000 (CPU example: port 8000, targetPort 8000). Fetched through a summarizer, not quoted verbatim."
+    passage: "Service for vLLM: \"port : 80\", \"targetPort : 8000\"; Deployment container: \"- containerPort : 8000\"."
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -65,7 +65,7 @@ claims:
     claim: In the vLLM Kubernetes example, a Service forwards to the container's port 8000.
     source: vllm-k8s
     url: https://docs.vllm.ai/en/latest/deployment/k8s/
-    passage: "The Service listens on port 80 and forwards to the container through targetPort: 8000."
+    passage: "Service for vLLM: \"port : 80\", \"targetPort : 8000\"; Deployment container: \"- containerPort : 8000\"."
     check: cncf
     status: confirmed
     verifiedBy: exam and ecosystem verifier
@@ -75,7 +75,7 @@ claims:
     claim: The vLLM documentation deploys the server with a Deployment whose container asks for one GPU.
     source: vllm-k8s
     url: https://docs.vllm.ai/en/latest/deployment/k8s/
-    passage: 'Deployment with GPUs: resources limits/requests nvidia.com/gpu: "1" (summarizer-reported)'
+    passage: 'Deployment with GPUs, container resources: "nvidia.com/gpu : \"1\"" under both limits and requests.'
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -95,7 +95,7 @@ claims:
     claim: A Service sits in front of the Deployment.
     source: vllm-k8s
     url: https://docs.vllm.ai/en/latest/deployment/k8s/
-    passage: 2. Create a Kubernetes Service for vLLM (Service with targetPort 8000)
+    passage: '"Next, create a Kubernetes Service file to expose the mistral-7b deployment:" (Service with targetPort : 8000, selector app : mistral-7b).'
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -336,7 +336,7 @@ claims:
     claim: On the test cluster (LeaderWorkerSet v1.1.0), deleting one Pod of a group recreated the whole group.
     source: lws
     url: https://lws.sigs.k8s.io/stable/docs/overview/
-    passage: "Auditor run on kind v1.37.0, LWS v1.1.0: 'kc-kind delete pod -n ksl-19-5 llm-0-1' then at 8s llm-0, llm-0-1 and llm-0-2 all had new UIDs and AGE 8s; llm-1 and llm-2 kept their UIDs. 'kc-kind get lws llm -o yaml' shows restartPolicy: RecreateGroupOnPodRestart under spec.leaderWorkerTemplate with nothing set in llm.yaml. The overview page says 'all pods in the group to be recreated if one pod in the group failed'; the API reference gives no default."
+    passage: "Recorded run on kind v1.37.0, LeaderWorkerSet v1.1.0: after deleting pod llm-0-1, llm-0, llm-0-1 and llm-0-2 were all recreated (new UIDs, AGE 8s); llm-1 and llm-2 kept their UIDs. The set defaulted spec.leaderWorkerTemplate.restartPolicy to RecreateGroupOnPodRestart with nothing set in the manifest. The overview page says \"all pods in the group to be recreated if one pod in the group failed\"; the API reference gives no default."
     check: cluster
     status: corrected
     verifiedBy: auditor
@@ -437,11 +437,11 @@ claims:
     claim: apiVersion leaderworkerset.x-k8s.io/v1, kind LeaderWorkerSet, fields spec.replicas, spec.leaderWorkerTemplate.size, workerTemplate exist.
     source: lws-ref
     url: https://lws.sigs.k8s.io/docs/reference/leaderworkerset.v1/
-    passage: "Reference: apiVersion leaderworkerset.x-k8s.io/v1; LeaderWorkerSetSpec has replicas and leaderWorkerTemplate; LeaderWorkerTemplate has size and workerTemplate (Required). Cluster: 'kc-kind apply -n ksl-19-5 -f llm.yaml' created leaderworkerset.leaderworkerset.x-k8s.io/llm."
-    check: docs
+    passage: "Reference: apiVersion leaderworkerset.x-k8s.io/v1; LeaderWorkerSetSpec has replicas and leaderWorkerTemplate; LeaderWorkerTemplate has size and workerTemplate. Recorded run of the manifest on kind v1.37.0: leaderworkerset.leaderworkerset.x-k8s.io/llm created; all six Pods Ready."
+    check: cluster
     status: confirmed
-    verifiedBy: auditor
-    date: 2026-12-07
+    verifiedBy: edit verifier
+    date: "2026-12-08"
   - id: c49
     where: steps.group.body.0
     claim: The manifest is valid without a leaderTemplate.
@@ -451,16 +451,6 @@ claims:
     check: cluster
     status: confirmed
     verifiedBy: auditor
-    date: 2026-12-07
-  - id: c50
-    where: facts.replicas
-    claim: limit = 2 copies of the model; pods limit = 6 (2 groups of 3 Pods).
-    source: lws-ref
-    url: https://lws.sigs.k8s.io/docs/reference/leaderworkerset.v1/
-    passage: '"replicas is the number of leader-workers groups." ; "size is the number of pods to create." 2 x 3 = 6 (size includes the leader per summarizer note)'
-    check: docs
-    status: confirmed
-    verifiedBy: docs verifier
     date: 2026-12-07
   - id: c51
     where: steps.recap.body.0
@@ -484,7 +474,7 @@ claims:
     date: 2026-12-07
   - id: c56
     where: steps.recap.body.2
-    claim: A model spread over several nodes needs a group of Pods as one replica, which LeaderWorkerSet provides.
+    claim: A model spread over several nodes can run as a group of Pods that is one replica, which LeaderWorkerSet provides.
     source: lws
     url: https://lws.sigs.k8s.io/stable/docs/overview/
     passage: '"An API for deploying a group of pods as a unit of replication." and "especially multi-host inference workloads where the LLM will be sharded and run across multiple devices on multiple nodes."'
@@ -512,27 +502,17 @@ claims:
     status: confirmed
     verifiedBy: auditor
     date: 2026-12-07
-  - id: c59
-    where: facts.pods
-    claim: Two groups of three Pods make six Pods.
-    source: lws-ref
-    url: https://lws.sigs.k8s.io/docs/reference/leaderworkerset.v1/
-    passage: '"replicas is the number of leader-workers groups." "size is the number of pods to create. It is the total number of pods in each group." Cluster: replicas 2, size 3 gave six Pods.'
-    check: docs
-    status: confirmed
-    verifiedBy: auditor
-    date: 2026-12-07
   - id: c60
     where: steps.zero.body.0
-    claim: A replica that waits for requests still holds its GPU, so scaling to zero is what frees it.
+    claim: A running replica keeps the GPU its container asked for, so scaling to zero, which removes the replica, releases it.
     source: k8s-resources
     url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
     passage: '"The kubelet also reserves at least the request amount of that system resource specifically for that container to use." and, for extended resources such as a GPU: "Extended resources cannot be overcommitted, so request and limit must be equal if both are present in a container spec."'
     check: docs
     status: confirmed
     verifiedBy: edit verifier
-    date: 2026-12-07
-    note: 'The page says the reservation is for the container; it does not say "while idle". Idle time is the same running container, so the reservation stays until the Pod is removed. Cited together with the lesson 19.5 Deployment of c8 (a container that asks for nvidia.com/gpu: 1).'
+    date: "2026-12-08"
+    note: 'Inference from c8, c44 and the page: the kubelet reserves the requested amount for that container, and the scheduler counts requests of scheduled containers against node capacity. The page does not say "while idle"; the sentence does not either.'
   - id: c61
     where: steps.zero.body.1
     claim: Whether the wait for the first request is acceptable depends on the product.
@@ -544,6 +524,58 @@ claims:
     verifiedBy: edit verifier
     date: 2026-12-07
     note: "inference from c44 and c60: scale-to-zero is offered and frees the GPU, so what remains is a trade between idle cost and the wait, which each product weighs. A judgment, not a statement about a tool."
+  - id: c62
+    where: steps.server.body.1
+    claim: LLM stands for large language model.
+    source: kserve-dp
+    url: https://kserve.github.io/website/docs/concepts/architecture/data-plane
+    passage: '"the OpenAI-compatible API specification which has become the de facto standard for large language model (LLM) interactions."'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: "2026-12-08"
+  - id: c63
+    where: steps.server.body.1
+    claim: 'Inference means answering requests with a model: a serving data plane processes inference requests against the models it serves.'
+    source: kserve-dp
+    url: https://kserve.github.io/website/docs/concepts/architecture/data-plane
+    passage: '"The data plane consists of runtime components that serve models and process inference requests."'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: "2026-12-08"
+  - id: c64
+    where: steps.server.body.1
+    claim: To Kubernetes the vLLM server is a container.
+    source: vllm-k8s
+    url: https://docs.vllm.ai/en/latest/deployment/k8s/
+    passage: 'Deployment container: "- containerPort : 8000"; resources "nvidia.com/gpu : \"1\"".'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: "2026-12-08"
+    note: 'inference from c6 and c8: the page runs the server as a container in a Deployment.'
+  - id: c65
+    where: steps.plain.body.1
+    claim: 'The model volume is a choice: the vLLM page says hostPath or other storage options work too.'
+    source: vllm-k8s
+    url: https://docs.vllm.ai/en/latest/deployment/k8s/
+    passage: '"PVC is used to store the model cache and it is optional, you can use hostPath or other storage options"'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: "2026-12-08"
+  - id: c66
+    where: steps.together.body.0
+    claim: The group is the unit of scaling and restart.
+    source: lws
+    url: https://lws.sigs.k8s.io/stable/docs/overview/
+    passage: '"An API for deploying a group of pods as a unit of replication."; "Supports performing rollout and rolling update at the group level."'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: "2026-12-08"
+    note: inference from c23, c33 and c35.
 commands:
   - where: manifest
     cmd: kc-kind apply -n ksl-19-5 -f llm.yaml

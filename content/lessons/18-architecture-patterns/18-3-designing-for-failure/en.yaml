@@ -54,7 +54,7 @@ steps:
         failure or a kernel panic. <b>Voluntary</b> ones are actions by the application owner or a cluster
         administrator, such as draining a node.
       - >-
-        Designing for failure means arranging things so each one costs users nothing. Each next step adds one defence.
+        Lesson 18.2 shaped the Pod. Designing for failure means arranging things so each failure costs users nothing. Each next step adds one defence.
     sceneAlt: >-
       One bare Pod serves requests from the users. Five failure cards are lined up above it, and the failed-requests
       counter is at its maximum.
@@ -105,7 +105,8 @@ steps:
         controls how Pods spread across failure domains such as nodes and zones, which helps availability. Lines 13
         to 18 spread the copies across nodes.
       - >-
-        In the diagram the three Pods land on three nodes, which the constraint prefers: with <code>ScheduleAnyway</code> the scheduler still places a Pod when it cannot spread. Then one node goes dark: two Pods keep serving, and a
+        In the diagram the three Pods land on three nodes, as the constraint prefers. With <code>ScheduleAnyway</code>
+        the scheduler still places a Pod when it cannot spread. Then one node goes dark: two Pods keep serving, and a
         third is recreated on another node.
     sceneAlt: >-
       The three Pods stand on three different nodes. One node has gone dark, and its Pod has been recreated on
@@ -121,9 +122,9 @@ steps:
         <b>PodDisruptionBudget</b> limits how many Pods of a replicated application are down at once from voluntary
         disruptions. <code>minAvailable: 2</code> sets how many must stay available.
       - >-
-        Watch the shield stop the drain from taking a second Pod until a new one is ready. A non-zero
-        <code>ALLOWED DISRUPTIONS</code> means the controller has counted the matching Pods. A budget cannot stop a node dying, and zero
-        allowed evictions mean a drain never completes.
+        Watch the shield stop the drain taking a second Pod until a new one is ready. A non-zero
+        <code>ALLOWED DISRUPTIONS</code> means the disruption controller has counted the matching Pods. A budget cannot
+        stop a node dying. Requiring zero voluntary evictions makes a drain never complete.
     cmd: kubectl get poddisruptionbudget web
     sceneAlt: >-
       A drain arrow removes one Pod from its node. A shield labelled PDB minAvailable 2 stops the arrow from taking
@@ -135,12 +136,12 @@ steps:
     kind: Process
     body:
       - >-
-        The last failure is your own: a new image that does not work. The rolling update of lesson 4.5 works within
+        The last failure is your own: a new image that does not work. The rolling update of lesson 4.4 works within
         two limits. <code>maxUnavailable</code> caps how many Pods may be unavailable, and <code>maxSurge</code> caps
         how many may exist above the desired number. Both default to 25%.
       - >-
         Watch the new Pod: its lamp stays amber, the three old Pods keep serving, and the rollout arrow stops. The
-        lamp is amber because the image cannot be pulled. Lesson 16.5 automates the way back.
+        lamp is amber because the image cannot be pulled. Lesson 16.5 automates rolling back to the previous version.
     cmd: kubectl set image deployment/web web=nginx:no-such-tag; kubectl rollout status deployment/web --timeout=60s
     sceneAlt: >-
       A new Pod has appeared and its lamp stays amber. The three old Pods keep serving requests, and the rollout
@@ -156,9 +157,9 @@ steps:
         Pods flicker and recover, and no request fails.
       - >-
         No single block did that. Replicas give other copies to answer, readiness keeps traffic off a copy that
-        cannot serve, spreading prefers copies on different nodes, and the budget limits planned removals. Write all
-        of them every time. What they leave open is how the application treats its dependencies, which was lesson
-        18.1's.
+        cannot serve, spreading prefers copies on different nodes, the budget limits planned removals, and the rolling
+        update's limits keep the working Pods serving. Write all of them every time. What they leave open, how the
+        application treats its dependencies, was lesson 18.1's.
     sceneAlt: >-
       The five failure cards fire one after another. The Pods flicker and recover, and the failed-requests counter
       stays at zero.
@@ -172,14 +173,14 @@ steps:
         You saw: disruptions are voluntary or involuntary, and each failure in this lesson got a matching block in
         the manifest.
       - >-
-        <b>Replicas</b> with resource requests survive the loss of a Pod, and <b>readiness probes</b> keep traffic
+        <b>Replicas</b> with resource requests soften involuntary disruptions, and <b>readiness probes</b> keep traffic
         away from copies that cannot serve.
       - >-
         <b>Spreading</b> across nodes or zones gives even higher availability, and a
         <b>PodDisruptionBudget</b> limits how many copies planned work may remove at once.
       - >-
-        In the rollout step the new Pod stayed amber while the three old Pods kept serving. Next, lesson 18.4:
-        sharing a cluster between teams.
+        In the rollout step the new Pod stayed amber while the three old Pods kept serving. Your service now
+        has a defence against each of those failures. Next, lesson 18.4: sharing a cluster between teams.
     sceneAlt: >-
       Three ready Pods on their nodes behind Service web, with all five manifest blocks shown and the failed-requests
       counter at zero.

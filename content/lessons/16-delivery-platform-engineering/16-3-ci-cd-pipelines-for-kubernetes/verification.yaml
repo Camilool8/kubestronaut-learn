@@ -5,7 +5,7 @@ claims:
     claim: The KCNA curriculum lists Cloud Native Application Delivery at 16%.
     source: kcna-curriculum
     url: https://raw.githubusercontent.com/cncf/curriculum/main/KCNA_Curriculum.pdf
-    passage: 'Page 2: "16% - Cloud Native Application Delivery" with the bullets "Application Delivery" and "Debugging". The only delivery objective is the one-word bullet "Application Delivery"; no CI/CD-specific objective appears.'
+    passage: 'Page 2: "16% - Cloud Native Application Delivery" followed by the bullet "Application Delivery"'
     check: cncf
     status: confirmed
     verifiedBy: exam and ecosystem verifier
@@ -80,17 +80,27 @@ claims:
     status: confirmed
     verifiedBy: docs verifier
     date: 2026-12-03
-  - id: c28
+  - id: c30
     where: steps.artifact.body.1
-    claim: Build this image once, so the same image goes to staging and to production, or production runs something that was never tested
-    source: images
-    url: https://kubernetes.io/docs/concepts/containers/images/
-    passage: '"Digests are hashes of the image''s content, and are immutable."'
+    claim: In a deployment pipeline the first stage provides the binaries that later stages use
+    source: pipeline
+    url: https://martinfowler.com/bliki/DeploymentPipeline.html
+    passage: '"Usually the first stage of a deployment pipeline will do any compilation and provide binaries for later stages."'
     check: docs
     status: confirmed
     verifiedBy: edit verifier
-    date: 2026-12-03
-    note: inference from c8 (a digest identifies one immutable image) and c4, c22 (the automated build, tests included, is what CI verifies, so its output is the tested build).
+    date: 2026-12-08
+  - id: c28
+    where: steps.artifact.body.1
+    claim: Build once and send that tested image on to staging and production, or production runs something never tested
+    source: pipeline
+    url: https://martinfowler.com/bliki/DeploymentPipeline.html
+    passage: '"Usually the first stage of a deployment pipeline will do any compilation and provide binaries for later stages."'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: inference from c30, c8, c4 and c22. Later stages take the output of the first, a digest names one immutable image, and CI verifies the build. A different image in production is one that was not verified.
   - id: c10
     where: steps.line.body.1
     claim: Continuous delivery means you build software so it can be released to production at any time, and you may choose not to release it
@@ -138,7 +148,7 @@ claims:
     claim: When the Deployment finishes, rollout status reports successfully rolled out
     source: deploy
     url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
-    passage: '"deployment \"nginx-deployment\" successfully rolled out"'
+    passage: 'Creating a Deployment: "successfully rolled out"'
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -177,10 +187,10 @@ claims:
     note: Said the failure outcome reads 'exceeded its progress deadline' (also the statusFailed label).
   - id: c18
     where: steps.where.body.0
-    claim: A pipeline key gets its permissions from a Role (lesson 12.3's RBAC)
+    claim: A Role holds a set of permissions and a role binding grants them to a user or set of users
     source: rbac
     url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
-    passage: '"An RBAC Role or ClusterRole contains rules that represent a set of permissions."'
+    passage: '"An RBAC Role or ClusterRole contains rules that represent a set of permissions." and "A role binding grants the permissions defined in a role to a user or set of users."'
     check: docs
     status: corrected
     verifiedBy: auditor
@@ -247,12 +257,22 @@ claims:
     status: confirmed
     verifiedBy: docs verifier
     date: 2026-12-03
+  - id: c29
+    where: steps.where.body.1
+    claim: Tekton is a cloud-native solution for building CI/CD pipelines
+    source: tekton
+    url: https://tekton.dev/docs/concepts/overview/
+    passage: '"Tekton is a cloud-native solution for building CI/CD pipelines."'
+    check: docs
+    status: confirmed
+    verifiedBy: audit quotation check
+    date: 2026-12-08
   - id: c25
     where: steps.by-hand.body.0
-    claim: Shipping by hand means building an image on a laptop, pushing it to a registry, putting the new tag in a manifest and running kubectl apply
+    claim: Shipping by hand means building an image on a laptop, pushing it to a registry, putting the new tag in a manifest, running kubectl apply and checking it worked
     source: images
     url: https://kubernetes.io/docs/concepts/containers/images/
-    passage: 'Images page: "You typically create a container image of your application and push it to a registry before referring to it in a Pod." Deployment page, Creating a Deployment: "kubectl apply -f https://k8s.io/examples/controllers/nginx-deployment.yaml"; the image sits under .spec.template.spec.containers, and an update is declared "by updating the PodTemplateSpec of the Deployment".'
+    passage: 'Images page: "You typically create a container image of your application and push it to a registry before referring to it in a Pod." Deployment page, Creating a Deployment: "kubectl apply -f https://k8s.io/examples/controllers/nginx-deployment.yaml"; Updating a Deployment: "Declare the new state of the Pods by updating the PodTemplateSpec of the Deployment."'
     check: docs
     status: confirmed
     verifiedBy: auditor

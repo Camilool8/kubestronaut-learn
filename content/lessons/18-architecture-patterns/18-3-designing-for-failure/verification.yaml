@@ -140,7 +140,7 @@
     {
       "id": "c12",
       "where": "steps.spread.body.1",
-      "claim": "With ScheduleAnyway the constraint prefers spreading the Pods across nodes and the scheduler still places a Pod when it cannot spread",
+      "claim": "In the diagram the three Pods land on three nodes, as the constraint prefers; with ScheduleAnyway the scheduler still places a Pod when it cannot spread",
       "source": "spread",
       "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/",
       "passage": "Topology spread page: \"`ScheduleAnyway` tells the scheduler to still schedule it while prioritizing nodes that minimize the skew.\" The text says the constraint prefers three nodes and the scheduler still places a Pod when it cannot spread.",
@@ -177,10 +177,10 @@
     {
       "id": "c15",
       "where": "steps.pdb.body.0",
-      "claim": "A drain is a planned disruption and lesson 14.3's upgrade drains every node in turn",
+      "claim": "A drain is a planned disruption",
       "source": "disruptions",
       "url": "https://kubernetes.io/docs/concepts/workloads/pods/disruptions/",
-      "passage": "Cluster administrator actions: \"Draining a node for repair or upgrade.\" The 'lesson 14.3 drains every node in turn' part is an internal cross-reference; lesson 14.3 en.yaml says to drain the node before upgrading its kubelet, 'as in lesson 4.9'.",
+      "passage": "Cluster administrator actions: \"Draining a node for repair or upgrade.\"",
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
@@ -214,10 +214,10 @@
     {
       "id": "c18",
       "where": "steps.pdb.body.1",
-      "claim": "Zero allowed evictions mean a drain never completes",
+      "claim": "Requiring zero voluntary evictions makes a drain never complete",
       "source": "pdb-task",
       "url": "https://kubernetes.io/docs/tasks/run-application/configure-pdb/",
-      "passage": "\"you are requiring zero voluntary evictions... you cannot successfully drain a Node running one of those Pods. If you try to drain a Node where an unevictable Pod is running, the drain never completes.\"",
+      "passage": "\"If you set maxUnavailable to 0% or 0, or you set minAvailable to 100% or the number of replicas, you are requiring zero voluntary evictions... If you try to drain a Node where an unevictable Pod is running, the drain never completes.\"",
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
@@ -298,7 +298,7 @@
     {
       "id": "c25",
       "where": "steps.together.body.1",
-      "claim": "Replicas give other copies to answer, readiness keeps traffic off a copy that cannot serve, spreading prefers copies on different nodes, the budget limits planned removals",
+      "claim": "Replicas give other copies to answer, readiness keeps traffic off a copy that cannot serve, spreading prefers copies on different nodes, the budget limits planned removals, and the rolling update's limits keep the working Pods serving",
       "source": "disruptions",
       "url": "https://kubernetes.io/docs/concepts/workloads/pods/disruptions/",
       "passage": "Pod disruption budgets: \"A PDB limits the number of Pods of a replicated application that are down simultaneously from voluntary disruptions.\" plus the probes and spread passages above",
@@ -311,7 +311,7 @@
     {
       "id": "c26",
       "where": "steps.recap.body.1",
-      "claim": "Replicas with resource requests survive the loss of a Pod",
+      "claim": "Replicas with resource requests soften involuntary disruptions",
       "source": "disruptions",
       "url": "https://kubernetes.io/docs/concepts/workloads/pods/disruptions/",
       "passage": "\"Here are some ways to mitigate involuntary disruptions: Ensure your pod requests the resources it needs. Replicate your application if you need higher availability.\"",
@@ -459,10 +459,10 @@
     {
       "id": "c40",
       "where": "steps.pdb.body.1",
-      "claim": "Zero allowed evictions mean a drain never completes.",
+      "claim": "Requiring zero voluntary evictions makes a drain never complete",
       "source": "pdb-task",
       "url": "https://kubernetes.io/docs/tasks/run-application/configure-pdb/",
-      "passage": "PDB task page: \"If you try to drain a Node where an unevictable Pod is running, the drain never completes.\" after \"you are requiring zero voluntary evictions\".",
+      "passage": "\"If you set maxUnavailable to 0% or 0, or you set minAvailable to 100% or the number of replicas, you are requiring zero voluntary evictions... If you try to drain a Node where an unevictable Pod is running, the drain never completes.\"",
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "auditor",
@@ -527,6 +527,44 @@
       "status": "confirmed",
       "verifiedBy": "auditor",
       "date": "2026-12-03"
+    },
+    {
+      "id": "c47",
+      "where": "steps.recap.body.1",
+      "claim": "Readiness probes keep traffic away from copies that cannot serve",
+      "source": "probes",
+      "url": "https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/",
+      "passage": "\"If the readiness probe returns a failed state, the EndpointSlice controller removes the Pod's IP address from the EndpointSlices of all Services that match the Pod.\"",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "edit verifier",
+      "date": "2026-12-08"
+    },
+    {
+      "id": "c48",
+      "where": "steps.together.body.1",
+      "claim": "Write all of them every time: each of the five blocks answers one of the five failures",
+      "source": "disruptions",
+      "url": "https://kubernetes.io/docs/concepts/workloads/pods/disruptions/",
+      "passage": "\"Ensure your pod requests the resources it needs. Replicate your application if you need higher availability.\" and \"For even higher availability when running replicated applications, spread applications across racks...\"",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "edit verifier",
+      "date": "2026-12-08",
+      "note": "inference from c25, c43, c44, c12, c13, c24: each block is documented as handling its failure, so the manifest carries all five."
+    },
+    {
+      "id": "c49",
+      "where": "steps.recap.body.3",
+      "claim": "The manifest has a defence for each of the five failures shown in the lesson",
+      "source": "disruptions",
+      "url": "https://kubernetes.io/docs/concepts/workloads/pods/disruptions/",
+      "passage": "\"A PDB limits the number of Pods of a replicated application that are down simultaneously from voluntary disruptions.\"",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "edit verifier",
+      "date": "2026-12-08",
+      "note": "inference from c43, c44, c12, c13, c24; the sentence claims a defence per failure, not that nothing can fail."
     }
   ],
   "commands": [
@@ -592,15 +630,6 @@
       "verifiedBy": "auditor",
       "date": "2026-12-03",
       "output": "k3s v1.37.0+k3s1, ns ksl-18-3: all three Pods on node d5fdaddad690; after the named delete and 10s, endpointslice web-84p62 10.42.0.187,10.42.0.189,10.42.0.190, PDB ALLOWED DISRUPTIONS 1, 3/3 Running; bad image rollout status exit 1 and rollout undo \"rolled back\"; delete -f and delete service succeeded."
-    },
-    {
-      "where": "steps.pdb.eviction",
-      "cmd": "kubectl create --raw /api/v1/namespaces/ksl-18-3/pods/<pod>/eviction -f - (Eviction JSON), two Pods one after another",
-      "target": "kind v1.37.0 and k3s v1.37.0+k3s1",
-      "status": "passed",
-      "output": "First: {\"kind\":\"Status\",\"apiVersion\":\"v1\",\"metadata\":{},\"status\":\"Success\",\"code\":201}. Second, sent at once: Error from server (TooManyRequests): Cannot evict pod as it would violate the pod's disruption budget. get poddisruptionbudget web in between: ALLOWED DISRUPTIONS 0; 10s later 1 again. Same on both clusters.",
-      "verifiedBy": "auditor",
-      "date": "2026-12-03"
     },
     {
       "where": "steps.rollout.cmd",

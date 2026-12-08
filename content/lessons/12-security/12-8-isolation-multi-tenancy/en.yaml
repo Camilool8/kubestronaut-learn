@@ -47,7 +47,7 @@ steps:
     kind: Concept
     body:
       - >-
-        Tenants <b>red</b> and <b>blue</b> run Pods in one cluster. A cluster shared by several teams, or by a
+        Lesson 12.7 covered Secrets. Tenants <b>red</b> and <b>blue</b> run Pods in one cluster. A cluster shared by several teams, or by a
         vendor's customers, is <b>multi-tenant</b>.
       - >-
         Under the Pods, the diagram draws four layers both tenants still share: API, network, node kernel and
@@ -66,7 +66,7 @@ steps:
         The first divider is one you already own. Give each tenant a <b>namespace</b>, the two plates in the
         diagram. Isolating the API means tenants cannot reach or affect each other's API resources.
       - >-
-        The divider carries three tags. <b>RBAC</b> (lesson 12.3) is authorization, which the docs call the most
+        The divider carries three tags. <b>RBAC</b> (lesson 12.3) is authorization, which the Kubernetes documentation calls the most
         important control-plane isolation. A ResourceQuota (9.2) limits each tenant's share. Pod Security labels
         (12.5) apply Pod restrictions per namespace.
     sceneAlt: >-
@@ -83,7 +83,7 @@ steps:
         recommend starting from a default-deny policy (lesson 7.4). The arrows between red and blue stop at the
         second divider.
       - >-
-        That leaves the kernel layer. For it Kubernetes has <code>RuntimeClass</code>, which selects the container
+        That leaves the kernel layer. For it Kubernetes has <code>RuntimeClass</code> (lesson 1.5), which selects the container
         runtime configuration a Pod runs with. The command lists the ones your cluster has.
     cmd: kubectl get runtimeclass
     sceneAlt: >-
@@ -96,13 +96,13 @@ steps:
     kind: Process
     body:
       - >-
-        <b>Sandboxing</b> gives each Pod its own environment, a virtual machine or a user-space kernel, which
+        <b>Sandboxing</b> typically runs each Pod in its own environment, such as a virtual machine or a user-space kernel, which
         helps protect the host from a breakout. gVisor intercepts a Pod's system calls and
-        acts as its guest kernel. The shell around <code>untrusted</code> is that boundary.
+        acts as its guest kernel. The shell around the <code>untrusted</code> Pod is that boundary.
       - >-
-        A <b>RuntimeClass</b> names such a runtime through its <code>handler</code>, a CRI configuration
+        A <b>RuntimeClass</b> names it through its <code>handler</code>, a CRI configuration
         (<code>runsc</code> is gVisor's). A Pod asks for it with <code>runtimeClassName</code>. If it is missing or
-        the CRI cannot run it, the Pod does not start; its events say why.
+        unrunnable, the Pod does not start; its events say why.
     cmd: kubectl describe pod untrusted
     sceneAlt: >-
       A RuntimeClass block named sandboxed, with handler runsc, appears. An extra shell closes around the untrusted
@@ -115,12 +115,11 @@ steps:
     body:
       - >-
         A simpler cut gives each tenant its own nodes, using lesson 10.3's taint and label. The docs call this
-        node isolation: each node holds one tenant's Pods, which lowers noisy-neighbour and
-        information-disclosure risk. The kubelet and API service stay shared. The nodes split into red and blue.
+        node isolation: each node holds one tenant's Pods, which lowers noisy-neighbour risk and, slightly,
+        information-disclosure risk. The kubelet and API server stay shared, unless you use virtual control planes.
       - >-
         The <b>Node authorizer</b> lets a kubelet read the Secrets, ConfigMaps and volume claims of Pods bound to its
-        own node. With <b>NodeRestriction</b>, it can modify only its own node and its Pods. Each
-        kubelet's leash shows that.
+        own node. With <b>NodeRestriction</b>, it can modify only its own node and its Pods.
     sceneAlt: >-
       The nodes split into a red group and a blue group. Each kubelet has a short leash to its own node's objects
       only. The control plane band still has no divider.
@@ -131,13 +130,12 @@ steps:
     kind: Rule
     body:
       - >-
-        The control plane is the last layer both tenants share. One step is a <b>virtual control plane</b> per
+        The last shared layer is the control plane. One step is a <b>virtual control plane</b> per
         tenant: dedicated control-plane components on shared worker nodes. It solves most API-server sharing
-        problems, but not data-plane ones.
+        problems, but not data-plane ones, isolating tenants' workloads.
       - >-
-        The last step is a whole <b>cluster</b> per tenant. The docs treat it as the extreme case, for when even VMs are not
-        a strong enough boundary, and say the gain must be weighed against the cost of running several clusters. It
-        splits in two: clusters 2, shared 0.
+        The last step is a <b>cluster</b> per tenant. The docs call it a more extreme case, possibly on dedicated hardware if VMs are not an adequate
+        boundary, and say the gain must be weighed against the cost of several clusters. The diagram shows 2 clusters, 0 shared.
     sceneAlt: >-
       The cluster splits in two, one for red and one for blue, each with its own control plane. The clusters count
       reads 2 and the shared count reads 0.
@@ -158,7 +156,7 @@ steps:
         keep each node to one tenant, and a kubelet is confined to its own node's objects. Virtual control planes or separate clusters divide the
         control plane, at the cost of managing more of them.
       - >-
-        Next, lesson 12.9: trusting what you run.
+        Isolation limits what a tenant can reach. Next, lesson 12.9: trusting what you run.
     sceneAlt: >-
       Two separate clusters, red and blue, each with its own control plane. The shell, the RuntimeClass and the
       kubelet leashes are still drawn. The clusters count reads 2 and the shared count reads 0.

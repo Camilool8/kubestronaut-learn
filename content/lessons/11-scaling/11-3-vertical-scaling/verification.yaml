@@ -115,7 +115,7 @@ claims:
     claim: "The card shows a fourth row, uncappedTarget (a recommendation field)"
     source: "vpa-api"
     url: "https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/docs/api.md"
-    passage: "api.md: 'The most recent recommended resources target computed by the autoscaler ... Used only as status indication, will not affect actual resource assignment.'"
+    passage: "api.md uncappedTarget: 'The most recent recommended resources target computed by the autoscaler for the controlled pods, based only on actual resource usage, not taking into account the ContainerResourcePolicy.'"
     check: "docs"
     status: "corrected"
     verifiedBy: "auditor"
@@ -233,7 +233,7 @@ claims:
     status: "corrected"
     verifiedBy: "auditor"
     date: "2026-12-02"
-    note: "The step implied that in-place VPA works on 1.37. The autoscaling page says it does not, which conflicts with the vpa and vpa-features pages; both statements are in the text; the editor's decision is to keep both with their sources."
+    note: "The step implied that in-place VPA works on 1.37. The autoscaling page says it does not, which conflicts with the vpa and vpa-features pages; both statements are in the text; the text now says so and tells the reader to test the mode (c42)."
   - id: c25
     where: "steps.with-hpa.body.0"
     claim: "The VPA project says not to use a VPA with an HPA on the same resource metric, CPU or memory"
@@ -278,7 +278,7 @@ claims:
     date: "2026-12-02"
   - id: c29
     where: "steps.recap.body.1"
-    claim: "The VPA recommends a target within the minAllowed and maxAllowed bounds you set"
+    claim: "The VPA measures real use and recommends a target that never goes below minAllowed or above maxAllowed, the bounds you set (measuring: c6)"
     source: "vpa"
     url: "https://kubernetes.io/docs/concepts/workloads/autoscaling/vertical-pod-autoscale/"
     passage: "minAllowed and maxAllowed: 'The VPA will never recommend resources below `minAllowed` or above `maxAllowed`'"
@@ -288,14 +288,15 @@ claims:
     date: "2026-12-02"
   - id: c30
     where: "steps.recap.body.2"
-    claim: "Initial and Recreate apply the numbers through new Pods; InPlaceOrRecreate resizes running Pods when it can"
+    claim: "Initial and Recreate apply the numbers through new Pods"
     source: "vpa"
     url: "https://kubernetes.io/docs/concepts/workloads/autoscaling/vertical-pod-autoscale/"
-    passage: "Initial: 'sets resource requests when Pods are first created'; Recreate: 'evicting Pods'; InPlaceOrRecreate: 'without restarting the Pod when possible'. (Initial 'applies through new Pods' is an inference from the Initial sentence.)"
+    passage: "Initial: 'sets resource requests when Pods are first created'; Recreate: 'Evict Pods, triggering their recreation with new resource requests'."
     check: "docs"
     status: "confirmed"
     verifiedBy: "docs verifier"
     date: "2026-12-02"
+    note: "inference from c15 and c18 for the Initial half; the Recreate half is the page's own wording"
   - id: c31
     where: "steps.recap.body.3"
     claim: "Do not point a VPA and an HPA at the same resource metric"
@@ -380,7 +381,7 @@ claims:
     note: "from the recorded run of steps.apply.cmd"
   - id: c39
     where: steps.apply.body.1
-    claim: "On the test cluster no Pod had been replaced after five minutes"
+    claim: "On the test cluster no Pod was replaced after five minutes"
     source: vpa
     url: "https://kubernetes.io/docs/concepts/workloads/autoscaling/vertical-pod-autoscale/"
     passage: "POD                   CPU\napi-547f9c8d6-c894v   500m\napi-547f9c8d6-whzz9   500m (both Pods still at 500m after 5.5 minutes in Recreate mode)"
@@ -389,6 +390,82 @@ claims:
     verifiedBy: edit verifier
     date: "2026-12-02"
     note: "from the recorded run of steps.apply.cmd"
+  - id: c40
+    where: steps.apply.body.1
+    claim: "An admission webhook is an HTTP callback on admission requests"
+    source: admission-webhooks
+    url: "https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/"
+    passage: "Admission webhooks are HTTP callbacks that receive admission requests and do something with them."
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: "2026-12-08"
+  - id: c41
+    where: steps.read.body.1
+    claim: "uncappedTarget is the target before your policy bounds apply"
+    source: vpa-api
+    url: "https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/docs/api.md"
+    passage: "based only on actual resource usage, not taking into account the ContainerResourcePolicy. May differ from the Recommendation if the actual resource usage causes the target to violate the ContainerResourcePolicy (lower than MinAllowed or higher that MaxAllowed)."
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: "2026-12-08"
+    note: "The recorded describe run shows Uncapped Target 25m beside Target 50m, with minAllowed 50m."
+  - id: c42
+    where: steps.in-place.body.1
+    claim: "So the sources disagree: test this mode before you rely on it"
+    source: autoscaling
+    url: "https://kubernetes.io/docs/concepts/workloads/autoscaling/"
+    passage: "As of Kubernetes 1.37, VPA does not support resizing pods in-place, but this integration is being worked on."
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: "2026-12-08"
+    note: "inference from c20, c22 and c24: the VPA pages describe the mode as working, the Kubernetes page says it is not supported."
+  - id: c43
+    where: steps.read.body.1
+    claim: "Reading the numbers first (mode Off) is the safe way to begin, and you decide what to do next"
+    source: vpa
+    url: "https://kubernetes.io/docs/concepts/workloads/autoscaling/vertical-pod-autoscale/"
+    passage: "In the Off update mode, the VPA recommender still analyzes resource usage and generates recommendations, but these recommendations are not automatically applied to Pods."
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: "2026-12-08"
+    note: "inference from c9 and c10: Off applies nothing, so reading cannot change a Pod."
+  - id: c44
+    where: steps.apply.body.1
+    claim: "Do not expect a change at once"
+    source: vpa
+    url: "https://kubernetes.io/docs/concepts/workloads/autoscaling/vertical-pod-autoscale/"
+    passage: "POD                   CPU\napi-547f9c8d6-c894v   500m\napi-547f9c8d6-whzz9   500m (both Pods still at 500m after 5.5 minutes in Recreate mode)"
+    check: cluster
+    status: confirmed
+    verifiedBy: edit verifier
+    date: "2026-12-08"
+    note: "inference from c16 and c39: Recreate evicts only when requests differ significantly, and the recorded run replaced no Pod in five minutes."
+  - id: c45
+    where: steps.recap.body.2
+    claim: "Mode Off only reports"
+    source: vpa
+    url: "https://kubernetes.io/docs/concepts/workloads/autoscaling/vertical-pod-autoscale/"
+    passage: "In the Off update mode, the VPA recommender still analyzes resource usage and generates recommendations, but these recommendations are not automatically applied to Pods."
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: "2026-12-08"
+    note: "inference from c9 and c10."
+  - id: c46
+    where: steps.recap.body.2
+    claim: "InPlaceOrRecreate is meant to resize running Pods when it can, but the Kubernetes page says VPA does not support that yet"
+    source: autoscaling
+    url: "https://kubernetes.io/docs/concepts/workloads/autoscaling/"
+    passage: "As of Kubernetes 1.37, VPA does not support resizing pods in-place, but this integration is being worked on."
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: "2026-12-08"
+    note: "inference from c20 (the mode is meant to resize in place) and c24 (the Kubernetes page quote)."
 commands:
   - where: "code.vpa.yaml"
     cmd: "kubectl apply -n ksl-11-3 -f vpa.yaml"
@@ -434,6 +511,7 @@ commands:
     verifiedBy: "cluster verifier"
     date: "2026-12-02"
 removed:
+  - { claim: "InPlaceOrRecreate resizes running Pods when it can (recap, stated without qualification)", reason: "sentence rewritten by the editor" }
   - { claim: "The scheduler counts the request as taken (the gap is 400m that lesson 10.1's scheduler counts as taken)", reason: "No page read states it (docs verifier: unsupported by the vpa page)." }
   - { claim: "Step label 'Requests are guesses that nobody revisits'", reason: "No page describes requests as guesses; the label was reworded to 'A request far above real use'." }
   - { claim: "Or the HPA on a custom or external metric", reason: "Not found on any page read." }

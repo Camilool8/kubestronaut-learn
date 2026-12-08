@@ -82,8 +82,8 @@ steps:
     note:
       title: Maturity
       text: >-
-        cert-manager is a CNCF project. The CNCF project page lists it as Graduated since 29 September 2024. That is
-        not a Kubernetes API stage, so this lesson lists none.
+        cert-manager is a CNCF project. The CNCF project page lists it as Graduated, the top maturity level (lesson 0.7),
+        since 29 September 2024. That is not a Kubernetes API stage, so this lesson lists none.
     cmd: kubectl get pods -n cert-manager
     sceneAlt: >-
       The marker is back at issued and the bar is full. The controller block cert-manager has entered, with a watch
@@ -95,11 +95,11 @@ steps:
     kind: Process
     body:
       - >-
-        An <code>Issuer</code> stands for a certificate authority. A <code>ClusterIssuer</code> is almost the same
+        An <code>Issuer</code> stands for a certificate authority, which generates signed certificates. A <code>ClusterIssuer</code> is almost the same
         but not namespaced, so it can issue Certificates in every namespace. The first sheet fills in:
         <code>lab-issuer</code>, of type <code>selfSigned</code>.
       - >-
-        The docs list these types: SelfSigned, CA, Vault, CyberArk and ACME. An ACME issuer is an account with an
+        The docs list these types: SelfSigned, CA, Vault, CyberArk and ACME (Automated Certificate Management Environment). An ACME issuer is an account with an
         ACME authority and proves control of a domain with an HTTP01 or DNS01 challenge. The ghost sheet stands for
         one.
     cmd: kubectl get issuer lab-issuer
@@ -131,15 +131,15 @@ steps:
     body:
       - >-
         By default cert-manager renews two-thirds of the way through a certificate's duration, and
-        <code>renewBefore</code> sets an absolute time instead. Here it is 30 days, so the marker reaches the
+        <code>renewBefore</code> sets how long before expiry to renew instead. Here <code>renewBefore</code> is 30 days, so the marker reaches the
         <b>renew</b> point while days remain.
       - >-
-        The controller pulses, the Secret flips to the new certificate and the bar refills to 90. Nobody had to
-        remember. The command decodes the certificate in the Secret and prints its dates with <code>openssl</code>.
+        The controller pulses, cert-manager renews the certificate before it expires and stores it in the Secret, and
+        the bar refills to 90. Nobody had to remember. The command decodes the certificate in the Secret and prints its dates with <code>openssl</code>.
     cmd: kubectl get secret shop-tls -o jsonpath='{.data.tls\.crt}' | base64 -d | openssl x509 -noout -dates
     sceneAlt: >-
       The marker has reached the renew point and gone back to issued. The controller has pulsed and the Secret shop-tls
-      has been replaced. The lock is green.
+      holds the renewed certificate. The lock is green.
 
   annotation:
     short: One annotation
@@ -152,7 +152,7 @@ steps:
         makes sure a Certificate exists with the name from <code>tls.secretName</code>, in the Ingress's namespace.
       - >-
         A Gateway takes the issuer or cluster-issuer annotation too, once Gateway API support is enabled. A
-        ClusterIssuer works in all namespaces, so one can serve every application. The tag on the door points to a
+        ClusterIssuer can issue Certificates in every namespace, so one issuer can serve applications in all of them. The tag on the door points to a
         Certificate made for you.
     sceneAlt: >-
       A small tag, cert-manager.io/cluster-issuer, sits on the door's rule sheet. An arrow runs from it to the

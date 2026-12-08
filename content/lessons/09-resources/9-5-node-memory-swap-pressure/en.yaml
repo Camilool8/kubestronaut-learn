@@ -49,7 +49,7 @@ steps:
     body:
       - >-
         The scheduler fills a node by requests, but containers may use memory up to their limits, and limits can add up
-        to more than the node has. If the node itself runs out, every Pod on it is in trouble. So the kubelet watches a
+        to more than the node has. If the node itself runs out, workloads get killed to recover. So the kubelet watches a
         few <b>eviction signals</b>, <code>memory.available</code> among them, and terminates Pods early to reclaim
         resources.
       - >-
@@ -71,13 +71,14 @@ steps:
     kind: Process
     body:
       - >-
-        A threshold is a signal and a value. A <b>soft</b> threshold adds a grace period: the kubelet evicts only after
-        the signal has stayed past the line for that whole time. Here, <code>memory.available</code> must stay under
-        300Mi for a minute. Watch the fill cross the soft line and the timer run.
+        A <b>soft</b> threshold adds a grace period: the kubelet evicts only after the signal has stayed past the
+        line for that whole time. Here, <code>memory.available</code> must stay under
+        300Mi for a minute. Watch the timer run.
       - >-
         The kubelet then terminates the BestEffort Pod. The lamp turns on: the kubelet reports
-        <code>MemoryPressure</code> whatever the grace period, and the control plane adds the taint
-        <code>node.kubernetes.io/memory-pressure</code>, with the <code>NoSchedule</code> effect.
+        <code>MemoryPressure</code> as soon as the line is crossed, before the grace period ends. The control plane
+        then adds the taint <code>node.kubernetes.io/memory-pressure</code> with the
+        <code>NoSchedule</code> effect, which keeps new Pods off (lesson 10.3).
     sceneAlt: >-
       The fill is above the soft line and a timer sits on it. The BestEffort Pod is faded and struck through. The
       MemoryPressure lamp is on.
@@ -126,7 +127,8 @@ steps:
         block lights up and one container is struck. The node relies on the kernel's OOM killer.
       - >-
         The kubelet sets each container's <code>oom_score_adj</code> from its Pod's QoS class: -997 for Guaranteed, 1000
-        for BestEffort. The killer adds it to a score from the share of node memory in use and kills the highest.
+        for BestEffort. The kernel's OOM killer scores a container by its share of node memory in use, adds that number
+        and kills the highest.
     sceneAlt: >-
       The fill reaches the top of the tank, past the soft and hard lines. The kernel OOM killer block is lit, and one
       container is struck.
@@ -141,9 +143,9 @@ steps:
         <code>failSwapOn: false</code> lets the kubelet start, and <code>swapBehavior</code> chooses <code>NoSwap</code>
         (the default) or <code>LimitedSwap</code>.
       - >-
-        With <code>LimitedSwap</code> only Burstable Pods may swap, each up to a share worked out from its memory
-        request. A second, narrower tank opens and the Burstable Pod's overflow trickles in, so available rises.
-        Swapping is heavy, and can be much slower than RAM.
+        With <code>LimitedSwap</code>, BestEffort and Guaranteed Pods, high-priority Pods and Burstable containers with
+        request equal to limit cannot swap. Others get a share based on their request, the node's memory and its
+        swap. A second tank opens and overflow trickles in, so available rises. Swap can be much slower than RAM.
     sceneAlt: >-
       A second, narrower tank labelled swap has opened beside the first. The Burstable Pod's overflow flows into it, and
       the first tank's fill drops. The Guaranteed and BestEffort Pods use none.
@@ -155,9 +157,9 @@ steps:
     body:
       - >-
         The kubelet evicts Pods to protect the node: a soft threshold waits for its grace period, a hard one acts at
-        once. Pods above their requests go first, then by priority. The kernel OOM killer follows the QoS class.
+        once. Pods above their requests go first, then by priority. The kernel OOM killer adds an adjustment set by the QoS class to a score from memory use.
       - >-
-        Swap is supported on Linux nodes and, with <code>LimitedSwap</code>, open to Burstable Pods only. Next, lesson
+        Swap is supported on Linux nodes and, with <code>LimitedSwap</code>, open only to some Burstable Pods. Next, lesson
         9.6: pinning CPUs and memory for workloads that cannot share.
     sceneAlt: >-
       Both tanks are shown: the node memory tank with its soft and hard lines, and the swap tank beside it. The

@@ -4,7 +4,7 @@
   {
    "id": "c1",
    "where": "summary",
-   "claim": "A volume appears only after a claim names a class and a Pod needs it, with no PersistentVolume written by hand.",
+   "claim": "In a class that waits for a first consumer, a volume appears only after a Pod uses the claim, with no PersistentVolume written by hand.",
    "source": "sc",
    "url": "https://kubernetes.io/docs/concepts/storage/storage-classes/",
    "passage": "Volume binding mode: \"WaitForFirstConsumer mode which will delay the binding and provisioning of a PersistentVolume until a Pod using the PersistentVolumeClaim is created.\" (true for this class only; with Immediate the volume is made when the claim is created)",
@@ -52,7 +52,7 @@
   {
    "id": "c5",
    "where": "steps.class.body.2",
-   "claim": "provisioner says which volume plugin makes the volumes.",
+   "claim": "provisioner says which volume plugin (a storage driver) makes the volumes.",
    "source": "sc",
    "url": "https://kubernetes.io/docs/concepts/storage/storage-classes/",
    "passage": "Provisioner: \"Each StorageClass has a provisioner that determines what volume plugin is used for provisioning PVs.\"",
@@ -136,7 +136,7 @@
   {
    "id": "c12",
    "where": "steps.waiting.body.2",
-   "claim": "With Immediate the volume is made at once, before anyone knows where the Pod will run; for topology-tied storage this can leave the Pod unschedulable.",
+   "claim": "With Immediate the volume is made at once, before anyone knows where the Pod will run; for storage tied to one place in the cluster this can leave the Pod unschedulable.",
    "source": "sc",
    "url": "https://kubernetes.io/docs/concepts/storage/storage-classes/",
    "passage": "Volume binding mode: \"The Immediate mode indicates that volume binding and dynamic provisioning occurs once the PersistentVolumeClaim is created. For storage backends that are topology-constrained... This may result in unschedulable Pods.\"",
@@ -158,18 +158,6 @@
    "date": "2026-11-29"
   },
   {
-   "id": "c14",
-   "where": "steps.waiting.body.2",
-   "claim": "Immediate is the binding mode when the class does not set one (the made-at-once behaviour itself was not exercised).",
-   "source": "sc",
-   "url": "https://kubernetes.io/releases/",
-   "passage": "kind: class ksl-8-3-noreclaim with no volumeBindingMode -> 'get sc ... VOLUMEBINDINGMODE Immediate'. The 'made at once' behaviour itself was not exercised, since the local-path provisioner in this test only provisions after a Pod is scheduled.",
-   "check": "cluster",
-   "status": "confirmed",
-   "verifiedBy": "cluster verifier",
-   "date": "2026-11-29"
-  },
-  {
    "id": "c15",
    "where": "steps.provisioned.body.1",
    "claim": "After a Pod mounting the claim runs, a volume with a generated name appears and the claim is Bound, with no PV written by hand.",
@@ -184,7 +172,7 @@
   {
    "id": "c16",
    "where": "steps.provisioned.body.2",
-   "claim": "The order is claim, Pod, volume, the reverse of static provisioning, and nobody wrote that PersistentVolume.",
+   "claim": "The order in this lesson is claim, Pod, volume, and nobody wrote that PersistentVolume.",
    "source": "sc",
    "url": "https://kubernetes.io/docs/concepts/storage/storage-classes/",
    "passage": "Volume binding mode: \"delay the binding and provisioning of a PersistentVolume until a Pod using the PersistentVolumeClaim is created.\"",
@@ -450,18 +438,6 @@
    "date": "2026-11-29"
   },
   {
-   "id": "c38",
-   "where": "facts.made",
-   "claim": "Fact made (volumes created on demand) is 0 until the Pod arrives and 1 after.",
-   "source": "sc",
-   "url": "https://kubernetes.io/docs/concepts/storage/storage-classes/",
-   "passage": "Volume binding mode: provisioning is delayed \"until a Pod using the PersistentVolumeClaim is created.\" facts byHand stays 0 (scene example).",
-   "check": "docs",
-   "status": "confirmed",
-   "verifiedBy": "docs verifier",
-   "date": "2026-11-29"
-  },
-  {
    "id": "c39",
    "where": "exam",
    "claim": "CKA Storage domain weight is 10 and it includes storage classes and dynamic volume provisioning.",
@@ -478,24 +454,26 @@
    "where": "codeComments.1",
    "claim": "Manifest: apiVersion storage.k8s.io/v1, kind StorageClass, metadata.name, provisioner, reclaimPolicy, volumeBindingMode are valid StorageClass v1 fields.",
    "source": "sc",
-   "url": "https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/storage-class-v1/",
-   "passage": "StorageClass v1 API page: \"apiVersion: storage.k8s.io/v1\", \"kind: StorageClass\", \"provisioner (required)\", \"reclaimPolicy\", \"volumeBindingMode\", metadata is ObjectMeta (non-namespaced).",
-   "check": "docs",
+   "url": "https://kubernetes.io/releases/",
+   "passage": "kubectl apply -f keep.yaml (class and namespace renamed) on kind v1.37.0 -> 'storageclass.storage.k8s.io/ksl-8-3-keep created' and 'persistentvolumeclaim/data created'; same on k3s v1.37.0+k3s1. The Pod app then mounted the claim and ran.",
+   "check": "cluster",
    "status": "confirmed",
-   "verifiedBy": "docs verifier",
-   "date": "2026-11-29"
+   "verifiedBy": "edit verifier",
+   "date": "2026-12-08",
+   "note": "from the recorded run of the manifest apply on kind and k3s"
   },
   {
    "id": "c41",
    "where": "scene",
    "claim": "Manifest: apiVersion v1, kind PersistentVolumeClaim, spec.storageClassName, spec.accessModes, spec.resources.requests (storage) are valid PVC v1 fields.",
    "source": "dynamic",
-   "url": "https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/persistent-volume-claim-v1/",
-   "passage": "PVC v1 API page: PersistentVolumeClaimSpec lists storageClassName, accessModes, resources (VolumeResourceRequirements); VolumeResourceRequirements lists \"requests\" (object). The 'storage' key is shown in the dynamic-provisioning PVC example (requests: storage: 30Gi).",
-   "check": "docs",
+   "url": "https://kubernetes.io/releases/",
+   "passage": "kubectl apply -f keep.yaml (class and namespace renamed) on kind v1.37.0 -> 'storageclass.storage.k8s.io/ksl-8-3-keep created' and 'persistentvolumeclaim/data created'; same on k3s v1.37.0+k3s1. The Pod app then mounted the claim and ran.",
+   "check": "cluster",
    "status": "confirmed",
-   "verifiedBy": "docs verifier",
-   "date": "2026-11-29"
+   "verifiedBy": "edit verifier",
+   "date": "2026-12-08",
+   "note": "from the recorded run of the manifest apply on kind and k3s"
   },
   {
    "id": "c42",
@@ -509,6 +487,18 @@
    "verifiedBy": "auditor",
    "date": "2026-11-29",
    "note": "The sentence that a hand-built kubeadm cluster has no provisioner until you install one was removed: no page states it. Replaced by a pointer to kubectl get storageclass."
+  },
+  {
+   "id": "c43",
+   "where": "steps.class.body.2",
+   "claim": "The volume plugin a provisioner names is a storage driver, for example a CSI driver.",
+   "source": "sc",
+   "url": "https://kubernetes.io/docs/concepts/storage/storage-classes/",
+   "passage": "AWS EBS: \"Here is an example StorageClass for the AWS EBS CSI driver\" with \"provisioner: ebs.csi.aws.com\"; the page also calls the built-in plugin an \"in-tree storage driver\".",
+   "check": "docs",
+   "status": "confirmed",
+   "verifiedBy": "edit verifier",
+   "date": "2026-12-08"
   }
  ],
  "commands": [
@@ -611,6 +601,14 @@
   {
    "claim": "\"Next, lesson 8.4: the interface provisioners are written against.\" (steps.recap.body.4)",
    "reason": "No cited page says what interface provisioners are written against; reworded to the lesson title, \"CSI and the in-tree migration\"."
+  },
+  {
+   "claim": "Immediate is the binding mode when the class does not set one (the made-at-once behaviour itself was not exercised).",
+   "reason": "sentence rewritten by the editor"
+  },
+  {
+   "claim": "Fact made (volumes created on demand) is 0 until the Pod arrives and 1 after.",
+   "reason": "counts only describe this lesson's diagram"
   }
  ],
  "open": []
