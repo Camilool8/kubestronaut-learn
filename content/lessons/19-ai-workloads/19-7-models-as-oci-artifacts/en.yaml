@@ -1,0 +1,179 @@
+title: Models as OCI artifacts
+summary: >-
+  Watch a Pod fetch its server from a registry and its weights from a bucket, then move the weights onto the registry
+  road with an image volume and read the files from inside the Pod.
+
+factsTitle: Pod model-server
+
+facts:
+  stores:
+    short: stores
+    label: Stores the Pod depends on at start
+    formula: limit = 2, a registry for the server and a bucket for the weights
+  pinned:
+    short: pinned
+    label: Parts pinned by digest
+    formula: limit = 2, the server and the model
+
+sceneLabels:
+  modelServer: Pod model-server
+  registry: registry
+  bucket: bucket
+  download: download
+  image: image
+  artifact: artifact
+  manifest: manifest
+  blob: blob
+  digest: digest
+  model: model
+  weights: weights
+  config: config
+  docs: docs
+  models: /models
+  readOnly: read-only
+  node: Node
+  cached: cached
+  inferenceService: InferenceService
+  oci: oci://
+
+codeComments:
+  "8": the server image
+  "12": where the weights appear
+  "16": a volume whose content is an OCI object
+  "17": "the artifact; here a small test one in place of a model"
+
+steps:
+  two-roads:
+    short: Two roads
+    label: Code from a registry, weights from somewhere else
+    kind: Concept
+    body:
+      - >-
+        A Pod needs two things to serve a model: the server program and the weights. The server on line 8 is an image,
+        pulled from a registry (lesson 1.2).
+      - >-
+        In the picture the weights take a second road: a bucket, then a <b>download</b> step with a long progress bar.
+        KServe's documentation calls fetching large models from buckets or URIs at start a bottleneck that slows startup
+        when scaling. It is also a second store to depend on.
+    sceneAlt: >-
+      Pod model-server has two roads arriving. One comes from the registry, carrying the server image. The other comes
+      from the bucket through a download step with a long progress bar.
+
+  any-content:
+    short: Registry stores anything
+    label: An image is a manifest and blobs
+    kind: Concept
+    body:
+      - >-
+        Recall lesson 1.2: an image in a registry is a manifest that points to its config and layers by digest. The OCI
+        image manifest specification allows other content to use the same manifest, and says an
+        <code>artifactType</code> must name it when the config media type is the empty value.
+      - >-
+        The registry shelf now holds two parcels, <b>image</b> and <b>artifact</b>, each a manifest card pointing at
+        blobs. ORAS pushes and pulls such artifacts, and its documentation describes registries as becoming generic
+        stores for artifacts.
+    sceneAlt: >-
+      The registry shelf holds two parcels, image and artifact. Each is a manifest card pointing at blob tiles. The
+      bucket road and the image road still lead to Pod model-server.
+
+  package:
+    short: A package format
+    label: Saying what a model looks like in a registry
+    kind: Process
+    body:
+      - >-
+        Any blob is too loose for tools to agree on. <b>ModelPack</b> is a specification for packaging and distributing
+        AI models in line with container standards. The CNCF lists it at the Sandbox level.
+      - >-
+        The artifact parcel now carries a <b>model</b> label and layers such as weights, config and docs. ModelPack's
+        manifest refers to the config by digest, and its example lists a digest per layer. <b>KitOps</b> is an
+        open-source tool that packages an AI project into one versioned OCI artifact, which it calls a ModelKit.
+    sceneAlt: >-
+      The artifact parcel on the registry shelf gains a model label and three layers: weights, config and docs. The
+      image parcel is unchanged.
+
+  mount:
+    short: An image volume
+    label: The kubelet pulls it and mounts it
+    kind: Process
+    body:
+      - >-
+        Kubernetes can mount an OCI object directly. Lines 14 to 18 declare an image volume: a <code>reference</code>
+        and a <code>pullPolicy</code>. The kubelet pulls it, and the container sees its files at the
+        <code>mountPath</code> on line 12.
+      - >-
+        The bucket road is gone: a second parcel opens as <b>/models</b> inside the Pod. The feature is <b>stable since
+        Kubernetes 1.36</b>, on by default, and the container runtime must support it. Line 17 is the documentation's
+        small example artifact, standing in for a model.
+    cmd: kubectl exec model-server -- ls /models
+    sceneAlt: >-
+      The bucket, the download step and the progress bar have disappeared. A second parcel has travelled the registry
+      road into Pod model-server and opened as a folder named /models.
+
+  read-only:
+    short: Read-only, by policy
+    label: What the volume guarantees
+    kind: Rule
+    body:
+      - >-
+        The volume is mounted read-only, so the <code>touch</code> command fails: the server cannot alter its weights.
+        In the picture a lock closes on the folder and the write attempt bounces.
+      - >-
+        <code>pullPolicy</code> on line 18 takes the values you know from images: <code>Always</code>,
+        <code>IfNotPresent</code> and <code>Never</code>. If the Pod is deleted and recreated, the reference is resolved
+        afresh, so changed remote content is picked up. The picture assumes both parts are pinned by digest, so the
+        counter reads 2.
+    cmd: kubectl exec model-server -- touch /models/x
+    sceneAlt: >-
+      A lock sits on the /models folder inside Pod model-server, and a write attempt bounces off it. The pinned counter
+      reads 2.
+
+  gains:
+    short: What changed
+    label: One road, one set of rules
+    kind: Concept
+    body:
+      - >-
+        Picture a second Pod on the same node, same reference. With <code>IfNotPresent</code> the kubelet pulls only
+        when the reference is not on disk, so nothing is downloaded again. This is what the cold start of lesson 19.5
+        was waiting on.
+      - >-
+        KServe lists the same gain for its OCI storage: shorter startup, because large models are not downloaded again
+        and again. And the model is now an OCI artifact in a registry, which the signing tools of lesson 12.9 can sign
+        as they sign images.
+    sceneAlt: >-
+      A node holds Pod model-server and a second Pod. One cached artifact parcel sits on the node, and both Pods mount
+      it as a read-only /models folder. No download step is shown.
+
+  kserve:
+    short: In serving platforms
+    label: The same idea one level up
+    kind: Concept
+    body:
+      - >-
+        Serving platforms adopted the idea themselves. KServe calls it <b>Modelcars</b>, a feature that fetches models
+        as OCI images. The InferenceService card in the picture has a storage line that reads <code>oci://</code>.
+      - >-
+        KServe lists shorter startup and less duplicated disk among the gains. Whether you write the volume yourself or
+        a platform does, the weights travel the registry road.
+    sceneAlt: >-
+      An InferenceService card appears beside the node. Its storage line reads oci://. The registry road is the only
+      road to the Pods.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        Weights fetched at start from a separate store are a bottleneck for large models.
+      - >-
+        A registry can hold any content as an OCI artifact, and <b>ModelPack</b> defines how a model is packaged in one.
+      - >-
+        An <b>image volume</b> lets the kubelet pull that artifact and mount it read-only into the Pod. With
+        <code>IfNotPresent</code>, a node that already has it pulls nothing, and KServe reports shorter startup.
+      - >-
+        Next, lesson 19.8: what a cluster must offer to be called ready for all this.
+    sceneAlt: >-
+      Two Pods on one node mount the same cached artifact as read-only /models folders, pulled over the registry road
+      alone. The stores counter reads 1 and the pinned counter reads 2.

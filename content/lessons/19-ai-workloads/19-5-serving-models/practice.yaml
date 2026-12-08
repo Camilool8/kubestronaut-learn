@@ -1,0 +1,26 @@
+simulator:
+  testable: false
+  reason: "No question in the question banks covers model servers, KServe or LeaderWorkerSet."
+ownCluster:
+  kubeadm: |
+    # The cluster check used LeaderWorkerSet v1.1.0. Install it first, on a practice cluster.
+    kubectl apply --server-side -f https://github.com/kubernetes-sigs/lws/releases/download/v1.1.0/manifests.yaml
+    # Save the lesson's manifest as llm.yaml.
+    kubectl apply -f llm.yaml
+    # The Pods appear after about 15 seconds. Wait before you list them.
+    kubectl get pods -l leaderworkerset.sigs.k8s.io/name=llm
+    kubectl get leaderworkersets
+    kubectl scale leaderworkerset llm --replicas=3
+    kubectl get pods -l leaderworkerset.sigs.k8s.io/name=llm
+    # Nine Pods run: llm-0, llm-0-1, llm-0-2, llm-1, llm-1-1, llm-1-2, llm-2, llm-2-1, llm-2-2. The set shows 3 ready, 3 desired.
+    kubectl delete pod llm-0-1
+    # On the test cluster, llm-0, llm-0-1 and llm-0-2 were all recreated; the other groups were untouched.
+    kubectl delete -f llm.yaml
+  k3s: |
+    # Not run: the cluster check did not install LeaderWorkerSet on k3s.
+    # The kubeadm commands are the ones to try; treat them as untested here.
+  differences: none expected beyond the install
+  note: >-
+    KServe and vLLM were not installed on the test clusters. Their steps (server, plain, kserve, signal, zero) are
+    statements from their documentation. The cluster check used LeaderWorkerSet v1.1.0, and the container in llm.yaml
+    is nginx, a stand-in for a real model server.

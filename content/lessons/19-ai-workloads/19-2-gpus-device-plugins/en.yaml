@@ -1,0 +1,190 @@
+title: GPUs the device-plugin way
+summary: >-
+  Watch a node with two GPUs go from invisible to a number a Pod can ask for, see one GPU advertised several times, and
+  meet the question a count cannot answer.
+
+factsTitle: Node with two GPUs
+
+facts:
+  advertised:
+    short: advertised
+    label: GPUs the node advertises
+    formula: limit = 4, after time-slicing with two replicas
+  holding:
+    short: holding
+    label: Pods holding a GPU
+    formula: limit = 4
+
+sceneLabels:
+  node: Node
+  gpu: GPU
+  nodeCapacity: node capacity
+  cpu: cpu
+  memory: memory
+  gpuCount: "nvidia.com/gpu: {n}"
+  devicePlugin: device plugin
+  infer: Pod infer
+  pod: Pod
+  one: "1"
+  pending: Pending
+  idle: idle
+  timeSlicing: time-slicing
+  mps: MPS
+  mig: MIG
+  label: label
+  whichOne: which one?
+
+codeComments:
+  "9": a stand-in image; a real one holds a model server
+  "12": one whole GPU, by count
+
+steps:
+  invisible:
+    short: Invisible hardware
+    label: The capacity card lists no GPU
+    kind: Concept
+    body:
+      - >-
+        Look at the node in the diagram. Its <b>capacity</b> card lists <code>cpu</code> and <code>memory</code>, the
+        two resources lesson 9.1 works with. Two GPU boxes sit inside the node, and the card does not mention them.
+      - >-
+        An administrator can tell Kubernetes about hardware it cannot see by advertising it as an <b>extended
+        resource</b>. For GPUs, a <b>device plugin</b> does that: it lets the cluster handle devices that need setup
+        from their vendor.
+    sceneAlt: >-
+      A node with two GPU boxes inside. Its capacity card lists cpu and memory, and no GPU.
+
+  plugin:
+    short: A plugin counts
+    label: The device plugin advertises a number
+    kind: Process
+    body:
+      - >-
+        A plugin Pod appears on the node, and the node status gains <code>nvidia.com/gpu: 2</code>. NVIDIA's plugin runs
+        as a DaemonSet and exposes the number of GPUs on each node. The command prints that column for every node; where
+        no plugin runs it reads <code>&lt;none&gt;</code>.
+      - >-
+        The plugin registers with the kubelet under a name shaped <code>vendor-domain/resourcetype</code> and hands it
+        the devices it manages. The kubelet reports them to the API server as part of the node status.
+    cmd: kubectl get nodes -o 'custom-columns=NAME:.metadata.name,GPU:.status.allocatable.nvidia\.com/gpu'
+    sceneAlt: >-
+      A plugin Pod stands on the node, and the capacity card now has a third line, nvidia.com/gpu: 2, below cpu and
+      memory.
+
+  ask:
+    short: Ask by count
+    label: A whole number, in limits
+    kind: Rule
+    body:
+      - >-
+        Lines 10 to 12 are lit. A container asks for GPUs with a number under <code>limits</code>. The card
+        <code>1</code> floats from the manifest to the Pod.
+      - >-
+        An extended resource is counted in whole units and cannot be overcommitted. If you also write a request, it must
+        equal the limit. So half a GPU cannot be written.
+    sceneAlt: >-
+      Pod infer waits outside the node, hollow and Pending. A card marked 1 has floated to it from the manifest. The
+      capacity card still reads nvidia.com/gpu: 2.
+
+  place:
+    short: Place and attach
+    label: The plugin hands over the device
+    kind: Process
+    body:
+      - >-
+        The scheduler only compares numbers: it needs a node with one unit free. On a cluster with no GPU the Pod stays
+        Pending, and <code>describe</code> shows the reason in its events: <code>Insufficient nvidia.com/gpu</code>.
+        Here Pod <code>infer</code> lands on the node, and a line ties it to GPU 1.
+      - >-
+        While the container is created, the plugin runs <code>Allocate</code>. Its answer carries the runtime
+        configuration the container needs to reach the device, and the kubelet hands that to the container runtime.
+    cmd: kubectl describe pod infer
+    sceneAlt: >-
+      Pod infer stands on the node, ready, with a line to GPU 1. The capacity card reads nvidia.com/gpu: 2. One Pod
+      holds a GPU.
+
+  whole:
+    short: A whole GPU each
+    label: One container, one device, however small the job
+    kind: Concept
+    body:
+      - >-
+        A second Pod takes the second GPU and the node is full: a third Pod waits outside. Look inside the GPUs: a small
+        model fills only a little of each.
+      - >-
+        A device from a plugin cannot be shared between containers. In this example, the rest of each GPU sits idle.
+    sceneAlt: >-
+      Two Pods stand on the node, each tied to its own GPU, and each GPU is filled only a little and marked idle. A
+      third Pod waits outside, Pending.
+
+  slices:
+    short: Time-slicing
+    label: One GPU advertised several times
+    kind: Process
+    body:
+      - >-
+        NVIDIA's plugin can advertise each GPU several times. Its <b>replicas</b> setting is the number of shared
+        accesses it grants per GPU. With two replicas, two GPUs make four, so this node reports four
+        <code>nvidia.com/gpu</code>, and each GPU splits into two slices in the diagram.
+      - >-
+        Four Pods each ask for <code>1</code> and attach. The manifest on screen has not changed: Kubernetes still sees
+        only a number. The small clock marks the turns. Sharing options in this lesson follow the plugin's current
+        README.
+    sceneAlt: >-
+      Each GPU is split into two slices, a small clock sits between them, and the capacity card reads nvidia.com/gpu: 4.
+      Four Pods stand on the node, each tied to one slice.
+
+  partition:
+    short: Partitioning
+    label: Two more ways to share a GPU
+    kind: Concept
+    body:
+      - >-
+        Two more options appear in the diagram. One GPU is drawn with vertical partitions labelled <b>MPS</b>, the other
+        with fixed blocks labelled <b>MIG</b>. Four Pods stand on the node, each tied to one GPU.
+      - >-
+        MPS is the plugin's other sharing flavor, and it is mutually exclusive with time-slicing. For MIG, a strategy
+        setting takes <code>none</code>, <code>single</code> or <code>mixed</code> (default <code>none</code>). With
+        <code>mixed</code>, MIG devices appear as resources named like
+        <code>nvidia.com/mig-&lt;slice_count&gt;g.&lt;memory_size&gt;gb</code>.
+    sceneAlt: >-
+      One GPU is drawn with vertical partitions labelled MPS, the other with fixed blocks labelled MIG. Four Pods stand
+      on the node, each tied to one GPU.
+
+  which:
+    short: Which GPU?
+    label: What a count cannot say
+    kind: Concept
+    body:
+      - >-
+        The diagram now has two nodes with different GPUs. The card <code>1</code> fits both, so the count cannot choose
+        between them. A label tag sits on each node.
+      - >-
+        The documented way is to label the nodes and add a node selector to the Pod. The choice then lives in labels
+        that someone has to keep true, and sharing stays a setting of the plugin on each node. Lesson
+        19.3 replaces the count with a description.
+    sceneAlt: >-
+      A second node has appeared with a different, larger GPU. Each node carries a label tag. The card 1 sits over Pod
+      infer and fits the GPUs of both nodes.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        A <b>device plugin</b> registers a resource name with the kubelet, and the node advertises a count: the first
+        node in the diagram reads 4.
+      - >-
+        A container asks for a whole number under <code>limits</code>. If it writes a request, the request equals the
+        limit.
+      - >-
+        One container gets one whole device. NVIDIA's plugin can advertise each GPU several times with time-slicing, or,
+        with MIG strategy <code>mixed</code>, expose MIG devices as resources of their own. MPS and time-slicing are
+        mutually exclusive.
+      - >-
+        A count cannot choose between different GPUs: the documented way is node labels and a node selector. Next,
+        lesson 19.3: the same GPUs through DRA.
+    sceneAlt: >-
+      Two nodes with different GPUs and a label tag on each. The first node holds four Pods, each tied to one GPU, and
+      its capacity card reads nvidia.com/gpu: 4.

@@ -1,0 +1,71 @@
+simulator:
+  testable: false
+  reason: "No question in the question banks covers JobSet, Kueue, gang scheduling or Kubeflow Trainer."
+ownCluster:
+  kubeadm: |
+    # The cluster check used JobSet v0.13.1 and Kueue v0.21.0. Install both first, on a practice cluster:
+    # kubectl apply --server-side -f https://github.com/kubernetes-sigs/jobset/releases/download/v0.13.1/manifests.yaml
+    # kubectl apply --server-side -f https://github.com/kubernetes-sigs/kueue/releases/download/v0.21.0/manifests.yaml
+    # Save the lesson's manifest as train.yaml.
+
+    # Queue objects: a flavor, a ClusterQueue with a quota of 1 CPU and 1Gi, and the LocalQueue team.
+    kubectl apply -f - <<'EOF'
+    apiVersion: kueue.x-k8s.io/v1beta2
+    kind: ResourceFlavor
+    metadata:
+      name: default-flavor
+    ---
+    apiVersion: kueue.x-k8s.io/v1beta2
+    kind: ClusterQueue
+    metadata:
+      name: cluster-queue
+    spec:
+      namespaceSelector: {}
+      resourceGroups:
+      - coveredResources: ["cpu", "memory"]
+        flavors:
+        - name: default-flavor
+          resources:
+          - name: cpu
+            nominalQuota: 1
+          - name: memory
+            nominalQuota: 1Gi
+    ---
+    apiVersion: kueue.x-k8s.io/v1beta2
+    kind: LocalQueue
+    metadata:
+      name: team
+      namespace: default
+    spec:
+      clusterQueue: cluster-queue
+    EOF
+
+    # The check ran these with test-prefixed queue names in a test namespace.
+    # kubectl apply does not work on train.yaml: it uses generateName, so use create.
+    kubectl create -f train.yaml
+    # jobset.jobset.x-k8s.io/train-vjtp5 created
+    kubectl get jobsets
+    # train-vjtp5 SUSPENDED false; train-hnh79 SUSPENDED true
+    kubectl get clusterqueues
+    # PENDING WORKLOADS 1
+    kubectl get workloads.kueue.x-k8s.io
+    # first run ADMITTED True; second run ADMITTED False (one Workload per JobSet)
+    kubectl create -f train.yaml
+    # jobset.jobset.x-k8s.io/train-hnh79 created
+    kubectl get jobsets
+    kubectl get pods
+    # three Pods of the first run, 1/1 Running; none of the second
+    # Wait about 95 seconds, then list again.
+    kubectl get jobsets
+    # first run Completed; second run SUSPENDED false, three Pods Running
+    kubectl delete jobsets --all
+    kubectl delete localqueue team
+    kubectl delete clusterqueue cluster-queue
+    kubectl delete resourceflavor default-flavor
+  k3s: |
+    # Not run: k3s has neither JobSet nor Kueue installed, so nothing was run there.
+    # The kubeadm commands are the ones to try; treat them as untested here.
+  differences: "Nothing was run on k3s, so no difference was observed. The kubeadm commands ran on a kubeadm-built cluster only."
+  note: >-
+    Kueue registers admission webhooks for Pods, Jobs and Deployments in every namespace, so install it on a practice
+    cluster only. The cluster check used JobSet v0.13.1 and Kueue v0.21.0.

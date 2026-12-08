@@ -1,0 +1,79 @@
+id: "20.2"
+chapter: "20"
+slug: guardrail-model
+verifiedAgainst: "1.37"
+
+maturity: []
+
+exam: null
+
+sources:
+  - id: owasp-agency
+    title: LLM06:2025 Excessive Agency - OWASP Gen AI Security Project
+    url: https://genai.owasp.org/llmrisk/llm062025-excessive-agency/
+    publisher: OWASP
+  - id: rbac
+    title: Using RBAC Authorization
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    publisher: Kubernetes Documentation
+  - id: rbac-good
+    title: Role Based Access Control Good Practices
+    url: https://kubernetes.io/docs/concepts/security/rbac-good-practices/
+    publisher: Kubernetes Documentation
+  - id: sa
+    title: Service Accounts | Kubernetes
+    url: https://kubernetes.io/docs/concepts/security/service-accounts/
+    publisher: Kubernetes Documentation
+  - id: kubectl-can-i
+    title: kubectl auth can-i
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_auth/kubectl_auth_can-i/
+    publisher: Kubernetes Documentation
+  - id: kubectl-token
+    title: kubectl create token
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_token/
+    publisher: Kubernetes Documentation
+  - id: audit
+    title: Auditing
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    publisher: Kubernetes Documentation
+  - id: kms-k8s
+    title: Deploying Kubernetes MCP Server in a Kubernetes Cluster
+    url: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/getting-started-kubernetes.md
+    publisher: containers (GitHub)
+  - id: kms-config
+    title: Configuration reference
+    url: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/configuration.md
+    publisher: containers (GitHub)
+  - id: mcp-tools
+    title: Tools - Model Context Protocol
+    url: https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+    publisher: Model Context Protocol
+
+code:
+  file: config.toml
+  language: toml
+  lines:
+    - 'read_only = true'
+    - ''
+    - '[[denied_resources]]'
+    - 'group = ""'
+    - 'version = "v1"'
+    - 'kind = "Secret"'
+
+facts:
+  - { id: rings, max: 4 }
+  - { id: verbs, max: 3 }
+
+scene:
+  labelKeys: [agent, admin, serviceAccount, view, roleBinding, namespace, identity, permissions, tools, approval, get, list, watch, deletePods, listPods, getSecrets, "yes", "no", expires, readOnly, deniedSecret, person, approve, auditLog, asAgent]
+
+steps:
+  - { id: agency, lines: [1], sources: [owasp-agency], facts: { rings: 0, verbs: 0 } }
+  - { id: identity, lines: [1], sources: [sa, kms-k8s], facts: { rings: 1, verbs: 0 } }
+  - { id: least, lines: [1], sources: [rbac-good, rbac, kms-k8s], facts: { rings: 2, verbs: 3 } }
+  - { id: prove, lines: [6], sources: [rbac, kubectl-can-i], facts: { rings: 2, verbs: 3 } }
+  - { id: token, lines: [1], sources: [sa, kubectl-token, kms-k8s], facts: { rings: 2, verbs: 3 } }
+  - { id: tools, lines: [1, 2, 3, 4, 5, 6], sources: [kms-config, mcp-tools], facts: { rings: 3, verbs: 3 } }
+  - { id: approve, lines: [1], sources: [mcp-tools, owasp-agency, kms-config], facts: { rings: 4, verbs: 3 } }
+  - { id: audit, lines: [1], sources: [audit], facts: { rings: 4, verbs: 3 } }
+  - { id: recap, lines: [1, 6], sources: [owasp-agency, rbac, sa, kms-config, mcp-tools, audit], facts: { rings: 4, verbs: 3 } }

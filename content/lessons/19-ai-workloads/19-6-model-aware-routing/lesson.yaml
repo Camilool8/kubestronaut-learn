@@ -1,0 +1,89 @@
+id: "19.6"
+chapter: "19"
+slug: model-aware-routing
+checkedOn: 2026-12-07
+maxAgeDays: 90
+
+maturity:
+  - { api: "InferencePool (inference.networking.k8s.io/v1, Gateway API Inference Extension)", stage: GA, since: "Inference Extension v1.0.0", source: gaie-pool }
+
+exam: null
+
+sources:
+  - id: gaie-blog
+    title: Introducing Gateway API Inference Extension
+    url: https://kubernetes.io/blog/2025/06/05/introducing-gateway-api-inference-extension/
+    publisher: Kubernetes Blog
+  - id: gaie
+    title: Gateway API Inference Extension
+    url: https://gateway-api-inference-extension.sigs.k8s.io/
+    publisher: Kubernetes SIGs
+  - id: gaie-api
+    title: "Inference Extension: API Overview"
+    url: https://gateway-api-inference-extension.sigs.k8s.io/concepts/api-overview/
+    publisher: Kubernetes SIGs
+  - id: gaie-pool
+    title: InferencePool
+    url: https://gateway-api-inference-extension.sigs.k8s.io/api-types/inferencepool/
+    publisher: Kubernetes SIGs
+  - id: gaie-impl
+    title: "Gateway API Inference Extension: Gateways"
+    url: https://gateway-api-inference-extension.sigs.k8s.io/implementations/gateways/
+    publisher: Kubernetes SIGs
+  - id: virtual-ips
+    title: Virtual IPs and Service Proxies
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    publisher: Kubernetes
+  - id: aic
+    title: AIConformance-1.37.yaml (cncf/k8s-ai-conformance, main)
+    url: https://github.com/cncf/k8s-ai-conformance/blob/main/docs/AIConformance-1.37.yaml
+    publisher: CNCF
+
+code:
+  file: llm-route.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: inference.networking.k8s.io/v1'
+    - 'kind: InferencePool'
+    - 'metadata:'
+    - '  name: llm-pool'
+    - 'spec:'
+    - '  selector:'
+    - '    matchLabels:'
+    - '      app: vllm'
+    - '  targetPorts:'
+    - '  - number: 8000'
+    - '  endpointPickerRef:'
+    - '    name: llm-pool-epp'
+    - '    port:'
+    - '      number: 9002'
+    - '---'
+    - 'apiVersion: gateway.networking.k8s.io/v1'
+    - 'kind: HTTPRoute'
+    - 'metadata:'
+    - '  name: llm'
+    - 'spec:'
+    - '  parentRefs:'
+    - '  - name: inference-gateway'
+    - '  rules:'
+    - '  - backendRefs:'
+    - '    - group: inference.networking.k8s.io'
+    - '      kind: InferencePool'
+    - '      name: llm-pool'
+
+facts:
+  - { id: signals, max: 3 }
+  - { id: longest, max: 5 }
+
+scene:
+  labelKeys: [modelServer, service, gateway, httpRoute, inferencePool, endpointPicker, queue, cache, adapter, request, long, short, modelName, priority, implementations, conformance]
+
+steps:
+  - { id: fair, lines: [2], sources: [gaie-blog, virtual-ips], facts: { signals: 0, longest: 0 } }
+  - { id: unequal, lines: [2], sources: [gaie-blog], facts: { signals: 0, longest: 5 } }
+  - { id: signals, lines: [8], sources: [gaie-blog, gaie], facts: { signals: 3, longest: 5 } }
+  - { id: pool, lines: [1, 2, 6, 7, 8, 9, 10, 24, 25, 26, 27], sources: [gaie-api, gaie-pool], facts: { signals: 3, longest: 5 } }
+  - { id: picker, lines: [11, 12, 13, 14], sources: [gaie-blog, gaie, gaie-pool], facts: { signals: 3, longest: 1 } }
+  - { id: by-name, lines: [24, 25, 26, 27], sources: [gaie-blog, gaie], facts: { signals: 3, longest: 1 } }
+  - { id: where, lines: [1], sources: [gaie, gaie-impl, gaie-blog, aic], facts: { signals: 3, longest: 1 } }
+  - { id: recap, lines: [2, 12], sources: [gaie-blog, gaie-api], facts: { signals: 3, longest: 1 } }

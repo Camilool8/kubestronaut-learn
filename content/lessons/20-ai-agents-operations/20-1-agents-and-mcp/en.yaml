@@ -1,0 +1,178 @@
+title: "Agents and MCP: how a model reaches a cluster"
+summary: >-
+  Build the bridge between a language model and a cluster one piece at a time: the loop, the connector standard, the
+  server that speaks Kubernetes and the credential it holds. Count the hops and the tools the model can see.
+
+factsTitle: One question
+
+facts:
+  hops:
+    short: hops
+    label: Hops from the model to the API server
+    formula: limit = 3
+  tools:
+    short: tools
+    label: Tools the model can see
+    formula: limit = 4
+
+sceneLabels:
+  model: language model
+  textIn: text in
+  textOut: text out
+  apiServer: API server
+  askForTool: ask for a tool
+  runIt: run it
+  readResult: read the result
+  host: host
+  client: client
+  server: MCP server
+  kubernetes: kubernetes
+  tools: tools
+  resources: resources
+  prompts: prompts
+  listPods: list pods
+  podLogs: pod logs
+  events: events
+  deletePod: delete pod
+  stdio: stdio
+  http: HTTP
+  local: your machine
+  remote: elsewhere
+  credential: credential
+  yours: yours?
+  person: person
+
+codeComments:
+  "4": the host starts the server as a local program
+  "5": which program
+
+steps:
+  text-only:
+    short: Text in, text out
+    label: A model cannot touch a cluster
+    kind: Concept
+    body:
+      - >-
+        A language model takes text in and gives text out. In the diagram it is a box, the API server stands on the
+        right, and nothing joins them: no line, no <code>kubectl</code>, no credentials. Asked why a Pod is failing, the
+        box has only the words of the question.
+      - >-
+        The protocol this lesson introduces, MCP, is an open-source standard for connecting AI applications to outside
+        systems. The rest of this chapter is machinery built across that gap.
+    sceneAlt: >-
+      A box for the language model, marked text in and text out, stands on the left. The API server stands on the right.
+      An empty gap lies between them, with no line.
+
+  loop:
+    short: The loop
+    label: An agent is a model plus tools, in a loop
+    kind: Concept
+    body:
+      - >-
+        A program round the model closes the gap. The model replies that it wants a tool run; the program runs it and
+        returns the result. The ring shows that cycle: <b>ask for a tool</b>, <b>run it</b>, <b>read the result</b>. In
+        this lesson such a loop is an <b>agent</b>.
+      - >-
+        In the protocol, a client asks a server to list its tools with <code>tools/list</code>, then calls one by name
+        with <code>tools/call</code>. The model never acts: the program does.
+    sceneAlt: >-
+      A ring round the language model carries three labels, ask for a tool, run it and read the result, with a marker
+      moving round it. The API server on the right is still not joined to anything.
+
+  standard:
+    short: One plug
+    label: Why a standard connector
+    kind: Concept
+    body:
+      - >-
+        Without a standard, each application wires each tool in its own way: in the diagram three applications and three
+        tools are joined by nine tangled lines. The lines collapse into one socket. MCP, the Model Context Protocol, is
+        that socket: its documentation likens it to a USB-C port for AI applications.
+      - >-
+        Through it an application can reach data sources, tools and workflows. MCP is one of the first projects of the
+        Agentic AI Foundation, announced by the Linux Foundation on 9 December 2025.
+    sceneAlt: >-
+      Three applications and three tools stand between the model and the API server, joined by nine tangled lines. The
+      lines collapse into one socket shape between them, and short lines join each application and tool to it.
+
+  parts:
+    short: Host, client, server
+    label: Three roles
+    kind: Process
+    body:
+      - >-
+        MCP names three roles. The <b>host</b> is the AI application, the box round the model. For each server it uses,
+        the host creates one <b>client</b>, which keeps that connection. The <b>server</b> is the program that offers
+        something: here, access to Kubernetes.
+      - >-
+        The file on the left is a host's configuration. Line 2 opens the list of servers and line 3 names one,
+        <code>kubernetes</code>.
+    sceneAlt: >-
+      A host box surrounds the language model and holds one client. The client plugs into a server box labelled MCP
+      server kubernetes.
+
+  primitives:
+    short: Three kinds of thing
+    label: What a server offers
+    kind: Rule
+    body:
+      - >-
+        A server offers three kinds of thing: <b>tools</b>, functions the model can ask to have run; <b>resources</b>,
+        data that gives the application context; and <b>prompts</b>, reusable templates for structuring the exchange.
+      - >-
+        Four tool cards fan out of the server. Its feature list covers listing Pods, reading logs, viewing events, any
+        create, get, list or delete on a resource, and exec into a Pod. It covers both reading and changing:
+        <code>delete pod</code>, in the warning colour, sits beside <code>list pods</code>.
+    sceneAlt: >-
+      Under the server, chips name tools, resources and prompts. Four tool cards fan out of it: list pods, pod logs,
+      events, and delete pod in a warning colour.
+
+  transport:
+    short: Two ways to plug in
+    label: Local or remote
+    kind: Process
+    body:
+      - >-
+        The client reaches the server over one of two transports. With <b>stdio</b>, the host runs the server as a
+        program on your machine and they exchange data through standard input and output. Lines 4 and 5 name that
+        program.
+      - >-
+        With <b>Streamable HTTP</b>, the server runs elsewhere and is reached over the network. A local server typically
+        serves one client, a remote one many. Lesson 20.4 returns to why that matters.
+    sceneAlt: >-
+      The server is drawn twice. One copy sits inside a laptop outline, joined to the client by a short pipe labelled
+      stdio. The other sits in a cloud outline, joined by a network line labelled HTTP.
+
+  credential:
+    short: The last hop
+    label: Whose credential?
+    kind: Rule
+    body:
+      - >-
+        One hop is left: the server calls the Kubernetes API, which asks who calls (lesson 12.2). It calls directly, not
+        through <code>kubectl</code>, as a kubeconfig user, a ServiceAccount or the caller's own token.
+      - >-
+        RBAC on that identity is the access control to rely on. Line 5 names no kubeconfig, so the server uses the
+        default one: the key is tagged <b>yours?</b>. MCP specification 2026-07-28 says tools represent arbitrary code
+        execution and hosts must obtain explicit user consent before invoking one.
+    sceneAlt: >-
+      An arrow runs from the server through a key to the API server. The key is tagged yours with a question mark.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw the model as a box of text in, text out, with a program and its tools in a loop round it. In this
+        lesson, that loop is an agent.
+      - >-
+        MCP is the standard connection between such programs and tools: a host, one client per server, and servers.
+      - >-
+        A server offers tools, resources and prompts, over stdio on your machine or over HTTP from elsewhere.
+      - >-
+        The server calls the Kubernetes API with a credential, and RBAC on that credential is the access control to rely
+        on. Next, lesson 20.2: choosing that credential, and the other limits.
+    sceneAlt: >-
+      A person's question travels from the person to the host, through the client and server and the lit key, to the API
+      server. The key stays lit.

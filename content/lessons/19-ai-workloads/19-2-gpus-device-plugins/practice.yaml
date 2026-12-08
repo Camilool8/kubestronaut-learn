@@ -1,0 +1,151 @@
+simulator:
+  testable: false
+  reason: No bank question covers this lesson.
+ownCluster:
+  kubeadm: |
+    # Quote the whole custom-columns argument: unquoted, the shell removes the backslash and the column stays <none> even when the node has GPUs.
+    # 1. What each node advertises. A cluster without a device plugin has no GPU to show.
+    kubectl get nodes -o 'custom-columns=NAME:.metadata.name,GPU:.status.allocatable.nvidia\.com/gpu'
+    # Observed: <none> for every node.
+
+    # 2. Create the Pod from infer.yaml (the manifest of this lesson).
+    kubectl apply -f infer.yaml
+    # Observed: pod/infer created, and it stays Pending.
+
+    # 3. Read why it is not running.
+    kubectl describe pod infer
+    # Observed: Status Pending; event Warning FailedScheduling: 0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient nvidia.com/gpu.
+
+    # 4. Imitate a plugin's count on a cluster without GPUs: patch the node status capacity.
+    #    Replace <node-name> with a name from step 1. This only makes the scheduler count.
+    #    No GPU appears in the container.
+    kubectl proxy &
+    curl --header "Content-Type: application/json-patch+json" --request PATCH \
+      --data '[{"op": "add", "path": "/status/capacity/nvidia.com~1gpu", "value": "2"}]' \
+      http://localhost:8001/api/v1/nodes/<node-name>/status
+    # Wait about 20 seconds: allocatable follows the capacity patch after 10 to 20 seconds.
+    kubectl get nodes -o 'custom-columns=NAME:.metadata.name,GPU:.status.allocatable.nvidia\.com/gpu'
+    # Observed: the patched node shows 2, the others <none>.
+    kubectl describe pod infer
+    # Observed: Pod infer moves from Pending to Running by itself, 10 to 25 seconds after the patch, without being
+    # recreated. Limits and Requests both show nvidia.com/gpu: 1 (the API server copies the limit into the request).
+    # A second Pod with the same spec also runs; a third stays Pending with Insufficient nvidia.com/gpu.
+
+    # 5. Two manifests the API server rejects.
+    kubectl apply -f - <<'YAML'
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      name: infer-fraction
+    spec:
+      containers:
+      - name: model
+        image: nginx:1.27
+        resources:
+          limits:
+            nvidia.com/gpu: 0.5
+    YAML
+    # Observed: The Pod "infer-fraction" is invalid:
+    #   spec.containers[0].resources.limits[nvidia.com/gpu]: Invalid value: "500m": must be an integer
+    #   spec.containers[0].resources.requests[nvidia.com/gpu]: Invalid value: "500m": must be an integer
+    kubectl apply -f - <<'YAML'
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      name: infer-unequal
+    spec:
+      containers:
+      - name: model
+        image: nginx:1.27
+        resources:
+          requests:
+            nvidia.com/gpu: 1
+          limits:
+            nvidia.com/gpu: 2
+    YAML
+    # Observed: The Pod "infer-unequal" is invalid: spec.containers[0].resources.requests: Invalid value: "1":
+    #   must be equal to nvidia.com/gpu limit of 2
+
+    # 6. Remove the made-up capacity, stop the proxy and delete the Pods.
+    curl --header "Content-Type: application/json-patch+json" --request PATCH \
+      --data '[{"op": "remove", "path": "/status/capacity/nvidia.com~1gpu"}]' \
+      http://localhost:8001/api/v1/nodes/<node-name>/status
+    kill %1
+    kubectl delete pod infer
+    # Observed: after about 15 seconds the column is <none> again.
+  k3s: |
+    # Quote the whole custom-columns argument: unquoted, the shell removes the backslash and the column stays <none> even when the node has GPUs.
+    # 1. What each node advertises. A cluster without a device plugin has no GPU to show.
+    kubectl get nodes -o 'custom-columns=NAME:.metadata.name,GPU:.status.allocatable.nvidia\.com/gpu'
+    # Observed: <none> for every node.
+
+    # 2. Create the Pod from infer.yaml (the manifest of this lesson).
+    kubectl apply -f infer.yaml
+    # Observed: pod/infer created, and it stays Pending.
+
+    # 3. Read why it is not running.
+    kubectl describe pod infer
+    # Observed: Status Pending; event Warning FailedScheduling: 0/1 nodes are available: 1 Insufficient nvidia.com/gpu.
+
+    # 4. Imitate a plugin's count on a cluster without GPUs: patch the node status capacity.
+    #    Replace <node-name> with a name from step 1. This only makes the scheduler count.
+    #    No GPU appears in the container.
+    kubectl proxy &
+    curl --header "Content-Type: application/json-patch+json" --request PATCH \
+      --data '[{"op": "add", "path": "/status/capacity/nvidia.com~1gpu", "value": "2"}]' \
+      http://localhost:8001/api/v1/nodes/<node-name>/status
+    # Wait about 20 seconds: allocatable follows the capacity patch after 10 to 20 seconds.
+    kubectl get nodes -o 'custom-columns=NAME:.metadata.name,GPU:.status.allocatable.nvidia\.com/gpu'
+    # Observed: the patched node shows 2, the others <none>.
+    kubectl describe pod infer
+    # Observed: Pod infer moves from Pending to Running by itself, 10 to 25 seconds after the patch, without being
+    # recreated. Limits and Requests both show nvidia.com/gpu: 1 (the API server copies the limit into the request).
+    # A second Pod with the same spec also runs; a third stays Pending with Insufficient nvidia.com/gpu.
+
+    # 5. Two manifests the API server rejects.
+    kubectl apply -f - <<'YAML'
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      name: infer-fraction
+    spec:
+      containers:
+      - name: model
+        image: nginx:1.27
+        resources:
+          limits:
+            nvidia.com/gpu: 0.5
+    YAML
+    # Observed: The Pod "infer-fraction" is invalid:
+    #   spec.containers[0].resources.limits[nvidia.com/gpu]: Invalid value: "500m": must be an integer
+    #   spec.containers[0].resources.requests[nvidia.com/gpu]: Invalid value: "500m": must be an integer
+    kubectl apply -f - <<'YAML'
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      name: infer-unequal
+    spec:
+      containers:
+      - name: model
+        image: nginx:1.27
+        resources:
+          requests:
+            nvidia.com/gpu: 1
+          limits:
+            nvidia.com/gpu: 2
+    YAML
+    # Observed: The Pod "infer-unequal" is invalid: spec.containers[0].resources.requests: Invalid value: "1":
+    #   must be equal to nvidia.com/gpu limit of 2
+
+    # 6. Remove the made-up capacity, stop the proxy and delete the Pods.
+    curl --header "Content-Type: application/json-patch+json" --request PATCH \
+      --data '[{"op": "remove", "path": "/status/capacity/nvidia.com~1gpu"}]' \
+      http://localhost:8001/api/v1/nodes/<node-name>/status
+    kill %1
+    kubectl delete pod infer
+    # Observed: after about 15 seconds the column is <none> again.
+  differences: >-
+    Observed on a kubeadm-built cluster (kind, 1 control plane and 2 workers) and on a k3s cluster, both v1.37.0,
+    neither with a GPU or a device plugin. The steps behave the same on both. Only the event text differs: on kind
+    the control-plane node adds an untolerated taint to the count, on k3s the single node is the whole count. The
+    capacity patch is an imitation: allocatable shows it 10 to 20 seconds later, and the same lag follows its removal.

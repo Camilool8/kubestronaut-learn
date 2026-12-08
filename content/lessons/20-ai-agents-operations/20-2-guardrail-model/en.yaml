@@ -1,0 +1,198 @@
+title: The guardrail model
+summary: >-
+  Watch four rings close round an agent, one at a time: its own identity, read-only permissions in one namespace, fewer
+  tools, and a person who approves, with an audit log round all of it.
+
+factsTitle: One agent
+
+facts:
+  rings:
+    short: guardrails
+    label: Guardrails in place
+    formula: "limit = 4: identity, permissions, tools, approval"
+  verbs:
+    short: verbs
+    label: Verbs the agent may use
+    formula: "limit = 3: get, list, watch"
+
+sceneLabels:
+  agent: agent
+  admin: admin
+  serviceAccount: ServiceAccount agent
+  view: view
+  roleBinding: RoleBinding
+  namespace: namespace default
+  identity: identity
+  permissions: permissions
+  tools: tools
+  approval: approval
+  get: get
+  list: list
+  watch: watch
+  deletePods: delete pods
+  listPods: list pods
+  getSecrets: get secrets
+  "yes": "yes"
+  "no": "no"
+  expires: expires
+  readOnly: read_only = true
+  deniedSecret: "denied: Secret"
+  person: person
+  approve: approve
+  auditLog: audit log
+  asAgent: system:serviceaccount:default:agent
+
+codeComments:
+  "1": offer only the tools marked as reading
+  "3": reject API calls for a kind
+  "6": "here: Secrets"
+
+steps:
+  agency:
+    short: The risk has a name
+    label: Too much agency
+    kind: Concept
+    body:
+      - >-
+        An agent acts on what a model writes, and that output can be unexpected, ambiguous or manipulated. OWASP names
+        the risk <b>excessive agency</b>: damaging actions taken in response to such output. Its root causes are too
+        much functionality, too many permissions and too much autonomy.
+      - >-
+        The rest of this lesson takes them in turn. It starts from the worst case of lesson 20.1: the agent holds your
+        <code>admin</code> key, with no ring around it.
+    sceneAlt: >-
+      The agent, a model box inside a host outline, holds a large key marked admin. No rings are drawn round it.
+
+  identity:
+    short: Its own identity
+    label: A ServiceAccount, not your kubeconfig
+    kind: Process
+    body:
+      - >-
+        First, the agent stops being you. A ServiceAccount is a non-human account with a distinct identity, as in lesson
+        5.4. The command creates one named <code>agent</code>, and the diagram puts the admin key down and gives the
+        agent a small blank key tagged <code>agent</code>.
+      - >-
+        The Kubernetes MCP server's own guide says a dedicated ServiceAccount with limited permissions follows the
+        principle of least privilege and is more secure. Ring one, <b>identity</b>, closes around the agent.
+    cmd: kubectl create serviceaccount agent
+    sceneAlt: >-
+      The admin key is put down. The agent holds a small blank key tagged agent, and a ServiceAccount named agent stands
+      beside it. One ring, labelled identity, closes round the agent.
+
+  least:
+    short: Read, in one namespace
+    label: Bind the built-in view role
+    kind: Rule
+    body:
+      - >-
+        Now give the agent the least that does the job. Kubernetes ships a ClusterRole named <code>view</code>:
+        read-only access to most objects in a namespace, but not to Secrets, because reading Secrets exposes
+        ServiceAccount credentials.
+      - >-
+        A RoleBinding that points at a ClusterRole grants it only inside the binding's own namespace, so ring two,
+        <b>permissions</b>, closes around the namespace. The key gains three teeth: <code>get</code>, <code>list</code>
+        and <code>watch</code>. The server's guide also binds <code>view</code> in one namespace.
+    cmd: kubectl create rolebinding agent-view --clusterrole=view --serviceaccount=default:agent
+    sceneAlt: >-
+      A namespace plate lies under a second ring, labelled permissions. On it a RoleBinding links the ServiceAccount to
+      the view Role. The agent's key now has three teeth: get, list and watch.
+
+  prove:
+    short: Prove it
+    label: Ask the API server, as the agent
+    kind: Process
+    body:
+      - >-
+        Do not trust the intention; test it. This command asks the API server whether the agent may delete Pods. The
+        answer is <b>no</b>, because ring two holds only the read-only <code>view</code> role.
+      - >-
+        The diagram sends three question cards at ring two. <code>delete pods</code> bounces off, <code>list pods</code>
+        passes, and <code>get secrets</code> bounces off, since <code>view</code> leaves Secrets out. Ask the last two
+        yourself in the practice note.
+    cmd: kubectl auth can-i delete pods --as=system:serviceaccount:default:agent
+    sceneAlt: >-
+      Three question cards go from the API server to ring two. Delete pods bounces off and is answered no, list pods
+      passes and is answered yes, get secrets bounces off and is answered no.
+
+  token:
+    short: A key that expires
+    label: Short-lived tokens
+    kind: Rule
+    body:
+      - >-
+        The agent needs a credential to present. Kubernetes documents short-lived ServiceAccount tokens as expiring
+        automatically, and warns that a long-lived token can be misused once disclosed. The command asks for a one-hour
+        lifetime; the server may return a longer or shorter one.
+      - >-
+        In the diagram the agent's key gets a small clock, and when it runs down the key greys out. The MCP server's
+        guide mints its token the same way, with <code>--duration</code>. Never copy your own kubeconfig for this.
+    cmd: kubectl create token agent --duration=1h
+    sceneAlt: >-
+      The cards are gone. A small clock sits on the agent's key, and when it runs down the key turns grey.
+
+  tools:
+    short: Fewer tools
+    label: A convenience, not the wall
+    kind: Rule
+    body:
+      - >-
+        The third ring, drawn dashed, is in the MCP server. Line 1 offers only tools marked as reading. Lines 3 to 6
+        name a kind to deny, here Secrets. The delete tool's card leaves the fan.
+      - >-
+        This ring is a convenience. The server's documentation calls these settings best-effort guardrails that leave
+        the identity's permissions unchanged, and says Kubernetes RBAC is the control to rely on. The MCP specification
+        adds that clients must treat tool annotations as untrusted unless the server is trusted.
+    sceneAlt: >-
+      A dashed third ring, labelled tools, closes round the first two. The tool fan now holds two read tools: the delete
+      tool is gone. A crossed-out Secret chip sits outside ring two, labelled denied: Secret.
+
+  approve:
+    short: A person decides
+    label: Approval before anything that matters
+    kind: Rule
+    body:
+      - >-
+        The fourth ring is a person. The MCP specification says there should always be a human in the loop who can deny
+        a tool invocation, and OWASP's prevention list includes requiring user approval. A person stands on ring four.
+      - >-
+        For a read-only agent this is light. If an agent may change something, make it propose and let a person apply or
+        approve. Check what your server does when the client cannot ask: here <code>confirmation_fallback</code>
+        defaults to <code>"allow"</code>, so the call proceeds.
+    sceneAlt: >-
+      A fourth ring, labelled approval, closes round the other three. A person stands on it holding a stamp.
+
+  audit:
+    short: The record
+    label: What did the agent do?
+    kind: Process
+    body:
+      - >-
+        Round everything runs the API server's audit log, lesson 12.10. It records what happened, when, who initiated it
+        and on what. That is the quiet reason for ring one.
+      - >-
+        Under its own ServiceAccount, the agent's requests carry the user name
+        <code>system:serviceaccount:default:agent</code>, shown on the paper strip, so you can look for that one name.
+        Made with your kubeconfig, the same requests would carry your name, mixed in with your own.
+    sceneAlt: >-
+      A paper strip, the audit log, runs round the outside of everything. Each line on it shows
+      system:serviceaccount:default:agent.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        An agent acts on a model's output, so limit what it can do before it does it.
+      - >-
+        Give it its own ServiceAccount, bind only the <code>view</code> role in one namespace, test with
+        <code>can-i</code> as the agent, and hand it a token that expires.
+      - >-
+        The server's read-only switch and denied kinds reduce what the model is offered, but RBAC on the identity is the
+        control that holds.
+      - >-
+        Keep a person in the approval path, and use the audit log, which now shows the agent under its own name. Next,
+        lesson 20.3: how an agent that only reads can still be turned.
+    sceneAlt: >-
+      Four rings round the agent, the agent's key with three teeth, and the audit strip round the outside.

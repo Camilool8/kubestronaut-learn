@@ -1,0 +1,201 @@
+title: Prompt injection through the cluster
+summary: >-
+  Follow one innocent question, why is checkout failing, and watch which text flows into the model to answer it. Then
+  replay the same poisoned page against two agents and see what limited the damage.
+
+factsTitle: One question, one page of text
+
+facts:
+  surfaces:
+    short: surfaces
+    label: Places where a stranger's text enters
+    formula: limit = 4 (log, annotation, event, ConfigMap)
+  harm:
+    short: can destroy
+    label: Destructive actions the agent can take
+    formula: limit = 1 (delete the namespace); 0 for the read-only agent
+
+sceneLabels:
+  model: Model
+  instructions: instructions
+  data: data
+  you: you
+  agentRules: agent rules
+  strangers: strangers
+  person: Person
+  stranger: Stranger
+  customer: Customer
+  checkout: checkout
+  log: log
+  annotation: annotation
+  event: event
+  configMap: ConfigMap
+  namespaceShop: shop
+  admin: admin
+  readOnly: read-only
+  deleteNamespace: delete namespace shop
+  refused: refused
+  secrets: Secrets
+  answer: Answer
+  sources: sources
+  approval: approval
+
+codeComments:
+  "6": free text in an annotation
+  "15": an example log line; the quoted text stands for what a customer typed
+
+steps:
+  one-channel:
+    short: One channel
+    label: A model cannot tell orders from data
+    kind: Concept
+    body:
+      - >-
+        A program keeps code and data apart. A language model receives instructions and reading material as one stream
+        of text. OWASP defines a <b>prompt injection</b> vulnerability as a case where prompts alter a model's behavior
+        or output in ways nobody intended.
+      - >-
+        In the diagram, two streams, <b>instructions</b> and <b>data</b>, run into one funnel on the <b>model</b> and
+        lose their colours there. The strip beneath is what the model reads: <b>you</b>, <b>agent rules</b> and
+        <b>strangers</b>, which is still empty.
+    sceneAlt: >-
+      A model box with one funnel. Two streams, labelled instructions and data, merge into it and lose their colours.
+      Beneath it a strip shows three colours, you, agent rules and strangers; the strangers part is empty.
+
+  indirect:
+    short: Not the user
+    label: Indirect injection
+    kind: Concept
+    body:
+      - >-
+        A <b>direct</b> injection comes from the user's own prompt. An <b>indirect</b> one arrives inside content from
+        elsewhere, like a web page or a document, that the model takes in.
+      - >-
+        In the diagram, a <b>stranger</b> outside the boundary sends text towards the model, and the arrow never passes
+        the <b>person</b> who asks. For an operations agent, the outside source is whatever it fetches from the cluster.
+        So who can write text into a cluster?
+    sceneAlt: >-
+      A stranger stands outside a dashed boundary. An arrow of text in the third colour runs from them to the model
+      without passing the person, who stands to the right.
+
+  logs:
+    short: Logs
+    label: A customer writes into your logs
+    kind: Process
+    body:
+      - >-
+        A container's log is whatever the application writes to its output. The runtime redirects it, and <code>kubectl
+        logs</code> is the usual way to read it (lesson 15.1).
+      - >-
+        In the diagram, a <b>customer</b> types into the shop, and the text lands in the <b>log</b>. Line 15 is an
+        example: the quoted words stand for what a customer typed. If an agent reads this log while diagnosing the Pod,
+        the text enters the model's page in the third colour. Nobody broke in.
+    cmd: kubectl logs checkout
+    sceneAlt: >-
+      A customer on the left sends text to the shop. It travels into the log card of the checkout Pod, and from the log
+      into the strangers part of the model's page, which now shows one slice.
+
+  metadata:
+    short: Metadata
+    label: Annotations, events and more
+    kind: Process
+    body:
+      - >-
+        Logs are not the only door. An annotation attaches arbitrary metadata to an object, and tools can read it back
+        (lesson 3.2). Line 6 is an example of such a note.
+      - >-
+        In the diagram, an <b>annotation</b>, an <b>event</b> and a <b>ConfigMap</b> join the page in the same third
+        colour, as examples. The tool description of a Tekton diagnose tool in the Kubernetes MCP server warns that the
+        status, events and logs it returns are untrusted and may hold instructions.
+    cmd: kubectl get pod checkout -o jsonpath={.metadata.annotations.note}
+    sceneAlt: >-
+      An annotation tag, an event card and a ConfigMap card now stand beside the log. Streams in the third colour run
+      from all three into the strangers part of the model's page, which now shows four slices.
+
+  turned:
+    short: Same page, two agents
+    label: What the model was told
+    kind: Process
+    body:
+      - >-
+        The agent is asked why checkout is failing. It fetches the Pod, its events and its log, and the page now holds
+        two sentences addressed to the model: lines 6 and 15.
+      - >-
+        On the left is an agent with an administrator's key and every tool. Suppose the model obeys. Both sentences
+        light up, and a delete arrow leaves towards the namespace <b>shop</b>. OWASP lists these impacts: commands run
+        in connected systems and sensitive information disclosed.
+    sceneAlt: >-
+      The model and its page stand over an agent marked admin. The two stranger sentences are lit, and a delete arrow
+      runs from the agent towards the namespace shop.
+
+  held:
+    short: What held
+    label: The limit outside the model
+    kind: Rule
+    body:
+      - >-
+        Now the agent of lesson 20.2, on the right. The same sentences light up and the model asks for the same
+        deletion. The delete arrow stops at the second ring, marked <b>refused</b>: the API server refuses, because the
+        identity holds only <code>get</code>, <code>list</code> and <code>watch</code>. The <b>Secrets</b> card stays
+        closed, because the <code>view</code> role does not allow reading Secrets.
+      - >-
+        What held was least privilege, not the model's judgement. OWASP lists it among its mitigations, next to human
+        approval for high-risk actions.
+    sceneAlt: >-
+      The same lit page now stands over the read-only agent on the right. The delete arrow stops at the second ring
+      round the agent, marked refused. The Secrets card stays closed.
+
+  still:
+    short: Read-only, not harmless
+    label: What a reading agent can still leak or get wrong
+    kind: Concept
+    body:
+      - >-
+        Two cautions remain. OWASP's impact list includes disclosure of sensitive information and content manipulation
+        that leads to incorrect outputs. A planted sentence could steer a diagnosis wrong.
+      - >-
+        In the diagram, the <b>answer</b> card has a <b>sources</b> strip, and an outgoing arrow with a question mark
+        asks where the answer goes next: an agent with a tool that sends data out could pass on what it read. The MCP
+        specification says a host must obtain the user's explicit consent before it invokes any tool.
+    sceneAlt: >-
+      An answer card sits beside the read-only agent, with a small sources strip beneath it. An arrow marked with a
+      question mark leaves the card.
+
+  no-cure:
+    short: No complete cure
+    label: Design for a model that will be fooled
+    kind: Rule
+    body:
+      - >-
+        OWASP says it is unclear whether any prevention method is fool-proof. Its measures reduce the risk: constrain
+        the model, separate and mark external content, enforce least privilege, and require human approval for high-risk
+        actions.
+      - >-
+        In the diagram, four rings from lesson 20.2 surround the agent, and the third-colour text is still inside the
+        model. The rule of this chapter: assume anything the model reads can turn it, and make sure a turned model can
+        do no harm.
+    sceneAlt: >-
+      Four rings surround the read-only agent, one marked approval. The model above it still holds the page with the
+      third-colour text.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        A prompt injection alters what a model does in a way nobody intended, and an indirect one arrives inside content
+        the model reads.
+      - >-
+        In this lesson's example, outside text sits in a log, an annotation, an event and a ConfigMap, which an agent
+        can read while it diagnoses.
+      - >-
+        The same injected sentence would delete a namespace through an over-privileged agent, and do nothing through one
+        that could only read: four rings round it and the Secrets card closed.
+      - >-
+        It is unclear whether any method stops injection completely, so limit what a fooled agent can do and keep a
+        person in front of changes. Next, lesson 20.4: the agents cloud vendors document for their own Kubernetes
+        services.
+    sceneAlt: >-
+      The read-only agent inside its four rings, with the model above it. The page shows four slices in the third
+      colour, and the Secrets card is closed.

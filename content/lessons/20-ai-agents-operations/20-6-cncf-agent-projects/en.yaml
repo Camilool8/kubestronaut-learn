@@ -1,0 +1,183 @@
+title: CNCF agent projects and Agent Sandbox
+summary: >-
+  Place four projects under four jobs on one small cluster with a failing Pod: finding a problem, investigating it,
+  building agents, and containing the code an agent writes. Then create a Sandbox and see what it does and does not
+  isolate.
+
+factsTitle: Four jobs
+
+facts:
+  projects:
+    short: projects
+    label: Projects placed
+    formula: limit = 4, one for each job
+  sandboxPods:
+    short: sandbox Pods
+    label: Pods the Sandbox owns
+    formula: limit = 1, one Sandbox, one Pod
+
+sceneLabels:
+  find: find
+  investigate: investigate
+  build: build
+  contain: contain
+  failing: failing
+  analyzer: analyzer
+  explanation: explanation
+  alert: alert
+  metrics: metrics
+  logs: logs
+  events: events
+  findings: findings
+  agent: Agent
+  controller: controller
+  generatedCode: generated code
+  kernel: node kernel
+  sandbox: Sandbox scratch
+  scratch: scratch
+  lifecycle: "lifecycle: Sandbox"
+  isolation: isolation
+  runtimeClass: RuntimeClass
+  cncfSandbox: CNCF Sandbox
+
+codeComments:
+  "2": one isolated, single-Pod workspace
+  "6": an ordinary Pod template
+  "10": "in real use: the image the agent works in"
+
+steps:
+  four-jobs:
+    short: Four jobs
+    label: Find, investigate, build, contain
+    kind: Concept
+    body:
+      - >-
+        Lessons 20.4 and 20.5 covered agents you connect from outside. This lesson sorts four projects under four
+        narrower jobs, written across the top: find a problem, investigate it, build agents, and contain the code an
+        agent writes. Below them, one cluster holds a failing Pod.
+      - >-
+        That code is untrusted, which is why the last job exists. Three projects are in the CNCF, each at the stage
+        its CNCF page states on 2026-12-07 (lesson 17.3). Agent Sandbox is a Kubernetes SIG project.
+    sceneAlt: >-
+      Four headings span the top: find, investigate, build and contain, all empty. Below them a small cluster holds
+      one failing Pod.
+
+  analyzer:
+    short: K8sGPT
+    label: Rules find it; a model explains it
+    kind: Process
+    body:
+      - >-
+        <b>K8sGPT</b> scans a cluster and reports problems in plain English. Its analyzers, such as
+        <code>podAnalyzer</code> and <code>pvcAnalyzer</code>, triage and diagnose: the magnifier tags the failing
+        Pod first. With <code>--explain</code>, the model you chose explains the results, the card beside the tag.
+      - >-
+        <code>--anonymize</code> masks object names and labels before the data goes to the model, but not event
+        text. CNCF stage: Sandbox, accepted 19 December 2023.
+    sceneAlt: >-
+      Under the find heading, a magnifier sweeps the cluster and tags the failing Pod. Then a speech card from a
+      model appears beside the tag. One project is placed.
+
+  investigator:
+    short: HolmesGPT
+    label: Start from the alert, follow the evidence
+    kind: Process
+    body:
+      - >-
+        <b>HolmesGPT</b> investigates incidents and finds root causes. Like an on-call person, it can start from an
+        alert and runs an agentic loop, like the one in lesson 20.1, over data from several sources. The ring visits
+        metrics, logs and events, and the findings card is written back to the bell.
+      - >-
+        Lessons 20.2 and 20.3 apply to it. Its README says access is read-only by
+        design, with RBAC respected, but it lists a toolset that applies fixes. CNCF stage: Sandbox, accepted 8
+        October 2025.
+    sceneAlt: >-
+      Under the investigate heading, an alert bell sits by the cluster. A ring runs from it through metrics, logs and
+      events and ends in a findings card pinned to the bell. Two projects are placed.
+
+  framework:
+    short: kagent
+    label: Agents as Kubernetes resources
+    kind: Process
+    body:
+      - >-
+        <b>kagent</b> is an open-source runtime for AI agents, native to Kubernetes. Agents run as Kubernetes
+        resources, managed through the CRDs, RBAC, GitOps and observability of your other workloads: the pattern of
+        lessons 13.1 and 13.2. Its agents reach tools as MCP-style functions.
+      - >-
+        In the diagram, a card labelled Agent enters the cluster and a controller turns it into a Pod with a small
+        key. The page names no resource kind, so that label is ours. CNCF stage: Sandbox, accepted 22 May 2025.
+    sceneAlt: >-
+      Under the build heading, a manifest card labelled Agent enters the cluster. A controller turns it into a
+      running Pod that carries a small key. Three projects are placed.
+
+  untrusted:
+    short: Code nobody reviewed
+    label: Where does an agent run what it writes?
+    kind: Concept
+    body:
+      - >-
+        The fourth job turns the picture round. Suppose an agent writes code and runs it, and nobody has read that
+        code. The project lists running untrusted, model-generated code in isolation as a use case. Here the agent
+        hands a scroll of code to a Pod.
+      - >-
+        The Pod stands on the node's kernel line, which glows: containers run as processes on a shared kernel
+        (lesson 12.8). A
+        <code>RuntimeClass</code> picks the runtime configuration per Pod, for example hardware virtualization, at
+        some extra overhead.
+    sceneAlt: >-
+      An agent hands a scroll labelled generated code to a Pod. The Pod stands directly on the node's kernel line,
+      which glows as a risk. Three projects are placed.
+
+  sandbox:
+    short: Agent Sandbox
+    label: A resource for one isolated workspace
+    kind: Process
+    body:
+      - >-
+        <b>Agent Sandbox</b> is developed under SIG Apps. It adds a <code>Sandbox</code> resource and a controller
+        for isolated, stateful, single-Pod workloads. The manifest is short: the kind on line 2, a Pod template
+        from line 6.
+      - >-
+        The command lists the Sandbox and whether it is ready. <code>kubectl get pods</code> shows the Pod it owns,
+        named like the Sandbox, inside the thick outline. The project's documentation adds a stable hostname,
+        optional storage and scheduled deletion; this manifest shows none of them.
+    cmd: kubectl get sandboxes
+    sceneAlt: >-
+      A Sandbox card, scratch, creates one Pod inside a thick outline. All four projects are placed and the counter
+      for Pods the Sandbox owns reads 1.
+
+  isolation:
+    short: Orchestrator only
+    label: The runtime does the isolating
+    kind: Rule
+    body:
+      - >-
+        The outline splits in two. Agent Sandbox manages the outer layer, the lifecycle. The isolation inside, dashed,
+        comes from runtimes such as gVisor or Kata Containers, which its Pods reach through a
+        <code>RuntimeClass</code>. With no such runtime, as on this lesson's cluster, a Sandbox is an ordinary Pod.
+      - >-
+        Extensions add templates, claims and warm pools of ready sandboxes. The AI conformance checklist for 1.37
+        lists workload sandboxing at level SHOULD.
+    sceneAlt: >-
+      The thick outline splits into two layers. The outer one is labelled lifecycle: Sandbox. The inner one is
+      labelled isolation: RuntimeClass and is dashed, because no runtime is installed.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>K8sGPT</b> finds problems with analyzers and can use a model to explain them.
+      - >-
+        <b>HolmesGPT</b> investigates from an alert by running an agent loop over observability data.
+      - >-
+        <b>kagent</b> runs agents as Kubernetes resources, so the cluster's own controls apply to them.
+      - >-
+        <b>Agent Sandbox</b>, the fourth heading, manages one workspace for code an agent produces. For the isolation
+        layer it relies on a runtime chosen by <code>RuntimeClass</code>. Next, lesson 20.7: one small design that uses the
+        chapter.
+    sceneAlt: >-
+      The four headings each hold their project. The Sandbox owns one Pod, scratch, inside the lifecycle outline and
+      a dashed isolation layer.

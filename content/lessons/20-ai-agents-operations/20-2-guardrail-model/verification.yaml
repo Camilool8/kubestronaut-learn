@@ -1,0 +1,817 @@
+lesson: "20.2"
+claims:
+  - id: c1
+    where: steps.agency.body.0
+    claim: "An agent acts on what a model writes, and that output can be unexpected, ambiguous or manipulated. OWASP names
+      the risk excessive agency, damaging actions taken in response to such output."
+    source: owasp-agency
+    url: https://genai.owasp.org/llmrisk/llm062025-excessive-agency/
+    passage: 'Definition: "damaging actions to be performed in response to unexpected, ambiguous or manipulated outputs from
+      an LLM"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-07
+  - id: c2
+    where: steps.agency.body.0
+    claim: Its root causes are too much functionality, too many permissions and too much autonomy.
+    source: owasp-agency
+    url: https://genai.owasp.org/llmrisk/llm062025-excessive-agency/
+    passage: 'Root causes: "excessive functionality;" "excessive permissions;" and "excessive autonomy."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-07
+  - id: c3
+    where: steps.agency.body.0
+    claim: OWASP names the risk excessive agency, and its root causes are too much functionality, too many permissions and
+      too much autonomy.
+    source: owasp-agency
+    url: https://genai.owasp.org/llmrisk/llm062025-excessive-agency/
+    passage: '"The root cause of Excessive Agency is typically one or more of:" - "excessive functionality;" - "excessive
+      permissions;" - "excessive autonomy." The fetched extract cut the definition off at 125 characters, so the exact
+      wording "damaging actions taken in response to such output" was not seen in full.'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-07
+  - id: c5
+    where: steps.identity.body.0
+    claim: A ServiceAccount is a non-human account with a distinct identity.
+    source: sa
+    url: https://kubernetes.io/docs/concepts/security/service-accounts/
+    passage: 'What are service accounts?: "A service account is a type of non-human account that, in Kubernetes, provides a
+      distinct identity in a Kubernetes cluster."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-07
+  - id: c6
+    where: steps.identity.body.1
+    claim: The Kubernetes MCP server's guide says a dedicated ServiceAccount with limited permissions follows the principle
+      of least privilege and is more secure.
+    source: kms-k8s
+    url: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/getting-started-kubernetes.md
+    passage: '"using a dedicated ServiceAccount with limited permissions follows the principle of least privilege and is
+      more secure." Also: "This setup is recommended for production use but not strictly required."'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-07
+    note: The auditor could not find on the page the comparison "over your existing kubeconfig". The sentence now says only
+      what the page says.
+  - id: c7
+    where: steps.identity.body.1
+    claim: The Kubernetes MCP server's guide says a dedicated ServiceAccount with limited permissions follows the principle
+      of least privilege and is more secure.
+    source: kms-k8s
+    url: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/getting-started-kubernetes.md
+    passage: '"using a dedicated ServiceAccount with limited permissions follows the principle of least privilege and is
+      more secure." Also: "This setup is recommended for production use but not strictly required."'
+    check: cncf
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-07
+    note: The auditor could not find on the page the comparison "over your existing kubeconfig". The sentence now says only
+      what the page says.
+  - id: c8
+    where: steps.least.body.0
+    claim: "Kubernetes ships a ClusterRole named view: read-only access to most objects in a namespace."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: 'User-facing roles, view: "Allows read-only access to see most objects in a namespace. It does not allow
+      viewing roles or role bindings."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-07
+  - id: c9
+    where: steps.least.body.0
+    claim: view excludes Secrets because reading Secrets exposes ServiceAccount credentials.
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: '"This role does not allow viewing Secrets, since reading the contents of Secrets enables access to
+      ServiceAccount credentials in the namespace"'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-07
+  - id: c10
+    where: steps.least.body.0
+    claim: The ClusterRole view gives read-only access to most objects in a namespace but not Secrets
+    source: rbac-good
+    url: https://kubernetes.io/docs/concepts/security/rbac-good-practices/
+    passage: kubectl auth can-i --list as the agent shows pods, services, deployments.apps, jobs.batch, configmaps etc. with
+      verbs [get list watch] only; no secrets row on either cluster.
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-07
+  - id: c11
+    where: steps.least.body.1
+    claim: A RoleBinding that points at a ClusterRole grants it only inside the binding's own namespace.
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: 'RoleBinding and ClusterRoleBinding: "a RoleBinding can reference a ClusterRole and bind that ClusterRole to
+      the namespace of the RoleBinding."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-07
+  - id: c12
+    where: steps.least.body.1
+    claim: A RoleBinding that points at a ClusterRole grants it only inside the binding's own namespace
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: kubectl get rolebinding agent-view -o jsonpath roleRef -> ClusterRole/view; kubectl auth can-i list pods
+      --as=system:serviceaccount:ksl-20-2:agent -n default -> no (both clusters)
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-07
+  - id: c13
+    where: steps.least.body.1
+    claim: "The key gains three teeth: get, list and watch (the view role grants exactly these verbs)."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: 'Auditor run on kind v1.37.0 and k3s v1.37.0+k3s1: kubectl -n ksl-20-2 auth can-i --list
+      --as=system:serviceaccount:ksl-20-2:agent shows pods, services, configmaps, deployments.apps, jobs.batch with [get
+      list watch]; a few /status rows show [get]. kubectl get clusterrole view: rules carry the verbs
+      [get list watch] (kind: 38 rules with these three and 18 rules with [get] only; k3s: 13 rules with these three). The RBAC page says only
+      "Allows read-only access to see most objects in a namespace" and does not list the verbs.'
+    check: cluster
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-07
+    note: The docs verifier found no page that lists the verbs of view (unsupported-by-cited-source). The cluster verifier
+      settled it on both test clusters; the text is unchanged.
+  - id: c14
+    where: steps.least.body.1
+    claim: The server's guide also binds view in one namespace.
+    source: kms-k8s
+    url: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/getting-started-kubernetes.md
+    passage: '"This limits read access to the `mcp` namespace only, using the built-in `view` Role."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-07
+  - id: c15
+    where: steps.least.body.1
+    claim: The server's guide also binds view in one namespace.
+    source: kms-k8s
+    url: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/getting-started-kubernetes.md
+    passage: '"This limits read access to the `mcp` namespace only, using the built-in `view` Role." (The guide uses a Role
+      through a RoleBinding in one namespace.)'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-07
+  - id: c16
+    where: steps.least.body.0
+    claim: Give the agent the least that does the job (least privilege).
+    source: rbac-good
+    url: https://kubernetes.io/docs/concepts/security/rbac-good-practices/
+    passage: 'General good practice: "Ideally, minimal RBAC rights should be assigned to users and service accounts. Only
+      permissions explicitly required for their operation should be used."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-07
+  - id: c17
+    where: steps.prove.body.0
+    claim: kubectl auth can-i delete pods as the agent answers no, because ring two holds only the read-only view role.
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: kubectl auth can-i delete pods --as=system:serviceaccount:ksl-20-2:agent -n ksl-20-2 -> no (kind and k3s)
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-07
+  - id: c18
+    where: steps.prove.body.1
+    claim: list pods passes (yes) as the agent
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: kubectl auth can-i list pods --as=system:serviceaccount:ksl-20-2:agent -n ksl-20-2 -> yes (kind and k3s)
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-07
+  - id: c19
+    where: steps.prove.body.1
+    claim: get secrets bounces off (no) since view leaves Secrets out
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: kubectl auth can-i get secrets --as=system:serviceaccount:ksl-20-2:agent -n ksl-20-2 -> no (both). kubectl get
+      clusterrole view -o jsonpath='{.rules[*].resources}' contains no 'secrets' (count 0 on both).
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-07
+  - id: c20
+    where: steps.prove.body.1
+    claim: list pods passes and get secrets bounces off, since view leaves Secrets out.
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: 'view: "does not allow viewing Secrets" (list pods yes needs the cluster check for the printed output)'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-07
+  - id: c21
+    where: steps.prove.cmd
+    claim: --as=system:serviceaccount:default:agent is the way to ask as a ServiceAccount.
+    source: kubectl-can-i
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_auth/kubectl_auth_can-i/
+    passage: 'kubectl auth can-i page, example: "# Check to see if service account "foo" of namespace "dev" can list pods in
+      the namespace "prod"" then "kubectl auth can-i list pods --as=system:serviceaccount:dev:foo -n prod"; --as: "User
+      could be a regular user or a service account in a namespace."'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-07
+    note: "Before: cited only the RBAC page, which does not show the --as form. The reviser added the kubectl auth can-i
+      page as the source; the text is unchanged."
+  - id: c22
+    where: steps.token.body.0
+    claim: Kubernetes documents short-lived ServiceAccount tokens as expiring automatically.
+    source: sa
+    url: https://kubernetes.io/docs/concepts/security/service-accounts/
+    passage: 'TokenRequest API: "Request a short-lived service account token... The token expires automatically and can
+      rotate upon expiration."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-07
+  - id: c23
+    where: steps.token.body.0
+    claim: Kubernetes warns that a long-lived token can be misused once disclosed.
+    source: sa
+    url: https://kubernetes.io/docs/concepts/security/service-accounts/
+    passage: 'Service Accounts page: "Long-lived bearer tokens represent a security risk as, once disclosed, the token can
+      be misused."'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-07
+    note: "Before: \"so a leaked one is a problem with an end\", which the page does not say. The reviser replaced it with
+      the page's own warning about long-lived tokens (read on the page)."
+  - id: c24
+    where: steps.token.body.0
+    claim: The command asks for a one-hour lifetime; the server may return a longer or shorter one.
+    source: kubectl-token
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_token/
+    passage: 'kubectl create token, --duration: "Requested lifetime of the issued token. If not set or if set to 0, the
+      lifetime will be determined by the server automatically. The server may return a token with a longer or shorter
+      lifetime."'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-07
+    note: 'Before: "The command asks for a token with a one-hour duration", which promised exactly one hour. The scene label
+      "expires in 1h" was changed to "expires" for the same reason.'
+  - id: c25
+    where: steps.token.cmd
+    claim: kubectl create token agent --duration=1h returns a token
+    source: sa
+    url: https://kubernetes.io/docs/concepts/security/service-accounts/
+    passage: kubectl -n ksl-20-2 create token agent --duration=1h | wc -c -> 928 on kind, 936 on k3s (a token was printed;
+      contents not recorded). The one-hour expiry itself was not decoded.
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-07
+  - id: c26
+    where: steps.token.body.1
+    claim: The MCP server's guide mints its token the same way, with --duration.
+    source: kms-k8s
+    url: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/getting-started-kubernetes.md
+    passage: TOKEN="$(kubectl create token mcp-viewer --duration=2h -n mcp)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-07
+  - id: c27
+    where: steps.token.body.1
+    claim: The MCP server's guide mints its token the same way, with --duration.
+    source: kms-k8s
+    url: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/getting-started-kubernetes.md
+    passage: "Code comment: \"Create a time-bound token (choose a duration, e.g., 2 hours)\", with the command using the
+      --duration flag. The guide's example is 2 hours; the lesson's 1h is its own choice."
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-07
+  - id: c28
+    where: steps.token.sceneAlt
+    claim: When the token expires the key greys out.
+    source: sa
+    url: https://kubernetes.io/docs/concepts/security/service-accounts/
+    passage: '"The token expires automatically and can rotate upon expiration."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-07
+  - id: c29
+    where: steps.identity.cmd
+    claim: The command creates a ServiceAccount named agent
+    source: sa
+    url: https://kubernetes.io/docs/concepts/security/service-accounts/
+    passage: kubectl -n ksl-20-2 create serviceaccount agent -> serviceaccount/agent created (both)
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-07
+  - id: c30
+    where: steps.least.cmd
+    claim: kubectl create rolebinding agent-view --clusterrole=view --serviceaccount=default:agent is valid.
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: '"kubectl create rolebinding myapp-view-binding --clusterrole=view --serviceaccount=acme:myapp
+      --namespace=acme" (the lesson omits --namespace and relies on the current namespace)'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-07
+  - id: c31
+    where: steps.tools.body.0
+    claim: Line 1 (read_only = true) offers only tools marked as reading.
+    source: kms-config
+    url: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/configuration.md
+    passage: '"When `true`, only tools annotated with `readOnlyHint=true` are registered."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-07
+  - id: c32
+    where: codeComments.1
+    claim: read_only = true offers only the tools marked as reading.
+    source: kms-config
+    url: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/configuration.md
+    passage: '"only tools annotated with `readOnlyHint=true` are registered."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-07
+  - id: c33
+    where: steps.tools.body.0
+    claim: Lines 3 to 6 name a kind to deny, here Secrets (denied_resources with group, version, kind).
+    source: kms-config
+    url: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/configuration.md
+    passage: "\"`denied_resources` rejects matching group/version/kind calls on the Kubernetes client and omits those kinds
+      from discovery.\" Caveat: the TOML table syntax itself was not shown by the fetch tool, so check the page's
+      example."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-07
+  - id: c34
+    where: steps.tools.body.0
+    claim: Line 1 of the server config offers only tools marked as reading, and lines 3 to 6 name a kind to deny, here
+      Secrets.
+    source: kms-config
+    url: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/configuration.md
+    passage: 'read_only: "When `true`, only tools annotated with `readOnlyHint=true` are registered." denied_resources:
+      "Reject Kubernetes API calls for specific group/version/kind combinations, and omit those kinds from discovery."'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-07
+  - id: c35
+    where: codeComments.3
+    claim: "[[denied_resources]] rejects Kubernetes API calls for a kind."
+    source: kms-config
+    url: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/configuration.md
+    passage: '"Reject Kubernetes API calls for specific group/version/kind combinations, and omit those kinds from
+      discovery." The page also says calls made with another HTTP client (Kiali, NetObserv, Prometheus, Loki, Tempo,
+      Helm registry fetches) "do not consult this list".'
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-07
+    note: 'Before: "refuse requests for a kind outright", stronger than the page. Reworded to the page.'
+  - id: c36
+    where: steps.tools.body.1
+    claim: The server's documentation calls these settings best-effort guardrails that leave the identity's permissions
+      unchanged.
+    source: kms-config
+    url: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/configuration.md
+    passage: 'Cluster Authorization: "best-effort guardrails"; they "do not change the cluster permissions of the identity
+      the server authenticates as."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-07
+  - id: c37
+    where: steps.tools.body.1
+    claim: The server's documentation says Kubernetes RBAC is the control to rely on.
+    source: kms-config
+    url: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/configuration.md
+    passage: '"Kubernetes RBAC on the identity this server authenticates as is the access control to rely on for Kubernetes
+      API calls."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-07
+  - id: c38
+    where: steps.tools.body.1
+    claim: The server's documentation calls these settings best-effort guardrails that leave the identity's permissions
+      unchanged, and says Kubernetes RBAC is the control to rely on.
+    source: kms-config
+    url: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/configuration.md
+    passage: '"Best-effort guardrail. It does not change the cluster permissions of the identity the server authenticates
+      as." and "Kubernetes RBAC on the identity this server authenticates as is the access control to rely on for
+      Kubernetes API calls."'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-07
+  - id: c39
+    where: steps.tools.body.1
+    claim: The MCP specification says clients must treat tool annotations as untrusted unless the server is trusted.
+    source: mcp-tools
+    url: https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+    passage: 'Tool: "clients **MUST** consider tool annotations to be untrusted unless they come from trusted servers."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-07
+  - id: c40
+    where: steps.tools.body.1
+    claim: The MCP specification adds that clients must treat tool annotations as untrusted unless the server is trusted.
+    source: mcp-tools
+    url: https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+    passage: '"clients **MUST** consider tool annotations to be untrusted unless they come from trusted servers."'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-07
+  - id: c41
+    where: steps.approve.body.0
+    claim: The MCP specification says there should always be a human in the loop who can deny a tool invocation.
+    source: mcp-tools
+    url: https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+    passage: 'User Interaction Model: "there **SHOULD** always be a human in the loop with the ability to deny tool
+      invocations."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-07
+  - id: c42
+    where: steps.approve.body.0
+    claim: The MCP specification says there should always be a human in the loop who can deny a tool invocation.
+    source: mcp-tools
+    url: https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+    passage: "\"For trust & safety and security, there **SHOULD** always be a human in the loop with the ability to deny
+      tool invocations.\" The spec says SHOULD, not MUST; the lesson's wording matches."
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-07
+  - id: c43
+    where: steps.approve.body.0
+    claim: OWASP's prevention list includes requiring user approval.
+    source: owasp-agency
+    url: https://genai.owasp.org/llmrisk/llm062025-excessive-agency/
+    passage: '"Require user approval": "Utilise human-in-the-loop control to require a human to approve high-impact actions
+      before they are taken."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-07
+  - id: c44
+    where: steps.approve.body.0
+    claim: OWASP's prevention list includes requiring user approval.
+    source: owasp-agency
+    url: https://genai.owasp.org/llmrisk/llm062025-excessive-agency/
+    passage: 'Prevention item 6, "Require user approval": "Utilise human-in-the-loop control to require a human to approve
+      high-impact actions before they are taken."'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-07
+  - id: c45
+    where: steps.approve.body.1
+    claim: confirmation_fallback defaults to "allow", so the call proceeds when the client cannot ask.
+    source: kms-config
+    url: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/configuration.md
+    passage: 'Default "allow": "`"allow"` proceeds silently (with a warning log), `"deny"` blocks the action." Applies when
+      the client does not support elicitation.'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-07
+  - id: c46
+    where: steps.approve.body.1
+    claim: Here confirmation_fallback defaults to "allow", so the call proceeds.
+    source: kms-config
+    url: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/configuration.md
+    passage: 'confirmation_fallback default: "allow". Description: "Default fallback: `"allow"` or `"deny"` (default:
+      `"allow"`)." The consequence that the call proceeds is the reading of that default and was not stated on the page
+      in those words.'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-07
+  - id: c47
+    where: steps.approve.body.1
+    claim: If an agent may change something, make it propose and let a person apply or approve.
+    source: owasp-agency
+    url: https://genai.owasp.org/llmrisk/llm062025-excessive-agency/
+    passage: "\"require a human to approve high-impact actions before they are taken.\" (the 'propose, then apply' wording
+      is the author's advice, supported in substance)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-07
+  - id: c48
+    where: steps.audit.body.0
+    claim: The API server's audit log records what happened, when, who initiated it and on what.
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: 'Auditing: "what happened? when did it happen? who initiated it? on what did it happen?"; "Audit records begin
+      their lifecycle inside the kube-apiserver component."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-07
+  - id: c49
+    where: steps.audit.body.1
+    claim: Under its own ServiceAccount, the agent's requests carry the user name system:serviceaccount:default:agent.
+    source: kubectl-can-i
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_auth/kubectl_auth_can-i/
+    passage: 'RBAC page: "ServiceAccounts have names prefixed with `system:serviceaccount:`" and "`system:serviceaccount:`
+      (singular) is the prefix for service account usernames." Audit page: the Metadata level logs "requesting user,
+      timestamp, resource, verb". Auditor run on kind v1.37.0 and k3s v1.37.0+k3s1: Forbidden message reads User
+      "system:serviceaccount:<namespace>:agent" cannot delete resource "pods". Audit is not configured on the test
+      clusters, so no audit line was seen. The kubectl auth can-i page gives the same form:
+      --as=system:serviceaccount:dev:foo.'
+    check: cluster
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-07
+    note: 'Before: "every line on the paper strip starts with system:serviceaccount:default:agent", which the audit page
+      does not state and no audit log showed. The user name was seen in real Forbidden output; the claim about audit
+      lines was dropped. The sentence "If the agent used your kubeconfig, the who would be you..." was removed.'
+  - id: c50
+    where: steps.recap.body.1
+    claim: Give it its own ServiceAccount, bind only the view role in one namespace, test with can-i, and use an expiring
+      token.
+    source: rbac-good
+    url: https://kubernetes.io/docs/concepts/security/rbac-good-practices/
+    passage: '"Assign permissions at the namespace level where possible. Use RoleBindings as opposed to ClusterRoleBindings
+      to give users rights only within a specific namespace."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-07
+  - id: c51
+    where: steps.recap.body.2
+    claim: The server's read-only switch and denied kinds reduce what the model is offered, but RBAC on the identity is the
+      control that holds.
+    source: kms-config
+    url: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/configuration.md
+    passage: '"Kubernetes RBAC on the identity this server authenticates as is the access control to rely on for Kubernetes
+      API calls."'
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-07
+  - id: c52
+    where: steps.recap.body.2
+    claim: The server's read-only switch and denied kinds reduce what the model is offered, but RBAC on the identity is the
+      control that holds.
+    source: kms-config
+    url: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/configuration.md
+    passage: read_only registers only readOnlyHint=true tools; denied_resources "omit those kinds from discovery";
+      "Kubernetes RBAC on the identity this server authenticates as is the access control to rely on for Kubernetes API
+      calls."
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-07
+  - id: c53
+    where: facts.verbs
+    claim: 'formula "limit = 3: get, list, watch": the agent may use get, list, watch.'
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "Auditor run on kind v1.37.0 and k3s v1.37.0+k3s1: kubectl -n ksl-20-2 auth can-i --list
+      --as=system:serviceaccount:ksl-20-2:agent: pods [get list watch]; every namespaced resource row shows [get list
+      watch] (a few /status rows show [get]). The RBAC page does not list the verbs."
+    check: cluster
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-07
+    note: The docs verifier found no page that lists the verbs of view (unsupported-by-cited-source). The cluster verifier
+      settled it on both test clusters; the text is unchanged.
+  - id: c55
+    where: scene
+    claim: "Manifest: code is config.toml for the MCP server (read_only, [[denied_resources]] group/version/kind); no
+      Kubernetes apiVersion/kind/field in it."
+    source: kms-config
+    url: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/configuration.md
+    passage: Not a Kubernetes manifest, so the 1.37 API reference check does not apply. Keys read_only and denied_resources
+      (group/version/kind) match the page as summarised by the fetch tool.
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-07
+  - id: c56
+    where: exam
+    claim: "This lesson has no exam checkpoint (exam: null). No objective line in the CKA, CKAD or KCNA curriculum covers AI
+      agent guardrails."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: 'CKA 25% Cluster Architecture, Installation and Configuration: "Manage role based access control (RBAC)". KCNA
+      and CKAD objectives list no agent, LLM or guardrail topic.'
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-07
+  - id: c57
+    where: steps.audit.body.1
+    claim: "The audit log shows the agent under its own name: its requests carry the user name
+      system:serviceaccount:default:agent (also in steps.recap.body.3 and the audit sceneAlt)."
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: 'Audit page: Metadata level "log events with metadata (requesting user, timestamp, resource, verb, etc.)". RBAC
+      page: "`system:serviceaccount:` (singular) is the prefix for service account usernames." Real Forbidden output on
+      both clusters names User "system:serviceaccount:<namespace>:agent". No audit line was seen: audit is not
+      configured on the test clusters.'
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-07
+  - id: c58
+    where: steps.tools.body.0
+    claim: "The tool ring is in the MCP server: read_only and denied_resources are settings of the Kubernetes MCP server."
+    source: kms-config
+    url: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/configuration.md
+    passage: '"When `true`, only tools annotated with `readOnlyHint=true` are registered." and "Reject Kubernetes API calls
+      for specific group/version/kind combinations, and omit those kinds from discovery."'
+    check: docs
+    status: confirmed
+    verifiedBy: auditor
+    date: 2026-12-07
+  - id: c59
+    where: steps.audit.body.0
+    claim: The audit log is the quiet reason for ring one (the agent's own identity), because it records who initiated each
+      request.
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: 'Auditing: "what happened? when did it happen? who initiated it? on what did it happen?"'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-07
+    note: inference from c48 (the audit log records who initiated a request) and c5 (a ServiceAccount is a distinct identity).
+  - id: c60
+    where: steps.audit.body.1
+    claim: Under its own ServiceAccount you can look for one name in the log; made with your kubeconfig, the same requests
+      would carry your name, mixed in with your own.
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: 'Auditing: "who initiated it?"; Metadata level logs "requesting user, timestamp, resource, verb". RBAC page:
+      "`system:serviceaccount:` (singular) is the prefix for service account usernames."'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-07
+    note: inference from c48, c57 and c5. The log records the requesting user, a ServiceAccount request carries its own
+      user name, so requests made with your kubeconfig carry the user name of that kubeconfig.
+commands:
+  - where: steps.identity.cmd
+    cmd: kubectl create serviceaccount agent
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: serviceaccount/agent created (run with -n ksl-20-2 in place of default)
+    verifiedBy: cluster verifier
+    date: 2026-12-07
+  - where: steps.identity.cmd
+    cmd: kubectl create serviceaccount agent
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: serviceaccount/agent created (run with -n ksl-20-2)
+    verifiedBy: cluster verifier
+    date: 2026-12-07
+  - where: steps.least.cmd
+    cmd: kubectl create rolebinding agent-view --clusterrole=view --serviceaccount=default:agent
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: rolebinding.rbac.authorization.k8s.io/agent-view created; roleRef ClusterRole/view. Run with -n ksl-20-2 and
+      --serviceaccount=ksl-20-2:agent in place of default. As written, without -n, it works only when the current
+      namespace is default.
+    verifiedBy: cluster verifier
+    date: 2026-12-07
+  - where: steps.least.cmd
+    cmd: kubectl create rolebinding agent-view --clusterrole=view --serviceaccount=default:agent
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: rolebinding.rbac.authorization.k8s.io/agent-view created; roleRef ClusterRole/view (run with
+      --serviceaccount=ksl-20-2:agent -n ksl-20-2)
+    verifiedBy: cluster verifier
+    date: 2026-12-07
+  - where: steps.prove.cmd
+    cmd: kubectl auth can-i delete pods --as=system:serviceaccount:default:agent
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: no (run with ksl-20-2 in the user name and -n ksl-20-2)
+    verifiedBy: cluster verifier
+    date: 2026-12-07
+  - where: steps.prove.cmd
+    cmd: kubectl auth can-i delete pods --as=system:serviceaccount:default:agent
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: no (run with ksl-20-2 in the user name and -n ksl-20-2)
+    verifiedBy: cluster verifier
+    date: 2026-12-07
+  - where: steps.token.cmd
+    cmd: kubectl create token agent --duration=1h
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: "A token was printed: 928 bytes including the trailing newline. Token not recorded. The expiry was not decoded."
+    verifiedBy: cluster verifier
+    date: 2026-12-07
+  - where: steps.token.cmd
+    cmd: kubectl create token agent --duration=1h
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: "A token was printed: 936 bytes including the trailing newline. Token not recorded. The expiry was not decoded."
+    verifiedBy: cluster verifier
+    date: 2026-12-07
+  - where: practice.kubeadm
+    cmd: kubectl auth can-i list pods --as=system:serviceaccount:ksl-20-2:agent -n default
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: "no (k3s: no). The binding covers one namespace only."
+    verifiedBy: cluster verifier
+    date: 2026-12-07
+  - where: practice.kubeadm
+    cmd: kubectl auth can-i list pods / get secrets --as=system:serviceaccount:ksl-20-2:agent -n ksl-20-2
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: "list pods: yes; get secrets: no (k3s identical)"
+    verifiedBy: cluster verifier
+    date: 2026-12-07
+  - where: practice.kubeadm
+    cmd: kubectl auth can-i --list --as=system:serviceaccount:ksl-20-2:agent -n ksl-20-2
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: Lists selfsubject*reviews [create], non-resource URLs [get], then pods, services, configmaps, deployments.apps,
+      jobs.batch etc. all [get list watch]; no secrets row. The kind cluster also lists CRDs because of aggregated view
+      rules; k3s lists only core and built-in groups.
+    verifiedBy: cluster verifier
+    date: 2026-12-07
+  - where: practice.kubeadm
+    cmd: kubectl get pods --as=system:serviceaccount:ksl-20-2:agent -n ksl-20-2
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: "As the agent: NAME probe, READY 1/1, STATUS Running, RESTARTS 0 (k3s identical)."
+    note: Run with -n ksl-20-2, after a Pod named probe was created there by the cluster verifier; creating it is not part of the lesson.
+    verifiedBy: cluster verifier
+    date: 2026-12-07
+  - where: practice.kubeadm
+    cmd: kubectl delete pod probe --as=system:serviceaccount:ksl-20-2:agent -n ksl-20-2
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: 'Error from server (Forbidden): pods "probe" is forbidden: User "system:serviceaccount:<namespace>:agent" cannot
+      delete resource "pods" in API group "" in the namespace "<namespace>" (identical on k3s)'
+    verifiedBy: cluster verifier
+    date: 2026-12-07
+  - where: practice.k3s
+    cmd: same commands 1 to 7 as kubeadm, with ksl-20-2 as <namespace>
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: "All answers identical to kind: delete pods no, list pods yes, get secrets no, list pods in default no,
+      Forbidden message identical, token printed (936 bytes)."
+    verifiedBy: cluster verifier
+    date: 2026-12-07
+  - where: practice.kubeadm
+    cmd: kubectl delete rolebinding agent-view -n <namespace>; kubectl delete serviceaccount agent -n <namespace>
+    target: kind v1.37.0 (kubeadm) and k3s v1.37.0+k3s1
+    status: passed
+    verifiedBy: auditor
+    date: 2026-12-07
+    output: rolebinding.rbac.authorization.k8s.io "agent-view" deleted from ksl-20-2 namespace; serviceaccount "agent"
+      deleted from ksl-20-2 namespace (identical on both clusters, run with -n ksl-20-2)
+removed:
+  - claim: 'steps.agency.body.1: "OWASP, MCP and server statements are as of 2026-12-07."'
+    reason: sentence rewritten by the editor
+  - claim: 'steps.audit.body.1: "If the agent used your kubeconfig, the who would be you, and its requests could not be told
+      from yours."'
+    reason: "No page states this consequence (docs verifier: unsupported-by-cited-source, reasoning only). Removed."
+  - claim: 'steps.audit.body.1 and sceneAlt: "every line on the paper strip starts with system:serviceaccount:default:agent"'
+    reason: The audit page does not state it and no audit log was shown on the test clusters. Reworded to say the requests
+      carry that user name, which real Forbidden output showed.
+  - claim: 'steps.token.body.0: "so a leaked one is a problem with an end"'
+    reason: The page does not say this. Replaced by the page's warning about long-lived tokens.
+  - claim: 'steps.token.body.0: "a token with a one-hour duration"; scene label "expires in 1h"'
+    reason: kubectl create token says the server may return a longer or shorter lifetime. Reworded to a requested one-hour
+      lifetime; label changed to "expires".
+  - claim: 'steps.identity.body.1: "recommends a dedicated ServiceAccount ... over your existing kubeconfig"'
+    reason: "The guide page was read and the comparison with the existing kubeconfig is not there. Reworded to what it says:
+      least privilege and more secure."
+  - claim: 'codeComments.3: "refuse requests for a kind outright"'
+    reason: The page says other HTTP clients do not consult the list, so "outright" overclaims. Reworded to "reject API
+      calls for a kind".
+open: []

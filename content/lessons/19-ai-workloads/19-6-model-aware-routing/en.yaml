@@ -1,0 +1,172 @@
+title: Model-aware routing
+summary: >-
+  Watch three identical model servers behind a Service end up with uneven queues even though the requests were dealt
+  fairly, then swap the Service for an InferencePool and an Endpoint Picker that read each server's state.
+
+factsTitle: Three model servers
+
+facts:
+  signals:
+    short: signals
+    label: Signals the router reads
+    formula: limit = 3
+  longest:
+    short: longest queue
+    label: Requests waiting at the busiest server
+    formula: limit = 5
+
+sceneLabels:
+  modelServer: model server
+  service: Service
+  gateway: Gateway
+  httpRoute: HTTPRoute llm
+  inferencePool: InferencePool llm-pool
+  endpointPicker: Endpoint Picker
+  queue: queue
+  cache: cache
+  adapter: adapter
+  request: request
+  long: long
+  short: short
+  modelName: "model: chat-v2"
+  priority: priority
+  implementations: implementations
+  conformance: conformance
+
+codeComments:
+  "2": takes the place of a Service
+  "8": the model server Pods
+  "12": the component that picks a Pod
+  "26": the route points at the pool, not at a Service
+
+steps:
+  fair:
+    short: Fair dealing
+    label: A Service gives each Pod its turn
+    kind: Concept
+    body:
+      - >-
+        The <b>Service</b> of lesson 6.2 picks a backend Pod at random, or by session affinity. It does not look at what
+        each Pod is doing.
+      - >-
+        The Inference Extension's own introduction says path-based and round-robin balancing fall short for
+        model-serving traffic. Here, as a simplification, three model servers sit behind a Service and the requests are
+        dealt 1, 2, 3, 1, 2, 3.
+    sceneAlt: >-
+      A Gateway and an HTTPRoute send requests through a Service to three model servers. The requests are dealt to
+      server 1, 2, 3, 1, 2, 3, and every queue bar is empty.
+
+  unequal:
+    short: Unequal requests
+    label: Long, heavy, and the server remembers
+    kind: Concept
+    body:
+      - >-
+        Requests to a language model are long-running and resource-intensive, and the server is partly stateful: one
+        model server may keep several sessions active, with token caches in memory.
+      - >-
+        The same dealing now carries requests of different lengths. In the diagram server 2 keeps getting the long ones:
+        its queue grows, and whatever is queued behind them waits, while server 3 sits empty.
+    sceneAlt: >-
+      The same dealing, but the requests have different lengths. Server 2 collects the long ones and its queue bar grows
+      to five, while server 3's queue bar is empty.
+
+  signals:
+    short: What a good choice needs
+    label: Queue, cache, adapters
+    kind: Rule
+    body:
+      - >-
+        A dealer who could see the servers would want three things: the queue, the cache and the adapters. Watch each
+        server light a queue bar, a cache chip and an adapter tag.
+      - >-
+        The project names signals of this kind: queue lengths, memory usage and loaded adapters, with prefix cache
+        status and LoRA adapter availability as examples. Model servers provide them as metrics and capabilities.
+    sceneAlt: >-
+      On each of the three model servers, three indicators are lit: a queue bar, a cache chip and an adapter tag. Server
+      2's queue is still five long.
+
+  pool:
+    short: InferencePool
+    label: A backend that knows it serves models
+    kind: Process
+    body:
+      - >-
+        The Inference Extension builds on the Gateway API of lesson 7.2. An <b>InferencePool</b> groups the
+        model-serving Pods and names the extension that routes to them. In a route it takes the place of a Service: the
+        new box round the three servers.
+      - >-
+        Lines 6 to 10 select the Pods and their port. Lines 25 to 27 point the route at the pool. As of 2026-12-07 the
+        API is <code>v1</code>, GA. The command lists the pools.
+    cmd: kubectl get inferencepools
+    sceneAlt: >-
+      The Service is gone. A box labelled InferencePool llm-pool now surrounds the three model servers, and the
+      HTTPRoute's arrow points at it.
+
+  picker:
+    short: The Endpoint Picker
+    label: The gateway asks before it sends
+    kind: Process
+    body:
+      - >-
+        Lines 11 to 14 name the <b>Endpoint Picker</b>; the field is optional, so this holds when a picker is named. For
+        each request, the gateway asks it which Pod to use, and it answers after reading the servers' live metrics.
+      - >-
+        The gateway reaches it through Envoy's external processing protocol, so an existing gateway can become an
+        inference gateway. The picker the project ships is a reference implementation for conformance tests. The
+        requests of step 2 return; the queues stay level.
+    sceneAlt: >-
+      An Endpoint Picker box sits beside the Gateway, with thin lines to the three servers' indicators. The same
+      requests arrive again, and all three queue bars stay at one.
+
+  by-name:
+    short: Routing by model
+    label: The model name is in the request
+    kind: Rule
+    body:
+      - >-
+        Watch a request card open: it shows a model name, <code>chat-v2</code>, made up here, and a priority. The launch
+        post says traditional load balancers do not account for which model a request is for or how critical it is, such
+        as chat against batch jobs.
+      - >-
+        The post lists model-aware routing, per-request criticalities and safe model roll-outs among its objectives, and
+        describes mapping a public model name to a model in a pool. One address can then serve several models.
+    sceneAlt: >-
+      A request card opens to show model: chat-v2 and a priority tag. The Gateway chooses between two pools, and the
+      request goes to InferencePool llm-pool.
+
+  where:
+    short: Where it runs
+    label: An extension, implemented by gateways
+    kind: Concept
+    body:
+      - >-
+        The project extends gateways that already support the Gateway API and Envoy's external processing, and it keeps
+        a page that lists the gateway implementations. The launch post states its aim as lower latency and better use of
+        accelerators.
+      - >-
+        The 1.37 AI conformance checklist says a platform <b>must</b> support the Gateway API with an implementation for
+        advanced traffic management of inference services, and <b>should</b> support an implementation of this
+        extension.
+    sceneAlt: >-
+      The Gateway box has a row of implementation tags under it and a conformance tick beside them.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: dealing requests in turn fails for model servers, because requests differ greatly in cost and servers
+        hold state.
+      - >-
+        A good choice reads each server's queue, cache and loaded adapters.
+      - >-
+        An <b>InferencePool</b> replaces the Service as a route's backend and names an <b>Endpoint Picker</b> that the
+        gateway consults for every request.
+      - >-
+        Routing that knows the model and a request's priority is part of the project's aim. Next, lesson 19.7: getting
+        the weights onto the node.
+    sceneAlt: >-
+      The Gateway, the InferencePool round three model servers with level queue bars, and the Endpoint Picker. The
+      implementation tags and the conformance tick remain.

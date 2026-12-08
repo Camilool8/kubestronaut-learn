@@ -1,0 +1,27 @@
+simulator:
+  testable: false
+  reason: "No bank question covers this lesson."
+ownCluster:
+  kubeadm: |
+    # The cluster check used Agent Sandbox v1.0.13. Install it first, on a practice cluster:
+    kubectl apply --server-side -f https://github.com/kubernetes-sigs/agent-sandbox/releases/download/v1.0.13/sandbox-with-extensions.yaml
+    # Save the lesson's manifest as scratch.yaml.
+    kubectl apply -f scratch.yaml
+    kubectl get sandboxes
+    kubectl get pods
+    # Who owns the Pod? The answer should be Sandbox.
+    kubectl get pod scratch -o 'jsonpath={.metadata.ownerReferences[0].kind}'
+    kubectl delete pod scratch
+    # The controller recreates the Pod under the same name within about 20 seconds, and the Sandbox stays ready.
+    kubectl get pods
+    # Empty output means no sandboxing runtime is in use on this cluster.
+    kubectl get pod scratch -o 'jsonpath={.spec.runtimeClassName}'
+    kubectl delete -f scratch.yaml
+  k3s: |
+    # Not run: the cluster check did not install Agent Sandbox on k3s.
+    # The kubeadm commands are the ones to try; treat them as untested here.
+  differences: none expected beyond the install
+  note: >-
+    K8sGPT, HolmesGPT and kagent were not installed on the test clusters. Their steps (analyzer, investigator,
+    framework) are statements from their documentation. The cluster has no gVisor or Kata Containers runtime, so what
+    a sandboxing runtime adds is also a documentation statement.

@@ -1,0 +1,202 @@
+title: GPUs the DRA way
+summary: >-
+  Follow one GPU claim from text to an allocated device, see what a description can do that a count could not, and watch
+  a Pod written the old way land on a device handed out by DRA.
+
+factsTitle: Devices by description
+
+facts:
+  claims:
+    short: allocated
+    label: ResourceClaims allocated
+    formula: limit = 2
+  pods:
+    short: holding
+    label: Pods holding a device
+    formula: limit = 2
+
+sceneLabels:
+  node: Node
+  gpu: "GPU {mem}"
+  draDriver: DRA driver
+  api: API server
+  resourceSlice: ResourceSlice
+  deviceClass: DeviceClass gpu.example.com
+  template: ResourceClaimTemplate
+  resourceClaim: ResourceClaim
+  atLeast40: at least 40Gi
+  train: Pod train
+  legacy: Pod legacy
+  allocated: allocated
+  first: "first: 80Gi x1"
+  orElse: "else: 40Gi x2"
+  shared: shared
+  one: "1"
+  gate: gpu.example.com
+  extendedResource: extended resource
+  waiting: high priority
+  onePerVendor: needs its own driver
+
+codeComments:
+  "11": the category of device
+  "14": only a device with at least 40Gi of memory
+  "24": a claim of its own, made from the template
+  "30": this container uses the claimed device
+  "44": the old way of asking, answered by DRA
+
+steps:
+  describe:
+    short: Describe, do not count
+    label: Where lesson 19.2 stopped
+    kind: Concept
+    body:
+      - >-
+        Lesson 19.2 ended on a count that could not choose one GPU over another. <b>Dynamic Resource Allocation</b>
+        (DRA) lets you request and share devices by describing them, much as a claim draws on a class when volumes are
+        provisioned dynamically.
+      - >-
+        Its documented gains over device plugins: filtering with an expression, sharing, and configuration kept with the
+        claim. The core API is stable since Kubernetes 1.34. Lesson 9.7 drew the objects; here they run. A card <b>1</b>
+        fades and a claim card takes its place.
+    sceneAlt: >-
+      Two nodes with GPUs of different memory sizes. A card showing the number 1 fades away and a dashed ResourceClaim
+      card takes its place.
+
+  driver:
+    short: The driver publishes
+    label: ResourceSlices list the devices
+    kind: Process
+    body:
+      - >-
+        The owner of a device supplies a DRA driver. It creates <b>ResourceSlices</b>, which tell Kubernetes about the
+        devices on each node, and updates them when capacity changes. In the diagram a driver Pod on each node lifts a
+        slip to the API server.
+      - >-
+        This lesson's cluster runs the example driver, whose GPUs are mock devices. The command lists one slice per
+        worker node; on a cluster with no DRA driver it finds none. A driver may also create DeviceClasses: line 11
+        names one.
+    cmd: kubectl get resourceslices
+    sceneAlt: >-
+      A driver Pod stands on each node. Each lifts a ResourceSlice up to the API server, which sits above the nodes
+      beside the DeviceClass gpu.example.com.
+
+  claim:
+    short: A claim with a condition
+    label: A template gives each Pod its own claim
+    kind: Process
+    body:
+      - >-
+        Lines 1 to 14 are a <b>ResourceClaimTemplate</b>. Its request names the class (line 11) and adds a CEL condition
+        (line 14): at least 40Gi of memory. In the diagram the GPUs that pass light up; the example driver's GPUs all
+        have 80Gi, so there all pass.
+      - >-
+        The Pod points at the template on lines 22 to 24, so Kubernetes creates a <b>ResourceClaim</b> for it alone.
+        Write a ResourceClaim yourself when Pods should share a device. The command lists the claims:
+        <code>train-gpu-…</code> is this Pod's.
+    cmd: kubectl get resourceclaims
+    sceneAlt: >-
+      The template stamps a ResourceClaim card for Pod train, which waits unscheduled. Three GPUs with at least 40Gi
+      light up; the 24Gi GPU does not.
+
+  allocate:
+    short: Allocated and prepared
+    label: The scheduler chooses; the driver attaches
+    kind: Process
+    body:
+      - >-
+        The scheduler finds an eligible device for the claim, records the allocation in the claim, then places the Pod
+        on a node that can reach it. A cord now runs from the claim to one GPU, tagged <b>allocated</b>, and Pod
+        <code>train</code> stands on that node.
+      - >-
+        There, the kubelet and the driver configure the device, and the driver attaches it to the container through the
+        Container Device Interface. Lines 29 to 31 name that container. It prints lines with <code>GPU_DEVICE</code>,
+        such as <code>GPU_DEVICE_0=gpu-0</code>.
+    cmd: kubectl logs train
+    sceneAlt: >-
+      A cord tagged allocated joins the ResourceClaim to the 80Gi GPU on the first node. Pod train has landed on that
+      node and is ready. The other GPUs are no longer lit.
+
+  alternatives:
+    short: Second choices
+    label: A request may list alternatives
+    kind: Rule
+    body:
+      - >-
+        A request can hold a prioritized list in place of the single <code>exactly</code> on line 10. The scheduler
+        takes the first alternative it can allocate. The claim card unfolds into two lines, <b>first: 80Gi x1</b> and
+        <b>else: 40Gi x2</b>, and the first is ticked.
+      - >-
+        "One large GPU, or else two small ones" becomes one manifest. This feature is stable since Kubernetes 1.36.
+    sceneAlt: >-
+      Under the ResourceClaim card two lines unfold: first, 80Gi times one, ticked, and else, 40Gi times two. The cord
+      still joins the claim to the 80Gi GPU.
+
+  share:
+    short: Sharing, per claim
+    label: Parts of a device, asked for by the workload
+    kind: Concept
+    body:
+      - >-
+        In lesson 19.2 sharing was a node-wide switch. Here the claims do it. <b>Consumable capacity</b> lets several
+        independent claims use one device, with the scheduler tracking how much capacity each takes. One GPU shows a
+        capacity bar, and two claims each take a part of it.
+      - >-
+        <b>Partitionable devices</b> describe logical devices drawn from the same physical one, so allocating one makes
+        the overlapping ones unavailable. Both features are beta since Kubernetes 1.36, enabled by default: less settled
+        than the core API.
+    sceneAlt: >-
+      One GPU on the second node carries a capacity bar split in two. Two example ResourceClaim cards each tie to one
+      part, tagged shared. Train's claim and Pod are dimmed.
+
+  bridge:
+    short: The migration bridge
+    label: An old manifest, a DRA device
+    kind: Process
+    body:
+      - >-
+        Old manifests ask for a GPU with a number under <code>limits</code>, and can stay. A DeviceClass can carry an
+        <b>extended resource name</b>; the scheduler fills requests for it from the class's devices. A cluster may serve
+        a name from a device plugin on some nodes, DRA on others.
+      - >-
+        Every class has a built-in name too: the prefix on line 45 plus the class name. Pod <code>legacy</code> uses it.
+        The command now lists a second claim, <code>legacy-extended-resources-…</code>. Kubernetes created it.
+    cmd: kubectl get resourceclaims
+    sceneAlt: >-
+      Pod legacy stands on the second node with a card showing 1. The card passes a small gate labelled with the class
+      and comes out as a second ResourceClaim, tied by a cord to a GPU on that node. Train is as before.
+
+  limits:
+    short: What DRA does not do
+    label: Two limits to know
+    kind: Concept
+    body:
+      - >-
+        Two cautions. The scheduler does not preempt for DRA devices: a running Pod that holds one cannot be displaced
+        by a higher-priority Pod that needs one too. Lesson 10.5 covered preemption. A high-priority Pod waits beside
+        the GPU in use.
+      - >-
+        And devices need a DRA-compatible driver. For NVIDIA GPUs that driver is a separate kubernetes-sigs repository.
+        Its README says GPU allocation features can be tried but are not yet officially supported, and the GPU plugin is
+        off by default in the Helm chart.
+    sceneAlt: >-
+      A high-priority Pod waits on the first node beside the GPU that Pod train holds. On the second node an empty
+      driver slot is marked needs its own driver.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        A DRA driver publishes each node's devices as <b>ResourceSlices</b>.
+      - >-
+        A <b>claim</b> describes the device you want, with conditions. The scheduler allocates a device and places the
+        Pod, then the driver configures the device for it.
+      - >-
+        Requests can list alternatives. Newer beta features let claims share a device by capacity.
+      - >-
+        An old manifest that asks for a count can be served by DRA, through the class's extended resource name or the
+        <code>deviceclass</code> prefix. Next, lesson 19.4: many Pods that need GPUs at the same moment.
+    sceneAlt: >-
+      Two ResourceClaims, each tied by a cord to its own GPU: train's claim to the 80Gi GPU on the first node, legacy's
+      claim to a GPU on the second. Both Pods hold a device.

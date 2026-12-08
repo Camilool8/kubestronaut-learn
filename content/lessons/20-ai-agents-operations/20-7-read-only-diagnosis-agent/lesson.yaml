@@ -1,0 +1,88 @@
+id: "20.7"
+chapter: "20"
+slug: read-only-diagnosis-agent
+verifiedAgainst: "1.37"
+
+maturity: []
+
+exam: null
+
+sources:
+  - id: kms-k8s
+    title: Deploying Kubernetes MCP Server in a Kubernetes Cluster
+    url: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/getting-started-kubernetes.md
+    publisher: containers (GitHub)
+  - id: kms-config
+    title: Configuration Reference
+    url: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/configuration.md
+    publisher: containers (GitHub)
+  - id: kubectl-token
+    title: kubectl create token
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_token/
+    publisher: Kubernetes Documentation
+  - id: kms
+    title: Kubernetes MCP Server
+    url: https://github.com/containers/kubernetes-mcp-server
+    publisher: containers (GitHub)
+  - id: rbac
+    title: Using RBAC Authorization
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    publisher: Kubernetes Documentation
+  - id: debug
+    title: Debug Pods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    publisher: Kubernetes Documentation
+  - id: mcp-tools
+    title: Tools - Model Context Protocol
+    url: https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+    publisher: Model Context Protocol
+  - id: owasp-pi
+    title: LLM01:2025 Prompt Injection - OWASP Gen AI Security Project
+    url: https://genai.owasp.org/llmrisk/llm01-prompt-injection/
+    publisher: OWASP
+  - id: audit
+    title: Auditing
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    publisher: Kubernetes Documentation
+
+code:
+  file: agent.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: v1'
+    - 'kind: ServiceAccount'
+    - 'metadata:'
+    - '  name: agent'
+    - '---'
+    - 'apiVersion: rbac.authorization.k8s.io/v1'
+    - 'kind: RoleBinding'
+    - 'metadata:'
+    - '  name: agent-view'
+    - 'roleRef:'
+    - '  apiGroup: rbac.authorization.k8s.io'
+    - '  kind: ClusterRole'
+    - '  name: view'
+    - 'subjects:'
+    - '- kind: ServiceAccount'
+    - '  name: agent'
+    - '  namespace: default'
+
+facts:
+  - { id: guardrails, max: 5 }
+  - { id: writes, max: 0 }
+
+scene:
+  labelKeys: [workbench, namespace, web, pod, waiting, agent, roleBinding, view, deleteDeployments, listPods, getSecrets, otherNamespace, "yes", "no", token, oneHour, agentKubeconfig, mcpServer, readOnly, listPodsTool, podLogTool, eventsTool, events, imagePullFailed, answer, person, plantedNote, refused, auditPolicy, egressLimit, modelChoice, sandbox]
+  labelParams: {}
+
+steps:
+  - { id: goal, lines: [1], sources: [kms-config], facts: { guardrails: 0, writes: 0 } }
+  - { id: patient, lines: [1], sources: [debug], facts: { guardrails: 0, writes: 0 } }
+  - { id: identity, lines: [1, 2, 3, 4, 6, 7, 10, 11, 12, 13, 14, 15, 16, 17], sources: [rbac, kms-k8s], facts: { guardrails: 2, writes: 0 } }
+  - { id: prove, lines: [12, 13], sources: [rbac, kms-config], facts: { guardrails: 3, writes: 0 } }
+  - { id: key, lines: [4], sources: [kms-k8s, kubectl-token], facts: { guardrails: 4, writes: 0 } }
+  - { id: server, lines: [12], sources: [kms-config, kms], facts: { guardrails: 5, writes: 0 } }
+  - { id: walk, lines: [15, 16, 17], sources: [debug, kms, mcp-tools], facts: { guardrails: 5, writes: 0 } }
+  - { id: attack, lines: [12, 13], sources: [owasp-pi, kms-config], facts: { guardrails: 5, writes: 0 } }
+  - { id: beyond, lines: [7], sources: [audit, mcp-tools, owasp-pi, kms], facts: { guardrails: 5, writes: 0 } }
+  - { id: recap, lines: [7, 12], sources: [rbac, kms-k8s, kms-config, mcp-tools, owasp-pi], facts: { guardrails: 5, writes: 0 } }

@@ -1,0 +1,188 @@
+title: Why AI reshaped Kubernetes
+summary: >-
+  Watch a web shop, then put an AI workload next to it three times, as a training run, a model server and a single
+  request, and see which assumption cracks each time and what Kubernetes added in reply.
+
+factsTitle: Three assumptions
+
+facts:
+  broken:
+    short: broken
+    label: Assumptions that no longer hold
+    formula: limit = 3
+  answers:
+    short: answers
+    label: Additions made in reply
+    formula: limit = 3
+
+sceneLabels:
+  shop: shop
+  aNumber: a number
+  oneAtATime: one at a time
+  allAlike: all alike
+  train: train
+  gpu16: 16Gi
+  gpu80: 80Gi
+  one: "1"
+  worker: worker
+  idle: idle
+  waiting: waiting
+  modelServer: model server
+  service: Service
+  dra: DRA
+  queuesPodGroup: queues + PodGroup
+  routing: inference-aware routing
+  training: training
+  inference: inference
+  agents: agents
+  lessons: lessons
+
+codeComments: {}
+
+steps:
+  web:
+    short: The web shop
+    label: Three things a web shop lets you assume
+    kind: Concept
+    body:
+      - >-
+        Until now this course ran services such as the shop. This lesson sums that workload up in three assumptions. A
+        resource is a number: so much CPU and memory (lesson 9.1). A Pod is useful alone, so replicas start one at a
+        time (lesson 4.4). Requests are small and alike, so spreading them evenly is fair (lesson 6.2).
+      - >-
+        The plaques under the shop name them. Each step that follows puts an AI workload beside the shop and cracks one.
+    sceneAlt: >-
+      The shop stands on the left with three plaques under it: a number, one at a time, all alike. None is cracked.
+
+  device:
+    short: A device is not a number
+    label: Accelerators have identity
+    kind: Concept
+    body:
+      - >-
+        In this chapter the accelerator is a GPU. A <b>device plugin</b> brings it in: once the plugin is installed, the
+        cluster exposes a custom resource such as <code>nvidia.com/gpu</code>, and a container asks for it in its
+        <code>limits</code>.
+      - >-
+        The training Pod holds a card marked 1, and behind it sit two GPUs of different size. The card cannot say which
+        one it means, and device plugins cannot share a device or filter devices by expression. The first plaque cracks.
+    sceneAlt: >-
+      A training Pod on the right holds a card marked 1. Behind it are two GPUs, 16Gi and 80Gi. The plaque "a number"
+      has a crack across it.
+
+  dra:
+    short: "Answer: describe it"
+    label: Dynamic Resource Allocation
+    kind: Process
+    body:
+      - >-
+        The reply is <b>Dynamic Resource Allocation</b>, DRA: a way for Pods to ask for a resource and to share it,
+        often an attached device such as an accelerator.
+      - >-
+        The tile <code>DRA</code> drops in beside the cracked plaque. Lesson 9.7 introduced it. Lesson 19.2 looks at the
+        older counting model in practice, and lesson 19.3 at DRA with a driver installed.
+    sceneAlt: >-
+      Beside the cracked first plaque stands a tile named DRA, marked with lessons 19.2 and 19.3.
+
+  gang:
+    short: All or nothing
+    label: Some Pods are useless alone
+    kind: Concept
+    body:
+      - >-
+        Picture a training run of eight workers that compute one result together. Seven are placed on three nodes and
+        the eighth finds no room. In this example the seven hold their GPUs and produce nothing, because the run only
+        works complete.
+      - >-
+        What the run needs has a name, <b>gang scheduling</b>: the group is placed as one unit. If the cluster cannot
+        fit all of it, or a minimum count you set, none of its Pods is bound to a node. The second plaque cracks.
+    sceneAlt: >-
+      Eight worker Pods: seven stand on three nodes marked idle, and the eighth waits outside, marked waiting. The
+      plaque "one at a time" has a crack across it.
+
+  gang-answer:
+    short: "Answer: groups"
+    label: Queues and a group-aware scheduler
+    kind: Process
+    body:
+      - >-
+        Kubernetes added gang scheduling itself. It is <b>Beta since 1.37</b> and <b>disabled by default</b>, behind the
+        <code>GenericWorkload</code> feature gate, and it depends on the <b>PodGroup</b> API in
+        <code>scheduling.k8s.io/v1beta1</code>.
+      - >-
+        The tile <code>queues + PodGroup</code> marks the answer, and the eight workers now land together. Lesson 10.6
+        introduced gang scheduling. Lesson 19.4 adds the other half, a queue that holds a whole run back until there is
+        room for it.
+    sceneAlt: >-
+      A tile named queues + PodGroup, marked with lesson 19.4, stands beside the second plaque. All eight workers now
+      stand on the three nodes.
+
+  request:
+    short: A request that costs
+    label: One prompt can hold a GPU for seconds
+    kind: Concept
+    body:
+      - >-
+        Now the model is serving. A typical web request is brief and keeps no state. An LLM session can run for a long
+        time and carries some state: a single model server on a GPU can have several sessions open and keep token caches
+        in memory.
+      - >-
+        Three model servers sit behind a Service, and the arrows go round-robin, each server in turn. One server has a
+        long queue and one is empty, and the arrows ignore that. The third plaque cracks.
+    sceneAlt: >-
+      Three model servers stand behind a Service. Arrows go to each in turn. One server has a long queue bar and one has
+      none. The plaque "all alike" has a crack across it.
+
+  routing:
+    short: "Answer: look first"
+    label: Routing that reads the servers
+    kind: Process
+    body:
+      - >-
+        The reply is a router that looks at the servers before it chooses. The Gateway API Inference Extension reads
+        live figures from the Pods, such as queue length, memory use and loaded adapters, and picks the best Pod for the
+        request.
+      - >-
+        It is an official Kubernetes project aimed at self-hosting generative models, and it aims to cut latency and
+        make better use of accelerators. Now an arrow goes to the idle server. Lesson 19.5 covers the servers, lesson
+        19.6 the routing.
+    sceneAlt: >-
+      A tile named inference-aware routing, marked with lessons 19.5 and 19.6, stands beside the third plaque. One arrow
+      now goes from the Service to the server with no queue.
+
+  three-kinds:
+    short: Three kinds of AI work
+    label: Training, inference, agents
+    kind: Concept
+    body:
+      - >-
+        The CNCF conformance program for AI on Kubernetes says these workloads strain clusters in unusual ways: through
+        accelerators, bursty traffic and strict isolation.
+      - >-
+        It lists three kinds of workload, the three columns: training, inference and agentic. Agentic work, it says, is
+        workflows of many steps that use tools, memory and tasks that run a long time. Training and inference fill this
+        chapter, lesson 19.7 covers shipping the weights and lesson 19.8 the program. Agents are chapter 20. The plaques
+        stay cracked, each beside its tile.
+    sceneAlt: >-
+      Three columns on the right, training, inference and agents, each with its lesson numbers underneath. The three
+      plaques on the left are cracked, and each has its answer tile beside it.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        This lesson summed services up in three assumptions: a resource is a number, a Pod can start alone, and requests
+        are alike.
+      - >-
+        Accelerators break the first. DRA answers by letting you request and share devices among Pods.
+      - >-
+        Training breaks the second. Gang scheduling answers by placing a group of Pods all or nothing, and lesson 19.4
+        shows it with queues. Inference breaks the third, and model-aware routing answers by looking at the servers
+        first.
+      - >-
+        Next, lesson 19.2: how a GPU is counted today.
+    sceneAlt: >-
+      The three plaques on the left are cracked, each with its answer tile beside it: DRA, queues + PodGroup and
+      inference-aware routing. The three columns stand on the right.
