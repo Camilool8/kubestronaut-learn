@@ -22,7 +22,7 @@ claims:
     date: 2026-11-29
   - id: c3
     where: "steps.names.body.2"
-    claim: "The full name is service.namespace.svc.cluster.local and resolves to the Service's cluster IP."
+    claim: "The full name of a normal Service is service.namespace.svc.cluster.local, and it resolves to the Service's cluster IP."
     source: "dns"
     url: "https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/"
     passage: "Services: A/AAAA records: \"...a name of the form `my-svc.my-namespace.svc.cluster-domain.example`. This resolves to the cluster IP of the Service.\" (applies to non-headless Services; cluster.local is the page's own example domain, e.g. data.test.svc.cluster.local)"
@@ -132,7 +132,7 @@ claims:
     date: 2026-11-29
   - id: c14
     where: "steps.other-namespace.body.2"
-    claim: "Adding the namespace works: web.shop returns the address."
+    claim: "Adding the namespace works: web.shop returns the address in a normal resolver."
     source: "dns"
     url: "https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/"
     passage: "\"A query for `data.prod` returns the intended result, because it specifies the namespace.\""
@@ -142,18 +142,18 @@ claims:
     date: 2026-11-29
   - id: c15
     where: "steps.other-namespace.body.2"
-    claim: "Adding the namespace works: web.shop returns the address."
+    claim: "The command in this step uses the full name web.shop.svc.cluster.local, because busybox nslookup does not expand a dotted short name."
     source: "dns"
     url: "https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/"
-    passage: "Namespaces of Services: \"A query for `data.prod` returns the intended result, because it specifies the namespace.\" The current text agrees. Cluster, auditor run (kind and k3s, busybox:1.36): from the tools client, nslookup web.ksl-6-4-shop.svc.cluster.local returned 10.96.39.85 (k3s 10.43.251.2), exit 0; the dotted short form web.ksl-6-4-shop gave NXDOMAIN, because busybox nslookup does not apply the search list to a dotted name, which is why the step command uses the full name."
+    passage: "From the recorded run of steps.other-namespace.cmd. Cluster, auditor run (kind and k3s, busybox:1.36): from the tools client, nslookup web.ksl-6-4-shop.svc.cluster.local returned 10.96.39.85 (k3s 10.43.251.2), exit 0; the dotted short form web.ksl-6-4-shop gave NXDOMAIN, because busybox nslookup does not apply the search list to a dotted name, which is why the step command uses the full name."
     check: "cluster"
     status: "corrected"
-    verifiedBy: "auditor"
-    date: 2026-11-29
+    verifiedBy: "edit verifier"
+    date: 2026-12-08
     note: "The text also said the second search suffix, svc.cluster.local, completes web.shop; that sentence was removed. The step's cmd was 'kubectl exec client -- nslookup web.shop', which fails in busybox; it now uses the full name."
   - id: c17
     where: "steps.coredns.body.1"
-    claim: "The DNS server is CoreDNS; run as a Deployment, it normally sits behind a Service with a fixed IP address."
+    claim: "The DNS server is CoreDNS; it runs as a Deployment and normally sits behind a Service with a fixed IP address, here kube-dns."
     source: "dns-custom"
     url: "https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/"
     passage: "\"If you are running CoreDNS as a Deployment, it will typically be exposed as a Kubernetes Service with a static IP address.\" (near word-for-word, see other)"
@@ -194,8 +194,8 @@ claims:
     date: 2026-11-29
     note: "The text said the plugin replies to queries from the IPs of Services and Pods. The reading sentence follows the CoreDNS page; the answering sentence now follows the Customizing DNS Service page (claim above)."
   - id: c21
-    where: "steps.coredns.body.0"
-    claim: "Run as a Deployment, CoreDNS normally sits behind a Service with a fixed IP address."
+    where: "steps.coredns.body.1"
+    claim: "CoreDNS runs as a Deployment and normally sits behind a Service with a fixed IP address."
     source: "dns-custom"
     url: "https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/"
     passage: "\"If you are running CoreDNS as a Deployment, it will typically be exposed as a Kubernetes Service with a static IP address.\""
@@ -204,7 +204,7 @@ claims:
     verifiedBy: "exam and ecosystem verifier"
     date: 2026-11-29
   - id: c22
-    where: "steps.coredns.body.0"
+    where: "steps.coredns.body.1"
     claim: "The DNS server is CoreDNS."
     source: "dns-custom"
     url: "https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/"
@@ -408,7 +408,7 @@ claims:
     date: 2026-11-29
   - id: c42
     where: "steps.headless-and-debug.note"
-    claim: "Named ports also get SRV records."
+    claim: "Named ports also get a DNS record of type SRV."
     source: "dns"
     url: "https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/"
     passage: "Services: SRV records: \"SRV Records are created for named ports that are part of normal or headless services.\""
@@ -418,10 +418,10 @@ claims:
     date: 2026-11-29
   - id: c43
     where: "steps.recap.body.1"
-    claim: "Every normal Service has a name service.namespace.svc.cluster.local that resolves to its cluster IP."
+    claim: "Every Service that has a cluster IP (a normal, not headless, Service) has a name service.namespace.svc.cluster.local that resolves to its cluster IP."
     source: "dns"
     url: "https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/"
-    passage: "Services: \"'Normal' (not headless) Services are assigned DNS A and/or AAAA records ... This resolves to the cluster IP of the Service.\" Headless Services \"resolve to the set of IPs of all of the Pods\". Auditor re-read the page: the recap now says \"every normal Service\", which agrees."
+    passage: "Services: \"'Normal' (not headless) Services are assigned DNS A and/or AAAA records ... This resolves to the cluster IP of the Service.\" \"Headless Services (without a cluster IP) are also assigned DNS A and/or AAAA records ... this resolves to the set of IPs of all of the Pods\". Auditor re-read the page: the recap now says \"every normal Service\", which agrees."
     check: "docs"
     status: "corrected"
     verifiedBy: "auditor"
@@ -429,7 +429,7 @@ claims:
     note: "The text said every Service has a name that resolves to its cluster IP."
   - id: c44
     where: "steps.recap.body.2"
-    claim: "Each Pod's resolver file, written by the kubelet, points at the DNS Service and carries a search list; a short name works only in the Pod's own namespace and web.shop reaches another."
+    claim: "Each Pod's resolver file, written by the kubelet, points at the DNS Service and carries a search list; a short name works inside the Pod's own namespace, and web.shop reaches another."
     source: "dns"
     url: "https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/"
     passage: "\"DNS queries that don't specify a namespace are limited to the Pod's namespace.\" / \"A query for `data.prod` returns the intended result, because it specifies the namespace.\""
@@ -591,6 +591,17 @@ claims:
     status: "confirmed"
     verifiedBy: "edit verifier"
     date: 2026-12-01
+  - id: c60
+    where: "steps.resolv.body.1"
+    claim: "options ndots:5 sets the number of dots a name needs before it is tried as it is."
+    source: "resolv-conf"
+    url: "https://man7.org/linux/man-pages/man5/resolv.conf.5.html"
+    passage: "options ndots:n: \"Sets a threshold for the number of dots which must appear in a name given to res_query(3) (see resolver(3)) before an initial absolute query will be made.\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "edit verifier"
+    date: 2026-12-08
+    note: "The line options ndots:5 is in the recorded resolv.conf of the client Pod (c10)."
 commands:
   - where: steps.names.cmd
     cmd: "kubectl get service -n kube-system kube-dns"

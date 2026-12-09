@@ -52,12 +52,11 @@ steps:
     body:
       - >-
         Lesson 19.2 ended on a count that could not choose one GPU over another. <b>Dynamic Resource Allocation</b>
-        (DRA) lets you request and share devices by describing them, much as a claim draws on a class when volumes are
-        provisioned dynamically.
+        (DRA) lets you request and share devices by describing them, much as volumes are claimed from a class when provisioned dynamically.
       - >-
-        Its documented gains over device plugins: filtering with an expression, sharing, and configuration kept with the
-        claim. The core API is stable since Kubernetes 1.34. Lesson 9.7 drew the objects; here they run. A card <b>1</b>
-        fades and a claim card takes its place.
+        Over device plugins it documents expression filtering, sharing, and requests per claim, not per
+        container. Configuration can be kept with the claim. The core API is stable since Kubernetes 1.34. Lesson 9.7 drew the objects; here they run. Card <b>1</b>
+        fades; a claim card replaces it.
     sceneAlt: >-
       Two nodes with GPUs of different memory sizes. A card showing the number 1 fades away and a dashed ResourceClaim
       card takes its place.
@@ -87,8 +86,8 @@ steps:
     body:
       - >-
         Lines 1 to 14 are a <b>ResourceClaimTemplate</b>. Its request names the class (line 11) and adds a CEL condition
-        (line 14): at least 40Gi of memory. In the diagram the GPUs that pass light up; the example driver's GPUs all
-        have 80Gi, so there all pass.
+        (line 14): at least 40Gi of memory. The diagram lights the GPUs that pass. The example driver's GPUs all
+        have 80Gi, so here all pass.
       - >-
         The Pod points at the template on lines 22 to 24, so Kubernetes creates a <b>ResourceClaim</b> for it alone.
         Write a ResourceClaim yourself when Pods should share a device. The command lists the claims:
@@ -108,8 +107,8 @@ steps:
         on a node that can reach it. A cord now runs from the claim to one GPU, tagged <b>allocated</b>, and Pod
         <code>train</code> stands on that node.
       - >-
-        There, the kubelet and the driver configure the device, and the driver attaches it to the container through the
-        Container Device Interface. Lines 29 to 31 name that container. It prints lines with <code>GPU_DEVICE</code>,
+        The kubelet and the driver configure the device, and the driver attaches it to the container. Lines 29 to 31
+        are where that container asks to use the claim. It prints lines with <code>GPU_DEVICE</code>,
         such as <code>GPU_DEVICE_0=gpu-0</code>.
     cmd: kubectl logs train
     sceneAlt: >-
@@ -141,8 +140,8 @@ steps:
         independent claims use one device, with the scheduler tracking how much capacity each takes. One GPU shows a
         capacity bar, and two claims each take a part of it.
       - >-
-        <b>Partitionable devices</b> describe logical devices drawn from the same physical one, so allocating one makes
-        the overlapping ones unavailable. Both features are beta since Kubernetes 1.36, enabled by default: less settled
+        <b>Partitionable devices</b> describe logical devices that may consume overlapping resources of the underlying
+        physical devices, so allocating one can make other devices unavailable. Both features are beta since Kubernetes 1.36, enabled by default: less settled
         than the core API.
     sceneAlt: >-
       One GPU on the second node carries a capacity bar split in two. Two example ResourceClaim cards each tie to one
@@ -176,7 +175,7 @@ steps:
         the GPU in use.
       - >-
         And devices need a DRA-compatible driver. For NVIDIA GPUs that driver is a separate kubernetes-sigs repository.
-        Its README says GPU allocation features can be tried but are not yet officially supported, and the GPU plugin is
+        Its README says some GPU allocation features can be tried but are not yet officially supported, and the GPU plugin is
         off by default in the Helm chart.
     sceneAlt: >-
       A high-priority Pod waits on the first node beside the GPU that Pod train holds. On the second node an empty

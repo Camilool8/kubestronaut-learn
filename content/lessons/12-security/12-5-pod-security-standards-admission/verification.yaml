@@ -11,8 +11,8 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c2
-    where: steps.why.body.1
-    claim: The Kubernetes project publishes the Pod Security Standards, three levels permissive to restrictive
+    where: steps.why.body.0
+    claim: The Kubernetes project publishes the Pod Security Standards, three levels that run from permissive to restrictive
     source: pss
     url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
     passage: 'Intro: "cumulative and range from highly-permissive to highly-restrictive"; table lists Privileged, Baseline, Restricted'
@@ -21,7 +21,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c4
-    where: steps.why.body.2
+    where: steps.why.body.1
     claim: Kubernetes has a built-in admission controller, Pod Security Admission, that applies a level to each namespace
     source: psa
     url: https://kubernetes.io/docs/concepts/security/pod-security-admission/
@@ -31,7 +31,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c5
-    where: steps.levels.body.1
+    where: steps.levels.body.0
     claim: The levels build on each other
     source: pss
     url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
@@ -41,7 +41,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c6
-    where: steps.levels.body.1
+    where: steps.levels.body.0
     claim: Privileged gives the widest permissions
     source: pss
     url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
@@ -51,8 +51,8 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c7
-    where: steps.levels.body.1
-    claim: "Baseline blocks known privilege escalations: privileged containers, host namespaces, hostPath volumes and capabilities"
+    where: steps.levels.body.0
+    claim: "Baseline blocks known privilege escalations: privileged containers, host namespaces, hostPath volumes and extra Linux capabilities"
     source: pss
     url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
     passage: 'Baseline: "prevents known privilege escalations"; controls: "Privileged Pods ... must be disallowed", "Sharing the host namespaces must be disallowed", "HostPath volumes must be forbidden", "Adding additional capabilities beyond those listed below must be disallowed"'
@@ -61,7 +61,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c8
-    where: steps.levels.body.1
+    where: steps.levels.body.0
     claim: Restricted follows current hardening practice
     source: pss
     url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
@@ -71,7 +71,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c9
-    where: steps.levels.body.2
+    where: steps.levels.body.1
     claim: "Restricted requires runAsNonRoot: true"
     source: pss
     url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
@@ -81,7 +81,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c10
-    where: steps.levels.body.2
+    where: steps.levels.body.1
     claim: "Restricted requires allowPrivilegeEscalation: false"
     source: pss
     url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
@@ -91,7 +91,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c11
-    where: steps.levels.body.2
+    where: steps.levels.body.1
     claim: Restricted requires a capability drop list that includes ALL
     source: pss
     url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
@@ -101,7 +101,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c12
-    where: steps.levels.body.2
+    where: steps.levels.body.1
     claim: Restricted requires a seccomp type of RuntimeDefault or Localhost
     source: pss
     url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
@@ -191,7 +191,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c21
-    where: steps.workloads.body.1
+    where: steps.workloads.body.0
     claim: enforce applies to Pods, not workload resources; a Deployment is accepted and the ReplicaSet's Pods are rejected
     source: psa
     url: https://kubernetes.io/docs/concepts/security/pod-security-admission/
@@ -201,7 +201,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c22
-    where: steps.workloads.body.1
+    where: steps.workloads.body.0
     claim: warn and audit do check the Deployment, so a problem shows before any Pod exists
     source: psa
     url: https://kubernetes.io/docs/concepts/security/pod-security-admission/
@@ -212,8 +212,8 @@ claims:
     date: 2026-12-02
     note: The text said "to catch violations early", close to the page's own words; reworded. The auditor re-read the page and the current sentence agrees with it.
   - id: c23
-    where: steps.workloads.body.2
-    claim: Server dry run runs the checks against the namespace and shows how the new level would treat existing Pods; the label is not changed
+    where: steps.workloads.body.1
+    claim: The server dry run runs the checks against the namespace and shows how the new level would treat existing Pods; the label stays as it is
     source: ns-labels
     url: https://kubernetes.io/docs/tasks/configure-pod-container/enforce-standards-namespace-labels/
     passage: 'Add labels to existing namespaces: "The Pod Security Standard checks will still be run in dry run mode, giving you information about how the new policy would treat existing pods, without actually updating a policy."'
@@ -343,14 +343,15 @@ claims:
     date: 2026-12-02
   - id: c36
     where: scene
-    claim: Manifest fields apiVersion v1, kind Namespace, metadata.name, metadata.labels exist in the API reference
+    claim: The manifest's kind and field names (apiVersion v1, kind Namespace, metadata.name, metadata.labels) are valid
     source: psa
     url: https://kubernetes.io/docs/reference/kubernetes-api/common-definitions/object-meta/
-    passage: 'ObjectMeta: "name (string) Name must be unique within a namespace."; "labels (object) Map of string keys and values that can be used to organize and categorize". Namespace reference page lists apiVersion v1 and type Namespace.'
-    check: docs
+    passage: 'kubectl apply -f shop.yaml -> namespace/ksl-12-5-shop created; kubectl get namespace shop --show-labels -> ...pod-security.kubernetes.io/audit=restricted,pod-security.kubernetes.io/enforce=baseline,pod-security.kubernetes.io/warn=restricted'
+    check: cluster
     status: confirmed
-    verifiedBy: docs verifier
-    date: 2026-12-02
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: from the recorded run of the manifest command (kind v1.37.0)
   - id: c37
     where: exam
     claim: The KCNA curriculum lists Container Orchestration at 28%, and its single Security bullet is the only objective that covers this lesson
@@ -442,6 +443,17 @@ claims:
     status: confirmed
     verifiedBy: cluster verifier
     date: 2026-12-02
+  - id: c46
+    where: steps.why.body.0
+    claim: For Pods you rarely need to write admission rules yourself, because a published standard and a built-in controller already cover them
+    source: pss
+    url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+    passage: 'Intro: "These policies are cumulative and range from highly-permissive to highly-restrictive."'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: inference from c2, c4 (the standards are published and Pod Security Admission applies them per namespace).
 commands:
   - where: manifest
     cmd: kubectl apply -f shop.yaml

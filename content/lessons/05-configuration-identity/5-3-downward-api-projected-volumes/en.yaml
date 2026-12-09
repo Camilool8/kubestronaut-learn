@@ -62,7 +62,7 @@ steps:
         variable. Two lines run from the name and podIP rows of the sheet to two tags on the container.
       - >-
         The name, the namespace, the UID and a single label can be read this way. A few fields exist only as variables:
-        the node name, the service account name and the Pod's IP.
+        the node name, the Pod's IP and the name of the Pod's ServiceAccount (lesson 5.4).
     cmd: kubectl exec app -- printenv POD_NAME POD_IP
     sceneAlt: >-
       Two lines run from the name and status.podIP rows of the sheet down to two tags on the container, POD_NAME and
@@ -74,7 +74,7 @@ steps:
     kind: Process
     body:
       - >-
-        <code>resourceFieldRef</code> does the same for the container's own requests and limits, for CPU, memory and
+        <code>resourceFieldRef</code> does the same for the container's own requests and limits (lesson 9.1), for CPU, memory and
         other resources. Here <code>limits.memory</code> becomes <code>MEMORY_LIMIT</code>: a third line runs from the
         limits row to a third tag.
       - >-
@@ -107,9 +107,10 @@ steps:
     kind: Concept
     body:
       - >-
-        The volume in this manifest is a <b>projected</b> volume: it gathers files from several sources into a single directory. The tray
-        shows two pieces of different colour, <code>labels</code> from the sheet and <code>ca.crt</code> from a
-        ConfigMap that enters at the side.
+        The <code>/etc/podinfo</code> tray is declared as a <b>projected</b> volume. It gathers files from several
+        sources into one directory, a <code>downwardAPI</code> source among them. It shows two pieces of different
+        colour, <code>labels</code> from the sheet and <code>ca.crt</code> (what a client checks the API server with,
+        lesson 5.4) from a ConfigMap at the side.
       - >-
         It accepts six kinds of source: <code>secret</code>, <code>downwardAPI</code>, <code>configMap</code>,
         <code>serviceAccountToken</code>, <code>clusterTrustBundle</code> (stable since 1.37) and
@@ -125,11 +126,11 @@ steps:
     kind: Process
     body:
       - >-
-        By default, a volume like this is already in your Pod. The control plane adds a projected volume and mounts it,
-        in Linux containers, at <code>/var/run/secrets/kubernetes.io/serviceaccount</code>. A second tray appears in the
+        By default, a volume like this is already in your Pod, unless automounting is turned off (lesson 5.4). The
+        control plane adds a projected volume and mounts it, in Linux containers, at <code>/var/run/secrets/kubernetes.io/serviceaccount</code>. A second tray appears in the
         diagram with three pieces.
       - >-
-        They are a token for the Pod's service account, the cluster's CA certificate from the ConfigMap
+        They are a token for the Pod's identity, its ServiceAccount, the cluster's CA certificate from the ConfigMap
         <code>kube-root-ca.crt</code>, and the namespace, read through the downward API. What the token is for is the
         next lesson.
     cmd: kubectl exec app -- ls /var/run/secrets/kubernetes.io/serviceaccount

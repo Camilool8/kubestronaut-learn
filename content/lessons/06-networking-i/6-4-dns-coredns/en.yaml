@@ -40,7 +40,7 @@ steps:
         Lesson 6.2 gave a set of Pods one stable address. Copying addresses into configuration is still a chore, so
         Kubernetes creates DNS records for Services, and you contact a Service by its name.
       - >-
-        The full name is <code>service.namespace.svc.cluster.local</code>, and it resolves to the Service's cluster IP.
+        The full name of a normal Service is <code>service.namespace.svc.cluster.local</code>, and it resolves to the Service's cluster IP.
         In the diagram, Service <code>web</code> carries that name on a plate beside its address. The DNS server at the
         side is reached through a Service named <code>kube-dns</code>.
     cmd: kubectl get service -n kube-system kube-dns
@@ -54,13 +54,13 @@ steps:
     kind: Process
     body:
       - >-
-        The kubelet writes a resolver file into each Pod. In the diagram, the client Pod opens to show it: three lines.
+        The kubelet writes a resolver file into each Pod. In the diagram, the client Pod opens it: three lines.
         <code>nameserver</code> is the address of the DNS Service, and <code>search</code> lists suffixes to add to a
-        short name. The third line is <code>options ndots:5</code>.
+        short name. The third line is <code>options ndots:5</code>, the dots a name needs to be tried as it is.
       - >-
-        The first suffix is the Pod's own namespace. In <code>shop</code>, the plain name <code>web</code> becomes
-        <code>web.shop.svc.cluster.local</code>, and that answers. The question chip shows it, travels to the kube-dns
-        Service and comes back with an answer.
+        The first suffix is the Pod's own namespace. In <code>shop</code>, the name <code>web</code> becomes
+        <code>web.shop.svc.cluster.local</code>, and that answers. The question chip goes to the kube-dns Service and
+        returns.
     cmd: kubectl exec client -- cat /etc/resolv.conf
     sceneAlt: >-
       The client Pod is open and shows a three-line resolver file. The question web? gains the first suffix, travels to
@@ -75,7 +75,7 @@ steps:
         A short name is looked up in the caller's own namespace. In the diagram, a second client in <code>tools</code>
         asks <code>web?</code> and gets no answer, because <code>web</code> lives in <code>shop</code>.
       - >-
-        Add the namespace and the question works: <code>web.shop</code> returns the address. Blocking traffic is a
+        Add the namespace and the question works: <code>web.shop</code> returns the address in a normal resolver. The command here uses the full name, because busybox <code>nslookup</code> does not expand a dotted short name. Blocking traffic is a
         different job; lesson 7.4 covers NetworkPolicy.
     cmd: kubectl exec client -- nslookup web.shop.svc.cluster.local
     sceneAlt: >-
@@ -87,8 +87,8 @@ steps:
     kind: Concept
     body:
       - >-
-        The DNS server is <b>CoreDNS</b>. Run as a Deployment, it normally sits behind a Service with a fixed IP
-        address: here, <code>kube-dns</code>. In the diagram, two CoreDNS Pods stand behind it, with the Corefile, their
+        The DNS server is <b>CoreDNS</b>. It runs as a Deployment and normally sits behind a Service with a fixed IP
+        address, here <code>kube-dns</code>. In the diagram, two CoreDNS Pods stand behind it, with the Corefile, their
         rule file, beside them.
       - >-
         Line 5, lit on the sheet, is the <code>kubernetes</code> plugin. It reads zone data from the cluster and answers
@@ -148,7 +148,7 @@ steps:
       title: Headless and Pods
       text: >-
         A headless Service's name returns the addresses of all the Pods the Service selects, not one cluster IP. Named
-        ports also get SRV records.
+        ports also get a DNS record of type SRV.
     sceneAlt: >-
       Three check marks appear along the path from the client Pod to CoreDNS: one on the resolver file, one on the
       kube-dns Service and one on the CoreDNS Pods.
@@ -159,7 +159,7 @@ steps:
     kind: Recap
     body:
       - >-
-        You saw: every normal Service has a name, <code>service.namespace.svc.cluster.local</code>, that resolves to its
+        You saw: every Service that has a cluster IP has a name, <code>service.namespace.svc.cluster.local</code>, that resolves to its
         cluster IP.
       - >-
         Each Pod's resolver file, written by the kubelet, points at the DNS Service and carries a search list. A short
@@ -168,6 +168,6 @@ steps:
         CoreDNS answers cluster names from Services and Pods and forwards the rest. Its Corefile lives in a ConfigMap
         named <code>coredns</code>.
       - >-
-        Next, lesson 6.5: keeping traffic in the zone or on the node.
+        Next, lesson 6.5: once a name resolves, where the traffic goes, kept in the zone or on the node.
     sceneAlt: >-
       The client Pod, its resolver file, the kube-dns Service and the CoreDNS Pods with their Corefile are all in view.

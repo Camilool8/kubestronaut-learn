@@ -47,11 +47,10 @@ steps:
     body:
       - >-
         The belt of lesson 16.3 ends in an arrow that crosses the cluster edge, carrying a key. A person's arrow reaches
-        in too. Pushing works, with three weaknesses. The pipeline holds credentials that can change production.
+        in too. Pushing works, with two weaknesses. The pipeline needs direct access to the cluster: that is the key.
       - >-
-        The cluster's state is whatever was last pushed, plus whatever anyone changed by hand since, so no single place
-        says what should be running. And a cluster rebuilt after a disaster stays empty until every pipeline has run
-        again. The next steps turn the arrow round.
+        The cluster is whatever was last pushed plus any change made by hand, so no single place says what should be
+        running. The next steps turn the arrow round.
     sceneAlt: >-
       The belt from lesson 16.3 ends in an arrow that crosses the cluster edge, carrying a key. A second arrow from a
       person reaches into the cluster too. Inside, one Deployment guestbook-ui runs one Pod.
@@ -83,7 +82,7 @@ steps:
       - >-
         An <b>Application</b> card joins the two sides. It is a custom resource that names a source, the repository,
         revision and path, and a destination, the cluster and namespace. The path can hold plain YAML, a Helm chart or a
-        Kustomize app. Flux is another agent built on the same idea.
+        Kustomize app. Flux is another agent keeping a cluster matching Git.
     cmd: kubectl get applications -n argocd
     sceneAlt: >-
       The Argo CD block now sits inside the cluster edge, with an arm reaching out to the Git repository. The
@@ -99,8 +98,8 @@ steps:
         Application reads <b>OutOfSync</b>. <b>Syncing</b> makes it match. Line 16 turns on automated sync, so the agent
         applies the difference itself, and the lamp goes back to <b>Synced</b>.
       - >-
-        A deployment is now a commit, and the desired state keeps a complete version history: the way back is to revert
-        the commit. Argo CD's own rollback cannot run while automated sync is on.
+        A deployment is a commit, and the desired state keeps a complete version history. Argo CD's own rollback
+        cannot run while automated sync is on, so the way back is to revert the commit.
     cmd: kubectl get deployment -n guestbook
     sceneAlt: >-
       A second commit dot appears on the Git repository. The arm carries it to Argo CD, the guestbook-ui Deployment
@@ -112,8 +111,8 @@ steps:
     kind: Process
     body:
       - >-
-        Now a hand changes the cluster directly, with the scale command of this step. Git says one replica and the
-        cluster says three. By default such a change does not trigger a sync. With <code>selfHeal</code> on line 18 it
+        Now a hand runs <code>kubectl scale</code> straight on the cluster. Git says one replica and the cluster says
+        three. By default a change made in the cluster does not trigger a sync. With <code>selfHeal</code> on line 18 it
         does: the agent pulses and the replicas return to one.
       - >-
         The cluster has become a copy. To change it, you change the original.
@@ -128,12 +127,12 @@ steps:
     kind: Rule
     body:
       - >-
-        The lock on the repository stands for branch protection: whoever can merge there can now change production, so
-        review is access control. The secret card stops at the repository's door and goes to a secrets manager, as in
+        The lock on the repository stands for branch protection, the rules for what can be merged. The agent applies what
+        the repository says, so whoever can merge there can change production, and review is access control. The secret card stops at the repository's door and goes to a secrets manager, as in
         lesson 12.7.
       - >-
         An urgent fix with <code>kubectl</code> is undone by self-heal, so learn how you will handle one before the
-        incident. In return, one place says what should be running, and a new cluster can fill itself in from it.
+        incident. In return, one place says what should be running.
     sceneAlt: >-
       A lock labelled branch protection sits on the Git repository. A secret card is stopped at the repository's door
       and moves to a secrets manager instead.

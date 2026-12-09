@@ -53,13 +53,13 @@ steps:
     kind: Concept
     body:
       - >-
-        The command looks at a container started with no security settings. In the diagram, the attacker from lesson
+        The command looks at a container started with no security settings. The attacker from lesson
         12.1 sits inside <code>app</code>, above one shared kernel, and holds five keys: root, capabilities, escalate,
-        write and any syscall.
+        write and any system call.
       - >-
-        Linux capabilities split privileges into categories. A process can also end up with more privilege than the one
-        that started it, for instance by running a setuid program, unless you forbid it. A <code>securityContext</code>
-        holds these settings, and each step removes one key.
+        Linux capabilities split privileges into categories. A process can end up with more privilege than its parent,
+        for instance by running a setuid program, one that runs as its file's owner, unless you forbid it. A
+        <code>securityContext</code> holds these settings, and the next steps remove the keys.
     cmd: kubectl exec plain -- id
     sceneAlt: >-
       One container sits on the kernel, with the attacker inside it holding five keys on a ring: root, capabilities,
@@ -106,8 +106,8 @@ steps:
         leaves the ring, and a lock appears on the container's file tree.
       - >-
         The command tries to create a file under <code>/usr/bin</code> and fails with <code>Read-only file
-        system</code>. A program that must write gets a volume, such as lesson 8.1's <code>emptyDir</code>, mounted
-        exactly where it writes.
+        system</code>. A program that must write needs a writable volume, such as lesson 8.1's <code>emptyDir</code>,
+        mounted where it writes.
     cmd: kubectl exec app -- touch /usr/bin/x
     sceneAlt: >-
       Only the any syscall key is left on the ring. The container's file tree carries a lock.
@@ -124,7 +124,7 @@ steps:
       - >-
         <b>AppArmor</b> limits what a container is allowed to do, set with <code>appArmorProfile</code>. <b>SELinux</b>
         labels are set with <code>seLinuxOptions</code> and need the SELinux module on the host. A <b>privileged</b>
-        container overrides all three.
+        container can override or undo many settings like these three.
     sceneAlt: >-
       The key ring is empty. A sieve labelled seccomp stands between the container and the kernel, with AppArmor and
       SELinux named beside the kernel, outside the container.
@@ -166,7 +166,7 @@ steps:
     kind: Recap
     body:
       - >-
-        You saw: the attacker started with five keys, and each line of the manifest took one away.
+        You saw: the attacker started with five keys, and the lines of the manifest took them all away.
       - >-
         <code>runAsNonRoot</code> makes the kubelet refuse an image that runs as root, and <code>runAsUser</code> sets
         the user ID. Dropping capabilities and setting <code>allowPrivilegeEscalation: false</code> limit what a process

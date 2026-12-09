@@ -44,7 +44,7 @@ steps:
     kind: Concept
     body:
       - >-
-        A client Pod calls the Service <code>web</code>. A page should come back. An error comes back instead.
+        A client Pod calls the Service <code>web</code>, the stable address from lesson 6.2. A page should come back. An error comes back instead.
       - >-
         The error does not say where the request stopped. So you do not guess. You walk the path a request takes, one
         link at a time. The chain across the stage has five links, all grey because none is tested. The request stops
@@ -63,7 +63,7 @@ steps:
         The first link is the name. <code>nslookup web</code> returns an address. The name link turns green and the
         request moves on to the Service.
       - >-
-        A different result points elsewhere. If the full name works and the short one does not, check
+        Two other results point to other causes. If the full name works and the short one does not, check
         <code>/etc/resolv.conf</code> in the Pod. If nothing resolves, look at cluster DNS itself, in lesson 6.4.
     cmd: kubectl exec client -- nslookup web
     sceneAlt: >-
@@ -75,7 +75,7 @@ steps:
     kind: Process
     body:
       - >-
-        The Service link turns green. The next question is what stands behind it. The EndpointSlice for <code>web</code>
+        The Service link, link 2, turns green. The next question is what stands behind it. The EndpointSlice for <code>web</code>
         lists no addresses, so the endpoints link turns red.
       - >-
         No address means the selector matches no Pod. Lines 6 and 7 hold the selector: compare it with the Pod labels.
@@ -94,7 +94,8 @@ steps:
         matches. You correct line 7 to <code>app: web</code> and apply it. The slice now lists three addresses and the
         endpoints link turns green.
       - >-
-        A Pod whose labels match but whose readiness probe fails stays in the slice, marked <code>ready: false</code>.
+        Labels are not the only thing to check. A Pod whose labels match but whose readiness probe fails (lesson 4.3)
+        stays in the slice, marked <code>ready: false</code>.
     cmd: kubectl get pods --show-labels
     sceneAlt: >-
       The three web Pods carry the tag app=web. The Service selector now reads app=web. Three address rows fill the
@@ -123,8 +124,8 @@ steps:
     kind: Process
     body:
       - >-
-        Set <code>targetPort</code> to 80 and apply. You can also name the container port and use the name, so the two
-        cannot drift apart.
+        Set <code>targetPort</code> to 80 and apply. You can also name the container port and use the name in <code>targetPort</code>,
+        if the Pods expose a port with that name. The Service then follows the port number the Pod exposes.
       - >-
         Send the first request again. The Pod port link turns green. In the diagram the request now walks the whole
         chain, reaches a Pod, and a reply returns.

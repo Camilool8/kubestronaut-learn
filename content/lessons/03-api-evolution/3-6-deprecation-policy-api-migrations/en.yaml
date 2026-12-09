@@ -36,12 +36,11 @@ steps:
     body:
       - >-
         Kubernetes may remove part of an API only by bringing out a new version of it. The old version keeps
-        working for a stated time after it is declared deprecated.
+        working for a stated time after deprecation, for beta and stable.
       - >-
         <b>Stable</b>: may be marked deprecated, but must not be removed within a major version of Kubernetes.
-        <b>Beta</b>: still served 9 months or 3 minor releases after deprecation, whichever is longer. <b>Alpha</b>: may go in any
-        release, with no notice. Count the ticks from your cluster marker to <b>removed</b> on the
-        <code>batch/v1beta1</code> bar.
+        <b>Beta</b>: deprecated within 9 months or 3 minor releases of introduction, whichever is longer, then served the same time again. <b>Alpha</b>: may go in any
+        release, with no notice. Count the ticks to <b>removed</b>.
     sceneAlt: >-
       A timeline of releases with a bar for batch/v1beta1 carrying introduced and deprecated marks and a removed mark.
       The cluster marker sits three ticks before removed, and the legacy.yaml sheet waits at the left end.
@@ -53,7 +52,7 @@ steps:
     body:
       - >-
         You upgrade the cluster, and the marker moves past the <b>removed</b> mark. As of release 1.25 the API server
-        no longer serves <code>batch/v1beta1</code> for CronJob.
+        no longer serves <code>batch/v1beta1</code> for CronJob (it creates Jobs on a repeating schedule, lesson 4.8).
       - >-
         Apply the old file and it fails: <code>no matches for kind "CronJob" in version "batch/v1beta1"</code>. The
         cluster does not know that kind in that version. Watch the <code>legacy.yaml</code> sheet shake and the
@@ -86,10 +85,10 @@ steps:
     body:
       - >-
         The objects already in the cluster did not break. Versions of one API must convert into each other without
-        losing information, and the guide says stored objects stay accessible through the new version.
+        losing information (except for whole resources that do not exist in some versions), and the guide says stored objects stay accessible through the new version.
         Watch the three small sheets in the store: they stay lit under the <code>batch/v1</code> bar.
       - >-
-        What breaks is whatever still asks for the old version: YAML files, custom integrations and
+        Whatever still asks for the old version needs updating: YAML files, custom integrations and
         controllers. The <code>legacy.yaml</code> sheet outside the cluster is the only red thing.
     sceneAlt: >-
       Three small sheets sit lit inside the cluster, in a store under the batch/v1 bar. The legacy.yaml sheet outside
@@ -101,11 +100,11 @@ steps:
     kind: Process
     body:
       - >-
-        Change line 1 to <code>apiVersion: batch/v1</code>. Then read the guide's notable changes for that kind. For CronJob it lists none.
+        Change line 1 to <code>apiVersion: batch/v1</code>. The apply now succeeds: the sheet travels into the
+        cluster and is stamped <b>stored</b>. Then read the guide's notable changes for that kind. For CronJob it lists none.
       - >-
         For many files, <code>kubectl convert</code> can rewrite them to another version. It is not installed by
-        default, and it may pick defaults you would not choose. The apply now succeeds: the sheet travels into the
-        cluster and is stamped <b>stored</b>.
+        default, and it may pick defaults you would not choose.
     cmd: kubectl apply -f legacy.yaml
     sceneAlt: >-
       The no match marker is gone. The legacy.yaml sheet has moved into the cluster, next to the three stored sheets,
@@ -135,7 +134,7 @@ steps:
     kind: Rule
     body:
       - >-
-        Before each minor upgrade, check that release's section of the migration guide against what you run. After 1.29 the guide lists one release: 1.32 stopped serving <code>flowcontrol.apiserver.k8s.io/v1beta3</code>
+        Before each minor upgrade, check that release's section of the migration guide against what you run. In the guide, the release after 1.29 is 1.32, which stopped serving <code>flowcontrol.apiserver.k8s.io/v1beta3</code>
         (FlowSchema and PriorityLevelConfiguration).
       - >-
         A stable version is the safe target: it may be marked deprecated, but it must not be removed within a major
@@ -152,7 +151,7 @@ steps:
     body:
       - >-
         You saw: Kubernetes removes part of an API only by bringing out a new version, and each stage has its own
-        rule.
+        rule: beta is deprecated, then served for a limited time, while alpha can go with no notice.
       - >-
         When the old version stops being served, old files fail with <code>no matches for kind</code>, but stored
         objects are served through the new version.

@@ -47,10 +47,11 @@ claims:
     date: 2026-12-02
   - id: c5
     where: steps.crd.body.1
-    claim: A CRD is the simpler of the two ways to add a custom resource (CRD or aggregation).
+    claim: A CRD is the simpler way to add a custom resource (the other is API aggregation).
     source: cr
     url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/
-    passage: 'Comparing ease of use: "CRDs are easier to create than Aggregated APIs."'
+    passage: 'Comparing ease of use: "CRDs are easier to create than Aggregated APIs." Adding custom resources: "CRDs are simple
+      and can be created without any programming."'
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -274,7 +275,8 @@ claims:
     date: 2026-12-02
   - id: c23
     where: steps.object.body.1
-    claim: The first apply of the file creates the CRD but may refuse its second document; apply again.
+    claim: If one file holds both the CRD and the Backup, the first apply can refuse the Backup because the new kind is not served
+      yet; apply again.
     source: crd-task
     url: https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/
     passage: "First 'kubectl apply -n ksl-13-1 -f backup-crd.yaml' on both clusters: CRD created, then error: resource
@@ -346,11 +348,10 @@ claims:
     date: 2026-12-02
   - id: c28
     where: steps.nothing.body.1
-    claim: Used alone, a custom resource lets you store and retrieve structured data, and that is all.
+    claim: Used alone, a custom resource lets you store and retrieve structured data.
     source: cr
     url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/
-    passage: "Custom controllers: \"On their own, custom resources let you store and retrieve structured data.\" Near
-      word-for-word; 'and that is all' is the lesson's addition."
+    passage: "Custom controllers: \"On their own, custom resources let you store and retrieve structured data.\" "
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -565,40 +566,18 @@ claims:
     status: confirmed
     verifiedBy: docs verifier
     date: 2026-12-02
-  - id: c48
-    where: facts.kinds
-    claim: "Kinds added to the API: formula limit = 1."
-    source: cr
-    url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/
-    passage: Describes the made-up example (one CRD adds one kind); not a claim about the world.
-    check: docs
-    status: confirmed
-    verifiedBy: docs verifier
-    date: 2026-12-02
-  - id: c49
-    where: facts.effects
-    claim: "Things that happened because of nightly: limit = 0."
-    source: cr
-    url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/
-    passage: 'Custom controllers: "On their own, custom resources let you store and retrieve structured data." The 0 itself
-      is supported by the cluster run: kubectl get pods,events,jobs showed nothing.'
-    check: docs
-    status: confirmed
-    verifiedBy: docs verifier
-    date: 2026-12-02
   - id: c50
     where: scene
-    claim: "Manifest: every apiVersion, kind and field name exists in the 1.37 API reference."
+    claim: "Manifest: every apiVersion, kind and field name of the CRD and the Backup is valid."
     source: crd-ref
     url: https://kubernetes.io/docs/reference/kubernetes-api/extend-resources/custom-resource-definition-v1/
-    passage: "Page loaded (200). Seen on it: apiextensions.k8s.io/v1, CustomResourceDefinition, group, scope, names, plural,
-      singular, shortNames, versions, served, storage, schema, openAPIV3Schema, minimum, required, properties. The page
-      was not checked for the '1.37' label specifically. shop.example.com/v1 Backup is a custom object, not in the
-      reference."
-    check: docs
+    passage: "kind v1.37.0 and k3s v1.37.0+k3s1: the whole practice block applied backup-crd.yaml (CRD created; on the second
+      apply nightly created), get crd -> Namespaced v1(storage), and a Backup with keep: 0 was refused by the schema."
+    check: cluster
     status: confirmed
-    verifiedBy: docs verifier
-    date: 2026-12-02
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: from the recorded run of the whole practice block on both test clusters
   - id: c51
     where: exam
     claim: The CKAD curriculum lists Application Environment, Configuration and Security at 25%, and its objectives cover
@@ -611,19 +590,44 @@ claims:
     status: confirmed
     verifiedBy: exam and ecosystem verifier
     date: 2026-12-02
-  - id: c52
-    where: steps.schema.body.2
-    claim: Lesson 12.4 covers admission checks, lesson 13.3 covers conversion between CRD versions and lesson 13.2 covers
-      controllers (course cross-references).
+  - id: c54
+    where: steps.fixed-nouns.label
+    claim: Before a CRD is applied, the API serves only the kinds that ship with Kubernetes.
     source: cr
     url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/
-    passage: 'Course content, not a Kubernetes page: content/STATUS.md lists 12.4 "Admission control and policy as code",
-      13.2 "Controllers and operators"; the 13.3 draft step "conversion" opens "Lesson 13.1 said a CRD can serve several
-      versions and store one" and covers conversion webhooks.'
+    passage: '"A custom resource is an extension of the Kubernetes API that is not necessarily available in a default
+      Kubernetes installation." "The main Kubernetes API server handles built-in resources like pods and services, and
+      can also generically handle custom resources through CRDs."'
     check: docs
     status: confirmed
-    verifiedBy: auditor
-    date: 2026-12-02
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: inference from c3, c4. The label is about a cluster with no CRD added; aggregated APIs (lesson 13.3) are the other
+      way to add kinds.
+  - id: c55
+    where: steps.schema.body.2
+    claim: The CEL used in CRD schemas is the same language as the admission policies of lesson 12.4.
+    source: vap
+    url: https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/
+    passage: '"Validating admission policies use the Common Expression Language (CEL) to declare the validation rules of a
+      policy."'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: inference from c21 (CRD schemas take CEL expressions) and this page; lesson 12.4 is a course pointer and needs no claim.
+  - id: c56
+    where: steps.nothing.body.1
+    claim: Nothing acts on a stored custom object until a controller does.
+    source: cr
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/
+    passage: '"On their own, custom resources let you store and retrieve structured data. When you combine a custom resource
+      with a custom controller, custom resources provide a true declarative API."'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: inference from c28, c29, c39
 commands:
   - where: practice.kubeadm
     cmd: kubectl apply -f backup-crd.yaml

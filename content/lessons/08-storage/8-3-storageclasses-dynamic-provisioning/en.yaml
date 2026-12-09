@@ -1,6 +1,6 @@
 title: StorageClasses and dynamic provisioning
 summary: >-
-  Watch an empty shelf get a volume only after a claim names a class and a Pod needs it, with no PersistentVolume
+  Watch an empty shelf get a volume, in a class that waits for a first consumer, only after a Pod uses the claim, with no PersistentVolume
   written by hand, then see what happens to that volume when the claim is deleted.
 
 factsTitle: Class keep
@@ -60,7 +60,7 @@ steps:
         A <b>StorageClass</b> describes a kind of storage that an administrator offers. The machine that arrives
         carries a card named <code>keep</code>. Beside it is a dimmed card, the cluster's default.
       - >-
-        <code>provisioner</code> says which volume plugin makes the volumes. <code>parameters</code> describe them
+        <code>provisioner</code> says which volume plugin (a storage driver, lesson 8.4) makes the volumes. <code>parameters</code> describe them
         and differ from one provisioner to the next. <code>reclaimPolicy</code> and
         <code>volumeBindingMode</code> set how the class's volumes behave. The command lists the classes your cluster has.
     cmd: kubectl get storageclass
@@ -79,7 +79,7 @@ steps:
         created until a Pod that uses the claim exists. The machine idles.
       - >-
         With <code>Immediate</code>, the volume would be made at once, before anyone knows where the Pod will run.
-        For storage tied to a topology, that can leave the Pod unschedulable. Waiting lets the Pod's placement decide.
+        For storage tied to one place in the cluster (topology, lesson 10.4), that can leave the Pod unschedulable. Waiting lets the Pod's placement decide.
     cmd: kubectl get pvc data
     sceneAlt: >-
       A ticket named data sits in the namespace with a Pending tag, drawn as a normal waiting state. The machine
@@ -94,7 +94,7 @@ steps:
         You start a Pod that mounts the claim. It lands on a node, and the machine pulses. A disk appears on the
         shelf with a generated name, a cord ties it to the ticket, and the ticket is tagged <b>Bound</b>.
       - >-
-        The order is claim, Pod, volume: the reverse of lesson 8.2. Nobody wrote that PersistentVolume.
+        The order is claim, Pod, volume. In lesson 8.2 it was volume, claim, Pod. Nobody wrote that PersistentVolume.
         The command lists the volume, its status and its class.
     cmd: kubectl get pv
     sceneAlt: >-
@@ -147,7 +147,7 @@ steps:
         <code>WaitForFirstConsumer</code> delays that until a Pod uses the claim, so a Pending claim may be healthy.
       - >-
         Volumes made this way take the class's reclaim policy, and a class that sets none means Delete: the volume goes with its claim unless the class says <code>Retain</code>.
-        Next, lesson 8.4: CSI and the in-tree migration.
+        Next, lesson 8.4: CSI and the in-tree migration, which explains the driver behind a provisioner.
     sceneAlt: >-
       The disk from the keep class stands on the shelf, tagged Released, with the machine and its two cards beside it.
       No PersistentVolume was written by hand.

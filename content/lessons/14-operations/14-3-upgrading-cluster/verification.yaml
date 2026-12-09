@@ -32,7 +32,7 @@ claims:
     date: 2026-12-03
   - id: c4
     where: steps.rules.body.1
-    claim: Whatever may be older goes last, so the API server goes first.
+    claim: The parts allowed to be older go last, so the API server goes first.
     source: skew
     url: https://kubernetes.io/releases/version-skew-policy/
     passage: 'Supported upgrade order: "The supported version skew between components has implications on the order in which components must be upgraded." kube-apiserver is listed first.'
@@ -92,7 +92,7 @@ claims:
     date: 2026-12-03
   - id: c10
     where: steps.apply.body.0
-    claim: kubeadm upgrade apply enforces the skew rules, makes sure the control plane images are available or can be pulled, upgrades the control plane components, rolling back if one fails to come up.
+    claim: kubeadm upgrade apply enforces the skew rules and makes sure the control plane images are available or can be pulled; it then upgrades the control plane components and rolls back if one fails to come up.
     source: upgrade
     url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/
     passage: 'How it works: "Enforces the version skew policies. Makes sure the control plane images are available or available to pull to the machine. Upgrades the control plane components or rollbacks if any of them fails to come up."'
@@ -176,7 +176,7 @@ claims:
     claim: Then install the new kubelet and kubectl packages, restart the kubelet and uncordon.
     source: upgrade
     url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/
-    passage: "Upgrade kubelet and kubectl (read on a second fetch of the page tail): \"sudo apt-get install -y kubelet='1.37.x-*' kubectl='1.37.x-*'\", then \"Then restart the kubelet: sudo systemctl restart kubelet\", then \"Uncordon the node\"."
+    passage: "Upgrade the kubelet and kubectl: \"sudo apt-get install -y kubelet='1.37.x-*' kubectl='1.37.x-*'\", then \"Restart the kubelet: sudo systemctl daemon-reload sudo systemctl restart kubelet\", then \"Uncordon the node Bring the node back online by marking it schedulable\"."
     check: docs
     status: corrected
     verifiedBy: auditor
@@ -246,7 +246,7 @@ claims:
     date: 2026-12-03
   - id: c26
     where: steps.around.body.1
-    claim: If an upgrade fails without rolling back, run it again; the command can be repeated and reaches the declared state.
+    claim: If an upgrade fails without rolling back, run kubeadm upgrade again; it can be repeated and eventually makes the actual state the desired state you declare.
     source: upgrade
     url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/
     passage: 'Recovering from a failure state: "If kubeadm upgrade fails and does not roll back ... you can run kubeadm upgrade again. This command is idempotent and eventually makes sure that the actual state is the desired state you declare."'
@@ -289,7 +289,7 @@ claims:
     claim: Each node's kubelet is upgraded between a drain and an uncordon.
     source: linux-nodes
     url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/upgrading-linux-nodes/
-    passage: 'Steps in order: Drain the node, Upgrade kubelet, restart kubelet, Uncordon the node. Skew page: "Before performing a minor version kubelet upgrade, drain pods from that node."'
+    passage: 'Steps in order: "Drain the node", "Upgrade the kubelet", "Restart the kubelet: sudo systemctl daemon-reload sudo systemctl restart kubelet", "Uncordon the node Bring the node back online by marking it schedulable".'
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -340,7 +340,7 @@ claims:
     claim: After restart the node runs the new kubelet.
     source: linux-nodes
     url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/upgrading-linux-nodes/
-    passage: '"2. Restart the kubelet: sudo systemctl restart kubelet" follows "1. Upgrade the kubelet"'
+    passage: '"Upgrade the kubelet" is followed by "Restart the kubelet: sudo systemctl daemon-reload sudo systemctl restart kubelet"'
     check: docs
     status: confirmed
     verifiedBy: docs verifier

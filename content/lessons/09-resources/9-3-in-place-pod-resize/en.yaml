@@ -85,8 +85,8 @@ steps:
         reports the resources it runs with now, 500m of CPU. The counter in the diagram pulses and stays at 0, and the
         container does not blink.
       - >-
-        CPU's policy in the manifest is <code>restartPolicy: NotRequired</code>, the default: apply the change without a
-        restart. Read the status, not the spec, to learn whether a resize has happened. The spec only holds what was
+        CPU's entry in the manifest's <code>resizePolicy</code> is <code>restartPolicy: NotRequired</code>, the default:
+        apply the change without a restart. Read the status, not the spec, to learn whether a resize has happened. The spec only holds what was
         asked.
     cmd: >-
       kubectl get pod api -o jsonpath='{.status.containerStatuses[0].restartCount}
@@ -123,9 +123,10 @@ steps:
         This patch asks for 64 CPUs, more than the node can allocate. The API server refuses it with a
         <code>Forbidden</code> error, and nothing changes: <b>asked</b> and <b>running with</b> stay at 500m.
       - >-
-        A resize the node could hold, but has no free room for right now, is accepted and waits. The Pod then carries a
+        A resize the node could hold but has no room for now is accepted and waits. The Pod then carries a
         <code>PodResizePending</code> condition with reason <code>Deferred</code>, and the kubelet tries again later.
-        Either way the Pod is never moved to a bigger node.
+        The docs name reason <code>Infeasible</code> for a resize impossible on the current node. Resize applies to the
+        Pod where it runs.
     sceneAlt: >-
       The asked column keeps cpu 500m and running with keeps cpu 500m. The ask for 64 CPUs is refused, no sticker
       appears on the Pod, and restarts stays 1.
@@ -136,11 +137,11 @@ steps:
     kind: Rule
     body:
       - >-
-        Resize has limits. Only CPU and memory can change, and the Pod's QoS class cannot change. As lesson 9.1 showed,
+        Only CPU and memory can change, and the Pod's QoS class cannot change. As lesson 9.1 showed,
         a Guaranteed Pod has requests equal to limits, so they move together.
       - >-
-        The page lists more: ephemeral containers and Windows Pods cannot be resized, requests and limits cannot be
-        removed, and memory decreases are best-effort. Lesson 11.3 returns to this with the vertical autoscaler. The
+        The docs list more: ephemeral containers and Windows Pods cannot be resized, requests and limits cannot be
+        removed entirely once set, and a memory decrease is best-effort when the memory policy is NotRequired. Lesson 11.3 returns to this with the vertical autoscaler. The
         three QoS badges appear, with a lock on the active one.
     sceneAlt: >-
       The three QoS badges Guaranteed, Burstable and BestEffort appear, with a lock on Guaranteed. The Pod still shows

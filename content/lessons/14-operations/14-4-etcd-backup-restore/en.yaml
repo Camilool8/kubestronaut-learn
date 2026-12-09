@@ -50,13 +50,13 @@ steps:
     kind: Concept
     body:
       - >-
-        The vault is <b>etcd</b>. Its two cards, <code>web</code> and <code>db</code>, stand for the cluster's objects:
-        every Deployment, Secret and ConfigMap is stored in etcd. The API server and the nodes beside it point at it
-        with arrows.
+        Lesson 14.3 said to back up before you upgrade. The vault is <b>etcd</b>. Its two cards,
+        <code>web</code> and <code>db</code>, stand for the cluster's objects: every Deployment, Secret and ConfigMap is
+        stored in etcd. The API server and a node point at it.
       - >-
         Lose a worker node and its Pods are replaced. Lose etcd's data and the cluster no longer knows what it was
-        running. That is why the documentation calls periodic etcd backups important, and names losing all control plane
-        nodes as the disaster they recover from.
+        running. That is why the documentation calls periodic etcd backups important, for disasters such as losing all
+        control plane nodes.
     sceneAlt: >-
       A vault labelled etcd holds two object cards, web and db. Beside it, the API server and a node point at the vault
       with arrows.
@@ -67,9 +67,10 @@ steps:
     kind: Process
     body:
       - >-
-        <code>etcdctl snapshot save</code> writes a snapshot file of the cluster state to <code>/backup/etcd.db</code>.
-        It reaches etcd at <code>https://127.0.0.1:2379</code> and passes three TLS files with <code>--cacert</code>,
-        <code>--cert</code> and <code>--key</code>. The etcd Pod's description lists where they are.
+        <code>etcdctl</code>, the command-line client for a running etcd, runs <code>snapshot save</code> to write a
+        snapshot file of the cluster state to <code>/backup/etcd.db</code>. It reaches etcd at
+        <code>https://127.0.0.1:2379</code> and passes three TLS files with <code>--cacert</code>, <code>--cert</code>
+        and <code>--key</code>. <code>kubectl describe</code> on the etcd Pod lists where those files are.
       - >-
         In the diagram, a sealed box stamped <b>02:00</b> is drawn out of the vault and carried off. The file holds all
         the cluster's state, sensitive data included, so encrypt it.
@@ -86,7 +87,8 @@ steps:
     kind: Rule
     body:
       - >-
-        <code>etcdutl snapshot status</code> reads the file you saved. The Kubernetes documentation shows it as an
+        <code>etcdutl</code>, a tool that works directly on etcd data files, runs <code>snapshot status</code> on the file
+        you saved. The Kubernetes documentation shows it as an
         example of how to verify a snapshot, so run it on every snapshot you take.
       - >-
         In the diagram the box opens a crack and a small table appears beside it, with cells for hash, revision, total
@@ -120,7 +122,7 @@ steps:
         Disaster: the vault is emptied. <code>etcdutl snapshot restore</code> builds a new data directory from the file.
         In the diagram the box is unpacked into a new vault beside the old one, and the etcd Pod's arrow swings to it.
       - >-
-        Stop all API servers first, restore etcd, then restart them. The project also recommends restarting
+        Stop all API servers first, restore etcd, then restart them. The Kubernetes project also recommends restarting
         <code>kube-scheduler</code>, <code>kube-controller-manager</code> and the kubelets, so they do not keep acting
         on old state. Use <code>etcdutl</code>: restoring with <code>etcdctl</code> is deprecated.
     sceneAlt: >-
@@ -137,8 +139,8 @@ steps:
         was created after the box was sealed, so the snapshot never held it. The reverse holds too: an object deleted
         after 02:00 is back.
       - >-
-        A restore also replaces the member ID and cluster ID stored in the snapshot, so the restored member is no longer
-        the member it was. How often you take a snapshot decides how much you can lose.
+        A restore gives the member a new member ID and cluster ID, so the restored member is a new member, not the old
+        one. How often you take a snapshot decides how much you can lose.
     sceneAlt: >-
       The restored vault holds web and db. Where cache would be there is a faded dashed outline marked created after the
       snapshot. The old vault is empty.
@@ -153,8 +155,8 @@ steps:
         cluster of N members tolerates up to (N-1)/2 permanent failures: one, for these three.
       - >-
         That protects against a dead machine, not against a mistake: in the diagram a delete reaches all three vaults at
-        once. Only a snapshot is a way back in time. Lose more members than that and the cluster loses quorum; etcd's
-        recovery from it is also snapshot and restore.
+        once. Replication gives no way back in time. A snapshot does. Lose more members than that and the cluster loses quorum; etcd's
+        recovery from it is snapshot and restore.
     sceneAlt: >-
       Three small vaults stand in a ring, each with one small card. A delete removes the card from all three at the same
       moment. The restored vault and the 02:00 box stay in place.

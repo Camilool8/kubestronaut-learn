@@ -62,17 +62,6 @@ claims:
     verifiedBy: auditor
     date: 2026-11-29
     note: The label said "Parts compiled into Kubernetes"; no cited page says the network part was compiled in.
-  - id: c7
-    where: steps.built-in.body.1
-    claim: The kubelet had a network part tied to it before the interfaces.
-    source: network-plugins
-    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/
-    passage: 'Prior to Kubernetes 1.24, the CNI plugins could also be managed by the kubelet using the cni-bin-dir and network-plugin command-line parameters.'
-    check: docs
-    status: corrected
-    verifiedBy: auditor
-    date: 2026-11-29
-    note: Step sources did not include network-plugins and neither cited page mentioned a network part. The page was added to the step sources and body 2 now states the kubelet-managed CNI.
   - id: c8
     where: steps.oci.body.2
     claim: The Open Container Initiative was launched in 2015 under the Linux Foundation.
@@ -85,7 +74,7 @@ claims:
     date: 2026-11-29
   - id: c9
     where: steps.oci.body.2
-    claim: Docker gave the project its container format and its runtime, runC, as the base.
+    claim: Docker gave the project its container format and its runtime, runc, as the base.
     source: oci
     url: https://opencontainers.org/about/overview/
     passage: '"Docker is donating its container format and runtime, runC, to the OCI to serve as the cornerstone of this new effort." (page uses present tense ''is donating''; ''donated'' is a fair reading)'
@@ -165,7 +154,7 @@ claims:
     date: 2026-11-29
   - id: c17
     where: steps.cni.body.2
-    claim: Kubernetes cannot provide its network model without a CNI plugin.
+    claim: Kubernetes cannot provide its network model without a CNI plugin. (The next sentence, that the diagram draws the socket on the runtime side, describes the picture and needs no claim.)
     source: network-plugins
     url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/
     passage: 'Network Plugins: "A CNI plugin is required to implement the Kubernetes network model."'
@@ -175,23 +164,13 @@ claims:
     date: 2026-11-29
   - id: c18
     where: steps.cni.body.2
-    claim: You set up the runtime to load the CNI plugin, which is why the socket sits on the runtime side.
+    claim: You configure the container runtime to load the plugin.
     source: network-plugins
     url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/
-    passage: 'Installation: "the Container Runtime must be configured to load the CNI plugins required to implement the Kubernetes network model." (the ''which is why'' reasoning is the author''s inference, not stated)'
+    passage: 'Installation: "the Container Runtime must be configured to load the CNI plugins required to implement the Kubernetes network model."'
     check: docs
     status: confirmed
     verifiedBy: docs verifier
-    date: 2026-11-29
-  - id: c19
-    where: steps.cni.body.2
-    claim: A cluster needs a CNI plugin, and the container runtime is configured to load it.
-    source: network-plugins
-    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/
-    passage: 'docker exec ksl-verify-control-plane ls /etc/cni/net.d -> 10-kindnet.conflist; the file is present and the node runs containerd. Note: grep for cni in /etc/containerd/config.toml returned nothing, so containerd uses its default conf dir; the ''runtime loads it'' claim is consistent but not shown by config lines on this kind node.'
-    check: cluster
-    status: confirmed
-    verifiedBy: cluster verifier
     date: 2026-11-29
   - id: c20
     where: steps.csi.body.1
@@ -205,7 +184,7 @@ claims:
     date: 2026-11-29
   - id: c21
     where: steps.csi.body.2
-    claim: A storage vendor can ship its driver on its own, with no change to core Kubernetes, where the old in-tree plugins were part of it.
+    claim: A storage vendor can ship its driver on its own, with no change to core Kubernetes, where the old plugins were built into core Kubernetes (the second half rests on c3).
     source: csi-ga
     url: https://kubernetes.io/blog/2019/01/15/container-storage-interface-ga/
     passage: '"third-party storage providers can write and deploy plugins exposing new storage systems in Kubernetes without ever having to touch the core Kubernetes code."'
@@ -238,7 +217,7 @@ claims:
     claim: CRI, CNI and CSI each put a plugin interface between Kubernetes and one layer (runtime, network, storage driver).
     source: cri-blog
     url: https://kubernetes.io/blog/2016/12/container-runtime-interface-cri-in-kubernetes/
-    passage: 'CRI: "a plugin interface which enables kubelet to use a wide variety of container runtimes"; CNI: "lets you use Container Network Interface (CNI) plugins"; CSI: "third-party storage providers can write and deploy plugins"'
+    passage: 'CRI blog (cri-blog), Introduction: "a plugin interface which enables kubelet to use a wide variety of container runtimes, without the need to recompile". Network Plugins page (network-plugins), Intro: "(CNI) plugins for cluster networking". CSI GA blog (csi-ga), Why CSI?: "third-party storage providers can write and deploy plugins exposing new storage systems in Kubernetes without ever having to touch the core Kubernetes code".'
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -266,7 +245,7 @@ claims:
     date: 2026-11-29
   - id: c27
     where: steps.recap.body.3
-    claim: Each interface replaced a layer the kubelet or core Kubernetes handled itself (runtime, CNI management, in-tree volume plugins) with a plugin behind an agreed interface.
+    claim: CRI and CSI moved runtime and volume code out of the kubelet and core Kubernetes into plugins. CNI is the plugin interface for cluster networking, which the kubelet could also manage before 1.24.
     source: cri-blog
     url: https://kubernetes.io/blog/2016/12/container-runtime-interface-cri-in-kubernetes/
     passage: '"both Docker and rkt were integrated directly and deeply into the kubelet source code through an internal and volatile interface"'
@@ -274,7 +253,7 @@ claims:
     status: confirmed
     verifiedBy: edit verifier
     date: 2026-11-29
-    note: inference from c1, c3, c5 and c24. The wording says "handled itself" because for the network part the page says only that the kubelet could manage the CNI plugins, not that their code was built in.
+    note: inference from c1, c3, c5, c14, c21 and c24. CNI is worded as an interface the kubelet could also manage, not as a layer replaced, because the page says only that the kubelet could manage the CNI plugins.
   - id: c28
     where: steps.recap.body.3
     claim: A cluster can choose its runtime, its network plugin and its storage driver because each sits behind a plugin interface.
@@ -286,17 +265,6 @@ claims:
     verifiedBy: edit verifier
     date: 2026-11-29
     note: inference from c14, c21, c24 and c26.
-  - id: c29
-    where: steps.recap.body.3
-    claim: The dockershim removal is a swap of the kubelet's runtime made necessary by the CRI, because Docker is not CRI compliant and needed the shim.
-    source: dont-panic
-    url: https://kubernetes.io/blog/2020/12/02/dont-panic-kubernetes-and-docker/
-    passage: '"Docker isn''t compliant with CRI, the Container Runtime Interface. If it were, we wouldn''t need the shim" ... "you just need to change your container runtime from Docker to another supported container runtime."'
-    check: docs
-    status: confirmed
-    verifiedBy: edit verifier
-    date: 2026-11-29
-    note: inference from c25 and the dont-panic page. Lesson 0.10 title in STATUS.md ("containerd, CRI-O and the dockershim story") fits the pointer.
 commands:
   - where: steps.cri.cmd
     cmd: kubectl get nodes -o wide
@@ -331,6 +299,9 @@ commands:
     verifiedBy: cluster verifier
     date: 2026-11-29
 removed:
+  - { claim: 'The kubelet had a network part tied to it before the interfaces (c7, steps.built-in.body.1)', reason: 'sentence rewritten by the editor; body 1 now only describes the diagram, and the kubelet-managed CNI statement is claim c5 in body 2' }
+  - { claim: 'A cluster needs a CNI plugin, and the container runtime is configured to load it (c19, steps.cni.body.2)', reason: 'sentence rewritten by the editor; split into c17 and c18' }
+  - { claim: 'Recap: the dockershim removal is a swap of the kubelet runtime made necessary by the CRI, because Docker is not CRI compliant (c29)', reason: 'The recap now says only that lesson 0.10 covers the dockershim, which Kubernetes 1.24 removed (c25). The Docker-and-CRI reasoning belongs to lesson 0.10.' }
   - { claim: 'Summary: "you count the standard interfaces from 0 to 4"; fact label "Standard interfaces" (now "Standards named")', reason: 'No cited page calls OCI, CRI, CNI and CSI "standard interfaces"; OCI is a specification, not a socket on the node. The summary sentence was deleted and the label made neutral.' }
   - { claim: 'The network part was compiled into Kubernetes (fact label "Parts compiled into Kubernetes", step label "Everything compiled in")', reason: 'No cited page says so; the page says only that the kubelet could manage CNI plugins before 1.24. Labels now say "tied to the kubelet".' }
   - { claim: 'Lesson 0.10 follows "the first big swap" the interfaces made possible: the removal of Docker Engine from the node', reason: '"First big swap" is not stated by any cited page. Replaced with the sourced statement that Kubernetes 1.24 removed the dockershim.' }

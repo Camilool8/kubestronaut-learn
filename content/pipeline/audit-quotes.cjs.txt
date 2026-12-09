@@ -1,0 +1,30 @@
+const fs=require('fs'),path=require('path'),cp=require('child_process'),crypto=require('crypto');
+const YAML=require(process.cwd()+'/node_modules/yaml');const A=__dirname;
+const ent={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' ',rsquo:"'",lsquo:"'",ldquo:'"',rdquo:'"',mdash:'-',ndash:'-',hellip:'...'};
+const norm=s=>s.normalize('NFKD').toLowerCase().replace(/[‘’“”"'`*_]/g,'').replace(/[‐-―]/g,'-').replace(/[^a-z0-9]+/g,' ').trim();
+const cache={};
+function page(url){const base=url.split('#')[0];const h=crypto.createHash('sha1').update(base).digest('hex').slice(0,16);
+ if(h in cache)return cache[h];let f=A+'/pages/'+h;const pm=base.match(/cncf\/curriculum\/(?:blob\/)?(?:main|master)\/([\w.]+\.pdf)/);if(pm&&fs.existsSync(A+'/pdf-'+pm[1]))f=A+'/pdf-'+pm[1];if(!fs.existsSync(f))return cache[h]=null;
+ let buf=fs.readFileSync(f);let t;
+ if(buf.slice(0,5).toString()==='%PDF-'){try{t=cp.execFileSync('pdftotext',[f,'-'],{maxBuffer:1e8}).toString()}catch{t=''}}
+ else{t=buf.toString('utf8');
+  if(/^\s*[\[{]/.test(t)&&/"payload"|"blob"/.test(t.slice(0,2000))){} 
+  t=t.replace(/<script[\s\S]*?<\/script>/gi,m=>/application\/json|__NEXT_DATA__/.test(m.slice(0,200))?m.replace(/\\n/g,' ').replace(/\\"/g,'"').replace(/\\u003c/gi,'<').replace(/\\u003e/gi,'>').replace(/\\u0026/gi,'&'):' ').replace(/<style[\s\S]*?<\/style>/gi,' ').replace(/<[^>]+>/g,' ')
+   .replace(/&#x([0-9a-f]+);/gi,(m,x)=>String.fromCodePoint(parseInt(x,16))).replace(/&#(\d+);/g,(m,x)=>String.fromCodePoint(+x)).replace(/&([a-z]+);/gi,(m,x)=>ent[x]??' ')}
+ fs.mkdirSync(A+'/txt',{recursive:true});fs.writeFileSync(A+'/txt/'+h+'.txt',t.replace(/[ \t]+/g,' ').replace(/\n\s*\n+/g,'\n'));return cache[h]={text:norm(t),len:t.length,file:'txt/'+h+'.txt'};}
+function frags(p){const out=[];const re=/"([^"]{12,})"|“([^”]{12,})”|(?:^|[\s:(])'(.{12,}?)'(?=[\s.,;)]|$)/g;let m;while((m=re.exec(p))){const q=m[1]||m[2]||m[3];for(const part of q.split(/\.\.\.|…|\[[^\]]*\]/)){const n=norm(part);if(n.split(' ').length>=4)out.push(n)}}return out}
+const res=[];const stat={claims:0,noquote:0,allfound:0,partial:0,none:0,nopage:0,cluster:0};
+for(const ch of fs.readdirSync('content/lessons').sort())for(const l of fs.readdirSync('content/lessons/'+ch)){
+ const v=YAML.parse(fs.readFileSync(`content/lessons/${ch}/${l}/verification.yaml`,'utf8'));
+ for(const c of v.claims||[]){stat.claims++;if(c.check==='cluster'||!c.url){stat.cluster++;continue}
+  const p=page(c.url);const fr=frags(String(c.passage||''));
+  if(!p||p.len<500){stat.nopage++;res.push({lesson:v.lesson,id:c.id,url:c.url,r:'nopage'});continue}
+  if(!fr.length){stat.noquote++;res.push({lesson:v.lesson,id:c.id,url:c.url,r:'noquote',passage:c.passage});continue}
+  const hit=fr.map(f=>{if(p.text.includes(f))return 1;const w=f.split(' ');if(w.length>=10){const a=w.slice(0,6).join(' '),b=w.slice(-6).join(' ');if(p.text.includes(a)||p.text.includes(b))return 0.5}return 0});
+  const s=hit.reduce((a,b)=>a+b,0);
+  if(hit.every(x=>x>0))stat.allfound++;else if(s>0){stat.partial++;res.push({lesson:v.lesson,id:c.id,url:c.url,r:'partial',missing:fr.filter((f,i)=>!hit[i])})}
+  else{stat.none++;res.push({lesson:v.lesson,id:c.id,url:c.url,r:'none',missing:fr})}
+ }}
+console.log(stat);const files={};for(const ch of fs.readdirSync('content/lessons').sort())for(const l of fs.readdirSync('content/lessons/'+ch)){const v=YAML.parse(fs.readFileSync(`content/lessons/${ch}/${l}/verification.yaml`,'utf8'));const m={};for(const c of v.claims||[])if(c.url){const p=page(c.url);m[c.url]=p&&p.file?A+'/'+p.file:null}files[v.lesson]=m}fs.writeFileSync(A+'/files.json',JSON.stringify(files));fs.writeFileSync(A+'/quote-miss.json',JSON.stringify(res,null,1));
+const by={};for(const r of res)if(r.r==='none'||r.r==='nopage'){by[r.url]=(by[r.url]||0)+1}
+console.log(Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,40).map(x=>x[1]+' '+x[0]).join('\n'));

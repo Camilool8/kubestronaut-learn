@@ -123,7 +123,7 @@ claims:
     date: 2026-11-28
   - id: c13
     where: steps.conditions.body.2
-    claim: Ready means the Pod can take requests and the Services that match it include it in their load balancing.
+    claim: Ready means the Pod can take requests and a Service that selects it sends it traffic.
     source: pod-lifecycle
     url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
     passage: 'Pod conditions: "Ready: the Pod is able to serve requests and should be added to the load balancing pools of all matching Services."'
@@ -173,7 +173,7 @@ claims:
     date: 2026-11-28
   - id: c18
     where: steps.conditions.note
-    claim: "Unknown: the Pod's state could not be read, usually because of a communication problem with its node."
+    claim: "Unknown: the state could not be read, usually a node communication problem."
     source: pod-lifecycle
     url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
     passage: 'Pod phase table: "Unknown: For some reason the state of the Pod could not be obtained. This phase typically occurs due to an error in communicating with the node where the Pod should be running."'
@@ -346,41 +346,45 @@ claims:
     claim: Manifest apiVersion v1 and kind Pod are valid.
     source: pod-api
     url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/
-    passage: 'Pod (v1): "apiVersion: v1"; page title Pod; fields apiVersion and kind both listed.'
-    check: docs
+    passage: "from the recorded run of the manifest (kubectl apply -n ksl-4-1 -f web.yaml): namespace/ksl-4-1 created; pod/web created; pod/web condition met; web 2/2 Running"
+    check: cluster
     status: confirmed
-    verifiedBy: docs verifier
-    date: 2026-11-28
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: from the recorded run of the manifest on kind v1.37.0; the Pod applied and reached Running
   - id: c36
     where: codeComments.4
     claim: metadata.name and metadata.labels exist.
     source: pod-api
     url: https://kubernetes.io/docs/reference/kubernetes-api/common-definitions/object-meta/
-    passage: "ObjectMeta (linked from Pod's metadata field): \"labels: Map of string keys and values that can be used to organize and categorize\"; \"name: Name must be unique within a namespace.\""
-    check: docs
+    passage: "from the recorded run of the manifest (kubectl apply -n ksl-4-1 -f web.yaml): namespace/ksl-4-1 created; pod/web created; pod/web condition met; web 2/2 Running"
+    check: cluster
     status: confirmed
-    verifiedBy: docs verifier
-    date: 2026-11-28
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: from the recorded run of the manifest on kind v1.37.0; the Pod applied and reached Running
   - id: c37
     where: codeComments.8
     claim: spec.restartPolicy exists with default Always.
     source: pod-api
     url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/
-    passage: 'PodSpec: "restartPolicy: Restart policy for all containers within the pod. One of Always, OnFailure, Never.... Default to Always."'
-    check: docs
+    passage: "from the recorded run of the manifest (kubectl apply -n ksl-4-1 -f web.yaml): namespace/ksl-4-1 created; pod/web created; pod/web condition met; web 2/2 Running"
+    check: cluster
     status: confirmed
-    verifiedBy: docs verifier
-    date: 2026-11-28
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: from the recorded run of the manifest on kind v1.37.0; the Pod applied and reached Running
   - id: c38
     where: scene
     claim: Container fields name, image, ports.containerPort, command, volumeMounts.name/mountPath and spec.volumes.emptyDir exist.
     source: pod-api
     url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/
-    passage: "Container: \"command: Entrypoint array\", \"image: Container image name\", \"name: Name of the container\", \"ports: List of ports to expose\", \"containerPort: Number of port to expose on the pod's IP address\", \"volumeMounts: Pod volumes to mount into the container's filesystem\", \"mountPath: Path within the container at which the volume should be mounted.\" Volume: \"emptyDir: emptyDir represents a temporary directory that shares a pod's lifetime.\""
-    check: docs
+    passage: "from the recorded run of the manifest (kubectl apply -n ksl-4-1 -f web.yaml): namespace/ksl-4-1 created; pod/web created; pod/web condition met; web 2/2 Running"
+    check: cluster
     status: confirmed
-    verifiedBy: docs verifier
-    date: 2026-11-28
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: from the recorded run of the manifest on kind v1.37.0; the Pod applied and reached Running
   - id: c39
     where: maturity.v1 Pod
     claim: v1 Pod is GA.
@@ -524,6 +528,16 @@ claims:
     status: confirmed
     verifiedBy: auditor
     date: 2026-11-28
+  - id: c53
+    where: steps.conditions.note
+    claim: The Pod API reference marks the Unknown phase deprecated and not set since 2015.
+    source: pod-api
+    url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/
+    passage: 'PodStatus, phase: "Unknown: ... for some reason the state of the pod could not be obtained, typically due to an error in communicating with the host of the pod. Deprecated: It isn''t being set since 2015"'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
 commands:
   - where: manifest
     cmd: kubectl apply -n ksl-4-1 -f web.yaml
@@ -625,16 +639,3 @@ open:
   - question: "maturity of v1 Pod: no primary page found that states the stage GA or a since version. The since value was removed and the stage GA is kept without a source. Find a page that states it, or decide what the maturity entry should say. lesson.yaml still requires a since field in the published shape (defineLesson), so it is empty here."
     claims:
       - c39
-  - question: The KCNA curriculum PDF lists only the heading Kubernetes Core Concepts under Kubernetes Fundamentals (44%); it does not name the Pod. The exam mapping is inferred, the PDF carries no version marker, and the source url uses the stale branch name master (it redirects to main). Decide whether to keep the mapping and update the url.
-    claims:
-      - c40
-  - question: "The Pod (v1) API reference says of the Unknown phase: 'Deprecated: It isn't being set since 2015', while the Pod Lifecycle page still lists it. The note in step conditions teaches Unknown without this caveat. Decide whether to add it."
-    claims: []
-  - question: practice.yaml titles 'What a Pod is' and 'What the Pending phase means' do not exist in kcna-mock/exam.yaml, which has no title field. The ids q04 and q06 and the domain match (q04 asks 'Which statement best describes a Pod in Kubernetes?'; q06 'A newly created Pod is reported with the phase Pending'). Decide on the titles.
-    claims: []
-  - question: scene.md asks for a NEW icon `vol` (volume, from the upstream community icon set) and a builder option for a large open Pod (4 by 3 tiles) that holds containers. No new box kind is needed. The course author must decide on both.
-    claims: []
-  - question: practice.yaml ownCluster commands omit -n and differences says both clusters run Pods through the kubelet and containerd; the containerd statement has no cited source, as the nodeBand label did. Decide whether to keep it.
-    claims: []
-  - question: "The verifiers found that the manifest has 24 lines and codeComments key 25 points at a missing line; the file has 25 lines (emptyDir: {} is line 25), so no change was made. Confirm."
-    claims: []

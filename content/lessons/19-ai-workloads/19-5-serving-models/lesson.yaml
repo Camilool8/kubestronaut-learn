@@ -3,11 +3,8 @@ chapter: "19"
 slug: serving-models
 checkedOn: "2026-12-07"
 maxAgeDays: 90
-
 maturity: []
-
 exam: null
-
 sources:
   - id: vllm
     title: Welcome to vLLM
@@ -53,7 +50,10 @@ sources:
     title: k8s-ai-conformance AIConformance-1.37.yaml
     url: https://raw.githubusercontent.com/cncf/k8s-ai-conformance/main/docs/AIConformance-1.37.yaml
     publisher: CNCF
-
+  - id: kserve-dp
+    title: 'KServe: Data Plane'
+    url: https://kserve.github.io/website/docs/concepts/architecture/data-plane
+    publisher: KServe
 code:
   file: llm.yaml
   language: yaml
@@ -71,21 +71,18 @@ code:
     - '        containers:'
     - '        - name: server'
     - '          image: nginx:1.27'
-
 facts:
-  - { id: replicas, max: 2 }
-  - { id: pods, max: 6 }
-
+  - {id: replicas, max: 2}
+  - {id: pods, max: 6}
 scene:
   labelKeys: [modelServer, gpu, http, deployment, service, volume, inferenceService, route, autoscaler, node, model, group, leader, worker, leaderWorkerSet, cpu, waitingRequests, zero, coldStart]
-
 steps:
-  - { id: server, lines: [13], sources: [vllm, vllm-api, vllm-k8s], facts: { replicas: 1, pods: 1 } }
-  - { id: plain, lines: [13], sources: [vllm-k8s], facts: { replicas: 1, pods: 1 } }
-  - { id: kserve, lines: [2], sources: [kserve, kserve-res], facts: { replicas: 1, pods: 1 } }
-  - { id: too-big, lines: [8], sources: [lws], facts: { replicas: 1, pods: 3 } }
-  - { id: group, lines: [6, 7, 8, 9], sources: [lws, lws-ref], facts: { replicas: 2, pods: 6 } }
-  - { id: together, lines: [6, 8], sources: [lws], facts: { replicas: 2, pods: 6 } }
-  - { id: signal, lines: [6], sources: [vllm-metrics, hpa, aic], facts: { replicas: 2, pods: 6 } }
-  - { id: zero, lines: [6], sources: [kserve, k8s-resources], facts: { replicas: 2, pods: 6 } }
-  - { id: recap, lines: [6, 8], sources: [vllm-api, kserve, lws, vllm-metrics], facts: { replicas: 2, pods: 6 } }
+  - {id: server, lines: [13], sources: [vllm, vllm-api, vllm-k8s, kserve-dp], facts: {replicas: 1, pods: 1}}
+  - {id: plain, lines: [13], sources: [vllm-k8s], facts: {replicas: 1, pods: 1}}
+  - {id: kserve, lines: [2], sources: [kserve, kserve-res], facts: {replicas: 1, pods: 1}}
+  - {id: too-big, lines: [8], sources: [lws], facts: {replicas: 1, pods: 3}}
+  - {id: group, lines: [6, 7, 8, 9], sources: [lws, lws-ref], facts: {replicas: 2, pods: 6}}
+  - {id: together, lines: [6, 8], sources: [lws], facts: {replicas: 2, pods: 6}}
+  - {id: signal, lines: [6], sources: [vllm-metrics, hpa, aic], facts: {replicas: 2, pods: 6}}
+  - {id: zero, lines: [6], sources: [kserve, k8s-resources], facts: {replicas: 2, pods: 6}}
+  - {id: recap, lines: [6, 8], sources: [vllm-api, kserve, lws, vllm-metrics], facts: {replicas: 2, pods: 6}}

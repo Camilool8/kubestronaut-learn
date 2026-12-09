@@ -49,7 +49,7 @@ steps:
         distributing content, defined by the OCI Distribution Specification.
       - >-
         A push typically sends the layers up first, and the manifest card lands on top last. The name in the command is
-        the one every Pod will use: registry host, image name, tag. Lines 10 and 11 stay dim: the Secret does not exist
+        the one every Pod will use: registry host, repository (the image name), tag. Lines 10 and 11 stay dim: the Secret does not exist
         yet.
     cmd: docker push registry.example.com/shop/api:2.4
     sceneAlt: >-
@@ -63,7 +63,7 @@ steps:
     body:
       - >-
         You apply the Pod. It lands on node 1, which has no copy of the image, so the kubelet has the container runtime
-        pull it.
+        pull it (lesson 1.5).
       - >-
         A pull retrieves the manifest and the layers, usually the manifest first. Watch the copies travel from the
         registry down to node 1 only. Node 2 gets nothing. Lines 10 and 11 stay dim: no Secret yet.
@@ -79,7 +79,7 @@ steps:
     body:
       - >-
         A second Pod with the same image lands on node 1 and starts with no pull. Line 9 is why:
-        <code>IfNotPresent</code> pulls only when the node lacks the image. Three tags show the values.
+        <code>IfNotPresent</code> pulls only when the node lacks the image. Three labels show the values.
       - >-
         <code>Always</code> asks the runtime to pull on every container launch. <code>Never</code> uses only what the
         node has and fails if the image is missing. Leave the field out and it is set once, when the object is created:
@@ -103,7 +103,7 @@ steps:
         <code>ImagePullBackOff</code>.
       - >-
         <code>ImagePullBackOff</code> is the status of a container held back because its image would not download.
-        Kubernetes retries and lengthens the pause between tries, capped at 300 seconds (5 minutes). The Events at the
+        Kubernetes retries and lengthens the pause between tries, capped at 300 seconds (5 minutes). The Events (lesson 15.4) at the
         end of the command's output say what failed.
     cmd: kubectl describe pod api
     sceneAlt: >-
@@ -116,16 +116,16 @@ steps:
     kind: Action
     body:
       - >-
-        The command creates <code>regcred</code>, a Secret that holds the registry login. A Secret of type
+        The command creates <code>regcred</code>, a Secret that holds the registry login. A Secret (lesson 5.2) of type
         <code>kubernetes.io/dockerconfigjson</code> is how a cluster logs in to a registry. Its content is JSON laid out
         like the file <code>~/.docker/config.json</code>.
       - >-
-        Line 10 names it under <code>imagePullSecrets</code>, and it must be in the Pod's namespace. The Secret tile
+        Line 10 names it under <code>imagePullSecrets</code>, and it must be in the Pod's namespace (lesson 3.2). The Secret tile
         links to the Pod on node 2, the arrow now passes the lock, layers copy down to node 2, and the Pod turns ready.
     note:
       title: For every Pod at once
       text: >-
-        Add the Secret to a ServiceAccount's <code>imagePullSecrets</code>. A new Pod in the namespace that uses the
+        Add the Secret to a ServiceAccount's (lesson 5.4) <code>imagePullSecrets</code>. A new Pod in the namespace that uses the
         <code>default</code> ServiceAccount then gets the field set for it.
     cmd: kubectl create secret docker-registry regcred --docker-server=registry.example.com --docker-username=ci
       --docker-password=example

@@ -46,8 +46,9 @@ steps:
     kind: Concept
     body:
       - >-
-        In lesson 1.1 you put a process in a cgroup by hand. On a node, the <b>kubelet</b> and the container runtime do
-        that for every Pod and container, which is how CPU and memory requests and limits are enforced.
+        In lesson 1.1 you put a process in a cgroup by hand. On a node, the <b>kubelet</b> and the container runtime
+        interface with cgroups to enforce resource management for Pods and containers, including CPU and memory requests
+        and limits (lesson 9.1).
       - >-
         So the kubelet depends on the cgroup interface the node's kernel offers. Node A holds one Pod and, under it, a
         small tree: the root <code>/sys/fs/cgroup</code> and a leaf for this Pod, marked with its limit.
@@ -61,12 +62,13 @@ steps:
     kind: Concept
     body:
       - >-
-        Linux has two versions of the cgroup interface. With <b>cgroup v1</b> a node can have many hierarchies, each
-        carrying some of the controllers. <b>cgroup v2</b> has one unified hierarchy for all of them, and newer features
-        such as Pressure Stall Information.
+        Linux has two versions of the cgroup interface. A <b>hierarchy</b> is a tree of cgroups, and a
+        <b>controller</b> manages one resource, such as CPU or memory. <b>cgroup v1</b> can have many hierarchies, each
+        carrying some controllers. <b>cgroup v2</b> has one unified hierarchy for all of them, and newer features such as
+        Pressure Stall Information.
       - >-
-        Node B enters on the right, on v1: separate trees for <code>cpu</code>, <code>memory</code>, <code>pids</code>
-        and more, each with the Pod leaf. The drawing has five; the real number varies, so read it as <b>several</b>.
+        Node B enters on v1 with separate trees for <code>cpu</code>, <code>memory</code>, <code>pids</code>
+        and more, each with the Pod leaf. The drawing has five; the real number varies.
     sceneAlt: >-
       Node B has appeared beside Node A. Under it are five separate small trees labelled cpu, memory, pids, blkio and
       more, each with the same Pod leaf. Node A still has its single tree.
@@ -95,12 +97,12 @@ steps:
     body:
       - >-
         The kubelet and the container runtime both reach cgroups through a <b>cgroup driver</b>: <code>cgroupfs</code>
-        or <code>systemd</code>. Both must use the same one. On Node A both blocks now carry the tag
+        or <code>systemd</code>. Both must use the same. On Node A both blocks now carry the tag
         <code>systemd</code>, and the link between them is solid.
       - >-
-        With systemd as init, the docs advise against <code>cgroupfs</code>, since systemd wants to be the only cgroup
-        manager, and advise <code>systemd</code> on cgroup v2. Replace <code>NODE</code> with a node's name;
-        <code>cgroupDriver</code> is one of the fields printed.
+        The docs advise against <code>cgroupfs</code> when systemd is the init system, because systemd wants to be the
+        only cgroup manager, and they advise <code>systemd</code> on cgroup v2. In the command, replace
+        <code>NODE</code> with a node's name. <code>cgroupDriver</code> is one of the fields printed.
     cmd: kubectl get --raw /api/v1/nodes/NODE/proxy/configz
     sceneAlt: >-
       On Node A a runtime block has appeared beside the kubelet band. Both carry the tag systemd, and a solid link joins
@@ -112,12 +114,12 @@ steps:
     kind: Rule
     body:
       - >-
-        Kubernetes moved cgroup v1 to <b>maintenance mode</b> in 1.31: no new features, only critical security fixes and
-        feasible bug fixes. It is deprecated since 1.35, whose release notes say a kubelet on a node without cgroup v2
-        fails to start.
+        Kubernetes moved cgroup v1 to <b>maintenance mode</b> in 1.31: no new features, critical security fixes, and fixes for
+        major bugs where feasible. cgroup v1 is deprecated since 1.35. The 1.35 release announcement
+        says a kubelet on a node without cgroup v2 fails to start.
       - >-
-        <code>failCgroupV1</code> on line 4 defaults to <code>true</code>, so the kubelet on Node B does not start and
-        never registers its node. Nothing in the cluster rejects Node B: it is absent. Its line to the API server is
+        <code>failCgroupV1</code> on line 4 defaults to <code>true</code>, so the kubelet on Node B does not start. Usually
+        a kubelet registers its node, so Node B cannot join by itself. Its line to the API server is
         cut: <b>not joined</b>.
     sceneAlt: >-
       The API server has appeared at the top. Node A has a solid line to it. Node B's kubelet band is faded, its line to
@@ -129,8 +131,8 @@ steps:
     kind: Action
     body:
       - >-
-        The fix is on the node, not in Kubernetes. Run a distribution release that boots with cgroup v2, a runtime that
-        supports it, and the <code>systemd</code> driver. The kubelet then starts.
+        The fix is on the node, not in Kubernetes. Use a distribution release that boots with cgroup v2 and a runtime that
+        supports it. The docs also list the <code>systemd</code> driver as a requirement. The kubelet then starts.
       - >-
         Setting <code>failCgroupV1</code> to <code>false</code> would let the kubelet start on v1, but that keeps the
         node on a deprecated interface that gets no new features.
@@ -152,8 +154,8 @@ steps:
         The kubelet and the runtime must use the same cgroup driver, and the docs advise <code>systemd</code> with
         cgroup v2.
       - >-
-        cgroup v1 is in maintenance mode, and by default a kubelet refuses to start on it. That is why a node left on v1
-        never joins. Chapter 02 moves from one node to the whole cluster.
+        cgroup v1 is in maintenance mode, and by default a kubelet refuses to start on it. So a node left on v1 has
+        no way to join by itself. Chapter 02 moves from one node to the whole cluster.
     sceneAlt: >-
       Node A and Node B each have one cgroup tree, the label cgroup2fs and a solid line to the API server. Both nodes
       have joined.

@@ -38,8 +38,8 @@ steps:
     kind: Concept
     body:
       - >-
-        A <b>ConfigMap</b> keeps non-confidential settings outside the image, as keys and values. Pods read it as
-        environment variables, command-line arguments or files.
+        The workloads of chapter 4 now need settings. A <b>ConfigMap</b> keeps non-confidential settings outside the
+        image, as keys and values. Pods read it as environment variables, command-line arguments or files.
       - >-
         It is not for passwords: a ConfigMap gives no secrecy and no encryption. That is lesson 5.2. Here the image
         stays on the left, the ConfigMap sheet sits in the middle, and the Pod on the right is still empty.
@@ -58,7 +58,8 @@ steps:
         configmap</code> build it from <code>--from-literal</code>, <code>--from-file</code> or
         <code>--from-env-file</code>.
       - >-
-        The limit is 1 MiB.
+        Here <code>app.yaml</code> is the manifest, and <code>app.properties</code> holds a line such as
+        <code>colour=blue</code>. The limit is 1 MiB.
     cmd: kubectl create configmap app-config --from-literal=LOG_LEVEL=info --from-file=app.properties
     sceneAlt: >-
       The ConfigMap sheet pulses and shows two rows: LOG_LEVEL: info and app.properties. The image and the empty Pod are
@@ -103,9 +104,9 @@ steps:
     body:
       - >-
         You edit <code>app.yaml</code> and apply it: <code>LOG_LEVEL</code> becomes <code>debug</code>,
-        <code>colour</code> becomes <code>green</code>, and the sheet reads <code>debug</code>. The file in the volume
-        changes after a pause: the kubelet checks on each periodic sync, from a local cache, so the delay can reach the
-        sync period plus the cache delay.
+        <code>colour</code> in <code>app.properties</code> becomes <code>green</code>, and the sheet reads
+        <code>debug</code>. The file in the volume changes after a pause. The kubelet checks on each periodic sync and
+        reads from a local cache, so the delay can reach the sync period plus the cache delay.
       - >-
         The tag on the container still reads <code>info</code>, dimmed as stale. An environment variable is not updated
         automatically.
@@ -121,10 +122,10 @@ steps:
     body:
       - >-
         A changed variable needs a Pod restart. This is a bare Pod, so you delete it and apply the edited
-        <code>app.yaml</code> again; the original file would put the old values back. The Pod is replaced, and the new
+        <code>app.yaml</code> again. The unedited file would put the old values back. The Pod is replaced, and the new
         tag reads <code>debug</code>.
       - >-
-        For a Deployment, one command does it for every Pod: <code>kubectl rollout restart</code>. Both doors now show
+        For a Deployment, one command does a rolling restart of its Pods: <code>kubectl rollout restart</code>. Both doors now show
         the new value.
     cmd: kubectl delete pod app && kubectl apply -f app.yaml
     sceneAlt: >-
@@ -141,7 +142,7 @@ steps:
         <code>optional</code>.
       - >-
         Setting <code>immutable: true</code> locks a ConfigMap. It stops accidental edits, and it lowers the load on
-        kube-apiserver because watches on it are closed. It cannot be reverted: you delete and recreate it. The diagram
+        the API server because watches on it are closed. It cannot be reverted: you delete and recreate it. The diagram
         shows a second sheet, <code>app-config-v2</code>, with a lock on both sheets.
     sceneAlt: >-
       A second sheet, app-config-v2, stands beside the first. Both sheets carry a lock, and the new one is marked
@@ -159,7 +160,7 @@ steps:
       - >-
         Mounted files follow edits after a delay. Variables change only with a new container.
       - >-
-        A missing reference stops a Pod, and an immutable ConfigMap cannot drift. Next, lesson 5.2: Secrets.
+        A missing reference stops a Pod, and an immutable ConfigMap cannot be edited. Next, lesson 5.2: Secrets.
     sceneAlt: >-
       Both sheets, app-config and app-config-v2, are locked. The Pod's container shows LOG_LEVEL=debug and its volume
       shows colour=green.

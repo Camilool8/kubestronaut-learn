@@ -76,7 +76,7 @@ claims:
     claim: "Each Pod is Running and Ready before the next one is started."
     source: "sts"
     url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
-    passage: "Deployment and Scaling Guarantees: \"Before a scaling operation is applied to a Pod, all of its predecessors must be Running and Ready.\" Tutorial: \"the web-1 Pod is not launched until the web-0 Pod is Running ... and Ready\"."
+    passage: "Deployment and Scaling Guarantees: \"Before a scaling operation is applied to a Pod, all of its predecessors must be Running and Ready.\" Tutorial: \"the web-1 Pod is not launched until the web-0 Pod is Running (see Pod Phase) and Ready\" (the page has links inside the sentence; the parenthetical is a cross-reference)."
     check: "docs"
     status: "confirmed"
     verifiedBy: "docs verifier"
@@ -93,17 +93,17 @@ claims:
     date: 2026-11-29
   - id: c10
     where: "steps.dns.body.1"
-    claim: "A headless Service has clusterIP: None, so it has no virtual address and DNS returns the Pods themselves."
+    claim: "A headless Service (line 6, clusterIP: None) has no virtual address, and DNS returns the Pods themselves (steps.dns, first paragraph; the lesson pointers 6.2 and 6.4 need no claim)."
     source: "headless"
     url: "https://kubernetes.io/docs/concepts/services-networking/service/"
-    passage: "Headless Services: \"a cluster IP is not allocated ... headless Services report the endpoint IP addresses of the individual pods via internal DNS records\"; \"you additionally set .spec.clusterIP to None.\""
+    passage: "Headless Services: \"a cluster IP is not allocated\"; \"headless Services report the endpoint IP addresses of the individual pods via internal DNS records\"."
     check: "docs"
     status: "confirmed"
     verifiedBy: "docs verifier"
     date: 2026-11-29
   - id: c11
     where: "steps.dns.body.1"
-    claim: "The Service named on the StatefulSet (line 17, serviceName) governs the Pods' DNS."
+    claim: "Line 17 names the Service (serviceName) that governs the Pods' DNS."
     source: "sts"
     url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
     passage: "Stable Network ID: \"the governing service is defined by the serviceName field on the StatefulSet.\""
@@ -143,7 +143,7 @@ claims:
     date: 2026-11-29
   - id: c15
     where: "steps.storage.body.1"
-    claim: "volumeClaimTemplates gives each Pod its own PersistentVolumeClaim."
+    claim: "volumeClaimTemplates gives each Pod its own PersistentVolumeClaim (steps.storage, first paragraph)."
     source: "sts"
     url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
     passage: "Stable Storage: \"For each VolumeClaimTemplate entry defined in a StatefulSet, each Pod receives one PersistentVolumeClaim.\""
@@ -156,7 +156,7 @@ claims:
     claim: "Claim names are the template name, then the Pod name (data-db-0)."
     source: "sts-basics"
     url: "https://kubernetes.io/docs/tutorials/stateful-application/basic-stateful-set/"
-    passage: "No page states the naming rule in words. The tutorial's PVC listing shows www-web-0 and www-web-1 for template www and StatefulSet web (template name, then Pod name). Cluster output seen by the auditor (kind and k3s, v1.37.0): template data and StatefulSet db give data-db-0, data-db-1, data-db-2."
+    passage: "No page states the naming rule in words. The tutorial's PVC listing shows \"www-web-0 Bound\" and \"www-web-1 Bound\" for template www and StatefulSet web (template name, then Pod name). Cluster output seen by the auditor (kind and k3s, v1.37.0): template data and StatefulSet db give data-db-0, data-db-1, data-db-2."
     check: "docs"
     status: "corrected"
     verifiedBy: "auditor"
@@ -254,7 +254,7 @@ claims:
     date: 2026-11-29
   - id: c26
     where: "steps.scale-down.body.2"
-    claim: "Scaling down does not delete the volumes; by default a StatefulSet leaves its claims alone."
+    claim: "By default, scaling down leaves the claims and their volumes in place."
     source: "sts"
     url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
     passage: "Limitations: \"Deleting and/or scaling a StatefulSet down will not delete the volumes associated with the StatefulSet.\" PVC retention: \"Retain (default)\"."
@@ -264,7 +264,7 @@ claims:
     date: 2026-11-29
   - id: c27
     where: "steps.scale-down.body.2"
-    claim: "Scaling down does not delete the volumes; by default a StatefulSet leaves its claims alone."
+    claim: "By default, scaling down leaves the claims and their volumes in place; data-db-2 is still there under the empty seat 2."
     source: "sts"
     url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
     passage: "After scale to 2, get pvc still lists data-db-0, data-db-1, data-db-2 Bound (kind and k3s). get sts db -o jsonpath persistentVolumeClaimRetentionPolicy -> {\"whenDeleted\":\"Retain\",\"whenScaled\":\"Retain\"}. kubectl delete -f db.yaml also left all three PVCs."
@@ -314,7 +314,7 @@ claims:
     date: 2026-11-29
   - id: c32
     where: "steps.updates.body.2"
-    claim: "Leftover storage is deleted by hand, or you set persistentVolumeClaimRetentionPolicy."
+    claim: "You delete leftover storage by hand, or you set persistentVolumeClaimRetentionPolicy."
     source: "sts"
     url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
     passage: "Stable Storage: \"are not deleted when the Pods, or StatefulSet are deleted. This must be done manually.\" PVC retention: \"The optional .spec.persistentVolumeClaimRetentionPolicy field controls if and how PVCs are deleted\""
@@ -324,7 +324,7 @@ claims:
     date: 2026-11-29
   - id: c33
     where: "steps.updates.body.2"
-    claim: "whenDeleted and whenScaled each take Delete or Retain, default Retain."
+    claim: "The fields whenDeleted and whenScaled each take Delete or Retain (the default)."
     source: "sts"
     url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
     passage: "PersistentVolumeClaim retention: \"you can set the value to either Delete or Retain.\" \"The default for policies is Retain\""
@@ -344,10 +344,10 @@ claims:
     date: 2026-11-29
   - id: c35
     where: "steps.updates.body.2"
-    claim: "persistentVolumeClaimRetentionPolicy is stable since Kubernetes 1.32."
+    claim: "That policy (persistentVolumeClaimRetentionPolicy) is stable since Kubernetes 1.32."
     source: "sts"
-    url: "https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/"
-    passage: "StatefulSet page: \"Stable since Kubernetes v1.32; enabled by default\". Feature-gates table: \"StatefulSetAutoDeletePVC true Stable 1.32\" (Beta 1.27-1.31)."
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "PersistentVolumeClaim retention: \"Feature state: Stable since Kubernetes v1.32; enabled by default\"."
     check: "docs"
     status: "confirmed"
     verifiedBy: "docs verifier"
@@ -357,7 +357,7 @@ claims:
     claim: "persistentVolumeClaimRetentionPolicy is stable since Kubernetes 1.32."
     source: "sts"
     url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
-    passage: "StatefulSet page, PersistentVolumeClaim retention: \"Feature state: Stable since Kubernetes v1.32; enabled by default\". Feature-gates page, graduated table: StatefulSetAutoDeletePVC, true, Stable, since 1.32 (Beta 1.27 to 1.31)."
+    passage: "StatefulSet page, PersistentVolumeClaim retention: \"Feature state: Stable since Kubernetes v1.32; enabled by default\"."
     check: "docs"
     status: "confirmed"
     verifiedBy: "auditor"
@@ -476,8 +476,8 @@ claims:
     where: "maturity.persistentVolumeClaimRetentionPolicy"
     claim: "GA (Stable) since 1.32."
     source: "sts"
-    url: "https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/"
-    passage: "\"StatefulSetAutoDeletePVC true Stable 1.32 –\"; StatefulSet page: \"Stable since Kubernetes v1.32; enabled by default\""
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "PersistentVolumeClaim retention: \"Feature state: Stable since Kubernetes v1.32; enabled by default\""
     check: "docs"
     status: "confirmed"
     verifiedBy: "docs verifier"
@@ -505,14 +505,25 @@ claims:
     note: "The claim also said its objectives cover StatefulSets; no objective names them, and the lesson text does not make that claim."
   - id: c51
     where: "scene"
-    claim: "Manifest apiVersion v1 Service and apps/v1 StatefulSet; fields clusterIP, selector, ports, port, serviceName, replicas, selector.matchLabels, template, volumeClaimTemplates, accessModes, resources.requests.storage, volumeMounts, mountPath all exist."
+    claim: "Manifest apiVersion v1 Service and apps/v1 StatefulSet; fields clusterIP, selector, ports, port, serviceName, replicas, selector.matchLabels, template, volumeClaimTemplates, accessModes, resources.requests.storage, volumeMounts, mountPath are valid."
     source: "sts"
-    url: "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/stateful-set-v1/"
-    passage: "API reference pages for StatefulSet (apps/v1; serviceName, replicas, selector, template, volumeClaimTemplates), Service (clusterIP, selector, ports, port), PersistentVolumeClaim (accessModes), LabelSelector (matchLabels), Pod (volumeMounts, mountPath) all list these names. Not checked as 1.37-specific beyond the current docs set."
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "service/db created; statefulset.apps/db created; wait --for=condition=Ready pod --all: pod/db-0, db-1, db-2 condition met. The 40 lines of lesson.yaml code.lines were applied."
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "edit verifier"
+    date: 2026-12-08
+    note: "from the recorded run of the manifest command (kind v1.37.0; k3s v1.37.0+k3s1 also ran the practice commands)"
+  - id: c52
+    where: "steps.storage.body.1"
+    claim: "A PersistentVolumeClaim is a request for storage (a request for a disk)."
+    source: "pvc"
+    url: "https://kubernetes.io/docs/concepts/storage/persistent-volumes/"
+    passage: "\"A PersistentVolumeClaim (PVC) is a request for storage by a user.\""
     check: "docs"
     status: "confirmed"
-    verifiedBy: "docs verifier"
-    date: 2026-11-29
+    verifiedBy: "edit verifier"
+    date: 2026-12-08
 commands:
   - where: manifest
     cmd: "kubectl apply -n ksl-4-6 -f db.yaml"

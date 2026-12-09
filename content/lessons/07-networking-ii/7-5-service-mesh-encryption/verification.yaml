@@ -63,7 +63,7 @@ claims:
     date: 2026-11-29
   - id: c7
     where: steps.mesh.body.1
-    claim: The control plane manages and configures the proxies.
+    claim: The control plane of the mesh manages and configures the proxies.
     source: istio-arch
     url: https://istio.io/latest/docs/ops/deployment/architecture/
     passage: "'The control plane manages and configures the proxies to route traffic.'"
@@ -103,7 +103,7 @@ claims:
     date: 2026-11-29
   - id: c11
     where: steps.mesh.body.2
-    claim: Linkerd turns on mutual TLS automatically for TCP between meshed Pods.
+    claim: Linkerd turns on mutual TLS automatically for TCP between Pods in the mesh.
     source: linkerd-mtls
     url: https://linkerd.io/2/features/automatic-mtls/
     passage: "'By default, Linkerd automatically enables mutually-authenticated Transport Layer Security (mTLS) for all TCP traffic' between meshed pods. (The word 'transparently' is not on the page; 'automatically' is.)"
@@ -144,7 +144,7 @@ claims:
     date: 2026-11-29
   - id: c15
     where: steps.ambient.body.1
-    claim: In ambient mode a Layer 4 proxy on each node carries all traffic.
+    claim: In Istio's ambient mode a proxy limited to Layer 4 runs on each node and carries all traffic.
     source: istio-modes
     url: https://istio.io/latest/docs/overview/dataplane-modes/
     passage: "Ambient mode: 'All traffic is proxied through a Layer 4-only node proxy.'"
@@ -154,7 +154,7 @@ claims:
     date: 2026-11-29
   - id: c16
     where: steps.ambient.body.1
-    claim: A workload that needs Layer 7 features can add an Envoy proxy.
+    claim: A workload needing Layer 7 features can add an Envoy proxy.
     source: istio-modes
     url: https://istio.io/latest/docs/overview/dataplane-modes/
     passage: "'Applications can opt in to routing through an Envoy proxy to get Layer 7 features.'"
@@ -224,7 +224,7 @@ claims:
     date: 2026-11-29
   - id: c23
     where: steps.without.body.1
-    claim: Cilium can transparently encrypt traffic between the endpoints it manages, with IPsec or WireGuard.
+    claim: Cilium's documentation says it can transparently encrypt traffic between the endpoints it manages, with IPsec or WireGuard.
     source: cilium-enc
     url: https://docs.cilium.io/en/stable/security/network/encryption/
     passage: "Transparent Encryption: 'Cilium supports the transparent encryption of Cilium-managed host traffic and traffic between Cilium-managed endpoints using IPsec, WireGuard®, or ztunnel:'. The page also names ztunnel, which the lesson omits (not wrong, but 'with IPsec or WireGuard' is not the full list)."
@@ -307,6 +307,70 @@ claims:
     verifiedBy: edit verifier
     date: 2026-12-01
     note: "inference from c27 (policy works at IP address or port level), c29 (TLS is outside NetworkPolicy) and c2, c3 (encryption and validating both ends are what mutual TLS adds)."
+  - id: c31
+    where: steps.mesh.body.1
+    claim: A mesh has two parts, a data plane and a control plane.
+    source: istio-arch
+    url: https://istio.io/latest/docs/ops/deployment/architecture/
+    passage: "'An Istio service mesh is logically split into a data plane and a control plane.'"
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: Stated by the Istio page for an Istio mesh; the lesson generalises it to meshes, and the CNCF glossary page lists the same parts only for Istio-style meshes.
+  - id: c32
+    where: steps.mesh.body.1
+    claim: The mesh's control plane hands an identity certificate (the badge) to the proxy at each end.
+    source: istio-security
+    url: https://istio.io/latest/docs/concepts/security/
+    passage: "Identity Provisioning Workflow: 'istiod offers a gRPC service to take certificate signing requests (CSRs).' / 'The CA in istiod validates the credentials carried in the CSR.'"
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: "The Istio agent beside the proxy sends the request and istiod signs the certificate; the badge in the picture stands for that certificate."
+  - id: c33
+    where: steps.mesh.body.2
+    claim: Istio and Linkerd are service meshes.
+    source: linkerd-overview
+    url: https://linkerd.io/2/overview/
+    passage: "Linkerd: 'Linkerd is a service mesh for Kubernetes.' Istio (dataplane-modes page): 'An Istio service mesh is logically split into a data plane and a control plane.'"
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+  - id: c34
+    where: steps.ambient.body.1
+    claim: The ambient proxy is limited to Layers 3 and 4, the address and port level of lesson 7.4.
+    source: istio-ambient
+    url: https://istio.io/latest/docs/ambient/overview/
+    passage: "'The ztunnel proxy is written in Rust and is intentionally scoped to handle L3 and L4 functions such as mTLS, authentication, L4 authorization and telemetry.'"
+    check: docs
+    status: corrected
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: "Said before: a proxy limited to Layer 4, the address and port level of lesson 7.4. Lesson 7.4 calls address and port level layer 3 or 4, so Layer 4 alone did not match; now Layers 3 and 4 (the lesson reference is a course pointer, 7.4 NetworkPolicy)."
+  - id: c35
+    where: steps.without.body.1
+    claim: Cilium is a network plugin.
+    source: cilium-intro
+    url: https://docs.cilium.io/en/stable/overview/intro/
+    passage: "'Cilium as a CNI plugin provides a fast, scalable, and secure networking layer for Kubernetes clusters.'"
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+  - id: c36
+    where: steps.without.body.1
+    claim: A mesh is not the only way to encrypt traffic between Pods.
+    source: cilium-enc
+    url: https://docs.cilium.io/en/stable/security/network/encryption/
+    passage: "Transparent Encryption: 'Cilium supports the transparent encryption of Cilium-managed host traffic and traffic between Cilium-managed endpoints using IPsec, WireGuard®, or ztunnel'."
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: "inference from c23 (Cilium encrypts traffic between its endpoints without a mesh proxy in the Pods) and c35 (Cilium is a network plugin, not a mesh)."
 commands: []
 removed:
   - claim: Unless the application encrypts its own traffic, anyone on the path can read it. (steps.plain.body.2)

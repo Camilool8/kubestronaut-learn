@@ -83,11 +83,10 @@ steps:
     body:
       - >-
         The first effect is quiet. The scheduler orders the Pods that are waiting by priority and puts a
-        higher-priority Pod ahead of the lower ones. The queue of lesson 10.1 appears, and checkout moves to its
-        first place.
+        higher-priority Pod ahead of the lower ones. The queue appears, and checkout moves to its first place.
       - >-
         So when room is available, checkout is tried before a lower-priority Pod. The command prints checkout's
-        priority number and its nominated node, which is still empty.
+        priority number and the node it is nominated for, which is still empty. The next step explains that field.
     cmd: kubectl get pod checkout -o jsonpath='{.spec.priority} {.status.nominatedNodeName}'
     sceneAlt: >-
       A queue appears above the node, and Pod checkout, badge 1000000 and still Pending, moves to its first place. The
@@ -100,7 +99,7 @@ steps:
     body:
       - >-
         The second effect is not quiet. When no node fits, the scheduler looks for a node where removing lower-priority
-        Pods would make room. It evicts one or more of them, and checkout's
+        Pods would make room. If it finds one, it removes one or more of them, and checkout's
         <code>status.nominatedNodeName</code> is set to that node. One batch Pod is marked and leaves.
       - >-
         The victim still gets its graceful termination period, so checkout is not placed the moment the decision is
@@ -116,7 +115,7 @@ steps:
     kind: Rule
     body:
       - >-
-        Two things soften preemption. Kubernetes supports a PodDisruptionBudget when it preempts, but respects it on a
+        Preemption has limits. Kubernetes supports a PodDisruptionBudget when it preempts, but respects it on a
         best-effort basis only: the small shield on the node says so.
       - >-
         A class with <code>preemptionPolicy: Never</code> still goes ahead of lower-priority Pods in the queue, but it
@@ -152,7 +151,7 @@ steps:
       - >-
         The scheduler puts higher-priority Pods first in its queue.
       - >-
-        If no node fits, it preempts lower-priority Pods to make room, and the node is named in
+        If no node fits and removing lower-priority Pods would make room on one, it preempts them, and that node is named in
         <code>nominatedNodeName</code>.
       - >-
         Preemption, node-pressure eviction and API eviction are different mechanisms with different protections. Next,

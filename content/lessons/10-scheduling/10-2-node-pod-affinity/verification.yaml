@@ -271,7 +271,7 @@ claims:
     claim: nodeAffinity rules are about the node's labels
     source: assign
     url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
-    passage: 'API reference: "nodeAffinity: Describes node affinity scheduling rules for the pod." (https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/)'
+    passage: 'Node affinity: "Node affinity is conceptually similar to nodeSelector, allowing you to constrain which nodes your Pod can be scheduled on based on node labels." and "You can specify node affinities using the .spec.affinity.nodeAffinity field in your Pod spec."'
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -421,7 +421,7 @@ claims:
     note: inference from c10, c12 and c13 (required anti-affinity on kubernetes.io/hostname puts at most one cache Pod on each node, so one node holds at most one replica).
   - id: c45
     where: steps.third.body.2
-    claim: kubectl describe on the Pending Pod shows a FailedScheduling event that counts the nodes failing each rule.
+    claim: kubectl describe on the Pending Pod shows a FailedScheduling event that counts the nodes failing for each reason, such as anti-affinity.
     source: assign
     url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
     passage: "FailedScheduling: 0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 node(s) didn't match pod anti-affinity rules. preemption: 0/3 nodes are available: 1 Preemption is not helpful for scheduling, 2 No preemption victims found for incoming pod."
@@ -430,6 +430,17 @@ claims:
     verifiedBy: edit verifier
     date: 2026-12-02
     note: from the recorded run of steps.third.cmd and practice.kubeadm (kind v1.37.0); the event lists a count per failing reason.
+  - id: c46
+    where: steps.ignored.body.2
+    claim: The taint effect NoExecute removes running Pods.
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: "NoExecute This affects pods that are already running on the node as follows: Pods that do not tolerate the taint are evicted immediately"
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: The pointer to lesson 10.3 (Taints and tolerations) needs no claim; this covers what NoExecute does.
 commands:
   - where: manifest
     cmd: "kubectl apply -n ksl-10-2 -f cache-10-2.yaml (after: kubectl label node ksl-verify-worker ksl-verify-worker2 disk=ssd)"

@@ -94,11 +94,10 @@ claims:
     date: 2026-12-02
   - id: c9
     where: steps.levels.body.1
-    claim: Events of a request have stages; this policy leaves out the first, RequestReceived.
+    claim: A request has stages; the first, RequestReceived, is generated as soon as the audit handler receives the request, and this policy omits it.
     source: audit
     url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
-    passage: "'The defined stages are: RequestReceived ... ResponseStarted ... ResponseComplete ... Panic'; example
-      'omitStages: - \"RequestReceived\"'. RequestReceived is listed first."
+    passage: "'The defined stages are: RequestReceived ... ResponseStarted ... ResponseComplete ... Panic'; \"RequestReceived - The stage for events generated as soon as the audit handler receives the request\"; 'Each request can be recorded with an associated stage'; example 'omitStages: - \"RequestReceived\"' and, in the config API, 'OmitStages is a list of stages for which no events are created'. The lesson's own code lists the same omitStages entry."
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -239,10 +238,10 @@ claims:
     date: 2026-12-02
   - id: c22
     where: steps.runtime.body.1
-    claim: The command lists the cluster's Warning Events; those are Kubernetes events, not Falco alerts.
+    claim: The command lists the cluster's Warning Events, which are Kubernetes Event objects.
     source: events
     url: https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/event-v1/
-    passage: "Event API reference: 'type: Type of this event (Normal, Warning), new types could be added in the future'. The command's field selector type=Warning selects those events; the page excerpt read did not quote the kubectl command itself."
+    passage: "Event API reference: 'Event is a report of an event somewhere in the cluster.'; 'type: Type of this event (Normal, Warning), new types could be added in the future'. The command's field selector type=Warning selects those events; the page excerpt read did not quote the kubectl command itself."
     check: docs
     status: corrected
     verifiedBy: auditor
@@ -413,6 +412,17 @@ claims:
     status: confirmed
     verifiedBy: auditor
     date: 2026-12-02
+  - id: c39
+    where: steps.runtime.body.1
+    claim: Falco's alerts are not Kubernetes events; Falco sends its alerts to outputs such as standard output, a file, syslog, a spawned program or an HTTP endpoint.
+    source: falco
+    url: https://falco.org/docs/
+    passage: "'Falco can send alerts to: Standard Output, A file, Syslog, A spawned program, A HTTP[s] end point.' Kubernetes Events are not among them."
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: The page lists these outputs for Falco itself and does not name Kubernetes Events; ecosystem projects such as falcosidekick can forward alerts elsewhere.
 commands:
   - where: steps.audit.cmd
     cmd: kubectl get pod -n kube-system -l component=kube-apiserver -o jsonpath='{.items[0].spec.containers[0].command}'

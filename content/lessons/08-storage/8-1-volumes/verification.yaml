@@ -1,8 +1,8 @@
 lesson: "8.1"
 claims:
   - id: c1
-    where: steps.layer.body.1
-    claim: When a container crashes or stops, the kubelet starts it again from scratch, so what it wrote is lost.
+    where: steps.layer.body.0
+    claim: After a crash the kubelet restarts the container with a clean state, and what the container wrote is lost.
     source: volumes
     url: https://kubernetes.io/docs/concepts/storage/volumes/
     passage: 'Why volumes are important: "when a container crashes or is stopped; the container state is not saved, so all
@@ -15,7 +15,7 @@ claims:
     note: "Reworded only, to avoid near-verbatim documentation text. It said: the kubelet starts it again with a clean
       state."
   - id: c2
-    where: steps.layer.body.2
+    where: steps.layer.body.1
     claim: "A volume answers this: the Pod declares it and mounts it into its containers."
     source: volumes
     url: https://kubernetes.io/docs/concepts/storage/volumes/
@@ -26,7 +26,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-11-29
   - id: c3
-    where: steps.layer.body.2
+    where: steps.layer.body.1
     claim: Volumes help containers in one Pod that need to share files, which is hard to set up without one.
     source: volumes
     url: https://kubernetes.io/docs/concepts/storage/volumes/
@@ -37,7 +37,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-11-29
   - id: c4
-    where: steps.declare-mount.body.1
+    where: steps.declare-mount.body.0
     claim: Under spec.volumes the Pod says which volumes it provides, each with a name; under a container's volumeMounts it
       says where that volume shows up inside the container.
     source: volumes
@@ -51,7 +51,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-11-29
   - id: c5
-    where: steps.declare-mount.body.2
+    where: steps.declare-mount.body.1
     claim: The name in volumeMounts is joined to the name in volumes, because the mount's name must match the name of a
       volume.
     source: pod-api
@@ -64,7 +64,7 @@ claims:
     note: 'The draft cited the volumes page, which does not state the rule. The Pod API reference says of VolumeMount.name:
       "This must match the Name of a Volume." The sentence now says so, and pod-api is added to the sources.'
   - id: c7
-    where: steps.emptydir.body.1
+    where: steps.emptydir.body.0
     claim: An emptyDir is an ephemeral volume, so it is deleted when the Pod leaves the node (its lifetime is the Pod's).
     source: ephemeral
     url: https://kubernetes.io/docs/concepts/storage/ephemeral-volumes/
@@ -75,19 +75,17 @@ claims:
     verifiedBy: docs verifier
     date: 2026-11-29
   - id: c8
-    where: steps.emptydir.body.2
-    claim: An emptyDir suits a cache, which needs extra storage but not across restarts.
-    source: ephemeral
-    url: https://kubernetes.io/docs/concepts/storage/ephemeral-volumes/
-    passage: "Intro: \"Some applications need additional storage but don't care whether that data is stored persistently
-      across restarts. For example, caching services...\" (the page ties this to ephemeral volumes in general; it does
-      not name emptyDir for caches)"
+    where: steps.emptydir.body.1
+    claim: An emptyDir suits scratch space, or files that containers hand to each other.
+    source: volume-types
+    url: https://kubernetes.io/docs/reference/storage/volume-types/
+    passage: "emptyDir: \"Some uses for an emptyDir are: scratch space, such as for a disk-based merge sort; checkpointing a long computation for recovery from crashes; holding files that a content-manager container fetches while a webserver container serves the data\""
     check: docs
     status: confirmed
     verifiedBy: docs verifier
     date: 2026-11-29
   - id: c9
-    where: steps.emptydir.body.2
+    where: steps.emptydir.body.1
     claim: "The emptyDir lamps read: your containers fill it, the container can write to it, it is deleted with the Pod."
     source: volume-types
     url: https://kubernetes.io/docs/reference/storage/volume-types/
@@ -100,7 +98,7 @@ claims:
       containers in the Pod can read and write the same files in the emptyDir volume\", and the cluster verifier saw a
       write succeed. volume-types is added to the step's sources."
   - id: c10
-    where: steps.config.body.1
+    where: steps.config.body.0
     claim: A configMap volume shows the data of a ConfigMap as a directory the container can only read.
     source: volumes
     url: https://kubernetes.io/docs/concepts/storage/volumes/
@@ -123,7 +121,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-11-29
   - id: c12
-    where: steps.config.body.2
+    where: steps.config.body.1
     claim: secret and downwardAPI belong to the same family as configMap, and they put Kubernetes data into a Pod.
     source: ephemeral
     url: https://kubernetes.io/docs/concepts/storage/ephemeral-volumes/
@@ -134,7 +132,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-11-29
   - id: c13
-    where: steps.config.body.2
+    where: steps.config.body.1
     claim: Applications use them for read-only input such as settings or keys.
     source: ephemeral
     url: https://kubernetes.io/docs/concepts/storage/ephemeral-volumes/
@@ -145,7 +143,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-11-29
   - id: c14
-    where: steps.image.body.1
+    where: steps.image.body.0
     claim: An image volume puts the contents of a container image or artifact into the Pod. The volume types page calls it an OCI object, a container image or artifact.
     source: volumes
     url: https://kubernetes.io/docs/concepts/storage/volumes/
@@ -157,7 +155,7 @@ claims:
     note: "Reworded only, to avoid near-verbatim documentation text. It said: It mounts the files of a container image or
       artifact into the Pod."
   - id: c15
-    where: steps.image.body.1
+    where: steps.image.body.0
     claim: The manifest names the image volume under image.reference.
     source: image-task
     url: https://kubernetes.io/docs/tasks/configure-pod-container/image-volumes/
@@ -168,7 +166,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-11-29
   - id: c16
-    where: steps.image.body.2
+    where: steps.image.body.1
     claim: The container runtime must support image volumes.
     source: image-task
     url: https://kubernetes.io/docs/tasks/configure-pod-container/image-volumes/
@@ -203,7 +201,7 @@ claims:
     note: The draft cited only the volumes page, which does not state the risk. The text is unchanged; the volume types
       reference states it, and volume-types is added to the step's sources.
   - id: c19
-    where: steps.all-ephemeral.body.1
+    where: steps.all-ephemeral.body.0
     claim: All three (emptyDir, configMap, image) are ephemeral volume types, so their lifetime is the Pod's.
     source: ephemeral
     url: https://kubernetes.io/docs/concepts/storage/ephemeral-volumes/
@@ -215,8 +213,8 @@ claims:
     verifiedBy: docs verifier
     date: 2026-11-29
   - id: c20
-    where: steps.all-ephemeral.body.2
-    claim: Data that has to outlive a Pod needs a persistent volume, which is not tied to any one Pod's life.
+    where: steps.all-ephemeral.body.1
+    claim: Data that has to outlive a Pod needs a PersistentVolume, which is not tied to any one Pod's life.
     source: volumes
     url: https://kubernetes.io/docs/concepts/storage/volumes/
     passage: 'How volumes work: "Ephemeral volume types have a lifetime linked to a specific Pod, but persistent volumes
@@ -251,7 +249,7 @@ claims:
     note: "Reworded only, to avoid near-verbatim documentation text. It said: the garbage collector deletes the claim, which
       usually deletes the volume too."
   - id: c23
-    where: steps.recap.body.1-4
+    where: steps.recap.body.0-3
     claim: "Recap sentences: container writes lost on restart; volume declared under spec.volumes and mounted; emptyDir
       starts empty and lasts as long as the Pod; config volumes read-only; image volume mounts image files; all three
       ephemeral."
@@ -326,16 +324,6 @@ claims:
     status: confirmed
     verifiedBy: docs verifier
     date: 2026-11-29
-  - id: c30
-    where: facts.mounted
-    claim: limit = 3 in this Pod.
-    source: volumes
-    url: https://kubernetes.io/docs/concepts/storage/volumes/
-    passage: Describes the made-up example only (three volumes in app.yaml); not a claim about Kubernetes.
-    check: docs
-    status: confirmed
-    verifiedBy: docs verifier
-    date: 2026-11-29
   - id: c31
     where: codeComments.volumes.emptyDir.sizeLimit
     claim: Manifest field emptyDir.sizeLimit exists in the Pod API.
@@ -371,7 +359,7 @@ claims:
     verifiedBy: exam and ecosystem verifier
     date: 2026-11-29
   - id: c34
-    where: steps.layer.body.1
+    where: steps.layer.body.0
     claim: A file is written inside a container, the container restarts, and the file is gone.
     source: volumes
     url: https://kubernetes.io/docs/concepts/storage/volumes/
@@ -382,7 +370,7 @@ claims:
     verifiedBy: cluster verifier
     date: 2026-11-29
   - id: c35
-    where: steps.emptydir.body.1
+    where: steps.emptydir.body.0
     claim: An emptyDir is created empty when the Pod is assigned to a node.
     source: volumes
     url: https://kubernetes.io/docs/concepts/storage/volumes/
@@ -392,7 +380,7 @@ claims:
     verifiedBy: cluster verifier
     date: 2026-11-29
   - id: c37
-    where: steps.emptydir.body.2
+    where: steps.emptydir.body.1
     claim: The emptyDir is writable by the container, and a file in it survives a container restart (Pod lifetime).
     source: volumes
     url: https://kubernetes.io/docs/concepts/storage/volumes/
@@ -402,7 +390,7 @@ claims:
     verifiedBy: cluster verifier
     date: 2026-11-29
   - id: c38
-    where: steps.config.body.1
+    where: steps.config.body.0
     claim: A configMap volume shows the ConfigMap data as a directory the container can only read.
     source: volumes
     url: https://kubernetes.io/docs/concepts/storage/volumes/
@@ -412,7 +400,7 @@ claims:
     verifiedBy: cluster verifier
     date: 2026-11-29
   - id: c39
-    where: steps.image.body.2
+    where: steps.image.body.1
     claim: The container reads an image volume at the mount path and cannot change it.
     source: image-task
     url: https://kubernetes.io/docs/tasks/configure-pod-container/image-volumes/
@@ -424,7 +412,7 @@ claims:
     verifiedBy: cluster verifier
     date: 2026-11-29
   - id: c40
-    where: steps.all-ephemeral.body.1
+    where: steps.all-ephemeral.body.0
     claim: Delete the Pod and the emptyDir content is gone (all three are ephemeral).
     source: ephemeral
     url: https://kubernetes.io/docs/concepts/storage/ephemeral-volumes/
@@ -435,7 +423,7 @@ claims:
     verifiedBy: cluster verifier
     date: 2026-11-29
   - id: c41
-    where: steps.emptydir.body.1
+    where: steps.emptydir.body.0
     claim: An emptyDir is created when the Pod is assigned to a node, and it is initially empty.
     source: volume-types
     url: https://kubernetes.io/docs/reference/storage/volume-types/
@@ -445,7 +433,7 @@ claims:
     verifiedBy: edit verifier
     date: 2026-12-01
   - id: c42
-    where: steps.emptydir.body.1
+    where: steps.emptydir.body.0
     claim: An emptyDir survives container crashes and restarts.
     source: volume-types
     url: https://kubernetes.io/docs/reference/storage/volume-types/
@@ -456,7 +444,7 @@ claims:
     date: 2026-12-01
     note: The recorded run (c37) also shows a file in /scratch kept after a container restart on both clusters.
   - id: c43
-    where: steps.emptydir.body.1
+    where: steps.emptydir.body.0
     claim: An emptyDir is deleted when the Pod leaves that node.
     source: volume-types
     url: https://kubernetes.io/docs/reference/storage/volume-types/
@@ -466,7 +454,7 @@ claims:
     verifiedBy: edit verifier
     date: 2026-12-01
   - id: c44
-    where: steps.emptydir.body.2
+    where: steps.emptydir.body.1
     claim: An emptyDir suits files that containers hand to each other.
     source: volume-types
     url: https://kubernetes.io/docs/reference/storage/volume-types/
@@ -476,7 +464,7 @@ claims:
     verifiedBy: edit verifier
     date: 2026-12-01
   - id: c45
-    where: steps.emptydir.body.2
+    where: steps.emptydir.body.1
     claim: sizeLimit caps an emptyDir, and medium Memory keeps it in RAM.
     source: volume-types
     url: https://kubernetes.io/docs/reference/storage/volume-types/
@@ -486,7 +474,7 @@ claims:
     verifiedBy: edit verifier
     date: 2026-12-01
   - id: c46
-    where: steps.image.body.1
+    where: steps.image.body.0
     claim: The files of an image volume come from a registry.
     source: image-task
     url: https://kubernetes.io/docs/tasks/configure-pod-container/image-volumes/
@@ -496,7 +484,7 @@ claims:
     verifiedBy: edit verifier
     date: 2026-12-01
   - id: c47
-    where: steps.image.body.2
+    where: steps.image.body.1
     claim: An image volume is mounted read-only at the mount path.
     source: volume-types
     url: https://kubernetes.io/docs/reference/storage/volume-types/
@@ -507,7 +495,7 @@ claims:
     date: 2026-12-01
     note: The recorded run (c39) shows touch /assets/x failing with Read-only file system on both clusters.
   - id: c48
-    where: steps.image.body.2
+    where: steps.image.body.1
     claim: An image volume ships files, such as a model, apart from the program that uses them.
     source: image-blog
     url: https://kubernetes.io/blog/2024/08/16/kubernetes-1-31-image-volume-source/
@@ -518,7 +506,7 @@ claims:
     date: 2026-12-01
     note: 'The sentence began "Nothing in it runs:", which no page states. That clause was removed and "the program that uses them" was added.'
   - id: c49
-    where: steps.image.body.2
+    where: steps.image.body.1
     claim: Image volumes are stable since Kubernetes 1.36.
     source: image-task
     url: https://kubernetes.io/docs/tasks/configure-pod-container/image-volumes/
@@ -538,7 +526,7 @@ claims:
     verifiedBy: edit verifier
     date: 2026-12-01
   - id: c51
-    where: steps.hostpath.body.1
+    where: steps.hostpath.body.0
     claim: A hostPath volume mounts a file or directory of the node itself into the Pod.
     source: volume-types
     url: https://kubernetes.io/docs/reference/storage/volume-types/
@@ -548,8 +536,8 @@ claims:
     verifiedBy: edit verifier
     date: 2026-12-01
   - id: c52
-    where: steps.hostpath.body.2
-    claim: The data of a hostPath volume stays when the Pod goes, but only on that one node.
+    where: steps.hostpath.body.1
+    claim: The files of a hostPath volume live on the node, not in the Pod, so another node has other files.
     source: volume-types
     url: https://kubernetes.io/docs/reference/storage/volume-types/
     passage: 'hostPath: "mounts a file or directory from the host node''s filesystem into your Pod"; "Pods with identical configuration ... may behave differently on different nodes due to different files on the nodes."'
@@ -557,9 +545,9 @@ claims:
     status: confirmed
     verifiedBy: edit verifier
     date: 2026-12-01
-    note: inference from c51 and c53. The files live on the node, not in the Pod, so they are not removed with the Pod, and another node has other files. No page states the persistence in those words.
+    note: inference from c51 and c53. The files live on the node's filesystem, not in the Pod, so another node has other files. The earlier sentence about the data staying when the Pod goes was removed by the editor.
   - id: c53
-    where: steps.hostpath.body.2
+    where: steps.hostpath.body.1
     claim: Pods with the same configuration may see different files on different nodes with hostPath.
     source: volume-types
     url: https://kubernetes.io/docs/reference/storage/volume-types/
@@ -569,7 +557,7 @@ claims:
     verifiedBy: edit verifier
     date: 2026-12-01
   - id: c54
-    where: steps.hostpath.body.2
+    where: steps.hostpath.body.1
     claim: The hostPath mount opens the node's own files to the container.
     source: volume-types
     url: https://kubernetes.io/docs/reference/storage/volume-types/
@@ -579,7 +567,7 @@ claims:
     verifiedBy: edit verifier
     date: 2026-12-01
   - id: c55
-    where: steps.recap.body.3
+    where: steps.recap.body.2
     claim: All three are ephemeral, so they go with the Pod; hostPath reaches into the node itself and is best avoided.
     source: volume-types
     url: https://kubernetes.io/docs/reference/storage/volume-types/
@@ -589,6 +577,17 @@ claims:
     verifiedBy: edit verifier
     date: 2026-12-01
     note: inference from c19, c51 and c18. The first half rests on c19 and c40.
+  - id: c56
+    where: steps.all-ephemeral.body.1
+    claim: Ephemeral volumes suit caches and read-only inputs.
+    source: ephemeral
+    url: https://kubernetes.io/docs/concepts/storage/ephemeral-volumes/
+    passage: '"Some applications need additional storage but don''t care whether that data is stored persistently across restarts. For example, caching services are often limited by memory size" and "Other applications expect some read-only input data to be present in files, like configuration data or secret keys. Ephemeral volumes are designed for these use cases."'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: Rests on c19 for the three volumes being ephemeral types.
 commands:
   - where: manifest
     cmd: kubectl apply -f app.yaml

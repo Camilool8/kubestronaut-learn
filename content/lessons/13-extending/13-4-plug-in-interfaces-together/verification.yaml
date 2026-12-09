@@ -219,7 +219,7 @@
       "claim": "The kubelet's CSI socket lights up and a call runs to a CSI driver, which makes a volume available to the Pod (the kubelet calls the driver).",
       "source": "csi-docs",
       "url": "https://kubernetes-csi.github.io/docs/",
-      "passage": "Cited pages do not say the kubelet calls a driver to get a volume. Primary page: 'Kubelet directly issues CSI calls (like NodeStageVolume, NodePublishVolume, etc.)' 'to CSI drivers via a Unix Domain Socket to mount and unmount volumes.' It also says control-plane components never contact drivers directly and attach goes through other components (external-attacher). 'Attach' to the Pod via the kubelet is imprecise; 'mount' is the kubelet's part. Not in cited sources, so the kubernetes-csi page needs adding.",
+      "passage": "Kubernetes CSI Developer Documentation: \"Kubelet directly issues CSI calls (like NodeStageVolume, NodePublishVolume, etc.) to CSI drivers via a Unix Domain Socket to mount and unmount volumes.\"",
       "check": "docs",
       "status": "corrected",
       "verifiedBy": "auditor",
@@ -329,7 +329,7 @@
     {
       "id": "c28",
       "where": "steps.devices.body.1",
-      "claim": "The command (kubectl get csidrivers) lists the CSI drivers of step 5; k3s shows none.",
+      "claim": "The command (kubectl get csidrivers) lists the CSI step's drivers; k3s shows none.",
       "source": "ccm",
       "url": "https://kubernetes.io/releases/",
       "passage": "kind: kubectl get csidrivers -> hostpath.csi.k8s.io (ATTACHREQUIRED true, MODES Persistent,Ephemeral). k3s: 'No resources found'. Cited source for that step is device/ccm, not csi, and the command sits on the device-plugins step although it is about CSI.",
@@ -341,7 +341,7 @@
     {
       "id": "c30",
       "where": "steps.debugging.body.0",
-      "claim": "A Pod with no node is a scheduler matter: when no node is suitable, the Pod remains unscheduled until the scheduler can place it.",
+      "claim": "A Pod with no node is a scheduler matter (lesson 10.1): when no node is suitable, the Pod remains unscheduled until the scheduler can place it.",
       "source": "kube-scheduler",
       "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
       "passage": "None of the cited pages (cri, cni, csi, device) cover scheduling. kube-scheduler page: 'If none of the nodes are suitable, the pod remains unscheduled until the scheduler is able to place it.' Add that page to this step's sources.",
@@ -502,7 +502,7 @@
     {
       "id": "c44",
       "where": "steps.cni.body.1",
-      "claim": "The command lists the kube-system Pods, where a Pod network add-on usually runs (kindnet on kind).",
+      "claim": "The command lists the kube-system Pods: kind runs the kindnet add-on there, and k3s builds its own network plugin in.",
       "source": "cni",
       "url": "https://kubernetes.io/releases/",
       "passage": "kubectl get pods -n kube-system -o wide: kind lists kindnet-5rzf9, kindnet-bq7f8, kindnet-jgdnl with IP and NODE columns. k3s lists no network-plugin Pod (flannel is built into k3s): coredns, helm-install-* (Completed), local-path-provisioner, metrics-server, svclb-traefik, traefik.",
@@ -539,7 +539,7 @@
     {
       "id": "c50",
       "where": "steps.debugging.body.0",
-      "claim": "A Pod whose sandbox or network cannot be set up is a matter for the runtime and the CNI plugin on that node.",
+      "claim": "A Pod whose network cannot be set up is a matter for the runtime and the CNI plugin on that node.",
       "source": "cni",
       "url": "https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/",
       "passage": "'the Container Runtime must be configured to load the CNI plugins required to implement the Kubernetes network model.'",
@@ -552,7 +552,7 @@
     {
       "id": "c51",
       "where": "steps.debugging.body.1",
-      "claim": "A volume that will not attach or mount is a matter for the CSI driver.",
+      "claim": "A volume that will not mount is a matter for the CSI driver.",
       "source": "csi-docs",
       "url": "https://kubernetes-csi.github.io/docs/",
       "passage": "'Kubelet directly issues CSI calls (like NodeStageVolume, NodePublishVolume, etc.)' to CSI drivers via a Unix Domain Socket to mount and unmount volumes.",
@@ -568,17 +568,17 @@
       "claim": "A device that is never handed over is a matter for the device plugin.",
       "source": "device",
       "url": "https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/",
-      "passage": "'A device plugin can register itself with the kubelet through this gRPC service. During the registration, the device plugin needs to send: The name of its Unix socket. ... The ResourceName it wants to advertise.'",
+      "passage": "Device plugin registration: \"A device plugin can register itself with the kubelet through this gRPC service. During the registration, the device plugin needs to send: The name of its Unix socket. ... The ResourceName it wants to advertise.\" Device plugin API, Allocate: \"Allocate is called during container creation so that the Device Plugin can run device specific operations and instruct Kubelet of the steps to make the Device available in the container\"",
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "edit verifier",
       "date": "2026-12-02",
-      "note": "inference from c21, c23: the device plugin registers with the kubelet, which advertises the devices it reports."
+      "note": "inference from c21, c23: the device plugin registers with the kubelet, which advertises the devices it reports; Allocate is the call that hands a device to a container."
     },
     {
       "id": "c53",
       "where": "steps.debugging.body.1",
-      "claim": "A CSI driver is separate software and needs no change to Kubernetes to be installed.",
+      "claim": "The CSI driver and the device plugin are separate software, and neither needed a change to Kubernetes to be installed.",
       "source": "csi",
       "url": "https://kubernetes.io/docs/concepts/storage/volumes/",
       "passage": "'Both CSI and FlexVolume allow volume plugins to be developed independently of the Kubernetes code base, and deployed (installed) on Kubernetes clusters as extensions.'",
@@ -586,12 +586,12 @@
       "status": "corrected",
       "verifiedBy": "edit verifier",
       "date": "2026-12-02",
-      "note": "The text said each of the five parts needed no change to Kubernetes; scheduler plugins are compiled into the scheduler, so the sentence now covers only the last two (CSI driver, device plugin)."
+      "note": "Covers only the CSI driver and the device plugin; scheduler plugins are compiled into the scheduler, so they are not included. See c53 and c54 together."
     },
     {
       "id": "c54",
       "where": "steps.debugging.body.1",
-      "claim": "A device plugin is separate software and needs no change to Kubernetes to be installed.",
+      "claim": "The CSI driver and the device plugin are separate software, and neither needed a change to Kubernetes to be installed.",
       "source": "device",
       "url": "https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/",
       "passage": "'Instead of customizing the code for Kubernetes itself, vendors can implement a device plugin that you deploy either manually or as a DaemonSet.'",
@@ -599,7 +599,20 @@
       "status": "corrected",
       "verifiedBy": "edit verifier",
       "date": "2026-12-02",
-      "note": "See c53: the sentence now covers only the CSI driver and the device plugin."
+      "note": "Covers only the CSI driver and the device plugin; scheduler plugins are compiled into the scheduler, so they are not included. See c53 and c54 together."
+    },
+    {
+      "id": "c55",
+      "where": "steps.cni.body.1",
+      "claim": "k3s builds a network plugin in (no network-plugin Pod in kube-system).",
+      "source": "k3s-docs",
+      "url": "https://docs.k3s.io/",
+      "passage": "\"Packages the required dependencies for easy \\\"batteries-included\\\" cluster creation: containerd / cri-dockerd container runtime (CRI) Flannel Container Network Interface (CNI) CoreDNS Cluster DNS ...\"",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "edit verifier",
+      "date": "2026-12-08",
+      "note": "The recorded k3s run (c44) shows no network-plugin Pod in kube-system."
     }
   ],
   "commands": [

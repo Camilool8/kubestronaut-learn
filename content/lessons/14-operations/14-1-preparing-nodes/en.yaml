@@ -49,7 +49,7 @@ steps:
     kind: Concept
     body:
       - >-
-        Look at the diagram: one <b>machine</b>, a plate with nothing on it and five dark lamps along its edge. Lesson
+        Chapter 14 turns to building a cluster by hand. Look at the diagram: one <b>machine</b>, a plate with nothing on it and five dark lamps along its edge. Lesson
         14.2 uses <code>kubeadm</code> to build a cluster. This lesson comes before it: getting a machine ready.
       - >-
         The Kubernetes docs start with the hardware: enough memory and CPUs, full network connectivity between all
@@ -82,12 +82,12 @@ steps:
     kind: Process
     body:
       - >-
-        The <b>cgroups</b> lamp turns green and a small tree appears with one manager, <code>systemd</code>. Lesson 0.3
-        introduced cgroups. The command names the version: <code>cgroup2fs</code> means v2, <code>tmpfs</code> means v1,
+        The <b>cgroups</b> lamp turns green and a small tree appears with one manager, <code>systemd</code>. Lesson 1.6
+        covered cgroup v2. The command names the version: <code>cgroup2fs</code> means v2, <code>tmpfs</code> means v1,
         which Kubernetes has deprecated since 1.35.
       - >-
-        The kubelet and the container runtime must use the same cgroup driver. When systemd is the init system, give
-        both its driver. Two managers mean two views of the resources, and a node can turn unstable under pressure.
+        As lesson 1.6 said, the kubelet and the container runtime must use the same cgroup driver. When systemd is the
+        init system, set the systemd driver in both. Two managers mean two views of the resources, and a node can turn unstable under pressure.
     cmd: stat -fc %T /sys/fs/cgroup/
     sceneAlt: >-
       The cgroups lamp is green. A small tree stands on the plate with a single manager labelled systemd.
@@ -102,7 +102,7 @@ steps:
         detects swap. You either disable swap or let the kubelet tolerate it, as lesson 9.5 described.
       - >-
         Do one or the other on purpose. <code>swapoff -a</code> lasts only until the next reboot, unless you also remove
-        the swap entries from <code>fstab</code> or update <code>systemd.swap</code>.
+        the swap entries from <code>/etc/fstab</code> or update <code>systemd.swap</code>.
     sceneAlt: >-
       The swap lamp is green and carries the sticker off. The cgroups tree and the kernel lamp stay as before.
 
@@ -117,8 +117,8 @@ steps:
         here it is containerd.
       - >-
         Lines 6 to 8 write its default config, set <code>SystemdCgroup = true</code> so it uses the systemd driver, and
-        restart it. <code>crictl</code> talks to the runtime over CRI with no Kubernetes involved: if it answers, the
-        socket the kubelet will use is working.
+        restart it. <code>crictl</code> is a command-line interface for CRI-compatible runtimes: if <code>crictl info</code>
+        answers, the runtime is running and reachable over CRI.
     cmd: crictl info
     sceneAlt: >-
       A runtime block labelled containerd stands on the plate, with a socket labelled CRI on top. The runtime lamp is
@@ -165,8 +165,8 @@ steps:
         You saw one machine made ready for <code>kubeadm</code>, one lamp per check.
       - >-
         The kernel does not forward IPv4 packets by default, so check that <code>net.ipv4.ip_forward</code> is 1. Check
-        the cgroup version with <code>stat</code>, and use the systemd cgroup driver for both the kubelet and the
-        runtime.
+        the cgroup version with <code>stat</code>. When systemd is the init system, use the systemd cgroup driver for
+        both the kubelet and the runtime.
       - >-
         Swap is either off or configured on purpose, since the kubelet fails to start on swap by default. Install a
         runtime such as containerd and set <code>SystemdCgroup = true</code>.

@@ -91,7 +91,7 @@ steps:
     kind: Rule
     body:
       - >-
-        Here is the trap. Without lines 11 and 12, the Pod <code>batch</code> can drift to <code>worker-1</code> though
+        Here is the trap. Without the <code>nodeSelector</code> pull in lines 11 and 12, the Pod <code>batch</code> can drift to <code>worker-1</code> though
         the gate is open. A toleration allows scheduling on the tainted node but does not guarantee it.
       - >-
         Reserving a node takes both halves: the taint keeps everyone else off, and a label with a
@@ -108,10 +108,10 @@ steps:
     body:
       - >-
         The sign changes to <code>NoExecute</code>, the gate closes, and a Pod that was already running inside is thrown
-        out, leaving a dashed outline. This effect evicts at once any running Pod that does not tolerate the taint.
+        out, leaving a dashed outline. This effect evicts at once a running Pod that has no toleration for the taint.
       - >-
         A toleration can add <code>tolerationSeconds</code>, how long the Pod stays bound to the node after the taint
-        appears. If the taint goes first, the Pod stays. <code>PreferNoSchedule</code> is the soft form: the control
+        appears. If the taint is removed before then, the Pod stays. <code>PreferNoSchedule</code> is the soft form: the control
         plane tries to avoid the node but may use it.
     sceneAlt: >-
       The sign on the fence now reads NoExecute and the gate is closed. A Pod that stood inside worker-2 has been thrown
@@ -123,7 +123,7 @@ steps:
     kind: Process
     body:
       - >-
-        The stored tolerations of the Pod <code>batch</code>, here on <code>worker-1</code>, are longer than the
+        Take the Pod <code>batch</code>, now on <code>worker-1</code>. Its stored tolerations are longer than the
         manifest's: two entries were added, for <code>not-ready</code> and <code>unreachable</code>, each with
         <code>tolerationSeconds: 300</code>. Kubernetes adds them unless you or a controller set them.
       - >-
@@ -141,7 +141,7 @@ steps:
     kind: Recap
     body:
       - >-
-        A <b>taint</b> on a node repels every Pod that does not tolerate it.
+        A <b>taint</b> on a node repels the Pods that do not tolerate it: strictly for <code>NoSchedule</code> and <code>NoExecute</code>, only as a preference for <code>PreferNoSchedule</code>.
       - >-
         A <b>toleration</b> lets a Pod onto the node but does not send it there.
       - >-

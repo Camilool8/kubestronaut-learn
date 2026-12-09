@@ -1,7 +1,7 @@
 title: Troubleshooting nodes and the control plane
 summary: >-
-  Walk down a tower of four layers, from the node that reports NotReady to the control plane Pods, and use the tool that
-  works at each layer when the cluster itself is sick.
+  Learn a tower of four layers, from the control plane Pods at the top to the machine at the bottom, and use the tool
+  that works at the kubelet, runtime and control plane layers when the cluster itself is sick.
 
 factsTitle: A cluster, as a stack
 
@@ -47,8 +47,8 @@ steps:
         Start with the widest view. <code>kubectl get nodes</code> shows whether every node you expect is registered and
         <b>Ready</b>. In the diagram, the kubectl block above the tower lists the nodes, and one row reads NotReady.
       - >-
-        Below it stands the tower of four layers: the machine and kernel, the container runtime, the kubelet and the
-        control plane Pods. If kubectl cannot connect at all, skip to step 5.
+        Below it stands the tower of four layers. From the top: the control plane Pods, the kubelet, the container
+        runtime, and the machine and kernel. If kubectl cannot connect at all, skip to step 5.
     cmd: kubectl get nodes
     sceneAlt: >-
       A tower of four layers: machine and kernel, container runtime, kubelet, control plane Pods. Above it a kubectl
@@ -63,8 +63,8 @@ steps:
         <code>kubectl describe node NODE</code> shows the node's conditions, drawn as lamps. The one to watch is
         <b>Ready</b>: True, False or Unknown.
       - >-
-        A node sends heartbeats: <code>.status</code> updates and a Lease in <code>kube-node-lease</code>. Here the
-        heartbeat line breaks. After 50 seconds of silence (the default) the node controller sets Ready to
+        As lesson 2.6 showed, a node sends heartbeats: <code>.status</code> updates and a Lease in
+        <code>kube-node-lease</code>. Here the heartbeat line breaks. After 50 seconds of silence (the default) the node controller sets Ready to
         <b>Unknown</b> and the lamp goes grey. It taints the node and, by default, starts evicting its Pods after 5
         minutes, as lesson 10.3 showed.
     cmd: kubectl describe node NODE
@@ -78,11 +78,11 @@ steps:
     kind: Process
     body:
       - >-
-        You are one layer down. The kubelet is not a Pod, so <code>kubectl logs</code> cannot help: on systemd machines
+        Now the kubelet layer. The kubelet is not a Pod, so <code>kubectl logs</code> cannot help: on systemd machines
         it is a service. The terminal slip shows <code>systemctl status kubelet</code>: <code>active (running)</code> or
         <code>failed</code>.
       - >-
-        To dig deeper into a cluster you log in to the machines, says the debugging page. It lists
+        To dig deeper into a cluster you log in to the machines, says the Kubernetes debugging documentation. It lists
         <code>/var/log/kubelet.log</code> on worker nodes, and on systemd machines you may use <code>journalctl -u
         kubelet</code> instead. Read the last lines first.
     cmd: systemctl status kubelet
@@ -114,9 +114,9 @@ steps:
     body:
       - >-
         The top layer is red and kubectl's line to the API server is cut. On the control plane node, <code>crictl ps
-        -a</code> lists the containers, one of them restarting here, and <code>crictl logs</code> with a container ID
-        reads its log. The marked line is in its manifest under <code>/etc/kubernetes/manifests</code>: lesson 4.7's
-        static Pods, which the kubelet re-reads.
+        -a</code> lists the containers, one restarting here, and <code>crictl logs</code> with a container ID
+        reads its log. The marked line is in the restarting component's manifest under
+        <code>/etc/kubernetes/manifests</code>: lesson 4.7's static Pods, which the kubelet re-reads.
       - >-
         When the API server does answer, <code>kubectl get --raw='/readyz?verbose'</code> prints each of its checks and
         their status, for a human to read, not for scripts.
@@ -131,12 +131,12 @@ steps:
     kind: Rule
     body:
       - >-
-        The debugging page says what each failure does. With the API server down you cannot stop, update or start Pods,
-        but existing Pods and services keep working unless they depend on the API. Lose its backing storage and it
-        cannot start until you recover it by hand.
+        The same page lists each failure. With the API server down you cannot stop, update or start Pods,
+        but existing Pods and services keep working unless they depend on the API. Lose its backing storage, etcd, and it
+        cannot start until you recover it by hand (lesson 14.4).
       - >-
-        A replication controller and Services in front of Pods mitigate a node shutdown or a kubelet fault. In the
-        diagram, each layer shows its symptom at the top and its cause marked below.
+        A replication controller (it keeps Pod copies running) and Services in front of Pods mitigate a node shutdown or a kubelet fault. In the
+        diagram, each layer shows its symptom on top and its cause below.
     sceneAlt: >-
       The tower with all four layers shown. Each layer has a symptom tag at the top and a cause tag below, and kubectl's
       line to the API server is whole again.

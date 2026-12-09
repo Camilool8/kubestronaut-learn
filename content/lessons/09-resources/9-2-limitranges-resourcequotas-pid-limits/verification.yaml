@@ -161,10 +161,10 @@
     {
       "id": "c14",
       "where": "steps.over-budget.body.2",
-      "claim": "The scale command succeeds; the ReplicaSet records the refusal as a FailedCreate event, and the command lists those events.",
+      "claim": "The scale command succeeds; the API server answers the ReplicaSet's request with 403 Forbidden, the ReplicaSet records it as a FailedCreate event, and the command lists those events.",
       "source": "quota",
       "url": "https://kubernetes.io/releases/",
-      "passage": "Warning FailedCreate replicaset/api-57675b4565 Error creating: pods ... is forbidden: exceeded quota: team-budget ... The refusal is seen as an event on the ReplicaSet, not as a kubectl error. Docs: Workload objects: 'the creation of the Deployment ... succeeds, but the Deployment may not be able to get all of the Pods it manages to exist.'",
+      "passage": "Quota page: 'the control plane rejects that request with HTTP status code 403 Forbidden'. Recorded run of steps.over-budget.cmd: Warning FailedCreate replicaset/api-57675b4565 Error creating: pods ... is forbidden: exceeded quota: team-budget ...; the refusal is seen as an event on the ReplicaSet, not as a kubectl error. Docs: Workload objects: 'the creation of the Deployment ... succeeds, but the Deployment may not be able to get all of the Pods it manages to exist.'",
       "check": "cluster",
       "status": "corrected",
       "verifiedBy": "auditor",
@@ -273,14 +273,15 @@
     {
       "id": "c23",
       "where": "steps.recap.body.2",
-      "claim": "A ResourceQuota caps the namespace total and refuses what would go over it; both refusals are HTTP 403 Forbidden.",
+      "claim": "A ResourceQuota caps the namespace total and refuses what would go over it; the API server answers both refusals with HTTP 403 Forbidden; for the fourth api Pod you see it as a FailedCreate event, not as a kubectl error.",
       "source": "quota",
       "url": "https://kubernetes.io/docs/concepts/policy/resource-quotas/",
-      "passage": "'the control plane rejects that request with HTTP status code `403 Forbidden`' (quota); LimitRange page: 'will fail with an HTTP status code `403 Forbidden`'. Caveat: the Deployment 4th-Pod rejection is seen by the ReplicaSet controller, not the user.",
+      "passage": "'the control plane rejects that request with HTTP status code 403 Forbidden' (quota); LimitRange page: 'will fail with an HTTP status code 403 Forbidden'. Recorded run of steps.over-budget.cmd: Warning FailedCreate replicaset/api-57675b4565 Error creating: pods ... is forbidden: exceeded quota: team-budget; the refusal is an event on the ReplicaSet.",
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
-      "date": "2026-12-02"
+      "date": "2026-12-02",
+      "note": "Wording moved after the editor's rewrite; same meaning."
     },
     {
       "id": "c24",
@@ -295,21 +296,9 @@
       "date": "2026-12-02"
     },
     {
-      "id": "c25",
-      "where": "facts.used",
-      "claim": "formula: limit = requests.cpu = 1000m (the hard cap on requests.cpu is 1 CPU).",
-      "source": "quota",
-      "url": "https://kubernetes.io/docs/concepts/policy/resource-quotas/",
-      "passage": "table: 'requests.cpu | ... the sum of CPU requests cannot exceed this value.' Value 1000m comes from the example manifest (requests.cpu: \"1\").",
-      "check": "docs",
-      "status": "confirmed",
-      "verifiedBy": "docs verifier",
-      "date": "2026-12-02"
-    },
-    {
       "id": "c26",
       "where": "facts.refused",
-      "claim": "formula: each one fails with HTTP 403 Forbidden.",
+      "claim": "formula: the API server answers 403 Forbidden (to the request that creates the Pod).",
       "source": "limitrange",
       "url": "https://kubernetes.io/docs/concepts/policy/limit-range/",
       "passage": "'will fail with an HTTP status code `403 Forbidden`' (limit-range); quota page says the same for quota violations. For the Deployment case the 403 is seen by the controller, not the user.",
@@ -371,24 +360,24 @@
       "where": "scene",
       "claim": "Manifest apiVersion v1, kind LimitRange, fields limits, type, defaultRequest, default, max exist in the 1.37 API reference.",
       "source": "limitrange",
-      "url": "https://kubernetes.io/docs/reference/kubernetes-api/policy-resources/limit-range-v1/",
-      "passage": "LimitRangeSpec.limits[] items: type, default, defaultRequest, max, min, maxLimitRequestRatio; apiVersion v1, kind LimitRange. The page did not state the version number 1.37 in the text I read; it is the current reference page. Auditor: the page version menu lists v1.37 first.",
-      "check": "docs",
+      "url": "https://kubernetes.io/releases/",
+      "passage": "from the recorded run of steps.max.cmd and steps.defaults.cmd on kind v1.37.0: the LimitRange applied and filled in plain's resources {\"limits\":{\"cpu\":\"500m\",\"memory\":\"256Mi\"},\"requests\":{\"cpu\":\"100m\",\"memory\":\"64Mi\"}}; greedy: maximum cpu usage per Container is 1, but limit is 2",
+      "check": "cluster",
       "status": "confirmed",
-      "verifiedBy": "docs verifier",
-      "date": "2026-12-02"
+      "verifiedBy": "edit verifier",
+      "date": "2026-12-08"
     },
     {
       "id": "c33",
       "where": "scene",
       "claim": "Manifest apiVersion v1, kind ResourceQuota, spec.hard with keys requests.cpu, requests.memory, pods exist.",
       "source": "quota",
-      "url": "https://kubernetes.io/docs/reference/kubernetes-api/policy-resources/resource-quota-v1/",
-      "passage": "ResourceQuotaSpec: 'hard is the set of desired hard limits for each named resource.' Keys requests.cpu, requests.memory, pods in the quota concept page table.",
-      "check": "docs",
+      "url": "https://kubernetes.io/releases/",
+      "passage": "from the recorded run of steps.quota.cmd on kind v1.37.0: pods 4 of 5; requests.cpu 1 of 1; requests.memory 256Mi of 1Gi",
+      "check": "cluster",
       "status": "confirmed",
-      "verifiedBy": "docs verifier",
-      "date": "2026-12-02"
+      "verifiedBy": "edit verifier",
+      "date": "2026-12-08"
     },
     {
       "id": "c34",
@@ -402,19 +391,6 @@
       "verifiedBy": "auditor",
       "date": "2026-12-02",
       "note": "Before: the claim said the objectives cover LimitRanges, ResourceQuotas and PID limits, and cited the master branch URL. PID limits dropped (no objective line covers them); URL changed to the main branch. Auditor read the PDF text: \"25% - Application Environment, Configuration and Security\" with \"Understand requests, limits, quotas\" and \"Define resource requirements\"; no PID bullet."
-    },
-    {
-      "id": "c35",
-      "where": "steps.recap.body.4",
-      "claim": "Lesson 9.3 is about changing a running Pod's CPU and memory in place.",
-      "source": "quota",
-      "url": "https://kubernetes.io/releases/",
-      "passage": "Course outline: lesson 9.3 is titled 'In-place Pod resize' (content/lessons/09-resources/9-3-in-place-pod-resize/en.yaml summary: 'Change a running Pod's CPU and memory through its resize subresource').",
-      "check": "docs",
-      "status": "confirmed",
-      "verifiedBy": "auditor",
-      "date": "2026-12-02",
-      "note": "Text said 'without restarting it'; removed because the 9.3 lesson tracks a restart counter and no page was read that settles it."
     }
   ],
   "commands": [

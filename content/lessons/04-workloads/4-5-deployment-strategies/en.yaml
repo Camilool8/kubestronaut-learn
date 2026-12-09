@@ -25,7 +25,7 @@ sceneLabels:
 
 codeComments:
   "6": a Pod gets traffic only if it carries all the labels below
-  "8": the one line that decides which release is live
+  "8": the version label, while it is there, decides which release is live
 
 steps:
   two-built-in:
@@ -38,7 +38,7 @@ steps:
         <code>RollingUpdate</code> is the default. Lesson 4.4 showed it: old Pods are replaced a few at a time.
         <code>Recreate</code> removes all old Pods first, and only then creates the new ones.
       - >-
-        Blue/green and canary are two more strategies, and here you build both from Deployments, labels and a
+        Blue/green and canary are two more release patterns, and here you build both from Deployments, labels and a
         Service. In the diagram, Service <code>web</code> has a link to each of four blue Pods, and Deployment
         <code>web-blue</code> stands behind them.
     sceneAlt: >-
@@ -81,8 +81,8 @@ steps:
     kind: Process
     body:
       - >-
-        Change the selector to <code>version: green</code>. The Service's controller watches for Pods that match the
-        selector and keeps its EndpointSlices up to date, so the Pods behind the Service change with it.
+        Change the selector to <code>version: green</code>. The EndpointSlice controller (lesson 2.5) watches for Pods that match the
+        selector and keeps the Service's EndpointSlices up to date, so the Pods behind the Service change with it.
       - >-
         In the diagram, all four links leave the blue Pods and land on the green ones in one move. Only green Pods
         match now, so the blue Pods keep running with no link. The test link is gone.
@@ -113,8 +113,8 @@ steps:
     kind: Process
     body:
       - >-
-        A <b>canary</b> sends the new release a small share of the traffic first, and the share grows in steps. You run
-        one Deployment per release; both share <code>app: web</code>, and each keeps its own label.
+        A <b>canary</b> sends the new release a small share of traffic first, and the share grows in steps. You run one
+        Deployment per release; both share <code>app: web</code>, and each keeps its own <code>version</code> label.
       - >-
         The Service now selects only <code>app: web</code>, so the <code>version</code> line is gone and both
         releases match. The ratio comes from each Deployment's Pod count: four blue Pods and one green Pod stand

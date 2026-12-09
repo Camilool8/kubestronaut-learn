@@ -2,7 +2,7 @@ lesson: "2.6"
 claims:
   - id: c1
     where: steps.kubelet.body.1
-    claim: "A node is a machine that runs Pods and carries three components: kubelet, a container runtime and kube-proxy."
+    claim: "A node is a machine that runs Pods; its components include the kubelet, a container runtime and kube-proxy (usually)."
     source: nodes
     url: https://kubernetes.io/docs/concepts/architecture/nodes/
     passage: 'Nodes intro: "A node may be a virtual or physical machine... The components on a node include the kubelet, a container runtime, and the kube-proxy."'
@@ -385,7 +385,7 @@ claims:
     date: 2026-11-29
   - id: c39
     where: steps.not-ready.body.2
-    claim: NotReady means the control plane lost contact with the kubelet; the Pods on an unreachable node may keep running.
+    claim: The Pods on an unreachable node may keep running; Ready Unknown corresponds to the unreachable taint.
     source: taints
     url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
     passage: 'Taint-based evictions: "In some cases when the node is unreachable, the API server is unable to communicate with the kubelet on the node... the pods that are scheduled for deletion may continue to run on the partitioned node."; the taint node.kubernetes.io/unreachable "corresponds to the NodeCondition Ready being Unknown".'
@@ -395,7 +395,7 @@ claims:
     date: 2026-11-29
     note: No recorded run shows containers still running on the stopped node, so this rests on the taints page.
   - id: c40
-    where: steps.silence.body.1
+    where: steps.silence.body.1; steps.not-ready.body.2
     claim: Two causes of silence are a kubelet fault and a network break between the node and the control plane.
     source: debug-cluster
     url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
@@ -404,20 +404,9 @@ claims:
     status: confirmed
     verifiedBy: edit verifier
     date: 2026-11-29
-  - id: c41
-    where: steps.not-ready.body.2
-    claim: Because NotReady comes from silence, check the kubelet and the network on that node first.
-    source: debug-cluster
-    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
-    passage: 'Cluster failure modes: "Network partition" and "Kubelet software fault" are the listed scenarios that end with the node marked unhealthy.'
-    check: docs
-    status: confirmed
-    verifiedBy: edit verifier
-    date: 2026-11-29
-    note: inference from c20, c32, c39, c40.
   - id: c42
     where: steps.recap.body.3
-    claim: A Ready condition of Unknown means silence, so start with the kubelet and the network on that node.
+    claim: A Ready condition of Unknown means the node controller has not heard from the node, and a kubelet fault or a network break can cause it.
     source: debug-cluster
     url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
     passage: 'Cluster failure modes: "Network partition" and "Kubelet software fault" are the listed scenarios that end with the node marked unhealthy.'
@@ -425,7 +414,7 @@ claims:
     status: confirmed
     verifiedBy: edit verifier
     date: 2026-11-29
-    note: inference from c26, c39, c40.
+    note: inference from c26 and c40.
   - id: c43
     where: steps.recap.body.4
     claim: The machine running the control plane can fail too.
@@ -539,6 +528,7 @@ commands:
     verifiedBy: cluster verifier
     date: 2026-11-29
 removed:
+  - { claim: "A node can go silent because of a kubelet fault or a network break, and the Pods on an unreachable node may keep running (step not-ready, second paragraph).", reason: "sentence rewritten by the editor" }
   - { claim: "kube-proxy Pods run in kube-system and carry the label k8s-app=kube-proxy (step kube-proxy, second paragraph).", reason: "The cited components page does not state it and the verifier found no primary page that does; the label and namespace also depend on the cluster type (k3s has no kube-proxy Pod)." }
   - { claim: "Command kubectl get pods -n kube-system -l k8s-app=kube-proxy -o wide (step kube-proxy).", reason: "It failed on k3s (No resources found, kube-proxy is embedded there), the verifier gave no working form, and its label claim was removed." }
   - { claim: "Unknown means the control plane has heard nothing, not that the containers stopped (step not-ready).", reason: "No cited page says the containers have not stopped." }

@@ -77,7 +77,7 @@ steps:
         materials, and a scan report.
       - >-
         The report comes from a scanner such as Trivy, which checks container images for known vulnerabilities; the
-        command runs it on <code>nginx:1.27</code>. A clean report means no known flaw today, so scan again later. And
+        command runs it on <code>nginx:1.27</code>. It reports only known flaws, so a clean report means no known flaw today: scan again later. And
         the fix for a finding is a rebuilt image, redeployed: you do not patch a running container.
     cmd: trivy image --severity HIGH,CRITICAL nginx:1.27
     sceneAlt: >-
@@ -89,12 +89,13 @@ steps:
     kind: Process
     body:
       - >-
-        A digest is a hash of the content. The seal pressed onto the parcel at <b>build</b> adds who built it, and one
+        A digest is a hash of the content. The seal pressed onto the parcel at <b>build</b> adds the signer's identity, and one
         line goes to the <b>transparency log</b>.
       - >-
-        Sigstore signs with identity-based, ephemeral keys: a short-lived certificate ties the key to a verified
-        identity, and each signing event is recorded in an append-only log that can be audited. Kubernetes documents how
-        to check its release images with <code>cosign verify</code>.
+        Sigstore is an open source project for signing and verifying software artifacts. It signs with identity-based,
+        ephemeral keys. A short-lived certificate ties the key to a verified identity. Each signing event goes into an
+        append-only log that can be audited. Kubernetes documents how to check its release images with
+        <code>cosign verify</code>.
     sceneAlt: >-
       At build, a seal naming the builder is pressed onto the parcel, and a line runs from it to the transparency log
       above the belt.
@@ -108,7 +109,7 @@ steps:
         Provenance describes what built an artifact, by which process, from which inputs. A certificate now joins the
         seal: <code>built from commit abc by workflow release</code>.
       - >-
-        SLSA's v1.0 build track has levels. Build L1 is provenance showing how the package was built, L2 is signed
+        SLSA is a series of levels that give increasing supply chain security guarantees. Its v1.0 build track has levels too. Build L1 is provenance showing how the package was built, L2 is signed
         provenance from a hosted build platform, and L3 is a hardened build platform.
     sceneAlt: >-
       The seal on the parcel at build now carries a certificate reading provenance: commit abc, workflow release. The
@@ -124,7 +125,7 @@ steps:
         to <b>run</b> and becomes a Pod. In a cluster this is an admission policy (lesson 12.4).
       - >-
         The Kubernetes docs name the sigstore policy-controller for checking signatures at deploy time. Kyverno's
-        <code>verifyImages</code> rule also checks signatures and attestations. The checkpoint adds a rule: no
+        <code>verifyImages</code> rule also checks signatures and attestations, which are signed metadata about an image. The checkpoint adds a rule: no
         <code>:latest</code>, which makes the running version harder to track.
     sceneAlt: >-
       A checkpoint stands at admission, marked no :latest. An unsigned parcel was turned back; the signed parcel passed
@@ -140,8 +141,8 @@ steps:
       - >-
         A <b>digest</b> pins exactly which content you mean. A tag can be moved to point at another image.
       - >-
-        A bill of materials lists what is inside, a scan report goes with it, and a signature with provenance says who
-        built the image and from what.
+        A bill of materials lists what is inside, a scan report goes with it, a signature ties the image to an identity,
+        and provenance says what built it and from what. At admission, a checkpoint reads those papers.
       - >-
         Next, lesson 12.10: noticing an attack that got through anyway.
     sceneAlt: >-

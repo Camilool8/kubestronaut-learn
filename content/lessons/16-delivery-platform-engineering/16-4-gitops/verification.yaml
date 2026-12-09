@@ -229,7 +229,7 @@ claims:
     claim: An Application names a source (repository, revision and path) and a destination (cluster and namespace).
     source: appspec
     url: https://argo-cd.readthedocs.io/en/stable/user-guide/application-specification/
-    passage: The Core Concepts page does not mention repoURL, path, targetRevision or destination; the Application specification page lists them (confirmed on that page by the reviser).
+    passage: "Application specification: 'repoURL : https://github.com/argoproj/argocd-example-apps.git', 'targetRevision : HEAD', 'path : guestbook'; '# Destination cluster and namespace to deploy the application' with 'server' and 'namespace'."
     check: cncf
     status: corrected
     verifiedBy: auditor
@@ -250,14 +250,14 @@ claims:
     claim: The path of an Application can hold plain YAML, a Helm chart or a Kustomize app.
     source: argocd
     url: https://argo-cd.readthedocs.io/en/stable/
-    passage: "Not found on the Core Concepts page (only 'Tool: A tool to create manifests from a directory of files. E.g. Kustomize.'); the Argo CD overview Features list supports it: 'Support for multiple config management/templating tools (Kustomize, Helm, Jsonnet, plain-YAML)'"
+    passage: "Argo CD overview, Features: 'Support for multiple config management/templating tools (Kustomize, Helm, Jsonnet, plain-YAML)'"
     check: cncf
     status: confirmed
     verifiedBy: exam and ecosystem verifier
     date: 2026-12-03
   - id: c26
     where: steps.application.body.1
-    claim: Flux is another agent built on the same idea.
+    claim: "Flux is another agent keeping a cluster matching Git."
     source: flux
     url: https://fluxcd.io/flux/concepts/
     passage: "GitOps: 'the deployed environment matches the state specified in one or more Git repositories.'; Kustomization: 'ensures the state of the application deployed on a cluster matches the resources defined in a Git or OCI repository'. The page does not use the word 'pull'."
@@ -267,7 +267,7 @@ claims:
     date: 2026-12-03
   - id: c27
     where: steps.application.body.1
-    claim: Flux is another agent built on the same idea.
+    claim: "Flux is another agent keeping a cluster matching Git."
     source: flux
     url: https://fluxcd.io/flux/concepts/
     passage: Reconciliation "refers to ensuring that a given state (e.g. application running in the cluster, infrastructure) matches a desired state", with the desired state "declaratively defined somewhere (e.g. a Git repository)". The page does not call Flux an agent; it describes Flux Controllers.
@@ -382,7 +382,7 @@ claims:
     claim: With selfHeal on, the agent reverts the manual change (replicas return to Git's value).
     source: autosync
     url: https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/
-    passage: "'To enable automatic sync when the live cluster's state deviates from the state defined in Git, ... selfHeal: true' (and spec page: 'selfHeal: true runs a partial sync when resources change only in the target cluster and Git has no new changes.')"
+    passage: "Automated Sync Policy, Automatic Self-Healing: 'By default, changes that are made to the live cluster will not trigger automated sync. To enable automatic sync when the live cluster's state deviates from the state defined in Git ... selfHeal : true'. Application specification: 'selfHeal : true # Specifies if partial app sync should be executed when resources are changed only in target Kubernetes cluster and no git change detected ( false by default ).'"
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -442,7 +442,7 @@ claims:
     claim: An urgent fix with kubectl is undone by self-heal.
     source: autosync
     url: https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/
-    passage: "'To enable automatic sync when the live cluster's state deviates from the state defined in Git ... selfHeal: true'; Flux page: 'If you make any changes to the cluster using kubectl edit/patch/delete, they will be promptly reverted.'"
+    passage: "Automated Sync Policy: 'To enable automatic sync when the live cluster's state deviates from the state defined in Git ... selfHeal : true'. From the recorded run of steps.heal.cmd on kind v1.37.0: kubectl scale ... --replicas=3 with selfHeal on, 1s 3/3, 3s 1/1 (see c41)."
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -583,70 +583,79 @@ claims:
     note: Said the objectives cover GitOps; the curriculum does not name GitOps. The exam link now points to blob/main, where the file exists.
   - id: c59
     where: steps.push.body.0
-    claim: A push pipeline holds credentials that can change production.
-    source: principles
-    url: https://opengitops.dev/
-    passage: Software agents automatically pull the desired state declarations from the source.
+    claim: "With push, the pipeline needs direct access to the cluster; the key is the diagram's (the Argo CD page says automated sync means pipelines no longer need direct access to the Argo CD API server)."
+    source: autosync
+    url: https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/
+    passage: "Automated Sync Policy: \"A benefit of automatic sync is that CI/CD pipelines no longer need direct access to the Argo CD API server to perform the deployment.\""
     check: docs
-    status: confirmed
+    status: corrected
     verifiedBy: edit verifier
-    date: 2026-12-03
-    note: inference from lesson 16.3's description of a pipeline that applies changes from outside the cluster with credentials (16.3 c27, c18), taken as confirmed on the editor's instruction, and c10 (the pulled principle).
+    date: 2026-12-08
+    note: "Said the pipeline holds credentials that can change production; narrowed to direct access, which the page supports for the Argo CD API server."
   - id: c60
     where: steps.push.body.1
-    claim: With push, the cluster's state is whatever was last pushed plus hand changes, so no single place says what should be running.
+    claim: "With push, the cluster is whatever was last pushed plus any change made by hand, so no single place says what should be running."
     source: principles
     url: https://opengitops.dev/
     passage: Software agents continuously observe actual system state and attempt to apply the desired state.
     check: docs
     status: confirmed
     verifiedBy: edit verifier
-    date: 2026-12-03
-    note: inference from lesson 16.3's pipeline applying changes from outside (16.3 c27), c11 (continuous reconciling keeps live state equal to the desired one) and c9.
-  - id: c61
-    where: steps.push.body.1
-    claim: With push, a cluster rebuilt after a disaster stays empty until every pipeline has run again.
-    source: principles
-    url: https://opengitops.dev/
-    passage: Software agents automatically pull the desired state declarations from the source.
-    check: docs
-    status: confirmed
-    verifiedBy: edit verifier
-    date: 2026-12-03
-    note: inference from lesson 16.3's pipeline applying changes from outside (16.3 c27) and c10 (only a pulling agent fetches state by itself).
+    date: 2026-12-08
+    note: "inference from the diagram (a pipeline arrow and a person's arrow both write into the cluster, and nothing reads a stored desired state back), c11 (reconciling agents observe live state) and c64 (Git as the single source of truth); no page describes push drift."
   - id: c62
     where: steps.sync.body.1
-    claim: A deployment is a commit, and the way back is to revert the commit.
-    source: principles
-    url: https://opengitops.dev/
-    passage: Desired state is stored in a way that enforces immutability, versioning and retains a complete version history.
+    claim: "Since Argo CD's own rollback cannot run with automated sync on, and a deployment is a commit, the way back is to revert the commit (the lesson's own conclusion)."
+    source: autosync
+    url: https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/
+    passage: "Automated Sync Semantics: \"Rollback cannot be performed against an application with automated sync enabled.\" Automated Sync Policy: \"the pipeline makes a commit and push to the Git repository with the changes to the manifests\"."
     check: docs
     status: confirmed
     verifiedBy: edit verifier
-    date: 2026-12-03
-    note: inference from c9 and c34 (versioned, immutable desired state with complete history), c10 and c31 (the agent applies what the source says).
+    date: 2026-12-08
+    note: "inference from c34 (complete version history), c35 (no rollback with automated sync) and c65 (a deployment is a commit): with rollback unavailable, going back means committing the earlier state again, which a revert does. No page says 'revert'."
   - id: c63
     where: steps.tradeoffs.body.0
-    claim: Whoever can merge to the repository can change production, so review is access control.
-    source: principles
-    url: https://opengitops.dev/
-    passage: Software agents continuously observe actual system state and attempt to apply the desired state.
+    claim: "The agent applies what the repository says, so whoever can merge there can change production and review is access control (the lesson's own conclusion)."
+    source: autosync
+    url: https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/
+    passage: "Automated Sync Policy: 'Argo CD has the ability to automatically sync an application when it detects differences between the desired manifests in Git, and the live state in the cluster.'"
     check: docs
     status: confirmed
     verifiedBy: edit verifier
-    date: 2026-12-03
-    note: inference from c10, c11 (agents pull and reconcile to the desired state) and c51 (the repository holds the desired state).
+    date: 2026-12-08
+    note: "inference from c31 (automated sync applies what Git says), c51 (the repository holds the desired state) and c66 (branch protection decides what can be merged); no page states the conclusion."
   - id: c64
     where: steps.tradeoffs.body.1
-    claim: One place says what should be running, and a new cluster can fill itself in from it.
-    source: principles
-    url: https://opengitops.dev/
-    passage: Software agents automatically pull the desired state declarations from the source.
+    claim: "One place, the Git repository, says what should be running."
+    source: argocd
+    url: https://argo-cd.readthedocs.io/en/stable/
+    passage: "Overview, How it works: 'Argo CD follows the GitOps pattern of using Git repositories as the source of truth for defining the desired application state.'"
     check: docs
     status: confirmed
     verifiedBy: edit verifier
-    date: 2026-12-03
-    note: inference from c8, c9, c10, c11 and c51 (declarative, versioned desired state in one repository, pulled and reconciled by an agent).
+    date: 2026-12-08
+    note: "The new-cluster clause was removed by the editor; the sentence follows from the quoted page and c9, c51."
+  - id: c65
+    where: steps.sync.body.1
+    claim: With automated sync, a deployment is a commit to the Git repository.
+    source: autosync
+    url: https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/
+    passage: "Automated Sync Policy: 'A benefit of automatic sync is that CI/CD pipelines no longer need direct access to the Argo CD API server to perform the deployment. Instead, the pipeline makes a commit and push to the Git repository with the changes to the manifests in the tracking Git repo.'"
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+  - id: c66
+    where: steps.tradeoffs.body.0
+    claim: Branch protection is a set of rules for what can be merged into a branch of the repository.
+    source: branch-protection
+    url: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches
+    passage: "About protected branches: 'You can create a branch protection rule in a repository for a specific branch, all branches, or any branch that matches a name pattern'; 'require that all pull requests receive a specific number of approving reviews before someone merges the pull request into a protected branch.'"
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
 commands:
   - where: manifest
     cmd: kubectl apply -f guestbook-app.yaml
@@ -713,6 +722,8 @@ commands:
     verifiedBy: cluster verifier
     date: 2026-12-03
 removed:
+  - claim: "Step push: with push, a cluster rebuilt after a disaster stays empty until every pipeline has run again (c61)."
+    reason: "Audit: no page copy states it; the sentence was deleted."
   - claim: "Step push: the last station applied the change with kubectl from outside, using a key (the push model)."
     reason: "Docs verifier: the cited OpenGitOps page does not state it. The text now only describes what the diagram shows."
   - claim: "Step push: a push pipeline holds a credential that can change production; the cluster is whatever was last pushed plus manual changes; a rebuilt cluster stays empty until every pipeline runs again."

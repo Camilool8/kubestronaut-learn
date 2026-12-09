@@ -12,14 +12,15 @@ claims:
     date: 2026-11-29
   - id: c2
     where: steps.rule.body.1
-    claim: Every Pod can reach every other Pod, on any node, directly, with no address translation.
+    claim: Every Pod can reach every other Pod, on any node, directly, with no address translation, barring intentional network segmentation.
     source: net-overview
     url: https://kubernetes.io/docs/concepts/services-networking/
-    passage: 'Pod network: "All pods can communicate with all other pods, whether they are on the same node or on different nodes. Pods can communicate with each other directly, without the use of proxies or address translation (NAT)." (The page adds "barring intentional network segmentation" and a Windows host-network exception; the draft states the rule without them.)'
+    passage: 'Pod network: "It ensures that (barring intentional network segmentation): All pods can communicate with all other pods, whether they are on the same node or on different nodes. Pods can communicate with each other directly, without the use of proxies or address translation (NAT)."'
     check: docs
     status: confirmed
     verifiedBy: docs verifier
     date: 2026-11-29
+    note: The page also says that on Windows the rule does not apply to host-network pods; the course runs Linux nodes and the sentence does not mention Windows.
   - id: c3
     where: steps.rule.body.1
     claim: Kubernetes sets a few rules for the network and leaves the work to others.
@@ -83,14 +84,15 @@ claims:
     date: 2026-11-29
   - id: c10
     where: steps.same-node.body.2
-    claim: The model only asks that the packet arrives; a pod network implementation does the wiring, so the cables are a drawing, not a requirement.
+    claim: The model says Pods can reach each other; a network plugin does the wiring, so the cables are a drawing, not a requirement.
     source: net-overview
     url: https://kubernetes.io/docs/concepts/services-networking/
-    passage: "What Kubernetes does not implement itself / CNI: \"The pod network itself is managed by a pod network implementation.\" (The 'cables are a drawing' part is about the made-up diagram.)"
+    passage: 'What Kubernetes does not implement itself: "The pod network itself is managed by a pod network implementation. On Linux, most container runtimes use the Container Networking Interface (CNI) to interact with the pod network implementation, so these implementations are often called CNI plugins."'
     check: docs
     status: confirmed
     verifiedBy: docs verifier
     date: 2026-11-29
+    note: The cables are the made-up diagram, so they need no source. The first sentence rests on c2.
   - id: c11
     where: steps.other-node.body.1
     claim: Pod a reaches Pod c on the other node.
@@ -123,10 +125,10 @@ claims:
     date: 2026-11-29
   - id: c14
     where: steps.other-node.body.2
-    claim: Each node has a podCIDR field (.spec.podCIDR) holding its Pod address range.
+    claim: Each node has a podCIDR field (.spec.podCIDR), the Pod address range assigned to that node.
     source: node-api
     url: https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/node-v1/
-    passage: Cited net-overview does not mention podCIDR.
+    passage: '"PodCIDR represents the pod IP range assigned to the node."'
     check: docs
     status: corrected
     verifiedBy: auditor
@@ -198,7 +200,7 @@ claims:
     claim: The plugin is also what assigns Pod addresses.
     source: cni-spec
     url: https://www.cni.dev/docs/spec/
-    passage: 'CNI spec, Plugin Delegation: "a CNI plugin is expected to assign (and maintain) an IP address to the interface" (not in the ADD section itself); cluster-networking: "The network plugin is configured to assign IP addresses to Pods."'
+    passage: '"a CNI plugin is expected to assign (and maintain) an IP address to the interface"'
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -276,14 +278,26 @@ claims:
     note: The draft said a replaced Pod gets a different address, as a general fact. The docs verifier found the page says only that the Pods behind a Service can change over time. The text now says the new Pod has a different address in this diagram (10.1.1.9 instead of 10.1.1.5), a claim about the diagram, and the cluster verifier saw it on kind and k3s.
   - id: c30
     where: steps.not-included.body.1
-    claim: The model gives each Pod an address and no more.
+    claim: The rules so far give each Pod an address and let Pods reach each other; they say nothing about a stable address for the Pods behind it (a Service adds that, see c31).
     source: net-overview
     url: https://kubernetes.io/docs/concepts/services-networking/
-    passage: The page lists Services, Gateway API/Ingress and NetworkPolicy as further pieces of the model, beyond "its own unique cluster-wide IP address"; so 'no more' holds for the address layer only. Acceptable.
+    passage: '"Each pod in a cluster gets its own unique cluster-wide IP address." / "All pods can communicate with all other pods" / "The Service API lets you provide a stable (long lived) IP address or hostname for a service implemented by one or more backend pods"'
+    check: docs
+    status: corrected
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: inference from c1, c2 and c31. The page lists the Service API as a further piece of the model, so the editor's "The model ... says nothing about a stable address" contradicted it. The sentence now speaks of the Pod address and reach rules only.
+  - id: c38
+    where: steps.without.body.2
+    claim: CoreDNS is the cluster DNS.
+    source: coredns-task
+    url: https://kubernetes.io/docs/tasks/administer-cluster/coredns/
+    passage: '"CoreDNS is a flexible, extensible DNS server that is the default implementation of Kubernetes cluster DNS."'
     check: docs
     status: confirmed
-    verifiedBy: docs verifier
-    date: 2026-11-29
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: The sentence says "CoreDNS, the cluster DNS"; the page calls CoreDNS the default implementation of cluster DNS, which is what a kubeadm cluster runs.
   - id: c31
     where: steps.not-included.body.2
     claim: A Service adds a fixed address or name in front of changing Pods.
@@ -306,10 +320,10 @@ claims:
     date: 2026-11-29
   - id: c33
     where: steps.recap.body.1
-    claim: Every Pod has its own cluster-wide IP address and reaches every other Pod without address translation.
+    claim: Every Pod has its own cluster-wide IP address and reaches every other Pod without address translation, barring intentional segmentation.
     source: net-overview
     url: https://kubernetes.io/docs/concepts/services-networking/
-    passage: '"Each pod in a cluster gets its own unique cluster-wide IP address." / "without the use of proxies or address translation (NAT)."'
+    passage: '"Each pod in a cluster gets its own unique cluster-wide IP address." / "It ensures that (barring intentional network segmentation): All pods can communicate with all other pods" / "without the use of proxies or address translation (NAT)."'
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -329,7 +343,7 @@ claims:
     claim: A CNI plugin, called by the container runtime, wires each Pod and assigns its address; without a plugin the model is not implemented.
     source: cni-spec
     url: https://www.cni.dev/docs/spec/
-    passage: '"A CNI plugin is required to implement the Kubernetes network model." plus cni-spec: "invoked by the container runtime" and "expected to assign (and maintain) an IP address".'
+    passage: '"The CNI protocol is based on execution of binaries invoked by the container runtime." and "a CNI plugin is expected to assign (and maintain) an IP address to the interface"'
     check: docs
     status: corrected
     verifiedBy: auditor

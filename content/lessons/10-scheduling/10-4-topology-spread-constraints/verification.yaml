@@ -1,7 +1,7 @@
 lesson: "10.4"
 claims:
   - id: c1
-    where: steps.why.body.1
+    where: steps.why.body.0
     claim: A topology spread constraint controls how Pods spread over failure domains such as zones and nodes.
     source: spread
     url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
@@ -12,7 +12,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c2
-    where: steps.why.body.1
+    where: steps.why.body.0
     claim: Anti-affinity with a required rule allows a single Pod per domain, and topology spread constraints give finer control, spreading any number of replicas across domains.
     source: spread
     url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
@@ -25,7 +25,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c3
-    where: steps.skew.body.1
+    where: steps.skew.body.0
     claim: topologyKey names a node label; nodes sharing a value of that label form one domain.
     source: spread
     url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
@@ -36,7 +36,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c4
-    where: steps.skew.body.1
+    where: steps.skew.body.0
     claim: The scheduler counts, in each domain, the Pods that match labelSelector.
     source: spread
     url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
@@ -47,8 +47,8 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c5
-    where: steps.skew.body.2
-    claim: Skew is a domain's count minus the smallest count, and maxSkew is the most it may be.
+    where: steps.skew.body.1
+    claim: Skew is a domain's count minus the smallest count, and maxSkew is the largest skew allowed.
     source: spread
     url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
     passage: "maxSkew: \"defines the maximum permitted difference between the number of matching pods in the target topology
@@ -60,18 +60,18 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c6
-    where: steps.skew.body.2
-    claim: With maxSkew 1 a zone may be one Pod ahead, never two.
+    where: steps.skew.body.1
+    claim: With maxSkew 1 and DoNotSchedule a zone may be one Pod ahead, never two.
     source: spread
     url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
-    passage: "maxSkew: \"maximum permitted difference ... between the number of matching pods in the target topology and the
-      global minimum\" (with DoNotSchedule; the page's example uses MaxSkew 1)"
+    passage: 'maxSkew: "if you select whenUnsatisfiable: DoNotSchedule, then maxSkew defines the maximum permitted difference between the number of matching pods in the target topology and the global minimum". With ScheduleAnyway the page says only that "the scheduler gives higher precedence to topologies that would help reduce the skew".'
     check: docs
-    status: confirmed
-    verifiedBy: docs verifier
-    date: 2026-12-02
+    status: corrected
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: 'Said before: "With maxSkew: 1 a zone may be one Pod ahead, never two." The limit holds only with DoNotSchedule; the text now says so.'
   - id: c7
-    where: steps.place.body.1
+    where: steps.place.body.0
     claim: With maxSkew 1 and two zones, four replicas go 1/0 (either zone), then 1/1, then 2/1, then 2/2 (a second Pod in
       the same zone would make the gap 2).
     source: spread
@@ -83,7 +83,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c8
-    where: steps.place.body.2
+    where: steps.place.body.1
     claim: Because the key is the zone, the constraint does not look at which node a Pod takes inside it.
     source: spread
     url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
@@ -94,7 +94,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c9
-    where: steps.zone-lost.body.1
+    where: steps.zone-lost.body.0
     claim: DoNotSchedule is the default and tells the scheduler not to place a Pod that would break the constraint.
     source: spread
     url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
@@ -104,7 +104,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c10
-    where: steps.zone-lost.body.2
+    where: steps.zone-lost.body.1
     claim: With zone b full and six replicas, the fifth Pod goes to zone a (3 and 2) and the sixth would make 4 and 2, so it
       stays Pending.
     source: spread
@@ -116,7 +116,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c11
-    where: steps.anyway.body.1
+    where: steps.anyway.body.0
     claim: "ScheduleAnyway makes the constraint a preference: the scheduler still places the Pod and ranks nodes that reduce
       the skew higher."
     source: spread
@@ -128,8 +128,8 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c12
-    where: steps.anyway.body.2
-    claim: With no cluster-level defaults, the scheduler already applies ScheduleAnyway constraints on nodes and zones.
+    where: steps.anyway.body.1
+    claim: If the cluster sets no defaults, the scheduler already applies ScheduleAnyway constraints on nodes and zones.
     source: spread
     url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
     passage: "Built-in default constraints: \"If you don't configure any cluster-level default constraints ...
@@ -140,8 +140,8 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c13
-    where: steps.anyway.body.2
-    claim: Defaults reach only Pods that define none and belong to a Service, ReplicaSet, StatefulSet or
+    where: steps.anyway.body.1
+    claim: These defaults reach only Pods that define none and belong to a Service, ReplicaSet, StatefulSet or
       ReplicationController.
     source: spread
     url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
@@ -152,7 +152,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c14
-    where: steps.caveats.body.1
+    where: steps.caveats.body.0
     claim: "Nodes without the topologyKey label belong to no domain: their Pods do not count, and a new Pod cannot go onto
       them."
     source: spread
@@ -165,7 +165,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c15
-    where: steps.caveats.body.2
+    where: steps.caveats.body.1
     claim: Nothing keeps the balance when Pods are removed; scaling down can leave the count lopsided.
     source: spread
     url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
@@ -176,7 +176,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c16
-    where: steps.caveats.body.2
+    where: steps.caveats.body.1
     claim: The docs name the Descheduler as an example of a tool for rebalancing.
     source: spread
     url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
@@ -190,7 +190,7 @@ claims:
     note: 'Said before: "The Descheduler is the tool the docs name for rebalancing." The page says "a tool such as the
       Descheduler".'
   - id: c17
-    where: steps.caveats.body.2
+    where: steps.caveats.body.1
     claim: matchLabelKeys with pod-template-hash tells the revisions of a Deployment apart.
     source: spread
     url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
@@ -201,7 +201,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c18
-    where: steps.recap.body.1
+    where: steps.recap.body.0
     claim: A topology spread constraint counts the matching Pods in each domain; a domain is one value of a node label.
     source: spread
     url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
@@ -211,7 +211,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c19
-    where: steps.recap.body.2
+    where: steps.recap.body.1
     claim: maxSkew bounds the difference between any domain and the emptiest one.
     source: spread
     url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
@@ -222,7 +222,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c20
-    where: steps.recap.body.3
+    where: steps.recap.body.2
     claim: DoNotSchedule enforces the constraint and can leave Pods Pending; ScheduleAnyway only prefers it.
     source: spread
     url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
@@ -234,7 +234,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-12-02
   - id: c21
-    where: steps.recap.body.4
+    where: steps.recap.body.3
     claim: Nothing guarantees the constraint still holds after Pods are removed.
     source: spread
     url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
@@ -323,7 +323,7 @@ claims:
     date: 2026-12-02
     note: 'Said before: the fields "exist in the 1.37 API reference", unconfirmed because that page was too long to read. Restated as what the cluster showed.'
   - id: c29
-    where: steps.zone-lost.body.2
+    where: steps.zone-lost.body.1
     claim: With zone b full and six replicas, the fifth Pod goes to zone a (3 and 2) and the sixth would make 4 and 2, so it
       stays Pending.
     source: spread
@@ -334,7 +334,7 @@ claims:
     verifiedBy: cluster verifier
     date: 2026-12-02
   - id: c30
-    where: steps.zone-lost.body.1
+    where: steps.zone-lost.body.0
     claim: DoNotSchedule is the default for whenUnsatisfiable.
     source: spread
     url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
@@ -345,7 +345,7 @@ claims:
     date: 2026-12-02
     note: Closes the open item; the field description names DoNotSchedule as the default.
   - id: c31
-    where: steps.place.body.1
+    where: steps.place.body.0
     claim: With four replicas and maxSkew 1 over two zones, Pods end up two and two.
     source: spread
     url: https://kubernetes.io/releases/
@@ -369,7 +369,7 @@ claims:
     verifiedBy: cluster verifier
     date: 2026-12-02
   - id: c33
-    where: steps.caveats.body.1
+    where: steps.caveats.body.0
     claim: "Nodes without the topologyKey label belong to no domain: a new Pod cannot go onto them (with DoNotSchedule)."
     source: spread
     url: https://kubernetes.io/releases/
@@ -417,7 +417,7 @@ claims:
     verifiedBy: exam and ecosystem verifier
     date: 2026-12-02
   - id: c37
-    where: steps.anyway.body.1
+    where: steps.anyway.body.0
     claim: With zone b still full, ScheduleAnyway places the sixth Pod in zone a anyway, making 4 and 2 (skew 2).
     source: spread
     url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
@@ -427,7 +427,7 @@ claims:
     verifiedBy: auditor
     date: 2026-12-02
   - id: c38
-    where: steps.why.body.1
+    where: steps.why.body.0
     claim: With two zones, required anti-affinity allows two replicas and leaves a third Pending.
     source: spread
     url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
@@ -438,7 +438,7 @@ claims:
     date: 2026-12-02
     note: inference from c2 (one Pod per domain, so two zones hold two) and c23 (a Pod the scheduler does not place is Pending).
   - id: c39
-    where: steps.place.body.2
+    where: steps.place.body.1
     claim: A second constraint with kubernetes.io/hostname as its key would spread across nodes too.
     source: spread
     url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
@@ -448,6 +448,17 @@ claims:
     verifiedBy: edit verifier
     date: 2026-12-02
     note: inference from c3 (a hostname key makes each node a domain) plus the page's AND rule for multiple constraints.
+  - id: c40
+    where: steps.why.body.0
+    claim: With topology spread constraints you can have any number of replicas, kept as even as possible.
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: 'Comparison with podAffinity and podAntiAffinity: "For finer control, you can specify topology spread constraints to distribute Pods across different topology domains"'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: inference from c2 (finer control than one Pod per domain) and c19 (maxSkew bounds the gap between any domain and the emptiest).
 commands:
   - where: manifest
     cmd: kc-kind apply -n ksl-10-4 -f <web.yaml from lesson.yaml code.lines>

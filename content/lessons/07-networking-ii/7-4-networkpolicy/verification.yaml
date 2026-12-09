@@ -40,7 +40,7 @@
   {
    "id": "c4",
    "where": "steps.select.body.1",
-   "claim": "Once isolated, only what some policy allows gets through, apart from traffic from the Pod's own node.",
+   "claim": "For ingress, only what some policy allows gets through, apart from traffic from the Pod's own node.",
    "source": "netpol",
    "url": "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
    "passage": "\"When a pod is isolated for ingress, the only allowed connections into the pod are those from the pod's node and those allowed by the `ingress` list of some NetworkPolicy that applies to the pod for ingress.\"",
@@ -48,7 +48,7 @@
    "status": "corrected",
    "verifiedBy": "auditor",
    "date": "2026-11-29",
-   "note": "The lesson sentence omitted the Pod's own node, which the page lists as allowed; the sentence now says so."
+   "note": "The lesson sentence omitted the Pod's own node, which the page lists as allowed; it now says so and is limited to ingress, the direction the page quotes."
   },
   {
    "id": "c5",
@@ -271,14 +271,15 @@
   {
    "id": "c23",
    "where": "steps.recap.body.1",
-   "claim": "Pods accept and send everything until a policy selects them.",
+   "claim": "Pods accept and send everything in a direction until a policy selects them and lists that direction in policyTypes.",
    "source": "netpol",
    "url": "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
-   "passage": "\"By default, a pod is non-isolated for ingress; all inbound connections are allowed.\" (imprecise: isolation also needs the direction in policyTypes; step 2 states it correctly)",
+   "passage": "\"A pod is isolated for ingress if there is any NetworkPolicy that both selects the pod and has \"Ingress\" in its policyTypes\" (the page gives the same rule for egress, and says a pod is non-isolated for each direction by default)",
    "check": "docs",
    "status": "confirmed",
-   "verifiedBy": "docs verifier",
-   "date": "2026-11-29"
+   "verifiedBy": "edit verifier",
+   "date": "2026-12-08",
+   "note": "inference from c1, c2, c3, c17: the sentence now names the direction and policyTypes, as the page does."
   },
   {
    "id": "c24",
@@ -402,18 +403,6 @@
    "date": "2026-11-29"
   },
   {
-   "id": "c35",
-   "where": "facts.allowed",
-   "claim": "Allowed connections: 6 at the start (fact allowed: 6).",
-   "source": "netpol",
-   "url": "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
-   "passage": "kind and k3s: allowed=6 before any policy",
-   "check": "cluster",
-   "status": "confirmed",
-   "verifiedBy": "cluster verifier",
-   "date": "2026-11-29"
-  },
-  {
    "id": "c36",
    "where": "steps.select.body.2",
    "claim": "After db-policy.yaml, web to db is blocked and the other five connections stay allowed (allowed: 5).",
@@ -465,14 +454,15 @@
   {
    "id": "c40",
    "where": "steps.default-deny.body.1",
-   "claim": "An empty podSelector with policyTypes [Ingress] and no rules isolates all three Pods; with a web-to-api allow policy only api->db and web->api are allowed (allowed: 2).",
+   "claim": "An empty podSelector with no rules isolates all three Pods for ingress; every arrow is then blocked except api to db, and with a web-to-api allow policy two are allowed (allowed: 2).",
    "source": "netpol",
    "url": "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
    "passage": "kind and k3s after default-deny-ingress + api-from-web (db-from-api kept): web->api ALLOW, api->db ALLOW, other four BLOCK, allowed=2",
    "check": "cluster",
    "status": "confirmed",
-   "verifiedBy": "cluster verifier",
-   "date": "2026-11-29"
+   "verifiedBy": "edit verifier",
+   "date": "2026-11-29",
+   "note": "from the recorded run of the default-deny step; the diagram does not draw the monitor, so its arrow is not counted."
   },
   {
    "id": "c41",
@@ -559,6 +549,19 @@
    "status": "confirmed",
    "verifiedBy": "auditor",
    "date": "2026-11-29"
+  },
+  {
+   "id": "c48",
+   "where": "steps.default-deny.body.1",
+   "claim": "The monitor's earlier policy still applies after the default deny (it is only left out of the diagram).",
+   "source": "netpol",
+   "url": "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
+   "passage": "\"Network policies do not conflict; they are additive.\"",
+   "check": "docs",
+   "status": "confirmed",
+   "verifiedBy": "edit verifier",
+   "date": "2026-12-08",
+   "note": "inference from c11 and c24: the default deny selects Pods but allows nothing, so it removes no allow from another policy."
   }
  ],
  "commands": [

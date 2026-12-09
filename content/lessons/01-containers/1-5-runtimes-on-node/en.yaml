@@ -64,8 +64,8 @@ steps:
         client here, and the runtime must offer a runtime endpoint and an image endpoint for it to call. The runtime
         block lights up.
       - >-
-        Any runtime that implements the CRI can sit behind that socket. The kubelet needs v1 of the API, and without it
-        the node does not register. The Kubernetes docs list containerd and CRI-O among the runtimes.
+        A wide variety of runtimes can sit behind that socket if they implement the CRI. The kubelet needs v1 of
+        the CRI API, and without it the node does not register. The Kubernetes docs list containerd and CRI-O among the runtimes.
     sceneAlt: >-
       The request token has moved from the kubelet through the CRI socket to the runtime block, which is lit and
       labelled containerd or CRI-O. One hop has been made.
@@ -76,8 +76,8 @@ steps:
     kind: Process
     body:
       - >-
-        The token now carries <code>RunPodSandbox</code>. It creates and starts a Pod-level sandbox, and each container
-        is created inside it. The Pod outline becomes a solid Pod box with a small <b>sandbox</b> tile.
+        The token now carries <code>RunPodSandbox</code>. It is a call that creates and starts a Pod-level sandbox, and each
+        container is created inside it. The Pod outline becomes a solid Pod box with a small <b>sandbox</b> tile.
       - >-
         The containers of a Pod share one network namespace, so they share one IP address (made up here:
         <code>10.1.0.9</code>, the network marker) and reach each other on <code>localhost</code>. No container exists
@@ -113,8 +113,8 @@ steps:
     kind: Process
     body:
       - >-
-        The token reaches the <b>runc</b> block. The runtime leaves most of the kernel work to a low-level OCI
-        runtime: it hands the container's configuration to it, and runc is containerd's default. runc does what you did by hand
+        The token reaches the <b>runc</b> block. The runtime hands the container's configuration to a low-level
+        OCI runtime. containerd leaves most of its container work to it, and runc is containerd's default. runc does what you did by hand
         in lesson 1.1: namespaces, cgroup, root file system, then the process.
       - >-
         The app cube lights up, so the Pod has one container running. On the node, the command lists it.
@@ -130,12 +130,12 @@ steps:
     body:
       - >-
         A <b>RuntimeClass</b> names a runtime configuration by its <code>handler</code>. A Pod selects it with
-        <code>runtimeClassName</code>. The switch now sits between the runtime and two blocks, runc and <b>runsc</b>,
+        <code>runtimeClassName</code>. The switch sits between the runtime and two blocks, runc and <b>runsc</b>,
         and the <code>untrusted</code> Pod, with its thicker wall, sends its token to runsc.
       - >-
         gVisor puts an application kernel between your applications and the host OS, and Kata Containers runs containers
-        in lightweight virtual machines. If the runtime cannot run the handler, the Pod stays <code>Pending</code> with
-        <code>FailedCreatePodSandBox</code> events. RuntimeClass is stable since v1.20.
+        in lightweight virtual machines. On kind, a handler containerd has no configuration for leaves the Pod
+        <code>Pending</code> with <code>FailedCreatePodSandBox</code> events. RuntimeClass is stable since v1.20.
     cmd: kubectl get runtimeclass
     sceneAlt: >-
       Beside runc a second block, runsc, has appeared, with a RuntimeClass switch between the runtime and the two. A
@@ -156,8 +156,8 @@ steps:
         A <b>RuntimeClass</b> lets a Pod ask for another low-level runtime, such as runsc, when it needs a stronger wall
         around it. The untrusted Pod sits behind one.
       - >-
-        runc put the process in a cgroup. Lesson 1.6 shows why the cgroup version on a node now decides whether the
-        kubelet starts at all.
+        The OCI configuration names the container's cgroups, and runc applies it. Lesson 1.6 shows why, by default, the
+        kubelet no longer starts on a node that uses cgroup v1.
     sceneAlt: >-
       The whole chain is lit in turn: kubelet, CRI socket, runtime and runc. The Pod holds a lit app container, and the
       second Pod, untrusted, sits behind the RuntimeClass switch next to runsc.

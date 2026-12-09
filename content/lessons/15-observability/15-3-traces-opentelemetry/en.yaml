@@ -50,7 +50,7 @@ steps:
       - >-
         Above them, each service has its own pile of logs and its own chart. The piles have different timestamps and no
         shared key, and the charts show each service a little slow. Nothing there follows this one request.
-        <b>Distributed tracing</b> follows one request through every service it touches.
+        <b>Distributed tracing</b> follows a request through the services of a distributed system.
     sceneAlt: >-
       A request bead stands at the left of three Pods: shop, orders and payments. Above each Pod sit a pile of log lines
       and a chart, and a stopwatch reads 900 ms.
@@ -97,8 +97,8 @@ steps:
         bead: the trace ID and a parent ID, sent in an HTTP header called <code>traceparent</code>, which the W3C Trace
         Context standard defines. The next service reads it and continues the trace.
       - >-
-        This is <b>context propagation</b>, and instrumentation libraries usually do it for you. It is also the fragile
-        part: one service that drops the header cuts the trace in two.
+        This is <b>context propagation</b>, and instrumentation libraries usually do it for you. A service that does not
+        pass the header on leaves the next one nothing to continue from.
     sceneAlt: >-
       The bead carries a traceparent tag from shop to orders and on to payments, and each service reads it.
 
@@ -109,9 +109,9 @@ steps:
     body:
       - >-
         Look at the lower picture. Of the 900 ms, shop's own work took 250, orders' own work and its database 90, and
-        the call to payments 560. The payments bar is highlighted: the slow place is where the long bar is.
+        the call to payments 560. The payments bar is highlighted: it is the longest, so most of the 900 ms went there.
       - >-
-        One request, one picture, which the piles of logs and the charts could not give. A span also carries a status,
+        One request across the services in one picture, where separate logs usually lack the context to show it. A span also carries a status,
         so a failed operation is marked in the same view.
     sceneAlt: >-
       The payments bar is highlighted, 560 ms long, the longest bar under the root. Every bar shows its share of the
@@ -143,7 +143,7 @@ steps:
         takes in telemetry, processes it and sends it on. Its block has three cells: receive, process, export.
       - >-
         It exports to the backend you choose: here a tracing backend outside the cluster. Kubernetes components can emit
-        spans too: the kube-apiserver and the kubelet send them over OTLP, straight to a backend or through a Collector.
+        spans too: the API server and the kubelet send them over OTLP, the OpenTelemetry protocol, straight to a backend or through a Collector.
     sceneAlt: >-
       Spans flow from the three SDK chips into a Collector with three cells, receive, process and export. The Collector
       forwards them out of the cluster to a tracing backend.

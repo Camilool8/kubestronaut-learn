@@ -47,7 +47,7 @@ steps:
     body:
       - >-
         This cluster has one control plane machine. Its plate holds the <b>API server</b>, the <b>scheduler</b>, the
-        <b>controller manager</b> and <b>etcd</b>, the parts of lessons 2.3 to 2.5.
+        <b>controller manager</b> and <b>etcd</b>, the parts of lessons 2.1 to 2.5.
       - >-
         Now the machine fails. The plate dims and gets a <b>down</b> sticker, and the links from the three nodes and
         from <code>kubectl</code> break. The Pods on the nodes stay lit: what runs keeps running, but nothing can be
@@ -63,9 +63,9 @@ steps:
     kind: Concept
     body:
       - >-
-        The API server keeps its state in etcd, not in itself, so several can run side by side. Clients then need one
-        address that survives a machine failing. A <b>load balancer</b> in front of the three API servers gives it, and
-        sends traffic only to the healthy ones. Every link from a node or from <code>kubectl</code> now ends there.
+        The API server stores object state in etcd, and you can run several API servers and balance traffic between
+        them. Clients then need one address that survives a machine failing. A <b>load balancer</b> in front of the
+        three API servers gives it, and sends traffic only to the healthy ones. Every link from a node or from <code>kubectl</code> now ends there.
       - >-
         Line 4 gives kubeadm that address, <code>controlPlaneEndpoint</code>: the load balancer's, not one machine's.
         The command lists the addresses behind the <code>kubernetes</code> Service.
@@ -95,8 +95,8 @@ steps:
     note:
       title: Three Leases, two cards
       text: >-
-        The output also has a third Lease, named <code>apiserver-</code> followed by a hash. It is not one of the two
-        cards. The two holders on the cards print as the node name, an underscore and a suffix.
+        The output also has Leases named <code>apiserver-</code> followed by a hash, one per API server. They are not
+        the two cards. The two holders on the cards print as the node name, an underscore and a suffix.
     sceneAlt: >-
       Each of the three plates has a lit API server. The scheduler and controller manager are lit on cp-1 and dimmed on
       cp-2 and cp-3. Two Lease cards, one for the scheduler and one for the controller manager, both name cp-1.
@@ -108,7 +108,7 @@ steps:
     body:
       - >-
         The store needs the same care, and it has rules: the quorum of lesson 2.3. In the <b>stacked</b> topology each
-        control plane machine also runs an etcd member, which talks only to the API server on that machine. You need at
+        control plane machine also runs an etcd member, which serves only the API server on that machine and replicates with the other members. You need at
         least three machines.
       - >-
         Failures are coupled: one machine down loses an API server and an etcd member together. Three members tolerate
@@ -139,9 +139,10 @@ steps:
     kind: Action
     body:
       - >-
-        The first control plane machine runs <code>kubeadm init</code>. You give it the load balancer's address with
-        <code>--control-plane-endpoint</code>, or in line 4 of this file, and add <code>--upload-certs</code> to upload
-        the certificates the control plane machines share.
+        <code>kubeadm</code> is the tool that gets a cluster up and running on machines you already have (lesson 14.2).
+        The first control plane machine runs <code>kubeadm init</code>. Give it the load balancer's address with
+        <code>--control-plane-endpoint</code>, or in line 4 of this file. Add <code>--upload-certs</code> to upload the
+        certificates the control plane machines share.
       - >-
         Every other control plane machine runs <code>kubeadm join</code> with <code>--control-plane</code>. The uploaded
         certificates expire after two hours. The tags show which command each machine ran.
@@ -164,7 +165,7 @@ steps:
         etcd is either <b>stacked</b> on the control plane machines (three machines, failures coupled) or
         <b>external</b> (at least six machines, failures kept apart).
       - >-
-        Either way, how many machines you can lose follows from etcd's quorum. Next, chapter 03 turns to the API itself,
+        Either way, how many etcd members you can lose follows from etcd's quorum. Next, chapter 03 turns to the API itself,
         the objects you send to this control plane.
     sceneAlt: >-
       Three control plane plates with an etcd member on each, behind one load balancer that the three nodes and kubectl

@@ -162,7 +162,7 @@ claims:
     date: 2026-12-02
   - id: c15
     where: steps.no-restart.body.2
-    claim: restartPolicy NotRequired is the default and applies the change without a restart.
+    claim: "CPU's entry in the manifest's resizePolicy is restartPolicy NotRequired, the default, which applies the change without a restart."
     source: resize-task
     url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
     passage: 'Container resize policies: "NotRequired: (Default) Apply the resource change to the running container without
@@ -274,7 +274,7 @@ claims:
     date: 2026-12-02
   - id: c25
     where: steps.limits.body.1
-    claim: A Guaranteed Pod has requests equal to limits, so they move together.
+    claim: A Guaranteed Pod has requests equal to limits, so they move together when it is resized.
     source: resize-task
     url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
     passage: 'Limitations, QoS Class: "Guaranteed: Requests must continue to equal limits for both CPU and memory after
@@ -283,20 +283,10 @@ claims:
     status: confirmed
     verifiedBy: docs verifier
     date: 2026-12-02
-  - id: c26
-    where: steps.limits.body.1
-    claim: The example manifest is a Guaranteed Pod.
-    source: resize-task
-    url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
-    passage: get pod api -o jsonpath '{.status.qosClass}' => Guaranteed
-    check: cluster
-    status: confirmed
-    verifiedBy: cluster verifier
-    date: 2026-12-02
   - id: c27
     where: steps.limits.body.2
-    claim: Ephemeral containers and Windows Pods cannot be resized; requests and limits cannot be removed; memory decreases
-      are best-effort.
+    claim: "The documentation lists more limits, namely ephemeral containers and Windows Pods cannot be resized, requests and limits
+      cannot be removed entirely once set, and a memory decrease is best-effort when the memory policy is NotRequired."
     source: resize-task
     url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
     passage: 'Limitations: "Ephemeral containers cannot be resized."; "Windows pods do not support in-place resize.";
@@ -450,7 +440,7 @@ claims:
     date: 2026-12-02
   - id: c43
     where: steps.cannot.body.2
-    claim: Either way (refused or deferred) the Pod is never moved to a bigger node.
+    claim: A resize applies to the Pod where it runs, and the docs name reason Infeasible for a resize impossible on the current node.
     source: resize-task
     url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
     passage: 'Pod resize status: "reason: Infeasible: The requested resize is impossible on the current node"; "reason: Deferred: ... The Kubelet will retry the resize." Intro: "changing the CPU/memory allocation of container(s) within a running Pod".'
@@ -571,6 +561,7 @@ commands:
     verifiedBy: auditor
     date: 2026-12-02
 removed:
+  - { claim: "steps.limits.body.1: the example manifest is a Guaranteed Pod (c26).", reason: "sentence rewritten by the editor" }
   - claim: "steps.cannot: the task page describes a PodResizePending condition with reason Infeasible for an oversized request."
     reason: "On kind v1.37.0 and k3s v1.37.0+k3s1 the API server refused the patch instead, so the lesson shows the refusal."
   - claim: "steps.cannot: asked jumps to 64 while running with stays at 500m (and the sceneAlt and recap sceneAlt that show

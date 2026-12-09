@@ -54,11 +54,13 @@ steps:
     kind: Concept
     body:
       - >-
-        Topology hints need every node to carry a <code>topology.kubernetes.io/zone</code> label, and the command shows it. On the diagram
-        the zone tags light up on the node plates, and each row of the EndpointSlice list gets a zone tag.
+        A node's zone comes from its <code>topology.kubernetes.io/zone</code> label (lesson 10.4), and the command shows
+        it. Topology Aware Routing sets no hints if any node lacks the label. On the diagram the zone tags light up on
+        the node plates, and each EndpointSlice row gets a zone tag.
       - >-
-        Two components do the work. When topology routing is on, the EndpointSlice controller sets <b>hints</b> on
-        the slices. kube-proxy then filters the endpoints it routes to by those hints.
+        Two components do the work. The EndpointSlice controller sets <b>hints</b> on the slices, for topology routing
+        or for <code>trafficDistribution</code> (next step). kube-proxy then filters the endpoints it routes to by those
+        hints.
     cmd: kubectl get nodes -L topology.kubernetes.io/zone
     sceneAlt: >-
       The four node plates now show their zone tags, a or b. An EndpointSlice list stands below the zones, with four
@@ -74,9 +76,9 @@ steps:
         zone, and if that zone has none, the traffic is routed across the whole cluster. The two cross-zone paths
         fade and two remain.
       - >-
-        On the diagram the slice rows now carry hint tags. The risk is imbalance: the Service favours healthy
-        endpoints in the zone even when some of them receive much more traffic, so Pods may overload when most
-        clients sit in one zone.
+        On the diagram the slice rows now carry hint tags. The risk is imbalance. The Service favours healthy
+        endpoints in the zone, even if some receive much more traffic. So Pods may overload when most clients sit in
+        one zone.
     cmd: kubectl get endpointslices -l kubernetes.io/service-name=web -o yaml
     sceneAlt: >-
       The two paths to zone b have faded. The client keeps two paths, to the Pods on nodes a1 and a2. The slice rows
@@ -106,7 +108,7 @@ steps:
         only to ready endpoints on the same node. The client moves to node a2, whose Pod is removed, and its one path
         ends in a cross: kube-proxy discards the traffic.
       - >-
-        With <code>Local</code>, the proxy assumes a Pod only wants endpoints on its own node.
+        With <code>Local</code>, the proxy assumes the client only wants endpoints on its own node.
         <code>Cluster</code> allows every ready endpoint.
     cmd: kubectl get service web -o jsonpath='{.spec.internalTrafficPolicy}{"\n"}'
     sceneAlt: >-
@@ -119,12 +121,12 @@ steps:
     kind: Process
     body:
       - >-
-        Now the client is outside and enters through a load balancer. With <code>externalTrafficPolicy: Cluster</code>,
-        any ready endpoint may serve it, so the path zigzags from node to node. Packets are source NAT'd by default,
-        so the Pod sees a cluster-internal address, and the envelope's <code>from</code> changes.
+        Now the client is outside, behind a load balancer. With <code>externalTrafficPolicy: Cluster</code>,
+        any ready endpoint may serve it, so the path zigzags. By default the source address is
+        replaced (source NAT), so the Pod sees a cluster-internal address, and the envelope's <code>from</code> changes.
       - >-
         With <code>Local</code>, a node delivers only to its own Pods and keeps the original source address. The
-        path goes straight down and <code>from</code> stays. A node with no local Pod discards the packets.
+        path goes straight down and <code>from</code> stays. A node with no local Pod discards the packets and fails its health check.
     sceneAlt: >-
       An outside client and a load balancer stand above the zones. With Cluster, the envelope zigzags from node a1
       to a Pod in zone b and its from changes from client to node. With Local, it goes straight to the Pod on node
@@ -143,7 +145,7 @@ steps:
         <code>internalTrafficPolicy: Local</code> is strict: with no endpoint on the node, traffic is dropped.
       - >-
         <code>externalTrafficPolicy: Local</code> skips the forwarding between nodes and keeps the client's address.
-        Nodes without a Pod drop traffic, so a load balancer health check should keep them out. Next, lesson 6.6:
+        Nodes without a Pod drop traffic, so a load balancer can keep them out. Next, lesson 6.6:
         finding the broken hop when a Service does not answer.
     sceneAlt: >-
       The four Pods across two zones, with the client on node a2 and no paths from it. The outside client reaches

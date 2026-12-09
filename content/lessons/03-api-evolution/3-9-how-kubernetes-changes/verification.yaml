@@ -143,7 +143,7 @@ claims:
     date: 2026-11-29
   - id: c15
     where: steps.window.body.0
-    claim: "Release branches are kept for the three newest minor releases: today 1.37, 1.36, 1.35"
+    claim: "The project keeps release branches for the three newest minor releases: today 1.37, 1.36, 1.35"
     source: releases
     url: https://kubernetes.io/releases/
     passage: "'maintains release branches for the most recent three minor releases (1.37, 1.36, 1.35).'"
@@ -153,7 +153,7 @@ claims:
     date: 2026-11-29
   - id: c16
     where: steps.window.body.0
-    claim: "Each gets patch releases, typically monthly"
+    claim: "Each gets patch releases, typically monthly, for about 12 months"
     source: patch-releases
     url: https://kubernetes.io/releases/patch-releases/
     passage: "Support Period: 'Our typical patch release cadence is monthly.'"
@@ -163,7 +163,7 @@ claims:
     date: 2026-11-29
   - id: c17
     where: steps.window.body.0
-    claim: "Patch releases for about 12 months, then two months of maintenance, then it ends"
+    claim: "After about 12 months of patch releases, two months of maintenance follow, and then it ends"
     source: patch-releases
     url: https://kubernetes.io/releases/patch-releases/
     passage: "'roughly fourteen (14) months. The first twelve months of this timeframe will be considered the standard period.' 'During the two-month maintenance mode period...'"
@@ -264,7 +264,7 @@ claims:
     date: 2026-11-29
   - id: c27
     where: steps.order.body.0
-    claim: "The API server goes first; the kubelet, scheduler, controller manager and kubectl limits are all stated relative to it"
+    claim: "The kubelet, scheduler, controller manager and kubectl limits are all stated relative to the API server"
     source: skew
     url: https://kubernetes.io/releases/version-skew-policy/
     passage: "Page: 'The supported version skew between components has implications on the order in which components must be upgraded.' The page states the kubelet, kube-controller-manager/kube-scheduler/cloud-controller-manager and kubectl skew each relative to kube-apiserver (auditor read of the page, 2026-11-29)."
@@ -285,7 +285,7 @@ claims:
     date: 2026-11-29
   - id: c29
     where: steps.order.body.1
-    claim: "With several API servers, the newest and oldest must be within one minor version while you upgrade"
+    claim: "With several API servers, the newest and the oldest must be within one minor version"
     source: skew
     url: https://kubernetes.io/releases/version-skew-policy/
     passage: "'In highly-available (HA) clusters, the newest and oldest kube-apiserver instances must be within one minor version.'"
@@ -295,7 +295,7 @@ claims:
     date: 2026-11-29
   - id: c30
     where: steps.read-a-badge.body.0
-    claim: "A stable feature is always on and stays in released software for many later versions; the lit blocks are 1.36 and 1.37, and a badge at 1.35 or older would light all three"
+    claim: "A stable feature is always on and stays in released software for many later versions; a badge at 1.35 or older would light all three supported blocks (the lit blocks at 1.36 are the made-up example)"
     source: feature-gates
     url: https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/
     passage: "Feature stages, GA: 'The feature is always enabled; you cannot disable it.' 'Stable versions of features will appear in released software for many subsequent versions.'"
@@ -329,9 +329,9 @@ claims:
   - id: c33
     where: steps.recap.body.1
     claim: "Minor releases come about three times a year; three are supported; each gets about a year of patch releases"
-    source: release-cycle
-    url: https://kubernetes.io/releases/release/
-    passage: "'approximately three times per year'; releases page: 'approximately 1 year of patch support'; 'most recent three minor releases'"
+    source: releases
+    url: https://kubernetes.io/releases/
+    passage: "Releases: 'maintains release branches for the most recent three minor releases ... approximately 1 year of patch support.' (Three times a year: see c10, release cycle page.)"
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -377,16 +377,6 @@ claims:
     verifiedBy: auditor
     date: 2026-11-29
     note: "The claim said the objectives cover release cycle and version skew. The curriculum does not name them; the claim is narrowed to community and governance. lesson.yaml was not changed."
-  - id: c38
-    where: practice.ownCluster.differences
-    claim: "k3s reports its version with a +k3s suffix"
-    source: releases
-    url: https://kubernetes.io/releases/
-    passage: "kc-k3s get nodes: d5fdaddad690 Ready control-plane 14h v1.37.0+k3s1; kc-k3s version: Server Version: v1.37.0+k3s1"
-    check: cluster
-    status: confirmed
-    verifiedBy: cluster verifier
-    date: 2026-11-29
   - id: c39
     where: steps.window.body.0
     claim: "Three newest minor releases are 1.37, 1.36 and 1.35 and 1.37 is the newest (course target)"
@@ -407,6 +397,39 @@ claims:
     status: confirmed
     verifiedBy: cluster verifier
     date: 2026-11-29
+  - id: c41
+    where: steps.order.body.0
+    claim: "Because the other limits are stated relative to the API server, it goes first"
+    source: skew
+    url: https://kubernetes.io/releases/version-skew-policy/
+    passage: "'The supported version skew between components has implications on the order in which components must be upgraded.' 'kubelet must not be newer than kube-apiserver.'"
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: "inference from c26, c27, c22, c23: the page says skew has implications for upgrade order, and kubelet, scheduler and controller managers may not be newer than the API server, so it moves first. kubectl may be newer, so the sentence does not rest on it."
+  - id: c42
+    where: steps.order.label
+    claim: "Control plane first, API server one minor at a time"
+    source: skew
+    url: https://kubernetes.io/releases/version-skew-policy/
+    passage: "'require kube-apiserver to not skip minor versions when upgrading, even in single-instance clusters.'"
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: "inference from c26, c28: the page orders kube-apiserver, then controller manager and scheduler, then kubelets; the one-minor-at-a-time rule is stated for kube-apiserver only."
+  - id: c43
+    where: steps.order.sceneAlt
+    claim: "No kubelet, scheduler or controller manager is ever newer than the API server"
+    source: skew
+    url: https://kubernetes.io/releases/version-skew-policy/
+    passage: "'kubelet must not be newer than kube-apiserver.' Scheduler and controller managers 'must not be newer than the kube-apiserver instances they communicate with'."
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: "inference from c22, c23, c26: these parts may not be newer, and the API server upgrades first. kubectl is left out because it may be one newer (c24)."
 commands:
   - where: steps.skew.cmd
     cmd: kubectl version
@@ -428,43 +451,9 @@ commands:
       ksl-verify-worker2 Ready <none> 14h v1.37.0
     verifiedBy: cluster verifier
     date: 2026-11-29
-  - where: practice.kubeadm
-    cmd: kubectl version
-    target: "kind v1.37.0 (kubeadm)"
-    status: passed
-    output: |
-      Client Version: v1.37.0
-      Kustomize Version: v5.8.1
-      Server Version: v1.37.0
-    verifiedBy: cluster verifier
-    date: 2026-11-29
-  - where: practice.kubeadm
-    cmd: kubectl get nodes
-    target: "kind v1.37.0 (kubeadm)"
-    status: passed
-    output: |
-      ksl-verify-control-plane Ready control-plane v1.37.0; ksl-verify-worker Ready <none> v1.37.0; ksl-verify-worker2 Ready <none> v1.37.0
-    verifiedBy: cluster verifier
-    date: 2026-11-29
-  - where: practice.k3s
-    cmd: kubectl version
-    target: "k3s v1.37.0+k3s1"
-    status: passed
-    output: |
-      Client Version: v1.37.0
-      Kustomize Version: v5.8.1
-      Server Version: v1.37.0+k3s1
-    verifiedBy: cluster verifier
-    date: 2026-11-29
-  - where: practice.k3s
-    cmd: kubectl get nodes
-    target: "k3s v1.37.0+k3s1"
-    status: passed
-    output: |
-      d5fdaddad690 Ready control-plane 14h v1.37.0+k3s1
-    verifiedBy: cluster verifier
-    date: 2026-11-29
 removed:
+  - claim: "k3s reports its version with a +k3s suffix (practice.ownCluster.differences)."
+    reason: "The lesson has no practice section and no sentence about it."
   - claim: "In this course, a KEP is the primary source for where a feature came from (steps.kep.body.1)."
     reason: "No cited page states it, and the verifier gave no correction."
   - claim: "A cluster left alone for 18 months runs unsupported software (steps.window.body.1), and the 18-month figure."

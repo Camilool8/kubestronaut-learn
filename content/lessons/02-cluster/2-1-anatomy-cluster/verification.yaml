@@ -25,8 +25,9 @@ claims:
     claim: "The docs name three node components: kubelet, container runtime, kube-proxy."
     source: components
     url: https://kubernetes.io/docs/concepts/overview/components/
-    passage: 'Node Components: kubelet; "kube-proxy (optional)"; "Container runtime". Also nodes page: "The components on a
-      node include the kubelet, a container runtime, and the kube-proxy."'
+    passage: 'Node Components: "kubelet Ensures that Pods are running, including their containers. kube-proxy (optional)
+      Maintains network rules on nodes to implement Services. Container runtime Software responsible for running
+      containers."'
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -251,12 +252,11 @@ claims:
     date: 2026-11-29
   - id: c25
     where: facts.nodeparts
-    claim: "Components on every node: kubelet, container runtime, kube-proxy."
+    claim: "Node components: kubelet, container runtime, kube-proxy (optional)."
     source: components
     url: https://kubernetes.io/docs/concepts/overview/components/
     passage: 'Node Components: "Run on every node, maintaining running pods and providing the Kubernetes runtime
-      environment": kubelet, kube-proxy (optional), Container runtime. Note: the lesson counts kube-proxy as always
-      present although the page marks it optional.'
+      environment": kubelet, kube-proxy (optional), Container runtime.'
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -336,8 +336,7 @@ claims:
     claim: The cloud controller manager connects the cluster to a cloud provider and the docs mark it optional.
     source: components
     url: https://kubernetes.io/docs/concepts/overview/components/
-    passage: '"[cloud-controller-manager](/docs/concepts/architecture/#cloud-controller-manager) (optional)" and "Integrates
-      with underlying cloud provider(s)."'
+    passage: 'Core Components: "cloud-controller-manager (optional) Integrates with underlying cloud provider(s)."'
     check: cncf
     status: confirmed
     verifiedBy: exam and ecosystem verifier
@@ -370,7 +369,7 @@ claims:
     claim: kube-proxy is optional.
     source: components
     url: https://kubernetes.io/docs/concepts/overview/components/
-    passage: '"[kube-proxy](/docs/concepts/architecture/#kube-proxy) (optional)"'
+    passage: 'Node Components: "kube-proxy (optional) Maintains network rules on nodes to implement Services."'
     check: cncf
     status: confirmed
     verifiedBy: exam and ecosystem verifier
@@ -432,7 +431,7 @@ claims:
     date: 2026-11-29
   - id: c42
     where: steps.how-it-runs.body.1
-    claim: On the k3s cluster we checked, kubectl get pods -n kube-system lists no control plane Pods, so the control plane components are not Pods.
+    claim: On the k3s cluster we checked, kubectl get pods -n kube-system lists no control plane Pods.
     source: architecture
     url: https://kubernetes.io/docs/concepts/architecture/
     passage: "8 Pods, all on d5fdaddad690: coredns-577d995dff-mdcvr (Running), helm-install-gateway-api-crd-jzlfc (Completed), helm-install-traefik-crd-8vxk9 (Completed), helm-install-traefik-jxxhp (Completed, 1 restart), local-path-provisioner-6858d854cf-ljhzl (Running), metrics-server-778c4649b4-rxlhb (Running), svclb-traefik-27dfbb9b-s6zrf (Running 2/2), traefik-77b898c5c8-tr8jm (Running). No etcd, kube-apiserver, kube-controller-manager, kube-scheduler or kube-proxy Pod."
@@ -443,7 +442,7 @@ claims:
     note: from the recorded run of practice.k3s, kubectl get pods -n kube-system -o wide (k3s v1.37.0+k3s1).
   - id: c46
     where: steps.how-it-runs.body.1
-    claim: K3s runs its control plane components inside one process.
+    claim: k3s runs many components in one process.
     source: k3s-readme
     url: https://raw.githubusercontent.com/k3s-io/k3s/master/README.md
     passage: "The memory footprint is reduced primarily by running many components inside of a single process."
@@ -464,7 +463,7 @@ claims:
     date: 2026-11-29
   - id: c48
     where: steps.hub.body.2
-    claim: One place, the API server, sees every request that nodes and their Pods make of the cluster.
+    claim: So the API server is the one place where the requests of nodes and their Pods arrive.
     source: cp-node
     url: https://kubernetes.io/docs/concepts/architecture/control-plane-node-communication/
     passage: 'Node to Control Plane: "All API usage from nodes (or the pods they run) terminates at the API server."'
@@ -472,7 +471,7 @@ claims:
     status: confirmed
     verifiedBy: edit verifier
     date: 2026-11-29
-    note: inference from c14, c31.
+    note: inference from c14 and c31.
   - id: c43
     where: steps.addons.body.1
     claim: The add-on Pods, like every Pod running on a node, send their API calls to the API server.
@@ -503,6 +502,49 @@ claims:
     status: confirmed
     verifiedBy: auditor
     date: 2026-11-29
+  - id: c49
+    where: steps.how-it-runs.body.1
+    claim: On k3s the control plane components are not Pods at all.
+    source: architecture
+    url: https://kubernetes.io/docs/concepts/architecture/
+    passage: 'recorded k3s run: "No etcd, kube-apiserver, kube-controller-manager, kube-scheduler or kube-proxy Pod." in kube-system, and kubectl get pods -A | grep -E ''apiserver|etcd|scheduler|controller-manager|kube-proxy'' -> no match (rc=1).'
+    check: cluster
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: inference from c42 and c40 (the all-namespaces search on k3s).
+  - id: c50
+    where: steps.how-it-runs.body.1
+    claim: k3s is a Kubernetes distribution.
+    source: k3s-readme
+    url: https://raw.githubusercontent.com/k3s-io/k3s/master/README.md
+    passage: 'K3s is a fully conformant production-ready Kubernetes distribution'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+  - id: c51
+    where: steps.addons.label
+    claim: Add-ons extend Kubernetes.
+    source: addons
+    url: https://kubernetes.io/docs/concepts/cluster-administration/addons/
+    passage: '"Add-ons extend the functionality of Kubernetes."'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: same passage as c17.
+  - id: c52
+    where: steps.how-it-runs.body.2
+    claim: The parts and the hub are the same whether the components run as static Pods, in one process or in a managed service.
+    source: architecture
+    url: https://kubernetes.io/docs/concepts/architecture/
+    passage: 'Control plane deployment options: "The control plane components can be deployed in several ways" (traditional, static Pods, self-hosted, managed services).'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: inference from c21, c46, c47 and c14. The page lists ways to deploy the same components; the hub rule is stated for the cluster in general.
 commands:
   - where: steps.nodes.cmd
     cmd: kubectl get nodes

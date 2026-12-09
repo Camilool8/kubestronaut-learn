@@ -56,7 +56,7 @@ claims:
     date: 2026-11-29
   - id: c6
     where: steps.slices.body.1
-    claim: The Service's controller keeps checking which Pods match the selector and updates the Service's EndpointSlices.
+    claim: The controller for the Service keeps checking which Pods match the selector and updates the Service's EndpointSlices.
     source: service
     url: https://kubernetes.io/docs/concepts/services-networking/service/
     passage: "Defining a Service: The controller for that Service continuously scans for Pods that match its selector, and
@@ -160,7 +160,7 @@ claims:
     date: 2026-11-29
   - id: c16
     where: steps.loadbalancer.body.2
-    claim: The NodePort setup usually comes first, and the cloud-controller-manager then points the load balancer at that
+    claim: The NodePort setup usually comes first, and the cloud controller manager then points the load balancer at that
       node port.
     source: service
     url: https://kubernetes.io/docs/concepts/services-networking/service/
@@ -198,7 +198,7 @@ claims:
     date: 2026-11-29
   - id: c21
     where: steps.variants.note
-    claim: The older Endpoints API is deprecated, since Kubernetes v1.33.
+    claim: The older Endpoints API has been deprecated since Kubernetes v1.33.
     source: service
     url: https://kubernetes.io/docs/concepts/services-networking/service/
     passage: "Service page, section 'Endpoints (deprecated)': Feature state: Deprecated since Kubernetes v1.33.
@@ -238,8 +238,9 @@ claims:
     claim: A Service is a stable virtual address and port in front of a changing set of Pods.
     source: connect
     url: https://kubernetes.io/docs/tutorials/services/connect-applications-service/
-    passage: "Connect page: each Service is assigned a unique IP address (also called clusterIP). This address is tied to
-      the lifespan of the Service, and will not change while the Service is alive."
+    passage: "Connect page: \"This address is tied to the lifespan of the Service, and will not change while the Service is
+      alive.\" Service page, Defining a Service: \"Kubernetes assigns this Service an IP address (the cluster IP), that is
+      used by the virtual IP address mechanism.\""
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -486,7 +487,7 @@ claims:
     date: 2026-11-29
   - id: c48
     where: steps.variants.note
-    claim: The older Endpoints API is deprecated, since Kubernetes v1.33.
+    claim: The older Endpoints API has been deprecated since Kubernetes v1.33.
     source: endpointslices
     url: https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/
     passage: "kubectl get endpoints web -> 'Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1
@@ -518,7 +519,7 @@ claims:
     date: 2026-12-01
   - id: c51
     where: steps.loadbalancer.body.2
-    claim: On a cluster where nothing supplies a load balancer, EXTERNAL-IP stays pending.
+    claim: On the kind and k3s test clusters, EXTERNAL-IP stayed pending.
     source: service
     url: https://kubernetes.io/docs/concepts/services-networking/service/
     passage: "kind: web LoadBalancer 10.96.134.17 <pending> 80:30339/TCP 58s; EXTERNAL-IP stayed <pending> past 30s. k3s:
@@ -528,10 +529,39 @@ claims:
     status: confirmed
     verifiedBy: edit verifier
     date: 2026-12-01
-    note: from the recorded run of steps.loadbalancer.cmd (kind v1.37.0) and practice.k3s (k3s v1.37.0+k3s1). inference from
-      c50 for the general statement. kind showed pending with no load balancer Pod. k3s has a built-in service load
+    note: from the recorded run of steps.loadbalancer.cmd (kind v1.37.0) and practice.k3s (k3s v1.37.0+k3s1). kind showed pending with no load balancer Pod. k3s has a built-in service load
       balancer (svclb Pods), but here its svclb-web Pod stayed Pending, so no address was assigned and EXTERNAL-IP also
       stayed pending.
+  - id: c52
+    where: steps.follows.body.1
+    claim: The serving condition means the endpoint is currently answering requests.
+    source: endpointslices
+    url: https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/
+    passage: "Serving: The serving condition indicates that the endpoint is currently serving responses, and so it should be used as a target for Service traffic."
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+  - id: c53
+    where: steps.recap.body.4
+    claim: The cluster IP is used by a virtual IP mechanism.
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "Defining a Service: Kubernetes assigns this Service an IP address (the cluster IP), that is used by the virtual IP address mechanism."
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+  - id: c54
+    where: steps.variants.body.2
+    claim: kube-proxy is the node component that keeps the network rules for Services in place.
+    source: architecture
+    url: https://kubernetes.io/docs/concepts/architecture/
+    passage: "kube-proxy is a network proxy that runs on each node in your cluster, implementing part of the Kubernetes Service concept. kube-proxy maintains network rules on nodes."
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
 commands:
   - where: manifest
     cmd: kubectl apply -f web-svc.yaml

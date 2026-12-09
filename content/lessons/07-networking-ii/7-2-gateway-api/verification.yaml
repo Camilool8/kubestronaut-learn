@@ -26,7 +26,7 @@ claims:
     claim: The infrastructure provider defines the GatewayClass, a set of gateways that share configuration.
     source: gatewayclass
     url: https://gateway-api.sigs.k8s.io/reference/api-types/gatewayclass/
-    passage: 'GatewayClass page: "GatewayClass is a cluster-scoped resource defined by the infrastructure provider." API overview: "GatewayClass defines a set of Gateways that share a common configuration and behaviour."'
+    passage: 'GatewayClass page (gatewayclass): "GatewayClass is a cluster-scoped resource defined by the infrastructure provider." API overview (gw-overview): "GatewayClass defines a set of Gateways that share a common configuration and behaviour."'
     check: docs
     status: corrected
     verifiedBy: auditor
@@ -37,7 +37,7 @@ claims:
     claim: The cluster operator owns the Gateway, one entry point.
     source: gw-overview
     url: https://gateway-api.sigs.k8s.io/docs/concepts/api-overview/
-    passage: 'API overview: "Chihiro, the Cluster Admin and Gateway owner, can limit what shapes Routes that can attach to their Gateway". The roles list names Chihiro as the Cluster Operator. Gateway page: "A Gateway describes an instance of traffic handling infrastructure."'
+    passage: 'API overview: "Chihiro, the Cluster Admin and Gateway owner, can limit what shapes Routes that can attach to their Gateway". The roles list names Chihiro as the Cluster Operator. Gateway page (gateway-k8s, not the overview): "A Gateway describes an instance of traffic handling infrastructure."'
     check: docs
     status: corrected
     verifiedBy: auditor
@@ -45,10 +45,10 @@ claims:
     note: 'Cited gateway-k8s, which does not map the operator to the Gateway. The overview page does: "Chihiro, the Cluster Admin and Gateway owner". Source changed to gw-overview; text unchanged.'
   - id: c5
     where: steps.three-roles.body.1
-    claim: The application developer controls the HTTPRoute, which maps requests to Services.
+    claim: The application developer controls the HTTPRoute, which maps requests to backends, often Services.
     source: gw-overview
     url: https://gateway-api.sigs.k8s.io/docs/concepts/api-overview/
-    passage: "API overview: \"The final decision, and control of the Route object, is always Ana's.\" Ana is the Application Developer. Gateway page: \"HTTPRoute: Defines HTTP-specific rules for mapping traffic from a Gateway listener to a representation of backend network endpoints. These endpoints are often represented as a Service.\""
+    passage: "API overview: \"The final decision, and control of the Route object, is always Ana's.\" Ana is the Application Developer. The HTTPRoute sentence is on the Gateway page (gateway-k8s): \"HTTPRoute: Defines HTTP-specific rules for mapping traffic from a Gateway listener to a representation of backend network endpoints. These endpoints are often represented as a Service.\""
     check: docs
     status: corrected
     verifiedBy: auditor
@@ -76,20 +76,20 @@ claims:
     date: 2026-11-29
   - id: c8
     where: steps.add-on.body.0
-    claim: Its releases are bundles with a version of their own and two release channels.
+    claim: Its releases are bundles with a version of their own and two release channels, Standard and Experimental.
     source: versioning
     url: https://gateway-api.sigs.k8s.io/docs/concepts/versioning/
-    passage: "Overview: each release \"is defined with a 'bundle version'\"; Release Channels: Standard and Experimental channels (page text: \"All new features and resources start in the Experimental release channel.\")"
+    passage: "\"Each new release of Gateway API is defined with a 'bundle version'\"; \"we've narrowed this down to 2 levels of stability, expressed by our release channels\"; \"The Standard release channel includes:\" and \"The Experimental release channel includes everything in the Standard release channel, plus:\""
     check: docs
     status: confirmed
     verifiedBy: docs verifier
     date: 2026-11-29
   - id: c9
     where: steps.add-on.body.0
-    claim: Gateway API is an add-on whose kinds are custom resources that you install, and its releases are bundles with a version of their own and two release channels.
+    claim: Gateway API is an add-on whose kinds are custom resources that you install, and its releases are bundles with a version of their own and two release channels, Standard and Experimental.
     source: versioning
     url: https://gateway-api.sigs.k8s.io/docs/concepts/versioning/
-    passage: "\"Each new release of Gateway API is defined with a 'bundle version' that represents the Git tag of a release\"; \"we've narrowed this down to 2 levels of stability, expressed by our release channels\". The add-on and CRD wording is on gateway-k8s: \"is an add-on containing API kinds\"; \"specifications are defined as custom resources\" (gw-overview)."
+    passage: "Versioning page (versioning): \"Each new release of Gateway API is defined with a 'bundle version' that represents the Git tag of a release\"; \"we've narrowed this down to 2 levels of stability, expressed by our release channels\". The add-on and custom-resource wording is on gateway-k8s: \"Gateway API is an add-on containing API kinds\"; \"the specifications are defined as Custom Resources\"."
     check: cncf
     status: confirmed
     verifiedBy: exam and ecosystem verifier
@@ -116,14 +116,17 @@ claims:
     date: 2026-11-29
   - id: c12
     where: steps.add-on.body.0
-    claim: Gateway API kinds are custom resources you install; a GatewayClass named eg is managed by a controller.
+    claim: A GatewayClass named eg exists on the test cluster and a controller manages it.
     source: gateway-k8s
-    url: https://kubernetes.io/releases/
-    passage: "kc-kind get crd | grep gateway.networking.k8s.io lists gatewayclasses, gateways, httproutes, grpcroutes, referencegrants, tlsroutes, tcproutes, udproutes etc. (CRDs, annotation bundle-version v1.6.1). get gatewayclass: 'eg gateway.envoyproxy.io/gatewayclass-controller True'."
+    url: https://kubernetes.io/docs/concepts/services-networking/gateway/
+    passage: |-
+      NAME   CONTROLLER                                      ACCEPTED   AGE
+      eg     gateway.envoyproxy.io/gatewayclass-controller   True       2d5h
     check: cluster
     status: confirmed
-    verifiedBy: cluster verifier
-    date: 2026-11-29
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: from the recorded run of steps.add-on.cmd
   - id: c13
     where: codeComments.6
     claim: The class is the one this Gateway uses (see kubectl get gatewayclass).
@@ -161,7 +164,7 @@ claims:
     claim: A Gateway with an HTTP listener on port 80 and class eg; the controller manages the proxy.
     source: gateway-k8s
     url: https://kubernetes.io/releases/
-    passage: "kc-kind get gateway shop -> 'shop eg <empty> False'. Conditions: Accepted=True reason=Accepted 'The Gateway has been scheduled by Envoy Gateway'; Programmed=False reason=AddressNotAssigned 'No addresses have been assigned to the Gateway'. Envoy Gateway created Service envoy-ksl-7-2-shop-7b28e706 (LoadBalancer, <pending>, 80:31413/TCP) in envoy-gateway-system. Listener http: attachedRoutes=1, Programmed=True, Accepted=True, ResolvedRefs=True."
+    passage: "On kind v1.37.0, kubectl get gateway shop -> 'shop eg <empty> False'. Conditions: Accepted=True reason=Accepted 'The Gateway has been scheduled by Envoy Gateway'; Programmed=False reason=AddressNotAssigned 'No addresses have been assigned to the Gateway'. Envoy Gateway created Service envoy-ksl-7-2-shop-7b28e706 (LoadBalancer, <pending>, 80:31413/TCP) in envoy-gateway-system. Listener http: attachedRoutes=1, Programmed=True, Accepted=True, ResolvedRefs=True."
     check: cluster
     status: confirmed
     verifiedBy: cluster verifier
@@ -191,7 +194,7 @@ claims:
     claim: HTTPRoute attaches by parentRefs to Gateway shop and is accepted.
     source: httproute
     url: https://kubernetes.io/releases/
-    passage: kc-kind get httproute web -o jsonpath='{.status.parents}' -> conditions Accepted=True ('Route is accepted') and ResolvedRefs=True ('Resolved all the Object references for the Route'), controllerName gateway.envoyproxy.io/gatewayclass-controller, parentRef Gateway shop.
+    passage: On kind v1.37.0, kubectl get httproute web -o jsonpath='{.status.parents}' -> conditions Accepted=True ('Route is accepted') and ResolvedRefs=True ('Resolved all the Object references for the Route'), controllerName gateway.envoyproxy.io/gatewayclass-controller, parentRef Gateway shop.
     check: cluster
     status: confirmed
     verifiedBy: cluster verifier
@@ -201,7 +204,7 @@ claims:
     claim: "The Gateway decides which routes it accepts: by default, only routes from its own namespace."
     source: gw-overview
     url: https://gateway-api.sigs.k8s.io/docs/concepts/api-overview/
-    passage: 'allowedRoutes: "Same is the default option. Only Routes in the same namespace as this Gateway may be attached." (also kubernetes.io: "By default, a Gateway only accepts Routes from the same namespace.")'
+    passage: 'API overview, allowedRoutes: "Same is the default option. Only Routes in the same namespace as this Gateway may be attached."'
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -222,7 +225,7 @@ claims:
     claim: "The Gateway decides which routes it accepts: by default, only routes from its own namespace."
     source: gw-overview
     url: https://kubernetes.io/releases/
-    passage: "kc-kind get gateway shop -o jsonpath='{.spec.listeners[0]}' -> {\"allowedRoutes\":{\"namespaces\":{\"from\":\"Same\"}},\"name\":\"http\",\"port\":80,\"protocol\":\"HTTP\"}. kubectl explain: 'Same: Only Routes in the same namespace may be used by this Gateway.' Not tested with a route from a second namespace (rules allow one namespace only)."
+    passage: "On kind v1.37.0, kubectl get gateway shop -o jsonpath='{.spec.listeners[0]}' -> {\"allowedRoutes\":{\"namespaces\":{\"from\":\"Same\"}},\"name\":\"http\",\"port\":80,\"protocol\":\"HTTP\"}. kubectl explain: 'Same: Only Routes in the same namespace may be used by this Gateway.' Not tested with a route from a second namespace (rules allow one namespace only)."
     check: cluster
     status: confirmed
     verifiedBy: cluster verifier
@@ -284,7 +287,7 @@ claims:
     claim: The route's status reports on each parent, with conditions such as Accepted.
     source: gw-overview
     url: https://kubernetes.io/releases/
-    passage: 'Auditor run on kc-kind (Envoy Gateway v1.10.0, namespace ksl-7-2, lesson manifest): the jsonpath over .status.parents[*].conditions[*] printed Accepted=True and ResolvedRefs=True. The text says only "conditions such as Accepted".'
+    passage: 'Auditor run on kind v1.37.0 (Envoy Gateway v1.10.0, namespace ksl-7-2, lesson manifest): the jsonpath over .status.parents[*].conditions[*] printed Accepted=True and ResolvedRefs=True. The text says only "conditions such as Accepted".'
     check: cluster
     status: corrected
     verifiedBy: auditor
@@ -315,7 +318,7 @@ claims:
     claim: "Weights 90 and 10 split traffic: about nine requests in ten to web, one to web-canary."
     source: split
     url: https://kubernetes.io/releases/
-    passage: 'Auditor run on kc-kind: client Pod curl with Host: shop.example.com against the Envoy Service ClusterIP 10.96.55.241, 50 requests, web and web-canary both nginx:1.27 with ConfigMap index pages "web" and "canary": 44 web, 6 canary. About nine in ten, random, not exact. Split page: "the sum of all the weights within a single route rule is the denominator for all of the backends."'
+    passage: 'Auditor run on kind v1.37.0: client Pod with Host: shop.example.com against the Envoy Service ClusterIP, 50 requests (same run as the command record for steps.weights.cmd): 43 answered by web, 7 by web-canary, told apart by the Server header. About nine in ten, random, not exact. Split page: "the sum of all the weights within a single route rule is the denominator for all of the backends."'
     check: cluster
     status: corrected
     verifiedBy: auditor
@@ -347,7 +350,7 @@ claims:
     claim: The cluster operator owns the Gateway and an application developer controls a route, so they can live in different namespaces.
     source: gw-overview
     url: https://gateway-api.sigs.k8s.io/docs/concepts/api-overview/
-    passage: "API overview: \"Chihiro, the Cluster Admin and Gateway owner\" and \"The final decision, and control of the Route object, is always Ana's.\" The same page shows a route attached to a Gateway in another namespace (\"Note that foo-gateway is in a different Namespace\"). Gateway page: \"Cross-namespace Routes require configuring `allowedRoutes`.\""
+    passage: "API overview: \"Chihiro, the Cluster Admin and Gateway owner\" and \"The final decision, and control of the Route object, is always Ana's.\" The same page shows a route attached to a Gateway in another namespace (\"Note that foo-gateway is in a different Namespace\"). Gateway page (gateway-k8s): \"Cross-namespace Routes require configuring `allowedRoutes`.\""
     check: docs
     status: corrected
     verifiedBy: auditor
@@ -358,7 +361,7 @@ claims:
     claim: A reference across namespaces needs consent from the other side; the Gateway's listener must allow routes from that namespace.
     source: gateway-k8s
     url: https://kubernetes.io/docs/concepts/services-networking/gateway/
-    passage: "kubernetes.io Gateway page: \"Cross-namespace Routes require configuring allowedRoutes.\" Overview: \"All will allow Routes from all Namespaces to be attached.\" (the cited gw-overview confirms allowedRoutes; the 'consent' wording is the lesson's)"
+    passage: "kubernetes.io Gateway page (gateway-k8s): \"Cross-namespace Routes require configuring allowedRoutes.\" API overview (gw-overview, not the cited page): \"All will allow Routes from all Namespaces to be attached.\" The 'consent' wording is the lesson's."
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -368,7 +371,7 @@ claims:
     claim: The Gateway's listener must allow routes from that namespace.
     source: gateway-k8s
     url: https://kubernetes.io/docs/concepts/services-networking/gateway/
-    passage: 'Gateway page: "Cross-namespace Routes require configuring `allowedRoutes`." API overview: "The `allowedRoutes.namespaces` field on a listener can be used to restrict where Routes may be attached from."'
+    passage: 'Gateway page (gateway-k8s): "Cross-namespace Routes require configuring `allowedRoutes`." API overview (gw-overview, not the cited page): "The `allowedRoutes.namespaces` field on a listener can be used to restrict where Routes may be attached from."'
     check: cncf
     status: corrected
     verifiedBy: auditor
@@ -434,16 +437,6 @@ claims:
     status: confirmed
     verifiedBy: docs verifier
     date: 2026-11-29
-  - id: c44
-    where: steps.beyond-http.body.1
-    claim: HTTPRoute, GRPCRoute and TLSRoute are in the Standard channel.
-    source: gw-overview
-    url: https://gateway-api.sigs.k8s.io/docs/concepts/api-overview/
-    passage: '"The HTTPRoute resource is GA and has been part of the Standard Channel since v0.5.0." "The TLSRoute resource is GA and has been part of the Standard Channel since v1.5.0." "The GRPCRoute resource is GA and has been part of the Standard Channel since v1.1.0." "The TCPRoute and UDPRoute resources are Alpha and have been part of the Experimental Channel since v0.3.0." On versioning: "All new features and resources start in the Experimental release channel."'
-    check: cncf
-    status: confirmed
-    verifiedBy: exam and ecosystem verifier
-    date: 2026-11-29
   - id: c45
     where: steps.beyond-http.body.1
     claim: HTTPRoute, GRPCRoute and TLSRoute are in the Standard channel.
@@ -480,7 +473,7 @@ claims:
     claim: Gateway API is an add-on made of custom resources, and it needs a controller that implements it.
     source: gateway-k8s
     url: https://kubernetes.io/docs/concepts/services-networking/gateway/
-    passage: '"[Gateway API](https://gateway-api.sigs.k8s.io/) is an [add-on](...) containing API [kinds](...)"; "Gateway API resources are in the gateway.networking.k8s.io API group as Custom Resource Definitions (CRDs)." "A controller that implements Gateway API does so by providing an associated GatewayClass resource." (gw-overview)'
+    passage: 'gateway-k8s: "Gateway API is an add-on containing API kinds"; "the specifications are defined as Custom Resources"; "managed by a controller that implements the class". API overview (gw-overview, not the cited page): "Gateway API resources are in the gateway.networking.k8s.io API group as Custom Resource Definitions (CRDs)." "A controller that implements Gateway API does so by providing an associated GatewayClass resource that the user can reference from their Gateway(s)."'
     check: cncf
     status: confirmed
     verifiedBy: exam and ecosystem verifier
@@ -498,9 +491,9 @@ claims:
   - id: c50
     where: steps.recap.body.2
     claim: Many implementations support the same API.
-    source: gw-overview
-    url: https://gateway-api.sigs.k8s.io/docs/concepts/api-overview/
-    passage: '"Portable: Gateway API specifications are defined as custom resources and are supported by many implementations."'
+    source: gateway-k8s
+    url: https://kubernetes.io/docs/concepts/services-networking/gateway/
+    passage: 'Gateway page: "Portable: Gateway API specifications are defined as custom resources and are supported by many implementations ."'
     check: cncf
     status: confirmed
     verifiedBy: exam and ecosystem verifier
@@ -516,7 +509,7 @@ claims:
     verifiedBy: docs verifier
     date: 2026-11-29
   - id: c52
-    where: steps.recap.body.3
+    where: steps.add-on.body.1
     claim: Gateway API is the successor to Ingress, but it has no Ingress kind, so existing Ingress resources need a one-time conversion.
     source: gateway-k8s
     url: https://kubernetes.io/docs/concepts/services-networking/gateway/
@@ -560,7 +553,7 @@ claims:
     claim: On k3s the Gateway API CRDs are installed but there is no controller and no GatewayClass.
     source: gateway-k8s
     url: https://kubernetes.io/releases/
-    passage: 'Auditor run on kc-k3s (read-only): "get gatewayclass" printed "No resources found"; "get crd | grep gateway.networking.k8s.io" listed 10 CRDs, bundle-version v1.6.1, channel standard, helm release gateway-api-crd in kube-system.'
+    passage: 'Auditor run on k3s v1.37.0+k3s1 (read-only): "get gatewayclass" printed "No resources found"; "get crd | grep gateway.networking.k8s.io" listed 10 CRDs, bundle-version v1.6.1, channel standard, helm release gateway-api-crd in kube-system.'
     check: cluster
     status: corrected
     verifiedBy: auditor
@@ -571,11 +564,22 @@ claims:
     claim: Weight 10 of a total of 100 sends about one request in ten to the canary.
     source: split
     url: https://gateway-api.sigs.k8s.io/guides/user-guides/traffic-splitting/
-    passage: 'Traffic splitting guide: "the sum of all the weights within a single route rule is the denominator for all of the backends." and "The weights add up to a total of 100 so foo-v1 receives 90/100=90% of the traffic", so a weight of 10 in a total of 100 is 10%. Auditor run: 6 of 50 requests reached the canary.'
+    passage: 'Traffic splitting guide: "the sum of all the weights within a single route rule is the denominator for all of the backends." and "The weights add up to a total of 100 so foo-v1 receives 90/100=90% of the traffic", so a weight of 10 in a total of 100 is 10%. Cluster run (see commands): 7 of 50 requests reached the canary.'
     check: docs
     status: confirmed
     verifiedBy: auditor
     date: 2026-11-29
+  - id: c59
+    where: summary
+    claim: Weights 90 and 10 send about one request in ten to the canary.
+    source: split
+    url: https://gateway-api.sigs.k8s.io/guides/user-guides/traffic-splitting/
+    passage: '"the sum of all the weights within a single route rule is the denominator for all of the backends." "weight indicates a proportional split of traffic (rather than percentage)". Recorded run: 7 of 50 requests reached the canary.'
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: inference from c29, c31, c58; same sentence as steps.weights.body.0 and codeComments.31.
 commands:
   - where: steps.add-on.cmd
     cmd: kubectl get gatewayclass
@@ -675,6 +679,8 @@ commands:
     verifiedBy: cluster verifier
     date: 2026-11-29
 removed:
+  - claim: HTTPRoute, GRPCRoute and TLSRoute are in the Standard channel, TCPRoute and UDPRoute in the Experimental channel (the clause "which are in the Experimental channel" after TCPRoute and UDPRoute, steps.beyond-http.body.1)
+    reason: The overview page says Experimental since v0.3.0, but the Gateway API v1.6.1 standard-install.yaml, the bundle this lesson ran, carries the tcproutes and udproutes CRDs with channel standard and version v1 as the stored version. The two sources conflict, so the clause was taken out.
   - claim: The TCPRoute and UDPRoute channel sentence ("TCPRoute and UDPRoute are in the Experimental channel")
     reason: The overview page says Experimental, but the cluster run found both kinds with a v1 version in the Standard bundle v1.6.1. The conflict could not be settled.
   - claim: '"built by the controller ... the reconciliation loop again" (steps.gateway)'

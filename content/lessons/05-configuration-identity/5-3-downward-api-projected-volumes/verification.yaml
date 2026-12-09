@@ -43,7 +43,7 @@ claims:
     date: 2026-11-29
   - id: c5
     where: "steps.field-env.body.2"
-    claim: "A few fields exist only as variables: the node name, the service account name and the Pod's IP."
+    claim: "A few fields exist only as variables: the node name, the Pod's IP and the name of the Pod's ServiceAccount."
     source: downward
     url: https://kubernetes.io/docs/concepts/workloads/pods/downward-api/
     passage: "Environment variables only: \"available through environment variables but not as a downwardAPI volume fieldRef: spec.serviceAccountName ... spec.nodeName ... status.podIP\""
@@ -117,7 +117,7 @@ claims:
     claim: "clusterTrustBundle is stable since 1.37."
     source: projected
     url: https://kubernetes.io/docs/concepts/storage/projected-volumes/
-    passage: "clusterTrustBundle projected volumes: \"Feature state: Stable since Kubernetes v1.37; enabled by default\". Feature gates page: \"ClusterTrustBundleProjection | true | Stable | 1.37\" and \"ClusterTrustBundle | true | Stable | 1.37\""
+    passage: "clusterTrustBundle projected volumes: \"Feature state: Stable since Kubernetes v1.37; enabled by default\""
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -144,7 +144,7 @@ claims:
     date: 2026-11-29
   - id: c15
     where: "steps.built-in.body.1"
-    claim: "A Pod gets the service account projected volume by default, not in every case: it is added unless automountServiceAccountToken is false."
+    claim: "A volume like this (the service account projected volume) is in a Pod by default, unless automounting is turned off: it is added unless automountServiceAccountToken is false."
     source: sa-admin
     url: https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/
     passage: "ServiceAccount admission controller: \"Provided that neither the ServiceAccount's automountServiceAccountToken field nor the Pod's automountServiceAccountToken field is set to false\", the controller adds the volume. Bound service account token volume mechanism: \"By default, the Kubernetes control plane ... adds a projected volume to Pods\"."
@@ -155,10 +155,10 @@ claims:
     note: "The text said \"every Pod gets one automatically\", \"is already in your Pod\" and \"every Pod already has one\". Changed to \"by default\" wording. scene.md changed to match."
   - id: c16
     where: "steps.built-in.body.2"
-    claim: "The volume holds a token for the Pod's service account, the cluster's CA certificate from the ConfigMap kube-root-ca.crt, and the namespace, read through the downward API."
+    claim: "The volume holds a token for the Pod's identity, its ServiceAccount, the cluster's CA certificate from the ConfigMap kube-root-ca.crt, and the namespace, read through the downward API."
     source: sa-admin
     url: https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/
-    passage: "Bound service account token volume mechanism: sources are serviceAccountToken 'path: token'; configMap 'name: kube-root-ca.crt' key ca.crt; 'A downwardAPI source that looks up the name of the namespace containing the Pod'. (The CA/ConfigMap link is from the example manifest, not prose.)"
+    passage: "Bound service account token volume mechanism: \"this volume includes a token for Kubernetes API access\"; \"A configMap source. The ConfigMap contains a bundle of certificate authority data.\"; \"A downwardAPI source that looks up the name of the namespace containing the Pod\". (The ConfigMap name kube-root-ca.crt is from the example manifest, not prose.) \"A ServiceAccount provides an identity for processes that run in a Pod.\""
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -220,7 +220,7 @@ claims:
     claim: "clusterTrustBundle projection is GA since 1.37."
     source: projected
     url: https://kubernetes.io/docs/concepts/storage/projected-volumes/
-    passage: "\"Feature state: Stable since Kubernetes v1.37; enabled by default ... first available in the v1.29 release.\" Feature gates page (auditor, 2026-11-29): ClusterTrustBundleProjection rows Alpha 1.29-1.32, Beta 1.33-1.36, Stable 1.37 default true"
+    passage: "clusterTrustBundle projected volumes: \"Stable since Kubernetes v1.37; enabled by default\"; \"This is a stable feature in Kubernetes, and has been since version 1.37. It was first available in the v1.29 release.\""
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -302,7 +302,7 @@ claims:
     claim: "POD_NAME and POD_IP are filled from fieldRef"
     source: downward
     url: https://kubernetes.io/docs/concepts/workloads/pods/downward-api/
-    passage: "kc-kind exec app -- printenv POD_NAME POD_IP -> app / 10.244.1.155"
+    passage: "kubectl exec app -- printenv POD_NAME POD_IP -> app / 10.244.1.155"
     check: cluster
     status: confirmed
     verifiedBy: cluster verifier
@@ -377,6 +377,16 @@ claims:
     status: confirmed
     verifiedBy: cluster verifier
     date: 2026-11-29
+  - id: c39
+    where: "steps.projected.body.1"
+    claim: "ca.crt is the certificate a client uses to check that it is talking to the cluster's API server."
+    source: sa-admin
+    url: https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/
+    passage: "Bound service account token volume mechanism: \"A configMap source. The ConfigMap contains a bundle of certificate authority data. Pods can use these certificates to make sure that they are connecting to your cluster's kube-apiserver\""
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
 commands:
   - where: manifest
     cmd: "kubectl apply -f app.yaml"

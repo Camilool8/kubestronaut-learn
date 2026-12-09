@@ -12,8 +12,8 @@ facts:
     formula: API server, etcd, scheduler, controller manager
   nodeparts:
     short: on each node
-    label: Components on every node
-    formula: kubelet, container runtime, kube-proxy
+    label: Node components
+    formula: kubelet, container runtime, kube-proxy (optional)
 
 sceneLabels:
   node: Node
@@ -41,8 +41,8 @@ steps:
     kind: Concept
     body:
       - >-
-        A cluster is a <b>control plane</b> plus one or more <b>worker nodes</b>. Right now you are watching three node
-        plates, each with a Pod or two on it.
+        Lesson 1.6 compared two nodes. A cluster is a <b>control plane</b> plus one or more
+        <b>worker nodes</b>: here are three plates, each with a Pod or two.
       - >-
         The docs name three node components. The <b>kubelet</b> makes sure Pods and their containers run. A <b>container
         runtime</b> runs the containers: the chain of lesson 1.5. <b>kube-proxy</b> keeps the node's network rules for
@@ -63,8 +63,8 @@ steps:
         exposes the Kubernetes API. <b>etcd</b> is the key-value store behind the API server's data. The
         <b>scheduler</b> assigns Pods that have no node yet. The <b>controller manager</b> runs controllers.
       - >-
-        Setup scripts usually put all of them on a single machine that runs no user containers. Tools like kubeadm
-        commonly run them as static Pods.
+        Setup scripts usually put all four on one machine that runs no user containers; lesson 2.7 returns to this.
+        Tools like kubeadm (lesson 14.2) commonly run them as static Pods, which the kubelet manages (lesson 4.7).
     cmd: kubectl get pods -n kube-system
     sceneAlt: >-
       A control plane plate stands in the middle of the floor, in front of the nodes. Four blocks sit on it: API server,
@@ -72,15 +72,16 @@ steps:
 
   hub:
     short: The hub
-    label: Everything goes through the API server
+    label: Every link ends at the API server
     kind: Rule
     body:
       - >-
         The <b>API server</b> block lights up. Look at the links: one from each kubelet, from the scheduler and from the
-        controller manager ends at it, and a single link runs from it to etcd.
+        controller manager ends at it.
       - >-
         The docs call this a hub-and-spoke pattern: whatever the nodes, or the Pods on them, ask of the cluster goes to
-        the API server and stops there. One place sees every request. Lesson 2.4 comes back to it.
+        the API server and stops there. So the API server is the one place where those requests arrive. Lesson 2.4 comes
+        back to it.
     sceneAlt: >-
       The API server block is lit. A link from each of the three kubelets, the scheduler and the controller manager all
       end at it.
@@ -102,12 +103,12 @@ steps:
 
   addons:
     short: Add-ons
-    label: Add-ons are Pods with cluster jobs
+    label: Add-ons extend Kubernetes
     kind: Concept
     body:
       - >-
-        Two Pods with a different outline appear on the nodes: <b>DNS</b> and the <b>network plugin</b>, which lesson
-        0.9 covers. Each links to the API server like everything else.
+        Two Pods with a different outline appear on the nodes: <b>DNS</b> and the <b>network plugin</b>, (the CNI
+        standard of lesson 0.9). Each links to the API server like everything else.
       - >-
         Add-ons add capabilities to a cluster. The docs give DNS as an example, for cluster-wide DNS resolution, and
         list CoreDNS as a DNS server you can install as the in-cluster DNS for Pods.
@@ -123,11 +124,12 @@ steps:
     body:
       - >-
         The tag on the control plane plate changes three times, once per way of running these components. kubeadm
-        commonly runs them as <b>static Pods</b> that the kubelet manages. The k3s cluster we checked runs them inside
-        <b>one process</b>, so they are not Pods at all. A <b>managed</b> service from a cloud provider hides them from
+        commonly runs them as <b>static Pods</b> that the kubelet manages. On the k3s cluster we checked, kube-system lists
+        no control plane Pods, so they are not Pods at all: k3s, a Kubernetes distribution, runs many components in
+        <b>one process</b>. A <b>managed</b> service from a cloud provider hides them from
         you.
       - >-
-        Nothing else on the floor changes: the parts and the hub are the same in all three.
+        Nothing else changes: the parts and the hub are the same in all three.
     sceneAlt: >-
       The floor is as before. A tag on the control plane plate reads static Pods, then one process, then managed, each
       replacing the last.

@@ -47,11 +47,10 @@ steps:
     body:
       - >-
         A <b>CRD</b> makes the API server recognise a new kind of object, like the <b>backups</b> drawer of lesson 13.1.
-        The desk handles it alone, at its one counter.
+        In the diagram the API server is the desk, and it handles a CRD alone.
       - >-
-        Some APIs serve something else. The CPU a Pod uses right now is measured on its node, yet <code>kubectl
-        top</code> reads it through the API: <code>metrics.k8s.io</code>, which metrics-server implements. Three closed
-        doors lead to servers like that. The documentation calls a CRD the easier route and an aggregated API the more
+        Some APIs serve something else. The CPU a Pod uses is measured on its node, yet <code>kubectl
+        top</code> reads it through the API: <code>metrics.k8s.io</code>, which metrics-server implements. Three closed doors lead to other servers. The documentation calls a CRD the easier route and an aggregated API the more
         flexible one.
     sceneAlt: >-
       A front desk with one counter, and a kubectl client in front of it. The backups drawer stands behind the desk.
@@ -84,7 +83,7 @@ steps:
         extension API server registered for that path. In the diagram the reply comes back over the same counter.
       - >-
         The price is a dependency: that group is answered only while the extension server is up, even though the rest of
-        the API works. The API server also expects it to answer discovery requests within five seconds.
+        the API works. The API server also expects the extension server to answer discovery requests (lesson 3.4) within five seconds.
     cmd: kubectl get --raw /apis/metrics.k8s.io/v1beta1/nodes
     sceneAlt: >-
       The reply from the metrics-server room returns over the same counter, tagged still one API.
@@ -99,9 +98,9 @@ steps:
         Mutating webhooks run first and can edit the object, for example to fill in defaults. Validating webhooks run
         once the edits are done, and can refuse the request.
       - >-
-        In the diagram a write pauses at the counter while a copy goes into the room and comes back stamped. Its
-        registration holds <code>rules</code>, a <code>clientConfig</code> with a Service reference and a
-        <code>caBundle</code>, a <code>failurePolicy</code> and a <code>timeoutSeconds</code>.
+        In the diagram a write pauses while a copy goes into the room and comes back stamped. Its registration holds
+        <code>rules</code>, a <code>clientConfig</code> with a Service reference and a <code>caBundle</code> to check
+        its certificate, a <code>failurePolicy</code> and a <code>timeoutSeconds</code>.
     sceneAlt: >-
       Door two is open onto a lit room labelled admission webhook. A write from kubectl pauses at the counter while a
       copy goes into the room and returns stamped. The metrics-server room is lit again.
@@ -112,13 +111,12 @@ steps:
     kind: Process
     body:
       - >-
-        Read both lists on any cluster you take over. <code>failurePolicy</code> sets how a failed call is handled,
+        Read both lists, validating and mutating, on any cluster you take over. <code>failurePolicy</code> sets how a failed call is handled,
         <code>Fail</code> or <code>Ignore</code>, and the default is <code>Fail</code>. A call that outlasts
         <code>timeoutSeconds</code>, 10 seconds by default, counts as a failure.
       - >-
         The documentation treats admission webhooks as part of the control plane and asks you to deploy them carefully.
-        A board lists them with their policy. One room goes dark and the writes that match it wait at the counter until
-        the timeout.
+        A board lists them with their policy. One room goes dark: matching writes wait up to the timeout, then the policy decides.
     cmd: kubectl get validatingwebhookconfigurations,mutatingwebhookconfigurations
     sceneAlt: >-
       A board lists two webhooks, one with failurePolicy Fail and one with failurePolicy Ignore. The admission webhook

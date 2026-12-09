@@ -35,7 +35,7 @@ claims:
     claim: "A push typically sends the layers up first, and the manifest card lands on top last."
     source: "oci-distribution"
     url: "https://github.com/opencontainers/distribution-spec/blob/main/spec.md"
-    passage: "Push: pushing \"typically\" reverses the pull order, content first and manifest last; the spec also allows pushing \"a manifest and referrers to that manifest in either order.\" The page does not mention docker push."
+    passage: "Push: \"Pushing an object typically works in the opposite order as a pull: the blobs making up the object are uploaded first, and the manifest last\". The page does not mention docker push."
     check: "docs"
     status: "corrected"
     verifiedBy: "auditor"
@@ -43,15 +43,15 @@ claims:
     note: "The text said \"docker push sends the layers up first, and the manifest card lands on top last\" with no hedge; it now says \"typically\" and no longer attributes the order to docker push."
   - id: c5
     where: "steps.push.body.1"
-    claim: "The image name in the command is registry host, image name, tag, and every Pod uses it."
+    claim: "The image name in the command is registry host, repository (the image name), tag, and every Pod uses it."
     source: "k8s-images"
     url: "https://kubernetes.io/docs/concepts/containers/images/"
-    passage: "Image names: \"Images can also include a registry hostname; for example: `fictional.registry.example/imagename`\" and \"After the image name part you can add a _tag_ or _digest_\"."
+    passage: "Image names: \"Images can also include a registry hostname; for example: `fictional.registry.example/imagename`\" and \"After the image name part you can add a _tag_ or _digest_\". OCI Distribution Specification, Pulling manifests: \"<name> refers to the namespace of the repository.\""
     check: "docs"
-    status: "corrected"
-    verifiedBy: "auditor"
-    date: "2026-11-29"
-    note: "The text said \"registry host, repository, tag\" and the step cited only the OCI page. The word repository is not on the images page, so it now says image name, and k8s-images is a source of the step."
+    status: "confirmed"
+    verifiedBy: "edit verifier"
+    date: "2026-12-08"
+    note: "The Kubernetes page says image name, not repository; the OCI page names the repository and says <name> is its namespace, so repository (the image name) is a gloss. The part about every Pod using the name is the lesson's made-up example."
   - id: c6
     where: "steps.pull.body.0"
     claim: "The kubelet has the container runtime pull the image."
@@ -222,7 +222,7 @@ claims:
     claim: "A Secret of type kubernetes.io/dockerconfigjson is how a cluster logs in to a registry, with JSON laid out like ~/.docker/config.json."
     source: "secret-types"
     url: "https://kubernetes.io/docs/concepts/configuration/secret/"
-    passage: "Built-in types table: \"| `kubernetes.io/dockerconfigjson` | serialized `~/.docker/config.json` file |\". Docker config Secrets section: \"store a serialized JSON that follows the same format rules as the `~/.docker/config.json` file\". Registry purpose: the page says \"If you are creating a Secret to store credentials for accessing a container image registry, you must use one of the following `type` values\". The registry wording comes from a WebFetch summary of that page, not a verbatim line, so the 'authenticate to a registry' phrasing is a paraphrase of it."
+    passage: "Built-in types table: \"| `kubernetes.io/dockerconfigjson` | serialized `~/.docker/config.json` file |\". Docker config Secrets section: \"store a serialized JSON that follows the same format rules as the `~/.docker/config.json` file\". Registry purpose: \"If you are creating a Secret to store credentials for accessing a container image registry, you must use one of the following `type` values\"."
     check: "cncf"
     status: "confirmed"
     verifiedBy: "exam and ecosystem verifier"
@@ -272,7 +272,7 @@ claims:
     claim: "An image is pushed once to a registry, typically layers first and the manifest last."
     source: "oci-distribution"
     url: "https://github.com/opencontainers/distribution-spec/blob/main/spec.md"
-    passage: "Push: pushing \"typically\" reverses the pull order (content first, manifest last); the manifest and referrers may be pushed \"in either order\"."
+    passage: "Push: \"Pushing an object typically works in the opposite order as a pull: the blobs making up the object are uploaded first, and the manifest last\"."
     check: "docs"
     status: "corrected"
     verifiedBy: "auditor"
@@ -283,7 +283,7 @@ claims:
     claim: "imagePullPolicy defaults by tag: Always for latest or no tag, IfNotPresent for any other tag."
     source: "k8s-images"
     url: "https://kubernetes.io/docs/concepts/containers/images/"
-    passage: "Default image pull policy: omitted field with `:latest` or no tag \"is automatically set to `Always`\"; Updating images: otherwise \"by default the pull policy ... will be set to `IfNotPresent`.\" API reference Container.imagePullPolicy: \"Defaults to Always if :latest tag is specified, or IfNotPresent otherwise.\""
+    passage: "Default image pull policy: omitted field with `:latest` or no tag \"is automatically set to `Always`\"; \"if you omit the `imagePullPolicy` field, and you specify a tag for the container image that isn't `:latest`, the `imagePullPolicy` is automatically set to `IfNotPresent`.\""
     check: "docs"
     status: "confirmed"
     verifiedBy: "docs verifier"
@@ -330,24 +330,26 @@ claims:
     date: "2026-11-29"
   - id: c36
     where: "code"
-    claim: "Manifest: apiVersion v1, kind Pod, metadata.name, spec.containers[].name, image, imagePullPolicy exist in the Pod API reference."
+    claim: "Manifest: apiVersion v1, kind Pod, metadata.name, spec.containers[].name, image, imagePullPolicy are valid fields."
     source: "k8s-images"
-    url: "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/"
-    passage: "Container: \"`imagePullPolicy` ... Image pull policy. One of Always, Never, IfNotPresent. Defaults to Always if :latest tag is specified, or IfNotPresent otherwise.\"; `name` \"Name of the container specified as a DNS_LABEL\"; `image` \"Container image name.\" apiVersion, kind, metadata, spec shown. metadata.name seen only via ObjectMeta link, not its table. Page is not version-labelled 1.37 in what I read."
-    check: "docs"
+    url: "https://kubernetes.io/docs/concepts/containers/images/"
+    passage: "kubectl apply -n ksl-1-4 -f api.yaml on kind v1.37.0: namespace ksl-1-4 created first. pod/api created. Events: Scheduled to ksl-verify-worker; Pulling; Failed ... ErrImagePull; BackOff; ImagePullBackOff."
+    check: "cluster"
     status: "confirmed"
-    verifiedBy: "docs verifier"
-    date: "2026-11-29"
+    verifiedBy: "edit verifier"
+    date: "2026-12-08"
+    note: "from the recorded run of the manifest (kubectl apply -f api.yaml); the same file was applied on k3s v1.37.0+k3s1 in practice.k3s."
   - id: c37
     where: "code"
     claim: "Manifest: spec.imagePullSecrets with entries of the form name: regcred."
     source: "private-registry"
-    url: "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/"
-    passage: "PodSpec: \"`imagePullSecrets` [LocalObjectReference array] ... optional list of references to secrets in the same namespace to use for pulling any of the images used by this PodSpec.\" The inner `name` field was not in the part of the page I could read; it appears in the Pod example on https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/ (\"imagePullSecrets: - name: regcred\")."
-    check: "docs"
+    url: "https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/"
+    passage: "kubectl apply -n ksl-1-4 -f api.yaml on kind v1.37.0: pod/api created. Events include FailedToRetrieveImagePullSecret (regcred)."
+    check: "cluster"
     status: "confirmed"
-    verifiedBy: "docs verifier"
-    date: "2026-11-29"
+    verifiedBy: "edit verifier"
+    date: "2026-12-08"
+    note: "from the recorded run of the manifest; the event names regcred, so the API server accepted spec.imagePullSecrets and the kubelet read the entry."
   - id: c38
     where: "exam"
     claim: "The KCNA curriculum lists Kubernetes Fundamentals at 44%."
@@ -381,6 +383,17 @@ claims:
     verifiedBy: "edit verifier"
     date: "2026-11-29"
     note: "inference from c6 and c9: the kubelet has the runtime pull the image, and IfNotPresent pulls only when the node lacks it."
+  - id: c41
+    where: "steps.secret.body.0"
+    claim: "The command creates regcred, a Secret that holds the registry login."
+    source: "private-registry"
+    url: "https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/"
+    passage: "secret/regcred created; type kubernetes.io/dockerconfigjson. Decoded .dockerconfigjson: {\"auths\":{\"registry.example.com\":{\"username\":\"ci\",\"password\":\"example\",\"auth\":\"Y2k6ZXhhbXBsZQ==\"}}}"
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "edit verifier"
+    date: "2026-12-08"
+    note: "from the recorded run of steps.secret.cmd and the decoded Secret recorded in c24"
 commands:
   - where: manifest
     cmd: "kubectl apply -n ksl-1-4 -f api.yaml"
@@ -429,20 +442,6 @@ commands:
     target: "k3s v1.37.0+k3s1"
     status: passed
     output: "Same as kind: api 0/1 ErrImagePull at 8s, ImagePullBackOff later; same events incl. FailedToRetrieveImagePullSecret; only difference is the DNS error text 'lookup registry.example.com: no such host' (no resolver address) versus kind 'on 0.250.250.254:53: no such host'. Pod scheduled to node d5fdaddad690."
-    verifiedBy: cluster verifier
-    date: 2026-11-29
-  - where: extra.never
-    cmd: "kubectl run local --image=nginx:1.27 --image-pull-policy=Never -n ksl-1-4"
-    target: "kind v1.37.0 (kubeadm)"
-    status: passed
-    output: "Lands on ksl-verify-worker, which has nginx:1.27: 1/1 Running. Forced onto ksl-verify-control-plane (no nginx image, via --overrides nodeName): STATUS ErrImageNeverPull, 'Container image \"nginx:1.27\" is not present with pull policy of Never'."
-    verifiedBy: cluster verifier
-    date: 2026-11-29
-  - where: extra.never
-    cmd: "kubectl run local --image=nginx:1.27 --image-pull-policy=Never -n ksl-1-4"
-    target: "k3s v1.37.0+k3s1"
-    status: passed
-    output: "Node has nginx 1.27: local 1/1 Running."
     verifiedBy: cluster verifier
     date: 2026-11-29
 removed:

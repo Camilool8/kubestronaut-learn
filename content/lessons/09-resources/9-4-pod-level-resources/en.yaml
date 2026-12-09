@@ -74,8 +74,8 @@ steps:
     kind: Process
     body:
       - >-
-        When the Pod-level request is set, it takes precedence over the containers' own requests for the resources it
-        names. The node sets aside 500m of CPU and 128Mi of memory for <code>shop</code>.
+        The Pod-level request replaces the aggregate of the containers' requests for the resources it names, and it must
+        be at least that aggregate. The node sets aside 500m of CPU and 128Mi of memory for <code>shop</code>.
       - >-
         Watch the node gauge: its promised fill grows by exactly the height of the tank's floor line. That is one number
         to reason about when you size a node.
@@ -94,8 +94,8 @@ steps:
         CPU and 256Mi between them. A container with no numbers of its own is held by that same cap.
       - >-
         Inside the tank the two fills move freely: <code>app</code> grows, <code>logs</code> shrinks, and their sum
-        touches the ceiling but never crosses it. Lesson 0.3 showed that a cgroup limits a group of processes; here the
-        group is the whole Pod.
+        touches the ceiling but never crosses it. Lesson 1.1 showed that a cgroup limits what a process may use; here the
+        cgroup belongs to the whole Pod.
     cmd: "kubectl get pod shop -o jsonpath='{.status.qosClass} {.spec.resources}'"
     sceneAlt: >-
       Inside the tank the app fill and the logs fill are both taller than before. Together they reach the ceiling line
@@ -107,13 +107,13 @@ steps:
     kind: Rule
     body:
       - >-
-        You can keep the Pod budget and also set a limit on one container, such as <code>logs</code>. That container
+        You can keep the Pod budget and also limit one container, such as <code>logs</code>. That
         limit may not be higher than the Pod limit.
       - >-
         A small inner ceiling appears on <code>logs</code> only. Then a taller one pokes through the tank's lid and gets
         a <b>refused</b> stamp. That is <code>shop-bad.yaml</code>: 512Mi on <code>logs</code> against the Pod's 256Mi.
-        The error has two lines, because the container request, which defaults to its limit, also exceeds the Pod
-        request.
+        The error has two lines: as lesson 9.1 noted, a container request with no value copies its limit, so it
+        also exceeds the Pod request.
     cmd: kubectl apply -f shop-bad.yaml
     sceneAlt: >-
       A small ceiling sits on the logs container only, below the tank's ceiling. A taller ceiling briefly pokes through
@@ -125,12 +125,13 @@ steps:
     kind: Rule
     body:
       - >-
-        Only CPU, memory and hugepages can be set at the Pod level. The docs list three more limits: Windows Pods are
-        not supported, resource managers need the <code>PodLevelResourceManagers</code> gate, and in-place resize needs
-        <code>InPlacePodLevelResourcesVerticalScaling</code>, which the feature-gates list shows as Beta since 1.36.
+        Only CPU, memory and hugepages (memory blocks much larger than the default page size) can be set at the Pod
+        level. Windows Pods are not supported. Resource managers (lesson 9.6) need the
+        <code>PodLevelResourceManagers</code> gate. In-place resize (lesson 9.3) needs
+        <code>InPlacePodLevelResourcesVerticalScaling</code>, Beta since 1.36 in the feature-gates list.
       - >-
-        The QoS class comes from the Pod-level numbers when they are present. Guaranteed needs equal request and limit
-        at the Pod level, for memory and for CPU. Any Pod-level CPU or memory number rules out BestEffort.
+        Pod-level numbers set the QoS class when present. Guaranteed needs equal request and limit at the Pod level, for
+        memory and CPU. Any Pod-level CPU or memory number rules out BestEffort.
     sceneAlt: >-
       The tank as before, with the small ceiling still on logs and a short list sticker beside it naming CPU, memory and
       hugepages.

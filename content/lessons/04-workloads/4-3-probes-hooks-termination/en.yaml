@@ -40,7 +40,7 @@ steps:
     body:
       - >-
         Look at the Pod <code>web</code>. Its <code>nginx</code> container is running, yet the three lamps on the Pod
-        are dark and the Service has no link to it. A container can run and still be stuck, for example in a deadlock.
+        are dark and the Service, one address for a group of Pods (lesson 6.2), has no link to it. A container can run and still be stuck, for example in a deadlock.
       - >-
         <b>Probes</b> are how the kubelet asks. A startup probe asks whether the app has started, a readiness probe
         whether it can accept traffic, and a liveness probe whether it needs a restart.
@@ -109,8 +109,8 @@ steps:
         replaced.
       - >-
         The restarts count goes to 1, all three lamps come back on and the Service link returns. A liveness probe is for
-        faults a restart fixes, such as a deadlock: aimed at a dependency, it would restart healthy containers for
-        someone else's outage.
+        faults a restart fixes, such as a deadlock. It should pass when the app is healthy: back-end services belong to the
+        readiness probe, so a restart could not fix them.
     sceneAlt: >-
       The alive lamp goes dark, the nginx cube shakes and is replaced, and the restarts count becomes 1. All three lamps
       are on again and the Service link is back.
@@ -121,10 +121,10 @@ steps:
     kind: Process
     body:
       - >-
-        The Pod turns terminating. Its endpoint is marked not ready, so it gets no regular traffic, and the link to the
-        Service disappears. The small hourglass on the Pod is the <code>preStop</code> hook, which runs first.
+        The Pod turns terminating. Its endpoint, the Service's entry for it (lesson 6.2), is marked not ready, so it gets no regular
+        traffic, and the link to the Service disappears. The small hourglass on the Pod is the <code>preStop</code> hook, which runs first.
       - >-
-        The hook here is a <code>sleep</code> of 5 seconds, a handler that pauses the container. The TERM signal waits
+        The hook here is a <code>sleep</code> of 5 seconds, a handler that pauses the container. The TERM signal, the request to stop, waits
         until the <code>preStop</code> hook has finished, so the <b>TERM</b> chip leaves the kubelet only after it.
     cmd: kubectl delete pod web
     sceneAlt: >-

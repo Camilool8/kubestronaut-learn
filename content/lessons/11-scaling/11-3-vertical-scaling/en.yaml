@@ -62,11 +62,11 @@ steps:
     kind: Process
     body:
       - >-
-        The <b>VerticalPodAutoscaler</b> (VPA) is an add-on: a custom resource you install yourself, not part of core
-        Kubernetes. Its current stable API version is <code>autoscaling.k8s.io/v1</code>, the first line of the
+        The <b>VerticalPodAutoscaler</b> (VPA) is an add-on: a custom resource (lesson 13.1), an API extension you
+        install yourself, not part of core Kubernetes. Its current stable API version is <code>autoscaling.k8s.io/v1</code>, the first line of the
         manifest.
       - >-
-        A <b>Recommender</b> block now reads the trail behind the needle. It analyzes the current and past CPU and
+        A <b>Recommender</b> block now reads the trail behind the needle. It analyses the current and past CPU and
         memory use of the Pods that <code>targetRef</code> selects, then draws a ghost mark for the request, near 120m
         in this made-up example. Nothing changes yet.
     cmd: kubectl get vpa api
@@ -84,7 +84,7 @@ steps:
         to Pods. The numbers are stored in the object's <code>.status.recommendation</code>.
       - >-
         The card shows them. <b>lowerBound</b> is the minimum viable resources, <b>target</b> the best for typical use,
-        <b>upperBound</b> the maximum reasonable. Reading them first is the safe way to begin, and you decide what to do
+        <b>upperBound</b> the maximum reasonable. <b>uncappedTarget</b> is the target before your policy bounds apply. Reading them first is the safe way to begin, and you decide what to do
         next.
     cmd: kubectl describe vpa api
     sceneAlt: >-
@@ -100,9 +100,9 @@ steps:
         The other modes let the VPA act. <code>Initial</code> sets requests only when a Pod is created.
         <code>Recreate</code> can also evict Pods whose requests differ significantly from the recommendation.
       - >-
-        When it does, the <b>Updater</b> evicts the Pod, and its replacement passes the <b>admission webhook</b>, which
-        rewrites its requests on the way in. The command prints each Pod's CPU request, so you can see when that has
-        happened. Do not expect it at once: on the test cluster no Pod had been replaced after five minutes.
+        When Recreate acts, the <b>Updater</b> evicts the Pod. Its replacement passes the <b>admission webhook</b> (an
+        HTTP callback on admission requests, lesson 13.3), which rewrites its requests. The command prints each Pod's
+        CPU request. Do not expect a change at once: on the test cluster no Pod was replaced after five minutes.
     cmd: kubectl get pods -l app=api -o 'custom-columns=POD:.metadata.name,CPU:.spec.containers[0].resources.requests.cpu'
     sceneAlt: >-
       The original Pod is gone, evicted by the Updater. A new Pod stands in its place, created through the admission
@@ -116,11 +116,11 @@ steps:
     body:
       - >-
         Lesson 9.3's in-place resize removes the replacement. In mode <code>InPlaceOrRecreate</code> the VPA tries to
-        change the running Pod's requests and limits without restarting it, and falls back to evicting the Pod when a
-        change cannot be made in place.
+        change the running Pod's requests and limits without restarting it, and evicts the Pod when that cannot be done.
       - >-
-        The VPA project lists this mode as GA in VPA 1.6.0 and asks for Kubernetes 1.33 or later. The Kubernetes
-        autoscaling page says that as of 1.37 VPA does not support resizing Pods in place, and the work is in progress.
+        The VPA project lists this mode as GA in VPA 1.6.0, for Kubernetes 1.33 or later. The Kubernetes autoscaling
+        page says that as of 1.37 VPA does not support resizing Pods in place, and the work is in progress. So the sources
+        disagree: test this mode before you rely on it.
     sceneAlt: >-
       The same Pod as in the Read it step stays in place while its request mark slides down from 500m to the ghost mark
       near 120m. No Pod is replaced. The VPA sticker reads InPlaceOrRecreate.
@@ -148,11 +148,11 @@ steps:
       - >-
         You saw: <b>vertical scaling</b> changes the requests of each Pod instead of the number of Pods.
       - >-
-        The VPA add-on measures real use and recommends a target within the <code>minAllowed</code> and
-        <code>maxAllowed</code> bounds you set.
+        The VPA add-on measures real use and recommends a target that never goes below <code>minAllowed</code>
+        or above <code>maxAllowed</code>, the bounds you set.
       - >-
         Mode <code>Off</code> only reports. <code>Initial</code> and <code>Recreate</code> apply the numbers through new
-        Pods. <code>InPlaceOrRecreate</code> resizes running Pods when it can.
+        Pods. <code>InPlaceOrRecreate</code> is meant to resize running Pods when it can, but the Kubernetes page says VPA does not support that yet.
       - >-
         Do not point a VPA and an HPA at the same resource metric. Next, lesson 11.4: when the Pods are right and the
         cluster is too small.

@@ -14,7 +14,7 @@ claims:
     date: 2026-12-03
   - id: c2
     where: steps.now.body.0
-    claim: Each kubelet includes cAdvisor, which gathers container metrics.
+    claim: Each kubelet includes cAdvisor, a collector that gathers container metrics.
     source: pipeline
     url: https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/
     passage: 'Architecture list: "cAdvisor: Daemon for collecting, aggregating and exposing container metrics included in
@@ -232,7 +232,7 @@ claims:
     date: 2026-12-03
   - id: c22
     where: steps.app.body.1
-    claim: A counter only goes up, like requests served.
+    claim: A counter only increases, apart from resetting to zero on restart, like requests served.
     source: types
     url: https://prometheus.io/docs/concepts/metric_types/
     passage: 'Counter: "a cumulative metric that represents a single monotonically increasing counter whose value can only increase or be reset to zero on restart. For example, you can use a counter to represent the number of requests served, tasks completed, or errors."'
@@ -240,7 +240,7 @@ claims:
     status: confirmed
     verifiedBy: edit verifier
     date: 2026-12-03
-    note: The editor removed the reset-on-restart detail on purpose. The page calls a counter "monotonically increasing", which supports "only goes up".
+    note: The audit asked for the reset-on-restart detail, which the page states, so the sentence now includes it.
   - id: c23
     where: steps.app.body.1
     claim: A gauge goes up and down, like concurrent requests.
@@ -289,7 +289,7 @@ claims:
     date: 2026-12-03
   - id: c27
     where: steps.prometheus.body.0
-    claim: Prometheus collects by pull, finding its targets by service discovery or static configuration.
+    claim: Prometheus collects by pull, finding its targets by service discovery (automatic) or static configuration (a fixed list).
     source: prom
     url: https://prometheus.io/docs/introduction/overview/
     passage: '"time series collection happens via a pull model over HTTP"; "targets are discovered via service discovery or
@@ -326,8 +326,7 @@ claims:
       reads, and is queried with PromQL.
     source: prom
     url: https://prometheus.io/docs/introduction/overview/
-    passage: a multi-dimensional data model with time series data identified by metric name and key/value pairs; each server
-      node stores scraped samples locally; PromQL, a flexible query language to leverage this dimensionality.
+    passage: 'Overview: "It stores all scraped samples locally"; "PromQL, a flexible query language to leverage this dimensionality"; "time series data identified by metric name and key/value pairs"'
     check: cncf
     status: confirmed
     verifiedBy: exam and ecosystem verifier
@@ -413,10 +412,10 @@ claims:
     date: 2026-12-03
   - id: c38
     where: steps.recap.body.2
-    claim: A count of requests served is a counter.
+    claim: The application is the third source, for example a counter of requests served.
     source: types
     url: https://prometheus.io/docs/concepts/metric_types/
-    passage: 'Counter: "For example, you can use a counter to represent the number of requests served, tasks completed, or errors." The sentence''s other half, that the application''s tap offers request counts, describes the diagram.'
+    passage: 'Counter: "For example, you can use a counter to represent the number of requests served, tasks completed, or errors." That the application is the third source follows from c45 and the Prometheus component list ("client libraries for instrumenting application code").'
     check: docs
     status: corrected
     verifiedBy: auditor
@@ -424,21 +423,20 @@ claims:
     note: The earlier text said request counts are a third kind of number read at the application's tap, which no cited page states. The text now describes the diagram and states only what the metric types page says.
   - id: c39
     where: steps.recap.body.3
-    claim: Prometheus scrapes all of these, stores them as labelled time series and lets you query them over time.
+    claim: Prometheus scrapes the components, kube-state-metrics and applications, stores them as labelled time series and lets you query them over time.
     source: prom
     url: https://prometheus.io/docs/introduction/overview/
-    passage: Pull model + "time series data identified by metric name and key/value pairs" + PromQL (see steps above).
+    passage: 'Overview: "Prometheus scrapes metrics from instrumented jobs"; "It stores all scraped samples locally"; "PromQL, a flexible query language to leverage this dimensionality"'
     check: docs
     status: confirmed
     verifiedBy: docs verifier
     date: 2026-12-03
   - id: c40
     where: steps.recap.body.3
-    claim: Prometheus scrapes these sources, stores them as labelled time series, and lets you query them over time.
+    claim: Prometheus scrapes components, kube-state-metrics and applications, stores them as labelled time series, and lets you query them over time.
     source: prom
     url: https://prometheus.io/docs/introduction/overview/
-    passage: time series data identified by metric name and key/value pairs; each server node stores scraped samples
-      locally; PromQL, a flexible query language.
+    passage: 'Overview: "It stores all scraped samples locally"; "PromQL, a flexible query language to leverage this dimensionality". Components: "you may want to configure Prometheus Server or some other metrics scraper to periodically gather these metrics" (c15). kube-state-metrics README: "designed to be consumed either by Prometheus itself or by a scraper that is compatible with scraping a Prometheus client endpoint"'
     check: cncf
     status: confirmed
     verifiedBy: exam and ecosystem verifier
@@ -478,8 +476,8 @@ claims:
     verifiedBy: auditor
     date: 2026-12-03
   - id: c45
-    where: steps.app.label, steps.app.body.0
-    claim: No part of Kubernetes can answer how many requests and how fast, because the kubelet sees a process using CPU, not what the process is doing.
+    where: steps.app.body.0
+    claim: The built-in sources shown, cAdvisor, metrics-server and kube-state-metrics, report usage and object state, not request counts.
     source: pipeline
     url: https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/
     passage: 'cAdvisor: "Daemon for collecting, aggregating and exposing container metrics included in Kubelet."; metrics-server "exposes them in the Kubernetes API server through the Metrics API" for resource usage; kube-state-metrics is "focused on generating completely new metrics from Kubernetes'' object state".'
@@ -488,31 +486,20 @@ claims:
     verifiedBy: edit verifier
     date: 2026-12-03
     note: inference from c2, c3, c19, c21. cAdvisor and metrics-server report resource usage, kube-state-metrics reports object state, and none of them reports what the application does.
-  - id: c46
-    where: steps.app.body.0
-    claim: The application has to count its own work and publish it.
-    source: prom
-    url: https://prometheus.io/docs/introduction/overview/
-    passage: 'Components: "client libraries for instrumenting application code"'
-    check: docs
-    status: confirmed
-    verifiedBy: edit verifier
-    date: 2026-12-03
-    note: inference from c45 and the Prometheus component list, which includes client libraries for instrumenting application code. The page does not say the endpoint path.
   - id: c47
     where: steps.limits.body.0
-    claim: A metric is small, one number per series per scrape, whatever the traffic, so you can keep them for every Pod all the time.
-    source: prom-data-model
-    url: https://prometheus.io/docs/concepts/data_model/
-    passage: 'Samples form the actual time series data. Each sample consists of: a float64 or native histogram value; a millisecond-precision timestamp'
+    claim: A metric is small, one sample per series per scrape, about 1-2 bytes on average, so the cost grows with the number of series and the retention.
+    source: prom-storage
+    url: https://prometheus.io/docs/prometheus/latest/storage/
+    passage: 'needed_disk_space = retention_time_seconds * ingested_samples_per_second * bytes_per_sample'
     check: docs
     status: confirmed
     verifiedBy: edit verifier
     date: 2026-12-03
-    note: inference from c30 and c48. A sample is a value and a timestamp, and Prometheus stores each scraped sample, so one series adds one small sample per scrape.
+    note: inference from c30 and c48. Prometheus stores each scraped sample, so a series adds one sample per scrape, and the page's disk formula multiplies retention, samples ingested per second and bytes per sample.
   - id: c48
     where: steps.limits.body.0
-    claim: A stored sample is small, so the cost of keeping many series is low.
+    claim: Prometheus stores an average of about 1-2 bytes per sample.
     source: prom-storage
     url: https://prometheus.io/docs/prometheus/latest/storage/
     passage: Prometheus stores an average of only 1-2 bytes per sample.
@@ -611,6 +598,8 @@ commands:
     verifiedBy: cluster verifier
     date: 2026-12-03
 removed:
+  - claim: The application has to count its own work and publish it (step app, body 0).
+    reason: sentence rewritten by the editor
   - claim: The application "counts its own work and publishes the counts at its own /metrics" (step app, body 1).
     reason: The Prometheus metric types page, the only source cited, defines types and does not say applications publish at
       /metrics. The sentence now only places the third tap on the application.

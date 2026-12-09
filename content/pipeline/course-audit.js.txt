@@ -1,0 +1,104 @@
+export const meta = {
+  name: 'course-audit',
+  description: 'Read-only audit of all lesson drafts: facts against saved source pages, and readability, order and connections per chapter',
+  phases: [{ title: 'Facts', detail: 'one reader per lesson' }, { title: 'Chapters', detail: 'one reader per chapter' }],
+}
+const RULES = `RULES. This is a read-only audit. Do not edit, create, move or delete any file. Do not run git. Do not run kubectl, helm, kind, docker or any command that reaches a cluster. Use only Read, Grep, Glob, and for a web page WebFetch or curl. Never include a person's name, an e-mail address or a local file path in your answer. Report only what you can show with an exact quotation; do not guess and do not pad. If you find nothing wrong, return empty lists.`
+const FACT_SCHEMA = { type: 'object', required: ['lesson', 'residueChecked', 'residueProblems', 'findings'], properties: {
+  lesson: { type: 'string' }, residueChecked: { type: 'integer' },
+  residueProblems: { type: 'array', items: { type: 'object', required: ['id', 'verdict', 'evidence'], properties: { id: { type: 'string' }, verdict: { type: 'string', enum: ['quote_wrong_but_supported', 'not_supported', 'contradicted', 'unreachable'] }, claim: { type: 'string' }, evidence: { type: 'string' }, fix: { type: 'string' } } } },
+  findings: { type: 'array', items: { type: 'object', required: ['where', 'text', 'type', 'severity', 'evidence'], properties: { where: { type: 'string' }, text: { type: 'string' }, type: { type: 'string', enum: ['uncovered_fact', 'overstated', 'text_differs_from_claim', 'contradiction_in_lesson', 'number_mismatch', 'command_mismatch', 'wrong_fact', 'other'] }, severity: { type: 'string', enum: ['high', 'medium', 'low'] }, evidence: { type: 'string' }, fix: { type: 'string' } } } },
+} }
+const ISSUE = { type: 'object', required: ['where', 'text', 'type', 'severity', 'why'], properties: { where: { type: 'string' }, text: { type: 'string' }, type: { type: 'string', enum: ['long_or_tangled_sentence', 'undefined_term', 'ambiguous_reference', 'repeats_earlier_lesson', 'contradiction', 'wrong_pointer', 'missing_handoff', 'recap_new_fact', 'recap_misses_point', 'tone_shift', 'diagram_not_named', 'used_before_taught', 'inconsistent_term', 'grammar_or_typo', 'other'] }, severity: { type: 'string', enum: ['high', 'medium', 'low'] }, why: { type: 'string' }, fix: { type: 'string' } } }
+const CH_SCHEMA = { type: 'object', required: ['chapter', 'arc', 'orderVerdict', 'lessons', 'termsIntroduced', 'termsAssumed', 'versionFacts', 'seamPrev', 'seamNext'], properties: {
+  chapter: { type: 'string' }, arc: { type: 'string' }, orderVerdict: { type: 'string' },
+  orderIssues: { type: 'array', items: { type: 'string' } },
+  lessons: { type: 'array', items: { type: 'object', required: ['id', 'teaches', 'opens', 'handsOff', 'issues'], properties: { id: { type: 'string' }, teaches: { type: 'string' }, opens: { type: 'string' }, handsOff: { type: 'string' }, issues: { type: 'array', items: ISSUE } } } },
+  termsIntroduced: { type: 'array', items: { type: 'object', required: ['term', 'lesson'], properties: { term: { type: 'string' }, lesson: { type: 'string' } } } },
+  termsAssumed: { type: 'array', items: { type: 'object', required: ['term', 'firstUse', 'explainedIn'], properties: { term: { type: 'string' }, firstUse: { type: 'string' }, explainedIn: { type: 'string' } } } },
+  versionFacts: { type: 'array', items: { type: 'object', required: ['subject', 'statement', 'lesson'], properties: { subject: { type: 'string' }, statement: { type: 'string' }, lesson: { type: 'string' } } } },
+  terminologyVariants: { type: 'array', items: { type: 'string' } },
+  seamPrev: { type: 'string' }, seamNext: { type: 'string' },
+} }
+function factPrompt(l) { return `You check one lesson draft of a Kubernetes course (course version: Kubernetes 1.37) for factual support. You did not write it.
+
+${RULES}
+
+LESSON ${l.id}. Folder: ${l.dir}
+Read these three files in full first: en.yaml (every word the learner reads), lesson.yaml (structure, code file, fact values), verification.yaml (each claim, its source URL, the supporting passage, its status; and each command with its recorded run).
+
+PART A: quotations a script could not find. The file ${l.residue} lists ${l.n} claims of this lesson. For each one a script searched the downloaded copy of the cited page for the quotation recorded in the claim's "passage" and did not find all of it. "reason" is: none (no quoted fragment found), partial (some fragments missing; "missing" lists them, lower-cased with punctuation removed), noquote (the passage holds no quotation to search for), nopage (no copy). "files" in the same file maps each source URL to a local plain-text copy of that page (tags removed; lines can be very long, so use Grep with a few distinctive words and -o or context, not Read of the whole file).
+For each listed claim: look up the claim in verification.yaml, then search the local copy for words that support the claim as it is stated in its "claim" field. If the local copy is null, tiny, or clearly lacks the page body, fetch the URL yourself (WebFetch, or curl -sL -A 'Mozilla/5.0' piped to grep). For a github.com PDF link use the raw.githubusercontent.com form and pdftotext. Decide:
+- supported: the page says it. Do not report these; only count them.
+- quote_wrong_but_supported: the page supports the claim but the recorded quotation is not on the page. Give the words that are.
+- not_supported: you read the relevant part of the page and it does not say this.
+- contradicted: the page says something different. Quote it.
+- unreachable: you could not read the page at all.
+A claim whose "check" is cluster, or which only describes the lesson's diagram, its made-up example or a pointer to another lesson, counts as supported.
+Set residueChecked to the number of listed claims you examined.
+
+PART B: coverage of the text. Go through en.yaml: summary, facts, codeComments, and every step's body and note. For every sentence that states a fact about the world (how Kubernetes or a tool behaves, a default value, a version or date, a number, a property of a product or a standard):
+1. Is there a claim in verification.yaml with status confirmed or corrected that covers this sentence? If not: type uncovered_fact. Before reporting, try to settle it yourself from the local page copies of this lesson's sources; say in "evidence" whether the page supports it (quote) or not.
+2. Does the sentence say more than the claim's passage supports? Look for: always, never, only, every, must, a number, a version, a cause ("because"), a comparison. If the passage does not carry that: type overstated.
+3. Does the claim record describe a wording that en.yaml no longer has, so that the text now says something else than what was checked? type text_differs_from_claim (only when the meaning differs, not the wording).
+Skip sentences that only describe the diagram ("the diagram shows", counts on the stage), the lesson's invented example (names like web, checkout, team-a), the printed output of a command, or a pointer to another lesson.
+Also report: two places in this lesson that contradict each other (contradiction_in_lesson); a number or name that differs between en.yaml, the fact values in lesson.yaml and the code file (number_mismatch); a "cmd" in a step of lesson.yaml or en.yaml that has no record under "commands" in verification.yaml or differs from its record (command_mismatch); a statement you know from the cited pages to be false for Kubernetes 1.37 (wrong_fact, with the quotation).
+Do not report style, wording taste or readability. Severity: high = the learner is told something false or unsupported that matters; medium = unsupported detail or overstatement; low = record-keeping only.
+In each finding: "where" is the en.yaml key path (for example steps.class.body.1), "text" is the exact sentence, "evidence" is the quotation or the absence you verified, "fix" is the corrected sentence in plain words (optional).` }
+function chPrompt(c, outline) { return `You are an editor reading one chapter of a Kubernetes course from first lesson to last, as a learner would. The course has 21 chapters (00 to 20) and 148 lessons; each lesson is an animated diagram with a few short steps of text. Your job: judge whether this chapter reads as one connected line of teaching, and find what breaks readability, consistency and connection. You do not check facts against sources (another reader does that).
+
+${RULES}
+
+THE WHOLE COURSE, in order (id and title):
+${outline}
+
+YOUR CHAPTER: ${c.n} (${c.slug}). Its lessons, in order. For each, read en.yaml in full (title, summary, facts, sceneLabels, codeComments, steps with short, label, kind, body, note; the last step is the Recap):
+${c.lessons.map(l => `- ${l.id} ${l.title}: ${l.dir}/en.yaml`).join('\n')}
+${c.prevLast ? `Also read the last lesson of the previous chapter: ${c.prevLast}/en.yaml` : 'This is the first chapter of the course.'}
+${c.nextFirst ? `And the first lesson of the next chapter: ${c.nextFirst}/en.yaml` : 'This is the last chapter of the course.'}
+All other lessons live under ${args.root}/content/lessons/<chapter>/<lesson>/en.yaml (lesson 4.4 under ${args.root}/src/lessons/04-workloads/). Use Grep there when you need to know whether an earlier lesson explains something.
+
+WHAT TO RETURN
+
+arc: two or three sentences. What question does this chapter answer, and what is the line that runs from its first lesson to its last?
+orderVerdict: one or two sentences. Does each lesson need the one before it? Is there a reason for this order that a learner can feel? Say plainly if the order is only a list of topics.
+orderIssues: each place where a lesson would teach better in another position, or where a lesson depends on a later one. Empty if none.
+
+lessons: one entry per lesson of your chapter, in order:
+- teaches: one sentence, the single idea the lesson leaves the learner with.
+- opens: how its first step connects to what the learner already saw. Start with one word: explicit (it names or clearly continues an earlier lesson), implicit (it fits but does not say so), or none (it starts cold). Then quote the words that make the connection, if any.
+- handsOff: how its Recap or last steps lead to the next lesson. Start with explicit, implicit or none, then quote.
+- issues: problems in this lesson's text. For each: "where" (the en.yaml key path, like steps.full.body.1), "text" (the exact words), "type", "severity", "why" (one sentence), "fix" (the rewritten sentence, when you can write it without adding any new fact). Types:
+  long_or_tangled_sentence: over about 30 words, or the reader must reread it.
+  undefined_term: a technical term a newcomer would not know, used with no explanation here and none in an earlier lesson (check with Grep before reporting).
+  ambiguous_reference: "it", "this", "that one" with two possible meanings.
+  repeats_earlier_lesson: explains again, as if new, something an earlier lesson already taught, with no word that it is a reminder.
+  contradiction: disagrees with another lesson of the course or with another step (quote both).
+  wrong_pointer: says "lesson X.Y" but that lesson teaches something else (check its title in the list above, and open it when unsure), or points forward where the thing was already taught.
+  missing_handoff: the lesson ends cold where a clause would connect it to the next lesson.
+  recap_new_fact: the Recap states something no step taught.
+  recap_misses_point: the Recap leaves out the lesson's main idea.
+  tone_shift: the voice differs from the rest of the chapter (suddenly formal, chatty, salesy, or addressed differently).
+  diagram_not_named: a step body gives no hint of what the learner is looking at.
+  used_before_taught: uses a concept that the course only teaches in a later lesson, as if known (name that later lesson).
+  inconsistent_term: the same thing has two names, or a name is capitalised or spelled two ways (quote both).
+  grammar_or_typo.
+  Severity: high = a learner is likely lost or misled; medium = friction; low = polish. Report at most 8 issues per lesson, the most serious first. Do not report taste.
+
+termsIntroduced: the technical terms this chapter explains for the first time in the course, each with the lesson that explains it. At most 40, the important ones.
+termsAssumed: technical terms this chapter uses without explaining, that a newcomer would not know. For each give firstUse (lesson id in your chapter) and explainedIn: the id of the earlier lesson that explains it (verify with Grep in that lesson's en.yaml), or "not found" if no earlier lesson does, or "later: X.Y" if only a later lesson does. At most 30.
+versionFacts: every statement in your chapter of the form "feature X is alpha/beta/stable", "since Kubernetes 1.NN", "removed in", "deprecated in", "default since", or a dated event. subject = the feature or event in two to four words; statement = the exact words; lesson = id. These will be compared across chapters, so list all of them.
+terminologyVariants: pairs of spellings or names for one thing that both occur in your chapter (for example "control plane" and "control-plane", "API server" and "apiserver" in prose). Quote each with a lesson id.
+seamPrev: one or two sentences. Does your chapter's first lesson pick up from where the previous chapter's last lesson ended? Quote what connects them, or say what is missing.
+seamNext: the same for your last lesson and the next chapter's first lesson.` }
+const sel = args.only
+const lessons = sel ? args.lessons.filter(l => sel.includes(l.id)) : args.lessons
+const chapters = sel ? args.chapters.filter(c => sel.includes(c.n)) : args.chapters
+const jobs = [
+  ...chapters.map(c => () => agent(chPrompt(c, args.outline), { label: `chapter:${c.n}`, phase: 'Chapters', schema: CH_SCHEMA, model: 'sonnet' }).then(r => r && ({ kind: 'chapter', n: c.n, r }))),
+  ...lessons.map(l => () => agent(factPrompt(l), { label: `facts:${l.id}`, phase: 'Facts', schema: FACT_SCHEMA, model: 'sonnet' }).then(r => r && ({ kind: 'facts', id: l.id, r }))),
+]
+const out = await parallel(jobs)
+const done = out.filter(Boolean)
+log(`${done.length} of ${jobs.length} readers returned`)
+return { facts: done.filter(x => x.kind === 'facts'), chapters: done.filter(x => x.kind === 'chapter'), failed: jobs.length - done.length }

@@ -59,7 +59,7 @@ steps:
     body:
       - >-
         A NetworkPolicy has a <code>podSelector</code>. A Pod becomes <b>isolated</b> for a direction when a policy
-        selects it and lists that direction in <code>policyTypes</code>. From then on, only what some policy allows
+        selects it and lists that direction in <code>policyTypes</code>. For ingress, only what some policy allows
         gets through, apart from traffic from the Pod's own node.
       - >-
         This policy selects <code>db</code> for ingress and allows one sender: Pods labelled <code>app=api</code>, on
@@ -108,12 +108,12 @@ steps:
     kind: Process
     body:
       - >-
-        Selecting Pods one at a time leaves the rest open. A policy with an empty <code>podSelector</code> selects
+        One at a time leaves the rest open. A policy with an empty <code>podSelector</code> selects
         every Pod in the namespace. With no rules, it isolates all three for ingress, so rings close around them and
-        every arrow turns grey except <code>api</code> to <code>db</code>. The monitor leaves.
+        every arrow turns grey except <code>api</code> to <code>db</code>. The monitor is no longer drawn, but its policy still applies.
       - >-
-        Then you add one allow policy per real connection: here <code>web</code> to <code>api</code> turns green. With
-        NetworkPolicy you cannot apply one default policy to all namespaces, so each namespace needs its own base.
+        You add one allow policy per connection: here <code>web</code> to <code>api</code> turns green. NetworkPolicy
+        cannot apply one default policy to all namespaces, so each namespace needs its own base.
     cmd: kubectl get networkpolicy
     sceneAlt: >-
       A wide default-deny sheet lies under the row, and rings surround web, api and db. Only two arrows are green:
@@ -148,8 +148,8 @@ steps:
         draws the rings.
       - >-
         Policies also cannot do some things: anything TLS related, targeting a Service by name, or logging blocked
-        connections. Lessons 7.5 and
-        7.7 go further.
+        connections. Lesson 7.5 covers TLS and lesson 7.7 covers
+        logging of blocked connections.
     note:
       title: One dash
       text: >-
@@ -166,7 +166,7 @@ steps:
     kind: Recap
     body:
       - >-
-        You saw: Pods accept and send everything until a policy <b>selects</b> them.
+        You saw: Pods accept and send everything in a direction until a policy <b>selects</b> them and lists that direction in <code>policyTypes</code>.
       - >-
         A selected Pod allows only what some policy lists, and policies only add: none removes what another allows.
       - >-

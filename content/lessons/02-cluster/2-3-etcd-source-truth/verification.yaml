@@ -93,7 +93,7 @@ claims:
     note: "The text said the leader sends copies to the followers and that the stamp lands when the second member has it. The FAQ does not say the leader sends the copies. The text now says copies go out to the two followers and that the stamp lands once a majority agree to commit, as the page says."
   - id: c10
     where: steps.write.body.1
-    claim: "etcd carries on as long as enough members can be reached to form a quorum."
+    claim: "etcd carries on as long as a majority of its members, the quorum, can be reached."
     source: etcd-faq
     url: https://etcd.io/docs/v3.6/faq/
     passage: "An etcd cluster operates so long as a member quorum can be established."
@@ -194,7 +194,7 @@ claims:
     date: 2026-11-29
   - id: c20
     where: steps.odd.body.0
-    claim: "A four-member cluster survives the same single failure as three, with one more member to run."
+    claim: "A four-member cluster survives the same single failure as three, but costs one more member to run."
     source: etcd-faq
     url: https://etcd.io/docs/v3.6/faq/
     passage: "Cluster size table: | 3 | 2 | 1 | and | 4 | 3 | 1 |"
@@ -218,7 +218,7 @@ claims:
     claim: "etcd is the key-value store behind all API server data and is leader-based."
     source: components
     url: https://kubernetes.io/docs/concepts/overview/components/
-    passage: "Consistent and highly-available key value store for all API server data. (leader-based: etcd-k8s, 'etcd is a leader-based distributed system.')"
+    passage: "Components: \"etcd Consistent and highly-available key value store for all API server data.\" Leader-based part, etcd-k8s page: \"etcd is a leader-based distributed system.\""
     check: docs
     status: confirmed
     verifiedBy: "docs verifier"
@@ -228,7 +228,7 @@ claims:
     claim: "It should run as an odd number of members and operates while a quorum, a majority of members, can agree; five members recommended in production."
     source: etcd-faq
     url: https://etcd.io/docs/v3.6/faq/
-    passage: "\"An etcd cluster operates so long as a member quorum can be established.\" Kubernetes page: \"You should run etcd as a cluster with an odd number of members.\" and \"A five-member cluster is recommended in production.\""
+    passage: "etcd FAQ: \"An etcd cluster operates so long as a member quorum can be established.\" and \"An etcd cluster needs a majority of nodes, a quorum, to agree on updates to the cluster state.\" Kubernetes etcd page: \"You should run etcd as a cluster with an odd number of members.\" and \"A five-member cluster is recommended in production.\""
     check: docs
     status: confirmed
     verifiedBy: "auditor"
@@ -359,7 +359,7 @@ claims:
     date: 2026-11-29
   - id: c36
     where: steps.write.body.1
-    claim: "etcd carries on as long as enough members can be reached to form a quorum, and for three members the quorum is two."
+    claim: "etcd carries on as long as a majority of its members, the quorum, can be reached, and for three members the quorum is two."
     source: etcd-faq
     url: https://etcd.io/docs/v3.6/faq/
     passage: "An etcd cluster operates so long as a member quorum can be established. ... For a cluster with n members, quorum is (n/2)+1."
@@ -531,7 +531,7 @@ claims:
     date: 2026-11-29
   - id: c53
     where: steps.lose-two.body.1
-    claim: "The surviving member still holds all the data, because every member holds a copy."
+    claim: "The surviving member still holds a copy of the replicated data."
     source: etcd-faq
     url: https://etcd.io/docs/v3.6/faq/
     passage: "cluster data must be replicated across all peers"
@@ -539,10 +539,10 @@ claims:
     status: confirmed
     verifiedBy: "edit verifier"
     date: 2026-11-29
-    note: "inference from c9 (a write is copied to the followers and committed by a majority). The FAQ states replication to all peers; the FAQ passage says data is replicated to all peers, not 'all the data' in those words."
+    note: "inference from c9 (a write is copied to the followers and committed by a majority). The FAQ states replication to all peers; the text now says a copy of the replicated data, not all the data."
   - id: c54
     where: steps.lose-two.body.1
-    claim: "Pods that are already running keep running when the API server's backing storage is unavailable."
+    claim: "Running pods are expected to keep running, as kubelets do when the API server loses its backing storage."
     source: debug-cluster
     url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
     passage: "API server backing storage lost ... kubelets will not be able to reach it but will continue to run the same pods and provide the same service proxying"
@@ -553,7 +553,7 @@ claims:
     note: "The page's scenario is lost backing storage; an etcd without quorum is the lesson's case of storage that cannot take writes, so the match is by inference, not by the page's own words. Also on the page: 'existing pods and services should continue to work normally unless they depend on the Kubernetes API'."
   - id: c55
     where: steps.lose-two.body.1
-    claim: "Without etcd writes, nothing can be created or changed in the cluster."
+    claim: "Without etcd writes, new objects and updates fail."
     source: components
     url: https://kubernetes.io/docs/concepts/overview/components/
     passage: "Consistent and highly-available key value store for all API server data."
@@ -562,17 +562,39 @@ claims:
     verifiedBy: "edit verifier"
     date: 2026-11-29
     note: "inference from c2 (etcd holds all API server data) and c52 (etcd accepts no writes without a majority). The debug page lists the same effect for a down API server: 'unable to stop, update, or start new pods, services, replication controller'."
-  - id: c56
-    where: steps.lose-two.body.1
-    claim: "Writes resume once a second member is back."
-    source: etcd-failures
-    url: https://etcd.io/docs/v3.6/op-guide/failures/
-    passage: "The etcd cluster can only recover from a majority failure once the majority of members become available."
+  - id: c57
+    where: steps.store.body.1
+    claim: "Graduated is the top maturity level (lesson 0.7)."
+    source: etcd-cncf
+    url: https://www.cncf.io/projects/etcd/
+    passage: "etcd was accepted to CNCF on December 11, 2018 at the Incubating maturity level and then moved to the Graduated maturity level on November 24, 2020."
     check: docs
     status: confirmed
     verifiedBy: "edit verifier"
-    date: 2026-11-29
-    note: "inference from c14 (two is the majority of three) and c52."
+    date: 2026-12-08
+    note: "inference from c3 and c29 (etcd moved from Incubating to Graduated) and lesson 0.7, which teaches Sandbox, Incubating and Graduated as the three levels, with graduated at the top."
+  - id: c58
+    where: steps.three.body.1
+    claim: "In Raft, members agree on each change by majority."
+    source: etcd-faq
+    url: https://etcd.io/docs/v3.6/faq/
+    passage: "(n/2)+1 members, a majority, must agree on a proposal before it can be committed to the cluster."
+    check: docs
+    status: confirmed
+    verifiedBy: "edit verifier"
+    date: 2026-12-08
+    note: "The same FAQ answer says etcd employs distributed consensus, and the Raft page says Raft servers make progress when any majority of them is available."
+  - id: c59
+    where: steps.odd.label
+    claim: "Three and five are odd member counts that the documentation recommends (an odd number of members; five in production)."
+    source: etcd-k8s
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "You should run etcd as a cluster with an odd number of members."
+    check: docs
+    status: confirmed
+    verifiedBy: "edit verifier"
+    date: 2026-12-08
+    note: "inference from c15, c16 and c18; the label no longer says four is never used."
 commands:
   - where: steps.store.cmd
     cmd: "kubectl get pods -n kube-system -l component=etcd"
@@ -638,6 +660,8 @@ commands:
     verifiedBy: cluster verifier
     date: 2026-11-29
 removed:
+  - claim: "Writes resume once a second member is back (steps.lose-two.body.1)."
+    reason: "sentence rewritten by the editor"
   - claim: "The leader sends copies to the two followers; the stamp lands when the second member has it (steps.write.body.0)."
     reason: "The etcd FAQ does not say the leader sends the copies. The text was changed to what the page says (c9)."
   - claim: "Any two groups of two among three members share a member."

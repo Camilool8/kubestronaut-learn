@@ -32,7 +32,7 @@ claims:
     date: 2026-11-29
   - id: c4
     where: "steps.zones.body.1"
-    claim: "Topology hints need every node to carry a topology.kubernetes.io/zone label."
+    claim: "Topology Aware Routing sets no hints if any node lacks the label."
     source: topology-aware
     url: https://kubernetes.io/docs/concepts/services-networking/topology-aware-routing/
     passage: "Safeguards: \"If any node does not have a `topology.kubernetes.io/zone` label or is not reporting a value for allocatable CPU, the control plane does not set any topology-aware endpoint hints and so kube-proxy does not filter endpoints by zone.\" The page does not say nodes carry the label by default, so the lesson text was reworded."
@@ -53,7 +53,7 @@ claims:
     date: 2026-11-29
   - id: c6
     where: "steps.zones.body.2"
-    claim: "When topology routing is on, the EndpointSlice controller sets hints on the slices."
+    claim: "The EndpointSlice controller sets hints on the slices, for topology routing or for trafficDistribution."
     source: topology-aware
     url: https://kubernetes.io/docs/concepts/services-networking/topology-aware-routing/
     passage: "EndpointSlice controller: \"The EndpointSlice controller is responsible for setting hints on EndpointSlices when this heuristic is enabled.\" Also virtual-ips, Traffic distribution control: \"The EndpointSlice controller updates EndpointSlices with hints\"."
@@ -63,7 +63,7 @@ claims:
     date: 2026-11-29
   - id: c7
     where: "steps.zones.body.2"
-    claim: "When topology routing is on, the EndpointSlice controller sets hints on the slices."
+    claim: "The EndpointSlice controller sets hints on the slices, for topology routing or for trafficDistribution."
     source: topology-aware
     url: https://kubernetes.io/docs/concepts/services-networking/topology-aware-routing/
     passage: "Hints appear in the EndpointSlice when trafficDistribution is set; with 2 zones and 4 Pods spread 2/2, hints were forZones per endpoint. Who sets them (controller vs other) was not observable."
@@ -123,7 +123,7 @@ claims:
     date: 2026-11-29
   - id: c13
     where: "steps.same-zone.body.2"
-    claim: "The risk is imbalance: the Service favours healthy endpoints in the zone even when some of them receive much more traffic, so Pods may overload when most clients sit in one zone."
+    claim: "The Service favours healthy endpoints in the zone, even if some receive much more traffic. So Pods may overload when most clients sit in one zone."
     source: traffic-dist
     url: https://kubernetes.io/docs/reference/networking/virtual-ips/
     passage: "Considerations for using traffic distribution control: \"will attempt to route traffic to (healthy) endpoints within the appropriate topology, even if this means that some endpoints receive much more traffic ... endpoints may become overloaded. This is especially likely if incoming traffic is not proportionally distributed\"."
@@ -156,7 +156,7 @@ claims:
     claim: "internalTrafficPolicy: Local is a rule, not a preference; traffic from inside the cluster goes only to ready endpoints on the same node."
     source: traffic-dist
     url: https://kubernetes.io/docs/reference/networking/virtual-ips/
-    passage: "Internal traffic policy: \"Local to only route to ready node-local endpoints.\" Service page: \"While traffic policies focus on strict semantic guarantees, traffic distribution allows you to express preferences\"."
+    passage: "Internal traffic policy: \"Local to only route to ready node-local endpoints.\" Service concept page (kubernetes.io/docs/concepts/services-networking/service/), Traffic distribution: \"While traffic policies focus on strict semantic guarantees, traffic distribution allows you to express preferences\"."
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -183,7 +183,7 @@ claims:
     date: 2026-11-29
   - id: c19
     where: "steps.local-only.body.2"
-    claim: "With Local, the proxy assumes a Pod only wants endpoints on its own node."
+    claim: "With Local, the proxy assumes the client only wants endpoints on its own node."
     source: service-api
     url: https://kubernetes.io/docs/reference/kubernetes-api/service-resources/service-v1/
     passage: "API reference (Service v1): internalTrafficPolicy Local means \"the proxy will assume that pods only want to talk to endpoints of the service on the same node as the pod\""
@@ -234,10 +234,10 @@ claims:
     date: 2026-11-29
   - id: c24
     where: "steps.external.body.1"
-    claim: "Packets are source NAT'd by default, so the Pod sees a cluster-internal address."
+    claim: "By default the source address is replaced (source NAT), so the Pod sees a cluster-internal address."
     source: source-ip
     url: https://kubernetes.io/docs/tutorials/services/source-ip/
-    passage: "Source IP for Services with Type=LoadBalancer: \"Packets sent to Services with Type=LoadBalancer are source NAT'd by default\"; NodePort section: \"these are not the correct client IPs, they're cluster internal IPs.\""
+    passage: "Terminology: \"Source NAT Replacing the source IP on a packet\". Source IP for Services with Type=LoadBalancer: \"Packets sent to Services with Type=LoadBalancer are source NAT'd by default\"; NodePort section: \"these are not the correct client IPs, they're cluster internal IPs.\""
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -294,7 +294,7 @@ claims:
     date: 2026-11-29
   - id: c30
     where: "steps.recap.body.4"
-    claim: "Nodes without a Pod drop traffic, so a load balancer health check should keep them out."
+    claim: "Nodes without a Pod drop traffic, so a load balancer can keep them out. Inference from c28 and c37: such a node fails its health check, which takes it out of the load balancer."
     source: traffic-dist
     url: https://kubernetes.io/docs/reference/networking/virtual-ips/
     passage: "virtual-ips, External traffic policy: \"For Local Services: kube-proxy will return 200 if kube-proxy is healthy/ready, and has a local endpoint on the node in question.\""
@@ -302,6 +302,7 @@ claims:
     status: confirmed
     verifiedBy: docs verifier
     date: 2026-11-29
+    note: "inference from c28 and c37."
   - id: c31
     where: "steps.recap.body.1-3"
     claim: "Default any ready endpoint; trafficDistribution prefers zone/node with fallback; internalTrafficPolicy Local drops with no local endpoint."
@@ -316,8 +317,8 @@ claims:
     where: "scene"
     claim: "Manifest fields: apiVersion v1, kind Service, metadata.name, spec.selector, spec.ports[].port, spec.trafficDistribution, and the swapped-in internalTrafficPolicy, externalTrafficPolicy, trafficDistribution PreferSameNode are valid Service fields."
     source: service
-    url: https://kubernetes.io/docs/reference/kubernetes-api/service-resources/service-v1/
-    passage: "API reference Service v1: \"apiVersion: v1\", fields selector, ports, trafficDistribution (\"TrafficDistribution offers a way to express preferences\"), internalTrafficPolicy, externalTrafficPolicy are listed. The reference text names only PreferClose for trafficDistribution; PreferSameZone and PreferSameNode are confirmed on the Service concept page: \"In Kubernetes 1.37, the following values are supported: PreferSameZone ... PreferSameNode\"."
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "Service concept page, Traffic distribution: \"In Kubernetes 1.37, the following values are supported: PreferSameZone Indicates a preference for routing traffic to endpoints that are in the same zone as the client. PreferSameNode Indicates a preference for routing traffic to endpoints that are on the same node as the client.\" API reference Service v1: \"apiVersion: v1\", fields selector, ports, trafficDistribution (\"TrafficDistribution offers a way to express preferences\"), internalTrafficPolicy, externalTrafficPolicy are listed. The reference text names only PreferClose for trafficDistribution; PreferSameZone and PreferSameNode are confirmed on the Service concept page: \"In Kubernetes 1.37, the following values are supported: PreferSameZone ... PreferSameNode\"."
     check: docs
     status: confirmed
     verifiedBy: docs verifier
@@ -332,6 +333,48 @@ claims:
     status: confirmed
     verifiedBy: auditor
     date: 2026-11-29
+  - id: c34
+    where: "steps.zones.body.1"
+    claim: "A node's zone comes from its topology.kubernetes.io/zone label."
+    source: labels-ref
+    url: https://kubernetes.io/docs/reference/labels-annotations-taints/
+    passage: "topology.kubernetes.io/zone: \"Used on: Node, PersistentVolume ... A zone represents a logical failure domain.\" On a Node the kubelet or the cloud controller manager populates it, or you can set it yourself."
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+  - id: c35
+    where: "steps.zones.body.1"
+    claim: "The command shows the zone label of each node."
+    source: topology-aware
+    url: https://kubernetes.io/docs/concepts/services-networking/topology-aware-routing/
+    passage: "ksl-verify-worker Ready ... ksl-a; ksl-verify-worker2 Ready ... ksl-b; control-plane ZONE blank"
+    check: cluster
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: "from the recorded run of steps.zones.cmd"
+  - id: c36
+    where: "steps.zones.body.2"
+    claim: "Two components do the work: the EndpointSlice controller sets hints and kube-proxy filters by them."
+    source: topology-aware
+    url: https://kubernetes.io/docs/concepts/services-networking/topology-aware-routing/
+    passage: "kube-proxy: \"The kube-proxy component filters the endpoints it routes to based on the hints set by the EndpointSlice controller.\""
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: "inference from c6 and c8."
+  - id: c37
+    where: "steps.external.body.2"
+    claim: "With Local, a node with no local Pod fails its health check."
+    source: source-ip
+    url: https://kubernetes.io/docs/tutorials/services/source-ip/
+    passage: "Setting externalTrafficPolicy to Local \"forces nodes without Service endpoints to remove themselves from the list of nodes eligible for loadbalanced traffic by deliberately failing health checks.\" virtual-ips: \"For Local Services: kube-proxy will return 200 if kube-proxy is healthy/ready, and has a local endpoint on the node in question.\""
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
 commands:
   - where: manifest
     cmd: "kubectl apply -n ksl-6-5 -f web-svc.yaml (the 10-line Service)"

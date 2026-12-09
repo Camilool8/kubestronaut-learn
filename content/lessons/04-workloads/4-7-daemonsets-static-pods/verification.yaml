@@ -77,7 +77,7 @@
   {
    "id": "c7",
    "where": "steps.lands.body.0",
-   "claim": "The DaemonSet controller makes one Pod for each node that qualifies and fixes it to that node with a node affinity.",
+   "claim": "The DaemonSet controller makes one Pod for each node that qualifies and pins it to that node with a node affinity.",
    "source": "ds",
    "url": "https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/",
    "passage": "How Daemon Pods are scheduled: \"The DaemonSet controller creates a Pod for each eligible node and adds the spec.affinity.nodeAffinity field of the Pod to match the target host.\"",
@@ -151,7 +151,7 @@
   {
    "id": "c13",
    "where": "steps.tolerate.body.0",
-   "claim": "The toleration matches the control plane taint, so a third Pod lands on the control plane node.",
+   "claim": "A toleration lets a Pod onto a node with a matching taint; the DaemonSet's toleration matches the control plane taint, so a third Pod lands on the control plane node.",
    "source": "ds",
    "url": "https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/",
    "passage": "Create a DaemonSet example: \"# these tolerations are to have the daemonset runnable on control plane nodes ... - key: node-role.kubernetes.io/control-plane operator: Exists effect: NoSchedule\"",
@@ -175,7 +175,7 @@
   {
    "id": "c15",
    "where": "steps.tolerate.body.1",
-   "claim": "The controller adds not-ready and unreachable (NoExecute).",
+   "claim": "The controller adds more tolerations: for the NoExecute effect, not-ready and unreachable.",
    "source": "ds",
    "url": "https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/",
    "passage": "Taints and tolerations table: \"node.kubernetes.io/not-ready | NoExecute\" and \"node.kubernetes.io/unreachable | NoExecute\"",
@@ -187,10 +187,10 @@
   {
    "id": "c16",
    "where": "steps.tolerate.body.1",
-   "claim": "The controller adds disk-pressure, memory-pressure, pid-pressure and unschedulable (NoSchedule).",
+   "claim": "The controller adds more tolerations: for the NoSchedule effect, disk-pressure, memory-pressure, pid-pressure and unschedulable.",
    "source": "ds",
    "url": "https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/",
-   "passage": "Taints and tolerations table: disk-pressure, memory-pressure, pid-pressure, unschedulable, each with Effect \"NoSchedule\"",
+   "passage": "node.kubernetes.io/disk-pressure NoSchedule DaemonSet Pods can be scheduled onto nodes with disk pressure issues. node.kubernetes.io/memory-pressure NoSchedule DaemonSet Pods can be scheduled onto nodes with memory pressure issues. node.kubernetes.io/pid-pressure NoSchedule DaemonSet Pods can be scheduled onto nodes with process pressure issues. node.kubernetes.io/unschedulable NoSchedule DaemonSet Pods can be scheduled onto nodes that are unschedulable.",
    "check": "docs",
    "status": "confirmed",
    "verifiedBy": "docs verifier",
@@ -199,7 +199,7 @@
   {
    "id": "c17",
    "where": "steps.tolerate.body.1",
-   "claim": "network-unavailable is added only with hostNetwork: true.",
+   "claim": "Also network-unavailable, only with hostNetwork: true.",
    "source": "ds",
    "url": "https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/",
    "passage": "Table: \"node.kubernetes.io/network-unavailable | NoSchedule | Only added for DaemonSet Pods that request host networking, i.e., Pods having spec.hostNetwork: true.\"",
@@ -431,7 +431,7 @@
   {
    "id": "c36",
    "where": "steps.remove.body.0",
-   "claim": "kubectl delete on the mirror leaves the real Pod running.",
+   "claim": "The ghost goes out and comes back, because the real Pod keeps running after kubectl delete on the mirror.",
    "source": "static",
    "url": "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/",
    "passage": "\"If you try to use kubectl to delete the mirror Pod from the API server, the kubelet doesn't remove the static Pod ... You can see that the Pod is still running\"",
@@ -623,6 +623,43 @@
    "status": "confirmed",
    "verifiedBy": "auditor",
    "date": "2026-11-29"
+  },
+  {
+   "id": "c53",
+   "where": "steps.lands.body.0",
+   "claim": "Node affinity is a rule about which node a Pod may use.",
+   "source": "affinity",
+   "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/",
+   "passage": "Node affinity is conceptually similar to nodeSelector, allowing you to constrain which nodes your Pod can be scheduled on based on node labels.",
+   "check": "docs",
+   "status": "confirmed",
+   "verifiedBy": "edit verifier",
+   "date": "2026-12-08"
+  },
+  {
+   "id": "c54",
+   "where": "steps.tolerate.body.0",
+   "claim": "A toleration lets a Pod onto a node with a matching taint.",
+   "source": "taints",
+   "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/",
+   "passage": "Tolerations allow the scheduler to schedule pods with matching taints.",
+   "check": "docs",
+   "status": "confirmed",
+   "verifiedBy": "edit verifier",
+   "date": "2026-12-08"
+  },
+  {
+   "id": "c55",
+   "where": "steps.tolerate.body.1",
+   "claim": "The controller adds more tolerations (the ones listed) on top of the one in the manifest.",
+   "source": "ds",
+   "url": "https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/",
+   "passage": "The DaemonSet controller automatically adds a set of tolerations to DaemonSet Pods",
+   "check": "docs",
+   "status": "confirmed",
+   "verifiedBy": "edit verifier",
+   "date": "2026-12-08",
+   "note": "inference from c15, c16, c17: the page lists the tolerations the controller adds; 'more' means beyond the manifest's own toleration."
   }
  ],
  "commands": [

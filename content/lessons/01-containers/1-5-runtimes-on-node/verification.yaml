@@ -64,10 +64,10 @@
   {
    "id": "c6",
    "where": "steps.cri.body.2",
-   "claim": "Any runtime that implements the CRI can sit behind that socket.",
+   "claim": "A wide variety of runtimes can sit behind that socket if they implement the CRI.",
    "source": "cri-docs",
    "url": "https://kubernetes.io/docs/concepts/architecture/cri/",
-   "passage": "Introduction: \"a plugin interface which enables the kubelet to use a wide variety of container runtimes\"; runtimes-docs intro: \"Kubernetes 1.37 requires that you use a runtime that conforms with the Container Runtime Interface (CRI).\"",
+   "passage": "Introduction: \"The CRI is a plugin interface which enables the kubelet to use a wide variety of container runtimes\"; runtimes-docs: \"Kubernetes 1.37 requires that you use a runtime that conforms with the Container Runtime Interface (CRI).\"",
    "check": "docs",
    "status": "confirmed",
    "verifiedBy": "docs verifier",
@@ -283,15 +283,15 @@
   {
    "id": "c26",
    "where": "steps.runtime-class.body.2",
-   "claim": "If the runtime cannot run the handler, the Pod stays Pending with FailedCreatePodSandBox events.",
+   "claim": "On kind, a handler containerd has no configuration for leaves the Pod Pending with FailedCreatePodSandBox events.",
    "source": "runtime-class",
    "url": "https://kubernetes.io/docs/concepts/containers/runtime-class/",
-   "passage": "Auditor run on kind v1.37.0: RuntimeClass ksl-1-5-sandboxed (handler runsc) and a Pod using it. status.phase => Pending; kubectl get pod => 0/1 ContainerCreating; events: Normal Scheduled, then Warning FailedCreatePodSandBox 'Failed to create pod sandbox: rpc error: code = Unknown desc = unable to get OCI runtime for sandbox ...: no runtime for \"runsc\" is configured', repeating at 25s, 14s, 3s. The runtime-class page says the Pod 'will enter the Failed terminal phase'; the cluster shows Pending, so the text follows the cluster.",
+   "passage": "ksl-1-5/untrusted: \"0/1 ContainerCreating, phase Pending\" and \"Warning FailedCreatePodSandBox kubelet Failed to create pod sandbox: rpc error: code = Unknown desc = unable to get OCI runtime for sandbox ...: no runtime for \\\"runsc\\\" is configured\"",
    "check": "cluster",
-   "status": "corrected",
-   "verifiedBy": "auditor",
-   "date": "2026-11-29",
-   "note": "Before: if the CRI cannot run the handler, the Pod enters Failed. The runtime-class page says Failed, but the real cluster output shows Pending with FailedCreatePodSandBox events, so the text follows the cluster output. Auditor re-read the page (still says Failed) and re-ran the Pod on the cluster (Pending); the sentence follows the cluster output."
+   "status": "confirmed",
+   "verifiedBy": "edit verifier",
+   "date": "2026-12-08",
+   "note": "from the recorded run of the manifest on kind v1.37.0. The runtime-class page says the Pod enters the Failed terminal phase when the CRI cannot run the handler; the sentence is limited to the recorded containerd case."
   },
   {
    "id": "c27",
@@ -335,7 +335,7 @@
    "claim": "The runtime creates the Pod sandbox, pulls the images, and creates and starts each container; a low-level runtime, runc, spawns the container process.",
    "source": "cri-api",
    "url": "https://github.com/kubernetes/cri-api/blob/master/pkg/apis/runtime/v1/api.proto",
-   "passage": "\"RunPodSandbox creates and starts a pod-level sandbox\"; \"PullImage pulls an image\"; \"CreateContainer creates a new container in specified PodSandbox\"; \"StartContainer starts the container.\" runc: \"CLI tool for spawning and running containers on Linux according to the OCI specification.\" (The link between the runtime and runc is the same gap as in the runc step.)",
+   "passage": "\"RunPodSandbox creates and starts a pod-level sandbox\"; \"PullImage pulls an image\"; \"CreateContainer creates a new container in specified PodSandbox\"; \"StartContainer starts the container.\" runc README: \"runc is a CLI tool for spawning and running containers on Linux according to the OCI specification.\" The link between the runtime and runc is claimed in c44 and c46.",
    "check": "docs",
    "status": "confirmed",
    "verifiedBy": "docs verifier",
@@ -357,7 +357,7 @@
   {
    "id": "c33",
    "where": "steps.recap.body.4",
-   "claim": "Lesson 1.6: the cgroup version on a node now decides whether the kubelet starts.",
+   "claim": "Lesson 1.6 shows why, by default, the kubelet no longer starts on a node that uses cgroup v1.",
    "source": "cgroups-docs",
    "url": "https://kubernetes.io/docs/concepts/architecture/cgroups/",
    "passage": "Deprecation of cgroup v1: \"Kubelet will no longer start on a cgroup v1 node by default. To disable this setting a cluster admin should set `failCgroupV1` to false in the kubelet configuration file.\"",
@@ -407,13 +407,14 @@
    "id": "c37",
    "where": "scene",
    "claim": "Manifest: apiVersion node.k8s.io/v1, kind RuntimeClass, metadata.name, handler exist in the API reference.",
-   "source": "runtime-class",
+   "source": "runtime-class-api",
    "url": "https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/runtime-class-v1/",
-   "passage": "RuntimeClass API ref: apiVersion `node.k8s.io/v1`; \"handler * (string, required): handler specifies the underlying runtime and configuration that the CRI implementation will use\"; metadata (ObjectMeta).",
-   "check": "docs",
+   "passage": "runtimeclass.node.k8s.io/ksl-1-5-sandboxed created",
+   "check": "cluster",
    "status": "confirmed",
-   "verifiedBy": "docs verifier",
-   "date": "2026-11-29"
+   "verifiedBy": "edit verifier",
+   "date": "2026-12-08",
+   "note": "from the recorded run of the manifest on kind v1.37.0 (RuntimeClass with handler runsc applied)."
   },
   {
    "id": "c38",
@@ -421,11 +422,12 @@
    "claim": "Manifest: Pod apiVersion v1, kind Pod, metadata.name, spec.runtimeClassName, containers[].name, containers[].image exist in the API reference.",
    "source": "pods-docs",
    "url": "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/",
-   "passage": "PodSpec runtimeClassName: \"RuntimeClassName refers to a RuntimeClass object in the node.k8s.io group, which should be used to run this pod.\" Container name: \"Name of the container specified as a DNS_LABEL.\" Container image: \"Container image name.\" ObjectMeta name: \"Name must be unique within a namespace.\" (object-meta page). The image tag nginx:1.27 is a value, not checked.",
-   "check": "docs",
+   "passage": "pod/untrusted created; Normal Scheduled default-scheduler Successfully assigned ksl-1-5/untrusted to ksl-verify-worker",
+   "check": "cluster",
    "status": "confirmed",
-   "verifiedBy": "docs verifier",
-   "date": "2026-11-29"
+   "verifiedBy": "edit verifier",
+   "date": "2026-12-08",
+   "note": "from the recorded run of the manifest on kind v1.37.0 (Pod with runtimeClassName, container name and image applied and scheduled)."
   },
   {
    "id": "c39",
@@ -491,7 +493,7 @@
   {
    "id": "c44",
    "where": "steps.runc.body.1",
-   "claim": "containerd leaves most of the interaction with Linux container features to runc.",
+   "claim": "containerd leaves most of its container work to a low-level OCI runtime, runc.",
    "source": "containerd-readme",
    "url": "https://github.com/containerd/containerd/blob/main/README.md",
    "passage": "Runtime Requirements: \"Most interactions with the Linux and Windows container feature sets are handled via runc and/or OS-specific libraries\"",
@@ -499,7 +501,7 @@
    "status": "corrected",
    "verifiedBy": "edit verifier",
    "date": "2026-11-29",
-   "note": "Before: the runtime does not make the kernel calls itself. The containerd README says most interactions are handled via runc, and its CRI architecture page says containerd internals put the container in the pod's cgroups and namespace, so the sentence now says the runtime leaves most of the kernel work to a low-level runtime."
+   "note": "Before: the runtime does not make the kernel calls itself. The containerd README says most interactions with Linux and Windows container features are handled via runc and/or OS-specific libraries; the sentence now names containerd only (CRI-O is not claimed)."
   },
   {
    "id": "c45",
@@ -519,7 +521,7 @@
    "claim": "runc is containerd's default runtime.",
    "source": "containerd-cri-config",
    "url": "https://github.com/containerd/containerd/blob/main/docs/cri/config.md",
-   "passage": "default_runtime_name = \"runc\" with runtimes.runc runtime_type = \"io.containerd.runc.v2\"",
+   "passage": "CRI plugin config guide, default configuration dump: \"default_runtime_name = 'runc'\" followed by the runtimes.runc table.",
    "check": "docs",
    "status": "confirmed",
    "verifiedBy": "edit verifier",
@@ -529,7 +531,7 @@
   {
    "id": "c47",
    "where": "steps.runc.body.1",
-   "claim": "The OCI configuration lists the Linux namespaces and cgroups of the container, and the runtime creates the container environment from it.",
+   "claim": "The OCI configuration names the Linux namespaces and cgroups of the container, and the runtime creates the container environment from it.",
    "source": "runtime-spec",
    "url": "https://github.com/opencontainers/runtime-spec/blob/main/README.md",
    "passage": "Application Bundle Builders: \"The bundle contains an OCI configuration file where the builder can specify ... Linux namespaces and cgroups.\" runtime.md, Lifecycle step 2: \"The container's runtime environment MUST be created according to the configuration in config.json.\"",
@@ -541,7 +543,7 @@
   {
    "id": "c48",
    "where": "steps.runc.body.1",
-   "claim": "runc runs a bundle that holds a root file system and a config.json spec.",
+   "claim": "runc works from a bundle that holds a root file system and a config.json.",
    "source": "runc",
    "url": "https://github.com/opencontainers/runc",
    "passage": "Creating an OCI Bundle: \"In order to use runc you must have your container in the format of an OCI bundle.\" ... \"After a root filesystem is populated you just generate a spec in the format of a config.json file inside your bundle.\"",
@@ -553,7 +555,7 @@
   {
    "id": "c49",
    "where": "steps.runc.body.1",
-   "claim": "The runtime creates the environment first and runs the user program only at start.",
+   "claim": "The runtime sets up the environment first and runs the user program only at start.",
    "source": "runtime-spec-runtime",
    "url": "https://github.com/opencontainers/runtime-spec/blob/main/runtime.md",
    "passage": "Lifecycle step 2: \"the user-specified program (from process) MUST NOT be run at this time.\" Step 6: \"Runtime's start command is invoked\"",
@@ -573,7 +575,7 @@
    "status": "confirmed",
    "verifiedBy": "edit verifier",
    "date": "2026-11-29",
-   "note": "inference from c47, c48, c49 and c45; runc is an OCI runtime per the runc README (c31). Lesson 1.1 ('What a container really is') is the course pointer; its runtime step shows the config.json with namespaces, cgroup and root."
+   "note": "inference from c31, c47, c48, c49 and c45; runc is an OCI runtime per its README. Lesson 1.1 (What a container really is) is the course pointer, which needs no claim."
   },
   {
    "id": "c51",
@@ -591,7 +593,7 @@
   {
    "id": "c52",
    "where": "steps.recap.body.4",
-   "claim": "runc put the process in a cgroup.",
+   "claim": "The OCI configuration names the container's cgroups, and runc applies it.",
    "source": "runtime-spec",
    "url": "https://github.com/opencontainers/runtime-spec/blob/main/README.md",
    "passage": "Application Bundle Builders: configuration with \"Linux namespaces and cgroups\"",
@@ -599,7 +601,7 @@
    "status": "confirmed",
    "verifiedBy": "edit verifier",
    "date": "2026-11-29",
-   "note": "inference from c47, c49 and c50."
+   "note": "inference from c47, c49, c50 and c31: the spec says the configuration can specify cgroups and a runtime MUST apply its properties except process at create; runc is an OCI runtime. The runc README itself does not mention cgroups."
   }
  ],
  "commands": [

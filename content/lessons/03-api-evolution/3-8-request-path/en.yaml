@@ -39,7 +39,7 @@ steps:
     body:
       - >-
         You run <code>kubectl apply</code> and your file leaves your machine as a request to the API server. Lesson 3.4
-        built that path. The server's port is protected by TLS, and by default it is 6443.
+        built the URL of that request. By default the server listens on port 6443, protected by TLS.
       - >-
         The long corridor in the diagram is the API server, with five gates, all closed. The sheet at the entrance is
         your request, <b>create Pod web</b>. You will walk it through one gate at a time and count the gates it passes.
@@ -53,12 +53,12 @@ steps:
     kind: Process
     body:
       - >-
-        Gate 1 opens and the sheet gets a name tag. <b>Authentication</b> works out who is calling, from the headers
+        Gate 1 opens and the sheet gets a name tag. <b>Authentication</b> works out who is calling, usually from the headers
         or the client certificate of the request. Kubernetes accepts client certificates, bearer tokens or an
         authenticating proxy, and the result is a username, a UID and groups.
       - >-
-        Kubernetes keeps no User object and no user details in its API. If the caller cannot be identified, the
-        request is rejected with <b>401</b>.
+        Kubernetes keeps no User object and no user details in its API. If a credential fails authentication, the
+        request is rejected with <b>401</b>. With anonymous access enabled, a request with no credential is anonymous.
     cmd: kubectl auth whoami
     sceneAlt: >-
       The request sheet stands at gate 1, which is open, and now carries a name tag, who: you. The count shows one
@@ -71,10 +71,10 @@ steps:
     body:
       - >-
         Gate 2 opens and a small card reads <code>create pods: yes</code>. <b>Authorization</b> decides from the
-        caller, the action and the object that action touches. The modes include RBAC, Node, Webhook and ABAC.
+        caller, the action and the object that action touches. The modes include RBAC (lesson 12.3), Node, Webhook and ABAC.
       - >-
-        With several modules configured, Kubernetes asks each one, and a single yes lets the request go on. If all of
-        them deny it, the answer is <b>403</b>. You write RBAC rules in lesson 12.3.
+        With several modules configured, the first one that approves or denies decides at once. If all of them deny it,
+        the answer is <b>403</b>.
     cmd: kubectl auth can-i create pods
     sceneAlt: >-
       The request sheet stands at gate 2, which is open, with a small card, create pods: yes, beside it. The name tag
@@ -106,7 +106,7 @@ steps:
         Gate 4 is drawn as two doors, <b>schema</b> and <b>policy</b>, and both open. The object is checked against the
         validation rules of its kind. Validating admission controllers run in the second admission phase.
       - >-
-        The ResourceQuota controller, for one, checks that the request stays within the quota of its namespace. If
+        The ResourceQuota controller (lesson 9.2), for one, checks that the request stays within the quota of its namespace. If
         one admission controller rejects the request, the whole request is refused on the spot.
     note:
       title: Your own gates
@@ -142,7 +142,7 @@ steps:
         A server dry run takes the request through every stage except the last: admission runs, validating
         controllers look at the mutated object, defaults are filled in, the schema is checked, and nothing is saved.
       - >-
-        So it asks the cluster that decides whether the request would be accepted, though generated values, such as
+        So the answer comes from the same cluster that would accept or refuse the real request, though generated values, such as
         the UID, may differ from a real create. In the diagram a second sheet walks to gate 5 and turns back, and the store stays as it was.
     cmd: kubectl apply --dry-run=server -f web.yaml
     sceneAlt: >-
@@ -155,7 +155,7 @@ steps:
     kind: Recap
     body:
       - >-
-        You saw: every change is one <b>HTTP request</b> to the API server, sent over TLS.
+        You saw: every change is one <b>HTTP request</b> to the API server, by default protected by TLS.
       - >-
         <b>Authentication</b> says who is calling, and a failure is 401. <b>Authorization</b> says whether that user
         may do this, and a refusal is 403.

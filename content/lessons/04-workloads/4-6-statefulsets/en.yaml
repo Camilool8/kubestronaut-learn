@@ -72,7 +72,7 @@ steps:
     body:
       - >-
         Line 17 names a <b>headless</b> Service: line 6 sets <code>clusterIP: None</code>, so the Service has no
-        virtual address and DNS returns the Pods themselves.
+        virtual address (lesson 6.2) and DNS returns the Pods themselves (lesson 6.4).
       - >-
         Through it, each Pod gets a DNS name that starts with its own name and the Service's: <code>db-1.db</code>. In
         full it is <code>$(podname).$(service).$(namespace).svc.cluster.local</code>. The plates light up with these
@@ -88,7 +88,7 @@ steps:
     kind: Concept
     body:
       - >-
-        <code>volumeClaimTemplates</code> gives each Pod its own PersistentVolumeClaim. The disks now carry the labels
+        <code>volumeClaimTemplates</code> gives each Pod its own PersistentVolumeClaim, a request for a disk (lesson 8.2). The disks now carry the labels
         <code>data-db-0</code>, <code>data-db-1</code> and <code>data-db-2</code>: the template name, then the Pod
         name.
       - >-
@@ -124,8 +124,7 @@ steps:
         Line 18 now reads <code>replicas: 2</code>. Scaling down removes Pods from the highest ordinal first, so
         <code>db-2</code> leaves and the other two stay.
       - >-
-        Its disk does not go. Scaling down does not delete the volumes, and by default a StatefulSet leaves its claims
-        alone. Under the empty seat 2, <code>data-db-2</code> is still there.
+        Its disk does not go. By default, scaling down leaves the claims and their volumes in place. Under the empty seat 2, <code>data-db-2</code> is still there.
     cmd: kubectl scale statefulset db --replicas=2
     sceneAlt: >-
       Seat 2 is empty: the Pod db-2 has left. Its disk data-db-2 stays under the empty seat, labelled as left behind.
@@ -140,9 +139,10 @@ steps:
         A rolling update replaces Pods one at a time from the highest ordinal down: the arrow sweeps from seat 1 to
         seat 0. A <code>partition</code> limits the update to Pods at or above that ordinal.
       - >-
-        The pulsing disk is the leftover claim. Leftover storage is yours to delete by hand, or you set
-        <code>persistentVolumeClaimRetentionPolicy</code>: <code>whenDeleted</code> and <code>whenScaled</code> each
-        take <code>Delete</code> or <code>Retain</code> (the default). It is stable since Kubernetes 1.32.
+        The pulsing disk is the leftover claim. You delete leftover storage by hand, or you set
+        <code>persistentVolumeClaimRetentionPolicy</code>. Its fields <code>whenDeleted</code> and
+        <code>whenScaled</code> each take <code>Delete</code> or <code>Retain</code> (the default). That policy is
+        stable since Kubernetes 1.32.
     note:
       title: Parallel
       text: >-
