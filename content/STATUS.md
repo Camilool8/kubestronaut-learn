@@ -7,7 +7,7 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 - **Cluster**: commands run with their output recorded, out of all commands. The rest are unverified.
 - **Simulator**: the bank questions that test the lesson, or `own cluster` when the practice note carries commands instead.
 
-147 of 148 lessons drafted.
+146 of 148 lessons drafted.
 
 ## 00 Why any of this exists
 
@@ -66,7 +66,7 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
-| 4.1 | The Pod | yes | 52/52 | 9/9 | kcna-mock q04, kcna-mock q06 |  |
+| 4.1 | The Pod | published | | | | |
 | 4.2 | Multi-container Pods: init, sidecar, ephemeral | yes | 47/47 | 19/19 | ckad-mock-01 q05, ckad-mock-01 q25, cka-mock-01 q19, kcna-mock q91, kcna-mock q05, kcna-mock q85 |  |
 | 4.3 | Probes, hooks and termination | yes | 48/48 | 8/8 | ckad-mock-01 q16, ckad-mock-01 q43, kcna-mock q94, kcna-mock q31, kcna-mock q42 |  |
 | 4.4 | ReplicaSets and Deployments | published | | | | |
