@@ -57,10 +57,10 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 | 3.3 | Imperative, declarative and server-side apply | yes | 46/46 | 10/10 | kcna-mock q22, kcna-mock q92 |  |
 | 3.4 | API groups, versions and discovery | yes | 51/51 | 16/16 | ckad-mock-01 q29, cka-mock-01 q11 |  |
 | 3.5 | The request path | yes | 46/46 | 12/12 | own cluster |  |
-| 3.6 | Alpha, beta, GA and feature gates | yes | 35/35 | 6/6 | own cluster |  |
+| 3.6 | Alpha, beta, GA and feature gates | yes | 36/36 | 6/6 | own cluster |  |
 | 3.7 | Deprecation policy and API migrations | yes | 58/58 | 11/11 | ckad-mock-01 q18 |  |
 | 3.8 | Finalizers, owner references, garbage collection | yes | 40/40 | 8/8 | own cluster |  |
-| 3.9 | How Kubernetes changes | yes | 42/42 | 2/2 | own cluster |  |
+| 3.9 | How Kubernetes changes | yes | 41/41 | 2/2 | own cluster |  |
 
 ## 04 Workloads
 
@@ -173,7 +173,7 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
-| 13.1 | The plug-in interfaces, together | yes | 49/49 | 18/18 | kcna-mock q30, kcna-mock q32, kcna-mock q60 |  |
+| 13.1 | The plug-in interfaces, together | yes | 48/48 | 18/18 | kcna-mock q30, kcna-mock q32, kcna-mock q60 |  |
 | 13.2 | Custom resources and CRDs | yes | 53/53 | 10/10 | ckad-mock-01 q29, cka-mock-01 q11, kcna-mock q24 |  |
 | 13.3 | Controllers and operators | yes | 48/48 | 9/10 | own cluster |  |
 | 13.4 | API aggregation and webhooks | yes | 45/45 | 13/13 | own cluster |  |

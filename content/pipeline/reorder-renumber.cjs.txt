@@ -1,0 +1,54 @@
+// Renumber moved lessons. Usage: node renumber.cjs [--write]
+const fs=require('fs'),path=require('path'),{execSync}=require('child_process');
+const WRITE=process.argv.includes('--write');
+const MAP={'3.8':'3.5','3.5':'3.6','3.6':'3.7','3.7':'3.8','6.4':'6.5','6.5':'6.4','11.5':'11.3','11.3':'11.4','11.4':'11.5',
+ '13.4':'13.1','13.1':'13.2','13.2':'13.3','13.3':'13.4','14.4':'14.3','14.3':'14.4','14.8':'14.6','14.6':'14.7','14.7':'14.8'};
+const m=(id)=>MAP[id]||id;
+const ID='\\d+\\.\\d+(?![\\d])(?!\\.\\d)';
+const mapAll=(s)=>s.replace(/\d+\.\d+/g,m);
+const log=[];
+function walk(d,o=[]){for(const e of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,e.name);e.isDirectory()?walk(p,o):o.push(p)}return o}
+const files=[...walk('content'),...walk('src/lessons')].filter(f=>/\.(ya?ml|md|txt)$/.test(f)&&!f.endsWith('STATUS.md'));
+const manual=[ // [file suffix, before, after]
+ ['13-5-platform-apis/en.yaml','schemas in 13.1','schemas in 13.2'],
+ ['19-8-ai-conformance/en.yaml','(11.4,','(11.5,'],
+ ['19-8-ai-conformance/en.yaml','(13.2)','(13.3)'],
+ ['2-4-api-server-its-watchers/verification.yaml','request path is 3.8','request path is 3.5'],
+ ['4-6-statefulsets/verification.yaml','pointers 6.2 and 6.4','pointers 6.2 and 6.5'],
+ ['18-7-cost-sustainability/verification.yaml','(11.1 to 11.4)','(11.1 to 11.5)'],
+ ['19-8-ai-conformance/verification.yaml','the 14.8 reference','the 14.6 reference'],
+ ['content/METHOD.md','add and remove a zone label (6.5)','add and remove a zone label (6.4)'],
+ ['9-4-pod-level-resources/scene.md','gate frames in 3.8 do','gate frames in 3.5 do'],
+ ['12-2-authentication/scene.md','If 11.4 lands','If 11.5 lands'],
+ ['audit-findings.cjs.txt',"'3.5':'Lessons 3.5 and 3.6","'3.6':'Lessons 3.6 and 3.7"],
+ ['audit-findings.cjs.txt',"'3.6':'Lessons 3.5 and 3.6","'3.7':'Lessons 3.6 and 3.7"],
+];
+for(const f of files){let t=fs.readFileSync(f,'utf8');const o=t;
+ const rec=(a,b,i)=>{if(a!==b)log.push(`${f.replace('content/lessons/','')}: ${o.slice(Math.max(0,i-25),i).replace(/\n\s*/g,' ')}[${a.replace(/\n\s*/g,' ')} => ${b.replace(/\n\s*/g,' ')}]`)};
+ const SEP='(?:,\\s+and\\s+|,\\s+|\\s+and\\s+|\\s+to\\s+|\\s+or\\s+)';
+ t=t.replace(new RegExp(`((?:[Ll]essons?|Scene brief:|asked for\\s+in)\\s+)(${ID}(?:${SEP}${ID})*)`,'g'),(all,p,list,i)=>{const n=mapAll(list);rec(list,n,i);return p+n});
+ t=t.replace(/((?:^id: |\blesson: |"lesson": |"id": )")(\d+\.\d+)(")/gm,(all,p,id,q,i)=>{rec(id,m(id),i);return p+m(id)+q});
+ if(f.endsWith('scene.md')) t=t.replace(/(n = ")(\d+\.\d+(?:, \d+\.\d+)*)(")/g,(all,p,list,q,i)=>{const n=mapAll(list);rec(list,n,i);return p+n+q});
+ for(const [suf,a,b] of manual) if(f.endsWith(suf)){ if(!o.includes(a)) {console.error('MANUAL MISS',suf,a);continue} t=t.split(a).join(b); log.push(`${f}: manual [${a} => ${b}]`)}
+ if(t!==o&&WRITE)fs.writeFileSync(f,t);
+}
+fs.writeFileSync(__dirname+'/renumber.log',log.join('\n'));
+console.log(log.length,'replacements');
+if(WRITE){
+ // folders
+ const moves=[];
+ for(const ch of fs.readdirSync('content/lessons')) for(const d of fs.readdirSync('content/lessons/'+ch)){
+  const mm=d.match(/^(\d+)-(\d+)-(.*)$/); if(!mm)continue; const id=mm[1]+'.'+mm[2]; if(MAP[id]) moves.push([`content/lessons/${ch}/${d}`,`content/lessons/${ch}/${MAP[id].replace('.','-')}-${mm[3]}`]);}
+ for(const [a] of moves) execSync(`git mv ${a} ${a}.tmpmove`);
+ for(const [a,b] of moves) execSync(`git mv ${a}.tmpmove ${b}`);
+ console.log(moves.length,'folders moved');
+ // chapters.ts
+ let c=fs.readFileSync('src/curriculum/chapters.ts','utf8');
+ c=c.replace(/"lessons": \[([\s\S]*?)\n    \]/g,(all,body)=>{
+  const items=[...body.matchAll(/\{\s*"id": "([\d.]+)",\s*"slug": "([^"]+)"\s*\}/g)].map(x=>({id:m(x[1]),slug:x[2]}));
+  items.sort((a,b)=>a.id.split('.')[1]-b.id.split('.')[1]);
+  return '"lessons": ['+items.map(i=>`\n      {\n        "id": "${i.id}",\n        "slug": "${i.slug}"\n      }`).join(',')+'\n    ]'});
+ fs.writeFileSync('src/curriculum/chapters.ts',c);
+ let s=fs.readFileSync('scripts/import-curriculum.ts','utf8').replace('"3.7": "finalizers-owner-references"','"3.8": "finalizers-owner-references"');
+ fs.writeFileSync('scripts/import-curriculum.ts',s);
+}

@@ -148,7 +148,19 @@ What the first audit taught:
 - An editor told only to "remove what has no source" deletes the point of a step and drops confirmed facts whose term it believes is not taught yet. The rules that fixed this: a supported fact is never removed; the sentence that carries a step's idea must survive, sourced or worded as a conclusion; every deletion is listed.
 - An agent cut off by a usage limit while writing can leave a damaged file (one `verification.yaml` grew to a million lines). After a limit, look for oversized files and restore them from git before resuming.
 - Dates in prose are day, month, year ("7 December 2026"). Spelling is British; API field names and quoted level names keep their own spelling.
-- A proposal to move a lesson is reported to Camilo, never acted on: the lesson list is fixed.
+- A proposal to move a lesson is reported to Camilo, never acted on without his word: see "Moving a lesson".
+
+## Moving a lesson
+
+Only on Camilo's word. A lesson's number is its place, so a move renumbers: the folder, `id` in `lesson.yaml`, `src/curriculum/chapters.ts`, the keys of `src/curriculum/en.yaml`, the slug overrides in `scripts/import-curriculum.ts`, and every "lesson X.Y" in every other lesson. Slugs never change.
+
+1. **Renumber** (`reorder-renumber.cjs.txt`, no agents). Fill in the old-to-new map and run it dry first; read the log. The same digits appear as scene coordinates and as version numbers (etcd 3.6, Argo CD 3.6.4), so the script only changes a number after "lesson", in a list that starts that way, in `id` fields and in the scene briefs' "asked for in"; anything else goes in its `manual` list by hand. Then regenerate the status file.
+2. **Reword** (`reorder-seams.mjs.txt`). One editor per lesson that moved or now has a different neighbour, the first lesson of the next chapter included. It checks the opening, the hand-off, the tense and ranges of every pointer, terms that now come too early, and sentences that assume a place in the chapter. The edit verifier checks each changed part. Pilot on two lessons first.
+3. **Read the whole diff of `en.yaml`.** It is short. The first run left one range wrong ("the API extensions of lesson 13.4" for 13.2 to 13.4).
+
+Namespace and file names in commands and recorded output (`ksl-14-4`) keep the number the lesson had when the command was run. The curriculum report that `import-curriculum.ts` reads is not in the repository: reorder it the same way before the next import, or the import undoes the move.
+
+First use, 8 December 2026: 3.8 to 3.5, 6.5 to 6.4, 11.5 to 11.3, 13.4 to 13.1, 14.4 to 14.3 and 14.8 to 14.6, with the lessons between shifting by one. 29 editors and 26 verifiers, about 3.6M tokens on the mid model.
 
 ## Checks
 
