@@ -10,6 +10,8 @@
  * - `listSticker`: a sticker that lists up to N lines (a Service's addresses); `fillList` writes them and fits it;
  * - `link`: a line between two objects in one of the LINK_STYLES (an owner to what it owns, a selector to what it
  *   matches, a volume to where it is mounted), in its own group (usually the actor); `ownerLink` is its owner style;
+ * - `region`: a line drawn around other actors, or a flat plate that holds them (a boundary, a Namespace, a ring);
+ * - `chip`: a small flat tile another actor carries or wears (a token, an identity, a tag);
  * - `floor`: the ground grid;
  * - `flow` and `spot`: runtime effects, started from a lesson's `effects` hook (scene.ts SceneEffects) on the scene's
  *   tween loop, so they stop with the scene and at a jump: beads that travel a route (traffic, a watch stream) and a
@@ -37,6 +39,8 @@ export interface ResourceOptions {
   cls?: string;
   at: At;
   size: Size;
+  /** The block's corner radius in plan, in tiles; `cornerRadius(w, d)` when left out. */
+  radius?: number;
   /** An icon centred on the top face, or one placed at `at` (tiles from the box's back corner) at `size` tiles. */
   icon?: IconId | { id: IconId; at: { x: number; y: number }; size: number };
   /**
@@ -55,7 +59,7 @@ export interface ResourceOptions {
  */
 export function resource(parent: SVGGElement, o: ResourceOptions): SVGGElement {
   const g = svgEl(parent, "g", { class: o.cls ?? o.kind });
-  const b = { ...o.at, ...o.size, kind: o.kind };
+  const b = { ...o.at, ...o.size, kind: o.kind, ...(o.radius === undefined ? {} : { radius: o.radius }) };
   drawShadow(g, b);
   if (o.mark) drawOutline(g, b, o.mark.pad, o.mark.cls);
   drawBox(g, b);
@@ -88,6 +92,110 @@ export function slots(
     return ghost;
   });
   return { at, ghosts };
+}
+
+/* ---------------------------------------------------------------- regions and chips */
+
+/** How a region's line reads (scene.css `.region--<line>`): told apart by the line, never by hue. */
+export const REGION_LINES = ["solid", "dashed", "dotted"] as const;
+export type RegionLine = (typeof REGION_LINES)[number];
+
+/** Points per full turn of a round region's outline. */
+const ROUND_STEPS = 72;
+
+export interface RegionOptions {
+  /** The back corner of the region's bounding rectangle, and the plane it lies on. */
+  at: At;
+  size: { w: number; d: number };
+  /** `rect` (rounded by `radius`) or `round` (the ellipse inscribed in the rectangle: a circle when w equals d). */
+  shape?: "rect" | "round";
+  line?: RegionLine;
+  /** The thinner label weight, for an inner or lesser region. */
+  thin?: boolean;
+  /** A faint tint inside the line: a plate that holds things (a Namespace), not only a line around them. */
+  fill?: boolean;
+  /** A rect's corner radius in tiles (0.3 when left out, and never more than half its shorter side). */
+  radius?: number;
+  /** Added to the group's class. */
+  cls?: string;
+  /** A resource icon lying on the plane at the back corner, `size` tiles a side (0.6 when left out). */
+  icon?: IconId | { id: IconId; size: number };
+  /** A sticker, as `resource`'s: its leader starts at `anchor` (the back corner when left out). */
+  sticker?: ResourceOptions["sticker"];
+}
+
+/**
+ * A region: a flat outline on the plane `at.z`, in a group of its own (`region region--<line>`, plus `region--thin` and
+ * `region--filled`) appended to `parent`. It is a mark around other actors, so it draws in ink and casts no shadow;
+ * draw it before what stands in it. With `fill` it is a plate (a Namespace, with the `ns` icon); without, a boundary
+ * (a cgroup, a trust zone, a ring). Declares its outline's bounds and its sticker's layout.
+ */
+export function region(parent: SVGGElement, o: RegionOptions): SVGGElement {
+  const { at, size, shape = "rect", line = "solid" } = o;
+  const g = svgEl(parent, "g", { class: ["region", `region--${line}`, o.thin && "region--thin", o.fill && "region--filled", o.cls].filter(Boolean).join(" ") });
+  const ring: Pt[] =
+    shape === "round"
+      ? Array.from({ length: ROUND_STEPS }, (_, i) => {
+          const a = (i / ROUND_STEPS) * 2 * Math.PI;
+          return iso(at.x + (size.w / 2) * (1 + Math.cos(a)), at.y + (size.d / 2) * (1 + Math.sin(a)), at.z);
+        })
+      : plate({ ...at, ...size }, Math.min(o.radius ?? 0.3, size.w / 2, size.d / 2));
+  declare(g, { object: rectOf(ring) });
+  const d = ringPath(ring);
+  if (o.fill) svgEl(g, "path", { class: "region-fill", d });
+  svgEl(g, "path", { class: "region-line", d });
+  if (o.icon) {
+    const { id, size: s } = typeof o.icon === "string" ? { id: o.icon, size: 0.6 } : o.icon;
+    const inset = shape === "round" ? 0 : 0.15;
+    // A round region has no back corner to lie in: the icon sits at its centre.
+    const [ix, iy] = shape === "round" ? [at.x + (size.w - s) / 2, at.y + (size.d - s) / 2] : [at.x + inset, at.y + inset];
+    drawDecal(g, id, ix, iy, at.z, s, s);
+  }
+  if (o.sticker) {
+    const { title, sub, offset, anchor = shape === "round" ? [at.x + size.w / 2, at.y, at.z] : [at.x, at.y, at.z] } = o.sticker;
+    drawSticker(g, iso(...anchor), offset, title, sub);
+  }
+  return g;
+}
+
+/**
+ * A chip's look, told apart by shape: `token` (a credential: a tile with a punched hole, like a key tag), `identity`
+ * (who is calling: a pill) and `plain` (a tag, a badge, a taint, a plugin: a plain tile).
+ */
+export const CHIP_LOOKS = ["token", "identity", "plain"] as const;
+export type ChipLook = (typeof CHIP_LOOKS)[number];
+
+/** A chip's size (tiles): about a Pod wide, and thin, so its shape still reads at phone width. */
+export const CHIP_SIZE = { w: 0.9, d: 0.56, h: 0.12 };
+
+/**
+ * A chip: a small flat tile of the `chip` kind that another actor carries, wears or hands over, in a group of its own
+ * (`chip chip--<look>`) that is usually the actor (a token travels). It carries no text of its own: its word, when it
+ * has one, is its sticker, so it is translated, kept readable on narrow stages and listed in the captions like every
+ * other label. The sticker's leader starts at the chip's back corner unless it names an anchor, so its dot does not
+ * cover the chip's shape. Declares what `resource` declares.
+ */
+export function chip(
+  parent: SVGGElement,
+  o: { look: ChipLook; at: At; size?: Size; cls?: string; sticker?: ResourceOptions["sticker"] },
+): SVGGElement {
+  const { at, size = CHIP_SIZE } = o;
+  const radius = o.look === "identity" ? Math.min(size.w, size.d) / 2 : Math.min(size.w, size.d) * 0.18;
+  const sticker = o.sticker && { anchor: [at.x + size.w * 0.85, at.y + size.d * 0.15, at.z + size.h] as Pt3, ...o.sticker };
+  const g = resource(parent, { kind: "chip", cls: ["chip", `chip--${o.look}`, o.cls].filter(Boolean).join(" "), at, size, radius, sticker });
+  if (o.look === "token") {
+    // The hole lies on the top face, a quarter of the way in from the chip's back-left end.
+    const r = Math.min(size.w, size.d) * 0.2;
+    const [cx, cy] = [at.x + size.w * 0.24, at.y + size.d / 2];
+    const hole: Pt[] = Array.from({ length: 16 }, (_, i) => {
+      const a = (i / 16) * 2 * Math.PI;
+      return iso(cx + r * Math.cos(a), cy + r * Math.sin(a), at.z + size.h);
+    });
+    const path = svgEl(g, "path", { class: "chip-hole", d: ringPath(hole) });
+    const label = g.querySelector(":scope > .sticker");
+    if (label) g.insertBefore(path, label);
+  }
+  return g;
 }
 
 /**

@@ -51,22 +51,27 @@ export function sceneDefs(): string {
  * DaemonSet, StatefulSet, Job, CronJob), `set` (ReplicaSet: the slab that holds its Pods), `pod` and `pod-alt` (a Pod,
  * and one that differs from its neighbours, such as an older template), `network` (Service, Ingress), `node` (a
  * machine: a wide low plate Pods stand on), `storage` (PersistentVolume, claim, StorageClass), `config` (ConfigMap,
- * Secret), `container` (a container inside its Pod); `ghost` is an outline only (an empty slot). Add a kind only for
- * a new role, here and in scene.css together (docs/LESSONS.md, "Add a box kind or an icon").
+ * Secret), `container` (a container inside its Pod), `control-plane` (the control plane: its plate and the components
+ * that stand on it, such as the API server), `chip` (a small flat tile another actor carries: a token, an identity, a
+ * tag; builders.ts `chip`); `ghost` is an outline only (an empty slot). Add a kind only for a new role, here and in
+ * scene.css together (docs/LESSONS.md, "Add a box kind or an icon").
  */
-export const BOX_KINDS = ["controller", "set", "pod", "pod-alt", "network", "node", "storage", "config", "container", "ghost"] as const;
+export const BOX_KINDS = [
+  "controller", "set", "pod", "pod-alt", "network", "node", "storage", "config", "container", "control-plane", "chip", "ghost",
+] as const;
 export type BoxKind = (typeof BOX_KINDS)[number];
 
 /**
- * A block, rounded in plan by its own corner radius (`cornerRadius`: Pods sharp, slabs rounded; see `prism`). Paint
+ * A block, rounded in plan by its own corner radius (`cornerRadius`: Pods sharp, slabs rounded; see `prism`), or by
+ * `radius` tiles when given (a chip's pill). Paint
  * order: left, right, the shade over both sides, top, the sheen over the top, the front edge (sharp blocks only), then
  * the outline (silhouette and top rim). Faces are fills only; the ink is in the edges and the outline. A rounded
  * block's two sides meet with no ink between them, so the left fill also runs under the right face: the right face's
  * antialiased edge then blends into the left colour, never into the ground (no hairline seam). Colours and ink come
  * from scene.css by class. Declares (bounds.ts) the bounds of the rings it draws: plate() at its base and its top.
  */
-export function drawBox(parent: SVGGElement, b: BoxSpec & { kind: BoxKind }): SVGGElement {
-  const radius = cornerRadius(b.w, b.d);
+export function drawBox(parent: SVGGElement, b: BoxSpec & { kind: BoxKind; radius?: number }): SVGGElement {
+  const radius = b.radius ?? cornerRadius(b.w, b.d);
   const p = prism(b, radius);
   declare(parent, { object: rectOf([...plate(b, radius), ...plate({ ...b, z: b.z + b.h }, radius)]) });
   const g = el("g", { class: `box box--${b.kind}` }, parent) as SVGGElement;
@@ -93,9 +98,12 @@ export const SHADOW_LAYERS = [
   { grow: 0.06, opacity: 0.75 },
 ] as const;
 
-export function drawShadow(parent: SVGGElement, r: { x: number; y: number; z: number; w: number; d: number }): SVGGElement {
+export function drawShadow(
+  parent: SVGGElement,
+  r: { x: number; y: number; z: number; w: number; d: number; radius?: number },
+): SVGGElement {
   const shift = 0.1;
-  const radius = cornerRadius(r.w, r.d);
+  const radius = r.radius ?? cornerRadius(r.w, r.d);
   const g = el("g", { class: "ground-shadow" }, parent) as SVGGElement;
   const drawn: Pt[] = [];
   for (const { grow, opacity } of SHADOW_LAYERS) {
@@ -113,7 +121,10 @@ export function drawShadow(parent: SVGGElement, r: { x: number; y: number; z: nu
  * icons.ts (which must hold one for every id). Add an id here and its artwork there together (docs/LESSONS.md, "Add a box kind
  * or an icon").
  */
-export const ICON_IDS = ["pod", "rs", "deploy", "svc", "node", "ds", "sts", "job", "cronjob", "cm", "secret", "pvc", "pv", "sc", "ing", "ns"] as const;
+export const ICON_IDS = [
+  "pod", "rs", "deploy", "svc", "node", "ds", "sts", "job", "cronjob", "cm", "secret", "pvc", "pv", "sc", "ing", "ns",
+  "vol", "sa", "role", "c-role", "rb", "hpa", "control-plane", "etcd",
+] as const;
 export type IconId = (typeof ICON_IDS)[number];
 
 /**

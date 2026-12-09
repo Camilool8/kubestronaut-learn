@@ -47,13 +47,15 @@ For example lesson 4.4 lives in `src/lessons/04-workloads/4-4-replicasets-deploy
 
 - **Build with the builders** in `src/engine/builders.ts`. Positions are grid tiles (`src/engine/iso.ts`). Each builder declares what it draws, so the camera frames it.
   - `resource(parent, { kind, cls, at, size, icon, mark, sticker })` draws one object (contact shadow, optional marker under it, box, icon, sticker) in a group of its own, which is usually the actor.
-    - `kind` is one of `BOX_KINDS` and names the object's role (`controller`, `set`, `pod`, `pod-alt`, `network`, `node`, `storage`, `config`, `container`); `icon` is one of `ICON_IDS` and names the resource (`src/engine/shapes.ts`).
+    - `kind` is one of `BOX_KINDS` and names the object's role (`controller`, `set`, `pod`, `pod-alt`, `network`, `node`, `storage`, `config`, `container`, `control-plane`, `chip`); `icon` is one of `ICON_IDS` and names the resource (`src/engine/shapes.ts`).
     - A DaemonSet is a `controller` with its own icon, an Ingress a `network`.
     - `icon` is centred on the top face, or `{ id, at, size }` to place it (a slab's corner, clear of what stands on it).
   - `pod(parent, { kind, at, cls, mark, id, sticker })` draws a Pod (`POD_SIZE`) with its status face; `kind` is `"pod"`, or `"pod-alt"` for one that differs from its neighbours (an older template). In `render`, call `podStatus(el, state)` with `"absent"`, `"pending"` (hollow light, dashed ring), `"starting"` (amber light, dashed ring), `"ready"` (green light, solid ring), `"terminating"` (hollow light, dotted ring, struck through, muted), `"succeeded"` (ink dot, solid ring, muted) or `"failed"` (red light, solid ring, crossed out), and `setOpacity(el, POD_OPACITY[state])`.
   - `slots(slab, { on, count, size, pitch })` lays out a row of places on a slab, draws a ghost in each and returns `at(i)` for the Pods that fill them.
   - `link(parent, from, to, { style, via, cls })` draws a link in a group of its own (the actor), in one of `LINK_STYLES`: `"owner"` (dotted: an owner to what it owns; the default, and what `ownerLink(parent, from, to, { via, cls })` draws), `"selector"` (dashed: a selector to what it matches) or `"mount"` (solid: a volume or config to the Pod that mounts it). `floor(root, extent)` draws the ground grid.
   - `stamp(parent, { at, text, template })` draws a tilted stamp sized for `text` (the widest it will show); `stampText(el, { n: 3 })` fills its template in `render`.
+  - `region(parent, { at, size, shape, line, thin, fill, icon, sticker })` draws a line around other actors, or with `fill` a plate that holds them (a boundary, a Namespace with the `ns` icon, a ring). Draw it before what stands in it. `line` is one of `REGION_LINES`.
+  - `chip(parent, { look, at, size, sticker })` draws a small flat tile another actor carries: `look` is `token`, `identity` or `plain` (`CHIP_LOOKS`). It has no text; its word is its sticker.
   - `listSticker(parent, { anchor, offset, title, lines, widest, cls })` draws a sticker with room for `lines` sub lines (a Service's addresses); in `render`, `fillList(sticker, lines)` writes them and fits the box, and `view` reports them as `sub: padLines(lines, n)`.
   - `flow(loop, parent, { route, every, speed, reduced, before })` (beads along a route) and `spot(loop, root, rect, { ms, reduced })` (a short highlight plate) are runtime effects, started from the scene's `effects` hook (below).
     - They stop with the scene, leave the loop when done, and send nothing or only fade under reduced motion.
@@ -135,6 +137,7 @@ Mark the lesson ready by adding its id to `READY` in `src/curriculum/ready.ts` (
 
 Add one when a lesson needs something the scene vocabulary lacks.
 
+- Look at the gallery page first (`/gallery/`, `src/pages/gallery.astro`): it draws every kind, region line, chip and icon with the real builders in both themes. Add a specimen there for anything you add, and judge it in the dark theme first.
 - A box kind is a role, and the icon on it names the resource: a StatefulSet, a Job or a CronJob draws as a `controller` with its own icon, a PersistentVolumeClaim as `storage`, a Secret as `config` (`docs/visual-vocabulary.md` lists which resources use each kind).
   - So a new resource usually needs only an icon.
   - Add a kind only for a new role.

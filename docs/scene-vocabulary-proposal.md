@@ -1,6 +1,6 @@
 # Scene vocabulary: proposal
 
-Status: decided, not built. Nothing here is in the engine yet. Once agreed, each piece moves into `docs/visual-vocabulary.md` as it is built, and this file is deleted when the last one lands.
+Status: decided. Batch 1 is built (`region`, `chip`, icons, `control-plane`); the rest is not in the engine yet. Once agreed, each piece moves into `docs/visual-vocabulary.md` as it is built, and this file is deleted when the last one lands.
 
 ## Why
 
@@ -52,7 +52,7 @@ Not blocks: outlines, plates and small parts. None needs a new colour; they draw
 | `arrow` | A solid link with an arrowhead and an optional label, for "acts on": writes, calls, sends a request to, can reach, feeds, requires. Ten requests asked for the same line under ten names. | 16 | `arrow` (2), `write` (2), `call` (2), `l-call` (2), `bracket` (1), `contract-line` (1), `request-arrow` (1), `reach` (1), `feeds` (1), `requires` (1), `change-arrow` (1) |
 | `weak-link` | A short-dashed link that can be drawn cut: a mirror copy, a connection that may fail. The one tube (7.5) is this link drawn thick, clear or opaque. | 3 | `thin-link` (1), `tube` (1), `mirror` (1) |
 | `bead` | The existing `flow` beads with a chosen length and label, so a packet or a long request can be told from a short one; and one ring that spreads and stops (18.1). | 6 | `packet` (3), `request` (2), `ripple` (1) |
-| icons | Seven more icons from the Kubernetes community set the engine already vendors from: `api` (32 lessons), `vol` (13), `sa`, `rb`, `c-role`, `role`, `hpa`. To confirm against the upstream commit when vendoring. `lock`, `file` and `rollout` are not in that set and become glyphs of `mark`. | 45 |  |
+| icons | Eight more icons from the Kubernetes community set the engine already vendors from: `vol`, `sa`, `role`, `c-role`, `rb`, `hpa`, `control-plane` and `etcd`. The `api` icon that 32 briefs ask for cannot be used: upstream has the control plane components only with their name drawn into the artwork, which a scene may not show. The API server is a `control-plane` block named by its sticker. `lock`, `file` and `rollout` are not in the set and become glyphs of `mark`. | 45 |  |
 
 ## What is drawn with what already exists
 
@@ -150,7 +150,7 @@ Role, RoleBinding, ClusterRole and ServiceAccount are objects, and objects take 
 
 - The counts come from a script that reads the briefs' "NEW" lines. About 25 requests are written as free text without a name ("a digit painted on a floor mark", "a band along the node's front edge"). Each was read and fits `mark`, `chip`, `region` or `arrow`, but they are not in the table one by one. Five lessons whose requests were all of this kind (4.6, 4.9, 9.3, 10.6, 17.3) were added by hand.
 - A brief's wording is a request, not a design. Where a block's options do not cover what a lesson needs, the scene builder says so and the block grows; the brief is then corrected.
-- The upstream icon names are from memory of the Kubernetes community icon set and are confirmed when they are vendored.
+- Built in batch 1 and changed while building: a chip is about a Pod wide, not half one (the three shapes did not read smaller), and it has a face set of its own (`chip`, white and slate) so that its colours can be tuned without touching the ReplicaSet slab's.
 
 ## Every requested name
 

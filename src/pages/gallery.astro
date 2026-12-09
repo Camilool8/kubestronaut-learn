@@ -1,0 +1,227 @@
+---
+/*
+ * The scene vocabulary on one page: every block a lesson scene can be built from, drawn by the real builders at build
+ * time (engine/static.ts), so a new block is judged here, in both themes and at phone width, before a lesson uses it.
+ * It is a working page for the people who draw scenes: nothing links to it and it asks not to be indexed. Its text is
+ * not course copy, so it is written here and not in the i18n files.
+ */
+import Base from "../layouts/Base.astro";
+import { chip, pod, region, resource, link, CHIP_LOOKS, REGION_LINES } from "../engine/builders";
+import { iconSymbols, usedIcons } from "../engine/icons";
+import { setOpacity, type SceneScript } from "../engine/scene";
+import { sceneDefs, svgEl, type IconId } from "../engine/shapes";
+import { staticScene } from "../engine/static";
+import "../styles/scene.css";
+
+type Draw = (g: SVGGElement) => void;
+interface Specimen {
+  id: string;
+  title: string;
+  note: string;
+  draw: Draw;
+}
+
+/** One actor that draws the specimen: enough of a scene for the build-time runner to frame it. */
+const script = (draw: Draw): SceneScript<null> => ({
+  labelKeys: [],
+  build(root) {
+    const g = svgEl(root, "g", {});
+    draw(g);
+    return new Map([["specimen", g]]);
+  },
+  render(actors) {
+    for (const el of actors.values()) setOpacity(el, 1);
+  },
+  view: () => ({ specimen: { o: 1 } }),
+  plan: () => [],
+  reduce: (state) => state,
+});
+
+const POD = { w: 0.88, d: 1.06, h: 0.86 };
+
+const specimens: Specimen[] = [
+  {
+    id: "control-plane",
+    title: "control-plane",
+    note: "The control plane: a plate, and the components that stand on it. The API server has no icon (upstream only has one with its name drawn in), so its sticker names it. A controller on the plate keeps its amber.",
+    draw(g) {
+      resource(g, { kind: "control-plane", at: { x: 0, y: 0, z: 0 }, size: { w: 6.4, d: 3, h: 0.3 }, icon: { id: "control-plane", at: { x: 0.25, y: 0.25 }, size: 0.7 }, sticker: { title: "Control plane", offset: [-44, -46], anchor: [0, 0, 0.3] } });
+      resource(g, { kind: "control-plane", at: { x: 2.4, y: 0.8, z: 0.3 }, size: { w: 1.6, d: 1.4, h: 0.9 }, sticker: { title: "API server", offset: [30, -56] } });
+      resource(g, { kind: "control-plane", at: { x: 0.6, y: 1.3, z: 0.3 }, size: { w: 1.1, d: 1.1, h: 0.7 }, icon: "etcd", sticker: { title: "etcd", offset: [-70, 30] } });
+      resource(g, { kind: "controller", at: { x: 4.6, y: 1.0, z: 0.3 }, size: { w: 1.2, d: 1.2, h: 0.7 }, icon: "deploy", sticker: { title: "Controller manager", offset: [40, 30] } });
+      link(g, [1.7, 1.85, 0.65], [2.4, 1.5, 0.75], { style: "mount" });
+      link(g, [4.6, 1.6, 0.65], [4.0, 1.5, 0.75], { style: "selector" });
+    },
+  },
+  {
+    id: "region-lines",
+    title: "region: the three lines",
+    note: "A line around other actors. Solid, dashed and dotted are the only three, and the last one is drawn at the thinner weight. The line is ink, so it is dark on light and light on dark.",
+    draw(g) {
+      REGION_LINES.forEach((line, i) => {
+        const x = i * 3.1;
+        region(g, { at: { x, y: 0, z: 0 }, size: { w: 2.6, d: 2.4 }, line, thin: line === "dotted", sticker: { title: line, offset: [-36, -40] } });
+        pod(g, { kind: "pod", at: { x: x + 0.3, y: 0.65, z: 0 }, size: POD });
+        pod(g, { kind: "pod", at: { x: x + 1.4, y: 0.65, z: 0 }, size: POD });
+      });
+    },
+  },
+  {
+    id: "region-namespace",
+    title: "region: a Namespace plate",
+    note: "With a fill it is a plate that holds things. The ns icon lies on the plate in its back corner; the dashed region inside is a second, lesser boundary.",
+    draw(g) {
+      region(g, { at: { x: 0, y: 0, z: 0 }, size: { w: 5.6, d: 3.2 }, fill: true, icon: "ns", sticker: { title: "Namespace", sub: ["team-a"], offset: [-40, -44] } });
+      region(g, { at: { x: 2.9, y: 0.5, z: 0 }, size: { w: 2.3, d: 2.2 }, line: "dashed", thin: true, sticker: { title: "quota", offset: [60, -30], anchor: [5.2, 0.5, 0] } });
+      pod(g, { kind: "pod", at: { x: 1.0, y: 1.0, z: 0 }, size: POD });
+      pod(g, { kind: "pod", at: { x: 3.2, y: 1.0, z: 0 }, size: POD });
+      pod(g, { kind: "pod-alt", at: { x: 4.2, y: 1.0, z: 0 }, size: POD });
+    },
+  },
+  {
+    id: "region-rings",
+    title: "region: nested rings",
+    note: "Round regions, nested. Each ring differs from its neighbour by line, never by colour (lesson 12.1's four rings would add one more, labelled).",
+    draw(g) {
+      region(g, { shape: "round", at: { x: 0, y: 0, z: 0 }, size: { w: 6, d: 6 }, sticker: { title: "Cluster", offset: [50, -40] } });
+      region(g, { shape: "round", at: { x: 1, y: 1, z: 0 }, size: { w: 4, d: 4 }, line: "dashed", sticker: { title: "Container", offset: [70, -10] } });
+      region(g, { shape: "round", at: { x: 2, y: 2, z: 0 }, size: { w: 2, d: 2 }, line: "dotted", fill: true, sticker: { title: "Code", offset: [80, 20] } });
+      resource(g, { kind: "storage", at: { x: 2.6, y: 2.6, z: 0 }, size: { w: 0.8, d: 0.8, h: 0.5 } });
+    },
+  },
+  {
+    id: "chips",
+    title: "chip: token, identity, plain",
+    note: "A small flat tile that another actor carries. Told apart by shape: a token has a punched hole, an identity is a pill, a plain chip is a tile. A chip has no text of its own: its word is its sticker.",
+    draw(g) {
+      CHIP_LOOKS.forEach((look, i) => {
+        chip(g, { look, at: { x: i * 2.4, y: 0, z: 0 }, sticker: { title: look, offset: [26, -36] } });
+      });
+      pod(g, { kind: "pod", at: { x: 0, y: 3, z: 0 }, size: POD });
+      chip(g, { look: "token", at: { x: -0.01, y: 3.25, z: POD.h }, sticker: { title: "Token", sub: ["on a Pod"], offset: [-70, -40], anchor: [0.1, 3.4, POD.h + 0.12] } });
+      resource(g, { kind: "node", at: { x: 2.6, y: 2.6, z: 0 }, size: { w: 3, d: 1.9, h: 0.3 }, icon: { id: "node", at: { x: 0.15, y: 0.15 }, size: 0.5 } });
+      chip(g, { look: "plain", at: { x: 4.3, y: 3.2, z: 0.3 }, sticker: { title: "NoSchedule", sub: ["a taint on a node"], offset: [56, 8] } });
+      chip(g, { look: "identity", at: { x: 6.6, y: 4.6, z: 0 }, sticker: { title: "ci", sub: ["who is calling"], offset: [40, 30] } });
+    },
+  },
+  {
+    id: "icons",
+    title: "The eight new icons",
+    note: "Kubernetes community icons, vendored unaltered. Each sits on the kind of its role: a volume is storage; a ServiceAccount, a Role, a ClusterRole and a RoleBinding are config (settings and rules the cluster reads); an autoscaler is a controller.",
+    draw(g) {
+      const row: { id: IconId; kind: "storage" | "config" | "controller" | "control-plane"; name: string }[] = [
+        { id: "vol", kind: "storage", name: "Volume" },
+        { id: "sa", kind: "config", name: "ServiceAccount" },
+        { id: "role", kind: "config", name: "Role" },
+        { id: "c-role", kind: "config", name: "ClusterRole" },
+        { id: "rb", kind: "config", name: "RoleBinding" },
+        { id: "hpa", kind: "controller", name: "HPA" },
+        { id: "control-plane", kind: "control-plane", name: "Control plane" },
+        { id: "etcd", kind: "control-plane", name: "etcd" },
+      ];
+      row.forEach((r, i) => {
+        const [col, line] = [i % 4, Math.floor(i / 4)];
+        resource(g, { kind: r.kind, at: { x: col * 2.6, y: line * 5, z: 0 }, size: { w: 1.2, d: 1.2, h: 0.5 }, icon: r.id, sticker: { title: r.name, offset: [22, -42] } });
+      });
+    },
+  },
+  {
+    id: "together",
+    title: "Together",
+    note: "The four blocks of this batch in one picture, with the kinds that already existed: does the new colour sit well beside the old ones, and do the lines stay readable around blocks?",
+    draw(g) {
+      region(g, { at: { x: -0.4, y: -0.4, z: 0 }, size: { w: 9.6, d: 4.6 }, line: "dashed", sticker: { title: "Cluster", offset: [-40, -44] } });
+      resource(g, { kind: "control-plane", at: { x: 0, y: 0.2, z: 0 }, size: { w: 3, d: 3.4, h: 0.3 }, icon: { id: "control-plane", at: { x: 0.2, y: 0.2 }, size: 0.6 } });
+      resource(g, { kind: "control-plane", at: { x: 0.9, y: 1.2, z: 0.3 }, size: { w: 1.4, d: 1.4, h: 0.9 }, sticker: { title: "API server", offset: [-70, -50] } });
+      region(g, { at: { x: 4.2, y: 0.2, z: 0 }, size: { w: 4.6, d: 3.4 }, fill: true, icon: "ns", sticker: { title: "Namespace", sub: ["shop"], offset: [40, -46], anchor: [8.8, 0.2, 0] } });
+      resource(g, { kind: "controller", at: { x: 5.2, y: 2.0, z: 0 }, size: { w: 1.2, d: 1.2, h: 0.6 }, icon: "deploy" });
+      pod(g, { kind: "pod", at: { x: 6.4, y: 0.7, z: 0 }, size: POD });
+      pod(g, { kind: "pod", at: { x: 7.5, y: 0.7, z: 0 }, size: POD });
+      resource(g, { kind: "config", at: { x: 7.2, y: 2.4, z: 0 }, size: { w: 1.1, d: 0.9, h: 0.4 }, icon: "sa", sticker: { title: "ServiceAccount", offset: [40, 34] } });
+      chip(g, { look: "token", at: { x: 3.15, y: 1.7, z: 0 }, sticker: { title: "Token", offset: [-10, 70], anchor: [3.3, 2.2, 0.12] } });
+      link(g, [6.4, 2.3, 0.3], [6.8, 1.6, 0.4], { style: "owner" });
+    },
+  },
+];
+
+const drawn = specimens.map((s) => ({ ...s, ...staticScene(script(s.draw), null, {}) }));
+const icons = iconSymbols(usedIcons(drawn.map((d) => d.markup).join("")));
+---
+
+<Base title="Scene vocabulary | gallery" description="Every block a lesson scene is built from, drawn by the engine.">
+  <meta slot="head" name="robots" content="noindex" />
+  <div class="gallery">
+    <h1>Scene vocabulary</h1>
+    <p class="lead">
+      Every block a lesson scene is built from, drawn by the engine's own builders. Switch the theme with the control in
+      the bar, and narrow the window to see the phone layout. The rules are in <code>docs/visual-vocabulary.md</code>.
+    </p>
+    {/* Engine output only: the vendored icon symbols and the shared gradients, once for every specimen on the page. */}
+    <svg class="scene gallery-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs set:html={icons + sceneDefs()} /></svg>
+    <div class="grid">
+      {
+        drawn.map((s) => (
+          <figure id={s.id}>
+            <div class="plate k8s-palette">
+              <svg class="scene" role="img" aria-labelledby={`${s.id}-title ${s.id}-note`} viewBox={s.viewBox} preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+                {/* Serializer output of the build-time scene (engine/static.ts), as on a lesson page. */}
+                <g set:html={s.markup} />
+              </svg>
+            </div>
+            <figcaption>
+              <strong id={`${s.id}-title`}>{s.title}</strong>
+              <span id={`${s.id}-note`}>{s.note}</span>
+            </figcaption>
+          </figure>
+        ))
+      }
+    </div>
+  </div>
+</Base>
+
+<style>
+  .gallery {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: var(--sp-24) var(--sp-16) var(--sp-48);
+  }
+  .lead {
+    max-width: 68ch;
+    color: var(--text-muted);
+  }
+  .gallery-defs {
+    position: absolute;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+    gap: var(--sp-24);
+    margin-top: var(--sp-24);
+  }
+  figure {
+    margin: 0;
+    display: grid;
+    gap: var(--sp-12);
+    align-content: start;
+  }
+  .plate {
+    background: var(--scene-ground);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--r-card);
+    padding: var(--sp-12);
+  }
+  .plate svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 420px;
+  }
+  figcaption {
+    display: grid;
+    gap: var(--sp-4);
+  }
+  figcaption span {
+    color: var(--text-muted);
+    max-width: 62ch;
+  }
+</style>

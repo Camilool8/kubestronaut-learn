@@ -14,6 +14,14 @@ import pv from "../../public/icons/k8s/pv.svg?raw";
 import sc from "../../public/icons/k8s/sc.svg?raw";
 import ing from "../../public/icons/k8s/ing.svg?raw";
 import ns from "../../public/icons/k8s/ns.svg?raw";
+import vol from "../../public/icons/k8s/vol.svg?raw";
+import sa from "../../public/icons/k8s/sa.svg?raw";
+import role from "../../public/icons/k8s/role.svg?raw";
+import cRole from "../../public/icons/k8s/c-role.svg?raw";
+import rb from "../../public/icons/k8s/rb.svg?raw";
+import hpa from "../../public/icons/k8s/hpa.svg?raw";
+import controlPlane from "../../public/icons/k8s/control-plane.svg?raw";
+import etcd from "../../public/icons/k8s/etcd.svg?raw";
 import { ICON_IDS, type IconId } from "./shapes";
 
 /**
@@ -22,7 +30,10 @@ import { ICON_IDS, type IconId } from "./shapes";
  * Only the XML prolog, the outer <svg> wrapper, the editor metadata before the first artwork group and the upstream id
  * attributes (inlined copy only) are removed; the artwork is untouched.
  */
-const ICONS: Record<IconId, string> = { pod, rs, deploy, svc, node, ds, sts, job, cronjob, cm, secret, pvc, pv, sc, ing, ns };
+const ICONS: Record<IconId, string> = {
+  pod, rs, deploy, svc, node, ds, sts, job, cronjob, cm, secret, pvc, pv, sc, ing, ns,
+  vol, sa, role, "c-role": cRole, rb, hpa, "control-plane": controlPlane, etcd,
+};
 
 function toSymbol(name: string, svg: string): string {
   const viewBox = /\sviewBox="([^"]+)"/.exec(svg)?.[1];
