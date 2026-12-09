@@ -1,0 +1,64 @@
+id: "6.4"
+chapter: "06"
+slug: traffic-locality
+verifiedAgainst: "1.37"
+
+maturity: []
+
+exam: null
+
+sources:
+  - id: service
+    title: Service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    publisher: Kubernetes Documentation
+  - id: traffic-dist
+    title: Virtual IPs and Service Proxies
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    publisher: Kubernetes Documentation
+  - id: service-api
+    title: Service v1 API reference
+    url: https://kubernetes.io/docs/reference/kubernetes-api/service-resources/service-v1/
+    publisher: Kubernetes Documentation
+  - id: topology-aware
+    title: Topology Aware Routing
+    url: https://kubernetes.io/docs/concepts/services-networking/topology-aware-routing/
+    publisher: Kubernetes Documentation
+  - id: labels-ref
+    title: Well-Known Labels, Annotations and Taints
+    url: https://kubernetes.io/docs/reference/labels-annotations-taints/
+    publisher: Kubernetes Documentation
+  - id: source-ip
+    title: Using Source IP
+    url: https://kubernetes.io/docs/tutorials/services/source-ip/
+    publisher: Kubernetes Documentation
+
+code:
+  file: web-svc.yaml
+  language: yaml
+  lines:
+    - 'apiVersion: v1'
+    - 'kind: Service'
+    - 'metadata:'
+    - '  name: web'
+    - 'spec:'
+    - '  selector:'
+    - '    app: web'
+    - '  ports:'
+    - '  - port: 80'
+    - '  trafficDistribution: PreferSameZone'
+
+facts:
+  - { id: candidates, max: 4 }
+
+scene:
+  labelKeys: [zoneA, zoneB, nodeA1, nodeA2, nodeB1, nodeB2, client, svc, slice, hintA, hintB, outside, lb, fromClient, fromNode, noEndpoint]
+
+steps:
+  - { id: anywhere, lines: [6, 7, 10], sources: [service, traffic-dist], facts: { candidates: 4 }, codeLines: { 10: '  # trafficDistribution: (not set)' } }
+  - { id: zones, lines: [6, 7], sources: [topology-aware, labels-ref], facts: { candidates: 4 } }
+  - { id: same-zone, lines: [10], sources: [traffic-dist, topology-aware], facts: { candidates: 2 } }
+  - { id: same-node, lines: [10], sources: [traffic-dist], facts: { candidates: 1 }, codeLines: { 10: '  trafficDistribution: PreferSameNode' } }
+  - { id: local-only, lines: [10], sources: [traffic-dist, service-api], facts: { candidates: 1 }, codeLines: { 10: '  internalTrafficPolicy: Local' } }
+  - { id: external, lines: [10], sources: [traffic-dist, source-ip], facts: { candidates: 2 }, codeLines: { 10: '  externalTrafficPolicy: Local' } }
+  - { id: recap, lines: [6, 10], sources: [service, traffic-dist, source-ip], facts: { candidates: 2 } }

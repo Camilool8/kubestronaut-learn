@@ -1,0 +1,85 @@
+import fs from 'node:fs';import path from 'node:path';
+const R=new URL('.',import.meta.url).pathname.replace(/\/$/,'');const A=path.dirname(R);const S=path.dirname(A);const root=process.cwd();
+const only=process.argv[3]?process.argv[3].split(','):null;const name=process.argv[2];
+const NEW2OLD={'3.5':'3.8','3.6':'3.5','3.7':'3.6','3.8':'3.7','6.5':'6.4','6.4':'6.5','11.3':'11.5','11.4':'11.3','11.5':'11.4','13.1':'13.4','13.2':'13.1','13.3':'13.2','13.4':'13.3','14.3':'14.4','14.4':'14.3','14.6':'14.8','14.7':'14.6','14.8':'14.7'};
+// course list from folders + titles
+const all=[];
+for(const ch of fs.readdirSync('content/lessons').sort()) for(const d of fs.readdirSync('content/lessons/'+ch)){const m=d.match(/^(\d+)-(\d+)-/);if(!m)continue;
+ const dir=`content/lessons/${ch}/${d}`;const title=(fs.readFileSync(dir+'/en.yaml','utf8').match(/^title:\s*(.*)$/m)||[])[1].replace(/^["']|["']$/g,'');
+ all.push({id:m[1]+'.'+m[2],c:+m[1],n:+m[2],dir,rel:`${ch}/${d}`,title});}
+all.push({id:'4.4',c:4,n:4,dir:'src/lessons/04-workloads/4-4-replicasets-deployments',title:'ReplicaSets and Deployments',published:true});
+all.sort((a,b)=>a.c-b.c||a.n-b.n);
+const WHY={3:'The request path (now 3.5) moved up from the eighth place, to follow 3.4 directly: 3.4 builds the URL path and 3.5 shows the gates a request to that path passes. The lessons on maturity (3.6), deprecation (3.7) and deletion (3.8) follow it.',
+ 6:'Traffic locality (now 6.4) and DNS (now 6.5) swapped places: locality is about which endpoint kube-proxy picks, so it follows kube-proxy (6.3) directly, and DNS, the name in front of the Service, comes after it.',
+ 11:'Serverless on Kubernetes (Knative, now 11.3) moved up from the last place to follow scale to zero (11.2), which it continues. Vertical scaling is now 11.4 and node autoscaling is now 11.5, the last lesson of the chapter.',
+ 12:'Chapter 11 now ends with node autoscaling (11.5); before, it ended with serverless on Kubernetes (now 11.3). Chapter 13 now opens with the plug-in interfaces lesson (13.1); before, it opened with custom resources (now 13.2).',
+ 13:'The plug-in interfaces lesson (now 13.1) moved from the fourth place to open the chapter: it gathers the interfaces the learner has already met (CRI, CNI, CSI, device plugins, scheduler plugins) before the chapter turns to extending the API itself with custom resources (13.2), controllers and operators (13.3), aggregation and webhooks (13.4) and platform APIs (13.5).',
+ 14:'etcd backup (now 14.3) and upgrading (now 14.4) swapped places, because the upgrade lesson tells the learner to back up first. Distributions, managed services and conformance (now 14.6) moved up from the eighth place to follow the lessons that do the jobs by hand (14.1 to 14.5); the two troubleshooting lessons are now 14.7 and 14.8.'};
+const AFFECTED=['3.4','3.5','3.6','3.7','3.8','3.9','6.3','6.4','6.5','6.6','11.2','11.3','11.4','11.5','12.1','12.11','13.1','13.2','13.3','13.4','13.5','14.2','14.3','14.4','14.5','14.6','14.7','14.8','14.9'];
+const tag=(l)=>`${l.id} ${l.title}`+(NEW2OLD[l.id]?` (was ${NEW2OLD[l.id]} before the reorder)`:'');
+let lessons=AFFECTED.map(id=>{const i=all.findIndex(l=>l.id===id);const l=all[i],p=all[i-1],n=all[i+1];
+ const chapters=[...new Set([l.c,p.c,n&&n.c].filter(x=>x!==undefined))];
+ const note={lesson:id,title:l.title,wasId:NEW2OLD[id]||id,whatChanged:chapters.map(c=>WHY[c]).filter(Boolean),
+  lessonBeforeThisOne:{...p&&{id:p.id,title:p.title,file:root+'/'+p.dir+'/en.yaml',wasId:NEW2OLD[p.id]||p.id}},
+  lessonAfterThisOne:n?{id:n.id,title:n.title,file:root+'/'+n.dir+'/en.yaml',wasId:NEW2OLD[n.id]||n.id}:null,
+  chapterOrderNow:all.filter(x=>x.c===l.c).map(tag)};
+ const f=`${R}/${id}.json`;fs.writeFileSync(f,JSON.stringify(note,null,1));
+ return {id,dir:root+'/'+l.dir,rel:l.rel,findings:f,residue:`${A}/residue/${NEW2OLD[id]||id}.json`};});
+if(only)lessons=lessons.filter(l=>only.includes(l.id));
+const ec=fs.readFileSync(root+'/content/pipeline/edit-check.js.txt','utf8');
+const i=ec.indexOf('const prompt = '),j=ec.indexOf("phase('Check edits')");
+const checkCode=ec.slice(i,j).replace('const prompt =','const checkPrompt =').replace('const SCHEMA =','const CHECK_SCHEMA =');
+const extra=fs.readFileSync(S+'/bp/extra.txt','utf8');
+const head=`export const meta = {
+  name: 'lesson-reorder-seams',
+  description: 'After lessons were reordered, fix each affected lesson so it opens from, hands off to and points at the right lessons, then check every rewritten sentence independently',
+  phases: [{ title: 'Fix', detail: 'one editor per affected lesson' }, { title: 'Check edits', detail: 'one independent checker per edited lesson' }],
+}
+const { root, chapterDir, date, scratch } = ${JSON.stringify({root,chapterDir:'.',date:'2026-12-08',scratch:S})}
+const LESSONS = ${JSON.stringify(lessons)}
+const EXTRA = ${JSON.stringify(extra)}
+${checkCode}
+const FIX_SCHEMA = { type: 'object', required: ['lesson', 'editedParts', 'applied', 'needsDecision', 'testsPass'], properties: {
+  lesson: { type: 'string' }, testsPass: { type: 'boolean' },
+  editedParts: { type: 'array', items: { type: 'string' }, description: 'en.yaml key paths whose text you changed, e.g. steps.sync.body.1, summary' },
+  recordOnly: { type: 'array', items: { type: 'string' }, description: 'claim ids whose record text you updated in verification.yaml to match a reworded sentence' },
+  applied: { type: 'array', items: { type: 'string' }, description: 'one line per change: where, before -> after, and which of the checks A to F it answers' },
+  checkedNoChange: { type: 'array', items: { type: 'string' }, description: 'each pointer or seam you checked and found already right' },
+  deleted: { type: 'array', items: { type: 'string' }, description: 'every sentence or clause removed outright from en.yaml, with the reason' },
+  needsDecision: { type: 'array', items: { type: 'string' }, description: 'a problem caused by the new order that a small edit inside this lesson cannot fix' },
+} }
+const fixPrompt = (l) => \`You are an editor on a Kubernetes course (course version: Kubernetes 1.37). The course owner moved some lessons to a better place in their chapter. The folders, the lesson numbers and every "lesson X.Y" number in the text were already renumbered by a script, so the NUMBERS are right. What the script could not do is fix the WORDS around them. Your job is to make ONE lesson read correctly in its new place, with the smallest edits that work, and nothing else.
+
+LESSON \${l.id}. Folder: \${l.dir} (en.yaml = every word the learner reads; lesson.yaml = structure; scene.md = brief for the diagram; practice.yaml; verification.yaml = each claim, its source page, the supporting passage). Read \${root}/content/README.md for the package format and limits, then read en.yaml in full.
+Read \${l.findings} in full. It says what moved and why (whatChanged), the chapter's order now (chapterOrderNow, with each lesson's old number where it changed), the lesson that now comes directly BEFORE this one (lessonBeforeThisOne) and directly AFTER it (lessonAfterThisOne), with the path of their en.yaml. Read both of those en.yaml files in full: you need to know what the learner has just seen and what comes next. The list of all lessons with titles, in the new order, is \${root}/content/STATUS.md.
+
+CHECK THESE SIX THINGS, in en.yaml (and in practice.yaml where it has prose):
+A. THE OPENING. The first step should pick up from the lesson that now comes directly before this one: one short clause or sentence that names the thing that continues (not "In the previous lesson we..." filler). If the first step picks up from a different lesson (the one that used to come before), rewrite that clause. If it already picks up correctly, or the lesson before is unchanged, leave it.
+B. THE HAND-OFF. The Recap's last sentence should name the lesson that now comes directly after this one and say in a few words why it follows ("Next, lesson X.Y: ..."). If it names another lesson or describes the wrong topic, fix it. Describe the next lesson from its own en.yaml (title, summary, first step).
+C. EVERY POINTER TO ANOTHER LESSON. Find every "lesson X.Y", "lessons X.Y to X.Z", "(X.Y)" in this lesson (Grep for "esson" and for digits with a dot). For each one: open STATUS.md and check the number names the lesson the sentence means (the script should have this right; if one is wrong, fix it and say so). Then check the DIRECTION words against the new order: a lesson that now comes BEFORE this one is spoken of as past ("lesson X.Y showed", "you saw in X.Y"), a lesson that now comes AFTER as future ("lesson X.Y shows", "comes in X.Y", "later"). Then check every RANGE ("lessons 14.1 to 14.5", "lessons 11.1 to 11.4"): after the move, do the lessons in that range still all fit what the sentence says about them, and are they all before this lesson if the sentence speaks of them as done? If not, reword or renumber the range so the sentence is true.
+D. TERMS THAT NOW COME TOO EARLY OR ARE NOW ALREADY TAUGHT. If this lesson, or a lesson it relied on, moved: look for technical terms this lesson uses as known that were taught in a lesson which now comes AFTER it. Give such a term a few plain explaining words, taken from how the later lesson itself explains it, plus the pointer "(lesson X.Y)". The other way round: if the text says a term "comes later" or explains it as new, and the lesson teaching it now comes BEFORE, change it to a short reminder with the pointer.
+E. SENTENCES THAT ASSUME A PLACE IN THE CHAPTER. "So far in this chapter", "the last lesson of the chapter", "Put the chapter together", "the lessons before this one did X by hand": check each against chapterOrderNow and reword what is no longer true.
+F. THE RECORD. If you reword a sentence that a claim in verification.yaml quotes in its "claim" text or "where", update that text so the record still matches the lesson. Pointers to other lessons need no claim. If scene.md or sceneAlt narrates the lesson order or names a neighbouring lesson, fix that too.
+
+RULES
+- You may write only inside this lesson's folder. Do not rename files. Do not run git. Do not run kubectl, helm, kind, docker or anything that reaches a cluster. Never write a person's name, an e-mail address or a local file path into a file.
+- This is not a rewrite. Do not touch sentences that checks A to F do not point at. If everything is already right, change nothing and say so: an empty editedParts is a good result.
+- NO NEW FACTS. Opening clauses, hand-offs and pointers are connections, not facts about Kubernetes, and need no source; keep them free of new facts. A clause about what another lesson showed must match what that lesson's en.yaml says. The few explaining words for a term (check D) must come from the other lesson's own wording or from a confirmed claim in this lesson's verification.yaml, never from memory.
+- NEVER REMOVE A SUPPORTED FACT and never delete the sentence that carries a step's idea. List anything you deleted outright under "deleted", with the reason.
+- Keep the limits: a step body has at most 2 paragraphs and 85 words; a Recap at most 4 paragraphs and 120 words; a note at most 50 words; a step's "short" at most 24 characters. Body markup is <b> and <code> only. If an addition would break a limit, shorten elsewhere in the same paragraph without dropping a fact. British spelling (colour, labelled, organise), second person ("you"), plain short sentences, no dashes used as punctuation, no semicolon chains. Dates as day month year.
+- Do not change step ids, fact ids, step kinds, the code file, any "cmd", scene label keys, or what the diagram shows. Namespace and file names such as ksl-14-4 inside commands and recorded output keep their old number: they record what was run. Leave them.
+- If the new order causes a problem a small edit cannot fix (for example the lesson's whole first step is built on the old previous lesson), describe it under needsDecision and make the best small edit you can.
+- When done, run in \${root}: pnpm vitest run tests/unit/content-drafts.test.ts -t "draft \${l.id}" and fix what it reports inside your lesson folder (ignore a failure about content/STATUS.md).
+
+Report: editedParts must list every en.yaml key path whose text you changed (an independent checker will verify exactly those), recordOnly, applied (one line per change), checkedNoChange (each pointer and seam you checked and left), deleted and needsDecision.\`
+const results = await pipeline(LESSONS,
+  (l) => agent(fixPrompt(l), { label: \`fix \${l.id}\`, phase: 'Fix', model: 'sonnet', agentType: 'general-purpose', schema: FIX_SCHEMA }),
+  (fix, l) => {
+    if (!fix) return { id: l.id, failed: 'fix' }
+    if (!fix.editedParts || fix.editedParts.length === 0) return { id: l.id, fix, check: null }
+    const extra = \`Some lessons of the course were moved to a new place in their chapter, and an editor changed these parts so this lesson opens from, hands off to and points at the right lessons. Read \${l.findings}: it gives what moved, the chapter order now, and the lessons directly before and after this one with the paths of their en.yaml. For every changed part, check besides the usual: (1) each lesson number names the lesson the sentence means (the list in the new order is \${root}/content/STATUS.md); (2) what the sentence says another lesson showed or will show matches that lesson's en.yaml; (3) a lesson that comes before this one is spoken of as past and one that comes after as future; (4) a range such as "lessons 14.1 to 14.5" covers lessons that all fit the sentence; (5) the edit brought in no new fact about Kubernetes, and no supported fact or step's main idea was lost (compare with git-tracked wording: run nothing with git, but the editor's report lists before and after). Opening clauses, hand-offs and pointers to other lessons are connections and need no claim; do not add claims for them. Names such as ksl-14-4 in commands and recorded output keep their old number on purpose. Local plain-text copies of this lesson's source pages are in the "files" map of \${l.residue}: search them with Grep before fetching anything. The editor's report: \` + JSON.stringify({ applied: fix.applied, deleted: fix.deleted || [], needsDecision: fix.needsDecision || [] }) + \`\\n\` + EXTRA
+    return agent(checkPrompt({ id: l.id, dir: l.rel, steps: fix.editedParts.join(', '), extra }), { label: \`edits \${l.id}\`, phase: 'Check edits', model: 'sonnet', agentType: 'general-purpose', schema: CHECK_SCHEMA }).then((check) => ({ id: l.id, fix, check }))
+  })
+return results.map((r, i) => r ?? { id: LESSONS[i].id, failed: 'pipeline' })
+`;
+fs.writeFileSync(`${R}/${name}.js`,head);console.log(`${R}/${name}.js`,lessons.length);

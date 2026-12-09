@@ -1,7 +1,7 @@
 # Scene brief: 5.4 ServiceAccounts and tokens
 
 The Pod `app` and the API server stay on stage for the whole lesson, with two gates between them: `gate-1` ("who are you?")
-and `gate-2` ("may you?"), the first gates of lesson 3.8. The lesson builds what the Pod needs to get through: an identity
+and `gate-2` ("may you?"), the first gates of lesson 3.5. The lesson builds what the Pod needs to get through: an identity
 chip, a badge issued for this one Pod, and the moment the badge is shown. Gate 1 opens. Gate 2 never does, so the reader
 sees that an identity is not a permission. Two counts: identities in the namespace, and the HTTP status of the Pod's request.
 

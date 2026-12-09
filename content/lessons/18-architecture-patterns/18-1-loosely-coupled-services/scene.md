@@ -19,7 +19,7 @@
 | `banner` | A small banner on `s-shop`. Step `failure` only | none | none | `paymentsUnavailable` ("payments unavailable") |
 | `pipes` | Four small conveyors, one behind each service. Step `cost` on | `conveyor` (NEW, asked for in 12.9) | none | one sticker on the row: `pipelines` ("pipelines") |
 | `trace` | A thin line that runs across `s-shop`, `s-orders` and `s-pay`, with a dot on each. Step `cost` on | none (an ink line, like a link) | none | `trace` ("trace") |
-| `balance` | A two-pan balance | `balance` (NEW, asked for in 14.8) | none | `independence` on one pan, `complexity` on the other |
+| `balance` | A two-pan balance | `balance` (NEW, asked for in 14.6) | none | `independence` on one pan, `complexity` on the other |
 
 NEW kind `contract-line`: a labelled link that stands for the interface between two services. The existing link styles
 (`owner`, `selector`, `mount`) show ownership, matching and mounting; none of them means "this is how one service asks
@@ -30,7 +30,7 @@ reaches; a pulse (`pulse`) scales a block, it does not mark a distance.
 
 NEW kind `conveyor` (asked for in 12.9): a small belt for a delivery pipeline. Nothing existing shows a pipeline.
 
-NEW kind `balance` (asked for in 14.8): a two-pan balance. Nothing existing weighs two things against each other.
+NEW kind `balance` (asked for in 14.6): a two-pan balance. Nothing existing weighs two things against each other.
 
 Icons: none are needed. `pod` and `cm` exist. No NEW icon.
 

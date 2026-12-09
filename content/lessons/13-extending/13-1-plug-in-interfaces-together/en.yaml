@@ -1,0 +1,173 @@
+title: The plug-in interfaces, together
+summary: >-
+  Walk through the plug-in interfaces of a cluster with one example Pod: the scheduler's plugins, the container runtime,
+  the network plugin, the storage driver and a device plugin, then see where to look when one is missing.
+
+factsTitle: One Pod starting
+
+facts:
+  sockets:
+    short: interfaces used
+    label: Sockets lit in this example
+    formula: limit = 5
+  core:
+    short: core changes
+    label: Lines of Kubernetes changed to swap a runtime
+    formula: limit = 0
+
+sceneLabels:
+  scheduler: kube-scheduler
+  kubelet: kubelet
+  node: Node
+  web: web
+  schedulerPlugins: scheduler plugins
+  cri: CRI
+  cni: CNI
+  csi: CSI
+  devicePlugins: device plugins
+  runtime: container runtime
+  networkPlugin: network plugin
+  csiDriver: CSI driver
+  device: device
+  cloud: cloud
+  noNode: no node chosen
+  whoCalls: who calls whom
+
+codeComments: {}
+
+steps:
+  seams:
+    short: Seams
+    label: Kubernetes ends at a set of interfaces
+    kind: Concept
+    body:
+      - >-
+        Chapter 13 extends Kubernetes, starting with plug-ins. The container runtime, the Pod network, storage,
+        special hardware and the scheduler's placement rules are plugged in, not built in. Each attaches through an
+        interface, beside the API extensions of lessons 13.2 to 13.4. The scheduler and the kubelet sit in the middle and
+        five empty sockets ring them.
+      - >-
+        Take the runtime: the kubelet can use many different runtimes without being recompiled. Follow one example Pod,
+        <code>web</code>, and watch the sockets light up one by one.
+    sceneAlt: >-
+      The scheduler and the kubelet stand in the middle. Five empty sockets ring them on the underside, and one Pod,
+      web, waits.
+
+  scheduler:
+    short: Scheduler plugins
+    label: Placement rules are plugins
+    kind: Process
+    body:
+      - >-
+        First the Pod needs a node. Lesson 10.1 showed that the filter and score steps are plugins of the scheduling
+        framework. Watch the scheduler reach into its socket, a strip of plugin chips, and bind <code>web</code> to a
+        node.
+      - >-
+        You can write your own plugin for one or more of the scheduler's extension points. You can also run several
+        schedulers side by side or replace the default one; the docs call that a significant undertaking. The command
+        reads the Pod's <code>spec.schedulerName</code>.
+    cmd: kubectl get pod web -o jsonpath='{.spec.schedulerName}'
+    sceneAlt: >-
+      The scheduler reaches into its socket, a strip of plugin chips, and the socket lights up. The Pod web is bound to
+      a node.
+
+  cri:
+    short: CRI
+    label: The kubelet asks a runtime for containers
+    kind: Process
+    body:
+      - >-
+        Next the kubelet on that node talks to the container runtime through the <b>Container Runtime Interface</b>
+        (CRI, lesson 1.5). Watch the kubelet's CRI socket light up and a line run to the runtime block.
+      - >-
+        CRI defines the gRPC protocol the kubelet and the runtime use to talk. The command prints the runtime version
+        each node reports.
+    cmd: kubectl get nodes -o custom-columns=NODE:.metadata.name,RUNTIME:.status.nodeInfo.containerRuntimeVersion
+    sceneAlt: >-
+      The kubelet's CRI socket lights up, and a line runs from the kubelet to a runtime block labelled container
+      runtime. Two sockets are lit.
+
+  cni:
+    short: CNI
+    label: The runtime asks a plugin for a network
+    kind: Process
+    body:
+      - >-
+        The Pod's network comes next, with a new caller. The container runtime, not the kubelet, loads the
+        <b>CNI</b> plugin. Watch a second socket light up on the runtime and a network plugin appear, with
+        an IP address on <code>web</code>.
+      - >-
+        The network model of lesson 6.1 needs a CNI plugin. On a new kubeadm cluster (lesson 14.2), cluster DNS does not
+        start until a Pod network add-on (a CNI plugin) is installed. The command lists <code>kube-system</code> Pods:
+        kind runs kindnet there, k3s builds one in.
+    cmd: kubectl get pods -n kube-system -o wide
+    sceneAlt: >-
+      From the runtime block a second socket, CNI, lights up. A network plugin block appears and the Pod web shows an IP
+      address. Three sockets are lit.
+
+  csi:
+    short: CSI
+    label: The kubelet calls a driver for a volume
+    kind: Process
+    body:
+      - >-
+        Storage comes next. The <b>Container Storage Interface</b> (CSI) is one shared interface through which an
+        orchestrator such as Kubernetes can give its containers storage from any system. Watch the kubelet's CSI socket
+        light up, a call run to a CSI driver, and the driver make a volume available to <code>web</code>.
+      - >-
+        A storage vendor builds its volume plugin outside the Kubernetes code, and a cluster installs it as an
+        extension. Lesson 8.4 covered CSI in full.
+    sceneAlt: >-
+      The kubelet's CSI socket lights up. A CSI driver block makes a volume available to the Pod web. Four sockets are
+      lit.
+
+  devices:
+    short: Device plugins
+    label: The kubelet asks a plugin for hardware
+    kind: Process
+    body:
+      - >-
+        Hardware that needs setup from its vendor, such as a GPU, goes through a <b>device plugin</b>. It registers with
+        the kubelet over gRPC, naming its socket and its resource, and the kubelet advertises the healthy devices.
+        The last socket lights up with a device card. Lesson 9.7 covers DRA (Dynamic Resource Allocation) drivers.
+      - >-
+        Above, an extra <code>cloud</code> socket, not counted, sits on the control plane: the
+        cloud-controller-manager reaches a cloud provider's API through plugins. The command lists the CSI step's
+        drivers; k3s shows none.
+    cmd: kubectl get csidrivers
+    sceneAlt: >-
+      The last socket, device plugins, lights up with a device card beside the kubelet. Above, a small extra socket
+      labelled cloud appears on the control plane. Five sockets are lit.
+
+  debugging:
+    short: When one is missing
+    label: Each socket fails in its own way
+    kind: Rule
+    body:
+      - >-
+        Knowing who calls whom shows where to look. A Pod with no node: the scheduler (lesson 10.1). A Pod whose
+        network cannot be set up: the runtime and the CNI plugin on that node.
+      - >-
+        A volume that will not mount: the CSI driver. A device that is never handed over: the device plugin. The CSI
+        driver and the device plugin are separate software, and neither needed a change to Kubernetes to be installed.
+    sceneAlt: >-
+      The five sockets are lit. The scheduler socket carries a symptom tag, no node chosen, under a caption, who calls
+      whom.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: parts of a cluster plug in through interfaces. The scheduler's rules are plugins of its framework, the
+        kubelet calls the runtime through <b>CRI</b>, and the runtime loads the network plugin through <b>CNI</b>.
+      - >-
+        The kubelet calls storage drivers through <b>CSI</b>, and device plugins register with the kubelet over gRPC.
+        The cloud-controller-manager is one more plugin point, on the control plane.
+      - >-
+        For the runtime, a different implementation needs no recompiling of the cluster components.
+      - >-
+        Next, lesson 13.2: custom resources, which add new kinds to the API itself.
+    sceneAlt: >-
+      The five sockets are lit around the scheduler and the kubelet, with the cloud socket above on the control plane.

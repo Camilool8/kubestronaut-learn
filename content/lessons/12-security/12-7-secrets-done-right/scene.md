@@ -16,7 +16,7 @@
 | `cipher` | The same strip after encryption: scrambled characters starting with a prefix. A mark, not a block | sticker | none | `encPrefix` ("k8s:enc:"), tag `encrypted` ("encrypted") |
 | `lock` | A padlock on the path between `api` and `etcd`. A mark on the link, not a block | sticker | none | none |
 | `stamp-kms`, `stamp-identity` (group `stamps`) | Two provider chips in a row | `config` | none | `kms` ("kms"), `identity` ("identity") |
-| `kmsvc` | A key management service outside the cluster | `cloud` (NEW, asked for in 11.4) | none | `keyService` ("key service") |
+| `kmsvc` | A key management service outside the cluster | `cloud` (NEW, asked for in 11.5) | none | `keyService` ("key service") |
 | `plugin` | The KMS plugin next to the API server, small | `controller` | none | `kmsPlugin` ("KMS plugin") |
 | `dek` | A small sealed key that travels between `api` and `kmsvc`. A mark, not a block | sticker | none | none |
 | `vault` | A secrets manager outside the cluster | `cloud` (NEW) | none | `secretsManager` ("secrets manager") |
@@ -35,7 +35,7 @@ NEW kind `control-plane`: already asked for in 12.3. The API server needs a look
 NEW icon `api`: already asked for in 12.3. No existing icon stands for the API server.
 
 NEW kind `cloud`: a service that runs outside the cluster (the key service and the secrets manager). Already asked for
-in 11.4 for `kmsvc`; `vault` reuses it. No existing kind reads as "outside the cluster".
+in 11.5 for `kmsvc`; `vault` reuses it. No existing kind reads as "outside the cluster".
 
 NEW kind `access`: already asked for in 12.3. `config` means settings a Pod reads, which a permission card is not.
 

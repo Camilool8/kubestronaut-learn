@@ -9,12 +9,12 @@
 | `chip-1`..`chip-12` | Twelve small chips for the decisions a database needs: instance class, subnet, firewall, disk, credentials, backups, monitoring and five more the scene builder picks from the same made-up company | `config` (small) | none | none; the caption list names the first seven above |
 | `ticket-1`..`ticket-3` | Three ticket slips, thin flat plates that travel between the developer and the chips | `config` (flat) | none | `tickets` ("tickets") on the group |
 | `api` | The API server, in the middle at the top, with a drawer on its front face that the card sits in | `control-plane` (already asked for) | `api` (already asked for) | `apiServer` ("API server") |
-| `drawer` | The drawer on the front of `api` | `drawer` (NEW, asked for in 13.1) | none | none |
+| `drawer` | The drawer on the front of `api` | `drawer` (NEW, asked for in 13.2) | none | none |
 | `boundary` | The cluster's edge: a flat outline plate that encloses `api`, `card` and what hangs from it | `boundary` (already asked for) | none | `crit` carries `critical` ("critical") at step `cost` |
 | `ctrl` | The controller, below the card | `controller` | none | `controller` ("controller") |
 | `secret` | The credentials Secret, inside the boundary | `config` | `secret` | `secret` ("Secret") |
 | `netpol` | The NetworkPolicy, inside the boundary | `network` | none | `networkPolicy` ("NetworkPolicy") |
-| `clouddb` | The database instance, outside the boundary | `cloud` (NEW, asked for in 11.4) | none | `cloudDatabase` ("cloud database") |
+| `clouddb` | The database instance, outside the boundary | `cloud` (NEW, asked for in 11.5) | none | `cloudDatabase` ("cloud database") |
 | `backups` | The backups of the cloud database, outside the boundary | `storage` | none | `backups` ("backups") |
 | `doc-api`, `doc-made` | Two document cards, left and right of the engine | `config` | none | `theApi` ("the API"), `madeOf` ("what it is made of") |
 | `engine` | The generic engine that reads the two documents | `controller` | none | `compositionEngine` ("composition engine") |
@@ -32,9 +32,9 @@ and `doc-made` to `engine` (step `compose`).
 NEW kind `person`: a figure for a human role. Nothing existing represents a user of the cluster; `pod` and `node` are
 machines and workloads.
 
-NEW kind `drawer`: a slot on the front face of `api` that holds the card, asked for in 13.1.
+NEW kind `drawer`: a slot on the front face of `api` that holds the card, asked for in 13.2.
 
-NEW kind `cloud`: a block outside the cluster for infrastructure the cluster does not run, asked for in 11.4. `node` is
+NEW kind `cloud`: a block outside the cluster for infrastructure the cluster does not run, asked for in 11.5. `node` is
 a machine inside the cluster.
 
 NEW kind `weight`: a small hanging weight. Nothing existing marks a commitment that has to be carried; a sticker would

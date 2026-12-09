@@ -1,0 +1,167 @@
+title: Alpha, beta, GA and feature gates
+summary: >-
+  Follow one made-up feature, FeatureX, from the alpha shelf to the stable shelf, and see what each stage promises
+  through three lamps: on by default, may change, may vanish.
+
+factsTitle: One feature, three stages
+
+facts:
+  promises:
+    short: promises
+    label: Promises you can rely on
+    formula: limit = 3 lamps, one per promise
+
+sceneLabels:
+  alpha: alpha
+  beta: beta
+  stable: stable
+  feature: FeatureX
+  lampDefault: on by default
+  lampChange: may change
+  lampVanish: may vanish
+  chipVersionAlpha: v1alpha1
+  chipVersionBeta: v1beta1
+  chipVersionStable: v1
+  gateOff: FeatureX=false
+  gateOn: FeatureX=true
+  gateLocked: locked on
+  timer: beta clock
+  tableHead: gate · stage · default
+
+codeComments: {}
+
+steps:
+  two-labels:
+    short: Two labels
+    label: Maturity shows up in two places
+    kind: Concept
+    body:
+      - >-
+        Lesson 3.5 followed a request through the API server. Kubernetes also tells you how finished the thing you ask for is, in two places. An API version carries it in its name:
+        <code>v1alpha1</code>, <code>v2beta3</code>, or plain <code>v1</code> for stable.
+      - >-
+        A feature carries it on a <b>feature gate</b>, a switch you turn on or off. The diagram shows three empty
+        shelves, alpha, beta and stable, with a version chip and a gate chip, <code>FeatureX=false</code>, side by
+        side.
+    sceneAlt: >-
+      Three empty shelves labelled alpha, beta and stable. Beside them, a chip reads v1alpha1 and another reads
+      FeatureX=false.
+
+  alpha:
+    short: Alpha
+    label: "Alpha: off, and no promises"
+    kind: Concept
+    body:
+      - >-
+        <b>Alpha</b> is for trying. The crate <code>FeatureX</code> lands on the alpha shelf, and its three lamps all
+        show a cross: no promise is kept.
+      - >-
+        Alpha is off until someone enables it. It may be buggy, its API can change in incompatible ways without
+        warning, and it can be removed at any time. Use it only on short-lived test clusters.
+    sceneAlt: >-
+      The crate FeatureX sits on the alpha shelf. Its three lamps, on by default, may change and may vanish, all show
+      a cross.
+
+  beta:
+    short: Beta
+    label: "Beta: tested, still moving"
+    kind: Concept
+    body:
+      - >-
+        The crate moves to the beta shelf. <b>Beta</b> is well tested, enabling it is considered safe, and the feature
+        as a whole is kept. A beta feature gate is usually on by default, so that lamp shows a tick.
+      - >-
+        Details can still change, and when they change incompatibly you get migration instructions. A beta API version
+        from 1.22 on is off until enabled, unlike a gate; older ones were on by default. The may-change lamp keeps its
+        cross and the vanish lamp is dimmed.
+    sceneAlt: >-
+      The crate has moved to the beta shelf. Its on-by-default lamp shows a tick, its may-change lamp a cross, and
+      its may-vanish lamp is dimmed.
+
+  beta-clock:
+    short: Beta clock
+    label: A beta API cannot stay beta
+    kind: Rule
+    body:
+      - >-
+        A beta API version has a limited life, and the timer on the beta shelf shows it running down; the shelf
+        pulses once and the lamps stay as they were. The clock runs in two stretches: up to <b>9 months or 3 minor
+        releases</b>, whichever is longer, until the version is deprecated, then the same again until it is no longer
+        served.
+      - >-
+        So <code>v1beta1</code> in a manifest is a date in your calendar. Lesson 3.7 turns that date into a
+        procedure.
+    sceneAlt: >-
+      The crate stays on the beta shelf. A timer sticker appears on the shelf, and the shelf pulses once. The lamps
+      are unchanged.
+
+  stable:
+    short: Stable
+    label: "Stable: on, and here to stay"
+    kind: Concept
+    body:
+      - >-
+        The crate reaches the stable shelf and all three lamps show a tick. A stable API version is plain
+        <code>v1</code> or <code>v2</code>, and the cluster keeps serving it for the rest of that Kubernetes major
+        version.
+      - >-
+        A GA feature is always on and cannot be switched off, so the gate chip greys out and reads <b>locked on</b>.
+        The gate is no longer needed. Run the command: a kubeadm cluster (lesson 14.2) may show no names with
+        <code>alpha</code> or <code>beta</code>.
+    cmd: kubectl api-versions
+    sceneAlt: >-
+      The crate sits on the stable shelf, and all three lamps show a tick. The gate chip is greyed out and reads
+      locked on.
+
+  gates:
+    short: Gates
+    label: Setting and reading a gate
+    kind: Process
+    body:
+      - >-
+        You set a gate on a component with <code>--feature-gates=Name=true</code>, a comma-separated list of
+        <code>true</code> or <code>false</code> values. Each component takes its own flag.
+      - >-
+        The crate stays on the stable shelf. The table shows three real gates, one per stage, as the 1.37 reference lists them: <code>ImageVolumeWithDigest</code>,
+        alpha, off; <code>HPAScaleToZero</code>, beta, on; <code>JobManagedBy</code>, stable, on. The metric
+        <code>kubernetes_feature_enabled</code> (a number a component reports about itself, lesson 15.2) records each feature's stage and enablement, and the command reads
+        it from the API server.
+    note:
+      title: One flag per component
+      text: >-
+        Each component supports only the gates relevant to its functions, so the same gate name may not exist on every
+        component.
+    cmd: kubectl get --raw /metrics | grep kubernetes_feature_enabled | head -5
+    sceneAlt: >-
+      The crate stays on the stable shelf. Below the shelves, a small table lists three gates with their stage and
+      default: ImageVolumeWithDigest alpha false, HPAScaleToZero beta true, JobManagedBy stable true.
+
+  badge:
+    short: The badge
+    label: What the badge on a lesson means
+    kind: Rule
+    body:
+      - >-
+        The three shelves shrink into three badges in a row, one for each stage: a short label you can put on any feature.
+      - >-
+        <b>Stable</b>: build on it. <b>Beta</b>: for non-critical use only, expect to revisit. <b>Alpha</b>: learn it, do not
+        depend on it.
+    sceneAlt: >-
+      Three badges in a row, labelled alpha, beta and stable. The shelves, crate and table are gone.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: the stage is in the version name for an API, and on a gate for a feature.
+      - >-
+        <b>Alpha</b> is off by default and may change or vanish. <b>Beta</b> is tested and may change with
+        migration instructions, and a beta API has a deadline.
+      - >-
+        <b>Stable</b> stays, and its gate locks on.
+      - >-
+        Next, lesson 3.7: what the deadline means for the manifests you already have.
+    sceneAlt: >-
+      Three badges in a row, labelled alpha, beta and stable.

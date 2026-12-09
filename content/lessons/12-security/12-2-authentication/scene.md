@@ -33,9 +33,9 @@ NEW kind `app`: the caller's terminal. Nothing existing stands for a client outs
 NEW kind `token`: a small tag for a signed token. `config` reads as settings a Pod mounts, which a token held
 by a caller is not, and `secret` is a resource icon, not a kind.
 
-NEW kind `identity-provider`: a block outside the cluster that issues tokens to people. `cloud` from lesson 11.4 would
+NEW kind `identity-provider`: a block outside the cluster that issues tokens to people. `cloud` from lesson 11.5 would
 fit, but it is only asked for in that lesson's draft and is not in the engine yet (`BOX_KINDS` has none), so it cannot
-be reused. If 11.4 lands first, reuse `cloud` and drop this one.
+be reused. If 11.5 lands first, reuse `cloud` and drop this one.
 
 NEW icon `api`: the upstream community icon for the API server. No existing icon stands for it (already asked for by
 lesson 12.3).

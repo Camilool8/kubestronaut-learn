@@ -18,13 +18,13 @@
 | `t-hpn` | Tile: high-performance networking. SHOULD | tile | none | none |
 | `t-disagg` | Tile: disaggregated inference. SHOULD | tile | none | none |
 | `t-gang` | Tile: gang scheduling. MUST | tile | none | `lesson` with n = "10.6, 19.4" |
-| `t-cluster-as` | Tile: cluster autoscaling. MUST | tile | none | `lesson` with n = "11.4, 19.5" |
+| `t-cluster-as` | Tile: cluster autoscaling. MUST | tile | none | `lesson` with n = "11.5, 19.5" |
 | `t-pod-as` | Tile: Pod autoscaling. MUST | tile | none | `lesson` with n = "11.1, 19.5" |
 | `t-accel-metrics` | Tile: accelerator metrics. MUST | tile | none | `lesson` with n = "15.2" |
 | `t-ai-metrics` | Tile: AI service metrics. MUST | tile | none | `lesson` with n = "15.2" |
 | `t-secure-accel` | Tile: secure accelerator access. MUST | tile | none | `lesson` with n = "19.2, 19.3" |
 | `t-sandbox` | Tile: workload sandboxing. SHOULD | tile | none | `lesson` with n = "12.8" |
-| `t-operator` | Tile: robust controller (a complex AI operator). MUST | tile | none | `lesson` with n = "13.2" |
+| `t-operator` | Tile: robust controller (a complex AI operator). MUST | tile | none | `lesson` with n = "13.3" |
 | `vendor`, `reviewer` | Two people. Step `how` only | `person` (NEW, asked for in 13.5) | none | `vendor`, `reviewer` |
 | `sheet` | A small copy of the filled board that travels from the vendor to the reviewer. Step `how` | `checklist-board` (NEW), small | none | none |
 | `badge` | The certification card: a small flat card. From `how` to `read` | `config` | none | `badge` (reads "certification"), with `version` and `oneYear` under it. No number of any kind |

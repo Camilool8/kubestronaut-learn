@@ -1,0 +1,531 @@
+lesson: "11.3"
+claims:
+  - id: c1
+    where: summary
+    claim: "A request waits in front of a Revision with no Pods until one starts."
+    source: flow
+    url: https://knative.dev/docs/serving/request-flow/
+    passage: "Scale From Zero: \"the activator delays the request and signals to the autoscaler that additional capacity is needed.\" ... \"the activator will forward the delayed request to a ready pod.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c2
+    where: steps.idea.body.0
+    claim: "Knative Serving runs your container on Kubernetes and scales it with the load, down to zero Pods."
+    source: serving
+    url: https://knative.dev/docs/serving/
+    passage: "Common use cases: \"Rapid deployment of serverless containers.\" \"Autoscaling, including scaling pods down to zero.\""
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: "Said before: \"serverless does not mean there are no servers. You hand the platform a container, and it decides how many copies run, down to none.\" The first part had no source and was removed; the rest was reworded."
+  - id: c3
+    where: steps.idea.body.1
+    claim: "Knative is a CNCF Graduated project."
+    source: knative-cncf
+    url: https://www.cncf.io/projects/knative/
+    passage: "Knative \"moved to the Graduated maturity level on September 11, 2025.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c4
+    where: steps.idea.body.1
+    claim: "Knative's objects are Custom Resource Definitions."
+    source: serving
+    url: https://knative.dev/docs/serving/
+    passage: "Custom Resource Definitions: \"Knative Serving defines a set of objects as Kubernetes Custom Resource Definitions (CRDs).\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c5
+    where: steps.idea.body.1
+    claim: "The kind on line 2 is Knative's own Service, a different object from the core Service."
+    source: first
+    url: https://knative.dev/docs/getting-started/first-service/
+    passage: "Example manifest: \"apiVersion: serving.knative.dev/v1 kind: Service\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c6
+    where: steps.idea.body.1
+    claim: "The kind on line 2 is Knative's own Service, a different object from chapter 6's; the objects are CRDs."
+    source: serving
+    url: https://knative.dev/docs/serving/
+    passage: "kubectl get crd | grep serving.knative.dev: services.serving.knative.dev, configurations, revisions, routes, domainmappings; shortNames [kservice ksvc]. Also a core Service of type ExternalName named hello was created by Knative in the namespace."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c7
+    where: steps.objects.body.0
+    claim: "The Knative Service manages the whole lifecycle of the workload."
+    source: serving
+    url: https://knative.dev/docs/serving/
+    passage: "Object Definitions: Service \"automatically manages the whole lifecycle of your workload.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c8
+    where: steps.objects.body.0
+    claim: "The Service fans out into a Configuration, a Revision hello-00001 and a Route."
+    source: serving
+    url: https://knative.dev/docs/serving/
+    passage: "kubectl get ksvc,configuration,revision,route -n ksl-11-5 listed service.serving.knative.dev/hello, configuration.serving.knative.dev/hello, revision.serving.knative.dev/hello-00001, route.serving.knative.dev/hello, all READY True. The scene's 'Deployment under the Revision' also exists: deployment hello-00001-deployment."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c9
+    where: steps.objects.body.0
+    claim: "A Revision freezes the code and configuration as they were at one change."
+    source: serving
+    url: https://knative.dev/docs/serving/
+    passage: "Revision: \"is a point-in-time snapshot of the code and configuration for each modification made to the workload.\""
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: "Said before: \"A Revision is a point-in-time snapshot of code and configuration.\" Reworded in our own words; meaning unchanged."
+  - id: c10
+    where: steps.objects.body.0
+    claim: "A Route sends traffic for a network endpoint to one or more Revisions."
+    source: serving
+    url: https://knative.dev/docs/serving/
+    passage: "Route: \"maps a network endpoint to one or more revisions.\""
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: "Said before: \"A Route maps a network endpoint to one or more Revisions.\" Reworded in our own words."
+  - id: c11
+    where: steps.objects.body.1
+    claim: "A Deployment stands under the Revision; on a real cluster the first deploy starts one Pod; on the test cluster the Pod was gone after about 90 seconds idle."
+    source: first
+    url: https://knative.dev/docs/getting-started/first-service/
+    passage: "kubectl get pods -n ksl-11-5 about 9s after apply (auditor rerun: 1 Pod 2/2 Running 2s after Ready; Pod count 0 about 90s after apply): hello-00001-deployment-77f6bb58c4-rfw66 2/2 Running. The Pod count only fell to 0 about 88s later (get revision: ACTUAL REPLICAS 0 DESIRED REPLICAS 0). The deployment hello-00001-deployment exists."
+    check: cluster
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: "Said before: \"A Deployment stands under the Revision, with zero Pods.\" A first deploy starts one Pod."
+  - id: c12
+    where: steps.cold.body.0
+    claim: "With no Pods, the ingress router (the HTTP router, the pluggable ingress layer) sends the request to the activator, which holds it."
+    source: flow
+    url: https://knative.dev/docs/serving/request-flow/
+    passage: "HTTP Request Flows: \"Routing decisions are made once on a per-request level at the HTTP Router (the pluggable ingress layer)\"; \"When there is low or zero traffic to a particular Revision, the HTTP router sends traffic to the activator\"; \"The activator serves as a buffer or queue for incoming requests\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c13
+    where: steps.cold.body.1
+    claim: "While a Pod appears the activator holds the request, then forwards it when the Pod is ready."
+    source: flow
+    url: https://knative.dev/docs/serving/request-flow/
+    passage: "\"the activator will forward the delayed request to a ready pod.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c14
+    where: steps.cold.body.1
+    claim: "With the Revision at 0 Pods, a request is answered once a Pod is ready (reply Hello v1!)."
+    source: flow
+    url: https://knative.dev/docs/serving/request-flow/
+    passage: "After 0 Pods: kubectl run curl ... -- curl -s http://hello.ksl-11-5.svc.cluster.local returned 'Hello v1!', whole command about 12s (includes curl Pod start; curl image was cached). Pods right after: hello-00001-deployment-77f6bb58c4-fv4pt 2/2 Running."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c15
+    where: steps.busy.body.0
+    claim: "Each Pod holds a queue-proxy container beside your own."
+    source: flow
+    url: https://knative.dev/docs/serving/request-flow/
+    passage: "kubectl get pod -l serving.knative.dev/service=hello -o jsonpath containers: user-container, queue-proxy (READY 2/2)."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c17
+    where: steps.busy.body.0
+    claim: "Lines 8 and 9 add an autoscaling annotation to the template."
+    source: concurrency
+    url: https://knative.dev/docs/serving/autoscaling/concurrency/
+    passage: "Per-revision annotation key: \"autoscaling.knative.dev/target\", in spec.template.metadata.annotations; example under spec.template.metadata.annotations. On the cluster: kubectl get revision hello-00001 -o jsonpath annotations: {\"autoscaling.knative.dev/target\":\"10\",...}. Manifest lines 8-9 are 'annotations:' and the target annotation."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: "The concurrency page was added as a source for this step; the text is unchanged."
+  - id: c18
+    where: steps.busy.body.1
+    claim: "The queue-proxy measures concurrent requests for the autoscaler."
+    source: flow
+    url: https://knative.dev/docs/serving/request-flow/
+    passage: "Queue-Proxy: \"Measures concurrent requests for the autoscaler, particularly when the activator is removed from the request path.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c19
+    where: steps.busy.body.1
+    claim: "When a Revision has spare capacity, the ingress router gets the Pods' addresses directly and the activator leaves the path."
+    source: flow
+    url: https://knative.dev/docs/serving/request-flow/
+    passage: "High scale: \"the ingress router is programmed directly with the pod adresses of the Revision\" / \"the activator is removed from the traffic flow\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c20
+    where: steps.zero.body.0
+    claim: "Scale to zero is on by default: enable-scale-to-zero is true and decides whether replicas may go down to zero."
+    source: scale-zero
+    url: https://knative.dev/docs/serving/autoscaling/scale-to-zero/
+    passage: "Enable scale to zero: \"controls whether Knative allows replicas to scale down to zero\"; Default: \"true\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c21
+    where: steps.zero.body.0
+    claim: "Traffic stops, Pods leave until none remain."
+    source: scale-zero
+    url: https://knative.dev/docs/serving/autoscaling/scale-to-zero/
+    passage: "config-autoscaler in knative-serving: enable-scale-to-zero: \"true\" in the _example block. After load ended, kubectl get pods --watch showed Terminating at 12s and 52s, last Pod gone at about 83s: 'No resources found in ksl-11-5 namespace.'"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c22
+    where: steps.zero.body.1
+    claim: "With low or zero traffic, the ingress router sends requests to the activator again."
+    source: flow
+    url: https://knative.dev/docs/serving/request-flow/
+    passage: "\"the ingress router will be re-programmed to send traffic to the activator pods.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c23
+    where: steps.revisions.body.0
+    claim: "Changing TARGET to v2 adds a second Revision, hello-00002, beside hello-00001 rather than editing it."
+    source: serving
+    url: https://knative.dev/docs/serving/
+    passage: "kubectl patch ksvc hello --type json -p '[{\"op\":\"replace\",\"path\":\"/spec/template/spec/containers/0/env/0/value\",\"value\":\"v2\"}]' then kubectl get revisions: hello-00001 GENERATION 1 READY True, hello-00002 GENERATION 2 READY True ACTUAL REPLICAS 1. Reply from curl: 'Hello v2!'."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c24
+    where: steps.revisions.body.1
+    claim: "A Service's traffic spec can split traffic between fixed Revisions by percentage, or send it all to the latest Revision."
+    source: traffic
+    url: https://knative.dev/docs/serving/traffic-management/
+    passage: "\"By setting the traffic spec, you can split traffic over any number of fixed Revisions.\" and \"send traffic to the latest Revision by setting latestRevision: true\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c25
+    where: steps.revisions.body.1
+    claim: "A Service's traffic spec can split traffic between fixed Revisions by percentage, or send it all to the latest Revision."
+    source: traffic
+    url: https://knative.dev/docs/serving/traffic-management/
+    passage: "kubectl patch ksvc hello --type merge -p '{\"spec\":{\"traffic\":[{\"revisionName\":\"hello-00001\",\"percent\":90},{\"latestRevision\":true,\"percent\":10}]}}' then status.traffic: [{\"latestRevision\":false,\"percent\":90,\"revisionName\":\"hello-00001\"},{\"latestRevision\":true,\"percent\":10,\"revisionName\":\"hello-00002\"}]. Default (before patch) was 100% to latest."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c26
+    where: steps.fit.body.0
+    claim: "Knative's Serving page covers deploying containers and autoscaling down to zero."
+    source: serving
+    url: https://knative.dev/docs/serving/
+    passage: "Common use cases: \"Rapid deployment of serverless containers.\" / \"Autoscaling, including scaling pods down to zero.\""
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: "Said before: \"Knative's own page lists what Serving offers: ... and routing across Revisions.\" The Serving page's third item is multiple networking layers, not routing across Revisions."
+  - id: c27
+    where: steps.fit.body.0
+    claim: "Knative's traffic management page covers splitting traffic across Revisions."
+    source: traffic
+    url: https://knative.dev/docs/serving/traffic-management/
+    passage: "\"By setting the traffic spec, you can split traffic over any number of fixed Revisions.\""
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: "Added after the Serving page was found not to list routing across Revisions; this is the page that does."
+  - id: c28
+    where: steps.fit.body.0
+    claim: "You write one object (the manifest)."
+    source: first
+    url: https://knative.dev/docs/getting-started/first-service/
+    passage: "first-service: the example is one Knative Service manifest; apply output \"service.serving.knative.dev/hello created\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c29
+    where: steps.fit.label
+    claim: "What you write, what Knative does: one manifest, with the generated objects behind it."
+    source: first
+    url: https://knative.dev/docs/getting-started/first-service/
+    passage: "first-service: the example is one Knative Service manifest; apply output \"service.serving.knative.dev/hello created\""
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: "Said before: label \"Stateless, HTTP, bursty\". No cited page says when Knative fits, so the label was replaced."
+  - id: c30
+    where: steps.recap.body.0
+    claim: "Knative Serving defines a Service, a Route, a Configuration and a Revision as Custom Resources."
+    source: serving
+    url: https://knative.dev/docs/serving/
+    passage: "\"Knative Serving defines a set of objects as Kubernetes Custom Resource Definitions (CRDs).\" followed by Service, Route, Configuration, Revision definitions"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c31
+    where: steps.recap.body.0
+    claim: "A Revision is a saved snapshot of the code and configuration at one change; a Route points an endpoint at one or more Revisions."
+    source: serving
+    url: https://knative.dev/docs/serving/
+    passage: "Revision: \"is a point-in-time snapshot of the code and configuration for each modification made to the workload.\" Route: \"maps a network endpoint to one or more revisions.\""
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: "Said before: \"A Revision is a point-in-time snapshot of code and configuration. A Route maps an endpoint to one or more Revisions.\" Reworded in our own words."
+  - id: c32
+    where: steps.recap.body.1
+    claim: "A queue-proxy in each Pod measures concurrent requests for the autoscaler."
+    source: flow
+    url: https://knative.dev/docs/serving/request-flow/
+    passage: "kubectl get pod -l serving.knative.dev/service=hello -o jsonpath containers: user-container, queue-proxy (READY 2/2). Docs: \"Measures concurrent requests for the autoscaler\"."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+  - id: c33
+    where: steps.recap.body.1
+    claim: "When there is spare capacity, the activator is out of the request path."
+    source: flow
+    url: https://knative.dev/docs/serving/request-flow/
+    passage: "\"the activator is removed from the traffic flow\" when spare capacity exceeds target-burst-capacity"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c34
+    where: steps.recap.body.2
+    claim: "At zero Pods requests go to the activator, which holds each one and forwards it when a Pod is ready."
+    source: flow
+    url: https://knative.dev/docs/serving/request-flow/
+    passage: "\"at low or zero traffic, incoming requests are routed to the activator.\" / \"the activator will forward the delayed request to a ready pod.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c35
+    where: steps.recap.body.3
+    claim: "The traffic spec can split traffic between Revisions by percentage."
+    source: traffic
+    url: https://knative.dev/docs/serving/traffic-management/
+    passage: "\"By setting the traffic spec, you can split traffic over any number of fixed Revisions.\" Each entry sets a percent."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c36
+    where: codeComments.2
+    claim: "a Knative Service, not the Service of chapter 6"
+    source: first
+    url: https://knative.dev/docs/getting-started/first-service/
+    passage: "\"apiVersion: serving.knative.dev/v1 kind: Service\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c37
+    where: codeComments.6
+    claim: "a Revision is a snapshot of this template"
+    source: serving
+    url: https://knative.dev/docs/serving/
+    passage: "Revisions: \"The revision.serving.knative.dev resource is a point-in-time snapshot of the code and configuration for each modification made to the workload.\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c38
+    where: codeComments.9
+    claim: "an autoscaling annotation on the template"
+    source: concurrency
+    url: https://knative.dev/docs/serving/autoscaling/concurrency/
+    passage: "Per-revision annotation key: \"autoscaling.knative.dev/target\"; example places it under spec.template.metadata.annotations."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: "The concurrency page was added as a source; the comment is unchanged."
+  - id: c39
+    where: codeComments.12
+    claim: "the image from the Hello world tutorial in Knative's documentation"
+    source: first
+    url: https://knative.dev/docs/getting-started/first-service/
+    passage: "\"image: ghcr.io/knative/helloworld-go:latest\"; \"In this tutorial, you will deploy a 'Hello world' Knative Service.\""
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: "Said before: \"the image from the first example in Knative's documentation\"."
+  - id: c40
+    where: exam
+    claim: "KCNA lists the topic Cloud Native Ecosystem and Principles under the domain Cloud Native Architecture, weight 12."
+    source: kcna-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf
+    passage: "Page 2 of the PDF: \"12% - Cloud Native Architecture: Observability; Cloud Native Ecosystem and Principles; Cloud Native Community and Collaboration\". The PDF has no mention of serverless or Knative."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-02
+  - id: c41
+    where: exam
+    claim: "KCNA domain Cloud Native Architecture, weight 12; the curriculum names topic headings only and none mentions serverless or Knative."
+    source: kcna-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf
+    passage: "KCNA_Curriculum.pdf page 2: \"12% - Cloud Native Architecture\" with bullets \"Observability\", \"Cloud Native Ecosystem and Principles\", \"Cloud Native Community and Collaboration\". No line mentions serverless, Knative or scale to zero."
+    check: cncf
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-02
+    note: "Said before: the curriculum objectives under the domain cover serverless on Kubernetes (scale to zero, Knative). The PDF has topic headings only. The cited URL was also changed from blob/master to blob/main."
+  - id: c42
+    where: steps.idea.body.1
+    claim: "Knative is a CNCF Graduated project."
+    source: knative-cncf
+    url: https://www.cncf.io/projects/knative/
+    passage: "\"moved to the Graduated maturity level on September 11, 2025\" (accepted at Incubating on March 2, 2022)"
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-02
+  - id: c43
+    where: steps.idea.body.0
+    claim: "Knative scales the container with the load, down to zero Pods when nothing is asking for it."
+    source: serving
+    url: https://knative.dev/docs/serving/
+    passage: "Common use cases: \"Autoscaling, including scaling pods down to zero.\""
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: "inference from c2, c20 and c21: scale to zero is on by default, and on the test cluster the Pods left after the load stopped."
+  - id: c44
+    where: steps.revisions.body.0
+    claim: "A Revision is a snapshot, so a changed TARGET adds a second Revision, hello-00002, beside hello-00001 rather than editing it."
+    source: traffic
+    url: https://knative.dev/docs/serving/traffic-management/
+    passage: "\"Deploy a second Revision of your app by modifying at least one field in the template spec of the Service resource. For example, you can modify the image of the Service, or an env environment variable.\""
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+    note: "inference from c9 and c23; the traffic page also says a changed template field deploys a second Revision."
+  - id: c45
+    where: steps.busy.label
+    claim: "The autoscaler scales on concurrent requests (requests in flight)."
+    source: concurrency
+    url: https://knative.dev/docs/serving/autoscaling/concurrency/
+    passage: "\"the Autoscaler will create a new replica when the average number of concurrent requests across all existing replicas reaches 7.\""
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+commands:
+  - where: steps.objects.cmd
+    cmd: "kubectl get ksvc,configuration,revision,route"
+    target: "kind v1.37.0 (kubeadm), Knative Serving v1.24.1 + Kourier v1.24.2"
+    status: passed
+    output: |
+      service.serving.knative.dev/hello  URL http://hello.ksl-11-5.svc.cluster.local  LATESTCREATED hello-00001  LATESTREADY hello-00001  READY True
+      configuration.serving.knative.dev/hello  hello-00001 hello-00001 True
+      revision.serving.knative.dev/hello-00001  CONFIG NAME hello  GENERATION 1  READY True  ACTUAL REPLICAS 1
+      route.serving.knative.dev/hello  READY True
+      (Run with -n ksl-11-5. Right after apply, ACTUAL REPLICAS is 1.)
+    verifiedBy: auditor
+    date: 2026-12-02
+  - where: steps.cold.cmd
+    cmd: "kubectl run curl --image=curlimages/curl --rm -i --restart=Never -- curl -s http://hello.default.svc.cluster.local"
+    target: "kind v1.37.0 (kubeadm), Knative Serving v1.24.1 + Kourier v1.24.2"
+    status: passed
+    output: |
+      Hello v1!
+      pod "curl" deleted
+      (Run with -n ksl-11-5 and the URL hello.ksl-11-5.svc.cluster.local. About 12s from 0 Pods, including the curl Pod start. Auditor rerun: about 6s, curl image cached.)
+    verifiedBy: auditor
+    date: 2026-12-02
+  - where: steps.busy.cmd
+    cmd: "kubectl get pods -l serving.knative.dev/service=hello"
+    target: "kind v1.37.0 (kubeadm), Knative Serving v1.24.1 + Kourier v1.24.2"
+    status: passed
+    output: |
+      Right after the curl: hello-00001-deployment-77f6bb58c4-fv4pt  2/2 Running 0 9s. Under load (hey -z 45s -c 30): 2 Pods 2/2 Running, highest count seen 2. (Run with -n ksl-11-5.)
+    verifiedBy: auditor
+    date: 2026-12-02
+  - where: steps.zero.cmd
+    cmd: "kubectl get pods -l serving.knative.dev/service=hello --watch"
+    target: "kind v1.37.0 (kubeadm), Knative Serving v1.24.1 + Kourier v1.24.2"
+    status: passed
+    output: |
+      After the load stopped: first Pod Terminating at 12s, gone at about 43s; second Pod Terminating at 52s, gone at about 83s; "No resources found in ksl-11-5 namespace." The watch also shows 0/2 Error rows before removal and runs until interrupted. Auditor rerun: 0 Pods about 71s after the load ended. (Run with -n ksl-11-5.)
+    verifiedBy: auditor
+    date: 2026-12-02
+  - where: steps.revisions.cmd
+    cmd: "kubectl get revisions"
+    target: "kind v1.37.0 (kubeadm), Knative Serving v1.24.1 + Kourier v1.24.2"
+    status: passed
+    output: |
+      hello-00001  hello  1  True  0 0
+      hello-00002  hello  2  True  1 1
+      (Run with -n ksl-11-5 after the v2 patch. Auditor rerun gave the same two rows and the reply Hello v2!.)
+    verifiedBy: auditor
+    date: 2026-12-02
+  - where: practice.kubeadm
+    cmd: "Install Knative / apply hello.yaml / get ksvc,configuration,revision,route / curl Pod / get pods / get pods --watch / patch / get revisions / delete -f hello.yaml"
+    target: "kind v1.37.0 (kubeadm), Knative Serving v1.24.1 + Kourier v1.24.2"
+    status: passed
+    note: "the run commands passed one by one (see the step entries) and kubectl delete -f hello.yaml was run by the auditor and removed the Service; the Knative install lines in practice.yaml are comments describing how the test cluster was prepared"
+    output: |
+      Each run command is recorded with its output in the step entries above (objects, cold, busy, zero, revisions). kubectl delete -f hello.yaml removed the Service hello in ksl-11-5.
+    verifiedBy: auditor
+    date: 2026-12-02
+  - where: practice.k3s
+    cmd: "same commands as kubeadm"
+    target: "k3s v1.37.0+k3s1"
+    status: unverified
+    reason: "Knative not installed on the k3s test cluster"
+    verifiedBy: cluster verifier
+    date: 2026-12-02
+removed:
+  - { claim: "The manifest uses the same apiVersion, kind and image as the Hello world tutorial (steps.objects body).", reason: "Cut to keep the body within 85 words; the tutorial claim stays in codeComments.12." }
+  - { claim: "Serverless here does not mean there are no servers (steps.idea).", reason: "No cited page defines serverless or says servers still exist." }
+  - { claim: "The Deployment stands under the Revision \"with zero Pods\" (steps.objects, sceneAlt).", reason: "The cluster showed the first deploy starts one Pod; the text now says so." }
+  - { claim: "Each Pod shows a counter of requests in flight (steps.busy.body).", reason: "Could not be checked and no cited page describes a counter; the diagram counter stays as an illustration." }
+  - { claim: "Fit label \"Stateless, HTTP, bursty\" (steps.fit).", reason: "No cited page says when Knative fits." }
+  - { claim: "The Serving page lists routing across Revisions (steps.fit).", reason: "The page's third item is networking layers; routing across Revisions is on the traffic management page." }
+  - { claim: "The KCNA curriculum objectives cover serverless on Kubernetes (exam comment).", reason: "The PDF has topic headings only and none mentions serverless or Knative." }
+  - { claim: "The placeholder \"kubectl patch ksvc hello --type merge -p ...\" (practice.yaml).", reason: "Not a runnable command; replaced with the JSON patch the cluster verifier ran." }
+open: []

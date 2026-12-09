@@ -1,0 +1,32 @@
+simulator:
+  testable: false
+  reason: the only related questions (cka-mock-01 q11, ckad-mock-01 q29, kcna-mock q24) test CRD discovery and creating custom objects, which is lesson 13.2; none needs controllers or operators.
+ownCluster:
+  kubeadm: |
+    # install cert-manager first (the lesson was checked with v1.21.3, from the release's cert-manager.yaml)
+    kubectl apply -f cert.yaml
+    kubectl get crd -o name | grep cert-manager.io
+    kubectl get certificate web
+    kubectl get secret web-tls
+    kubectl delete secret web-tls
+    # wait a few seconds, then look again
+    kubectl get secret web-tls
+    kubectl logs -n cert-manager deploy/cert-manager --tail=5
+    kubectl delete -f cert.yaml
+    # the Secret is not removed with the Certificate
+    kubectl delete secret web-tls
+  k3s: |
+    # not run: cert-manager was not installed on the k3s test cluster, so these commands are untested there
+    # install cert-manager first (the lesson was checked with v1.21.3, from the release's cert-manager.yaml)
+    kubectl apply -f cert.yaml
+    kubectl get crd -o name | grep cert-manager.io
+    kubectl get certificate web
+    kubectl get secret web-tls
+    kubectl delete secret web-tls
+    # wait a few seconds, then look again
+    kubectl get secret web-tls
+    kubectl logs -n cert-manager deploy/cert-manager --tail=5
+    kubectl delete -f cert.yaml
+    # the Secret is not removed with the Certificate
+    kubectl delete secret web-tls
+  differences: neither kubeadm nor k3s installs cert-manager by default, so install it on both first; nothing else is expected to differ.
