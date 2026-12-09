@@ -335,14 +335,20 @@ export const POD_OPACITY: Record<PodStatus, number> = {
  * inside its edges: the status ring, the status light (which pops about its own centre, scene.css) and the two strikes
  * (`strike` rising, `strike-back` falling: one strikes a terminating Pod through, both cross a failed one out), each
  * on a casing (`strike-casing`, `strike-back-casing`; both casings under both strikes, so an X reads as one mark).
+ * A lesson that looks inside one Pod draws it as a low slab (`size`) its containers stand on, with `icon` in a corner.
  * Declares what `resource` declares (the face lies inside the box). Set its state with `podStatus`.
  */
 export function pod(
   parent: SVGGElement,
-  o: { kind: BoxKind; at: At; cls?: string; size?: Size; mark?: { pad: number; cls: string }; id?: string; sticker?: ResourceOptions["sticker"] },
+  o: {
+    kind: BoxKind; at: At; cls?: string; size?: Size; mark?: { pad: number; cls: string }; id?: string; sticker?: ResourceOptions["sticker"];
+    /** Where the Pod icon lies on a Pod drawn as a slab that holds its containers; centred when left out. */
+    icon?: { at: { x: number; y: number }; size: number };
+  },
 ): SVGGElement {
   const { at, size = POD_SIZE } = o;
-  const g = resource(parent, { kind: o.kind, cls: o.cls ?? "pod", at, size, icon: "pod", mark: o.mark, sticker: o.sticker });
+  const icon = o.icon ? { id: "pod" as const, ...o.icon } : ("pod" as const);
+  const g = resource(parent, { kind: o.kind, cls: o.cls ?? "pod", at, size, icon, mark: o.mark, sticker: o.sticker });
   // Face units run along +x and up from the face's bottom-left corner.
   const face = svgEl(g, "g", { class: "pod-face", transform: `matrix(${faceMatrix(at.x, at.y, at.z, size.d).map(r2).join(" ")})` });
   const [cx, cy] = [r2(size.w / 2), r2(size.h / 2)];
