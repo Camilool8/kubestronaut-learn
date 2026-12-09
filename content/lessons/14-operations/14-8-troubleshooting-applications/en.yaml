@@ -1,0 +1,187 @@
+title: Troubleshooting applications
+summary: >-
+  Watch four broken Pods travel down one line of stations and stop at different places, and learn to read the stop:
+  the status says which station, the events say why, and the logs say what the application said.
+
+factsTitle: Four broken Pods
+
+facts:
+  passed:
+    short: stations passed
+    label: Stations this Pod has passed
+    formula: limit = 6 stations on the line
+  found:
+    short: found
+    label: Causes found
+    formula: limit = 4 broken Pods
+
+sceneLabels:
+  scheduled: scheduled
+  imagePulled: image pulled
+  started: started
+  staysUp: stays up
+  ready: ready
+  reachable: reachable
+  big: big
+  typo: typo
+  crash: crash
+  slow: slow
+  pending: Pending
+  imagePullBackOff: ImagePullBackOff
+  crashLoopBackOff: CrashLoopBackOff
+  notReady: Running, not ready
+  failedScheduling: FailedScheduling
+  notFound: not found
+  exitCode: exit code 1
+  previousLogs: "last words: missing DB_URL"
+  probeFailed: readiness probe failed
+  noEndpoints: "endpoints: none"
+  describe: kubectl describe
+  logs: kubectl logs
+  registry: registry
+
+codeComments: {}
+
+steps:
+  line:
+    short: The line
+    label: A status is a place on a line
+    kind: Concept
+    body:
+      - >-
+        Lesson 14.7 fixed the cluster; now the applications. The diagram is a line of six stations: <b>scheduled</b>, <b>image pulled</b>, <b>started</b>,
+        <b>stays up</b>, <b>ready</b> and <b>reachable</b>. Four Pods wait at its start. Where each one stops is the
+        diagnosis.
+      - >-
+        Start with <code>kubectl get pods</code> and read STATUS. That column is a display field, not the phase:
+        Pending and Running are phases, while CrashLoopBackOff and ImagePullBackOff are words kubectl can show
+        there. Then <code>kubectl describe pod</code> shows the state and events.
+    cmd: kubectl get pods
+    sceneAlt: >-
+      A line of six stations: scheduled, image pulled, started, stays up, ready and reachable. Four Pods, big, typo,
+      crash and slow, wait at its start.
+
+  pending:
+    short: Pending
+    label: Stopped before a node
+    kind: Process
+    body:
+      - >-
+        The Pod <code>big</code> stops before the first station. It is <b>Pending</b>: it cannot be scheduled onto a
+        node. The slip hanging on it is the event. Nothing has run, so there are no logs.
+      - >-
+        Pending usually means a shortage of resources. The Debug Pods page names two causes: not enough CPU or memory
+        free (free some, lower the requests, or add nodes), and binding the Pod to a <code>hostPort</code>, which limits
+        where it can go. Lesson 10.1 taught you to read the event.
+    cmd: kubectl describe pod big
+    sceneAlt: >-
+      Pod big has left the waiting Pods and stopped before the first station, marked Pending. A FailedScheduling slip
+      hangs on it. The other three Pods still wait.
+
+  image:
+    short: ImagePullBackOff
+    label: Stopped at the registry
+    kind: Process
+    body:
+      - >-
+        The Pod <code>typo</code> passes <b>scheduled</b> and stops at <b>image pulled</b>. It has a node, but its
+        container could not start: Kubernetes could not pull the image. <b>ImagePullBackOff</b> means it keeps
+        trying, with a growing delay. The slip on it quotes the registry's answer: not found.
+      - >-
+        Nothing has run, so again there are no logs. Check that the image name is correct, that the image was pushed
+        to the registry, and, for a private registry, that the Pod has an <code>imagePullSecret</code>.
+    cmd: kubectl describe pod typo
+    sceneAlt: >-
+      Pod typo has passed scheduled and stopped at image pulled, marked ImagePullBackOff. A slip from the registry
+      says not found. Pod big is still stopped before the first station.
+
+  crash:
+    short: CrashLoopBackOff
+    label: Started, and did not stay up
+    kind: Process
+    body:
+      - >-
+        The Pod <code>crash</code> reaches <b>started</b>, exits and falls back, again and again:
+        <b>CrashLoopBackOff</b>. After each exit the kubelet waits 10s, 20s, 40s, up to five minutes,
+        before restarting. The timer on the diagram grows.
+      - >-
+        It has run, so it has logs. STATUS can read Error between restarts; wait for CrashLoopBackOff, then ask
+        for the earlier run's: <code>kubectl logs crash --previous</code>. <code>kubectl describe pod</code> adds the
+        exit code and reason. Typical causes: an application error, a wrong environment variable, a missing config
+        file.
+    cmd: kubectl logs crash --previous
+    sceneAlt: >-
+      Pod crash has reached started and fallen back twice. It rests before stays up, marked CrashLoopBackOff, with a
+      timer that has grown. A log slip shows its exit code and last words.
+
+  not-ready:
+    short: Running, not ready
+    label: Up, and receiving nothing
+    kind: Process
+    body:
+      - >-
+        The Pod <code>slow</code> passes <b>stays up</b> and stops at <b>ready</b>. It is Running and has not
+        restarted, yet READY shows 0/1. Its readiness probe is failing, so the Pod stays out of every Service, as
+        lesson 4.3 arranged.
+      - >-
+        On the diagram the probe arrow bounces off the wrong port. The events in <code>kubectl describe pod</code> are
+        where you look next. A failing liveness probe (lesson 4.3) is also a cause of CrashLoopBackOff.
+    cmd: kubectl describe pod slow
+    sceneAlt: >-
+      Pod slow has passed stays up and stopped at ready, marked Running, not ready. A probe arrow bounces off the
+      wrong port. The earlier Pods stay where they stopped.
+
+  service:
+    short: Ready, not reachable
+    label: The last station is not in the Pod
+    kind: Process
+    body:
+      - >-
+        Every Pod is Running and ready, yet the application cannot be reached. The fault has left the Pod: look at the
+        <b>Service</b>. Its EndpointSlices list no addresses, because the Pods' label differs from its selector by
+        one letter. Lesson 6.6 debugged this case.
+      - >-
+        If endpoints are missing, list Pods with the Service's selector labels and check that
+        <code>containerPort</code> matches <code>targetPort</code>. <code>kubectl exec</code> runs a command inside a
+        container; <code>kubectl debug</code> adds an ephemeral debug container when the image has no tools.
+    cmd: kubectl get endpointslices
+    sceneAlt: >-
+      Pod slow is now ready and stands before the last station, reachable. A Service beside it shows an empty
+      endpoints list, and the Pod's label differs by one letter from the Service's selector. The other three Pods are
+      faded.
+
+  method:
+    short: The method
+    label: "Status, events, logs: in that order"
+    kind: Rule
+    body:
+      - >-
+        Four different failures, one routine. The <b>status</b> says which station. The <b>events</b> say what
+        Kubernetes did with the Pod. The <b>logs</b> say what the application said.
+      - >-
+        Read all three before you change anything. The signs on the diagram name the command to use at each station.
+    sceneAlt: >-
+      The line again, with a small sign at each station naming the command to use there: kubectl describe at the
+      early stations and at ready, kubectl logs at started and stays up. All four Pods are back in full colour where
+      they stopped.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        The STATUS of a Pod tells you how far it got along the line.
+      - >-
+        <b>Pending</b> is a scheduling question, answered by the Pod's events. <b>ImagePullBackOff</b> is a question
+        of image name or credentials, answered by the events as well.
+      - >-
+        <b>CrashLoopBackOff</b> means the container starts and exits. The previous container's logs and its exit code
+        say why.
+      - >-
+        A Pod that runs but is not ready often has a failing readiness probe: check its events. A ready Pod nobody can reach points to the
+        Service's selector and ports. Next, lesson 14.6 turns from fixing to the cluster itself: where clusters come from.
+    sceneAlt: >-
+      The line with its four Pods where they stopped: big before scheduled, typo at image pulled, crash before stays
+      up, and slow before reachable. The first three show their status words; slow is ready. The Service stands at
+      the last station with an empty endpoints list.

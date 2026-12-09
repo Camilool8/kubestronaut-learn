@@ -1,0 +1,175 @@
+title: Serverless on Kubernetes
+summary: >-
+  Watch a request wait in front of a Revision with no Pods until one starts, then watch the same stage handle a busy
+  period, a quiet one and a new version, all from one small manifest.
+
+factsTitle: Knative Service hello
+
+facts:
+  pods:
+    short: pods
+    label: Pods serving hello
+    formula: limit = 3
+  held:
+    short: held
+    label: Requests held while a Pod starts
+    formula: limit = 1
+
+sceneLabels:
+  manifest: hello.yaml
+  knative: Knative Serving
+  configuration: Configuration
+  revision1: Revision hello-00001
+  revision2: hello-00002
+  route: Route
+  activator: activator
+  autoscaler: autoscaler
+  queueProxy: queue-proxy
+  inFlight: in flight
+  helloV1: Hello v1!
+  held: held
+  coldStart: delayed first request
+  ninety: 90%
+  ten: 10%
+  zeroPods: 0 Pods
+
+codeComments:
+  "2": a Knative Service, not the Service of chapter 6
+  "6": a Revision is a snapshot of this template
+  "9": an autoscaling annotation on the template
+  "12": the image from the Hello world tutorial in Knative's documentation
+
+steps:
+  idea:
+    short: Serverless
+    label: You bring a container, the platform does the rest
+    kind: Concept
+    body:
+      - >-
+        Lessons 11.1 to 11.5 scaled Pods and Nodes. <b>Knative Serving</b> runs your container on Kubernetes and scales it with the load, all the way down to zero Pods when nothing is asking for it.
+      - >-
+        Knative is a CNCF Graduated project (lesson 0.7). It defines its objects as Custom Resource Definitions (lesson 13.2), so the kind on line 2 is Knative's own <code>Service</code>, a different object from chapter 6's. The card on the left is the whole
+        manifest.
+    sceneAlt: >-
+      A small card named hello.yaml stands on the left. On the right is an empty stage with a block named Knative
+      Serving. No Pods exist yet.
+
+  objects:
+    short: One manifest
+    label: Three objects are made for you
+    kind: Process
+    body:
+      - >-
+        The Knative <code>Service</code> manages the whole lifecycle of the workload. It fans out into
+        a <b>Configuration</b>, a <b>Revision</b> named <code>hello-00001</code> and a <b>Route</b>. A Revision
+        freezes the code and configuration as they were at one change. A Route sends an endpoint's traffic to one or
+        more Revisions.
+      - >-
+        A Deployment stands under the Revision. The diagram draws it before any Pod runs; on a real cluster the first deploy starts one Pod. On the test cluster it was gone after about 90 seconds idle.
+    cmd: kubectl get ksvc,configuration,revision,route
+    sceneAlt: >-
+      The card fans out into a Configuration, a Revision named hello-00001 and a Route. Under the Revision stands a
+      Deployment with no Pod drawn yet.
+
+  cold:
+    short: A request, no Pods
+    label: The activator holds it
+    kind: Process
+    body:
+      - >-
+        In lesson 11.2 a request reached a Service with no Pods behind it. Here it enters from the left while the
+        Revision has no Pods. The <b>ingress router</b>, the entry for traffic into the cluster (lesson 7.1), sends it to the <b>activator</b>, the waiting room in the diagram, which holds it.
+      - >-
+        Watch the bead stop there while a Pod appears. When the new Pod is ready, the activator forwards the delayed
+        request, and the reply comes back.
+    cmd: kubectl run curl --image=curlimages/curl --rm -i --restart=Never -- curl -s http://hello.default.svc.cluster.local
+    sceneAlt: >-
+      A request bead enters from the left and stops in the waiting room named activator. The autoscaler pulses, a Pod
+      appears, the bead goes through and returns with the reply Hello v1!.
+
+  busy:
+    short: Many requests
+    label: Scale on requests in flight
+    kind: Process
+    body:
+      - >-
+        Many requests arrive together, and the diagram grows from one Pod to three; the number is only an
+        illustration. Each Pod holds a small <b>queue-proxy</b> container beside your own. Lines 8 and 9 add an
+        autoscaling annotation to the template.
+      - >-
+        The queue-proxy measures concurrent requests for the autoscaler. When a Revision has spare capacity, the ingress router gets the Pods' addresses directly and the activator leaves the path: the waiting room slides aside.
+    cmd: kubectl get pods -l serving.knative.dev/service=hello
+    sceneAlt: >-
+      Many request beads arrive. Three Pods stand under the Revision, each with a queue-proxy container and a counter
+      of requests in flight. The activator has slid aside, off the request path.
+
+  zero:
+    short: Quiet
+    label: After the last request, nothing
+    kind: Process
+    body:
+      - >-
+        Traffic stops, and the Pods leave until none remain. Scale to zero is on by default: the
+        <code>enable-scale-to-zero</code> setting is <code>true</code> and decides whether replicas may go down to
+        zero.
+      - >-
+        With low or zero traffic, the ingress router sends requests to the activator again. The waiting room slides back into
+        place, ready for the next request.
+    cmd: kubectl get pods -l serving.knative.dev/service=hello --watch
+    sceneAlt: >-
+      The three Pods fade and leave, and the Pod count reads 0. The activator slides back onto the request path in
+      front of the Revision.
+
+  revisions:
+    short: A new version
+    label: Every change is a Revision, and traffic can be split
+    kind: Process
+    body:
+      - >-
+        Now the <code>TARGET</code> environment variable in the manifest changes to <code>v2</code>. A Revision is a snapshot, so the diagram adds a second
+        one, <code>hello-00002</code>, beside <code>hello-00001</code> rather than editing it.
+      - >-
+        A Service's <code>traffic</code> spec can split traffic between fixed Revisions by percentage, or send it all
+        to the latest Revision. The Route's arrow splits 90 and 10, then moves fully to the new Revision. Compare
+        lesson 4.5's canary.
+    cmd: kubectl get revisions
+    sceneAlt: >-
+      A second Revision, hello-00002, appears beside hello-00001 with one Pod. The Route's arrow first splits 90% to
+      the old Revision and 10% to the new one, then points only at the new one.
+
+  fit:
+    short: When it fits
+    label: What you write, what Knative does
+    kind: Rule
+    body:
+      - >-
+        The generated objects dim behind the single manifest card: you write one object, and Knative makes the rest. Knative's Serving page
+        covers deploying containers and autoscaling down to zero, and its traffic management page covers splitting
+        traffic across Revisions.
+      - >-
+        Work that arrives in a queue is lesson 11.2's ground. How controllers like these are built is what chapter 13
+        teaches you to read.
+    sceneAlt: >-
+      The Configuration, Revisions, Route, Deployment, autoscaler and activator are dimmed in the background. The
+      manifest card stands in front, and no Pods run.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>Knative Serving</b> defines a Service, a Route, a Configuration and a Revision as Custom Resources. A
+        Revision is a saved snapshot of the code and configuration at one change. A Route points an endpoint at one or
+        more Revisions.
+      - >-
+        A queue-proxy in each Pod measures concurrent requests for the autoscaler. When there is spare capacity, the
+        activator is out of the request path.
+      - >-
+        At zero Pods, requests go to the activator. It holds each one and forwards it when a Pod is ready.
+      - >-
+        The <code>traffic</code> spec can split traffic between Revisions by percentage. This closes the chapter on
+        scaling. Chapter 12 turns to security.
+    sceneAlt: >-
+      The generated objects are back at full strength: Revisions hello-00001 and hello-00002, the Route pointing at
+      hello-00002, and the activator on the request path. No Pods run.

@@ -139,8 +139,8 @@ Scene label keys (texts in `en.yaml`): `api`, `apis`, `apps`, `batch`, `networki
 ## Must not show
 
 - etcd keys: the path here is the HTTP path, not the storage key.
-- Custom resource definitions as a topic: they are lesson 13.1.
-- Authentication: it is lesson 3.8, which follows a request through the API server.
+- Custom resource definitions as a topic: they are lesson 13.2.
+- Authentication: it is lesson 3.5, which follows a request through the API server.
 - Text in the table rows: the lesson has no source for what a real `kubectl api-resources` row or its columns say, so
   the header names only the command and the rows are plain bars.
 

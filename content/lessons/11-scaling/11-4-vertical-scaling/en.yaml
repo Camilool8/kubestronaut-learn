@@ -1,0 +1,161 @@
+title: Vertical scaling
+summary: >-
+  Watch the gauge of one Pod show a request that is far above real use, see the VPA propose a better number, and follow
+  four ways of closing the gap, from "tell me" to "do it without a restart".
+
+factsTitle: Deployment api
+
+facts:
+  wasted:
+    short: unused request
+    label: CPU requested but unused
+  restarts:
+    short: replaced
+    label: Pods replaced to apply a change
+
+sceneLabels:
+  api: API server
+  request: request
+  limit: limit
+  inUse: in use
+  recommended: recommended
+  recommender: Recommender
+  updater: Updater
+  webhook: admission webhook
+  vpa: VPA api
+  hpa: HPA
+  lowerBound: lowerBound
+  target: target
+  upperBound: upperBound
+  uncappedTarget: uncappedTarget
+  unused: unused
+  modeOff: mode Off
+  recreate: Recreate
+  inPlace: InPlaceOrRecreate
+
+codeComments:
+  "6": the workload whose Pods are measured
+  "11": only recommend, change nothing
+  "15": never recommend less than this
+  "18": never recommend more than this
+
+steps:
+  guess:
+    short: A guess
+    label: A request far above real use
+    kind: Concept
+    body:
+      - >-
+        Lesson 9.1 asked you to write a request for every container. The gauge shows one Pod of <code>api</code>: its
+        request mark sits at 500m, but the needle, its real CPU use, sits at 100m. The gap is 400m that nobody uses. The
+        numbers in this diagram are made up.
+      - >-
+        More replicas would each carry the same guess. <b>Vertical scaling</b>, also called rightsizing, changes the
+        size of each Pod instead of how many there are.
+    sceneAlt: >-
+      A gauge for one Pod of api: the request mark sits at 500m, far to the right of the needle, which shows real use at
+      100m. The gap between them is shaded and labelled unused.
+
+  recommender:
+    short: Recommender
+    label: Watch real use, propose a number
+    kind: Process
+    body:
+      - >-
+        The <b>VerticalPodAutoscaler</b> (VPA) is an add-on: a custom resource (lesson 13.2), an API extension you
+        install yourself, not part of core Kubernetes. Its current stable API version is <code>autoscaling.k8s.io/v1</code>, the first line of the
+        manifest.
+      - >-
+        A <b>Recommender</b> block now reads the trail behind the needle. It analyses the current and past CPU and
+        memory use of the Pods that <code>targetRef</code> selects, then draws a ghost mark for the request, near 120m
+        in this made-up example. Nothing changes yet.
+    cmd: kubectl get vpa api
+    sceneAlt: >-
+      A VPA api block and a Recommender block now stand beside the API server. The Recommender reads the faint trail
+      behind the needle, and a dashed ghost mark appears on the gauge near 120m, far left of the request mark at 500m.
+
+  read:
+    short: Read it
+    label: "Mode Off: advice only"
+    kind: Process
+    body:
+      - >-
+        With <code>updateMode</code> set to <code>"Off"</code> the Recommender still calculates, but nothing is applied
+        to Pods. The numbers are stored in the object's <code>.status.recommendation</code>.
+      - >-
+        The card shows them. <b>lowerBound</b> is the minimum viable resources, <b>target</b> the best for typical use,
+        <b>upperBound</b> the maximum reasonable. <b>uncappedTarget</b> is the target before your policy bounds apply. Reading them first is the safe way to begin, and you decide what to do
+        next.
+    cmd: kubectl describe vpa api
+    sceneAlt: >-
+      A card beside the Pod lists four rows: lowerBound, target, upperBound and uncappedTarget. The VPA sticker reads
+      mode Off, and the Pod and its gauge are unchanged: the request mark is still at 500m.
+
+  apply:
+    short: Apply it
+    label: The other modes act
+    kind: Process
+    body:
+      - >-
+        The other modes let the VPA act. <code>Initial</code> sets requests only when a Pod is created.
+        <code>Recreate</code> can also evict Pods whose requests differ significantly from the recommendation.
+      - >-
+        When Recreate acts, the <b>Updater</b> evicts the Pod. Its replacement passes the <b>admission webhook</b> (an
+        HTTP callback on admission requests, lesson 13.4), which rewrites its requests. The command prints each Pod's
+        CPU request. Do not expect a change at once: on the test cluster no Pod was replaced after five minutes.
+    cmd: kubectl get pods -l app=api -o 'custom-columns=POD:.metadata.name,CPU:.spec.containers[0].resources.requests.cpu'
+    sceneAlt: >-
+      The original Pod is gone, evicted by the Updater. A new Pod stands in its place, created through the admission
+      webhook, and its gauge has the request mark at the ghost mark near 120m, just right of the needle. The VPA sticker
+      reads Recreate.
+
+  in-place:
+    short: In place
+    label: Resize without replacing
+    kind: Process
+    body:
+      - >-
+        Lesson 9.3's in-place resize removes the replacement. In mode <code>InPlaceOrRecreate</code> the VPA tries to
+        change the running Pod's requests and limits without restarting it, and evicts the Pod when that cannot be done.
+      - >-
+        The VPA project lists this mode as GA in VPA 1.6.0, for Kubernetes 1.33 or later. The Kubernetes autoscaling
+        page says that as of 1.37 VPA does not support resizing Pods in place, and the work is in progress. So the sources
+        disagree: test this mode before you rely on it.
+    sceneAlt: >-
+      The same Pod as in the Read it step stays in place while its request mark slides down from 500m to the ghost mark
+      near 120m. No Pod is replaced. The VPA sticker reads InPlaceOrRecreate.
+
+  with-hpa:
+    short: With the HPA
+    label: Two autoscalers, one metric, do not
+    kind: Rule
+    body:
+      - >-
+        An HPA block now pulls on the same request mark as the VPA, and the picture crosses that out. The VPA project
+        says not to use a VPA with an HPA on the same resource metric, CPU or memory.
+      - >-
+        Give them different jobs: the VPA on memory and the HPA on CPU. By default the VPA scales limits with requests,
+        keeping their ratio; <code>RequestsOnly</code> leaves limits alone.
+    sceneAlt: >-
+      An HPA block appears and both it and the VPA draw lines to the same request mark on the gauge. The lines are
+      crossed out. Then the HPA moves to a second gauge of its own, and the VPA keeps the first.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw: <b>vertical scaling</b> changes the requests of each Pod instead of the number of Pods.
+      - >-
+        The VPA add-on measures real use and recommends a target that never goes below <code>minAllowed</code>
+        or above <code>maxAllowed</code>, the bounds you set.
+      - >-
+        Mode <code>Off</code> only reports. <code>Initial</code> and <code>Recreate</code> apply the numbers through new
+        Pods. <code>InPlaceOrRecreate</code> is meant to resize running Pods when it can, but the Kubernetes page says VPA does not support that yet.
+      - >-
+        Do not point a VPA and an HPA at the same resource metric. Next, lesson 11.5: when the Pods are right and the
+        cluster is too small.
+    sceneAlt: >-
+      One Pod with its gauge: the request mark is at the ghost mark near 120m, just right of the needle at 100m, so the
+      shaded gap is almost gone. The VPA api and Recommender blocks stand beside the API server.

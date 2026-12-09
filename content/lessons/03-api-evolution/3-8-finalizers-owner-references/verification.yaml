@@ -1,0 +1,549 @@
+lesson: "3.8"
+claims:
+  - id: c1
+    where: "summary"
+    claim: "A delete on a claim waits until something else lets go."
+    source: "pvc-protection"
+    url: "https://kubernetes.io/docs/concepts/storage/persistent-volumes/"
+    passage: "Storage Object in Use Protection: \"If a user deletes a PVC in active use by a Pod, the PVC is not removed immediately. PVC removal is postponed until the PVC is no longer actively used by any Pods.\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: "2026-11-29"
+  - id: c2
+    where: "steps.owners.body.0"
+    claim: "Some objects own others; a ReplicaSet owns its Pods, and the Pods are its dependents."
+    source: "owners"
+    url: "https://kubernetes.io/docs/concepts/overview/working-with-objects/owners-dependents/"
+    passage: "Owners and Dependents: \"some objects are owners of other objects. For example, a ReplicaSet is the owner of a set of Pods. These owned objects are dependents of their owner.\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: "2026-11-29"
+  - id: c3
+    where: "steps.owners.body.1"
+    claim: "The owner link is stored on the dependent, in metadata.ownerReferences."
+    source: "owners"
+    url: "https://kubernetes.io/docs/concepts/overview/working-with-objects/owners-dependents/"
+    passage: "Owner references in object specifications: \"Dependent objects have a metadata.ownerReferences field that references their owner object.\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: "2026-11-29"
+  - id: c4
+    where: "steps.owners.body.1"
+    claim: "Kubernetes fills in ownerReferences for the dependents of Deployments and ReplicaSets."
+    source: "owners"
+    url: "https://kubernetes.io/docs/concepts/overview/working-with-objects/owners-dependents/"
+    passage: "Owner references in object specifications: \"Kubernetes sets the value of this field automatically for objects that are dependents of other objects like ReplicaSets, DaemonSets, Deployments, Jobs and CronJobs, and ReplicationControllers.\" Cluster output also showed Pods owned by ReplicaSet and the ReplicaSet owned by Deployment."
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: "2026-11-29"
+  - id: c5
+    where: "steps.background.body.0"
+    claim: "Deleting the Deployment deletes its dependents too; this is called cascading deletion."
+    source: "gc"
+    url: "https://kubernetes.io/docs/concepts/architecture/garbage-collection/"
+    passage: "Cascading deletion: \"When you delete an object, you can control whether Kubernetes deletes the object's dependents automatically, in a process called cascading deletion.\" Orphaned dependents: \"By default, Kubernetes deletes dependent objects.\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: "2026-11-29"
+  - id: c6
+    where: "steps.background.body.0"
+    claim: "In background deletion the API server deletes the owner at once and the garbage collector controller cleans up the dependents afterwards."
+    source: "gc"
+    url: "https://kubernetes.io/docs/concepts/architecture/garbage-collection/"
+    passage: "Background cascading deletion: \"the Kubernetes API server deletes the owner object immediately and the garbage collector controller (custom or default) cleans up the dependent objects in the background.\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: "2026-11-29"
+  - id: c7
+    where: "steps.background.body.1"
+    claim: "The Deployment disappears first, then its dependents, the ReplicaSet and the three Pods, follow."
+    source: "gc"
+    url: "https://kubernetes.io/docs/concepts/architecture/garbage-collection/"
+    passage: "Background cascading deletion: \"the Kubernetes API server deletes the owner object immediately and the garbage collector controller (custom or default) cleans up the dependent objects in the background.\" The page gives no order between a ReplicaSet and its Pods."
+    check: "docs"
+    status: "corrected"
+    verifiedBy: "auditor"
+    date: "2026-11-29"
+    note: "The text said the ReplicaSet disappears before the three Pods."
+  - id: c8
+    where: "steps.foreground.body.0"
+    claim: "In foreground deletion the API server marks the owner instead of removing it: it sets deletionTimestamp and a foregroundDeletion finalizer; the object stays visible."
+    source: "gc"
+    url: "https://kubernetes.io/docs/concepts/architecture/garbage-collection/"
+    passage: "Foreground cascading deletion: \"The Kubernetes API server sets the object's metadata.deletionTimestamp field... also sets the metadata.finalizers field to foregroundDeletion. The object remains visible through the Kubernetes API until the deletion process is complete.\" Same name on the cascade-task page."
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: "2026-11-29"
+  - id: c9
+    where: "steps.foreground.body.1"
+    claim: "Only after the dependents are deleted is the owner removed."
+    source: "gc"
+    url: "https://kubernetes.io/docs/concepts/architecture/garbage-collection/"
+    passage: "Foreground cascading deletion: \"After deleting all the dependent objects it knows about, the controller deletes the owner object.\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: "2026-11-29"
+  - id: c10
+    where: "steps.foreground.body.1"
+    claim: "The dependents, the ReplicaSet and the Pods, go; the owner is removed last."
+    source: "gc"
+    url: "https://kubernetes.io/docs/concepts/architecture/garbage-collection/"
+    passage: "Foreground cascading deletion: \"After deleting all the dependent objects it knows about, the controller deletes the owner object.\" The page gives no order between Pods and ReplicaSet."
+    check: "docs"
+    status: "corrected"
+    verifiedBy: "auditor"
+    date: "2026-11-29"
+    note: "The text said the Pods go first, then the ReplicaSet, then the Deployment."
+  - id: c11
+    where: "steps.orphan.body.0"
+    claim: "--cascade=orphan deletes the owner and leaves its dependents behind; the leftover dependents are called orphan objects."
+    source: "gc"
+    url: "https://kubernetes.io/docs/concepts/architecture/garbage-collection/"
+    passage: "Orphaned dependents: \"When Kubernetes deletes an owner object, the dependents left behind are called orphan objects.\" cascade-task, Delete owner objects and orphan dependents: \"kubectl delete deployment nginx-deployment --cascade = orphan\"."
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: "2026-11-29"
+  - id: c12
+    where: "steps.orphan.body.1"
+    claim: "After --cascade=orphan the ReplicaSet and its three Pods stay."
+    source: "cascade-task"
+    url: "https://kubernetes.io/docs/tasks/administer-cluster/use-cascading-deletion/"
+    passage: "deployment.apps \"web\" deleted; get rs,pods shows replicaset web-69c6f74b8b 3/3/3 and 3 Pods Running; RS ownerReferences <none>."
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "edit verifier"
+    date: "2026-11-29"
+    note: "from the recorded run of steps.orphan.cmd on kind v1.37.0 and k3s v1.37.0+k3s1."
+  - id: c13
+    where: "steps.finalizer.body.0"
+    claim: "A finalizer is a key in metadata.finalizers; it makes Kubernetes wait for a condition before it fully removes an object that is marked for deletion."
+    source: "finalizers"
+    url: "https://kubernetes.io/docs/concepts/overview/working-with-objects/finalizers/"
+    passage: "Intro: \"Finalizers are namespaced keys that tell Kubernetes to wait until specific conditions are met before it fully deletes resources that are marked for deletion.\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: "2026-11-29"
+  - id: c14
+    where: "steps.finalizer.body.0"
+    claim: "The claim carries the finalizer kubernetes.io/pvc-protection."
+    source: "pvc-protection"
+    url: "https://kubernetes.io/docs/concepts/storage/persistent-volumes/"
+    passage: "Storage Object in Use Protection: \"a PVC is protected when the PVC's status is Terminating and the Finalizers list includes kubernetes.io/pvc-protection\". Cluster output: finalizers [\"kubernetes.io/pvc-protection\"] on claim data."
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: "2026-11-29"
+  - id: c15
+    where: "steps.finalizer.body.1"
+    claim: "Deleting an object with finalizers only sets deletionTimestamp."
+    source: "finalizers"
+    url: "https://kubernetes.io/docs/concepts/overview/working-with-objects/finalizers/"
+    passage: "Intro: \"the Kubernetes API marks the object for deletion by populating .metadata.deletionTimestamp, and returns a 202 status code (HTTP \"Accepted\").\""
+    check: "docs"
+    status: "corrected"
+    verifiedBy: "auditor"
+    date: "2026-11-29"
+    note: "The text also said the API server answers 202 Accepted. Removed because the cluster verifier saw 200 OK on kind v1.37.0."
+  - id: c16
+    where: "steps.finalizer.body.1"
+    claim: "The object stays terminating until its finalizers list is empty."
+    source: "finalizers"
+    url: "https://kubernetes.io/docs/concepts/overview/working-with-objects/finalizers/"
+    passage: "Intro: \"The target object remains in a terminating state... When the metadata.finalizers field is empty, Kubernetes considers the deletion complete and deletes the object.\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: "2026-11-29"
+  - id: c17
+    where: "steps.finalizer.body.1"
+    claim: "Each controller removes its own key once its cleanup is done."
+    source: "finalizers"
+    url: "https://kubernetes.io/docs/concepts/overview/working-with-objects/finalizers/"
+    passage: "How finalizers work: \"Each time a finalizer condition is satisfied, the controller removes that key from the resource's finalizers field.\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: "2026-11-29"
+  - id: c18
+    where: "steps.waiting.body.0"
+    claim: "Deleting a claim still used by a Pod leaves it terminating with the pvc-protection finalizer still set."
+    source: "pvc-protection"
+    url: "https://kubernetes.io/docs/concepts/storage/persistent-volumes/"
+    passage: "Storage Object in Use Protection: \"the PVC's status is Terminating and the Finalizers list includes kubernetes.io/pvc-protection\". Cluster output: data Terminating, deletionTimestamp set, finalizers [\"kubernetes.io/pvc-protection\"]."
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: "2026-11-29"
+  - id: c19
+    where: "steps.waiting.body.1"
+    claim: "Removal of a claim in use is postponed until no Pod uses it."
+    source: "pvc-protection"
+    url: "https://kubernetes.io/docs/concepts/storage/persistent-volumes/"
+    passage: "Storage Object in Use Protection: \"PVC removal is postponed until the PVC is no longer actively used by any Pods.\" (the lesson sentence is near word for word; see other)"
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: "2026-11-29"
+  - id: c20
+    where: "steps.released.body.0"
+    claim: "After the Pod is deleted the controller removes the finalizer key and the claim goes."
+    source: "finalizers"
+    url: "https://kubernetes.io/docs/concepts/overview/working-with-objects/finalizers/"
+    passage: "How finalizers work: \"When the finalizers field is emptied, an object with a deletionTimestamp field set is automatically deleted.\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: "2026-11-29"
+  - id: c21
+    where: "steps.released.body.1"
+    claim: "Removing finalizers by hand to push a stuck delete through is discouraged, and forcing them off can cause problems in the cluster."
+    source: "finalizers"
+    url: "https://kubernetes.io/docs/concepts/overview/working-with-objects/finalizers/"
+    passage: "Note: \"avoid manually removing finalizers to allow deletion to continue. Finalizers are usually added to resources for a reason, so forcefully removing them can lead to issues in your cluster.\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: "2026-11-29"
+  - id: c22
+    where: "steps.recap.body.1"
+    claim: "Deleting an owner cascades in the background, in the foreground with dependents first, or not at all with --cascade=orphan."
+    source: "gc"
+    url: "https://kubernetes.io/docs/concepts/architecture/garbage-collection/"
+    passage: "Cascading deletion: \"There are two types of cascading deletion... Foreground cascading deletion, Background cascading deletion.\" Orphaned dependents section and cascade-task page cover orphan."
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: "2026-11-29"
+  - id: c23
+    where: "steps.recap.body.2"
+    claim: "A finalizer keeps a deleted object until its controller has cleaned up."
+    source: "finalizers"
+    url: "https://kubernetes.io/docs/concepts/overview/working-with-objects/finalizers/"
+    passage: "Intro: \"The target object remains in a terminating state while the control plane, or other components, take the actions defined by the finalizers. After these actions are complete, the controller removes the relevant finalizers\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: "2026-11-29"
+  - id: c24
+    where: "steps.recap.body.2"
+    claim: "A delete that hangs is waiting for something; find it before touching the finalizer."
+    source: "finalizers"
+    url: "https://kubernetes.io/docs/concepts/overview/working-with-objects/finalizers/"
+    passage: "Owner references, labels, and finalizers: \"you should check finalizers and owner references on the target owner and dependent objects to troubleshoot the cause.\" Note: \"avoid manually removing finalizers\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "docs verifier"
+    date: "2026-11-29"
+  - id: c25
+    where: "practice.manifest"
+    claim: "The manifest in practice.yaml (v1 PersistentVolumeClaim with accessModes and resources.requests.storage; v1 Pod with containers, volumeMounts name/mountPath, volumes.persistentVolumeClaim.claimName) uses valid API fields."
+    source: "pvc-protection"
+    url: "https://kubernetes.io/docs/concepts/storage/persistent-volumes/"
+    passage: "All ran; with the apply step, PVC 'data' Terminating then gone after pod delete."
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "edit verifier"
+    date: "2026-11-29"
+    note: "from the recorded runs of practice.kubeadm on kind v1.37.0 and practice.k3s on k3s v1.37.0+k3s1, where the PVC and Pod manifest applied."
+  - id: c26
+    where: "exam"
+    claim: "The KCNA curriculum lists Kubernetes Fundamentals at 44%."
+    source: "kcna-curriculum"
+    url: "https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf"
+    passage: "KCNA_Curriculum.pdf page 2: \"44% - Kubernetes Fundamentals\" with bullets \"Kubernetes Core Concepts\", \"Administration\", \"Scheduling\", \"Containerization\". No bullet names owner references, garbage collection or finalizers."
+    check: "cncf"
+    status: "corrected"
+    verifiedBy: "auditor"
+    date: "2026-11-29"
+    note: "The verifier's claim also said the curriculum objectives cover owners, garbage collection and finalizers; they do not name them, and the files make no such statement. The source link now uses the main branch."
+  - id: c27
+    where: "steps.finalizer.body.1"
+    claim: "Deleting an object with finalizers only sets deletionTimestamp."
+    source: "finalizers"
+    url: "https://kubernetes.io/docs/concepts/overview/working-with-objects/finalizers/"
+    passage: "delete pvc data2 --wait=false -v=8 -> Response status=\"200 OK\" (PVC with kubernetes.io/pvc-protection finalizer, deletionTimestamp set afterwards). No 202 seen. Not tested on k3s. Correction: say the delete is accepted and the object is marked, or remove the 202 claim."
+    check: "cluster"
+    status: "corrected"
+    verifiedBy: "auditor"
+    date: "2026-11-29"
+    note: "The text said the API server answers 202 Accepted; the cluster saw 200 OK, so the 202 was removed."
+  - id: c28
+    where: "steps.foreground.body.0"
+    claim: "Foreground deletion sets a deletionTimestamp and a foregroundDeletion finalizer on the Deployment, which stays while dependents go."
+    source: "gc"
+    url: "https://kubernetes.io/docs/concepts/architecture/garbage-collection/"
+    passage: "kubectl delete deployment web --cascade=foreground --wait=false; kubectl get deployment web -o jsonpath='{.metadata.finalizers} {.metadata.deletionTimestamp}' -> [\"foregroundDeletion\"] 2026-11-29T17:51:15Z; deploy 0/3, RS and 3 Pods Terminating at the same time"
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "cluster verifier"
+    date: "2026-11-29"
+  - id: c29
+    where: "steps.foreground.body.1"
+    claim: "The dependents go first; only after they are deleted is the owner removed."
+    source: "gc"
+    url: "https://kubernetes.io/docs/concepts/architecture/garbage-collection/"
+    passage: "After 5s, get deploy,rs,pods -> No resources found. At 2s the Deployment still existed with RS and 3 Pods Terminating. The strict Pods-then-ReplicaSet order was not observed (RS and Pods were both listed at 2s); only that the Deployment went last."
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "cluster verifier"
+    date: "2026-11-29"
+    note: "The text said the Pods go, then the ReplicaSet; it now says only that the dependents go first."
+  - id: c30
+    where: "steps.owners.body.1"
+    claim: "ownerReferences is stored on the dependent, filled in by Kubernetes for Pods of a ReplicaSet and ReplicaSets of a Deployment."
+    source: "owners"
+    url: "https://kubernetes.io/docs/concepts/overview/working-with-objects/owners-dependents/"
+    passage: "get pods -o custom-columns ... -> web-69c6f74b8b-lkf49 ReplicaSet web-69c6f74b8b (x3); get rs -> web-69c6f74b8b Deployment web"
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "cluster verifier"
+    date: "2026-11-29"
+  - id: c31
+    where: "steps.background.body.0"
+    claim: "Background delete removes the Deployment at once and the dependents go afterwards."
+    source: "gc"
+    url: "https://kubernetes.io/docs/concepts/architecture/garbage-collection/"
+    passage: "kubectl delete deployment web; 3s later get deploy,rs,pods -> No resources found (kind). Intermediate order not observed, only the end state."
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "cluster verifier"
+    date: "2026-11-29"
+  - id: c32
+    where: "steps.orphan.body.1"
+    claim: "--cascade=orphan deletes the Deployment; the ReplicaSet and its 3 Pods remain, and the ReplicaSet has no owner."
+    source: "gc"
+    url: "https://kubernetes.io/docs/concepts/architecture/garbage-collection/"
+    passage: "delete deployment web --cascade=orphan; get rs,pods -> rs web-69c6f74b8b 3/3/3, 3 Pods Running; get rs -o custom-columns=NAME:.metadata.name,OWNERS:.metadata.ownerReferences -> web-69c6f74b8b <none>. Same on k3s."
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "cluster verifier"
+    date: "2026-11-29"
+  - id: c33
+    where: "steps.finalizer.body.0"
+    claim: "The claim data, mounted by Pod writer, carries the finalizer kubernetes.io/pvc-protection."
+    source: "pvc-protection"
+    url: "https://kubernetes.io/docs/concepts/storage/persistent-volumes/"
+    passage: "kubectl get pvc data -o jsonpath='{.metadata.finalizers}' -> [\"kubernetes.io/pvc-protection\"] (kind and k3s)"
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "cluster verifier"
+    date: "2026-11-29"
+  - id: c34
+    where: "steps.waiting.body.0"
+    claim: "Deleting the claim while writer uses it leaves it terminating, with the finalizer still present."
+    source: "pvc-protection"
+    url: "https://kubernetes.io/docs/concepts/storage/persistent-volumes/"
+    passage: "kubectl delete pvc data --wait=false; kubectl get pvc data -> data Terminating pvc-68af... 1Gi RWO standard; finalizers -> [\"kubernetes.io/pvc-protection\"]; deletionTimestamp 2026-11-29T17:51:37Z; Pod writer still 1/1 Running. Same on k3s (local-path)."
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "cluster verifier"
+    date: "2026-11-29"
+  - id: c35
+    where: "steps.released.body.0"
+    claim: "Deleting Pod writer lets the claim be removed: the finalizer drops and the claim goes."
+    source: "pvc-protection"
+    url: "https://kubernetes.io/docs/concepts/storage/persistent-volumes/"
+    passage: "kubectl delete pod writer; sleep 3; kubectl get pvc -> No resources found in ksl-3-7 namespace. (kind and k3s)"
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "cluster verifier"
+    date: "2026-11-29"
+  - id: c36
+    where: "steps.released.body.1"
+    claim: "Nobody edited the finalizer; its reason went away."
+    source: "finalizers"
+    url: "https://kubernetes.io/docs/concepts/overview/working-with-objects/finalizers/"
+    passage: "Only kubectl delete pod writer was run; PVC disappeared as in the previous claim."
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "cluster verifier"
+    date: "2026-11-29"
+  - id: c37
+    where: "practice.differences"
+    claim: "The default StorageClass on the k3s cluster checked is local-path; the kubeadm default was not checked."
+    source: "pvc-protection"
+    url: "https://kubernetes.io/docs/concepts/storage/persistent-volumes/"
+    passage: "get sc (k3s) -> local-path (default) rancher.io/local-path; get sc (kind) -> standard (default) rancher.io/local-path (kind, not true kubeadm default but is the course's kubeadm target here). Both are WaitForFirstConsumer; PVC stayed unbound until Pod writer scheduled, then Bound."
+    check: "cluster"
+    status: "confirmed"
+    verifiedBy: "cluster verifier"
+    date: "2026-11-29"
+  - id: c38
+    where: "steps.foreground.body.0"
+    claim: "In foreground deletion the order is reversed: the dependents go first and the owner last, where background deletes the owner first."
+    source: "gc"
+    url: "https://kubernetes.io/docs/concepts/architecture/garbage-collection/"
+    passage: "Foreground cascading deletion: \"After deleting all the dependent objects it knows about, the controller deletes the owner object.\""
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "edit verifier"
+    date: "2026-12-08"
+    note: "inference from c6 (background deletes the owner immediately) and c9 (foreground deletes the owner after its dependents)."
+  - id: c39
+    where: "steps.finalizer.body.0"
+    claim: "A PVC is a request for storage."
+    source: "pvc-protection"
+    url: "https://kubernetes.io/docs/concepts/storage/persistent-volumes/"
+    passage: "A PersistentVolumeClaim (PVC) is a request for storage by a user."
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "edit verifier"
+    date: "2026-12-08"
+  - id: c40
+    where: "steps.waiting.body.1"
+    claim: "The delete waits because the Pod still uses the claim."
+    source: "pvc-protection"
+    url: "https://kubernetes.io/docs/concepts/storage/persistent-volumes/"
+    passage: "PVC removal is postponed until the PVC is no longer actively used by any Pods."
+    check: "docs"
+    status: "confirmed"
+    verifiedBy: "edit verifier"
+    date: "2026-12-08"
+    note: "inference from c19 (removal of a claim in use is postponed until no Pod uses it) and c34 (the claim stayed terminating while Pod writer ran)."
+commands:
+  - where: steps.owners.cmd
+    cmd: "kubectl get pods -o custom-columns=NAME:.metadata.name,OWNER:.metadata.ownerReferences[0].kind,OWNER_NAME:.metadata.ownerReferences[0].name"
+    target: "kind v1.37.0 (kubeadm) and k3s v1.37.0+k3s1"
+    status: passed
+    output: "NAME OWNER OWNER_NAME\nweb-69c6f74b8b-lkf49 ReplicaSet web-69c6f74b8b (x3). Same on k3s. Note: command is not quoted; fine in bash, zsh needs quotes around the custom-columns argument (glob error 'no matches found') because of [0]."
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - where: steps.background.cmd
+    cmd: "kubectl delete deployment web"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "deployment.apps \"web\" deleted from ksl-3-7 namespace; 3s later: No resources found in ksl-3-7 namespace."
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - where: steps.foreground.cmd
+    cmd: "kubectl delete deployment web --cascade=foreground"
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "Run with --wait=false to catch state: finalizers [\"foregroundDeletion\"], deletionTimestamp 2026-11-29T17:51:15Z, Deployment 0/3, RS and 3 Pods Terminating; after 5s nothing left. Finalizer caught on all 6 polls. Without --wait=false the command as written blocks until finished (not separately timed)."
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - where: steps.orphan.cmd
+    cmd: "kubectl delete deployment web --cascade=orphan"
+    target: "kind v1.37.0 (kubeadm) and k3s v1.37.0+k3s1"
+    status: passed
+    output: "deployment.apps \"web\" deleted; get rs,pods shows replicaset web-69c6f74b8b 3/3/3 and 3 Pods Running; RS ownerReferences <none>."
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - where: steps.waiting.cmd
+    cmd: "kubectl delete pvc data --wait=false"
+    target: "kind v1.37.0 (kubeadm) and k3s v1.37.0+k3s1"
+    status: passed
+    output: "persistentvolumeclaim \"data\" deleted from ksl-3-7 namespace (message says deleted although the object remains); get pvc data -> STATUS Terminating; finalizers [\"kubernetes.io/pvc-protection\"]. PVC was Bound first (WaitForFirstConsumer, bound once writer ran)."
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - where: steps.released.cmd
+    cmd: "kubectl delete pod writer"
+    target: "kind v1.37.0 (kubeadm) and k3s v1.37.0+k3s1"
+    status: passed
+    output: "pod \"writer\" deleted; kubectl get pvc -> No resources found in ksl-3-7 namespace."
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - where: practice.kubeadm
+    cmd: |
+      kubectl create deployment web --image=nginx:1.27 --replicas=3
+      kubectl get pods -o custom-columns=NAME:.metadata.name,OWNER:.metadata.ownerReferences[0].kind,OWNER_NAME:.metadata.ownerReferences[0].name
+      kubectl delete deployment web --cascade=orphan
+      kubectl get rs,pods
+      kubectl delete rs -l app=web
+      kubectl apply -f - <<'EOF'
+      apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi
+      ---
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: writer
+      spec:
+        containers:
+        - name: writer
+          image: busybox:1.36
+          command: ["sh", "-c", "sleep 3600"]
+          volumeMounts:
+          - name: data
+            mountPath: /data
+        volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: data
+      EOF
+      kubectl delete pvc data --wait=false
+      kubectl get pvc data
+      kubectl delete pod writer
+      kubectl get pvc
+    target: "kind v1.37.0 (kubeadm)"
+    status: passed
+    output: "All ran; with the apply step, PVC 'data' Terminating then gone after pod delete. delete rs -l app=web removed RS and its 3 Pods (RS owns them even after orphaning the Deployment). Caveat: ownerCluster block has no wait after create deployment, so get pods right after may show Pods not yet Ready; owner columns are filled at once. Immediately 'kubectl get pvc data' after delete shows Terminating as the text expects."
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+  - where: practice.k3s
+    cmd: |
+      kubectl create deployment web --image=nginx:1.27 --replicas=3
+      kubectl get pods -o custom-columns=NAME:.metadata.name,OWNER:.metadata.ownerReferences[0].kind,OWNER_NAME:.metadata.ownerReferences[0].name
+      kubectl delete deployment web --cascade=orphan
+      kubectl get rs,pods
+      kubectl delete rs -l app=web
+      kubectl apply -f - <<'EOF'
+      apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi
+      ---
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: writer
+      spec:
+        containers:
+        - name: writer
+          image: busybox:1.36
+          command: ["sh", "-c", "sleep 3600"]
+          volumeMounts:
+          - name: data
+            mountPath: /data
+        volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: data
+      EOF
+      kubectl delete pvc data --wait=false
+      kubectl get pvc data
+      kubectl delete pod writer
+      kubectl get pvc
+    target: "k3s v1.37.0+k3s1"
+    status: passed
+    output: "All ran; PVC storageclass local-path, Terminating after delete, gone after Pod delete."
+    verifiedBy: "cluster verifier"
+    date: 2026-11-29
+removed:
+  - { claim: "The draft said you rarely write ownerReferences yourself (steps.owners.body.2).", reason: "The owners page does not say it; no page supports it." }
+  - { claim: "The draft said the ReplicaSet disappears before the three Pods in background deletion (steps.background.body.2, sceneAlt, scene.md motion).", reason: "The gc page states only that the owner goes first and the dependents after; no order between ReplicaSet and Pods." }
+  - { claim: "The draft said in foreground deletion the Pods go, then the ReplicaSet (steps.foreground.body.2, sceneAlt, scene.md motion).", reason: "The pages state dependents before owner only; the cluster did not observe a strict Pods-then-ReplicaSet order." }
+  - { claim: "The draft said the API server answers 202 Accepted (steps.finalizer.body.2).", reason: "The finalizers page says 202, but the cluster verifier saw 200 OK on kind v1.37.0." }
+open: []

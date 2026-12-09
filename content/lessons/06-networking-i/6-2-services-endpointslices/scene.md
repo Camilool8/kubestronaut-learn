@@ -120,7 +120,7 @@ Scene labels: `client` "client", `svc` "Service web", `clusterIp` "cluster IP 10
 ## Must not show
 
 - kube-proxy, iptables or any rule on a node (lesson 6.3).
-- DNS names (lesson 6.4). Sketch B draws its links straight to the Pods and writes no name on them.
+- DNS names (lesson 6.5). Sketch B draws its links straight to the Pods and writes no name on them.
 - The Service as a process that packets pass through: it is a fixed block the client's arrow points at, and the arrow is not drawn through it to a Pod.
 - The client's target changing: `l-call` points at `svc` from step `service` on and never moves again.
 

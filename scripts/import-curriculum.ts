@@ -47,7 +47,7 @@ const SLUG_OVERRIDES: Record<string, string> = {
   "2.5": "scheduler-and-controllers",
   "3.2": "names-namespaces-labels",
   "3.3": "imperative-declarative-apply",
-  "3.7": "finalizers-owner-references",
+  "3.8": "finalizers-owner-references",
   "7.3": "tls-cert-manager",
   "7.5": "service-mesh-encryption",
   "12.6": "pod-hardening",

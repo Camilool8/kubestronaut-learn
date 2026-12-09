@@ -1,0 +1,182 @@
+title: Custom resources and CRDs
+summary: >-
+  Watch the API server grow a new drawer for a kind it never had, check a new object against that drawer's shape, and
+  see that storing the object makes nothing happen.
+
+factsTitle: The API server's shelf
+
+facts:
+  kinds:
+    short: new kinds
+    label: Kinds added to the API
+    formula: limit = 1
+  effects:
+    short: effects
+    label: Things that happened in the cluster because of nightly
+    formula: limit = 0
+
+sceneLabels:
+  apiServer: API server
+  pods: pods
+  deployments: deployments
+  services: services
+  backups: backups
+  crd: CRD backups.shop.example.com
+  kubectl: kubectl
+  notFound: no such drawer
+  nightly: Backup nightly
+  keepZero: "keep: 0"
+  refused: refused
+  etcd: etcd
+  nothingHappens: nothing happens
+  columns: columns
+  status: status
+  versions: versions
+  deleteWarning: deleting the CRD deletes nightly
+  shortName: bk
+
+codeComments:
+  "2": an object that describes a new kind of object
+  "4": always plural.group
+  "6": the API group the new kind lives in
+  "11": the kind you will write in manifests
+  "16": the one version that is stored
+  "18": what a valid object looks like
+  "29": "the API server refuses keep: 0"
+  "32": the new kind, used like any built-in one
+
+steps:
+  fixed-nouns:
+    short: Fixed nouns
+    label: Before a CRD, the API serves only built-in kinds
+    kind: Concept
+    body:
+      - >-
+        Most objects so far have been kinds that ship with Kubernetes: Pod, Deployment, Service. Chapter 13 extends the API itself. The diagram draws the
+        API server as a shelf, one drawer per kind. A <b>resource</b> is an API endpoint that stores
+        objects of one kind. <b>kubectl</b> asks for <code>backups</code>: no drawer answers.
+      - >-
+        A <b>custom resource</b> is an extension of the API that is not necessarily in a default installation. It can be
+        registered in a running cluster, giving your own kind a drawer.
+    sceneAlt: >-
+      The API server drawn as a shelf with three labelled drawers: pods, deployments and services. kubectl asks for
+      backups, and no drawer answers.
+
+  crd:
+    short: Define the kind
+    label: A CRD is an object that describes a kind
+    kind: Process
+    body:
+      - >-
+        A <b>CustomResourceDefinition</b> (CRD) is the simpler way to add a custom resource, and lesson 13.4 shows the other. It is an API
+        object: apply it and the API server starts serving a new endpoint for the kind. The CRD card slides into the API
+        server and a <code>backups</code> drawer appears.
+      - >-
+        The CRD's name is the plural, a dot, then the group. <code>names</code> gives the kind, the plural used in URLs
+        and optional short names. <code>scope</code> sets whether objects of the kind live in a namespace.
+    cmd: kubectl get crd backups.shop.example.com
+    sceneAlt: >-
+      The CRD card has slid into the API server, and a fourth drawer labelled backups sits at the end of the shelf.
+
+  discover:
+    short: Find it
+    label: The new kind shows up where built-in kinds do
+    kind: Process
+    body:
+      - >-
+        The new kind now shows up in the API server's discovery information. Run the command and watch the list gain a
+        row: <code>backups</code>, short name <code>bk</code>, <code>shop.example.com/v1</code>, namespaced, kind
+        <code>Backup</code>.
+      - >-
+        Four of those cells come from the highlighted lines of the CRD: the group, the plural, the kind and the short
+        name. On a cluster you did not build, <code>kubectl get crd</code> lists what has been added in this way.
+    cmd: kubectl api-resources --api-group=shop.example.com
+    sceneAlt: >-
+      kubectl's list has one row: backups, bk, shop.example.com/v1, namespaced, Backup. The backups drawer is on the
+      shelf.
+
+  schema:
+    short: A shape
+    label: The schema is checked by the API server
+    kind: Rule
+    body:
+      - >-
+        The drawer's front now has a cut-out: the <b>schema</b>. It sits inside each version, it is mandatory in
+        <code>apiextensions.k8s.io/v1</code>, and objects are validated against it on creation and update. Here
+        <code>schedule</code> is required and <code>keep</code> must be at least 1.
+      - >-
+        A card with <code>keep: 0</code> does not fit and bounces off, with the field named. Richer rules can be written
+        as CEL expressions inside the schema, the same language as the admission policies of lesson 12.4.
+    cmd: kubectl explain backup.spec
+    sceneAlt: >-
+      The backups drawer has its cut-out shape drawn bold. A card marked keep: 0 bounced off it, with the field named,
+      and is gone: it was never stored.
+
+  object:
+    short: An object
+    label: Create one like any other
+    kind: Process
+    body:
+      - >-
+        If one file holds both the CRD and the Backup, the first apply can refuse the Backup because the new kind is not served yet. Apply again.
+        <code>apiVersion</code> is the group and version, and <code>kind</code> is the new kind. The card
+        <code>nightly</code> fits the shape and drops into the drawer, and etcd pulses as it lands.
+      - >-
+        The new endpoints support create, read, update and delete over HTTP and kubectl, and watch over HTTP. Access can
+        reuse the core API server's authorization, RBAC for example.
+    cmd: kubectl get backups
+    sceneAlt: >-
+      The card Backup nightly has dropped through the cut-out into the backups drawer, and etcd has pulsed. The rest of
+      the stage is unchanged.
+
+  nothing:
+    short: Then nothing
+    label: And then nothing
+    kind: Rule
+    body:
+      - >-
+        Wait as long as you like. The drawer holds <code>nightly</code> and the rest of the stage stays empty: no Pod,
+        no Job. Used alone, a custom resource lets you store and retrieve structured data. Nothing acts on it until a controller does.
+      - >-
+        A controller keeps the current state of objects in sync with the state you declared; lesson 4.4 showed one at
+        work on a Deployment. Nothing watches <code>Backup</code> yet, so the effects count stays at 0. The caption
+        reads nothing happens.
+    cmd: kubectl get pods
+    sceneAlt: >-
+      The backups drawer holds Backup nightly. Nothing else appears on the stage, and a label reads nothing happens.
+
+  details:
+    short: Worth knowing
+    label: Columns, status, versions, deletion
+    kind: Rule
+    body:
+      - >-
+        Four details from real CRDs, drawn as tags on the drawer. <code>additionalPrinterColumns</code> sets the columns
+        <code>kubectl get</code> shows. A <code>status</code> subresource, when enabled, gets its own
+        <code>/status</code> endpoint. A CRD can serve several versions and marks exactly one as stored; lesson 13.4
+        converts between them.
+      - >-
+        The warning tag sits on the handle: deleting a CRD deletes every object of its kind, and a recreated CRD starts
+        empty. Removing an add-on's CRDs is data loss, not a tidy-up.
+    sceneAlt: >-
+      The backups drawer holding nightly now carries three small tags, columns, status and versions, and a warning tag
+      on its handle: deleting the CRD deletes nightly.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        You saw a <b>CustomResourceDefinition</b> add a new drawer, <code>backups</code>, to a running API server.
+      - >-
+        The kind is part of discovery and works with kubectl, RBAC and watches, as a built-in kind does.
+      - >-
+        The API server validates each object against the CRD's schema, and stores the ones that fit, like
+        <code>nightly</code>.
+      - >-
+        By itself a custom resource is only stored data. To make something happen you need a controller, which is lesson
+        13.3.
+    sceneAlt: >-
+      The shelf shows the backups drawer with its cut-out and the stored card nightly. Nothing else has happened in the
+      cluster.

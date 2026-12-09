@@ -1,0 +1,58 @@
+id: "14.3"
+chapter: "14"
+slug: etcd-backup-restore
+verifiedAgainst: "1.37"
+
+maturity: []
+
+exam: null
+
+sources:
+  - id: etcd-task
+    title: Operating etcd clusters for Kubernetes
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    publisher: Kubernetes Documentation
+  - id: recovery
+    title: Disaster recovery
+    url: https://etcd.io/docs/v3.6/op-guide/recovery/
+    publisher: etcd Documentation
+  - id: replicaset
+    title: ReplicaSet
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/
+    publisher: Kubernetes Documentation
+  - id: etcd-faq
+    title: etcd FAQ
+    url: https://etcd.io/docs/v3.6/faq/
+    publisher: etcd Documentation
+
+code:
+  file: etcd-backup.sh
+  language: shell
+  lines:
+    - '# on a control plane node'
+    - 'export ETCDCTL_API=3'
+    - 'etcdctl snapshot save /backup/etcd.db \'
+    - '  --endpoints=https://127.0.0.1:2379 \'
+    - '  --cacert=/etc/kubernetes/pki/etcd/ca.crt \'
+    - '  --cert=/etc/kubernetes/pki/etcd/server.crt \'
+    - '  --key=/etc/kubernetes/pki/etcd/server.key'
+    - 'etcdutl snapshot status /backup/etcd.db --write-out=table'
+    - '# restore: into a new directory'
+    - 'etcdutl snapshot restore /backup/etcd.db --data-dir /var/lib/etcd-restored'
+
+facts:
+  - { id: objects, max: 3 }
+  - { id: lost, max: 1 }
+
+scene:
+  labelKeys: [etcd, restored, web, db, cache, snapshot, time0200, time0900, apiServer, node, etcdPod, dataDir, hash, revision, totalKeys, size, lostAfterSnapshot, threeMembers, deleteEverywhere]
+
+steps:
+  - { id: only-copy, lines: [1], sources: [etcd-task, replicaset], facts: { objects: 2, lost: 0 } }
+  - { id: save, lines: [2, 3, 4, 5, 6, 7], sources: [etcd-task], facts: { objects: 2, lost: 0 } }
+  - { id: verify, lines: [8], sources: [etcd-task], facts: { objects: 2, lost: 0 } }
+  - { id: after, lines: [3], sources: [etcd-task, recovery], facts: { objects: 3, lost: 0 } }
+  - { id: restore, lines: [9, 10], sources: [etcd-task, recovery], facts: { objects: 2, lost: 1 } }
+  - { id: what-returns, lines: [10], sources: [recovery], facts: { objects: 2, lost: 1 } }
+  - { id: ha, lines: [4], sources: [etcd-task, recovery, etcd-faq], facts: { objects: 2, lost: 1 } }
+  - { id: recap, lines: [3, 8, 10], sources: [etcd-task, recovery], facts: { objects: 2, lost: 1 } }

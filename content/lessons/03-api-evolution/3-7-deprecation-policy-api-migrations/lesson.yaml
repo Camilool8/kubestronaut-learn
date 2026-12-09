@@ -1,0 +1,75 @@
+id: "3.7"
+chapter: "03"
+slug: deprecation-policy-api-migrations
+verifiedAgainst: "1.37"
+
+maturity:
+  - { api: batch/v1 CronJob, stage: GA, since: "1.21", source: cron-jobs }
+
+exam: { cert: CKAD, bank: ckad-mock-01, domain: Application Observability and Maintenance, weight: 15, source: ckad-curriculum }
+
+sources:
+  - id: deprecation-policy
+    title: Kubernetes Deprecation Policy
+    url: https://kubernetes.io/docs/reference/using-api/deprecation-policy/
+    publisher: Kubernetes Documentation
+  - id: deprecation-guide
+    title: Deprecated API Migration Guide
+    url: https://kubernetes.io/docs/reference/using-api/deprecation-guide/
+    publisher: Kubernetes Documentation
+  - id: cron-jobs
+    title: CronJob
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/
+    publisher: Kubernetes Documentation
+  - id: kubectl-api-resources
+    title: kubectl api-resources
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_api-resources/
+    publisher: Kubernetes Documentation
+  - id: blog-warnings
+    title: "Warning: Helpful Warnings Ahead | Kubernetes"
+    url: https://kubernetes.io/blog/2020/09/03/warnings/
+    publisher: Kubernetes Blog
+  - id: ckad-curriculum
+    title: Certified Kubernetes Application Developer (CKAD) Exam Curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKAD_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: legacy.yaml
+  language: yaml
+  lines:
+    - "apiVersion: batch/v1beta1"
+    - "kind: CronJob"
+    - "metadata:"
+    - "  name: report"
+    - "spec:"
+    - "  schedule: \"0 2 * * *\""
+    - "  jobTemplate:"
+    - "    spec:"
+    - "      template:"
+    - "        spec:"
+    - "          restartPolicy: OnFailure"
+    - "          containers:"
+    - "          - name: report"
+    - "            image: busybox:1.36"
+    - "            command: [\"sh\", \"-c\", \"date\"]"
+
+facts:
+  - id: left
+    floor: 0
+
+scene:
+  labelKeys: [old, new, introduced, deprecated, removed, cluster, file, noMatch, stored, warn, checklist]
+  labelParams:
+    removed: [release]
+    cluster: [release]
+
+steps:
+  - { id: promise, lines: [1], sources: [deprecation-policy], facts: { left: 3 } }
+  - { id: removed, lines: [1, 2], sources: [deprecation-guide], facts: { left: 0 } }
+  - { id: find, lines: [1, 2], sources: [deprecation-guide, kubectl-api-resources], facts: { left: 0 } }
+  - { id: round-trip, lines: [1], sources: [deprecation-policy, deprecation-guide], facts: { left: 0 } }
+  - { id: migrate, lines: [1], sources: [deprecation-guide], facts: { left: 0 }, codeLines: { 1: "apiVersion: batch/v1" } }
+  - { id: warned, lines: [1], sources: [blog-warnings, deprecation-guide, deprecation-policy], facts: { left: 0 }, codeLines: { 1: "apiVersion: batch/v1" } }
+  - { id: before-upgrade, lines: [1], sources: [deprecation-guide, deprecation-policy], facts: { left: 0 }, codeLines: { 1: "apiVersion: batch/v1" } }
+  - { id: recap, lines: [1, 2], sources: [deprecation-policy, deprecation-guide, blog-warnings], facts: { left: 0 }, codeLines: { 1: "apiVersion: batch/v1" } }

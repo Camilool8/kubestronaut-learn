@@ -215,19 +215,19 @@ const data: ChapterData[] = [
       },
       {
         "id": "3.5",
-        "slug": "alpha-beta-ga-feature-gates"
+        "slug": "request-path"
       },
       {
         "id": "3.6",
-        "slug": "deprecation-policy-api-migrations"
+        "slug": "alpha-beta-ga-feature-gates"
       },
       {
         "id": "3.7",
-        "slug": "finalizers-owner-references"
+        "slug": "deprecation-policy-api-migrations"
       },
       {
         "id": "3.8",
-        "slug": "request-path"
+        "slug": "finalizers-owner-references"
       },
       {
         "id": "3.9",
@@ -392,11 +392,11 @@ const data: ChapterData[] = [
       },
       {
         "id": "6.4",
-        "slug": "dns-coredns"
+        "slug": "traffic-locality"
       },
       {
         "id": "6.5",
-        "slug": "traffic-locality"
+        "slug": "dns-coredns"
       },
       {
         "id": "6.6",
@@ -637,15 +637,15 @@ const data: ChapterData[] = [
       },
       {
         "id": "11.3",
-        "slug": "vertical-scaling"
+        "slug": "serverless-on-kubernetes"
       },
       {
         "id": "11.4",
-        "slug": "node-autoscaling"
+        "slug": "vertical-scaling"
       },
       {
         "id": "11.5",
-        "slug": "serverless-on-kubernetes"
+        "slug": "node-autoscaling"
       }
     ],
     "checkpoint": [
@@ -741,19 +741,19 @@ const data: ChapterData[] = [
     "lessons": [
       {
         "id": "13.1",
-        "slug": "custom-resources-crds"
+        "slug": "plug-in-interfaces-together"
       },
       {
         "id": "13.2",
-        "slug": "controllers-operators"
+        "slug": "custom-resources-crds"
       },
       {
         "id": "13.3",
-        "slug": "api-aggregation-webhooks"
+        "slug": "controllers-operators"
       },
       {
         "id": "13.4",
-        "slug": "plug-in-interfaces-together"
+        "slug": "api-aggregation-webhooks"
       },
       {
         "id": "13.5",
@@ -795,11 +795,11 @@ const data: ChapterData[] = [
       },
       {
         "id": "14.3",
-        "slug": "upgrading-cluster"
+        "slug": "etcd-backup-restore"
       },
       {
         "id": "14.4",
-        "slug": "etcd-backup-restore"
+        "slug": "upgrading-cluster"
       },
       {
         "id": "14.5",
@@ -807,15 +807,15 @@ const data: ChapterData[] = [
       },
       {
         "id": "14.6",
-        "slug": "troubleshooting-nodes-control-plane"
+        "slug": "distributions-managed-services-conformance"
       },
       {
         "id": "14.7",
-        "slug": "troubleshooting-applications"
+        "slug": "troubleshooting-nodes-control-plane"
       },
       {
         "id": "14.8",
-        "slug": "distributions-managed-services-conformance"
+        "slug": "troubleshooting-applications"
       },
       {
         "id": "14.9",

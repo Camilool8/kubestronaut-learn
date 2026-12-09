@@ -1,0 +1,428 @@
+lesson: "14.7"
+claims:
+  - id: c1
+    where: steps.first-look.body.0
+    claim: "kubectl get nodes shows whether every node you expect is registered and Ready."
+    source: debug-cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    passage: "Listing your cluster: 'verify that all of the nodes you expect to see are present and that they are all in the `Ready` state.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c2
+    where: steps.conditions.body.0
+    claim: "kubectl describe node NODE shows the node's conditions; Ready is True, False or Unknown."
+    source: node-status
+    url: https://kubernetes.io/docs/reference/node/node-status/
+    passage: "'Ready | True if the node is healthy and ready to accept pods, False if the node is not healthy and is not accepting pods, and Unknown if the node controller has not heard from the node in the last node-monitor-grace-period (default is 50 seconds)'"
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: "The text was unchanged. The cited nodes page did not define True, False and Unknown; the node-status page does and was added as a source."
+  - id: c3
+    where: steps.conditions.body.1
+    claim: "A node sends heartbeats: .status updates and a Lease in kube-node-lease."
+    source: nodes
+    url: https://kubernetes.io/docs/concepts/architecture/nodes/
+    passage: "Node heartbeats: 'Updates to the `.status` of a Node.' / 'Lease objects within the `kube-node-lease` namespace. Each Node has an associated Lease object.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c4
+    where: steps.conditions.body.1
+    claim: "After 50 seconds of silence (the default) the node controller sets Ready to Unknown."
+    source: node-status
+    url: https://kubernetes.io/docs/reference/node/node-status/
+    passage: "'Unknown if the node controller has not heard from the node in the last `node-monitor-grace-period` (default is 50 seconds)'"
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: "The text was unchanged. The nodes page had no 50 second figure; the node-status page has it and was added as a source."
+  - id: c5
+    where: steps.conditions.body.1
+    claim: "The node controller taints the node."
+    source: nodes
+    url: https://kubernetes.io/docs/concepts/architecture/nodes/
+    passage: "Node controller: 'The node controller also adds taints corresponding to node problems like node unreachable or not ready.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c6
+    where: steps.conditions.body.1
+    claim: "By default it starts evicting the node's Pods after 5 minutes."
+    source: nodes
+    url: https://kubernetes.io/docs/concepts/architecture/nodes/
+    passage: "Node controller: 'By default, the node controller waits 5 minutes between marking the node as `Unknown` and submitting the first eviction request.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c8
+    where: steps.conditions.body.1
+    claim: "After 50 seconds of silence (the default) the node controller sets Ready to Unknown."
+    source: nodes
+    url: https://kubernetes.io/releases/
+    passage: "docker exec ksl-verify-control-plane crictl exec <kube-controller-manager> kube-controller-manager --help: '--node-monitor-grace-period duration ... (default 50s)'. The silence itself (Ready=Unknown) was not staged."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c9
+    where: steps.conditions.body.1
+    claim: "By default the node starts evicting Pods after 5 minutes."
+    source: nodes
+    url: https://kubernetes.io/releases/
+    passage: "kubectl get pod p -o jsonpath tolerations: 'node.kubernetes.io/not-ready NoExecute 300' and 'node.kubernetes.io/unreachable NoExecute 300' (300 s = 5 min, default toleration added to a new Pod)."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c10
+    where: steps.conditions.body.1
+    claim: "A node sends heartbeats as .status updates and a Lease in kube-node-lease."
+    source: nodes
+    url: https://kubernetes.io/releases/
+    passage: "kubectl get lease -n kube-node-lease: one Lease per node (ksl-verify-control-plane, ksl-verify-worker, ksl-verify-worker2), holder = node name; Ready condition LastHeartbeatTime present in describe node."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c11
+    where: steps.conditions.body.0
+    claim: "describe node shows conditions, and Ready is True, False or Unknown."
+    source: nodes
+    url: https://kubernetes.io/releases/
+    passage: "kubectl describe node ksl-verify-worker Conditions: MemoryPressure/DiskPressure/PIDPressure False, 'Ready True ... KubeletReady kubelet is posting ready status'. Only True observed; False/Unknown not staged."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c12
+    where: steps.kubelet.body.0
+    claim: "systemctl status kubelet shows the kubelet service as active (running) or failed."
+    source: debug-cluster
+    url: https://kubernetes.io/releases/
+    passage: "docker exec ksl-verify-worker systemctl status kubelet --no-pager: 'Active: active (running) since Sun 2026-11-29 02:54:21 UTC; 4 days ago'. The failed state was not staged."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c13
+    where: steps.kubelet.body.1
+    claim: "The Kubernetes debugging documentation says that digging deeper requires logging in to the machines, and lists /var/log/kubelet.log on worker nodes."
+    source: debug-cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    passage: "Looking at logs: 'digging deeper into the cluster requires logging into the relevant machines.' Worker Nodes: '`/var/log/kubelet.log` - logs from the kubelet, responsible for running containers on the node'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c14
+    where: steps.kubelet.body.1
+    claim: "On systemd machines you may use journalctl instead of reading the log files."
+    source: debug-cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    passage: "Looking at logs: 'On systemd-based systems, you may need to use `journalctl` instead of examining log files.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c15
+    where: steps.runtime.body.0
+    claim: "crictl is a command-line client for CRI-compatible container runtimes, used to inspect and debug the runtime and the applications on a node."
+    source: crictl
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/
+    passage: "'`crictl` is a command-line interface for CRI-compatible container runtimes. You can use it to inspect and debug container runtimes and applications on a Kubernetes node.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c16
+    where: steps.runtime.body.1
+    claim: "crictl ps -a lists the containers on the node and crictl pods lists the Pods."
+    source: crictl
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/
+    passage: "'List all containers: crictl ps -a' and 'List all pods: crictl pods'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c17
+    where: steps.runtime.body.1
+    claim: "crictl ps -a lists containers on the node and crictl pods lists Pods."
+    source: crictl
+    url: https://kubernetes.io/releases/
+    passage: "docker exec ksl-verify-control-plane crictl ps -a: 9 rows (etcd, kube-apiserver, kube-scheduler, kube-controller-manager, kube-proxy, kindnet-cni, coredns x2, local-path-provisioner), all Running; crictl pods: 9 rows."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c18
+    where: steps.control-plane.body.0
+    claim: "On the control plane node, crictl ps -a lists the containers and crictl logs with a container ID reads its log."
+    source: crictl
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/
+    passage: "'crictl logs 87d3992f84f74' under Get all container logs. The page says nothing about control plane nodes specifically."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c19
+    where: steps.control-plane.body.0
+    claim: "crictl logs with a container ID reads that container's log."
+    source: crictl
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/
+    passage: "Section 'Get a container's logs': 'Get all container logs:' followed by `crictl logs 87d3992f84f74`. The page gives no prose sentence; the example is the support."
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c20
+    where: steps.control-plane.body.0
+    claim: "On the control plane node, crictl ps -a lists the containers (control plane components run as containers there)."
+    source: crictl
+    url: https://kubernetes.io/releases/
+    passage: "docker exec ksl-verify-control-plane crictl ps -a shows etcd, kube-apiserver, kube-scheduler, kube-controller-manager; ls /etc/kubernetes/manifests: etcd.yaml kube-apiserver.yaml kube-controller-manager.yaml kube-scheduler.yaml. 'One of them restarting' was not staged."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c21
+    where: steps.control-plane.body.1
+    claim: "kubectl get --raw='/readyz?verbose' prints each of the API server's checks and their status."
+    source: health
+    url: https://kubernetes.io/docs/reference/using-api/health-checks/
+    passage: "Sample output under '/readyz?verbose': '[+]ping ok [+]log ok [+]etcd ok ... healthz check passed'; command given as \"kubectl get --raw='/readyz?verbose'\""
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c22
+    where: steps.control-plane.body.1
+    claim: "The verbose output is for a human to read, not for scripts."
+    source: health
+    url: https://kubernetes.io/docs/reference/using-api/health-checks/
+    passage: "'The more verbose options shown below are intended to be used by human operators to debug their cluster or understand the state of the API server.' and 'it is not intended to be consumed by a machine'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c23
+    where: steps.control-plane.body.1
+    claim: "kubectl get --raw='/readyz?verbose' prints each check and its status."
+    source: health
+    url: https://kubernetes.io/releases/
+    passage: "kc-kind get --raw='/readyz?verbose': '[+]ping ok [+]log ok [+]etcd ok [+]etcd-readiness ok [+]informer-sync ok ... readyz check passed'. 37 lines starting [+]."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - id: c24
+    where: steps.symptoms.body.0
+    claim: "With the API server down you cannot stop, update or start Pods, but existing Pods and services keep working unless they depend on the API."
+    source: debug-cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    passage: "Cluster failure modes, API server VM shutdown or apiserver crashing: 'unable to stop, update, or start new pods, services, replication controller' / 'existing pods and services should continue to work normally unless they depend on the Kubernetes API'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c25
+    where: steps.symptoms.body.0
+    claim: "Lose the API server's backing storage and it cannot start until you recover it by hand."
+    source: debug-cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    passage: "API server backing storage lost: 'the kube-apiserver component fails to start successfully and become healthy' / 'manual recovery or recreation of apiserver state necessary before apiserver is restarted'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c26
+    where: steps.symptoms.body.1
+    claim: "A replication controller and Services in front of Pods mitigate a node shutdown or a kubelet fault."
+    source: debug-cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    passage: "Mitigations: 'Action: use replication controller and services in front of pods - Mitigates: Node shutdown - Mitigates: Kubelet software fault'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c27
+    where: steps.recap.body.0
+    claim: "kubectl get nodes shows whether every node is Ready."
+    source: debug-cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    passage: "Listing your cluster: 'verify that all of the nodes you expect to see are present and that they are all in the `Ready` state.'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c28
+    where: steps.recap.body.1
+    claim: "Ready is Unknown when the node controller has not heard from the node for the grace period, 50 seconds by default."
+    source: node-status
+    url: https://kubernetes.io/docs/reference/node/node-status/
+    passage: "'Unknown if the node controller has not heard from the node in the last `node-monitor-grace-period` (default is 50 seconds)'"
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: "The text was unchanged. The nodes page did not have it; the node-status page does and was added as a source."
+  - id: c29
+    where: steps.recap.body.2
+    claim: "crictl asks the container runtime about containers and Pods; on systemd machines you may read logs with journalctl; /readyz?verbose lists its checks."
+    source: crictl
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/
+    passage: "crictl: 'inspect and debug container runtimes and applications'; debug-cluster: 'On systemd-based systems, you may need to use `journalctl`'; health: '[+]ping ok [+]log ok [+]etcd ok'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-03
+  - id: c30
+    where: steps.recap.body.3
+    claim: "With the API server down you cannot stop, update or start Pods, but running Pods keep working unless they depend on the API."
+    source: debug-cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    passage: "'unable to stop, update, or start new pods, services, replication controller' / 'existing pods and services should continue to work normally unless they depend on the Kubernetes API'."
+    check: docs
+    status: corrected
+    verifiedBy: auditor
+    date: 2026-12-03
+    note: "It said 'you cannot change anything', which is broader than the page."
+  - id: c31
+    where: exam
+    claim: "The CKA curriculum lists Troubleshooting at 30%, and its objectives cover troubleshooting clusters and nodes."
+    source: cka-curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKA_Curriculum_v1.37.pdf
+    passage: "\"30% - Troubleshooting\" with the objective \"Troubleshoot clusters and nodes\" (file CKA_Curriculum_v1.37.pdf, page 2, read from raw.githubusercontent.com/cncf/curriculum/main/)."
+    check: cncf
+    status: confirmed
+    verifiedBy: exam and ecosystem verifier
+    date: 2026-12-03
+  - id: c32
+    where: steps.kubelet.body.0
+    claim: "The kubelet is not a Pod, so kubectl logs cannot help: on systemd machines it is a service."
+    source: debug-cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    passage: "Looking at logs: 'On systemd-based systems, you may need to use `journalctl` instead of examining log files.' Worker Nodes: '`/var/log/kubelet.log` - logs from the kubelet'. Recorded run: 'Loaded: loaded (/etc/systemd/system/kubelet.service; enabled; preset: enabled); Active: active (running)'"
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-03
+    note: "inference from c12, c13, c14: the page lists the kubelet's logs as files or journalctl on the node, and the passed systemctl status kubelet record shows kubelet.service as a systemd unit."
+  - id: c33
+    where: steps.kubelet.body.1
+    claim: "journalctl -u kubelet reads the kubelet's logs on a systemd machine."
+    source: debug-cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    passage: "journalctl -u kubelet --no-pager | tail -n 20: printed 20 lines"
+    check: cluster
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-03
+    note: "from the recorded run of practice.kubeadm"
+  - id: c34
+    where: steps.control-plane.body.0
+    claim: "The kubelet re-reads the static Pod manifests in /etc/kubernetes/manifests."
+    source: static-pod
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/
+    passage: "'The running kubelet periodically scans the configured directory (/etc/kubernetes/manifests in our example) for changes and adds/removes Pods as files appear/disappear in this directory.'"
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-03
+  - id: c35
+    where: steps.control-plane.body.0
+    claim: "The control plane components' manifests, such as kube-apiserver.yaml, are under /etc/kubernetes/manifests."
+    source: static-pod
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/
+    passage: "ls /etc/kubernetes/manifests: etcd.yaml kube-apiserver.yaml kube-controller-manager.yaml kube-scheduler.yaml"
+    check: cluster
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-03
+    note: "from the recorded run of practice.kubeadm"
+  - id: c36
+    where: steps.symptoms.body.1
+    claim: "A replication controller keeps Pod copies running."
+    source: replication-controller
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/replicationcontroller/
+    passage: "A ReplicationController ensures that a specified number of pod replicas are running at any one time."
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+  - id: c37
+    where: steps.symptoms.body.0
+    claim: "The API server's backing storage is etcd."
+    source: debug-cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    passage: "API server backing storage (i.e., etcd's data directory) lost"
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-08
+commands:
+  - where: steps.first-look.cmd
+    cmd: "kubectl get nodes"
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: "ksl-verify-control-plane Ready control-plane v1.37.0; ksl-verify-worker Ready <none> v1.37.0; ksl-verify-worker2 Ready <none> v1.37.0. All Ready; the NotReady row the scene shows was not staged."
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.conditions.cmd
+    cmd: "kubectl describe node NODE"
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: "Run as kubectl describe node ksl-verify-worker, reduced to Conditions: MemoryPressure False; DiskPressure False; PIDPressure False; Ready True KubeletReady 'kubelet is posting ready status'. Taints: <none>. Healthy cluster only."
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.kubelet.cmd
+    cmd: "systemctl status kubelet"
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: "On the node (docker exec stood in for ssh): Loaded: loaded (/etc/systemd/system/kubelet.service; enabled; preset: enabled); Active: active (running) since Sun 2026-11-29 02:54:21 UTC; 4 days ago"
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.runtime.cmd
+    cmd: "crictl ps -a"
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: "On the control plane node: 9 containers, all Running, ATTEMPT 0. (The verifier ran plain crictl ps for this step, same containers, no flags or sudo needed.)"
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: steps.control-plane.cmd
+    cmd: "kubectl get --raw='/readyz?verbose'"
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: "[+]ping ok [+]log ok [+]etcd ok [+]etcd-readiness ok [+]informer-sync ok ... last line: readyz check passed"
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.kubeadm
+    cmd: "kubectl get nodes; kubectl get pods -n kube-system; kubectl describe node <node>; systemctl status kubelet; journalctl -u kubelet --no-pager | tail -n 20; crictl ps -a; crictl pods; ls /etc/kubernetes/manifests; kubectl get --raw='/readyz?verbose'; kubectl logs -n kube-system kube-scheduler-<node> --tail=5"
+    target: kind v1.37.0 (kubeadm)
+    status: passed
+    output: "Re-run by the auditor after the last edit; node commands ran on the node with docker exec standing in for ssh. get nodes: three nodes Ready v1.37.0. kube-system: etcd, kube-apiserver, kube-controller-manager, kube-scheduler, kube-proxy, kindnet, coredns, all Running. describe node ksl-verify-worker Conditions: MemoryPressure, DiskPressure, PIDPressure False; Ready True KubeletReady. systemctl status kubelet: Active: active (running). journalctl -u kubelet | tail -n 20: printed 20 lines. crictl ps -a on the control plane node: 9 container rows (local-path-provisioner, coredns x2, kindnet, kube-proxy, etcd, kube-apiserver, kube-scheduler, kube-controller-manager), ATTEMPT 0. crictl pods: 9 Pods. ls /etc/kubernetes/manifests: etcd.yaml kube-apiserver.yaml kube-controller-manager.yaml kube-scheduler.yaml. readyz?verbose: first five checks ping, log, etcd, etcd-readiness, informer-sync, all ok; last line readyz check passed. scheduler log --tail=5: printed 5 lines."
+    verifiedBy: auditor
+    date: 2026-12-03
+  - where: practice.k3s
+    cmd: "kubectl get nodes; kubectl get pods -n kube-system; kubectl describe node <node>"
+    target: k3s v1.37.0+k3s1
+    status: passed
+    output: "get nodes: d5fdaddad690 Ready control-plane v1.37.0+k3s1. kube-system: coredns, helm-install-* (Completed), local-path-provisioner, metrics-server, svclb-traefik, traefik; no kube-apiserver, kube-scheduler, kube-controller-manager or etcd Pods. describe node: Memory/Disk/PID False; Ready True KubeletReady."
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+  - where: practice.k3s
+    cmd: "systemctl status k3s"
+    target: k3s v1.37.0+k3s1
+    status: unverified
+    reason: "The k3s test node is a container with no systemd: 'OCI runtime exec failed: exec: \"systemctl\": executable file not found in $PATH'. journalctl is also absent. The k3s service name on a real install was not seen."
+    verifiedBy: cluster verifier
+    date: 2026-12-03
+removed: []
+open: []

@@ -25,7 +25,7 @@ NEW `fill`: a level drawn inside a container cube, taller when it uses more. No 
 
 NEW `limit-mark`: a flat line across the tank with a short tick, for the floor and the ceiling. Lessons 1.1 and 1.6 ask for a limit mark too; reuse that one if it exists. `boundary` encloses other actors and does not read as a level.
 
-The `wall` can reuse `boundary`, as the gate frames in 3.8 do, drawn as one low straight segment with no enclosure, so no NEW `divider` is needed. The `stranded` area uses `ghost` (dashed outline, no fill) and not hatching, because the visual vocabulary says no hatching: stripes alias at small sizes.
+The `wall` can reuse `boundary`, as the gate frames in 3.5 do, drawn as one low straight segment with no enclosure, so no NEW `divider` is needed. The `stranded` area uses `ghost` (dashed outline, no fill) and not hatching, because the visual vocabulary says no hatching: stripes alias at small sizes.
 
 ## Layout
 

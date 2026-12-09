@@ -1,0 +1,72 @@
+id: "6.5"
+chapter: "06"
+slug: dns-coredns
+verifiedAgainst: "1.37"
+
+maturity: []
+
+exam: { cert: CKA, bank: cka-mock-01, domain: "Services and Networking", weight: 20, source: cka-curriculum }
+
+sources:
+  - id: dns
+    title: DNS for Services and Pods
+    url: https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/
+    publisher: Kubernetes Documentation
+  - id: dns-custom
+    title: Customizing DNS Service
+    url: https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/
+    publisher: Kubernetes Documentation
+  - id: dns-debug
+    title: Debugging DNS Resolution
+    url: https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/
+    publisher: Kubernetes Documentation
+  - id: coredns-k8s
+    title: kubernetes
+    url: https://coredns.io/plugins/kubernetes/
+    publisher: CoreDNS (CNCF)
+  - id: resolv-conf
+    title: resolv.conf(5)
+    url: https://man7.org/linux/man-pages/man5/resolv.conf.5.html
+    publisher: Linux man-pages
+  - id: hostname-7
+    title: hostname(7)
+    url: https://man7.org/linux/man-pages/man7/hostname.7.html
+    publisher: Linux man-pages
+  - id: cka-curriculum
+    title: CKA Curriculum v1.37
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf
+    publisher: CNCF
+
+code:
+  file: Corefile
+  language: text
+  lines:
+    - '.:53 {'
+    - '    errors'
+    - '    health'
+    - '    ready'
+    - '    kubernetes cluster.local in-addr.arpa ip6.arpa {'
+    - '        pods insecure'
+    - '        fallthrough in-addr.arpa ip6.arpa'
+    - '    }'
+    - '    forward . /etc/resolv.conf'
+    - '    cache 30'
+    - '    loop'
+    - '    reload'
+    - '    loadbalance'
+    - '}'
+
+facts: []
+
+scene:
+  labelKeys: [client, client2, nsShop, nsTools, svcWeb, plate, svcDns, coredns, corefile, upstream, qShort, qSuffix1, qNamespace, qOutside, answer, stub]
+
+steps:
+  - { id: names, lines: [5], sources: [dns, dns-custom] }
+  - { id: resolv, lines: [1], sources: [dns, dns-custom, resolv-conf] }
+  - { id: other-namespace, lines: [5], sources: [dns] }
+  - { id: coredns, lines: [1, 5, 6, 7, 8], sources: [dns-custom, coredns-k8s] }
+  - { id: outside, lines: [9, 10], sources: [dns-custom, resolv-conf, hostname-7] }
+  - { id: change, lines: [9, 12], sources: [dns-custom] }
+  - { id: headless-and-debug, lines: [5], sources: [dns, dns-debug] }
+  - { id: recap, lines: [5, 9, 10], sources: [dns, dns-custom] }

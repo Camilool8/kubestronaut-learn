@@ -15,7 +15,7 @@
 | `hand` | A person's hand with its arrow reaching into the cluster. Steps `push` and `heal` | `person` (NEW, asked for in 13.5) | none | `byHand` ("kubectl") |
 | `cards` | Four cards in a row above the stage: `card-declarative`, `card-versioned`, `card-pulled`, `card-reconciled`. From step `principles` | `config` | none | `declarative`, `versioned`, `pulled`, `reconciled` |
 | `lock` | A padlock on `git`. Step `tradeoffs` on | a sticker on `git`, not a block | none | `branchProtection` ("branch protection") |
-| `vault` | The secrets manager, below `git`. Step `tradeoffs` on | `cloud` (NEW, asked for in 11.4) | none | `secretsManager` ("secrets manager") |
+| `vault` | The secrets manager, below `git`. Step `tradeoffs` on | `cloud` (NEW, asked for in 11.5) | none | `secretsManager` ("secrets manager") |
 | `secret-card` | A small secret card that appears at `git`'s door and is sent to `vault`. Step `tradeoffs` only | `config` | `secret` | none |
 
 Parts the motion needs, which the blueprint's actor list does not name:
@@ -33,7 +33,7 @@ NEW kind `boundary`: the cluster edge. Nothing existing draws a border that othe
 
 NEW kind `person`: a figure for a human role, asked for in 13.5. The hand is that figure, drawn with a hand-sized arrow.
 
-NEW kind `cloud`: a service outside the cluster, asked for in 11.4. `storage` reads as a volume in the cluster.
+NEW kind `cloud`: a service outside the cluster, asked for in 11.5. `storage` reads as a volume in the cluster.
 
 NEW element `loop-ring` and `lamp`: both already asked for in earlier lessons. Reuse them.
 

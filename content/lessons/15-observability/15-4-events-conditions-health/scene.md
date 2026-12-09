@@ -32,7 +32,7 @@ reads as a yes-or-no value. The state is carried by a tick or a cross inside the
 NEW kind `control-plane`: already asked for in lesson 12.3. The API server needs a role of its own; no existing kind
 reads as the component every request goes through.
 
-NEW kind `mini-table`: already asked for in lesson 14.4. A flat card of labelled rows; no existing kind shows a list.
+NEW kind `mini-table`: already asked for in lesson 14.3. A flat card of labelled rows; no existing kind shows a list.
 
 NEW icon `api`: already asked for in lesson 12.3: the upstream community icon for the API server. No existing icon
 stands for it.

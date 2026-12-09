@@ -1,0 +1,163 @@
+title: Node autoscaling
+summary: >-
+  Watch a cluster add a node for Pods that fit nowhere, then remove a node it no longer needs, and see what can keep a
+  node alive.
+
+factsTitle: A cluster in a cloud
+
+facts:
+  nodes:
+    short: nodes
+    label: Nodes in the cluster
+  pending:
+    short: pending
+    label: Pods that fit nowhere
+
+sceneLabels:
+  node: node
+  pending: Pending
+  nodeAutoscaler: node autoscaler
+  cloudApi: cloud API
+  wouldFit: would it fit?
+  nodeGroup: node group
+  anyShape: any shape that fits
+  clusterAutoscaler: Cluster Autoscaler
+  karpenter: Karpenter
+  consolidate: consolidate
+  drain: drain
+  pdb: PDB
+  hpa: HPA
+  scheduler: scheduler
+  requests: requests
+  notUsage: not usage
+
+codeComments: {}
+
+steps:
+  full:
+    short: Out of nodes
+    label: More replicas need somewhere to go
+    kind: Concept
+    body:
+      - >-
+        Lessons 11.1 to 11.4 changed Pods. Say an <b>HPA</b> asks for six replicas, but the cluster has room for
+        four. Four run and two cannot be scheduled. They are the two Pods hovering over the three full nodes.
+      - >-
+        The workload autoscaler did its job; the cluster is too small. <b>Node autoscaling</b> changes the number of
+        machines: it adds Nodes for Pods that cannot be scheduled, and consolidates Nodes the cluster does not need.
+    sceneAlt: >-
+      Three full nodes, each with a gauge nearly filled, stand in a row. Two Pods hover above them, both marked
+      Pending.
+
+  signal:
+    short: The signal
+    label: Pending Pods, not busy CPUs
+    kind: Rule
+    body:
+      - >-
+        The trigger is not load. A node autoscaler acts on Pods that cannot be scheduled on the existing Nodes.
+        Cluster Autoscaler, for one, checks for them every 10 seconds by default. The new
+        <b>node autoscaler</b> block is wired only to the two Pending Pods.
+      - >-
+        The node autoscaler works from Pod resource requests and does not directly take real usage into account. So the high needle on one node changes nothing: the autoscaler ignores it.
+    sceneAlt: >-
+      The node autoscaler block appears with lines to the two Pending Pods only. On one node the gauge's real-use
+      needle is high, and the block does not react to it.
+
+  provision:
+    short: Provision
+    label: Simulate, then buy
+    kind: Process
+    body:
+      - >-
+        Cluster Autoscaler builds a template of a machine that does not exist yet and checks whether the
+        unschedulable Pods would fit. Whatever node is provisioned must have enough resources to satisfy their requests.
+      - >-
+        In the diagram, a ghost <b>node-4</b> shows the two Pods fitted inside it in outline. The cloud hands out the
+        machine, node-4 turns solid, and the Pods land on it.
+    sceneAlt: >-
+      A dashed ghost node-4 appears at the end of the row with the two Pods outlined inside it. The cloud API block
+      pulses, node-4 turns solid, and the two Pods move onto it and become ready.
+
+  two-kinds:
+    short: Two designs
+    label: Fixed groups or any machine that fits
+    kind: Concept
+    body:
+      - >-
+        SIG Autoscaling sponsors two node autoscalers. <b>Cluster Autoscaler</b> adds Nodes to, and removes them from,
+        node groups you configure beforehand. On the left are three groups, each with a size knob.
+      - >-
+        <b>Karpenter</b> works from a NodePool, the constraints an operator sets, and works directly with individual
+        cloud machines rather than groups. On the right, one catalogue of shapes has one picked to fit the two Pods.
+        Both react to Pods that cannot be scheduled.
+    sceneAlt: >-
+      The stage dims. On the left, three labelled node groups each have a size knob. On the right, one catalogue of
+      machine shapes has one shape picked to fit the two Pods.
+
+  consolidate:
+    short: Consolidate
+    label: Remove a node the cluster does not need
+    kind: Process
+    body:
+      - >-
+        The other half runs the other way. The HPA has scaled down, and node-4 holds one Pod. Consolidation asks: if
+        this node were gone, would its Pods fit on the others? Like provisioning, it counts requests, not real usage.
+      - >-
+        The Pod's outline fits on node-2. So node-4 is tainted, its Pod is evicted and moves to node-2, and then node-4 is
+        removed. Removing a non-empty Node terminates its Pods. Cluster Autoscaler by default checks nodes below 50% utilisation, unneeded for over
+        10 minutes.
+    sceneAlt: >-
+      Node-4 holds a single Pod and its gauge is low. The Pod's outline is tried on node-2 and fits. Node-4 is
+      marked drain, the Pod moves to node-2, and node-4 disappears, leaving three nodes.
+
+  blockers:
+    short: What blocks it
+    label: Some Pods keep a node alive
+    kind: Rule
+    body:
+      - >-
+        A node can stay because of the Pods on it. Cluster Autoscaler lists these: a restrictive
+        <b>PodDisruptionBudget</b>, a Pod no controller backs, a Pod with local storage (unless annotated), or a Pod
+        that scheduling constraints keep from moving elsewhere.
+      - >-
+        Here node-3 has one Pod wearing a shield. The removal arrow stops at it. One such Pod can keep its node from being
+        removed, so when a cluster will not shrink, look for it.
+    sceneAlt: >-
+      Node-3 holds one Pod wearing a PDB shield. An arrow from the node autoscaler toward node-3 stops at the shield,
+      and the node stays.
+
+  together:
+    short: The whole chain
+    label: One chain, one signal per link
+    kind: Rule
+    body:
+      - >-
+        Put lessons 11.1 to 11.5 together. Load rises, so the <b>HPA</b> adds replicas. They do not fit, so Pods go Pending.
+        Pending Pods make the <b>node autoscaler</b> add a Node.
+      - >-
+        It all depends on honest requests, which is the VPA's job: requests that are too high can wrongly keep a node
+        from being consolidated. When load falls, consolidation lets you stop paying for capacity you do not need.
+    sceneAlt: >-
+      A chain of three blocks, HPA, scheduler and node autoscaler, sits above the dimmed nodes. A signal passes
+      between each pair, and the second is labelled Pending.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>Node autoscaling</b> adds Nodes when Pods cannot be scheduled, and removes underused Nodes whose Pods fit
+        elsewhere.
+      - >-
+        It reasons from Pod resource requests, and does not directly take real usage into account.
+      - >-
+        <b>Cluster Autoscaler</b> adds Nodes to, and removes them from, node groups you configure beforehand; <b>Karpenter</b> provisions individual
+        machines from a NodePool.
+      - >-
+        Removal terminates the Pods on a node, so a restrictive PodDisruptionBudget or a Pod that cannot be moved can
+        block it. Next, lesson 11.3: serverless on Kubernetes.
+    sceneAlt: >-
+      Three nodes stand in a row, each with its gauge and its Pods. Nothing is Pending, and the chain and the node
+      autoscaler are gone.
