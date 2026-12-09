@@ -107,7 +107,7 @@ claims:
     date: 2026-12-03
   - id: c11
     where: steps.first-step.body.0
-    claim: "A change to the Pod template starts the release: the first step is setWeight: 20, a weight of 20 percent, then the pause."
+    claim: "A change to the Pod template starts the release: the first step is setWeight: 20, meaning 20 percent, then the pause."
     source: rollouts
     url: https://argoproj.github.io/argo-rollouts/
     passage: 'How does it work?: "When the `spec.template` is changed, that signals to the Argo Rollouts controller that a new ReplicaSet will be introduced. The controller will use the strategy set within the `spec.strategy` field". The canary page (canary source) says setWeight is "the percentage of traffic that should be sent to the canary". The spec page: "- setWeight: 20 # Sets the ratio of canary ReplicaSet to 20%". The first step then the pause follows the order of the example steps; the cluster run (c12) shows it.'
@@ -356,7 +356,7 @@ claims:
     note: The claim was first checked against the Kubernetes API reference, which does not list a CRD; it is now checked against the Rollout Specification page and the recorded apply on kind v1.37.0.
   - id: c36
     where: steps.first-step.body.1
-    claim: The new Pods of a canary step are the canary, a small group; the first step reaches one Pod, not five.
+    claim: The new Pods of a canary step are the canary, a small group; if the release is bad, it reaches one Pod, not five.
     source: canary
     url: https://argoproj.github.io/argo-rollouts/features/canary/
     passage: 'Canary page: "The `setWeight` field dictates the percentage of traffic that should be sent to the canary."; Concepts page: canary "exposes a subset of users to the new version of the application". One new Pod at the first step: c12.'
@@ -456,6 +456,17 @@ claims:
     verifiedBy: edit verifier
     date: 2026-12-08
     note: from the recorded run of steps.climb.cmd (kind v1.37.0, run with -n ksl-16-5)
+  - id: c48
+    where: steps.first-step.body.1
+    claim: A traffic router controls traffic between versions.
+    source: canary
+    url: https://argoproj.github.io/argo-rollouts/features/canary/
+    passage: "trafficRouting: The traffic management rules to apply to control the flow of traffic between the active and canary versions. If not set, the default weighted pod replica based routing will be used."
+    check: docs
+    status: confirmed
+    verifiedBy: edit verifier
+    date: 2026-12-09
+    note: Read on the canary page in this task. The pointer "see Variations" fits step variants, which shows a router.
 commands:
   - where: manifest
     cmd: kubectl apply -f web-rollout.yaml

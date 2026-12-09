@@ -1,0 +1,81 @@
+import fs from 'node:fs';import path from 'node:path';
+const R=new URL('.',import.meta.url).pathname.replace(/\/$/,'');const A=path.dirname(R);const S=path.dirname(A);const root=process.cwd();
+const only=process.argv[3]?process.argv[3].split(','):null;const name=process.argv[2];
+// audit findings carry the lesson numbers from before the reorder
+const OLD2NEW={'3.8':'3.5','3.5':'3.6','3.6':'3.7','3.7':'3.8','6.4':'6.5','6.5':'6.4','11.5':'11.3','11.3':'11.4','11.4':'11.5','13.4':'13.1','13.1':'13.2','13.2':'13.3','13.3':'13.4','14.4':'14.3','14.3':'14.4','14.8':'14.6','14.6':'14.7','14.7':'14.8'};
+const dirs={};
+for(const ch of fs.readdirSync('content/lessons').sort()) for(const d of fs.readdirSync('content/lessons/'+ch)){const m=d.match(/^(\d+)-(\d+)-/);if(m)dirs[m[1]+'.'+m[2]]={dir:`${root}/content/lessons/${ch}/${d}`,rel:`${ch}/${d}`};}
+let lessons=[];
+for(const f of fs.readdirSync(A+'/fix')){const j=JSON.parse(fs.readFileSync(A+'/fix/'+f,'utf8'));const old=j.lesson;const id=OLD2NEW[old]||old;
+ const terms=(j.termsUsedButNotTaughtYet||[]).filter(t=>/^not found/.test(t.explainedIn||'')).map(t=>t.term);
+ if(!terms.length||!dirs[id])continue;
+ const tf=`${R}/${id}.json`;fs.writeFileSync(tf,JSON.stringify({lesson:id,terms},null,1));
+ lessons.push({id,...dirs[id],terms,findings:tf,residue:`${A}/residue/${old}.json`});}
+lessons.sort((a,b)=>parseFloat(a.id.split('.')[0])-parseFloat(b.id.split('.')[0])||a.id.split('.')[1]-b.id.split('.')[1]);
+if(only)lessons=lessons.filter(l=>only.includes(l.id));
+const ec=fs.readFileSync(root+'/content/pipeline/edit-check.js.txt','utf8');
+const i=ec.indexOf('const prompt = '),j=ec.indexOf("phase('Check edits')");
+const checkCode=ec.slice(i,j).replace('const prompt =','const checkPrompt =').replace('const SCHEMA =','const CHECK_SCHEMA =');
+const extra=fs.readFileSync(S+'/bp/extra.txt','utf8');
+const head=`export const meta = {
+  name: 'define-untaught-terms',
+  description: 'Give each technical term that no lesson explains a short definition where it is first used, then check every added definition against a primary source',
+  phases: [{ title: 'Define', detail: 'one editor per lesson' }, { title: 'Check edits', detail: 'one independent checker per edited lesson' }],
+}
+const { root, chapterDir, date, scratch } = ${JSON.stringify({root,chapterDir:'.',date:'2026-12-09',scratch:S})}
+const LESSONS = ${JSON.stringify(lessons)}
+const EXTRA = ${JSON.stringify(extra)}
+${checkCode}
+const FIX_SCHEMA = { type: 'object', required: ['lesson', 'editedParts', 'terms', 'testsPass'], properties: {
+  lesson: { type: 'string' }, testsPass: { type: 'boolean' },
+  editedParts: { type: 'array', items: { type: 'string' }, description: 'en.yaml key paths whose text you changed, e.g. steps.sync.body.1, steps.cri.note.text' },
+  terms: { type: 'array', items: { type: 'object', required: ['term', 'outcome'], properties: {
+    term: { type: 'string' },
+    outcome: { type: 'string', enum: ['defined', 'already_explained_here', 'explained_in_earlier_lesson', 'not_in_lesson', 'no_source_found'] },
+    where: { type: 'string', description: 'en.yaml key path of the definition' },
+    definition: { type: 'string', description: 'the words you added, or the words already there' },
+    sourceUrl: { type: 'string', description: 'the page the definition rests on' },
+    sourceWords: { type: 'string', description: 'the exact words on that page that support the definition' },
+    earlierLesson: { type: 'string' },
+  } } },
+  trimmed: { type: 'array', items: { type: 'string' }, description: 'wording you shortened to stay within a limit: before -> after' },
+  deleted: { type: 'array', items: { type: 'string' }, description: 'every sentence or clause removed outright from en.yaml, with the reason' },
+  needsDecision: { type: 'array', items: { type: 'string' } },
+} }
+const fixPrompt = (l) => \`You are an editor on a Kubernetes course (course version: Kubernetes 1.37). A review found technical terms that a lesson uses as if the learner knew them, although no lesson of the course explains them. Your job: in ONE lesson, give each listed term a short definition at the place it is first used. Nothing else.
+
+LESSON \${l.id}. Folder: \${l.dir} (en.yaml = every word the learner reads; lesson.yaml = structure and the list of sources; scene.md = brief for the diagram; practice.yaml; verification.yaml = each claim, its source page, the supporting passage). Read \${root}/content/README.md for the package format and limits, then read en.yaml in full.
+THE TERMS: \${JSON.stringify(l.terms)}. A slash joins terms that the review grouped; treat each one. Words in brackets are the reviewer's hint, not part of the term.
+
+FOR EACH TERM, in this order:
+1. Find where en.yaml first uses it (Grep; also the practice.yaml prose). If the lesson no longer uses the term, outcome not_in_lesson.
+2. If the lesson already says what it is in plain words at or before that first use (an earlier edit may have added this), outcome already_explained_here. Do not add a second explanation.
+3. Search the EARLIER lessons (Grep in \${root}/content/lessons; the list in course order is \${root}/content/STATUS.md; lesson 4.4 is at \${root}/src/lessons/04-workloads/4-4-replicasets-deployments/en.yaml). If an earlier lesson explains the term in plain words, outcome explained_in_earlier_lesson: add only the pointer "(lesson X.Y)" at the first use if there is none, and name the lesson.
+4. Otherwise DEFINE it: add a few plain words at the first use that say what the thing is, in a form that fits the sentence. Good shapes: "gRPC, a protocol for calling functions on another program over the network," or "the OOM killer (the kernel routine that ends a process when memory runs out)". Aim for 4 to 14 words. One definition per term, at its first use in the lesson only. If the step has a "note" with room, or no room in the body, the definition may go in the note. A name of a product or project gets what kind of thing it is and whose ("Traefik, an open-source ingress controller", "RDS, the managed database service of AWS").
+
+THE DEFINITION MUST REST ON A PAGE, NOT ON YOUR MEMORY.
+- First look in this lesson's own sources: local plain-text copies are listed in the "files" map of \${l.residue} (URL to file path; Grep them with distinctive words, the lines are long), and verification.yaml may already hold a claim that says what the term is.
+- If they do not say it, open a PRIMARY page: the project's or product's own documentation or repository, the specification or standard (IETF RFC, W3C, kernel.org and the Linux man-pages, kubernetes.io glossary and docs, etcd.io, grpc.io, cncf.io, the vendor's own documentation). Not Wikipedia, not blogs, not tutorials. At most three pages per term. If WebFetch cuts a page short, download it with curl -L -A 'Mozilla/5.0' into \${scratch}/terms-\${l.id}/ and Grep the text.
+- Write the definition so it says no more than the words you found. Report the page URL and the exact supporting words (sourceUrl, sourceWords). Add the page to lesson.yaml "sources" (id, title, url, publisher) and to that step's "sources" list, following the form of the entries already there. Do not write the claim into verification.yaml: an independent checker opens the page and does that.
+- If you find no primary page that says what the term is, do not define it from memory: outcome no_source_found, and say under needsDecision what you tried.
+
+RULES
+- You may write only inside this lesson's folder. Do not run git. Do not run kubectl, helm, kind, docker or anything that reaches a cluster. Never write a person's name, an e-mail address or a local file path into a file.
+- Change nothing but the definitions and pointers. Do not rewrite, reorder or polish other sentences.
+- Keep the limits: a step body has at most 2 paragraphs and 85 words; a Recap at most 4 paragraphs and 120 words; a note at most 50 words; a step's "short" at most 24 characters. Body markup is <b> and <code> only. If the definition would break a limit: first make the definition shorter (3 to 6 words is enough), then try the step's note, and only then shorten other wording in the same paragraph WITHOUT dropping a fact, a number or a pointer, and list it under "trimmed". Every sentence you shorten must still be a complete, natural sentence: never cut a sentence's ending, never turn a sentence into a fragment or a label. Never remove a supported fact and never remove the sentence that carries the step's idea; list anything deleted outright under "deleted". If there is truly no room, put the definition in the step's note; if there is no note and no room, report it under needsDecision.
+- British spelling (colour, labelled, organise), second person ("you"), plain short sentences, no dashes used as punctuation.
+- Do not change step ids, fact ids, step kinds, the code file, any "cmd" or scene label keys.
+- When done, run in \${root}: pnpm vitest run tests/unit/content-drafts.test.ts -t "draft \${l.id}" and fix what it reports inside your lesson folder (ignore a failure about content/STATUS.md).
+
+Report every listed term with its outcome. editedParts must list every en.yaml key path whose text you changed.\`
+const results = await pipeline(LESSONS,
+  (l) => agent(fixPrompt(l), { label: \`define \${l.id}\`, phase: 'Define', model: 'sonnet', agentType: 'general-purpose', schema: FIX_SCHEMA }),
+  (fix, l) => {
+    if (!fix) return { id: l.id, failed: 'fix' }
+    if (!fix.editedParts || fix.editedParts.length === 0) return { id: l.id, fix, check: null }
+    const extra = \`An editor added short definitions of technical terms to these parts (and, where a limit required it, shortened other wording in the same paragraph). Its report: \` + JSON.stringify({ terms: fix.terms, trimmed: fix.trimmed || [], deleted: fix.deleted || [] }) + \`\\nFor every term with outcome "defined": the definition is a FACT. Open the page the editor names (sourceUrl) yourself and find the words. If the page supports the definition, add a claim for it (check: docs, the exact supporting words as passage, status: confirmed, verifiedBy: edit verifier), and make sure the page is in lesson.yaml sources and in the step's sources. If the definition says more than the page, narrow the definition in en.yaml to what the page says and record that as corrected. If the page does not support it, look in at most two other primary pages (the project's own documentation, the specification, kubernetes.io); if none supports it, remove the definition from en.yaml, restore the sentence to read naturally, and report it under unconfirmed. Wikipedia, blogs and tutorials are not acceptable sources. For an added pointer "(lesson X.Y)": check in \${root}/content/STATUS.md and that lesson's en.yaml that it does explain the term. For everything listed under trimmed or deleted: check that no supported fact and no step's main idea was lost; if one was, put it back within the limits. Local plain-text copies of this lesson's earlier source pages are in the "files" map of \${l.residue}.\\n\` + EXTRA
+    return agent(checkPrompt({ id: l.id, dir: l.rel, steps: fix.editedParts.join(', '), extra }), { label: \`check \${l.id}\`, phase: 'Check edits', model: 'sonnet', agentType: 'general-purpose', schema: CHECK_SCHEMA }).then((check) => ({ id: l.id, fix, check }))
+  })
+return results.map((r, i) => r ?? { id: LESSONS[i].id, failed: 'pipeline' })
+`;
+fs.writeFileSync(`${R}/${name}.js`,head);console.log(`${R}/${name}.js`,lessons.length,lessons.map(l=>l.id).join(' '));

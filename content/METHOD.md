@@ -150,6 +150,12 @@ What the first audit taught:
 - Dates in prose are day, month, year ("7 December 2026"). Spelling is British; API field names and quoted level names keep their own spelling.
 - A proposal to move a lesson is reported to Camilo, never acted on without his word: see "Moving a lesson".
 
+## Defining terms no lesson teaches
+
+The audit lists terms a lesson uses as known that no lesson explains. `define-terms.mjs.txt` gives each lesson's list to one editor, which adds a few defining words at the first use (or a note when the body is full) and names the primary page they rest on; the edit verifier opens that page and writes the claim. Of 137 listed uses, 64 were defined, 54 were already explained by the audit's own edits or an earlier lesson, 5 were gone, and 3 found no primary page (kernel in 0.3, kernel space and hash table in 6.3, token cache in 19.1) and stay as they are. 81 editors and 54 verifiers, about 9M tokens on the mid model.
+
+The pilot showed one trap: an editor at the word limit cuts the end off another sentence to make room. The rule that fixed it: shorten the definition first, then use the note, and a shortened sentence must stay a complete sentence. Read the whole `en.yaml` diff afterwards all the same.
+
 ## Moving a lesson
 
 Only on Camilo's word. A lesson's number is its place, so a move renumbers: the folder, `id` in `lesson.yaml`, `src/curriculum/chapters.ts`, the keys of `src/curriculum/en.yaml`, the slug overrides in `scripts/import-curriculum.ts`, and every "lesson X.Y" in every other lesson. Slugs never change.
