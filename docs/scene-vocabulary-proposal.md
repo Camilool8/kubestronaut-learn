@@ -1,6 +1,6 @@
 # Scene vocabulary: proposal
 
-Status: proposed, not built. Nothing here is in the engine yet. Once agreed, each piece moves into `docs/visual-vocabulary.md` as it is built, and this file is deleted when the last one lands.
+Status: decided, not built. Nothing here is in the engine yet. Once agreed, each piece moves into `docs/visual-vocabulary.md` as it is built, and this file is deleted when the last one lands.
 
 ## Why
 
@@ -14,16 +14,16 @@ This proposal merges the 110 names into 23 building blocks. With all 23 built, e
 
 ## New box kinds
 
-A box kind is a role with its own colour (a face set in `scene.css`). Add one only for a new role.
+A box kind is a role with its own colour (a face set in `scene.css`). Add one only for a new role. Four of these get a face set; `cloud` and `person` share the faces of `app` (see "Decisions").
 
 | Name | What it draws | Lessons | Replaces these requests |
 |---|---|---|---|
 | `control-plane` | The control plane: a plate, and the component blocks that stand on it (API server, scheduler, controller manager, etcd). Told apart by icon, like controllers are today. | 45 | `control-plane` (44), `api` (3) |
 | `app` | A program that is not a Kubernetes object: a plain process, `kubectl`, a client, a language model, an agent, a console window. The sticker says which. | 28 | `app` (21), `model` (3), `c-app` (2), `agent` (2), `window` (1), `app for kubectl` (1) |
-| `cloud` | A service outside the cluster: a cloud API that hands out machines, an identity provider, a key service. | 5 | `cloud` (4), `identity-provider` (1) |
+| `cloud` | A service outside the cluster: a cloud API that hands out machines, an identity provider, a key service. Drawn with the `app` faces and a cloud glyph. | 5 | `cloud` (4), `identity-provider` (1) |
 | `layer` | A flat slab that other things stand on and share: the operating system or kernel under a machine, a shared layer under two tenants. A virtual machine is a `container` box with a `layer` inside. | 12 | `os` (8), `layer` (3), `vm` (1) |
 | `device` | Hardware inside a node that is counted, not scheduled onto: a GPU, a CPU core. | 7 | `device` (6), `core` (1) |
-| `person` | A figure for a human. One variant, marked, for an attacker. A crowd is a field of small ones. | 19 | `person` (13), `intruder` (4), `crowd` (1) |
+| `person` | A peg figure for a human, in the `app` faces. One variant, marked, for an attacker. A crowd is a field of small ones. | 19 | `person` (13), `intruder` (4), `crowd` (1) |
 | `node-alt` | A second face set for the `node` kind, for the Windows node of 14.9, with a sticker so hue does not carry it alone. | 1 | `os-windows` (1) |
 
 ## New flat elements
@@ -83,13 +83,68 @@ Each batch is one pull request that adds its blocks to a gallery page showing ev
 
 This order follows lesson count, not course order. Chapters 0 to 2 need only `app`, `region`, `socket`, `control-plane`, `layer`, `track`, `chip`, `lamp`, `tree`, `loop-ring` and `mini-table`, so if publishing from chapter 0 matters more than volume, `layer`, `track`, `tree` and `loop-ring` move up.
 
-## Decisions to make
+## Decisions
 
-1. **Colours for six new roles.** The nine existing kinds already use amber, slate, blue, purple, orange, stone, teal, mint and rose. Proposal: `control-plane` and `device` get a hue of their own; `app`, `cloud`, `layer` and `person` are neutral (ink and greys) and are told apart by shape. To be settled on the gallery page, dark theme first.
-2. **How a person is drawn.** Every shape so far is a block. A figure is the first that is not. Proposal: a simple peg (a short cylinder with a round head), with a marked variant for the attacker.
-3. **One `mark` with glyphs, or separate props.** Proposal: one. The cost is that the two-pan scale (14.6, 18.1) shows a tilt as two states, not as a moving beam.
-4. **`app` for a language model and an agent.** Proposal: yes, with stickers. The alternative is a kind of their own for chapters 19 and 20.
-5. **`config` for RBAC objects**, as described above.
+Decided on 9 December 2026. Each one follows an existing convention where there is one, and the accessibility rules the scenes already keep: hue never carries meaning alone, marks reach 3:1 against what they sit on, text reaches 4.5:1, and sticker text is at least 12px on screen (WCAG 2.2 success criteria 1.4.1, 1.4.11 and 1.4.3).
+
+### 1. Colours: two new hues, two neutrals, no more
+
+Fewer colours are easier to tell apart, so only two of the new roles get a hue. The others are neutral and are told apart by shape and position.
+
+| Kind | Colour | Light theme (top, left, right) | Dark theme (top, left, right) | Why |
+|---|---|---|---|---|
+| `control-plane` | orchid | `#fbdafb` `#eda1ed` `#e071e0` | `#853285` `#762d76` `#5c235c` | The one hue family no kind uses, and the furthest from the amber controllers that stand on it |
+| `device` | lime | `#e8fbda` `#c1eda1` `#9fe071` | `#4b762d` `#426827` `#34511f` | Graphics hardware is widely branded green; far from the grey node it sits in and the blue Pods beside it |
+| `app` | sand (warm neutral) | `#f2ebde` `#dccdb2` `#c6b08b` | `#706048` `#60533e` `#4b4030` | Architecture notations such as the C4 model draw what lies outside the system in neutral tones. Warm, so it does not read as the cool grey node |
+| `layer` | graphite (cool neutral) | `#cbcfd8` `#a3a9b8` `#81899c` | `#3a4050` `#313744` `#272b35` | The darkest plate, because everything else stands on it |
+| `node-alt` | steel | `#dae5f1` `#a9c0da` `#80a1c6` | `#436489` `#3b5778` `#2d435c` | Stays in the node family; always paired with a `windows` chip on the node's band |
+
+`cloud` and `person` get no colour of their own: both use the sand faces of `app`. A cloud is told apart by a cloud glyph on its top face and by standing outside the cluster's `region`; a person by its shape.
+
+Checked by script before choosing, on the faces that carry the colour (the left face in the light theme, the top in the dark theme):
+
+- Ink on every new face is at least 3:1 in both themes, also under the shade and the sheen (lowest: `device` dark top, 3.36:1; the existing lowest is 3.42:1 flat). The edge is darker than every new face.
+- Under simulated protanopia, deuteranopia and tritanopia, each new colour is as far from its nearest neighbour as the existing kinds are from theirs, or further. The existing palette's closest pair is `pod` and `pod-alt` under deuteranopia; the closest new pair is `control-plane` and `node-alt` under deuteranopia, in the dark theme. Neither pair is ever told apart by hue alone: the icon, the shape and the sticker do that.
+
+The values are starting points for the gallery page. The dark theme is judged first; `tests/unit/scene-contrast.test.ts` holds every one of them to the same rules as the existing kinds.
+
+### 2. A person is a peg
+
+A short cylinder with a round head, standing on the floor like any block, in the sand faces. It is the convention people already know from map and board-game figures (the street-view figure on a map, a pawn), it has no face, skin tone, gender or clothing to get wrong, and it projects cleanly in the isometric view.
+
+- The attacker is the same peg with a dark band across the head and a warning `mark` beside it, and its sticker says "Attacker". Three signals, none of them a colour.
+- A person always carries a sticker with its role ("developer", "administrator", "on-call engineer"). An unlabelled figure is not allowed.
+- A crowd is a field of small pegs' heads (dots); one can be lit with a filled, larger dot, never by hue alone.
+
+### 3. One `mark`, drawn like an icon set
+
+One small plate with a set of glyphs: check, cross, warning, lock (open and closed), question, bell, magnet, clock, lens, weight, seal, scale (level, tilted left, tilted right).
+
+- Drawn as icon sets are: one grid, one stroke weight (`--stroke-mark`), round joins, no fill-only glyphs, so they read as one family beside the Kubernetes resource icons.
+- A glyph is at least 16px on screen. Where a stage size cannot give that, the page's numbered markers and caption list take over, as they already do for stickers.
+- A mark never stands alone for a state: the step text and `sceneAlt` say it, and where it changes (lock open to closed, scale level to tilted) the change is a shape change, played with `stamp` or `pulse`.
+- The scale shows a trade-off as three still states, not a swinging beam. That is also what a reader with reduced motion would get, so both readers see the same thing.
+
+The `lamp` follows the usual status-indicator rule of pairing colour with shape: off is a hollow ring, on is a filled green disc with a check, failed is a filled red disc with a cross, using the existing `--status-*` tokens.
+
+### 4. A language model and an agent are `app`
+
+They are programs that are not Kubernetes objects, which is what `app` means, and the sticker says which one ("model", "agent"). A special colour or a sparkle glyph for "AI" would say they are a different kind of thing from other software; chapters 19 and 20 teach the opposite, that they run and are governed like any other workload.
+
+### 5. RBAC objects are `config`
+
+Role, RoleBinding, ClusterRole and ServiceAccount are objects, and objects take the colour of their role plus the icon of their resource. `config` widens from "settings a Pod reads" to "settings and rules the cluster reads", with the `role`, `rb`, `c-role` and `sa` icons. When a ServiceAccount appears as the caller of a request, not as an object, it is an `identity` chip.
+
+### Rules the other blocks keep
+
+- **`region`**: at most three line styles in one scene (solid, dashed, dotted), each with a label on its tab. A soft fill is a tint of the ground, never a meaning. Nested regions differ by line style, not by colour.
+- **`arrow` and `weak-link`**: direction is the arrowhead, not the colour or the animation. A label sits on the line where two arrows in one scene mean different things. A cut link is drawn with a visible gap.
+- **`gauge`**: the fill always has its number beside it (in a sticker or the counts line). A floor or ceiling is a tick with a label, and "over the limit" changes the shape of the end of the bar as well as its colour.
+- **`chart`**: one line, labelled at its end and not through a legend; a threshold is a dashed line with its value written on it.
+- **`mini-table`**: cell text follows the sticker rule (12px on screen, 4.5:1). A lit cell has a heavier outline as well as a fill; a struck cell uses the existing strike.
+- **`chip`**: a chip that carries a word follows the sticker text rule; `token` and `identity` differ by shape (a token has a notch, an identity is a rounded pill), not by colour.
+- **`gate` and `socket`**: open and closed, empty and filled, are different shapes.
+- **Everything**: every new block is named in the step's `sceneAlt`, and appears in the caption list when numbered markers replace stickers.
 
 ## Limits of this list
 
