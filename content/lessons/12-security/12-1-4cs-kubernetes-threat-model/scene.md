@@ -55,7 +55,7 @@ Grid tiles, x to the right, y towards the viewer. The scene spans about 12 by 8 
 - `dial`: at (7.8, 1.7), 1.0 by 0.7, in the top band of `ring-container`, next to the attacker at `credentials`.
 - `source`: at (0, 6.6), 1.2 by 0.8. `registry`: at (0, 4.6), 1.2 by 0.8. `conveyor`: a belt from `source` up to `registry`, then right to the Pod at (3.5, 3.0), over the ring bands. The left margin (x 0 to 1.2, y 4.4 to 7.4) is free of rings.
 - `reach-arrows`: from the attacker to what it touches. At `outside`, to `pod` (through the rings), and a probe toward `api` that stops at the edge of `ring-cloud`. At `in-pod` and `supply`, to `token`, to `neighbours` and down to `node` (the kernel). At `credentials`, from the attacker to `pod` and to `neighbours`. At `on-node`, to the three `doors` and to `pod`.
-- `tags`: `lessons122` on `api`; `lessons125` on the left band of `ring-container`; `lesson129` on `conveyor`; `lesson1210` on `ring-cluster`.
+- `tags`: `lessons122` on `api`; `lessons125` on the left band of `ring-container`; `lesson129` on `conveyor`; `lesson1210` on the bottom band of `ring-cluster`, centred near (6.6, 6.4): that band is empty, so the tag stays clear of `api` and of `lessons122` in the top band. `lessons122` now carries four numbers and is wider than `api`; let it overhang `api` to the left, away from the attacker's place at (7.8, 0.85).
 
 ## Steps
 
@@ -123,7 +123,7 @@ about 5000 ms, well under 8000. Beats listed as overlapping start together; the 
 ### `supply` -> `map`
 
 1. `remove` `attacker`: the attacker leaves (560 ms). Overlaps with `hide` `reach-arrows` and `token` (420 ms).
-2. `stamp` `tags`: the four tags land, one after another, outermost wall first: `lessons122`, `lessons125`, `lesson129`, `lesson1210` (400 ms each, 120 ms apart).
+2. `stamp` `tags`: the four tags land, one after another, in lesson order: `lessons122`, `lessons125`, `lesson129`, `lesson1210` (400 ms each, 120 ms apart).
 
 ### `map` -> `recap`
 
