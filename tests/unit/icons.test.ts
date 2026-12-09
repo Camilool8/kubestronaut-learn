@@ -9,7 +9,8 @@ import { loadLesson, registry } from "../../src/lessons/registry";
 
 /**
  * Upstream: kubernetes/community at a620d469b204a55912856084eae1f92a299b4852 (2026-11-18), the unlabeled variants in
- * icons/svg/resources/unlabeled/ (node, control-plane and etcd: icons/svg/infrastructure_components/unlabeled/). The git blob SHA-1 of each
+ * icons/svg/resources/unlabeled/ (node, control-plane and etcd: icons/svg/infrastructure_components/unlabeled/; the six
+ * components from api on: icons/svg/control_plane_components/labeled/, the only variant upstream has). The git blob SHA-1 of each
  * upstream file, so a vendored copy is the upstream file byte for byte.
  */
 const UPSTREAM: Record<IconId, string> = {
@@ -37,6 +38,12 @@ const UPSTREAM: Record<IconId, string> = {
   hpa: "214dbf5e8737d24b3be4f3e8da9aa0a66df53ea3",
   "control-plane": "94233bf968a6e4d4f77cc565aa8b24d0bc21bca1",
   etcd: "fe651b579ba05700ba5843469c8a03acb0ecc5c0",
+  api: "e93ac6c0b8237889547f84cec420cbfaedef9c41",
+  sched: "5e7bba4c4a99d7de2817d63681f910ab7969a106",
+  "c-m": "550232ae321833da762936ba5054edcda8ff6daf",
+  kubelet: "0433ff0d89fc7cbde5377e05c680ed01b43ab7a5",
+  "k-proxy": "912ffe9214d51e65649fb7fd1991bcd7b8bd5c00",
+  "c-c-m": "7b05258c1de8448dbc5e09491cf58c06e4378601",
 };
 
 /** The resource each icon names, as THIRD_PARTY_NOTICES.md lists it. */
@@ -65,6 +72,12 @@ const RESOURCE: Record<IconId, string> = {
   hpa: "HorizontalPodAutoscaler",
   "control-plane": "Control plane",
   etcd: "etcd",
+  api: "API server",
+  sched: "Scheduler",
+  "c-m": "Controller manager",
+  kubelet: "kubelet",
+  "k-proxy": "kube-proxy",
+  "c-c-m": "Cloud controller manager",
 };
 
 type Fs = { readFileSync(p: string): Uint8Array; readFileSync(p: string, enc: string): string };
@@ -90,7 +103,7 @@ const symbolOf = (all: string, id: string) => new RegExp(`<symbol id="k8s-${id}"
 test("the icon set is these ids, in this order", () => {
   expect(ICON_IDS).toEqual([
     "pod", "rs", "deploy", "svc", "node", "ds", "sts", "job", "cronjob", "cm", "secret", "pvc", "pv", "sc", "ing", "ns",
-    "vol", "sa", "role", "c-role", "rb", "hpa", "control-plane", "etcd",
+    "vol", "sa", "role", "c-role", "rb", "hpa", "control-plane", "etcd", "api", "sched", "c-m", "kubelet", "k-proxy", "c-c-m",
   ]);
 });
 

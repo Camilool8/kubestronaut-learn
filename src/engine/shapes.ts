@@ -1,4 +1,4 @@
-import { cornerRadius, decalMatrix, plate, prism, type BoxSpec, type Pt } from "./iso";
+import { cornerRadius, decalMatrix, extrusion, iso, plate, prism, type BoxSpec, type Pt } from "./iso";
 import { num2, ringPath } from "./num";
 import { declare, keepStickerLayout, rectOf, STICKER, stickerFace, stickerHeight, stickerWidth } from "./bounds";
 import { currentStickerFonts } from "./text";
@@ -52,12 +52,12 @@ export function sceneDefs(): string {
  * and one that differs from its neighbours, such as an older template), `network` (Service, Ingress), `node` (a
  * machine: a wide low plate Pods stand on), `storage` (PersistentVolume, claim, StorageClass), `config` (ConfigMap,
  * Secret), `container` (a container inside its Pod), `control-plane` (the control plane: its plate and the components
- * that stand on it, such as the API server), `chip` (a small flat tile another actor carries: a token, an identity, a
- * tag; builders.ts `chip`); `ghost` is an outline only (an empty slot). Add a kind only for a new role, here and in
+ * that stand on it, such as the API server), `chip` and `credential` (small flat things another actor carries, light in
+ * both themes: a card, a tag; and a key; builders.ts `chip`); `ghost` is an outline only (an empty slot). Add a kind only for a new role, here and in
  * scene.css together (docs/LESSONS.md, "Add a box kind or an icon").
  */
 export const BOX_KINDS = [
-  "controller", "set", "pod", "pod-alt", "network", "node", "storage", "config", "container", "control-plane", "chip", "ghost",
+  "controller", "set", "pod", "pod-alt", "network", "node", "storage", "config", "container", "control-plane", "chip", "credential", "ghost",
 ] as const;
 export type BoxKind = (typeof BOX_KINDS)[number];
 
@@ -83,6 +83,33 @@ export function drawBox(parent: SVGGElement, b: BoxSpec & { kind: BoxKind; radiu
   el("path", { class: "edges", d: p.edges }, g);
   el("path", { class: "outline", d: p.outline }, g);
   return g;
+}
+
+/**
+ * A solid with any plan outline (iso.ts extrusion): the same parts, classes and paint order as `drawBox`, so scene.css
+ * colours it by kind the same way. `ring` is in tiles on the plan; `bands` adds lines round the sides at those heights.
+ */
+export function drawSolid(
+  parent: SVGGElement,
+  s: { ring: readonly (readonly [number, number])[]; z: number; h: number; kind: BoxKind; bands?: readonly number[] },
+): SVGGElement {
+  const p = extrusion(s.ring, s.z, s.h, s.bands);
+  declare(parent, { object: rectOf(p.points) });
+  const g = el("g", { class: `box box--${s.kind}` }, parent) as SVGGElement;
+  el("path", { class: "face-left", d: p.left + p.right }, g);
+  if (p.right) el("path", { class: "face-right", d: p.right }, g);
+  el("path", { class: "shade", d: p.left + p.right, fill: "url(#ks-shade)" }, g);
+  el("path", { class: "face-top", d: p.top }, g);
+  el("path", { class: "sheen", d: p.top, fill: "url(#ks-sheen)" }, g);
+  if (p.edges) el("path", { class: "edges", d: p.edges }, g);
+  el("path", { class: "outline", d: p.outline }, g);
+  return g;
+}
+
+/** Marks drawn in edge on the plane z (a hole, a glyph on a top face): plan rings, filled even-odd. */
+export function drawMark(parent: SVGGElement, rings: readonly (readonly (readonly [number, number])[])[], z: number): SVGPathElement {
+  const d = rings.map((ring) => ringPath(ring.map(([x, y]) => iso(x, y, z)))).join("");
+  return el("path", { class: "mark", d, "fill-rule": "evenodd" }, parent);
 }
 
 /**
@@ -118,12 +145,13 @@ export function drawShadow(
 
 /**
  * The resource icons a scene can draw: Kubernetes community icons vendored in public/icons/k8s/<id>.svg and inlined by
- * icons.ts (which must hold one for every id). Add an id here and its artwork there together (docs/LESSONS.md, "Add a box kind
+ * icons.ts (which must hold one for every id). The last six are the control plane and node components, which upstream
+ * only ships with their name drawn under the glyph; icons.ts leaves that text out of the inlined copy. Add an id here and its artwork there together (docs/LESSONS.md, "Add a box kind
  * or an icon").
  */
 export const ICON_IDS = [
   "pod", "rs", "deploy", "svc", "node", "ds", "sts", "job", "cronjob", "cm", "secret", "pvc", "pv", "sc", "ing", "ns",
-  "vol", "sa", "role", "c-role", "rb", "hpa", "control-plane", "etcd",
+  "vol", "sa", "role", "c-role", "rb", "hpa", "control-plane", "etcd", "api", "sched", "c-m", "kubelet", "k-proxy", "c-c-m",
 ] as const;
 export type IconId = (typeof ICON_IDS)[number];
 

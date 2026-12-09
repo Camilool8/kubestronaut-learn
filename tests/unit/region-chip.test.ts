@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 /*
  * The region and chip builders (engine/builders.ts): a region is a flat outline in ink, told apart by its line; a chip
- * is a small tile of the `chip` kind, told apart by its shape. Both declare what they draw.
+ * is a small flat solid, told apart by its outline. Both declare what they draw.
  */
-import { chip, CHIP_LOOKS, CHIP_SIZE, region, REGION_LINES } from "../../src/engine/builders";
+import { chip, CHIP_H, CHIP_LOOKS, chipSize, region, REGION_LINES } from "../../src/engine/builders";
 import { geometryOf, rectOf } from "../../src/engine/bounds";
 import { iso, plate } from "../../src/engine/iso";
 import { BOX_KINDS } from "../../src/engine/shapes";
@@ -62,33 +62,33 @@ test("every region line has its own stroke in scene.css, in ink, and no two shar
   expect(dashes[REGION_LINES.indexOf("solid")]).toBe("none");
 });
 
-test("a chip is a thin block of the chip kind, classed by its look; only a token has a hole", () => {
+test("a chip is a thin solid classed by its look: a token is a credential, the others are chips", () => {
   expect(BOX_KINDS).toContain("chip");
+  expect(BOX_KINDS).toContain("credential");
   for (const look of CHIP_LOOKS) {
     const parent = group();
     const g = chip(parent, { look, at: { x: 0, y: 0, z: 0 } });
     expect(g.parentNode).toBe(parent);
     expect(g.getAttribute("class")).toBe(`chip chip--${look}`);
-    expect(g.querySelector(".box")!.getAttribute("class")).toBe("box box--chip");
-    expect(g.querySelectorAll(".chip-hole")).toHaveLength(look === "token" ? 1 : 0);
+    expect(g.querySelector(".box")!.getAttribute("class")).toBe(look === "token" ? "box box--credential" : "box box--chip");
+    expect(g.querySelectorAll(".mark")).toHaveLength(1);
     expect(g.querySelector("text")).toBeNull();
     expect(geometryOf(g).object).not.toBeNull();
+    expect(chipSize(look).h).toBe(CHIP_H);
   }
 });
 
 test("the three chip looks have three different outlines", () => {
-  const outline = (look: (typeof CHIP_LOOKS)[number]) => {
-    const g = chip(group(), { look, at: { x: 0, y: 0, z: 0 } });
-    return g.querySelector(".face-top")!.getAttribute("d")! + (g.querySelector(".chip-hole")?.getAttribute("d") ?? "");
-  };
+  const outline = (look: (typeof CHIP_LOOKS)[number]) => chip(group(), { look, at: { x: 0, y: 0, z: 0 } }).querySelector(".face-top")!.getAttribute("d")!;
   expect(new Set(CHIP_LOOKS.map(outline)).size).toBe(CHIP_LOOKS.length);
 });
 
-test("a chip's sticker sits after its hole and starts at the chip's back corner, off its top face's centre", () => {
+test("a chip's sticker is drawn last and starts at the chip's back corner, off its top face's centre", () => {
   const g = chip(group(), { look: "token", at: { x: 2, y: 1, z: 0 }, sticker: { title: "Token", offset: [20, -30] } });
   expect(g.lastElementChild!.getAttribute("class")).toBe("sticker");
   const dot = g.querySelector(".sticker-dot")!;
-  const [ax, ay] = iso(2 + CHIP_SIZE.w * 0.85, 1 + CHIP_SIZE.d * 0.15, CHIP_SIZE.h);
+  const size = chipSize("token");
+  const [ax, ay] = iso(2 + size.w * 0.85, 1 + size.d * 0.15, CHIP_H);
   expect(Number(dot.getAttribute("cx"))).toBeCloseTo(ax, 1);
   expect(Number(dot.getAttribute("cy"))).toBeCloseTo(ay, 1);
 });

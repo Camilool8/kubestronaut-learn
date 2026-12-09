@@ -74,7 +74,8 @@ a colour. Add a kind only for a new role.
 | `config` | settings and rules the cluster reads | mint | ConfigMap, Secret, ServiceAccount, Role, ClusterRole, RoleBinding |
 | `container` | a container inside its Pod | rose | a Pod's containers (app, sidecar, init) |
 | `control-plane` | the control plane: its plate, and the components that stand on it | orchid | the control plane, the API server, the scheduler, etcd |
-| `chip` | a small flat tile another actor carries (see "Chips") | white / slate | a token, an identity, a tag, a taint |
+| `chip` | a small flat thing another actor carries (see "Chips") | white, in both themes | an identity card, a tag |
+| `credential` | a carried thing that proves who the carrier is | gold, in both themes | a token (a key) |
 | `ghost` | an empty slot: outline only, dashed | none | a retired ReplicaSet's places (4.4) |
 
 Every kind's top is lighter than its left face, and the ink keeps 3:1 on every face, flat and under its shade or
@@ -82,10 +83,24 @@ sheen, in both themes. The closest new faces are the dark tops of `storage` (`#2
 sheen) and `config` (`#308058`: 3.43:1, 3.07:1). `pod` and `pod-alt` differ by hue, so a lesson that uses both also
 says which is which in a sticker or the step text (4.4: the ReplicaSet stickers name each template's image).
 
-The API server, the scheduler and the controller manager have no icon: the upstream set only has them with their
-name drawn into the artwork, and text in a scene comes from `en.yaml` (see "Decided against"). A sticker names them.
-The plate carries the `control-plane` icon and etcd the `etcd` icon. A controller that stands on the plate keeps its
-amber.
+`chip` and `credential` are the two carried kinds. They are light in both themes, so a small carried thing stands out
+against the dark ground and the coloured blocks; only edge marks are drawn on them, and each face keeps 3:1 against the
+edge and against the ground.
+
+## Forms
+
+A new object must be told apart at a glance, and colour alone does not do that. In order, an object is known by:
+
+1. **Its outline.** A thing that is not a block gets its own plan outline (`src/engine/outlines.ts`, drawn by `solid`):
+   etcd is a cylinder with stacked discs, a token is a key, an identity is a card, a label is a luggage tag.
+2. **A detail on its face.** The API server is the block with the door (`door`): every request goes through it.
+3. **Its icon.** Every control plane component carries its Kubernetes community icon: `api`, `sched`, `c-m`, `c-c-m`,
+   `etcd`, and `kubelet` and `k-proxy` on a node. Upstream ships these six only with the name drawn under the glyph;
+   the engine leaves the name out of the inlined copy, since text in a scene comes from `en.yaml`.
+4. **Its colour**, which says its role and never stands alone.
+
+The control plane is an orchid plate with the `control-plane` icon in its back corner; its components stand on it in
+orchid. A plain box with no icon, door or outline of its own is not allowed for a new object.
 
 Every block and line below can be seen, in both themes, on the gallery page (`/gallery/`, `src/pages/gallery.astro`),
 which draws them with the real builders. Judge a new block there, dark theme first, before a lesson uses it.
@@ -107,18 +122,18 @@ what stands in it.
 
 ## Chips
 
-A chip (`chip` in `src/engine/builders.ts`) is a small flat tile that another actor carries, wears or hands over. The
-three looks (`CHIP_LOOKS`) are told apart by shape, all in the one `chip` colour:
+A chip (`chip` in `src/engine/builders.ts`) is a small flat thing that another actor carries, wears or hands over. The
+three looks (`CHIP_LOOKS`) are told apart by outline:
 
-| Look | Shape | Stands for |
-|---|---|---|
-| `token` | a tile with a punched hole, like a key tag | a credential: a ServiceAccount token, a kubeconfig's key, a certificate |
-| `identity` | a pill | who is calling: a person, a controller, a client |
-| `plain` | a plain tile | a tag, a badge, a taint, a plugin |
+| Look | Outline | Colour | Stands for |
+|---|---|---|---|
+| `token` | a key | gold (`credential`) | a credential: a ServiceAccount token, a kubeconfig's key, a certificate |
+| `identity` | a card with a head and shoulders | white (`chip`) | who is calling: a person, a controller, a client |
+| `tag` | a luggage tag with a hole | white (`chip`) | a label, a taint, a badge |
 
 A chip carries no text. Its word is its sticker, so it is translated, kept readable on narrow stages and listed in the
 captions like every other label. The sticker's leader starts at the chip's back corner, so the dot does not cover the
-chip's shape. A chip is about a Pod wide (`CHIP_SIZE`): smaller, and the three shapes stop reading at phone width.
+chip's shape. A chip is about a Pod wide (`chipSize`): smaller, and the three outlines stop reading at phone width.
 
 ## State markers
 

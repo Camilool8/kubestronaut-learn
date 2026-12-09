@@ -1,6 +1,6 @@
 # Scene vocabulary: proposal
 
-Status: decided. Batch 1 is built (`region`, `chip`, icons, `control-plane`); the rest is not in the engine yet. Once agreed, each piece moves into `docs/visual-vocabulary.md` as it is built, and this file is deleted when the last one lands.
+Status: decided. Batch 1 is built (`region`, `chip`, icons, `control-plane`, and the outline primitive `solid`); the rest is not in the engine yet. Once agreed, each piece moves into `docs/visual-vocabulary.md` as it is built, and this file is deleted when the last one lands.
 
 ## Why
 
@@ -33,7 +33,7 @@ Not blocks: outlines, plates and small parts. None needs a new colour; they draw
 | Name | What it draws | Lessons | Replaces these requests |
 |---|---|---|---|
 | `region` | A line drawn around other actors, or a flat plate that holds them. Options: rectangle or circle, solid, thin or dashed line, optional soft fill, optional tab for a label, nestable. It covers the boundary (cgroup, namespace, trust zone), the Namespace plate (with the `ns` icon), the nested rings of 12.1, a zone of nodes and a release frame. | 66 | `boundary` (48), `namespace` (15), `core-ring` (4), `ring` (3), `region-map` (2), `haze` (1), `zone` (1), `waiting-room` (1), `release-frame` (1), `overlay-sheet` (1), `table` (1), `floor-plan` (1), `workbench` (1), `divider` (1), `partition` (1), `slices` (1), `mps` (1) |
-| `chip` | A small flat tile carried by or attached to another actor, with an optional word. Three looks: `token` (a credential), `identity` (who is calling: a person, a controller, a client) and plain (a tag, a badge, a taint, a plugin). | 39 | `token` (19), `identity` (15), `chip` (3), `tag` (2), `envelope` (1), `badge` (1), `taint` (1), `commit dot` (1), `blob-tile` (1) |
+| `chip` | A small flat thing carried by or attached to another actor, with an optional word. Three looks, told apart by outline: `token` (a credential: a gold key), `identity` (who is calling: a card with a head and shoulders) and `tag` (a label, a badge, a taint: a luggage tag). | 39 | `token` (19), `identity` (15), `chip` (3), `tag` (2), `envelope` (1), `badge` (1), `taint` (1), `commit dot` (1), `blob-tile` (1) |
 | `mini-table` | A small panel of rows and cells holding text, with an optional header; a cell can be lit, dimmed or struck. It covers routing tables, lists that `kubectl` prints, the API server's drawers, a checklist grid, a log strip and a noticeboard. | 44 | `mini-table` (38), `drawer` (4), `text-strip` (2), `queue` (1), `ticker` (1), `noticeboard` (1), `checklist-board` (1), `log-strip` (1) |
 | `gauge` | A bar with a capacity, a fill and optional marks (a floor, a ceiling, a needle). Horizontal or upright, on its own or on a block. It covers requests against capacity, scores, queue lengths and progress. | 28 | `gauge` (21), `bar` (2), `queue-bar` (2), `marks` (1), `staircase` (1), `model-bar` (1), `fill` (1), `limit-mark` (1), `fill1` (1), `progress-bar` (1) |
 | `chart` | A small plate with one line over time and an optional threshold line. | 4 | `chart` (4) |
@@ -52,7 +52,7 @@ Not blocks: outlines, plates and small parts. None needs a new colour; they draw
 | `arrow` | A solid link with an arrowhead and an optional label, for "acts on": writes, calls, sends a request to, can reach, feeds, requires. Ten requests asked for the same line under ten names. | 16 | `arrow` (2), `write` (2), `call` (2), `l-call` (2), `bracket` (1), `contract-line` (1), `request-arrow` (1), `reach` (1), `feeds` (1), `requires` (1), `change-arrow` (1) |
 | `weak-link` | A short-dashed link that can be drawn cut: a mirror copy, a connection that may fail. The one tube (7.5) is this link drawn thick, clear or opaque. | 3 | `thin-link` (1), `tube` (1), `mirror` (1) |
 | `bead` | The existing `flow` beads with a chosen length and label, so a packet or a long request can be told from a short one; and one ring that spreads and stops (18.1). | 6 | `packet` (3), `request` (2), `ripple` (1) |
-| icons | Eight more icons from the Kubernetes community set the engine already vendors from: `vol`, `sa`, `role`, `c-role`, `rb`, `hpa`, `control-plane` and `etcd`. The `api` icon that 32 briefs ask for cannot be used: upstream has the control plane components only with their name drawn into the artwork, which a scene may not show. The API server is a `control-plane` block named by its sticker. `lock`, `file` and `rollout` are not in the set and become glyphs of `mark`. | 45 |  |
+| icons | Fourteen more icons from the Kubernetes community set the engine already vendors from: `vol`, `sa`, `role`, `c-role`, `rb`, `hpa`, `control-plane`, `etcd`, and the six components `api`, `sched`, `c-m`, `c-c-m`, `kubelet` and `k-proxy`. Upstream has the six only with their name drawn under the glyph; the engine leaves that text out of the copy it inlines. `lock`, `file` and `rollout` are not in the set and become glyphs of `mark`. | 45 |  |
 
 ## What is drawn with what already exists
 
@@ -142,7 +142,7 @@ Role, RoleBinding, ClusterRole and ServiceAccount are objects, and objects take 
 - **`gauge`**: the fill always has its number beside it (in a sticker or the counts line). A floor or ceiling is a tick with a label, and "over the limit" changes the shape of the end of the bar as well as its colour.
 - **`chart`**: one line, labelled at its end and not through a legend; a threshold is a dashed line with its value written on it.
 - **`mini-table`**: cell text follows the sticker rule (12px on screen, 4.5:1). A lit cell has a heavier outline as well as a fill; a struck cell uses the existing strike.
-- **`chip`**: a chip that carries a word follows the sticker text rule; `token` and `identity` differ by shape (a token has a notch, an identity is a rounded pill), not by colour.
+- **`chip`**: a chip that carries a word follows the sticker text rule; the three looks differ by outline (a key, a card, a luggage tag); the token's gold is a second cue, never the only one.
 - **`gate` and `socket`**: open and closed, empty and filled, are different shapes.
 - **Everything**: every new block is named in the step's `sceneAlt`, and appears in the caption list when numbered markers replace stickers.
 
@@ -150,7 +150,7 @@ Role, RoleBinding, ClusterRole and ServiceAccount are objects, and objects take 
 
 - The counts come from a script that reads the briefs' "NEW" lines. About 25 requests are written as free text without a name ("a digit painted on a floor mark", "a band along the node's front edge"). Each was read and fits `mark`, `chip`, `region` or `arrow`, but they are not in the table one by one. Five lessons whose requests were all of this kind (4.6, 4.9, 9.3, 10.6, 17.3) were added by hand.
 - A brief's wording is a request, not a design. Where a block's options do not cover what a lesson needs, the scene builder says so and the block grows; the brief is then corrected.
-- Built in batch 1 and changed while building: a chip is about a Pod wide, not half one (the three shapes did not read smaller), and it has a face set of its own (`chip`, white and slate) so that its colours can be tuned without touching the ReplicaSet slab's.
+- Built in batch 1 and changed while building. The first build drew every new object as a plain box told apart by colour, and was rejected as not identifiable. The rule since: a new object is known by its outline, a detail on its face or its icon before its colour (`docs/visual-vocabulary.md`, "Forms"). So the engine gained `solid` (any plan outline, extruded) and `door`; etcd is a cylinder, the API server a block with a door and its icon, and chips are a key, a card and a tag, about a Pod wide and light in both themes (`chip` white, `credential` gold). The blocks still to build (`app`, `socket`, `gauge`, `person`, `cloud`, `device`) follow the same rule.
 
 ## Every requested name
 

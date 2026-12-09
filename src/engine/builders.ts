@@ -11,7 +11,9 @@
  * - `link`: a line between two objects in one of the LINK_STYLES (an owner to what it owns, a selector to what it
  *   matches, a volume to where it is mounted), in its own group (usually the actor); `ownerLink` is its owner style;
  * - `region`: a line drawn around other actors, or a flat plate that holds them (a boundary, a Namespace, a ring);
- * - `chip`: a small flat tile another actor carries or wears (a token, an identity, a tag);
+ * - `solid`: an object that is not a box, told apart by its plan outline (outlines.ts: a cylinder for a datastore);
+ * - `door`: a door on a block's front face (the API server: every request goes through it);
+ * - `chip`: a small flat thing another actor carries or wears (a token is a key, an identity a card, a label a tag);
  * - `floor`: the ground grid;
  * - `flow` and `spot`: runtime effects, started from a lesson's `effects` hook (scene.ts SceneEffects) on the scene's
  *   tween loop, so they stop with the scene and at a jump: beads that travel a route (traffic, a watch stream) and a
@@ -23,7 +25,8 @@ import { declare, rectOf } from "./bounds";
 import { TERMINATING_OPACITY } from "./motion";
 import { r2, ringPath } from "./num";
 import { report } from "./report";
-import { drawBox, drawDecal, drawLink, drawOutline, drawShadow, drawSticker, drawTopIcon, svgEl, type BoxKind, type IconId } from "./shapes";
+import { drawBox, drawDecal, drawLink, drawMark, drawOutline, drawShadow, drawSolid, drawSticker, drawTopIcon, svgEl, type BoxKind, type IconId } from "./shapes";
+import { badge, key, moved, tag, type Ring } from "./outlines";
 import { EASE, type Loop, type Pt3, type Segment } from "./tween";
 
 type At = { x: number; y: number; z: number };
@@ -159,43 +162,98 @@ export function region(parent: SVGGElement, o: RegionOptions): SVGGElement {
 }
 
 /**
- * A chip's look, told apart by shape: `token` (a credential: a tile with a punched hole, like a key tag), `identity`
- * (who is calling: a pill) and `plain` (a tag, a badge, a taint, a plugin: a plain tile).
+ * A solid that is not a box: the plan outline `shape.ring` (outlines.ts, in its own frame of `w` by `d` tiles) standing
+ * at `at`, `h` tall, in a group of its own (`cls`, the kind when left out). Shadow, solid, marks on its top (plan rings
+ * in the outline's frame, drawn in edge), icon and sticker, in that order. `bands` draws lines round its sides at those
+ * heights (a datastore's stacked discs); `round` rounds its shadow to a disc. Declares the solid's points, the shadow's
+ * plates and the sticker's layout.
  */
-export const CHIP_LOOKS = ["token", "identity", "plain"] as const;
-export type ChipLook = (typeof CHIP_LOOKS)[number];
-
-/** A chip's size (tiles): about a Pod wide, and thin, so its shape still reads at phone width. */
-export const CHIP_SIZE = { w: 0.9, d: 0.56, h: 0.12 };
+export function solid(
+  parent: SVGGElement,
+  o: {
+    kind: BoxKind; cls?: string; at: At; h: number; shape: { ring: Ring; w: number; d: number }; marks?: Ring[]; bands?: number[];
+    round?: boolean; icon?: IconId; iconFrac?: number; sticker?: ResourceOptions["sticker"];
+  },
+): SVGGElement {
+  const { at, h, shape } = o;
+  const g = svgEl(parent, "g", { class: o.cls ?? o.kind });
+  const b = { ...at, w: shape.w, d: shape.d, h, kind: o.kind };
+  drawShadow(g, { ...b, radius: o.round ? Math.min(shape.w, shape.d) / 2 : Math.min(shape.w, shape.d) * 0.2 });
+  drawSolid(g, { ring: moved(shape.ring, at.x, at.y), z: at.z, h, kind: o.kind, ...(o.bands ? { bands: o.bands } : {}) });
+  if (o.marks?.length) drawMark(g, o.marks.map((m) => moved(m, at.x, at.y)), at.z + h);
+  if (o.icon) drawTopIcon(g, o.icon, b, o.iconFrac ?? ICON_FRAC);
+  if (o.sticker) {
+    const { title, sub, offset, anchor = [b.x + b.w / 2, b.y + b.d / 2, b.z + b.h] } = o.sticker;
+    drawSticker(g, iso(...anchor), offset, title, sub);
+  }
+  return g;
+}
 
 /**
- * A chip: a small flat tile of the `chip` kind that another actor carries, wears or hands over, in a group of its own
- * (`chip chip--<look>`) that is usually the actor (a token travels). It carries no text of its own: its word, when it
- * has one, is its sticker, so it is translated, kept readable on narrow stages and listed in the captions like every
- * other label. The sticker's leader starts at the chip's back corner unless it names an anchor, so its dot does not
- * cover the chip's shape. Declares what `resource` declares.
+ * A door on a block's left face (the y+d side, the one that faces the viewer's left): an arch `w` wide and `h` tall,
+ * `x` tiles along the face from its left end, filled in edge. `at` and `d` are the block's own. Draw it after the
+ * block, into the same actor. Declares nothing: it lies inside the block's face.
+ */
+export function door(parent: SVGGElement, o: { at: At; d: number; x: number; w: number; h: number }): SVGGElement {
+  const g = svgEl(parent, "g", { class: "door", transform: `matrix(${faceMatrix(o.at.x, o.at.y, o.at.z, o.d).map(r2).join(" ")})` });
+  const r = o.w / 2;
+  const pts: string[] = [`M${r2(o.x)} 0`, `L${r2(o.x)} ${r2(o.h - r)}`];
+  for (let i = 1; i <= 10; i++) {
+    const a = Math.PI - (Math.PI * i) / 10;
+    pts.push(`L${r2(o.x + r + r * Math.cos(a))} ${r2(o.h - r + r * Math.sin(a))}`);
+  }
+  pts.push(`L${r2(o.x + o.w)} 0Z`);
+  svgEl(g, "path", { d: pts.join("") });
+  return g;
+}
+
+/**
+ * What a chip is, told apart by its outline (outlines.ts): `token` (a credential: a key), `identity` (who is calling: a
+ * card with a head and shoulders) and `tag` (a label, a taint, a badge: a luggage tag).
+ */
+export const CHIP_LOOKS = ["token", "identity", "tag"] as const;
+export type ChipLook = (typeof CHIP_LOOKS)[number];
+
+/** A chip's thickness in tiles. */
+export const CHIP_H = 0.1;
+
+const CHIP_SHAPES: Record<ChipLook, () => { ring: Ring; marks: Ring[]; w: number; d: number }> = {
+  token: () => {
+    const k = key();
+    return { ...k, marks: [k.hole] };
+  },
+  identity: badge,
+  tag: () => {
+    const t = tag();
+    return { ...t, marks: [t.hole] };
+  },
+};
+
+/** A chip's footprint in tiles, for placing it on or beside another actor. */
+export const chipSize = (look: ChipLook): { w: number; d: number; h: number } => {
+  const { w, d } = CHIP_SHAPES[look]();
+  return { w, d, h: CHIP_H };
+};
+
+/**
+ * A chip: a small flat thing another actor carries, wears or hands over, in a group of its own (`chip chip--<look>`)
+ * that is usually the actor (a token travels). A token is of the `credential` kind (gold), the others of the `chip`
+ * kind (white); both are light in both themes, so a chip stands out against the ground and the blocks. It carries no
+ * text of its own: its word, when it has one, is its sticker. The sticker's leader starts at the chip's back corner
+ * unless it names an anchor, so its dot does not cover the chip's shape. Declares what `solid` declares.
  */
 export function chip(
   parent: SVGGElement,
-  o: { look: ChipLook; at: At; size?: Size; cls?: string; sticker?: ResourceOptions["sticker"] },
+  o: { look: ChipLook; at: At; cls?: string; sticker?: ResourceOptions["sticker"] },
 ): SVGGElement {
-  const { at, size = CHIP_SIZE } = o;
-  const radius = o.look === "identity" ? Math.min(size.w, size.d) / 2 : Math.min(size.w, size.d) * 0.18;
-  const sticker = o.sticker && { anchor: [at.x + size.w * 0.85, at.y + size.d * 0.15, at.z + size.h] as Pt3, ...o.sticker };
-  const g = resource(parent, { kind: "chip", cls: ["chip", `chip--${o.look}`, o.cls].filter(Boolean).join(" "), at, size, radius, sticker });
-  if (o.look === "token") {
-    // The hole lies on the top face, a quarter of the way in from the chip's back-left end.
-    const r = Math.min(size.w, size.d) * 0.2;
-    const [cx, cy] = [at.x + size.w * 0.24, at.y + size.d / 2];
-    const hole: Pt[] = Array.from({ length: 16 }, (_, i) => {
-      const a = (i / 16) * 2 * Math.PI;
-      return iso(cx + r * Math.cos(a), cy + r * Math.sin(a), at.z + size.h);
-    });
-    const path = svgEl(g, "path", { class: "chip-hole", d: ringPath(hole) });
-    const label = g.querySelector(":scope > .sticker");
-    if (label) g.insertBefore(path, label);
-  }
-  return g;
+  const shape = CHIP_SHAPES[o.look]();
+  const { at } = o;
+  const sticker = o.sticker && { anchor: [at.x + shape.w * 0.85, at.y + shape.d * 0.15, at.z + CHIP_H] as Pt3, ...o.sticker };
+  return solid(parent, {
+    kind: o.look === "token" ? "credential" : "chip",
+    cls: ["chip", `chip--${o.look}`, o.cls].filter(Boolean).join(" "),
+    at, h: CHIP_H, shape, marks: shape.marks, ...(sticker ? { sticker } : {}),
+  });
 }
 
 /**

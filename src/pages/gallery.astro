@@ -6,7 +6,8 @@
  * not course copy, so it is written here and not in the i18n files.
  */
 import Base from "../layouts/Base.astro";
-import { chip, pod, region, resource, link, CHIP_LOOKS, REGION_LINES } from "../engine/builders";
+import { chip, door, pod, region, resource, solid, REGION_LINES } from "../engine/builders";
+import { disc } from "../engine/outlines";
 import { iconSymbols, usedIcons } from "../engine/icons";
 import { setOpacity, type SceneScript } from "../engine/scene";
 import { sceneDefs, svgEl, type IconId } from "../engine/shapes";
@@ -42,15 +43,47 @@ const POD = { w: 0.88, d: 1.06, h: 0.86 };
 const specimens: Specimen[] = [
   {
     id: "control-plane",
-    title: "control-plane",
-    note: "The control plane: a plate, and the components that stand on it. The API server has no icon (upstream only has one with its name drawn in), so its sticker names it. A controller on the plate keeps its amber.",
+    title: "control plane",
+    note: "Each component has its own form and the official icon: the API server is the block with the door, etcd is a cylinder, the scheduler and the controller manager are low blocks.",
     draw(g) {
-      resource(g, { kind: "control-plane", at: { x: 0, y: 0, z: 0 }, size: { w: 6.4, d: 3, h: 0.3 }, icon: { id: "control-plane", at: { x: 0.25, y: 0.25 }, size: 0.7 }, sticker: { title: "Control plane", offset: [-44, -46], anchor: [0, 0, 0.3] } });
-      resource(g, { kind: "control-plane", at: { x: 2.4, y: 0.8, z: 0.3 }, size: { w: 1.6, d: 1.4, h: 0.9 }, sticker: { title: "API server", offset: [30, -56] } });
-      resource(g, { kind: "control-plane", at: { x: 0.6, y: 1.3, z: 0.3 }, size: { w: 1.1, d: 1.1, h: 0.7 }, icon: "etcd", sticker: { title: "etcd", offset: [-70, 30] } });
-      resource(g, { kind: "controller", at: { x: 4.6, y: 1.0, z: 0.3 }, size: { w: 1.2, d: 1.2, h: 0.7 }, icon: "deploy", sticker: { title: "Controller manager", offset: [40, 30] } });
-      link(g, [1.7, 1.85, 0.65], [2.4, 1.5, 0.75], { style: "mount" });
-      link(g, [4.6, 1.6, 0.65], [4.0, 1.5, 0.75], { style: "selector" });
+      resource(g, { kind: "control-plane", at: { x: 0, y: 0, z: 0 }, size: { w: 7.2, d: 3.6, h: 0.25 }, icon: { id: "control-plane", at: { x: 0.25, y: 0.25 }, size: 0.75 }, sticker: { title: "Control plane", offset: [-40, -50], anchor: [0, 0, 0.25] } });
+      solid(g, { kind: "control-plane", at: { x: 0.9, y: 1.7, z: 0.25 }, h: 0.85, shape: { ring: disc(1.25), w: 1.25, d: 1.25 }, bands: [0.28, 0.56], round: true, icon: "etcd", iconFrac: 0.6, sticker: { title: "etcd", offset: [-80, 40] } });
+      resource(g, { kind: "control-plane", at: { x: 2.9, y: 1.0, z: 0.25 }, size: { w: 1.7, d: 1.5, h: 1.25 }, icon: "api", sticker: { title: "API server", offset: [30, -70] } });
+      door(g, { at: { x: 2.9, y: 1.0, z: 0.25 }, d: 1.5, x: 0.55, w: 0.6, h: 0.85 });
+      resource(g, { kind: "control-plane", at: { x: 5.5, y: 0.35, z: 0.25 }, size: { w: 1.2, d: 1.2, h: 0.55 }, icon: "sched", sticker: { title: "Scheduler", offset: [50, -30] } });
+      resource(g, { kind: "control-plane", at: { x: 5.5, y: 2.0, z: 0.25 }, size: { w: 1.2, d: 1.2, h: 0.55 }, icon: "c-m", sticker: { title: "Controller manager", offset: [50, 30] } });
+    },
+  },
+  {
+    id: "chips",
+    title: "chip: token, identity, tag",
+    note: "Told apart by outline: a key is a credential (a token, a certificate's key), a card is an identity, a tag is a label or a taint.",
+    draw(g) {
+      chip(g, { look: "token", at: { x: 0, y: 0, z: 0 }, sticker: { title: "token", sub: ["a credential"], offset: [-70, -40], anchor: [0.3, 0.05, 0.1] } });
+      chip(g, { look: "identity", at: { x: 2.2, y: 0, z: 0 }, sticker: { title: "identity", sub: ["who is calling"], offset: [20, -60] } });
+      chip(g, { look: "tag", at: { x: 0.2, y: 2, z: 0 }, sticker: { title: "tag", sub: ["a label, a taint"], offset: [-70, 30], anchor: [0.4, 2.5, 0.1] } });
+      resource(g, { kind: "node", at: { x: 2.4, y: 2.2, z: 0 }, size: { w: 3, d: 2, h: 0.3 }, icon: { id: "node", at: { x: 0.2, y: 0.2 }, size: 0.6 } });
+      chip(g, { look: "tag", at: { x: 3.6, y: 3.2, z: 0.3 }, sticker: { title: "NoSchedule", sub: ["a taint on a node"], offset: [50, 30] } });
+    },
+  },
+  {
+    id: "together",
+    title: "Together",
+    note: "The new forms beside the kinds that already existed.",
+    draw(g) {
+      region(g, { at: { x: -0.6, y: -0.6, z: 0 }, size: { w: 12.4, d: 5.4 }, line: "dashed", radius: 0.5, sticker: { title: "Cluster", offset: [-150, -10] } });
+      resource(g, { kind: "control-plane", at: { x: 0, y: 0.2, z: 0 }, size: { w: 4.6, d: 3.6, h: 0.25 }, icon: { id: "control-plane", at: { x: 0.2, y: 0.2 }, size: 0.7 } });
+      solid(g, { kind: "control-plane", at: { x: 0.5, y: 2.0, z: 0.25 }, h: 0.8, shape: { ring: disc(1.2), w: 1.2, d: 1.2 }, bands: [0.27, 0.53], round: true, icon: "etcd", iconFrac: 0.6, sticker: { title: "etcd", offset: [-70, 50] } });
+      resource(g, { kind: "control-plane", at: { x: 2.4, y: 1.2, z: 0.25 }, size: { w: 1.7, d: 1.5, h: 1.25 }, icon: "api", sticker: { title: "API server", offset: [40, -80] } });
+      door(g, { at: { x: 2.4, y: 1.2, z: 0.25 }, d: 1.5, x: 0.55, w: 0.6, h: 0.85 });
+      region(g, { at: { x: 6.2, y: 0.2, z: 0 }, size: { w: 5.2, d: 4 }, fill: true, icon: "ns", sticker: { title: "Namespace", sub: ["shop"], offset: [50, -50], anchor: [11.4, 0.2, 0] } });
+      resource(g, { kind: "controller", at: { x: 6.8, y: 1.2, z: 0 }, size: { w: 1.5, d: 1.5, h: 0.6 }, icon: "deploy" });
+      pod(g, { kind: "pod", at: { x: 9.0, y: 0.9, z: 0 }, size: POD });
+      pod(g, { kind: "pod", at: { x: 10.1, y: 0.9, z: 0 }, size: POD });
+      chip(g, { look: "token", at: { x: 8.75, y: 1.05, z: 0.86 }, sticker: { title: "Token", offset: [30, -70], anchor: [9.0, 1.1, 0.96] } });
+      resource(g, { kind: "config", at: { x: 8.6, y: 2.9, z: 0 }, size: { w: 1.1, d: 0.9, h: 0.4 }, icon: "sa", sticker: { title: "ServiceAccount", offset: [-60, 70] } });
+      chip(g, { look: "identity", at: { x: 5.0, y: 3.6, z: 0 }, sticker: { title: "ci", sub: ["who is calling"], offset: [-70, 50], anchor: [5.2, 4.5, 0.1] } });
+      chip(g, { look: "tag", at: { x: 10.15, y: 2.9, z: 0 }, sticker: { title: "tier=web", sub: ["a label"], offset: [50, 40], anchor: [11.1, 3.4, 0.1] } });
     },
   },
   {
@@ -90,26 +123,11 @@ const specimens: Specimen[] = [
     },
   },
   {
-    id: "chips",
-    title: "chip: token, identity, plain",
-    note: "A small flat tile that another actor carries. Told apart by shape: a token has a punched hole, an identity is a pill, a plain chip is a tile. A chip has no text of its own: its word is its sticker.",
-    draw(g) {
-      CHIP_LOOKS.forEach((look, i) => {
-        chip(g, { look, at: { x: i * 2.4, y: 0, z: 0 }, sticker: { title: look, offset: [26, -36] } });
-      });
-      pod(g, { kind: "pod", at: { x: 0, y: 3, z: 0 }, size: POD });
-      chip(g, { look: "token", at: { x: -0.01, y: 3.25, z: POD.h }, sticker: { title: "Token", sub: ["on a Pod"], offset: [-70, -40], anchor: [0.1, 3.4, POD.h + 0.12] } });
-      resource(g, { kind: "node", at: { x: 2.6, y: 2.6, z: 0 }, size: { w: 3, d: 1.9, h: 0.3 }, icon: { id: "node", at: { x: 0.15, y: 0.15 }, size: 0.5 } });
-      chip(g, { look: "plain", at: { x: 4.3, y: 3.2, z: 0.3 }, sticker: { title: "NoSchedule", sub: ["a taint on a node"], offset: [56, 8] } });
-      chip(g, { look: "identity", at: { x: 6.6, y: 4.6, z: 0 }, sticker: { title: "ci", sub: ["who is calling"], offset: [40, 30] } });
-    },
-  },
-  {
     id: "icons",
-    title: "The eight new icons",
+    title: "The new icons",
     note: "Kubernetes community icons, vendored unaltered. Each sits on the kind of its role: a volume is storage; a ServiceAccount, a Role, a ClusterRole and a RoleBinding are config (settings and rules the cluster reads); an autoscaler is a controller.",
     draw(g) {
-      const row: { id: IconId; kind: "storage" | "config" | "controller" | "control-plane"; name: string }[] = [
+      const row: { id: IconId; kind: "storage" | "config" | "controller" | "control-plane" | "node"; name: string }[] = [
         { id: "vol", kind: "storage", name: "Volume" },
         { id: "sa", kind: "config", name: "ServiceAccount" },
         { id: "role", kind: "config", name: "Role" },
@@ -118,28 +136,17 @@ const specimens: Specimen[] = [
         { id: "hpa", kind: "controller", name: "HPA" },
         { id: "control-plane", kind: "control-plane", name: "Control plane" },
         { id: "etcd", kind: "control-plane", name: "etcd" },
+        { id: "api", kind: "control-plane", name: "API server" },
+        { id: "sched", kind: "control-plane", name: "Scheduler" },
+        { id: "c-m", kind: "control-plane", name: "Controller manager" },
+        { id: "c-c-m", kind: "control-plane", name: "Cloud controller manager" },
+        { id: "kubelet", kind: "node", name: "kubelet" },
+        { id: "k-proxy", kind: "node", name: "kube-proxy" },
       ];
       row.forEach((r, i) => {
         const [col, line] = [i % 4, Math.floor(i / 4)];
         resource(g, { kind: r.kind, at: { x: col * 2.6, y: line * 5, z: 0 }, size: { w: 1.2, d: 1.2, h: 0.5 }, icon: r.id, sticker: { title: r.name, offset: [22, -42] } });
       });
-    },
-  },
-  {
-    id: "together",
-    title: "Together",
-    note: "The four blocks of this batch in one picture, with the kinds that already existed: does the new colour sit well beside the old ones, and do the lines stay readable around blocks?",
-    draw(g) {
-      region(g, { at: { x: -0.4, y: -0.4, z: 0 }, size: { w: 9.6, d: 4.6 }, line: "dashed", sticker: { title: "Cluster", offset: [-40, -44] } });
-      resource(g, { kind: "control-plane", at: { x: 0, y: 0.2, z: 0 }, size: { w: 3, d: 3.4, h: 0.3 }, icon: { id: "control-plane", at: { x: 0.2, y: 0.2 }, size: 0.6 } });
-      resource(g, { kind: "control-plane", at: { x: 0.9, y: 1.2, z: 0.3 }, size: { w: 1.4, d: 1.4, h: 0.9 }, sticker: { title: "API server", offset: [-70, -50] } });
-      region(g, { at: { x: 4.2, y: 0.2, z: 0 }, size: { w: 4.6, d: 3.4 }, fill: true, icon: "ns", sticker: { title: "Namespace", sub: ["shop"], offset: [40, -46], anchor: [8.8, 0.2, 0] } });
-      resource(g, { kind: "controller", at: { x: 5.2, y: 2.0, z: 0 }, size: { w: 1.2, d: 1.2, h: 0.6 }, icon: "deploy" });
-      pod(g, { kind: "pod", at: { x: 6.4, y: 0.7, z: 0 }, size: POD });
-      pod(g, { kind: "pod", at: { x: 7.5, y: 0.7, z: 0 }, size: POD });
-      resource(g, { kind: "config", at: { x: 7.2, y: 2.4, z: 0 }, size: { w: 1.1, d: 0.9, h: 0.4 }, icon: "sa", sticker: { title: "ServiceAccount", offset: [40, 34] } });
-      chip(g, { look: "token", at: { x: 3.15, y: 1.7, z: 0 }, sticker: { title: "Token", offset: [-10, 70], anchor: [3.3, 2.2, 0.12] } });
-      link(g, [6.4, 2.3, 0.3], [6.8, 1.6, 0.4], { style: "owner" });
     },
   },
 ];

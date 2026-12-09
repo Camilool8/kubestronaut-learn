@@ -22,17 +22,25 @@ import rb from "../../public/icons/k8s/rb.svg?raw";
 import hpa from "../../public/icons/k8s/hpa.svg?raw";
 import controlPlane from "../../public/icons/k8s/control-plane.svg?raw";
 import etcd from "../../public/icons/k8s/etcd.svg?raw";
+import api from "../../public/icons/k8s/api.svg?raw";
+import sched from "../../public/icons/k8s/sched.svg?raw";
+import cM from "../../public/icons/k8s/c-m.svg?raw";
+import kubelet from "../../public/icons/k8s/kubelet.svg?raw";
+import kProxy from "../../public/icons/k8s/k-proxy.svg?raw";
+import cCM from "../../public/icons/k8s/c-c-m.svg?raw";
 import { ICON_IDS, type IconId } from "./shapes";
 
 /**
  * Kubernetes community icons (The Kubernetes Authors, used under Apache-2.0), vendored unaltered in public/icons/k8s/
  * from kubernetes/community at a620d469 (tests/unit/icons.test.ts checks each file's git blob against upstream).
  * Only the XML prolog, the outer <svg> wrapper, the editor metadata before the first artwork group and the upstream id
- * attributes (inlined copy only) are removed; the artwork is untouched.
+ * attributes (inlined copy only) are removed; the artwork is untouched. The six component icons (api, sched, c-m,
+ * kubelet, k-proxy, c-c-m) exist upstream only in the labelled variant, whose name is one `<text>` element under the
+ * glyph: that element is left out of the inlined copy too, since a scene's artwork carries no text.
  */
 const ICONS: Record<IconId, string> = {
   pod, rs, deploy, svc, node, ds, sts, job, cronjob, cm, secret, pvc, pv, sc, ing, ns,
-  vol, sa, role, "c-role": cRole, rb, hpa, "control-plane": controlPlane, etcd,
+  vol, sa, role, "c-role": cRole, rb, hpa, "control-plane": controlPlane, etcd, api, sched, "c-m": cM, kubelet, "k-proxy": kProxy, "c-c-m": cCM,
 };
 
 function toSymbol(name: string, svg: string): string {
@@ -42,7 +50,7 @@ function toSymbol(name: string, svg: string): string {
   if (!viewBox || start < 0 || end < 0) throw new Error(`Unexpected icon markup for ${name}`);
   // Upstream element ids (layer1, path3055, ...) would repeat across the symbols on one page. Nothing references them
   // (no url(#...) or href), so they are dropped from the inlined copy only.
-  const art = svg.slice(start, end).trim().replace(/\sid="[^"]*"/g, "");
+  const art = svg.slice(start, end).trim().replace(/\sid="[^"]*"/g, "").replace(/<text\b[\s\S]*?<\/text>/g, "");
   return `<symbol id="k8s-${name}" viewBox="${viewBox}">${art}</symbol>`;
 }
 
