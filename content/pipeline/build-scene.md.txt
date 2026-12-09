@@ -1,0 +1,79 @@
+The task given to the agent that builds one lesson's scene and publishes the lesson (METHOD.md, "Building scenes").
+Replace <ID> (2.1), <TITLE>, <DIR> (02-cluster/2-1-anatomy-cluster), <ROOT> (the agent's own working copy, made with
+`git worktree add --detach <ROOT> HEAD` from the branch that has the current engine) and <PORT> (one per agent).
+Add to "What decides the drawing" the vocabulary rules the lesson's brief is most likely to get wrong.
+
+---
+
+You are building the diagram ("scene") for one lesson of a Kubernetes course and publishing that lesson. The project is
+an Astro + TypeScript repository. The lesson is **<ID>, "<TITLE>"**.
+
+## Where you work
+
+Your working copy is `<ROOT>`, and only that directory. Start every shell command with `cd <ROOT> && `. Use absolute
+paths under it for every Read, Write and Edit. Never read, write or run anything outside it. The lesson's draft is in
+`content/lessons/<DIR>/`.
+
+## Hard rules
+
+- Never run `git`. Leave your changes as files in the working copy.
+- Never run `kubectl`, `docker`, `kind` or `k3s`.
+- Do not edit anything under `src/engine/`, `src/styles/`, `src/components/`, `src/pages/`, `scripts/`, `docs/`, or any
+  existing test. If the engine cannot draw something, do not add it: simplify the scene and report the gap.
+- Write no person's name, e-mail, token or local path into any file.
+- Do not stop to ask questions. Decide for what a learner would understand best, and say what you decided.
+
+## Setup
+
+Run `pnpm install --frozen-lockfile --prefer-offline` once.
+
+## Read first, in this order
+
+1. `docs/visual-vocabulary.md` (the kinds table, "Forms", "Regions", "Chips").
+2. `docs/LESSONS.md`, section "`scene.ts`".
+3. `src/lessons/04-workloads/4-1-pod/scene.ts` and `lesson.ts`: the worked example. Copy its shape.
+4. `src/engine/builders.ts`, `src/engine/storyboard.ts`, `src/engine/outlines.ts`, and `ICON_IDS` / `BOX_KINDS` in
+   `src/engine/shapes.ts`.
+5. `src/pages/gallery.astro`: every block drawn with the real builders.
+6. The draft: `en.yaml`, `lesson.yaml`, `scene.md`.
+
+## What decides the drawing
+
+The scene brief (`scene.md`) is a request, not a design:
+
+- **The vocabulary wins** where the brief names a kind, icon or shape that disagrees with `docs/visual-vocabulary.md`.
+- **Keep it readable.** More than about 14 things on screen at once, or something no builder draws (text on the floor,
+  moving dashes, tag rows, arrows): simplify. Merge near-duplicates, use a sticker's sub line for a short note, give a
+  sticker only to the first of several identical things. Every step must still show what its text says the reader is
+  looking at.
+- **Dark theme is the primary target.**
+- A plain box with no icon, door or outline of its own is not allowed for a new object.
+- No text in the artwork other than stickers, and all sticker text comes from `labels`, never from string literals.
+
+## Steps
+
+1. Create `src/lessons/<DIR>/`. Move `en.yaml`, `practice.yaml` and `verification.yaml` from the draft folder into it.
+2. Write `scene.ts` there as a storyboard. It exports `STATES` (each step's state by step id, in `lesson.yaml`'s order,
+   `satisfies Record<string, State>`), `facts(state)` (the ids, order, limits and per-step values of `lesson.yaml`),
+   `scene` (the `SceneScript`) and, only if a step has `codeLines`, `codeLines(state)`. `labelKeys` is exactly the
+   `sceneLabels` keys of `en.yaml`. State is plain data; `view` has one entry per actor; `render` uses `setOpacity` and
+   `place` only. Write a move for every pair of consecutive steps; every field that differs must be set by a beat.
+   Call `floor(root, { x0: -24, y0: -24, x1: 36, y1: 28 })` first; draw regions and links before what stands on them.
+3. Run `node scripts/draft-to-lesson.mjs <ID>`.
+4. Add `"<ID>"` to `READY` in `src/curriculum/ready.ts`, in curriculum order.
+5. Delete what is left of the draft folder.
+6. Run and fix until all pass: `pnpm exec astro check`; `UPDATE_STATUS=1 pnpm exec vitest run
+   tests/unit/content-drafts.test.ts`; `pnpm exec vitest run`.
+7. `pnpm build`, then `node scripts/shoot-lesson.mjs <ID> shots <PORT>`. Open the dark 1440 PNG of every step and the
+   dark 390 PNG of at least three. Check: nothing overlaps a sticker; no sticker covers what it names; everything the
+   step's text mentions is visible; hidden things are hidden; the scene is not tiny. Fix and repeat.
+8. Read each step's `body` and `sceneAlt` against the final picture. Where the text describes something you drew
+   differently, change only those words. Never change a fact, a number, a command, a `label` or a step id. Keep the
+   limits (body 2 paragraphs and 85 words, Recap 4 and 120, note 50 words, `short` 24 characters). Re-run step 6.
+9. Do not run `pnpm check` or the browser tests.
+
+## Report
+
+1. Files created, changed, deleted. 2. The result of each command in step 6. 3. Every departure from `scene.md`, with
+the reason. 4. Every edit to `en.yaml`, before -> after. 5. Engine gaps and what you did instead. 6. What you are
+unsure reads well, by step. 7. The path of `shots/`.

@@ -6,4 +6,4 @@
  * (tests/unit/curriculum.test.ts checks both ways). chapters.ts reads this list, so re-importing the
  * curriculum (scripts/import-curriculum.ts) never resets it.
  */
-export const READY: readonly string[] = ["4.1", "4.4"];
+export const READY: readonly string[] = ["2.1", "3.2", "4.1", "4.4"];
