@@ -158,7 +158,7 @@ Only on Camilo's word. A lesson's number is its place, so a move renumbers: the 
 2. **Reword** (`reorder-seams.mjs.txt`). One editor per lesson that moved or now has a different neighbour, the first lesson of the next chapter included. It checks the opening, the hand-off, the tense and ranges of every pointer, terms that now come too early, and sentences that assume a place in the chapter. The edit verifier checks each changed part. Pilot on two lessons first.
 3. **Read the whole diff of `en.yaml`.** It is short. The first run left one range wrong ("the API extensions of lesson 13.4" for 13.2 to 13.4).
 
-Namespace and file names in commands and recorded output (`ksl-14-4`) keep the number the lesson had when the command was run. The curriculum report that `import-curriculum.ts` reads is not in the repository: reorder it the same way before the next import, or the import undoes the move.
+Namespace and file names in commands and recorded output (`ksl-14-4`) keep the number the lesson had when the command was run. The curriculum report that `import-curriculum.ts` reads is `content/curriculum.md`: move the lesson's row there and renumber the rows too, then run the import and check that it leaves `chapters.ts` and `en.yaml` as the renumbering script wrote them.
 
 First use, 8 December 2026: 3.8 to 3.5, 6.5 to 6.4, 11.5 to 11.3, 13.4 to 13.1, 14.4 to 14.3 and 14.8 to 14.6, with the lessons between shifting by one. 29 editors and 26 verifiers, about 3.6M tokens on the mid model.
 
