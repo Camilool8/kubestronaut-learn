@@ -22,7 +22,7 @@ if (!path) throw new Error(`no lesson folder for ${id} under src/lessons`);
 const steps = Object.keys(parse(readFileSync(`src/lessons/${path}/en.yaml`, "utf8")).steps).length;
 mkdirSync(out, { recursive: true });
 
-const server = spawn("pnpm", ["exec", "astro", "preview", "--port", port], { stdio: "ignore" });
+const server = spawn("pnpm", ["exec", "astro", "preview", "--port", port, "--ignore-lock"], { stdio: "ignore" });
 const url = `http://localhost:${port}/kubestronaut-learn/${path}/`;
 for (let i = 0; ; i++) {
   try {
