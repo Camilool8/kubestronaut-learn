@@ -22,6 +22,8 @@ export type StickerGeometry = {
   lines: number;
   /** The sub lines as drawn (render may change their text; the view's `sub` then says what they show). */
   sub: string[];
+  /** Other titles the sticker will show (shapes.ts stickerText): its box is as wide as the widest of them. */
+  alts?: readonly string[];
 };
 
 /** What an actor draws: the union of its objects, and every sticker drawn into it (its own first, in drawing order). */
@@ -47,6 +49,12 @@ export const stickerHeight = (lines: number): number => (lines > 0 ? 44 + (lines
 /** A sticker box's width: its widest text in the sticker fonts, plus the padding either side. */
 export function stickerWidth(title: string, sub: readonly string[], fonts: StickerFonts): number {
   return Math.max(textWidth(title, fonts.title), ...sub.map((s) => textWidth(s, fonts.sub))) + 2 * STICKER.pad;
+}
+
+/** A drawn sticker's width: `stickerWidth` of its title and lines (plus `shown`), or of its widest other title. */
+export function stickerLayoutWidth(s: StickerGeometry, fonts: StickerFonts, shown: readonly string[] = []): number {
+  const sub = [...s.sub, ...shown];
+  return Math.max(stickerWidth(s.title, sub, fonts), ...(s.alts ?? []).map((t) => stickerWidth(t, [], fonts)));
 }
 
 /** The sticker's face: its anchor-side corner at anchor + offset, to the left of it when offset x is negative. */
@@ -116,7 +124,7 @@ export function geometryOf(el: SVGGElement): ActorGeometry {
 
 /** The sticker's box (face, shadow and anchor dot), scaled by `scale` about its anchor. */
 function stickerBounds(s: StickerGeometry, shown: readonly string[] | undefined, scale: number, fonts: StickerFonts): Rect {
-  const width = stickerWidth(s.title, shown ? [...s.sub, ...shown] : s.sub, fonts);
+  const width = stickerLayoutWidth(s, fonts, shown);
   const face = stickerFace(s.anchor, s.offset, width, s.lines);
   const [ax, ay] = s.anchor;
   const { shadow, dot } = STICKER;
