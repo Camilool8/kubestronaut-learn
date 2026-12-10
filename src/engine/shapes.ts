@@ -1,6 +1,6 @@
 import { cornerRadius, decalMatrix, extrusion, iso, plate, prism, type BoxSpec, type Pt } from "./iso";
 import { num2, ringPath } from "./num";
-import { declare, keepStickerLayout, rectOf, STICKER, stickerFace, stickerHeight, stickerWidth } from "./bounds";
+import { declare, keepStickerLayout, rectOf, STICKER, stickerFace, stickerHeight, stickerLayoutWidth } from "./bounds";
 import { currentStickerFonts } from "./text";
 import type { LinkStyle } from "./builders";
 
@@ -191,6 +191,7 @@ const ISO_SLOPE = Math.tan(Math.PI / 6);
  * A sticker label: leader line from the anchor, rounded box with a hard offset shadow, title and optional sub
  * lines (one string, or several lines as an array; the box grows 15px per extra line).
  * `offset` is where the box's anchor-side corner sits relative to the anchor: negative x puts the box to the left.
+ * `alts` are other titles it will show (`stickerText` writes them): the box is drawn as wide as the widest.
  * Its width is its widest text by canvas measurement (text.ts textWidth, in the page's sticker fonts), so drawing it
  * reads no layout. Declares its layout (bounds.ts), which the camera sizes the same way.
  */
@@ -200,6 +201,7 @@ export function drawSticker(
   offset: Pt,
   title: string,
   sub?: string | string[],
+  alts?: readonly string[],
 ): SVGGElement {
   const subs = sub === undefined ? [] : Array.isArray(sub) ? sub : [sub];
   const [ax, ay] = anchor;
@@ -221,9 +223,9 @@ export function drawSticker(
   });
   el("circle", { class: "sticker-dot", cx: ax, cy: ay, r: STICKER.dot }, g);
 
-  const width = stickerWidth(title, subs, currentStickerFonts());
+  const layout = { anchor: [ax, ay] as Pt, offset: [offset[0], offset[1]] as Pt, title, lines: subs.length, sub: [...subs], ...(alts?.length ? { alts: [...alts] } : {}) };
+  const width = stickerLayoutWidth(layout, currentStickerFonts());
   const { x: x0, y: y0 } = stickerFace(anchor, offset, width, subs.length);
-  const layout = { anchor: [ax, ay] as Pt, offset: [offset[0], offset[1]] as Pt, title, lines: subs.length, sub: [...subs] };
   declare(parent, { sticker: layout });
   keepStickerLayout(g, layout);
   face.setAttribute("x", num2(x0));
@@ -239,6 +241,17 @@ export function drawSticker(
     s.setAttribute("y", num2(y0 + 35 + k * LINE));
   });
   return g;
+}
+
+/**
+ * Writes a sticker's text (render calls it): its `title`, and its `sub` lines by position (missing ones empty). The box
+ * keeps the size it was drawn with, so draw the sticker with every title it will show (`alts`) and its longest lines.
+ * An actor's `view` then reports the same `title` and `sub`, so the caption list follows.
+ */
+export function stickerText(sticker: Element, text: { title?: string; sub?: readonly string[] }): void {
+  const title = sticker.querySelector(".sticker-title");
+  if (title && text.title !== undefined && title.textContent !== text.title) title.textContent = text.title;
+  if (text.sub) [...sticker.querySelectorAll(".sticker-sub")].forEach((t, k) => (t.textContent = text.sub![k] ?? ""));
 }
 
 /**
@@ -332,11 +345,13 @@ export function stickerSub(sticker: Element): string {
 }
 
 /**
- * A link: a polyline that passes through `via`, a `<style>-link` path (builders.ts LINK_STYLES: an owner's dotted line
+ * A link: a polyline that passes through `via` (one bend, or several in order), a `<style>-link` path (builders.ts LINK_STYLES: an owner's dotted line
  * by default, a selector's dashes, a mount's solid line). Dashes and flow are styled in scene.css. Declares its points.
  */
-export function drawLink(parent: SVGGElement, from: Pt, via: Pt, to: Pt, style: LinkStyle = "owner"): SVGPathElement {
-  declare(parent, { object: rectOf([from, via, to]) });
-  const d = `M${num2(from[0])} ${num2(from[1])}L${num2(via[0])} ${num2(via[1])}L${num2(to[0])} ${num2(to[1])}`;
+export function drawLink(parent: SVGGElement, from: Pt, via: Pt | readonly Pt[], to: Pt, style: LinkStyle = "owner"): SVGPathElement {
+  const bends = (typeof via[0] === "number" ? [via] : via) as readonly Pt[];
+  const pts = [from, ...bends, to];
+  declare(parent, { object: rectOf(pts) });
+  const d = `M${pts.map((p) => `${num2(p[0])} ${num2(p[1])}`).join("L")}`;
   return el("path", { class: `${style}-link`, d }, parent);
 }

@@ -1,4 +1,4 @@
-import { chip, chipSize, fillList, floor, link, listSticker, padLines, pod, podStatus, region, resource } from "../../../engine/builders";
+import { chip, chipSize, fillList, floor, link, listSticker, padLines, pod, podStatus, region, resource, lit } from "../../../engine/builders";
 import { DIM_OPACITY } from "../../../engine/motion";
 import { setOpacity, type ActorView, type SceneScript } from "../../../engine/scene";
 import { storyboard, type Beat } from "../../../engine/storyboard";
@@ -169,7 +169,8 @@ function view(s: NamesLessonState): Record<string, ActorView> {
   for (let i = 0; i < SYS_KEYS.length; i++) v[`sys-${i}`] = on(s.sys, DIM_OPACITY);
   for (const p of PODS) {
     const picked = s.focus === "none" || (s.focus === "app" ? p.app === "web" : p.id === "dev-web");
-    v[p.id] = { ...on(p.id === "dev-web" || s.pods === 6, picked ? 1 : DIM_OPACITY), sub: padLines(podLines(p, s.stk), LINES) };
+    // The Pods a selector matches are lit; the others dim.
+    v[p.id] = { ...on(p.id === "dev-web" || s.pods === 6, picked ? 1 : DIM_OPACITY), lit: s.focus !== "none" && picked, sub: padLines(podLines(p, s.stk), LINES) };
   }
   return v;
 }
@@ -180,6 +181,7 @@ function render(actors: Map<string, SVGGElement>, s: NamesLessonState): void {
     const el = actors.get(id);
     if (!el) continue;
     setOpacity(el, a.o);
+    lit(el, !!a.lit);
     if (a.sub) {
       podStatus(el, "ready");
       const list = el.querySelector(".sticker--pod");

@@ -47,6 +47,9 @@ export function captionsCard(ctx: LessonCtx): CaptionsCard {
       const sub = li.querySelector(".caption-sub");
       const want = v?.sub ? v.sub.map((t) => t.trim()).filter(Boolean).join(", ") : null;
       if (sub && want !== null && sub.textContent !== want) sub.textContent = want;
+      // A sticker's title can follow the state too (shapes.ts stickerText).
+      const title = li.querySelector("b");
+      if (title && v?.title !== undefined && title.textContent !== v.title) title.textContent = v.title;
     }
   }
 

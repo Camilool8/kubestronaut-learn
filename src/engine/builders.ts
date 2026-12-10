@@ -50,7 +50,7 @@ export interface ResourceOptions {
    * A sticker: its leader starts at `anchor` (tiles; the top face's centre when left out) and its box's near corner
    * sits `offset` (screen units) from it.
    */
-  sticker?: { title: string; sub?: string[]; offset: Pt; anchor?: Pt3 };
+  sticker?: { title: string; sub?: string[]; offset: Pt; anchor?: Pt3; /** Other titles it will show (`stickerText`). */ alts?: string[] };
   /** A flat marker under the box, `pad` tiles out from its footprint (e.g. "a Service sends traffic here"). */
   mark?: { pad: number; cls: string };
 }
@@ -69,10 +69,19 @@ export function resource(parent: SVGGElement, o: ResourceOptions): SVGGElement {
   if (typeof o.icon === "string") drawTopIcon(g, o.icon, b, ICON_FRAC);
   else if (o.icon) drawDecal(g, o.icon.id, b.x + o.icon.at.x, b.y + o.icon.at.y, b.z + b.h, o.icon.size, o.icon.size);
   if (o.sticker) {
-    const { title, sub, offset, anchor = [b.x + b.w / 2, b.y + b.d / 2, b.z + b.h] } = o.sticker;
-    drawSticker(g, iso(...anchor), offset, title, sub);
+    const { title, sub, offset, alts, anchor = [b.x + b.w / 2, b.y + b.d / 2, b.z + b.h] } = o.sticker;
+    drawSticker(g, iso(...anchor), offset, title, sub, alts);
   }
   return g;
+}
+
+/**
+ * Lights an actor or puts its light out (render calls it; the actor's `view` reports the same `lit`): a block's outline
+ * and a region's line turn to the highlight colour and thicken (scene.css `[data-lit]`), so the cue is weight as well as
+ * hue. Use it for the one thing a step is about (the API server every link ends at, the Pods a selector matches).
+ */
+export function lit(el: SVGGElement, on: boolean): void {
+  el.toggleAttribute("data-lit", on);
 }
 
 /**
@@ -155,8 +164,8 @@ export function region(parent: SVGGElement, o: RegionOptions): SVGGElement {
     drawDecal(g, id, ix, iy, at.z, s, s);
   }
   if (o.sticker) {
-    const { title, sub, offset, anchor = shape === "round" ? [at.x + size.w / 2, at.y, at.z] : [at.x, at.y, at.z] } = o.sticker;
-    drawSticker(g, iso(...anchor), offset, title, sub);
+    const { title, sub, offset, alts, anchor = shape === "round" ? [at.x + size.w / 2, at.y, at.z] : [at.x, at.y, at.z] } = o.sticker;
+    drawSticker(g, iso(...anchor), offset, title, sub, alts);
   }
   return g;
 }
@@ -183,8 +192,8 @@ export function solid(
   if (o.marks?.length) drawMark(g, o.marks.map((m) => moved(m, at.x, at.y)), at.z + h);
   if (o.icon) drawTopIcon(g, o.icon, b, o.iconFrac ?? ICON_FRAC);
   if (o.sticker) {
-    const { title, sub, offset, anchor = [b.x + b.w / 2, b.y + b.d / 2, b.z + b.h] } = o.sticker;
-    drawSticker(g, iso(...anchor), offset, title, sub);
+    const { title, sub, offset, alts, anchor = [b.x + b.w / 2, b.y + b.d / 2, b.z + b.h] } = o.sticker;
+    drawSticker(g, iso(...anchor), offset, title, sub, alts);
   }
   return g;
 }
@@ -264,14 +273,16 @@ export const LINK_STYLES = ["owner", "selector", "mount"] as const;
 export type LinkStyle = (typeof LINK_STYLES)[number];
 
 /**
- * A link from `from` to `to` (tiles), through `via` when given, straight otherwise: a `<style>-link` path (`owner` when
+ * A link from `from` to `to` (tiles), through `via` when given (one bend, or several in order, to go round a block),
+ * straight otherwise: a `<style>-link` path (`owner` when
  * left out) in a group of its own (class `cls`, "link" by default) appended to `parent`, which is usually the actor.
  * Declares its points.
  */
-export function link(parent: SVGGElement, from: Pt3, to: Pt3, o: { style?: LinkStyle; via?: Pt3; cls?: string } = {}): SVGGElement {
+export function link(parent: SVGGElement, from: Pt3, to: Pt3, o: { style?: LinkStyle; via?: Pt3 | Pt3[]; cls?: string } = {}): SVGGElement {
   const g = svgEl(parent, "g", { class: o.cls ?? "link" });
-  const bend = o.via ?? ([0, 1, 2].map((k) => (from[k]! + to[k]!) / 2) as Pt3);
-  drawLink(g, iso(...from), iso(...bend), iso(...to), o.style ?? "owner");
+  const via = o.via ?? ([0, 1, 2].map((k) => (from[k]! + to[k]!) / 2) as Pt3);
+  const bends = (typeof via[0] === "number" ? [via] : via) as Pt3[];
+  drawLink(g, iso(...from), bends.map((p) => iso(...p)), iso(...to), o.style ?? "owner");
   return g;
 }
 
