@@ -1,6 +1,6 @@
-import { cornerRadius, decalMatrix, plate, prism, type BoxSpec, type Pt } from "./iso";
+import { cornerRadius, decalMatrix, extrusion, iso, plate, prism, type BoxSpec, type Pt } from "./iso";
 import { num2, ringPath } from "./num";
-import { declare, keepStickerLayout, rectOf, STICKER, stickerFace, stickerHeight, stickerWidth } from "./bounds";
+import { declare, keepStickerLayout, rectOf, STICKER, stickerFace, stickerHeight, stickerLayoutWidth } from "./bounds";
 import { currentStickerFonts } from "./text";
 import type { LinkStyle } from "./builders";
 
@@ -51,22 +51,27 @@ export function sceneDefs(): string {
  * DaemonSet, StatefulSet, Job, CronJob), `set` (ReplicaSet: the slab that holds its Pods), `pod` and `pod-alt` (a Pod,
  * and one that differs from its neighbours, such as an older template), `network` (Service, Ingress), `node` (a
  * machine: a wide low plate Pods stand on), `storage` (PersistentVolume, claim, StorageClass), `config` (ConfigMap,
- * Secret), `container` (a container inside its Pod); `ghost` is an outline only (an empty slot). Add a kind only for
- * a new role, here and in scene.css together (docs/LESSONS.md, "Add a box kind or an icon").
+ * Secret), `container` (a container inside its Pod), `control-plane` (the control plane: its plate and the components
+ * that stand on it, such as the API server), `chip` and `credential` (small flat things another actor carries, light in
+ * both themes: a card, a tag; and a key; builders.ts `chip`); `ghost` is an outline only (an empty slot). Add a kind only for a new role, here and in
+ * scene.css together (docs/LESSONS.md, "Add a box kind or an icon").
  */
-export const BOX_KINDS = ["controller", "set", "pod", "pod-alt", "network", "node", "storage", "config", "container", "ghost"] as const;
+export const BOX_KINDS = [
+  "controller", "set", "pod", "pod-alt", "network", "node", "storage", "config", "container", "control-plane", "chip", "credential", "ghost",
+] as const;
 export type BoxKind = (typeof BOX_KINDS)[number];
 
 /**
- * A block, rounded in plan by its own corner radius (`cornerRadius`: Pods sharp, slabs rounded; see `prism`). Paint
+ * A block, rounded in plan by its own corner radius (`cornerRadius`: Pods sharp, slabs rounded; see `prism`), or by
+ * `radius` tiles when given (a chip's pill). Paint
  * order: left, right, the shade over both sides, top, the sheen over the top, the front edge (sharp blocks only), then
  * the outline (silhouette and top rim). Faces are fills only; the ink is in the edges and the outline. A rounded
  * block's two sides meet with no ink between them, so the left fill also runs under the right face: the right face's
  * antialiased edge then blends into the left colour, never into the ground (no hairline seam). Colours and ink come
  * from scene.css by class. Declares (bounds.ts) the bounds of the rings it draws: plate() at its base and its top.
  */
-export function drawBox(parent: SVGGElement, b: BoxSpec & { kind: BoxKind }): SVGGElement {
-  const radius = cornerRadius(b.w, b.d);
+export function drawBox(parent: SVGGElement, b: BoxSpec & { kind: BoxKind; radius?: number }): SVGGElement {
+  const radius = b.radius ?? cornerRadius(b.w, b.d);
   const p = prism(b, radius);
   declare(parent, { object: rectOf([...plate(b, radius), ...plate({ ...b, z: b.z + b.h }, radius)]) });
   const g = el("g", { class: `box box--${b.kind}` }, parent) as SVGGElement;
@@ -78,6 +83,33 @@ export function drawBox(parent: SVGGElement, b: BoxSpec & { kind: BoxKind }): SV
   el("path", { class: "edges", d: p.edges }, g);
   el("path", { class: "outline", d: p.outline }, g);
   return g;
+}
+
+/**
+ * A solid with any plan outline (iso.ts extrusion): the same parts, classes and paint order as `drawBox`, so scene.css
+ * colours it by kind the same way. `ring` is in tiles on the plan; `bands` adds lines round the sides at those heights.
+ */
+export function drawSolid(
+  parent: SVGGElement,
+  s: { ring: readonly (readonly [number, number])[]; z: number; h: number; kind: BoxKind; bands?: readonly number[] },
+): SVGGElement {
+  const p = extrusion(s.ring, s.z, s.h, s.bands);
+  declare(parent, { object: rectOf(p.points) });
+  const g = el("g", { class: `box box--${s.kind}` }, parent) as SVGGElement;
+  el("path", { class: "face-left", d: p.left + p.right }, g);
+  if (p.right) el("path", { class: "face-right", d: p.right }, g);
+  el("path", { class: "shade", d: p.left + p.right, fill: "url(#ks-shade)" }, g);
+  el("path", { class: "face-top", d: p.top }, g);
+  el("path", { class: "sheen", d: p.top, fill: "url(#ks-sheen)" }, g);
+  if (p.edges) el("path", { class: "edges", d: p.edges }, g);
+  el("path", { class: "outline", d: p.outline }, g);
+  return g;
+}
+
+/** Marks drawn in edge on the plane z (a hole, a glyph on a top face): plan rings, filled even-odd. */
+export function drawMark(parent: SVGGElement, rings: readonly (readonly (readonly [number, number])[])[], z: number): SVGPathElement {
+  const d = rings.map((ring) => ringPath(ring.map(([x, y]) => iso(x, y, z)))).join("");
+  return el("path", { class: "mark", d, "fill-rule": "evenodd" }, parent);
 }
 
 /**
@@ -93,9 +125,12 @@ export const SHADOW_LAYERS = [
   { grow: 0.06, opacity: 0.75 },
 ] as const;
 
-export function drawShadow(parent: SVGGElement, r: { x: number; y: number; z: number; w: number; d: number }): SVGGElement {
+export function drawShadow(
+  parent: SVGGElement,
+  r: { x: number; y: number; z: number; w: number; d: number; radius?: number },
+): SVGGElement {
   const shift = 0.1;
-  const radius = cornerRadius(r.w, r.d);
+  const radius = r.radius ?? cornerRadius(r.w, r.d);
   const g = el("g", { class: "ground-shadow" }, parent) as SVGGElement;
   const drawn: Pt[] = [];
   for (const { grow, opacity } of SHADOW_LAYERS) {
@@ -110,10 +145,14 @@ export function drawShadow(parent: SVGGElement, r: { x: number; y: number; z: nu
 
 /**
  * The resource icons a scene can draw: Kubernetes community icons vendored in public/icons/k8s/<id>.svg and inlined by
- * icons.ts (which must hold one for every id). Add an id here and its artwork there together (docs/LESSONS.md, "Add a box kind
+ * icons.ts (which must hold one for every id). The last six are the control plane and node components, which upstream
+ * only ships with their name drawn under the glyph; icons.ts leaves that text out of the inlined copy. Add an id here and its artwork there together (docs/LESSONS.md, "Add a box kind
  * or an icon").
  */
-export const ICON_IDS = ["pod", "rs", "deploy", "svc", "node", "ds", "sts", "job", "cronjob", "cm", "secret", "pvc", "pv", "sc", "ing", "ns"] as const;
+export const ICON_IDS = [
+  "pod", "rs", "deploy", "svc", "node", "ds", "sts", "job", "cronjob", "cm", "secret", "pvc", "pv", "sc", "ing", "ns",
+  "vol", "sa", "role", "c-role", "rb", "hpa", "control-plane", "etcd", "api", "sched", "c-m", "kubelet", "k-proxy", "c-c-m",
+] as const;
 export type IconId = (typeof ICON_IDS)[number];
 
 /**
@@ -152,6 +191,7 @@ const ISO_SLOPE = Math.tan(Math.PI / 6);
  * A sticker label: leader line from the anchor, rounded box with a hard offset shadow, title and optional sub
  * lines (one string, or several lines as an array; the box grows 15px per extra line).
  * `offset` is where the box's anchor-side corner sits relative to the anchor: negative x puts the box to the left.
+ * `alts` are other titles it will show (`stickerText` writes them): the box is drawn as wide as the widest.
  * Its width is its widest text by canvas measurement (text.ts textWidth, in the page's sticker fonts), so drawing it
  * reads no layout. Declares its layout (bounds.ts), which the camera sizes the same way.
  */
@@ -161,6 +201,7 @@ export function drawSticker(
   offset: Pt,
   title: string,
   sub?: string | string[],
+  alts?: readonly string[],
 ): SVGGElement {
   const subs = sub === undefined ? [] : Array.isArray(sub) ? sub : [sub];
   const [ax, ay] = anchor;
@@ -182,9 +223,9 @@ export function drawSticker(
   });
   el("circle", { class: "sticker-dot", cx: ax, cy: ay, r: STICKER.dot }, g);
 
-  const width = stickerWidth(title, subs, currentStickerFonts());
+  const layout = { anchor: [ax, ay] as Pt, offset: [offset[0], offset[1]] as Pt, title, lines: subs.length, sub: [...subs], ...(alts?.length ? { alts: [...alts] } : {}) };
+  const width = stickerLayoutWidth(layout, currentStickerFonts());
   const { x: x0, y: y0 } = stickerFace(anchor, offset, width, subs.length);
-  const layout = { anchor: [ax, ay] as Pt, offset: [offset[0], offset[1]] as Pt, title, lines: subs.length, sub: [...subs] };
   declare(parent, { sticker: layout });
   keepStickerLayout(g, layout);
   face.setAttribute("x", num2(x0));
@@ -200,6 +241,17 @@ export function drawSticker(
     s.setAttribute("y", num2(y0 + 35 + k * LINE));
   });
   return g;
+}
+
+/**
+ * Writes a sticker's text (render calls it): its `title`, and its `sub` lines by position (missing ones empty). The box
+ * keeps the size it was drawn with, so draw the sticker with every title it will show (`alts`) and its longest lines.
+ * An actor's `view` then reports the same `title` and `sub`, so the caption list follows.
+ */
+export function stickerText(sticker: Element, text: { title?: string; sub?: readonly string[] }): void {
+  const title = sticker.querySelector(".sticker-title");
+  if (title && text.title !== undefined && title.textContent !== text.title) title.textContent = text.title;
+  if (text.sub) [...sticker.querySelectorAll(".sticker-sub")].forEach((t, k) => (t.textContent = text.sub![k] ?? ""));
 }
 
 /**
@@ -293,11 +345,13 @@ export function stickerSub(sticker: Element): string {
 }
 
 /**
- * A link: a polyline that passes through `via`, a `<style>-link` path (builders.ts LINK_STYLES: an owner's dotted line
+ * A link: a polyline that passes through `via` (one bend, or several in order), a `<style>-link` path (builders.ts LINK_STYLES: an owner's dotted line
  * by default, a selector's dashes, a mount's solid line). Dashes and flow are styled in scene.css. Declares its points.
  */
-export function drawLink(parent: SVGGElement, from: Pt, via: Pt, to: Pt, style: LinkStyle = "owner"): SVGPathElement {
-  declare(parent, { object: rectOf([from, via, to]) });
-  const d = `M${num2(from[0])} ${num2(from[1])}L${num2(via[0])} ${num2(via[1])}L${num2(to[0])} ${num2(to[1])}`;
+export function drawLink(parent: SVGGElement, from: Pt, via: Pt | readonly Pt[], to: Pt, style: LinkStyle = "owner"): SVGPathElement {
+  const bends = (typeof via[0] === "number" ? [via] : via) as readonly Pt[];
+  const pts = [from, ...bends, to];
+  declare(parent, { object: rectOf(pts) });
+  const d = `M${pts.map((p) => `${num2(p[0])} ${num2(p[1])}`).join("L")}`;
   return el("path", { class: `${style}-link`, d }, parent);
 }

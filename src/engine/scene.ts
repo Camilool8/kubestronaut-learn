@@ -57,6 +57,10 @@ export interface ActorView {
   at?: { x: number; y: number; z: number };
   /** Its sticker's sub lines, when render writes them (the drawn ones otherwise). */
   sub?: string[];
+  /** Its sticker's title, when render writes it (shapes.ts stickerText; the drawn one otherwise). */
+  title?: string;
+  /** Whether it is lit (builders.ts lit). */
+  lit?: boolean;
 }
 
 /**

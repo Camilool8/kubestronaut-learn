@@ -18,6 +18,10 @@ const TOTAL = lesson.steps.length;
 const ALL_LESSONS = chapters.reduce((n, c) => n + c.lessons.length, 0);
 const LIVE_LESSONS = readyLessons(chapters).length;
 const LIVE_NOUN = LIVE_LESSONS === 1 ? "live lesson" : "live lessons";
+// Lessons are published one by one: the tests read chapter 4's counts from the curriculum and name none.
+const LIVE_IN_04 = ch04.lessons.filter((l) => l.status === "ready").length;
+/** A lesson of chapter 4 that is not published yet. */
+const SOON_IN_04 = ch04.lessons.find((l) => l.status !== "ready")!.id;
 
 const nav = (page: Page) => page.locator("nav[data-course-nav]");
 const menu = (page: Page) => page.locator("button[data-menu]");
@@ -86,14 +90,14 @@ test.describe("1440: the course sidebar", () => {
     // One chapter open: the one holding the page.
     await expect(sidebar.locator('[data-ch-toggle][aria-expanded="true"]')).toHaveCount(1);
     await expect(sidebar.locator('[data-nav-chapter="04"] [data-ch-toggle]')).toHaveAttribute("aria-expanded", "true");
-    await expect(sidebar.locator('[data-nav-chapter="04"] [data-ch-live]').first()).toHaveText("1 live");
+    await expect(sidebar.locator('[data-nav-chapter="04"] [data-ch-live]').first()).toHaveText(`${LIVE_IN_04} live`);
     await expect(sidebar.locator('[data-nav-chapter="05"] [data-ch-live]')).toHaveCount(0);
     const current = sidebar.locator('[data-nav-tree] a[aria-current="page"]');
     await expect(current).toHaveCount(1);
     await expect(current).toHaveAttribute("href", `${BASE}${URL}`);
     await expect(current).toContainText("4.4");
     await expect(current).toBeVisible();
-    const soon = sidebar.locator('[data-progress-id="4.1"]');
+    const soon = sidebar.locator(`[data-progress-id="${SOON_IN_04}"]`);
     await expect(soon).toBeVisible();
     await expect(soon.locator("a")).toHaveCount(0);
     await expect(sidebar.locator('[data-nav-chapter="04"]')).toContainText("0/9");
@@ -443,7 +447,7 @@ test("reaching 4.4's last step shows the toast once, fills live progress to 100%
   const home = page.locator('main li[data-progress-id="4.4"]');
   await expect(home.first()).toHaveAttribute("data-done");
   await expect(home.first().locator("[data-done-mark]")).toBeVisible();
-  await expect(page.locator('main [data-progress-id="4.1"]')).not.toHaveAttribute("data-done");
+  await expect(page.locator(`main li[data-progress-id="${SOON_IN_04}"]`).first()).not.toHaveAttribute("data-done");
 
   await page.goto("04-workloads/");
   const chapterRow = page.locator('main li[data-progress-id="4.4"]');
