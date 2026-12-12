@@ -154,3 +154,88 @@ export function faceMatrix(x: number, y: number, z: number, d: number): [number,
   const v = iso(x, y + d, z + 1);
   return [u[0] - o[0], u[1] - o[1], v[0] - o[0], v[1] - o[1], o[0], o[1]];
 }
+
+/* ---------------------------------------------------------------- extruded outlines */
+
+export interface SolidPaths extends BoxPaths {
+  /** Every screen point drawn, for bounds. */
+  points: Pt[];
+}
+
+/** Whether the plan point (x, y) lies inside the closed plan ring (even-odd). */
+function insideRing(ring: readonly (readonly [number, number])[], x: number, y: number): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i]!;
+    const [xj, yj] = ring[j]!;
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/** A crease between two visible sides is inked when their normals differ by more than this (cosine of 35 degrees). */
+const CREASE_COS = Math.cos((35 * Math.PI) / 180);
+
+/**
+ * A solid with any plan outline: the closed plan `ring` (tiles; either winding, concave allowed) lifted from z to z+h
+ * with straight vertical sides. The viewer looks along (1, 1), so a side shows when its outward normal has a positive
+ * x + y; it takes the right tone when the normal leans to +x and the left tone otherwise, which is what a box's two
+ * faces do. Ink: the whole top rim, the base of every side that shows, and a vertical line where a side that shows
+ * meets one that does not (the silhouette) or meets another at a sharp crease; a smooth curve gets no vertical lines.
+ * A point the solid itself hides (a notch behind a tooth) is not inked: a point at height t is hidden when moving it
+ * towards the viewer by up to h - t lands inside the ring. `bands` adds lines round the visible sides at those heights
+ * (a cylinder's rings).
+ */
+export function extrusion(ringIn: readonly (readonly [number, number])[], z: number, h: number, bands: readonly number[] = []): SolidPaths {
+  let area = 0;
+  for (let i = 0; i < ringIn.length; i++) {
+    const [ax, ay] = ringIn[i]!;
+    const [bx, by] = ringIn[(i + 1) % ringIn.length]!;
+    area += ax * by - bx * ay;
+  }
+  const ring = area < 0 ? [...ringIn].reverse() : [...ringIn];
+  const n = ring.length;
+  const at = (i: number) => ring[((i % n) + n) % n]!;
+  const normal = (i: number): [number, number] => {
+    const [ax, ay] = at(i);
+    const [bx, by] = at(i + 1);
+    const len = Math.hypot(bx - ax, by - ay) || 1;
+    return [(by - ay) / len, -(bx - ax) / len];
+  };
+  const shows = (i: number) => {
+    const [nx, ny] = normal(i);
+    return nx + ny > 1e-6;
+  };
+  const hidden = (x: number, y: number, t: number) => {
+    for (let k = 1; k <= 4; k++) {
+      const s = ((h - t) * k) / 4;
+      if (insideRing(ring, x + s, y + s)) return true;
+    }
+    return false;
+  };
+  const seg = (a: Pt, b: Pt) => `M${num2(a[0])} ${num2(a[1])}L${num2(b[0])} ${num2(b[1])}`;
+  let left = "";
+  let right = "";
+  let edges = "";
+  const points: Pt[] = [];
+  for (let i = 0; i < n; i++) {
+    const [ax, ay] = at(i);
+    const [bx, by] = at(i + 1);
+    points.push(iso(ax, ay, z), iso(ax, ay, z + h));
+    const [nx, ny] = normal(i);
+    if (shows(i)) {
+      const quad = ringPath([iso(ax, ay, z + h), iso(bx, by, z + h), iso(bx, by, z), iso(ax, ay, z)]);
+      if (nx > ny) right += quad;
+      else left += quad;
+      for (const t of [0, ...bands]) {
+        if (!hidden((ax + bx) / 2, (ay + by) / 2, t)) edges += seg(iso(ax, ay, z + t), iso(bx, by, z + t));
+      }
+    }
+    const [px, py] = normal(i - 1);
+    const [a, b] = [shows(i - 1), shows(i)];
+    const crease = a && b && px * nx + py * ny < CREASE_COS;
+    if ((a !== b || crease) && !hidden(ax, ay, h / 2)) edges += seg(iso(ax, ay, z + h), iso(ax, ay, z));
+  }
+  const top = ringPath(ring.map(([x, y]) => iso(x, y, z + h)));
+  return { top, left, right, outline: top, edges, points };
+}

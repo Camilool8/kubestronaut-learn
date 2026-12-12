@@ -117,8 +117,35 @@ test("each overlay runs from nothing to the peak scene.css sets per theme", () =
   }
 });
 
+/**
+ * The carried kinds (a chip, a credential) are light in both themes, so that a small carried thing stands out; nothing
+ * is drawn on them in ink, only in edge (their outline, a hole, a glyph).
+ */
+const CARRIED = /^face-(chip|credential)-/;
+
+test("the carried kinds keep 3:1 against the edge on every face, and their top against the ground, in both themes", () => {
+  const faces = [...tokens].filter(([name]) => /-[ld]$/.test(name) && CARRIED.test(name));
+  expect(faces).toHaveLength(12);
+  const low: string[] = [];
+  for (const [name, hex] of faces) {
+    const theme = name.slice(-1);
+    const top = /-top-[ld]$/.test(name);
+    const peak = rgbaTokens.get(`${top ? "sheen" : "shade"}-peak-${theme}`)!;
+    const edge = rgb(tokens.get(`edge-${theme}`)!);
+    for (const [where, face] of [["flat", rgb(hex)], ["under its overlay", over(rgb(hex), peak)]] as const) {
+      const c = contrast(face, edge);
+      if (c < 3) low.push(`${name} ${where}: ${c.toFixed(2)}:1 against the edge`);
+    }
+    if (theme === "d" && top) {
+      const c = contrast(rgb(hex), rgb(tokens.get("scene-ground-d")!));
+      if (c < 3) low.push(`${name}: ${c.toFixed(2)}:1 against the ground`);
+    }
+  }
+  expect(low).toEqual([]);
+});
+
 test("ink reaches 3:1 on every face token in both themes, flat and under the peak of its overlay", () => {
-  const faces = [...tokens].filter(([name]) => /^face-.+-[ld]$/.test(name));
+  const faces = [...tokens].filter(([name]) => /^face-.+-[ld]$/.test(name) && !CARRIED.test(name));
   expect(faces.length).toBeGreaterThanOrEqual(66);
   const low: string[] = [];
   for (const [name, hex] of faces) {
