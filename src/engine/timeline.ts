@@ -29,6 +29,11 @@ export interface Phase {
   to?: { x: number; y: number; z: number };
   path?: Pt3[];
   arc?: number;
+  /**
+   * The state change this beat makes: fields of the lesson's state and their new values. A scene written as a
+   * storyboard (storyboard.ts) reduces a phase by applying it; other scenes leave it out.
+   */
+  set?: Readonly<Record<string, unknown>>;
 }
 
 export type Timeline = Phase[];

@@ -229,3 +229,15 @@ Chapters 14 to 18 (33 lessons) took about 445 agent runs for the pipelines and 3
 Chapters 19 and 20 (15 lessons, four pipelines) took about 205 agent runs for the pipelines, 6 for one cluster recheck and 15 for the edit checks, roughly 17 million tokens on the small and mid models.
 
 The course audit (147 drafts and one published lesson) took 168 readers, about 14 million tokens, and 147 editors with 147 edit verifiers, about 25 million tokens, all on the mid model.
+
+## Building scenes
+
+A draft becomes a published lesson when its scene is built. The pilot (lessons 4.1, 2.1 and 3.2, December 2026) fixed this method.
+
+1. **One lesson, one agent, one working copy.** The orchestrator makes a working copy per lesson with `git worktree add --detach <path> HEAD` from the branch that has the current engine, and gives a mid-model agent the task in `pipeline/build-scene.md.txt`. An isolated copy cut from `main` lacks whatever engine work is not merged yet, and the agent then rightly stops.
+2. **The agent** moves the text and the two records, writes `scene.ts` as a storyboard, runs `scripts/draft-to-lesson.mjs`, publishes the lesson, runs the type check and the unit tests, and looks at every step with `scripts/shoot-lesson.mjs` until the picture holds. It never edits the engine and never runs git.
+3. **The brief is a request, not a design.** The scene briefs were written before the vocabulary was decided. The agent follows `docs/visual-vocabulary.md` where the two disagree, simplifies what is too crowded, and rewrites only the words of `en.yaml` that describe the picture.
+4. **The orchestrator reviews, never the builder.** It reads the agent's report (departures, text edits, engine gaps), opens the screenshots itself, checks that no edit to `en.yaml` changed a claim, copies the lesson folder and its test into the branch, and runs `pnpm check`.
+5. **Engine gaps are collected, not patched in place.** What several lessons miss becomes a block of the vocabulary; a lesson that cannot be drawn without it waits.
+
+Each of the two agent-built pilot lessons took one agent about 16 minutes and 220,000 tokens on the mid model. Gaps the pilot found, in the order they came up: a block cannot stay lit (the agents used a pulse, or dimmed everything else); a sticker's title and a chip's word cannot change between steps (one actor per wording); a link has one bend and cannot route around blocks; at phone width a scene with more than about ten stickers becomes a crowd of numbered markers.

@@ -3,12 +3,22 @@ import AxeBuilder from "@axe-core/playwright";
 import { course } from "../../course.config";
 import { chapters } from "../../src/curriculum/chapters";
 import { readyLessons } from "../../src/curriculum/progress";
+import { lessonPath } from "../../src/curriculum/urls";
 
 async function pin(page: Page, theme: "light" | "dark") {
   await page.addInitScript((v) => localStorage.setItem("ks-theme", v), theme);
 }
 
 const LESSON_4_4_HREF = "/kubestronaut-learn/04-workloads/4-4-replicasets-deployments/";
+// The tests name no count of ready lessons: lessons are published one by one, and each of these reads the curriculum.
+const READY = readyLessons(chapters);
+/** The home page features the first ready lesson of the course. */
+const FEATURED = READY[0]!;
+const CH04 = chapters.find((c) => c.id === "04")!;
+const READY_IN_04 = CH04.lessons.filter((l) => l.status === "ready").length;
+/** A lesson of chapter 4 that is not published yet. */
+const SOON_IN_04 = CH04.lessons.find((l) => l.status !== "ready")!.id;
+const readyText = (n: number) => `${n} ready`;
 
 // Amended 2026-11-28: the hero was a card about lesson 4.4 beside a copy of that lesson's scene. It is now the
 // page's own: the promise, one way in, and a small cluster on a canvas that keeps the Pods it was asked for
@@ -18,12 +28,12 @@ test("home: its own hero, one way in to the ready lesson, and no lesson scene", 
   await expect(page.getByRole("heading", { level: 1, name: "Learn Kubernetes in short steps" })).toBeVisible();
   await expect(page.locator(".hero .lead")).toContainText(`Kubernetes ${course.kubernetes}`);
 
-  const start = page.locator('[data-ready-lesson="4.4"]');
+  const start = page.locator(`[data-ready-lesson="${FEATURED.lesson.id}"]`);
   const cta = start.locator("a.hero-cta");
   await expect(cta).toBeVisible();
-  await expect(cta).toHaveText("Start lesson 4.4");
-  await expect(cta).toHaveAttribute("href", LESSON_4_4_HREF);
-  await expect(start).toContainText("ReplicaSets and Deployments · 9 steps");
+  await expect(cta).toHaveText(`Start lesson ${FEATURED.lesson.id}`);
+  await expect(cta).toHaveAttribute("href", `/kubestronaut-learn/${lessonPath(FEATURED.chapter, FEATURED.lesson)}`);
+  await expect(start).toContainText(/ · \d+ steps/);
   await expect(page.locator(".hero a")).toHaveCount(1);
 
   // The scene: a canvas of its own, decoration for assistive technology, with nothing of the lesson's scene or engine.
@@ -134,7 +144,7 @@ test("home lists the 4 tracks; the roadmap opens to 21 chapters and expands only
   await page.goto("./");
   const rows = page.locator(".track-rows a");
   await expect(rows).toHaveCount(4);
-  await expect(rows.nth(1)).toContainText("1 ready");
+  await expect(rows.nth(1)).toContainText(readyText(READY.filter((r) => ["04", "05", "06", "07", "08"].includes(r.chapter.id)).length));
   const roadmap = page.locator("details[data-roadmap]");
   await expect(roadmap).not.toHaveAttribute("open");
   await expect(page.locator("details.ch-card").first()).toBeHidden();
@@ -148,13 +158,14 @@ test("home lists the 4 tracks; the roadmap opens to 21 chapters and expands only
 
   // Only Chapter 04 has a ready lesson right now, so only Chapter 04 starts expanded.
   const openCards = page.locator("details.ch-card[open]");
-  await expect(openCards).toHaveCount(1);
-  await expect(openCards.first()).toHaveAttribute("data-chapter-card", "04");
-  await expect(openCards.first().locator(".ready-badge")).toHaveText("1 ready");
+  await expect(openCards).toHaveCount(new Set(READY.map((r) => r.chapter.id)).size);
+  const card04 = page.locator('details.ch-card[data-chapter-card="04"]');
+  await expect(card04).toHaveAttribute("open");
+  await expect(card04.locator(".ready-badge")).toHaveText(readyText(READY_IN_04));
 
   const ready = page.locator(`details[data-chapter-card="04"] a[href="${LESSON_4_4_HREF}"]`);
   await expect(ready).toBeVisible();
-  const soon = page.locator('li[data-lesson="4.1"]');
+  const soon = page.locator(`li[data-lesson="${SOON_IN_04}"]`);
   await expect(soon).toBeVisible();
   await expect(soon.locator("a")).toHaveCount(0);
   await expect(soon).toContainText("Coming soon");
@@ -218,12 +229,13 @@ test("home: no course sidebar at 1440; below 1260 the course drawer lists every 
 test("home lessons carry a done mark only once done", async ({ page }) => {
   await page.goto("./");
   await page.locator("details[data-roadmap] > summary").click();
-  const spotlight = page.locator('[data-ready-lesson="4.4"]');
-  const row = page.locator('main li[data-progress-id="4.4"]').first();
+  const id = FEATURED.lesson.id;
+  const spotlight = page.locator(`[data-ready-lesson="${id}"]`);
+  const row = page.locator(`main li[data-progress-id="${id}"]`).first();
   await expect(spotlight).not.toHaveAttribute("data-done");
   await expect(row).not.toHaveAttribute("data-done");
   await expect(row.locator("[data-done-mark]")).toBeHidden();
-  await page.evaluate(() => localStorage.setItem("ks-progress", JSON.stringify(["4.4"])));
+  await page.evaluate((done) => localStorage.setItem("ks-progress", JSON.stringify([done])), id);
   await page.reload();
   await page.locator("details[data-roadmap] > summary").click();
   await expect(spotlight).toHaveAttribute("data-done");

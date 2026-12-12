@@ -112,9 +112,10 @@ UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts
 
 ## From draft to lesson
 
-1. Create the lesson folder in `src/lessons/` and move `en.yaml` into it.
-2. Write `lesson.ts` from `lesson.yaml` and `scene.ts` from `scene.md`.
-3. Add the lesson to `READY`, run `pnpm check`, and delete the draft folder in the same pull request.
+1. Create the lesson folder in `src/lessons/` and move `en.yaml`, `practice.yaml` and `verification.yaml` into it. The two records stay with the lesson: they say how to practise it and how each claim was checked.
+2. Write `scene.ts` from `scene.md`, as a storyboard (`docs/LESSONS.md`, "A scene as a storyboard"). It exports `scene`, `STATES` and `facts`.
+3. Run `node scripts/draft-to-lesson.mjs <id>`: it writes `lesson.ts` and the lesson's story test from `lesson.yaml`, so the structure is never retyped.
+4. Add the lesson to `READY`, run `pnpm check`, look at every step in both themes at desktop and phone width, and delete what is left of the draft folder (`lesson.yaml`, `scene.md`) in the same pull request.
 
 ## Licence
 
