@@ -105,6 +105,13 @@ orchid. A plain box with no icon, door or outline of its own is not allowed for 
 Every block and line below can be seen, in both themes, on the gallery page (`/gallery/`, `src/pages/gallery.astro`),
 which draws them with the real builders. Judge a new block there, dark theme first, before a lesson uses it.
 
+## Lit
+
+A lit actor (`lit` in `src/engine/builders.ts`) is the one thing a step is about. Its outline, or a region's or link's
+line, takes the highlight colour (`--lit`: gold on the dark ground, dark amber on the light one, 3:1 on both) at twice
+its weight, so the cue is weight as well as hue. A step lights one thing, or one group that a rule picks (the Pods a
+selector matches); what is not picked may also dim. Nothing stays lit once the step that was about it has passed.
+
 ## Regions
 
 A region (`region` in `src/engine/builders.ts`) is a line drawn around other actors, or a flat plate that holds them.

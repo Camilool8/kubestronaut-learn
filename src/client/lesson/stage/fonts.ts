@@ -5,7 +5,7 @@
  * the text-width cache is cleared, every sticker's drawn box takes its new width, and the stage refits (framing.ts),
  * as a resize does.
  */
-import { STICKER, stickerFace, stickerLayoutOf, stickerWidth } from "../../../engine/bounds";
+import { STICKER, stickerFace, stickerLayoutOf, stickerLayoutWidth } from "../../../engine/bounds";
 import { clearTextWidths, type StickerFonts } from "../../../engine/text";
 import { num2 } from "../../../engine/num";
 import { all, fellBack, type LessonCtx } from "../context";
@@ -39,7 +39,7 @@ export function refitStickers(actors: SVGGElement, fonts: StickerFonts): boolean
     const s = stickerLayoutOf(st);
     const face = st.querySelector(".sticker-face");
     if (!s || !face) continue;
-    const width = stickerWidth(s.title, s.sub, fonts);
+    const width = stickerLayoutWidth(s, fonts);
     if (Math.abs(width - Number(face.getAttribute("width"))) < 0.01) continue;
     changed = true;
     const x = stickerFace(s.anchor, s.offset, width, s.lines).x;

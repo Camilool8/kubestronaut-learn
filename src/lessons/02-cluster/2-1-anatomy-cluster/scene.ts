@@ -1,4 +1,5 @@
-import { chip, door, floor, link, pod, podStatus, region, resource, solid } from "../../../engine/builders";
+import { chip, door, floor, link, lit, pod, podStatus, region, resource, solid } from "../../../engine/builders";
+import { stickerText } from "../../../engine/shapes";
 import { place, setOpacity, type ActorView, type SceneScript } from "../../../engine/scene";
 import { storyboard, type Beat, type Row } from "../../../engine/storyboard";
 import { disc } from "../../../engine/outlines";
@@ -17,16 +18,18 @@ export interface ClusterState {
   links: 0 | 1 | 2 | 3 | 4 | 5;
   /** Cloud pieces on screen, in order: 1 the cloud controller manager and the cloud API, 2 the dashed link. */
   cloud: 0 | 1 | 2;
+  /** The API server is lit: the step is about it. */
+  hub: boolean;
   /** Add-on pieces on screen, in order: 1 DNS, 2 the network plugin. */
   addons: 0 | 1 | 2;
   /** The tag on the control plane plate. */
   way: "none" | "static" | "process" | "managed";
 }
 
-const start: ClusterState = { cp: 0, links: 0, cloud: 0, addons: 0, way: "none" };
+const start: ClusterState = { cp: 0, links: 0, hub: false, cloud: 0, addons: 0, way: "none" };
 const controlPlane: ClusterState = { ...start, cp: 5 };
-const hub: ClusterState = { ...controlPlane, links: 5 };
-const cloud: ClusterState = { ...hub, cloud: 2 };
+const hub: ClusterState = { ...controlPlane, links: 5, hub: true };
+const cloud: ClusterState = { ...hub, hub: false, cloud: 2 };
 const addons: ClusterState = { ...cloud, addons: 2 };
 const runs: ClusterState = { ...addons, way: "managed" };
 
@@ -88,7 +91,6 @@ const label = (k: (typeof LABEL_KEYS)[number]) => text[k] ?? "";
 
 const NODES = [0, 1, 2] as const;
 const PODS = ["pod-1", "pod-2", "pod-3"] as const;
-const WAYS = ["static", "process", "managed"] as const;
 const TAG_KEY = { static: "tagStatic", process: "tagProcess", managed: "tagManaged" } as const;
 
 function build(root: SVGGElement, labels: Record<string, string>): Map<string, SVGGElement> {
@@ -119,6 +121,14 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
     ["l-cm", [CM.x + 0.6, CM.y, PLATE_H], [API.x + 1.0, API.y + API.d, PLATE_H]],
   ];
   for (const [id, from, to] of links) actors.set(id, link(root, from, to, { style: "owner", cls: `link link--${id}` }));
+  // An add-on Pod's link runs forward between the node's kubelet and kube-proxy, then to the API server.
+  const addonLink = (id: string, i: number, to: Pt3) => {
+    const lane = NODE_X[i]! + 2.0;
+    const from: Pt3 = [NODE_X[i]! + 1.87, NODE_Y[i]! + 1.75, TOP];
+    actors.set(id, link(root, from, to, { style: "owner", cls: `link link--${id}`, via: [[lane, NODE_Y[i]! + 1.85, TOP], [lane, NODE_Y[i]! + NODE_D, TOP]] }));
+  };
+  addonLink("l-dns", 0, [API.x + 0.05, API.y + 1.1, PLATE_H]);
+  addonLink("l-cni", 1, [API.x + 0.8, API.y + 0.05, PLATE_H]);
   actors.set("l-cloud", link(root, [CCM.x + CCM.w, CCM.y + CCM.d / 2, PLATE_H], [CLOUD.x + 0.2, CLOUD.y + CLOUD.d / 2, 0], { style: "selector", cls: "link link--cloud" }));
   actors.set("cloud", region(root, {
     at: CLOUD, size: CLOUD, shape: "round", line: "dotted",
@@ -160,10 +170,8 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
     sticker: { title: label("ccm"), offset: [60, 14], anchor: [CCM.x + CCM.w, CCM.y + CCM.d / 2, CCM.z + CCM.h] },
   }));
 
-  // The tag: one chip for each way, stacked in the same place; one shows at a time.
-  for (const w of WAYS) {
-    actors.set(`tag-${w}`, chip(root, { look: "tag", at: TAG, cls: `tag-${w}`, sticker: { title: label(TAG_KEY[w]), offset: [34, 40] } }));
-  }
+  // The tag: one chip whose word changes with the way the control plane runs.
+  actors.set("tag", chip(root, { look: "tag", at: TAG, sticker: { title: label("tagStatic"), alts: [label("tagProcess"), label("tagManaged")], offset: [34, 40] } }));
   return actors;
 }
 
@@ -171,7 +179,7 @@ function view(s: ClusterState): Record<string, ActorView> {
   const o = (on: boolean): ActorView => ({ o: on ? 1 : 0 });
   const v: Record<string, ActorView> = {
     cp: o(s.cp >= 1),
-    api: o(s.cp >= 2),
+    api: { ...o(s.cp >= 2), lit: s.hub },
     etcd: o(s.cp >= 3),
     sched: o(s.cp >= 4),
     cm: o(s.cp >= 5),
@@ -185,12 +193,14 @@ function view(s: ClusterState): Record<string, ActorView> {
     "l-cloud": o(s.cloud >= 2),
     dns: o(s.addons >= 1),
     cni: o(s.addons >= 2),
+    "l-dns": o(s.addons >= 1),
+    "l-cni": o(s.addons >= 2),
+    tag: { ...o(s.way !== "none"), title: label(TAG_KEY[s.way === "none" ? "static" : s.way]) },
   };
   for (const i of NODES) {
     v[`node-${i + 1}`] = o(true);
     v[PODS[i]!] = o(true);
   }
-  for (const w of WAYS) v[`tag-${w}`] = o(s.way === w);
   return v;
 }
 
@@ -200,6 +210,9 @@ function render(actors: Map<string, SVGGElement>, s: ClusterState): void {
     if (!el) continue;
     setOpacity(el, a.o);
     if (a.at) place(el, a.at);
+    lit(el, !!a.lit);
+    const sticker = a.title === undefined ? null : el.querySelector(".sticker");
+    if (sticker) stickerText(sticker, { title: a.title });
   }
   for (const id of [...PODS, "dns", "cni"]) {
     const el = actors.get(id);
@@ -209,13 +222,10 @@ function render(actors: Map<string, SVGGElement>, s: ClusterState): void {
 
 /* ---------------------------------------------------------------- moves */
 
-const enters = (actor: string, set: Partial<ClusterState>): Beat<ClusterState> => ({ actor, action: "enter", set });
+const enters = (actor: string, set?: Partial<ClusterState>): Beat<ClusterState> => ({ actor, action: "enter", ...(set ? { set } : {}) });
 const shows = (actor: string, set?: Partial<ClusterState>): Beat<ClusterState> => ({ actor, action: "show", ...(set ? { set } : {}) });
-/** The tag changes: the old one leaves and the new one arrives after a hold long enough to read it. */
-const retag = (from: "static" | "process", to: "process" | "managed"): Row<ClusterState> => [
-  { actor: `tag-${from}`, action: "hide", delay: 1800 },
-  { actor: `tag-${to}`, action: "stamp", delay: 1800, set: { way: to } },
-];
+/** The tag's word changes after a hold long enough to read the one before. */
+const retag = (to: "process" | "managed"): Row<ClusterState> => [{ actor: "tag", action: "pulse", delay: 1800, set: { way: to } }];
 
 const { plan, reduce } = storyboard<ClusterState>({
   states: STATES,
@@ -231,23 +241,25 @@ const { plan, reduce } = storyboard<ClusterState>({
     ],
     // The API server lights up, then the links that end at it appear one by one.
     "control-plane>hub": [
-      { actor: "api", action: "pulse" },
+      { actor: "api", action: "pulse", set: { hub: true } },
       shows("l-kubelet-1", { links: 1 }),
       shows("l-kubelet-2", { links: 2 }),
       shows("l-kubelet-3", { links: 3 }),
       shows("l-sched", { links: 4 }),
       shows("l-cm", { links: 5 }),
     ],
-    "hub>cloud": [[shows("ccm", { cloud: 1 }), shows("cloud")], shows("l-cloud", { cloud: 2 })],
+    "hub>cloud": [[shows("ccm", { cloud: 1, hub: false }), shows("cloud")], shows("l-cloud", { cloud: 2 })],
     "cloud>addons": [
-      enters("dns", { addons: 1 }),
-      enters("cni", { addons: 2 }),
+      enters("dns"),
+      shows("l-dns", { addons: 1 }),
+      enters("cni"),
+      shows("l-cni", { addons: 2 }),
     ],
     // The tag names three ways to run the same parts, one after the other.
     "addons>how-it-runs": [
-      { actor: "tag-static", action: "stamp", set: { way: "static" } },
-      retag("static", "process"),
-      retag("process", "managed"),
+      { actor: "tag", action: "stamp", set: { way: "static" } },
+      retag("process"),
+      retag("managed"),
     ],
     "how-it-runs>recap": [{ actor: "api", action: "pulse" }],
   },

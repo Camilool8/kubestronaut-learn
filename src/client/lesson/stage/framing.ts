@@ -17,7 +17,7 @@ import { fitFrame, labelScale, moveFor, type createCamera, type Rect } from "../
 import { all, fellBack, type LessonCtx } from "../context";
 import type { CaptionsCard } from "../cards/captions";
 import { frameContent, joinAll, MIN_LABEL_PX, same, valid, type Content, type Framing } from "./geometry";
-import { addMarkers, sizeMarkers, smallestText } from "./markers";
+import { addMarkers, placeMarkers, sizeMarkers, smallestText } from "./markers";
 import { createSlides } from "./slides";
 import { createStamp } from "./stamp";
 import { createWhole, guarded } from "./whole";
@@ -59,7 +59,7 @@ export function createLabels(
   o: { captions: CaptionsCard; fonts: StickerFonts; current(): Rect | null },
 ): Labels {
   const { def } = ctx;
-  addMarkers(actors);
+  const markers = addMarkers(actors);
   /** The live actors by id: what they declared when drawn is what the camera frames. */
   const byId = new Map(all<SVGGElement>(actors, "[data-actor]").map((el) => [el.dataset.actor!, el]));
 
@@ -143,7 +143,10 @@ export function createLabels(
   let labelFrame: Rect | null = null;
 
   function markersAt(r: Rect): void {
-    if (small) sizeMarkers(svg, scaleAt(r));
+    if (!small) return;
+    sizeMarkers(svg, scaleAt(r));
+    // Markers whose anchors lie close together move apart, so each number can be read (markers.ts spread).
+    placeMarkers(markers, scaleAt(r));
   }
 
   /**
