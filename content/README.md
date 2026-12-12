@@ -4,7 +4,7 @@ This folder holds the written half of lessons that are not built yet. A draft is
 
 Nothing here is published. The lesson loader reads only `src/lessons/`, and a lesson is ready only when its folder exists there.
 
-`STATUS.md` lists every lesson of the course and where its draft stands. It is generated; see "Checks" below. `METHOD.md` describes how drafts are produced and checked, and `pipeline/` holds the scripts it uses.
+`curriculum.md` is the list of chapters and lessons in course order, and the source the site's curriculum files are generated from (`node scripts/import-curriculum.ts`). `STATUS.md` lists every lesson of the course and where its draft stands. It is generated; see "Checks" below. `METHOD.md` describes how drafts are produced and checked, and `pipeline/` holds the scripts it uses.
 
 ## The package
 

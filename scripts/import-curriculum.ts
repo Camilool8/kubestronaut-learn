@@ -1,6 +1,6 @@
 // @ts-nocheck -- runs under Node type-stripping; the project has no @types/node.
-// Usage: node scripts/import-curriculum.ts "<path to the pensum report>"
-// Reads chapter headings (### NN Title) and lesson rows from the report and writes
+// Usage: node scripts/import-curriculum.ts [report.md]   (default: content/curriculum.md)
+// Reads chapter headings (### NN Title), "Checkpoint:" lines and lesson rows from the report and writes
 // src/curriculum/chapters.ts and src/curriculum/en.yaml.
 //
 // Fields the script OWNS (regenerated on every run): chapter ids/slugs/titles, lesson
@@ -13,8 +13,7 @@
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { parse, stringify } from "yaml";
 
-const reportPath = process.argv[2];
-if (!reportPath) throw new Error("usage: node scripts/import-curriculum.ts <report.md>");
+const reportPath = process.argv[2] ?? new URL("../content/curriculum.md", import.meta.url);
 
 const STOP = new Set(["and", "the", "of", "a"]);
 const MAX_WORDS = 5;
@@ -120,6 +119,18 @@ for (const line of lines) {
     chapters.push(current);
     continue;
   }
+  // Exam domains: a "Checkpoint:" line under the chapter heading, or the fifth column of a lesson row.
+  const addExams = (text: string) => {
+    for (const e of text.matchAll(/\*\*(KCNA|CKA|CKAD)\*\*-([A-Z]+)/g)) {
+      const list = current!.exams.get(e[1]) ?? [];
+      if (!list.includes(e[2])) list.push(e[2]);
+      current!.exams.set(e[1], list);
+    }
+  };
+  if (current && line.startsWith("Checkpoint:")) {
+    addExams(line);
+    continue;
+  }
   if (!line.startsWith("| ")) continue;
   const cells = line.split("|").map((c) => c.trim());
   const row = /^(\d\d)\.(\d+)$/.exec(cells[1] ?? "");
@@ -134,11 +145,7 @@ for (const line of lines) {
     title,
     purpose: clean(m[2]),
   });
-  for (const e of cells[5].matchAll(/\*\*(KCNA|CKA|CKAD)\*\*-([A-Z]+)/g)) {
-    const list = current.exams.get(e[1]) ?? [];
-    if (!list.includes(e[2])) list.push(e[2]);
-    current.exams.set(e[1], list);
-  }
+  addExams(cells[5] ?? "");
 }
 
 const lessonCount = chapters.reduce((n, c) => n + c.lessons.length, 0);
