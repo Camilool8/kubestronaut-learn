@@ -19,7 +19,7 @@ const total = (segs: Segment[]) => segs.reduce((n, s) => n + s.ms, 0);
 
 test("durations follow the motion table, with move, shake and hop", () => {
   expect(ACTION_MS).toEqual({
-    enter: 940,
+    enter: 560,
     stamp: 400,
     show: 560,
     hide: 420,
@@ -44,18 +44,11 @@ describe("PRESETS, at the motion table's durations", () => {
     expect(total(PRESETS[action](phase(action, 99999)))).toBeLessThanOrEqual(MAX_STEP_MS + 1e-6);
   });
 
-  test("enter: from one tile up and transparent, drops on gravity to land at 480 of 940, opaque within 40% of the drop, then a damped squash over 460ms", () => {
-    const [from, drop, ...squash] = PRESETS.enter(phase("enter"));
-    expect(from).toEqual({ to: { z: 1, o: 0, s: 1, sx: 1, sy: 1 }, ms: 0 });
-    expect(drop).toEqual({ to: { z: 0, o: 1 }, ms: 480, ease: EASE.gravity, opaqueBy: 0.4 });
-    expect(squash.map((s) => [s.to.sx, s.to.sy])).toEqual([
-      [1.08, 0.88],
-      [0.97, 1.04],
-      [1.01, 0.99],
-      [1, 1],
+  test("enter: settles from 0.4 tile up, opaque by 40%, and never bounces", () => {
+    expect(PRESETS.enter(phase("enter"))).toEqual([
+      { to: { z: 0.4, o: 0 }, ms: 0 },
+      { to: { z: 0, o: 1 }, ms: 560, ease: EASE.out, opaqueBy: 0.4 },
     ]);
-    expect(total(squash)).toBeCloseTo(460, 6);
-    for (const s of squash) expect(s.ease).toBe(EASE.out);
   });
 
   test("stamp: from 30% and transparent to rest on an overshoot, fully visible by 40%", () => {
@@ -171,13 +164,13 @@ describe("createTweenAnimator", () => {
     expect(runs[0]!.el).toBe(g.firstElementChild);
   });
 
-  test("a hidden actor enters from its start (one tile up, transparent) and lands at rest", async () => {
+  test("a hidden actor enters from its start (0.4 tile up, transparent) and lands at rest", async () => {
     const { loop, animator, advance, actor } = rig();
     const g = actor();
     loop.snap(g, { o: 0 });
     const done = animator.play(g, phase("enter"), false)!;
-    expect(loop.props(g)).toMatchObject({ z: 1, o: 0 });
-    advance(940);
+    expect(loop.props(g)).toMatchObject({ z: 0.4, o: 0 });
+    advance(ACTION_MS.enter);
     await done;
     expect(loop.props(g)).toEqual(REST);
   });
@@ -226,7 +219,6 @@ describe("createTweenAnimator", () => {
   // would bring it to rest at each one), never turns back and never passes rest.
   for (const [action, left] of [
     ["shake", { o: 0.4, z: -0.2 }],
-    ["enter", { o: 0.5, x: 0.6 }],
   ] as const) {
     test(`${action}: a prop the preset does not name moves on through every leg boundary, monotone, to rest`, async () => {
       const { loop, runs, animator, advance, actor } = rig();

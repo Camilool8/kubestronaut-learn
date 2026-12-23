@@ -11,6 +11,9 @@ import { rewind } from "../../src/engine/storyboard";
 import { currentStickerFonts } from "../../src/engine/text";
 import type { ActorView } from "../../src/engine/scene";
 import { spread } from "../../src/client/lesson/stage/markers";
+import { separate } from "../../src/client/lesson/stage/slides";
+import { container, pod } from "../../src/engine/builders";
+import { cloud, loopGlyph, note, slotsGlyph } from "../../src/engine/outlines";
 import { declarations } from "./helpers/css-source";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -92,4 +95,52 @@ test("markers closer than their size move apart, stay near their anchors, and fa
 
 test("markers at one anchor stay together: several wordings of one sticker show one at a time", () => {
   expect(spread([[10, 10], [10, 10], [10.2, 10]], 1)).toEqual([[10, 10], [10, 10], [10.2, 10]]);
+});
+
+describe("separate: the stickers of one picture keep apart", () => {
+  const area = { x: 0, y: 0, w: 400, h: 300 };
+  const apart = (a: { x: number; y: number; w: number; h: number }, b: typeof a) => a.x + a.w <= b.x + 0.5 || b.x + b.w <= a.x + 0.5 || a.y + a.h <= b.y + 0.5 || b.y + b.h <= a.y + 0.5;
+  const move = (b: { x: number; y: number; w: number; h: number }, [x, y]: [number, number]) => ({ ...b, x: b.x + x, y: b.y + y });
+
+  test("overlapping boxes part, stay inside the frame, and a lone one does not move", () => {
+    const boxes = [{ x: 100, y: 100, w: 80, h: 30 }, { x: 120, y: 110, w: 80, h: 30 }, { x: 0, y: 0, w: 50, h: 30 }];
+    const dots: [number, number][] = [[10, 290], [390, 290], [200, 290]];
+    const out = separate(boxes, [[0, 1], [0, 2], [1, 2]], dots, area, 6).map((d, i) => move(boxes[i]!, d));
+    expect(apart(out[0]!, out[1]!)).toBe(true);
+    expect(out[2]).toEqual(boxes[2]);
+    for (const b of out) expect(b.x >= 0 && b.y >= 0 && b.x + b.w <= 400 && b.y + b.h <= 300).toBe(true);
+  });
+
+  test("boxes that never show together may overlap; a box leaves a block of its own picture", () => {
+    const boxes = [{ x: 100, y: 100, w: 80, h: 30 }, { x: 100, y: 100, w: 80, h: 30 }];
+    const dots: [number, number][] = [[10, 290], [390, 290]];
+    expect(separate(boxes, [], dots, area, 6)).toEqual([[0, 0], [0, 0]]);
+    const block = { x: 120, y: 90, w: 60, h: 60 };
+    const [d] = separate(boxes, [], dots, area, 6, [[0, block]]);
+    expect(apart(move(boxes[0]!, d!), block)).toBe(true);
+  });
+});
+
+test("a container has ribbed sides, and a Pod that differs has a band: neither is told apart by hue alone", () => {
+  expect(container(group(), box).querySelector(".ribs")!.getAttribute("d")!.split("M").length).toBeGreaterThan(5);
+  expect(pod(group(), { kind: "pod-alt", at: box.at }).querySelector(".band")).not.toBeNull();
+  expect(pod(group(), { kind: "pod", at: box.at }).querySelector(".band")).toBeNull();
+});
+
+test("every sign and outline is a closed shape inside its own size", () => {
+  const inside = (ring: [number, number][], w: number, d: number, slack = 0.12) => ring.every(([x, y]) => x >= -slack * w && y >= -slack * d && x <= w * (1 + slack) && y <= d * (1 + slack));
+  for (const ring of [...slotsGlyph(1), ...loopGlyph(1)]) expect(ring.length > 3 && inside(ring, 1, 1)).toBe(true);
+  expect(slotsGlyph(1)).toHaveLength(7); // four places, three of them hollow
+  const sky = cloud(3);
+  expect(inside(sky.ring, sky.w, sky.d, 0.25)).toBe(true);
+  const paper = note(2);
+  expect([paper.ring, ...paper.marks].every((r) => inside(r, paper.w, paper.d, 0))).toBe(true);
+});
+
+test("a call ends in an arrowhead at the receiver", () => {
+  const g = link(group(), [0, 0, 0], [3, 0, 0], { style: "call" });
+  const tip = g.querySelector(".call-head")!.getAttribute("d")!.slice(1).split("L")[0]!.split(" ").map(Number);
+  const [x, y] = iso(3, 0, 0);
+  expect(tip[0]).toBeCloseTo(x, 1);
+  expect(tip[1]).toBeCloseTo(y, 1);
 });

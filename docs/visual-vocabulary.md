@@ -8,6 +8,29 @@ Several conventions come from the diagrams in the official
 kubernetes.io recognises them. Only the conventions are borrowed: no artwork, text or layout is copied (see
 "Provenance" at the end).
 
+## One idea, one picture, one move
+
+The rules every lesson scene is held to. They come from the first scenes built without them: lesson 2.1 kept everything it
+had ever shown on stage (13 labels, 24 objects) and made the reader wait up to 5.4 seconds per click.
+
+1. **One idea, one picture.** A step shows what it is about and nothing else: at most 6 labels and 14 objects. What the
+   step is not about leaves. When a step needs more, it is two steps.
+2. **One move per click.** The old picture leaves together, then the new one arrives together, in about 0.6 seconds and
+   never over 1. Nothing drops, bounces or queues. Back is the same move the other way.
+3. **The camera holds still.** Every picture is drawn about the same centre (`src/engine/layout.ts`), so only the subject
+   changes.
+4. **A move that means something is the only one allowed to travel.** A Pod settles onto its node once, because it is
+   bound once. A container dims and comes back, because it restarted.
+5. **A loop shows traffic, and stops.** Beads run for under 5 seconds, then the picture is still. None run under reduced
+   motion.
+6. **Quick clicks go straight to the end.** The pictures between are never shown.
+7. **Labels keep out of the way.** They never cover each other, and keep off the objects of their picture. A leader
+   starts at a block's corner, never on its icon.
+
+The one exception is a lesson whose subject is a controller at work (4.4's rolling update): it plays the real order, and is
+listed by name in `tests/unit/lesson-contract.test.ts`. The rules are held by that test and by
+`tests/e2e/clean-motion.spec.ts`, on the page itself, for every published lesson.
+
 ## Form
 
 Every block is drawn by `drawBox` and follows the same rules, so the scene reads as one set of objects:
@@ -92,11 +115,16 @@ edge and against the ground.
 A new object must be told apart at a glance, and colour alone does not do that. In order, an object is known by:
 
 1. **Its outline.** A thing that is not a block gets its own plan outline (`src/engine/outlines.ts`, drawn by `solid`):
-   etcd is a cylinder with stacked discs, a token is a key, an identity is a card, a label is a luggage tag.
-2. **A detail on its face.** The API server is the block with the door (`door`): every request goes through it.
-3. **Its icon.** Every control plane component carries its Kubernetes community icon: `api`, `sched`, `c-m`, `c-c-m`,
-   `etcd`, and `kubelet` and `k-proxy` on a node. Upstream ships these six only with the name drawn under the glyph;
-   the engine leaves the name out of the inlined copy, since text in a scene comes from `en.yaml`.
+   etcd is a cylinder with stacked discs, a token is a key, an identity is a card, a label is a luggage
+   tag, an annotation is a paper note (`note`), and something a cloud provider runs is a cloud (`cloud`).
+2. **A detail on its face.** The API server is the block with the door (`door`): every request goes through it. A
+   container has ribbed sides, like a shipping container (`container`). A Pod seen from the inside is a tray with a rim
+   (`rim`). A Pod that differs from its neighbours (`pod-alt`) has a band round its foot, so it is told apart without
+   its hue.
+3. **Its icon, or its sign.** `etcd`, `api`, `kubelet` and `k-proxy` wear their Kubernetes community icon. Upstream draws
+   the API server, the scheduler and both controller managers with one and the same glyph (only the name under it
+   differs), so only the API server wears it. The scheduler carries a sign of its own, four places with one taken
+   (`slotsGlyph`), and a controller manager a control loop (`loopGlyph`); the cloud one is dashed, because it is optional.
 4. **Its colour**, which says its role and never stands alone.
 
 The control plane is an orchid plate with the `control-plane` icon in its back corner; its components stand on it in
@@ -166,6 +194,8 @@ chip's shape. A chip is about a Pod wide (`chipSize`): smaller, and the three ou
 - **Retired ReplicaSet**: dashed outlines where its Pods were, and a rotated `rev N` stamp.
 - **Links** (`link` in `src/engine/builders.ts`, `LINK_STYLES`), told apart by line, not colour, all in ink:
   - **owner**: dotted (`1 7`, 2px), from owner to owned object; it pulses while the controller acts (4.4).
+  - **call**: a thin solid line with an arrowhead at the receiver, for who sends a request to whom (2.1: everything
+    calls the API server). An owner line never stands for a request.
   - **selector**: dashed (`6 3`, 1.25px, flat ends), from a selector (a Service's, a controller's) to what it
     matches.
   - **mount**: solid (2px, round ends), from a volume, claim, ConfigMap or Secret to the Pod that mounts it.
@@ -223,6 +253,11 @@ from it that every scene inherits:
 
 ## Motion
 
+A scene told as pictures (`pictures` in `src/engine/storyboard.ts`, every lesson but 4.4) makes one move per click: what
+leaves fades in 220ms, what arrives fades in from 200ms over 380ms, and what moves takes 520ms (`SWAP`). The camera rules
+below ("The camera settles first", "tightens last") are for scenes that are not told that way.
+
+
 Steps play at a calm, readable pace in a fixed order. The values live in `src/engine/motion.ts` (`ACTION_MS` and
 `PRESETS`, the segments of each action), `src/engine/tween.ts` (`EASE`, the curves) and `src/engine/camera.ts`
 (`CAMERA`, `CAMERA_SETTLE_MS`); lesson plans place beats with `ACTION_MS` and `BEAT_GAP_MS`.
@@ -236,7 +271,7 @@ engine moves the actor there. Distances below are in tiles of 40px at scale 1.
 
 | Action | ms | Motion |
 |---|---|---|
-| `enter` | 940 | Drops one tile (40px) over the first 480ms on a gravity curve, `cubic-bezier(.55,0,1,.45)`, fully visible by 192ms (40% of the drop); then a damped squash over 460ms on its base: `scale(1.08, .88)`, `scale(.97, 1.04)`, `scale(1.01, .99)`, rest (80, 120, 130 and 130ms), each on `cubic-bezier(.2,.8,.2,1)`. |
+| `enter` | 560 | Settles from 0.4 tile (16px) above its place while it fades in, `cubic-bezier(.2,.8,.2,1)`; fully visible by 40%. It does not bounce. |
 | `stamp` | 400 | From `scale(.3)` and transparent to rest on `cubic-bezier(.22,1.18,.36,1)` (a slight overshoot); fully visible by 40%. |
 | `show` | 560 | Fades in and rises 0.15 tile (6px) on `cubic-bezier(.65,0,.35,1)`; fully visible by 40%. An actor already in view only fades up from its current opacity, without the rise, also full by 40%. |
 | `hide` | 420 | Fades out, `cubic-bezier(.65,0,.35,1)`. |
@@ -251,7 +286,7 @@ engine moves the actor there. Distances below are in tiles of 40px at scale 1.
 
 Rising opacity reaches its target at 40% of a segment that sets `opaqueBy` (enter, stamp, show), linearly in time;
 every other opacity change follows the segment's curve. A phase that starts on an actor already on screen carries on
-from where the actor is: an entrance only places an actor at its start (one tile up for `enter`) while it is hidden.
+from where the actor is: an entrance only places an actor at its start (0.4 tile up for `enter`) while it is hidden.
 
 **Interrupts continue from what is on screen.** When Next (or Back) arrives while a step plays, every actor stops
 where it is, then eases over 180ms (`REST_MS`, linear) to where the new step starts while that step's phases begin.

@@ -1,15 +1,15 @@
 title: Names, namespaces, labels, annotations, selectors
 summary: >-
-  Six Pods stand in two namespaces. Watch names, namespaces, labels and selectors each point at some of them, and
-  count how many light up.
+  Four Pods stand in two namespaces. See what names, namespaces, labels and selectors each say about them, and count
+  how many a selector picks.
 
-factsTitle: Six Pods, two namespaces
+factsTitle: Four Pods, two namespaces
 
 facts:
   matched:
     short: selected
     label: Pods selected
-    formula: limit = 6, the Pods on the stage
+    formula: limit = 4, the Pods in the diagram
 
 sceneLabels:
   dev: Namespace dev
@@ -24,7 +24,10 @@ sceneLabels:
   note: "example.com/commit: 4f2a91c"
   podWeb: web
   podApi: api
-  podCache: cache
+  node: Node
+  svc: Service
+  annotation: annotation
+  labelTitle: label
   uid: "uid: 6f1c2a9e"
 
 codeComments:
@@ -57,11 +60,10 @@ steps:
         A <b>namespace</b> separates groups of resources inside one cluster. A name has to be unique inside its
         namespace, not across namespaces.
       - >-
-        So two plots, <code>dev</code> and <code>prod</code>, can each hold a Pod called <code>web</code>, another
-        called <code>api</code> and a third called <code>cache</code>. The other five Pods arrive: six Pods, two
-        plots, three names used twice.
+        So <code>dev</code> and <code>prod</code> can each hold a Pod called <code>web</code> and another called
+        <code>api</code>: four Pods, and two names used twice.
     sceneAlt: >-
-      Two plots, dev and prod, each hold three Pods named web, api and cache. No Pod is lit.
+      Two plots, Namespace dev and Namespace prod, each hold two Pods, named web and api.
 
   initial:
     short: Four to start
@@ -69,14 +71,13 @@ steps:
     kind: Concept
     body:
       - >-
-        Four more plots appear at the back, dimmed. <code>default</code> is there so a new cluster works before you create any namespace. <code>kube-system</code> holds objects the Kubernetes system creates.
+        These four are there from the start. <code>default</code> is there so a new cluster works before you create any namespace. <code>kube-system</code> holds objects the Kubernetes system creates.
       - >-
         Any client can read <code>kube-public</code>, signed in or not, and it is mostly kept for cluster use. <code>kube-node-lease</code> holds one Lease per node, which the kubelet uses for heartbeats.
         <code>dev</code> and <code>prod</code> are ones you add.
     cmd: kubectl get namespaces
     sceneAlt: >-
-      Four small dimmed plots stand at the back: default, kube-system, kube-public and kube-node-lease. The dev and
-      prod plots with their six Pods stay in front. No Pod is lit.
+      Four empty plots: default, kube-system, kube-public and kube-node-lease.
 
   cluster-scoped:
     short: Not everything fits
@@ -86,7 +87,7 @@ steps:
       - >-
         Most objects, such as Pods, Services and Deployments, live in a namespace, but not all. A namespace is not inside another one, and Nodes and PersistentVolumes (storage, lesson 8.2) sit outside any namespace.
       - >-
-        The node plate spans both plots because a Node is cluster-wide. The command lists every kind that has no
+        So the Node stands outside both plots: it is cluster-wide. The command lists every kind that has no
         namespace.
     note:
       title: When to add one
@@ -94,8 +95,7 @@ steps:
         Namespaces suit setups where many users work across several teams or projects. With only a few to tens of users you should not need them. To separate close variants, such as versions of one program, use labels in the same namespace.
     cmd: kubectl api-resources --namespaced=false
     sceneAlt: >-
-      A node plate in front of the plots spans both dev and prod. The four system plots stay dimmed at the
-      back. No Pod is lit.
+      The plots dev and prod, and a Node, lit, that stands outside both of them.
 
   labels:
     short: Labels
@@ -104,15 +104,14 @@ steps:
     body:
       - >-
         <b>Labels</b> are key and value pairs you attach to objects, to describe them in your own terms. The core
-        system gives them no meaning of its own. Each Pod's sticker now lists two of them, <code>app</code>
+        system gives them no meaning of its own. Each Pod here lists two of them, <code>app</code>
         and <code>tier</code>.
       - >-
         Unlike a name, a label can be shared, and many objects are expected to carry the same ones. Every web Pod
-        carries <code>app=web</code>, in both namespaces. <code>tier</code> is frontend, backend or cache.
-    
+        carries <code>app=web</code>, in both namespaces. <code>tier</code> is frontend or backend.
     sceneAlt: >-
-      Each of the six Pod stickers now lists two labels: app, with the value web, api or cache, and tier, with the value
-      frontend, backend or cache. No Pod is lit.
+      Each of the four Pods lists two labels: app, with the value web or api, and tier, with the value frontend or
+      backend.
 
   selector:
     short: Selectors
@@ -124,12 +123,12 @@ steps:
         <code>!=</code>. Set-based ones use <code>in</code>, <code>notin</code>, or a bare key to ask whether it
         exists. A comma means <b>and</b>. There is no <b>or</b>.
       - >-
-        The chip asks <code>app=web</code> across both namespaces. The two web Pods light up, one in each; the other
-        four dim. The command is longer: it combines both kinds of selector and would select four Pods, web and api in each namespace.
+        The chip asks <code>app=web</code> across both namespaces. The two web Pods light up, one in each. The
+        command is longer: it combines both kinds of selector and selects web and api in each namespace.
     cmd: kubectl get pods -A -l 'app in (web,api),tier!=cache'
     sceneAlt: >-
-      A chip labelled selector: app=web has dashed links to the two web Pods, one in dev and one in prod. Those two
-      are lit; the other four are dimmed. Two Pods selected.
+      A tag that reads selector: app=web has dashed links to the two web Pods, one in dev and one in prod. Those two are
+      lit and the two api Pods are dimmed. Two Pods selected.
 
   used-by:
     short: Who uses selectors
@@ -142,7 +141,8 @@ steps:
         Here a Service stands in dev with the selector <code>tier=frontend</code>. A Service accepts only equality-based selectors. It lights the one dev Pod with that tier, web. The command lists the same Pod.
     cmd: kubectl get pods -n dev -l tier=frontend
     sceneAlt: >-
-      A Service in the dev plot has a selector link to the dev web Pod. That Pod is lit; the dev api and cache Pods and all three prod Pods are dimmed. One Pod selected.
+      A Service in the dev plot, with the selector tier=frontend, has a dashed link to the dev web Pod. That Pod is lit
+      and the other three are dimmed. One Pod selected.
 
   annotations:
     short: Annotations
@@ -152,15 +152,16 @@ steps:
       - >-
         <b>Annotations</b> are also keys and values, but they hold information that does not identify the object, for tools and libraries to read: links to logging or monitoring systems, a rollout tool's data, or a tool's name, version and build.
       - >-
-        Annotations do not identify objects and are not used to select them, so a label selector never matches on one. The paper note pinned
-        to <code>web</code> in dev holds a commit. Nothing lights up.
+        Annotations do not identify objects and are not used to select them, so a label selector never matches on one. The tag is a label;
+        the paper note is an annotation, and holds a commit.
     note:
       title: Field selectors
       text: >-
         You can also filter on the value of a resource field. For example, kubectl get pods --field-selector
         status.phase=Running selects the Pods whose status.phase is Running.
     sceneAlt: >-
-      A paper note with a commit is pinned to the dev web Pod. The Service stays but its selector link is gone, and no Pod is lit.
+      The Pod web from close up. On one side a tag, its label app=web; on the other, lit, a paper note, its annotation
+      with a commit.
 
   recap:
     short: Recap
@@ -178,4 +179,4 @@ steps:
         <b>Annotations</b> hold non-identifying information that nothing selects on. Next, lesson 3.3: three ways to
         send an object to the cluster, and who owns each field.
     sceneAlt: >-
-      The dev web Pod carries the paper note. All six Pods stand in dev and prod, and none is lit.
+      The four Pods in dev and prod, each with its name and its two labels.

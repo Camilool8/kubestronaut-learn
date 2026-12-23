@@ -1,0 +1,124 @@
+import { test, expect, type Page } from "@playwright/test";
+import { chapters } from "../../src/curriculum/chapters";
+import { readyLessons } from "../../src/curriculum/progress";
+import { lessonPath } from "../../src/curriculum/urls";
+
+/*
+ * "One idea, one picture, one move" (docs/visual-vocabulary.md), held on the page itself for every published lesson: no
+ * label covers another at any step, the camera holds still, a click is over quickly, quick clicks go straight to the
+ * last step, and traffic stops by itself.
+ */
+const READY = readyLessons(chapters).map((r) => ({ id: r.lesson.id, path: lessonPath(r.chapter, r.lesson) }));
+/** Lessons told as pictures; 4.4 plays a controller's work and has its own tests. */
+const PICTURES = READY.filter((l) => l.id !== "4.4");
+
+const settled = (page: Page) => page.locator("[data-busy]").waitFor({ state: "detached" });
+const steps = (page: Page) => page.locator("[data-steps] > li[data-step-id]").count();
+const next = (page: Page) => page.locator('[data-go="next"]').first().click();
+
+/** Pairs of labels on screen that cover each other, by more than a hair. */
+const covered = (page: Page) =>
+  page.evaluate(() => {
+    const shown = [...document.querySelectorAll<SVGGElement>("svg[data-scene] > .scene-actors .sticker")].filter((s) => {
+      for (let a = s.closest("[data-actor]"); a; a = a.parentElement?.closest("[data-actor]") ?? null) if (a.hasAttribute("data-hidden")) return false;
+      return s.getClientRects().length > 0 && getComputedStyle(s).visibility !== "hidden" && getComputedStyle(s).display !== "none";
+    });
+    const boxes = shown.map((s) => ({ name: s.querySelector(".sticker-title")!.textContent, r: s.querySelector(".sticker-face")!.getBoundingClientRect() }));
+    const out: string[] = [];
+    boxes.forEach((a, i) =>
+      boxes.slice(i + 1).forEach((b) => {
+        const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+        const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+        if (w > 1 && h > 1) out.push(`${a.name} / ${b.name}`);
+      }),
+    );
+    return out;
+  });
+
+for (const { id, path } of READY) {
+  for (const [width, height] of [[1440, 900], [820, 1180], [390, 844], [320, 640]] as const) {
+    test(`${id} at ${width}px: no label covers another, at any step`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto(path);
+      await settled(page);
+      const n = await steps(page);
+      for (let s = 1; s <= n; s++) {
+        await page.goto(`${path}#step-${s}`);
+        await settled(page);
+        await page.waitForTimeout(80);
+        expect(await covered(page), `step ${s}`).toEqual([]);
+      }
+    });
+  }
+}
+
+for (const { id, path } of PICTURES) {
+  test(`${id}: the camera holds still and every click is over within 1.5s`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(path);
+    await settled(page);
+    const view = () => page.locator("svg[data-scene]").getAttribute("viewBox");
+    const first = await view();
+    const n = await steps(page);
+    for (let s = 1; s < n; s++) {
+      const t = Date.now();
+      await next(page);
+      await expect(page).toHaveURL(new RegExp(`#step-${s + 1}$`));
+      await settled(page);
+      expect(Date.now() - t, `step ${s} to ${s + 1}`).toBeLessThan(1500);
+      expect(await view(), `step ${s + 1}`).toBe(first);
+    }
+  });
+
+  test(`${id}: three quick clicks show no picture in between, and end on the fourth`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${path}#step-4`);
+    await settled(page);
+    const shown = () =>
+      page.evaluate(() => [...document.querySelectorAll("svg[data-scene] > .scene-actors [data-actor]:not([data-hidden])")].map((e) => e.getAttribute("data-actor")).sort());
+    const last = await shown();
+    await page.goto(`${path}#step-1`);
+    await page.reload();
+    await settled(page);
+    const firstShown = await shown();
+    // Every actor that is more than half visible on any frame belongs to the first picture or to the last.
+    await page.evaluate(() => {
+      const w = window as unknown as { seen: Set<string>; on: boolean };
+      w.seen = new Set();
+      w.on = true;
+      const tick = () => {
+        for (const e of document.querySelectorAll("svg[data-scene] > .scene-actors [data-actor]")) if (Number(getComputedStyle(e).opacity) > 0.5) w.seen.add(e.getAttribute("data-actor")!);
+        if (w.on) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+      const go = document.querySelector<HTMLElement>('[data-go="next"]')!;
+      go.click();
+      setTimeout(() => go.click(), 60);
+      setTimeout(() => go.click(), 120);
+    });
+    await expect(page).toHaveURL(/#step-4$/);
+    await page.waitForTimeout(150);
+    await settled(page);
+    expect(await shown()).toEqual(last);
+    const seen = await page.evaluate(() => {
+      const w = window as unknown as { seen: Set<string>; on: boolean };
+      w.on = false;
+      return [...w.seen];
+    });
+    expect(seen.filter((a) => !firstShown.includes(a) && !last.includes(a))).toEqual([]);
+  });
+}
+
+test("2.1: requests travel to the API server on the hub step, and stop by themselves within 5 seconds", async ({ page }) => {
+  const { path } = READY.find((l) => l.id === "2.1")!;
+  await page.goto(`${path}#step-4`);
+  await settled(page);
+  const beads = page.locator("svg[data-scene] .bead");
+  await expect.poll(() => beads.count()).toBeGreaterThan(0);
+  await expect(beads).toHaveCount(0, { timeout: 5000 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await settled(page);
+  await page.waitForTimeout(400);
+  await expect(beads).toHaveCount(0);
+});

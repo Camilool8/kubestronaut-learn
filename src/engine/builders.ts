@@ -13,6 +13,8 @@
  * - `region`: a line drawn around other actors, or a flat plate that holds them (a boundary, a Namespace, a ring);
  * - `solid`: an object that is not a box, told apart by its plan outline (outlines.ts: a cylinder for a datastore);
  * - `door`: a door on a block's front face (the API server: every request goes through it);
+ * - `container`: a container, a block with ribbed sides; `rim`: the line that makes a slab a tray;
+ * - `glyph`: a sign on a top face, for a thing that has no icon of its own (the scheduler, a controller manager);
  * - `chip`: a small flat thing another actor carries or wears (a token is a key, an identity a card, a label a tag);
  * - `floor`: the ground grid;
  * - `flow` and `spot`: runtime effects, started from a lesson's `effects` hook (scene.ts SceneEffects) on the scene's
@@ -21,16 +23,23 @@
  * Positions are grid tiles (iso.ts): x right-down, y left-down, z up.
  */
 import { cornerRadius, faceMatrix, iso, plate, type Pt } from "./iso";
-import { declare, rectOf } from "./bounds";
+import { declare, rectOf, STICKER, stickerHeight, stickerLayoutOf, stickerWidth } from "./bounds";
 import { TERMINATING_OPACITY } from "./motion";
-import { r2, ringPath } from "./num";
+import { num2, r2, ringPath } from "./num";
 import { report } from "./report";
+import { currentStickerFonts } from "./text";
 import { drawBox, drawDecal, drawLink, drawMark, drawOutline, drawShadow, drawSolid, drawSticker, drawTopIcon, svgEl, type BoxKind, type IconId } from "./shapes";
 import { badge, key, moved, tag, type Ring } from "./outlines";
 import { EASE, type Loop, type Pt3, type Segment } from "./tween";
 
 type At = { x: number; y: number; z: number };
 type Size = { w: number; d: number; h: number };
+
+/**
+ * Where a sticker's leader starts when it names no anchor: the top's corner on the side the sticker stands, so its dot
+ * never covers the icon.
+ */
+const cornerOf = (b: At & Size, offset: Pt): Pt3 => (offset[0] < 0 ? [b.x, b.y + b.d, b.z + b.h] : [b.x + b.w, b.y, b.z + b.h]);
 
 /** A top icon's side as a fraction of the top face's shorter side. */
 const ICON_FRAC = 0.66;
@@ -47,7 +56,7 @@ export interface ResourceOptions {
   /** An icon centred on the top face, or one placed at `at` (tiles from the box's back corner) at `size` tiles. */
   icon?: IconId | { id: IconId; at: { x: number; y: number }; size: number };
   /**
-   * A sticker: its leader starts at `anchor` (tiles; the top face's centre when left out) and its box's near corner
+   * A sticker: its leader starts at `anchor` (tiles; the top's corner on the sticker's side when left out) and its box's near corner
    * sits `offset` (screen units) from it.
    */
   sticker?: { title: string; sub?: string[]; offset: Pt; anchor?: Pt3; /** Other titles it will show (`stickerText`). */ alts?: string[] };
@@ -69,7 +78,7 @@ export function resource(parent: SVGGElement, o: ResourceOptions): SVGGElement {
   if (typeof o.icon === "string") drawTopIcon(g, o.icon, b, ICON_FRAC);
   else if (o.icon) drawDecal(g, o.icon.id, b.x + o.icon.at.x, b.y + o.icon.at.y, b.z + b.h, o.icon.size, o.icon.size);
   if (o.sticker) {
-    const { title, sub, offset, alts, anchor = [b.x + b.w / 2, b.y + b.d / 2, b.z + b.h] } = o.sticker;
+    const { title, sub, offset, alts, anchor = cornerOf(b, offset) } = o.sticker;
     drawSticker(g, iso(...anchor), offset, title, sub, alts);
   }
   return g;
@@ -192,10 +201,47 @@ export function solid(
   if (o.marks?.length) drawMark(g, o.marks.map((m) => moved(m, at.x, at.y)), at.z + h);
   if (o.icon) drawTopIcon(g, o.icon, b, o.iconFrac ?? ICON_FRAC);
   if (o.sticker) {
-    const { title, sub, offset, alts, anchor = [b.x + b.w / 2, b.y + b.d / 2, b.z + b.h] } = o.sticker;
+    const { title, sub, offset, alts, anchor = cornerOf(b, offset) } = o.sticker;
     drawSticker(g, iso(...anchor), offset, title, sub, alts);
   }
   return g;
+}
+
+/** Ribs on a container, this far apart (tiles). */
+const RIB = 0.2;
+
+/**
+ * A container: a block with ribbed sides, like a shipping container, so it is known by its form and not by its colour.
+ * Takes what `resource` takes, without a kind or an icon; its sticker names it.
+ */
+export function container(parent: SVGGElement, o: { at: At; size: Size; cls?: string; sticker?: ResourceOptions["sticker"] }): SVGGElement {
+  const g = resource(parent, { kind: "container", cls: o.cls ?? "container", at: o.at, size: o.size, radius: 0, ...(o.sticker ? { sticker: o.sticker } : {}) });
+  const { x, y, z } = o.at;
+  const { w, d, h } = o.size;
+  const [lo, hi] = [z + h * 0.14, z + h * 0.86];
+  const even = (len: number): number[] => {
+    const n = Math.max(2, Math.round(len / RIB));
+    return Array.from({ length: n - 1 }, (_, i) => ((i + 1) * len) / n);
+  };
+  const line = (a: Pt, b: Pt) => `M${r2(a[0])} ${r2(a[1])}L${r2(b[0])} ${r2(b[1])}`;
+  const ribs = [...even(w).map((k) => line(iso(x + k, y + d, lo), iso(x + k, y + d, hi))), ...even(d).map((k) => line(iso(x + w, y + k, lo), iso(x + w, y + k, hi)))];
+  const path = svgEl(g, "path", { class: "ribs", d: ribs.join("") });
+  g.querySelector(":scope > .box")!.after(path);
+  return g;
+}
+
+/** A rim line inside the edge of a slab's top: it makes the slab a tray that things stand in (a Pod seen from inside). */
+export function rim(parent: SVGGElement, b: At & Size, inset = 0.16): void {
+  const ring = plate({ x: b.x + inset, y: b.y + inset, z: b.z + b.h, w: b.w - 2 * inset, d: b.d - 2 * inset }, Math.max(0, cornerRadius(b.w, b.d) - inset / 2));
+  const path = svgEl(parent, "path", { class: "rim", d: ringPath(ring) });
+  parent.querySelector(":scope > .box")!.after(path);
+}
+
+/** A glyph on a top face, in ink: plan rings in tiles, placed at `at` (outlines.ts slotsGlyph, loopGlyph). */
+export function glyph(parent: SVGGElement, rings: Ring[], at: At): void {
+  drawMark(parent, rings.map((r) => moved(r, at.x, at.y)), at.z).classList.add("mark--ink");
+  const label = parent.querySelector(":scope > .sticker");
+  if (label) parent.appendChild(label); // the sticker stays on top
 }
 
 /**
@@ -267,9 +313,10 @@ export function chip(
 
 /**
  * How a link reads, each its own line in scene.css: `owner` (an owner to what it owns: dotted ink), `selector` (a
- * selector to what it matches: dashed, thinner), `mount` (a volume or config to the Pod that mounts it: solid).
+ * selector to what it matches: dashed, thinner), `mount` (a volume or config to the Pod that mounts it: solid),
+ * `call` (who sends a request to whom: a thin solid line that ends in an arrowhead at the receiver).
  */
-export const LINK_STYLES = ["owner", "selector", "mount"] as const;
+export const LINK_STYLES = ["owner", "selector", "mount", "call"] as const;
 export type LinkStyle = (typeof LINK_STYLES)[number];
 
 /**
@@ -283,6 +330,16 @@ export function link(parent: SVGGElement, from: Pt3, to: Pt3, o: { style?: LinkS
   const via = o.via ?? ([0, 1, 2].map((k) => (from[k]! + to[k]!) / 2) as Pt3);
   const bends = (typeof via[0] === "number" ? [via] : via) as Pt3[];
   drawLink(g, iso(...from), bends.map((p) => iso(...p)), iso(...to), o.style ?? "owner");
+  if (o.style === "call") {
+    // The head lies on the plane, pointing along the line's last stretch.
+    const last = bends.at(-1) ?? from;
+    const n = Math.hypot(to[0] - last[0], to[1] - last[1]) || 1;
+    const [ux, uy] = [(to[0] - last[0]) / n, (to[1] - last[1]) / n];
+    const [len, half] = [0.42, 0.2];
+    const base: [number, number] = [to[0] - ux * len, to[1] - uy * len];
+    const head: Pt[] = [iso(...to), iso(base[0] - uy * half, base[1] + ux * half, to[2]), iso(base[0] + uy * half, base[1] - ux * half, to[2])];
+    svgEl(g, "path", { class: "call-head", d: ringPath(head) });
+  }
   return g;
 }
 
@@ -360,6 +417,14 @@ export function pod(
   const { at, size = POD_SIZE } = o;
   const icon = o.icon ? { id: "pod" as const, ...o.icon } : ("pod" as const);
   const g = resource(parent, { kind: o.kind, cls: o.cls ?? "pod", at, size, icon, mark: o.mark, sticker: o.sticker });
+  if (o.kind === "pod-alt") {
+    // A band round its foot, so the Pod that differs is told apart by more than its hue.
+    const { x, y, z } = at;
+    const [lo, hi] = [z + size.h * 0.07, z + size.h * 0.17];
+    const [x1, y1] = [x + size.w, y + size.d];
+    const ring: Pt[] = [iso(x, y1, hi), iso(x1, y1, hi), iso(x1, y, hi), iso(x1, y, lo), iso(x1, y1, lo), iso(x, y1, lo)];
+    g.querySelector(":scope > .box")!.after(svgEl(g, "path", { class: "band", d: ringPath(ring) }));
+  }
   // Face units run along +x and up from the face's bottom-left corner.
   const face = svgEl(g, "g", { class: "pod-face", transform: `matrix(${faceMatrix(at.x, at.y, at.z, size.d).map(r2).join(" ")})` });
   const [cx, cy] = [r2(size.w / 2), r2(size.h / 2)];
@@ -445,18 +510,43 @@ export function listSticker(
 }
 
 /**
- * Writes a list sticker's lines (missing ones empty) and fits its box (face and shadow) to the lines in use, one at
- * least: the top edge stays, the bottom edge moves up one line pitch per unused line. Idempotent.
+ * Writes a list sticker's lines (missing ones empty) and fits its box (face and shadow) to them (`fitList`). Idempotent.
  */
 export function fillList(sticker: Element, lines: readonly string[]): void {
-  const subs = [...sticker.querySelectorAll(".sticker-sub")];
-  subs.forEach((t, k) => (t.textContent = lines[k] ?? ""));
-  if (subs.length < 2) return;
-  const used = Math.max(1, Math.min(lines.filter(Boolean).length, subs.length));
-  const pitch = Number(subs[1]!.getAttribute("y")) - Number(subs[0]!.getAttribute("y"));
-  for (const rect of sticker.querySelectorAll<SVGRectElement>(".sticker-face[data-height], .sticker-shadow[data-height]")) {
-    rect.setAttribute("height", String(Number(rect.dataset.height) - (subs.length - used) * pitch));
+  [...sticker.querySelectorAll(".sticker-sub")].forEach((t, k) => (t.textContent = lines[k] ?? ""));
+  fitList(sticker);
+}
+
+/**
+ * Fits a list sticker's box to the lines it shows now: as tall as they need (a title alone when it lists nothing) and as
+ * wide as the widest of them. The top edge and the edge on the anchor's side stay where they were drawn; the leader ends
+ * at the middle of the box as it is. The room of the full list is kept by its hidden `.sticker-room`.
+ */
+export function fitList(sticker: Element): void {
+  const layout = stickerLayoutOf(sticker);
+  const faces = [...sticker.querySelectorAll<SVGRectElement>(".sticker-face[data-height], .sticker-shadow[data-height]")];
+  const face = faces.find((r) => r.classList.contains("sticker-face"));
+  const room = sticker.querySelector(".sticker-room");
+  if (!layout || !face || !room) return;
+  const lines = [...sticker.querySelectorAll(".sticker-sub")].map((t) => t.textContent ?? "").filter(Boolean);
+  const height = stickerHeight(lines.length);
+  const full = Number(room.getAttribute("width")) - STICKER.shadow;
+  const width = Math.min(full, stickerWidth(layout.title, lines, currentStickerFonts()));
+  const x = Number(room.getAttribute("x")) + (layout.offset[0] < 0 ? full - width : 0);
+  for (const rect of faces) {
+    rect.setAttribute("height", String(height));
+    rect.setAttribute("width", num2(width));
+    rect.setAttribute("x", num2(x + (rect === face ? 0 : STICKER.shadow)));
   }
+  for (const t of sticker.querySelectorAll(".sticker-title, .sticker-sub")) t.setAttribute("x", num2(x + STICKER.pad));
+  const line = sticker.querySelector<SVGLineElement>("line");
+  if (!line) return;
+  const [x2, y2] = [num2(layout.anchor[0] + layout.offset[0]), num2(Number(face.getAttribute("y")) + height / 2)];
+  line.dataset.x2 = x2;
+  line.dataset.y2 = y2;
+  if (face.hasAttribute("transform")) return; // a moved box's leader is slideSticker's
+  line.setAttribute("x2", x2);
+  line.setAttribute("y2", y2);
 }
 
 /** A bead's radius (screen units) and the share of its trip over which it fades in. */
@@ -478,8 +568,9 @@ const MIN_EVERY = 16;
 export function flow(
   loop: Loop,
   parent: SVGGElement,
-  o: { route: Pt3[]; every: number; speed: number; reduced: () => boolean; before?: Element | null },
+  o: { route: Pt3[]; every: number; speed: number; reduced: () => boolean; before?: Element | null; /** Beads to send, then no more; endless when left out. */ count?: number },
 ): { stop(): void; live(): boolean } {
+  let left = o.count ?? Infinity;
   const beads = new Set<SVGCircleElement>();
   const [first, ...rest] = o.route;
   const last = rest.at(-1);
@@ -533,6 +624,13 @@ export function flow(
       }
       return;
     }
+    if (left <= 0) {
+      // The beads still on their way finish on their own; the emitter is done.
+      stopped = true;
+      loop.forget(clock);
+      return;
+    }
+    left--;
     send();
     loop.snap(clock, { x: 0 });
     void loop.run(clock, [{ to: { x: 1 }, ms: every, ease: EASE.linear }]).then(() => {

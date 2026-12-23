@@ -78,7 +78,8 @@ export function stageCard(ctx: LessonCtx, { facts, code, captions }: { facts: Fa
     const stepFrom = opts.animate && opts.from ? def.steps[opts.from - 1]!.state : undefined;
     const at = def.steps.findIndex((st) => st.state === shown);
     const rests = waiting && playing === null && at >= 0 && Math.abs(at - (n - 1)) <= 1;
-    const from = stepFrom !== undefined && rests ? shown : stepFrom;
+    // A scene that can go between any two states always plays from what it shows, also in the middle of a play.
+    const from = stepFrom !== undefined && (rests || (def.scene.free && shown !== null)) ? shown : stepFrom;
     waiting = true;
     // A move still heading for an earlier request's frame stops where it is; this request decides from there.
     camera?.cancel();

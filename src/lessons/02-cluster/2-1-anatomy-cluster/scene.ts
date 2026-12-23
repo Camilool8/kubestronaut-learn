@@ -1,207 +1,218 @@
-import { chip, door, floor, link, lit, pod, podStatus, region, resource, solid } from "../../../engine/builders";
-import { stickerText } from "../../../engine/shapes";
-import { place, setOpacity, type ActorView, type SceneScript } from "../../../engine/scene";
-import { storyboard, type Beat, type Row } from "../../../engine/storyboard";
-import { disc } from "../../../engine/outlines";
+import { door, flow, floor, glyph, link, lit, pod, POD_SIZE, podStatus, resource, rim, solid } from "../../../engine/builders";
+import { iso } from "../../../engine/iso";
+import { CENTRE, leftOf, rightOf, seen, type Box, type Offset } from "../../../engine/layout";
+import { cloud, disc, loopGlyph, slotsGlyph } from "../../../engine/outlines";
+import { setOpacity, type ActorView, type SceneEffects, type SceneScript } from "../../../engine/scene";
+import { drawSticker } from "../../../engine/shapes";
+import { pictures } from "../../../engine/storyboard";
+import type { Phase } from "../../../engine/timeline";
 import type { Pt3 } from "../../../engine/tween";
 
 /**
- * Lesson 2.1 scene: the whole cluster. Three worker nodes stand on the floor, each with a Pod, a kubelet and a
- * kube-proxy. The control plane plate arrives with its four components, the links that all end at the API server
- * follow, then the optional cloud controller manager, two add-on Pods, and a tag that names three ways of running the
- * same parts.
+ * Lesson 2.1 scene: a cluster, one picture per step. Each picture is drawn about the same centre and holds only what
+ * its step is about: the nodes, one node from close up, the control plane, who calls whom, the cloud part, the add-ons,
+ * and three ways to run a control plane.
  */
 export interface ClusterState {
-  /** Control plane pieces on screen, in order: 1 the plate, 2 API server, 3 etcd, 4 scheduler, 5 controller manager. */
-  cp: 0 | 1 | 2 | 3 | 4 | 5;
-  /** Links to the API server on screen, in order: the three kubelets, the scheduler, the controller manager. */
-  links: 0 | 1 | 2 | 3 | 4 | 5;
-  /** Cloud pieces on screen, in order: 1 the cloud controller manager and the cloud API, 2 the dashed link. */
-  cloud: 0 | 1 | 2;
-  /** The API server is lit: the step is about it. */
-  hub: boolean;
-  /** Add-on pieces on screen, in order: 1 DNS, 2 the network plugin. */
-  addons: 0 | 1 | 2;
-  /** The tag on the control plane plate. */
-  way: "none" | "static" | "process" | "managed";
+  picture: "nodes" | "node" | "control-plane" | "hub" | "cloud" | "addons" | "ways" | "recap";
 }
-
-const start: ClusterState = { cp: 0, links: 0, hub: false, cloud: 0, addons: 0, way: "none" };
-const controlPlane: ClusterState = { ...start, cp: 5 };
-const hub: ClusterState = { ...controlPlane, links: 5, hub: true };
-const cloud: ClusterState = { ...hub, hub: false, cloud: 2 };
-const addons: ClusterState = { ...cloud, addons: 2 };
-const runs: ClusterState = { ...addons, way: "managed" };
 
 /** Each step's state, by step id, in lesson order. */
 export const STATES = {
-  nodes: start,
-  "control-plane": controlPlane,
-  hub,
-  cloud,
-  addons,
-  "how-it-runs": runs,
-  recap: { ...runs },
+  nodes: { picture: "nodes" },
+  "one-node": { picture: "node" },
+  "control-plane": { picture: "control-plane" },
+  hub: { picture: "hub" },
+  cloud: { picture: "cloud" },
+  addons: { picture: "addons" },
+  "how-it-runs": { picture: "ways" },
+  recap: { picture: "recap" },
 } satisfies Record<string, ClusterState>;
 
-/** The facts strip: control plane components on screen (the cloud controller manager is optional, not counted), and the node's parts. */
+/** The facts strip: the control plane's components once the lesson has shown them, and a node's parts. */
 export const facts = (s: ClusterState) => [
-  { id: "cp", value: Math.max(0, s.cp - 1) },
+  { id: "cp", value: s.picture === "nodes" || s.picture === "node" ? 0 : 4 },
   { id: "nodeparts", value: 3 },
 ];
 
 /* ---------------------------------------------------------------- layout (grid tiles) */
 
-const NODE_W = 3.4;
-const NODE_D = 3.0;
-const NODE_H = 0.3;
-/** The nodes stand along a line that runs across the screen, so the scene is wide and low. */
-const NODE_X = [0, 4, 8] as const;
-const NODE_Y = [8, 4, 0] as const;
-const PLATE_H = 0.3;
-const TOP = NODE_H;
+const C = CENTRE;
+/** A sticker's leader starts at a top corner, never on the icon. */
+const sideOf = (b: Box, offset: Offset): Pt3 => (offset[0] < 0 ? leftOf(b) : rightOf(b));
 
-const node = (i: number) => ({ x: NODE_X[i]!, y: NODE_Y[i]!, z: 0, w: NODE_W, d: NODE_D, h: NODE_H });
-const POD = { w: 0.74, d: 0.9, h: 0.7 };
-/** A Pod and an add-on Pod stand in the back row of a node, the kubelet and kube-proxy in the front row. */
-const podAt = (i: number) => ({ x: NODE_X[i]! + 0.4, y: NODE_Y[i]! + 0.85, z: TOP });
-const addonAt = (i: number) => ({ x: NODE_X[i]! + 1.5, y: NODE_Y[i]! + 0.85, z: TOP });
-const kubeletAt = (i: number) => ({ x: NODE_X[i]! + 0.3, y: NODE_Y[i]! + 1.95, z: TOP, w: 1.6, d: 0.85, h: 0.35 });
-const proxyAt = (i: number) => ({ x: NODE_X[i]! + 2.1, y: NODE_Y[i]! + 1.95, z: TOP, w: 1.0, d: 0.85, h: 0.35 });
+const PLATE = 0.3;
+/** The row of three that the nodes, and later the three ways, stand on. */
+const ROW = [-5.9, 0, 5.9] as const;
+const NODES = ROW.map((r) => seen(r, 0, { w: 2.8, d: 2.8, h: PLATE })) as [Box, Box, Box];
+/** A Pod's place on a node, `across` tiles to the right of its centre. */
+const podOn = (b: Box, across: number) => ({ x: b.x + b.w / 2 + across / 2 - POD_SIZE.w / 2, y: b.y + b.d / 2 - across / 2 - POD_SIZE.d / 2, z: PLATE });
 
-const PLATE = { x: 7.6, y: 8.3, z: 0, w: 6.4, d: 5, h: PLATE_H };
-const on = (dx: number, dy: number) => ({ x: PLATE.x + dx, y: PLATE.y + dy, z: PLATE_H });
-const API = { ...on(2.4, 0.5), w: 1.5, d: 1.3, h: 1.1 };
-const ETCD = { ...on(4.4, 0.6), size: 1.1, h: 0.8 };
-const SCHED = { ...on(0.4, 2.8), w: 1.1, d: 1.1, h: 0.5 };
-const CM = { ...on(2.0, 2.8), w: 1.2, d: 1.1, h: 0.5 };
-const CCM = { ...on(3.9, 2.8), w: 1.2, d: 1.1, h: 0.4 };
-const TAG = on(3.7, 4.2);
-/** The cloud API: a dotted ring outside the plate, to its right. */
-const CLOUD = { x: 14.9, y: 6.1, z: 0, w: 2.8, d: 2.2 };
+/** One node from close up: the runtime is the tray its Pod stands on. */
+const BIG = seen(0, 0, { w: 6.6, d: 6.6, h: PLATE });
+const RUNTIME = seen(0, -2.4, { w: 2.6, d: 2.6, h: 0.35 }, PLATE);
+const GUEST = { w: 1.2, d: 1.44, h: 1.17 };
+const KUBELET = seen(-3.2, 1.8, { w: 1.6, d: 1.6, h: 0.9 }, PLATE);
+const PROXY = seen(3.2, 1.8, { w: 1.6, d: 1.6, h: 0.6 }, PLATE);
 
-/** Where each link ends: on the API server's footprint, so its block stands over the end. */
-const nodeFront = (i: number, dx: number): Pt3 => [NODE_X[i]! + dx, NODE_Y[i]! + 2.8, TOP];
+const CP = seen(0, 0, { w: 6.8, d: 6.8, h: PLATE });
+const API = seen(0, -3.2, { w: 1.9, d: 1.7, h: 1.4 }, PLATE);
+const ETCD = seen(3.4, 0, { w: 1.6, d: 1.6, h: 1 }, PLATE);
+const SCHED = seen(-3.4, 0, { w: 1.6, d: 1.6, h: 0.6 }, PLATE);
+const CM = seen(0, 3.4, { w: 1.6, d: 1.6, h: 0.6 }, PLATE);
 
-const LABEL_KEYS = ["node", "nodeBand", "kubeProxy", "controlPlane", "tagStatic", "tagProcess", "tagManaged", "api", "etcd", "scheduler", "controllerManager", "ccm", "cloud", "dns", "cni"] as const;
-let text: Record<string, string> = {};
-const label = (k: (typeof LABEL_KEYS)[number]) => text[k] ?? "";
+/** The hub: the API server in the middle, everything that calls it around it. */
+const HUB = seen(0, 0, { w: 2.1, d: 1.9, h: 1.5 });
+const HUB_NODES = [seen(-5.2, -4.6, { w: 1.9, d: 1.9, h: PLATE }), seen(-7, 0, { w: 1.9, d: 1.9, h: PLATE }), seen(-5.2, 4.6, { w: 1.9, d: 1.9, h: PLATE })] as const;
+const HUB_SCHED = seen(5.6, -3.4, { w: 1.6, d: 1.6, h: 0.6 });
+const HUB_CM = seen(5.6, 3.4, { w: 1.6, d: 1.6, h: 0.6 });
+const CALLERS: readonly [string, Box][] = [...HUB_NODES.map((b, i): [string, Box] => [`hub-node-${i}`, b]), ["hub-sched", HUB_SCHED], ["hub-cm", HUB_CM]];
+/** A call runs along the floor from the caller's edge to the API server's. */
+function callOf(b: Box): [Pt3, Pt3] {
+  const [dx, dy] = [b.x + b.w / 2 - C, b.y + b.d / 2 - C];
+  const n = Math.hypot(dx, dy);
+  const [ux, uy] = [dx / n, dy / n];
+  /** How far a centred box reaches along that direction. */
+  const edge = (w: number, d: number) => Math.min(w / 2 / Math.max(Math.abs(ux), 1e-6), d / 2 / Math.max(Math.abs(uy), 1e-6));
+  /** Whether the API server's block hides this point of the floor (a block hides what lies up to its height behind it). */
+  const hidden = (r: number) =>
+    Array.from({ length: 9 }, (_, i) => (HUB.h * i) / 8).some((s) => Math.abs(ux * r + s) < HUB.w / 2 + 0.15 && Math.abs(uy * r + s) < HUB.d / 2 + 0.15);
+  const a = n - edge(b.w, b.d) - 0.15;
+  let z = edge(HUB.w, HUB.d) + 0.2;
+  while (hidden(z) && z < a - 1) z += 0.1;
+  return [[C + ux * a, C + uy * a, 0], [C + ux * z, C + uy * z, 0]];
+}
 
-/* ---------------------------------------------------------------- build, view, render */
+const CLOUD_CP = seen(-3.6, 0, { w: 4.8, d: 4.8, h: PLATE });
+const CCM = seen(-2.6, 0, { w: 1.9, d: 1.9, h: 0.7 }, PLATE);
+const PROVIDER = seen(5.4, 0, { w: 4, d: 4, h: 0.35 });
 
-const NODES = [0, 1, 2] as const;
-const PODS = ["pod-1", "pod-2", "pod-3"] as const;
-const TAG_KEY = { static: "tagStatic", process: "tagProcess", managed: "tagManaged" } as const;
+const WAY_MANAGED = seen(ROW[2], 0, { w: 3.4, d: 3.4, h: 0.35 });
+
+const LABEL_KEYS = [
+  "node", "pod", "kubelet", "runtime", "kubeProxy", "controlPlane", "api", "etcd", "scheduler", "controllerManager", "ccm", "cloud", "dns", "cni",
+  "wayStatic", "wayStaticSub", "wayProcess", "wayProcessSub", "wayManaged", "wayManagedSub",
+] as const;
+type LabelKey = (typeof LABEL_KEYS)[number];
+
+/* ---------------------------------------------------------------- build */
 
 function build(root: SVGGElement, labels: Record<string, string>): Map<string, SVGGElement> {
-  text = labels;
+  const label = (k: LabelKey) => labels[k] ?? "";
   const actors = new Map<string, SVGGElement>();
   floor(root, { x0: -24, y0: -24, x1: 36, y1: 28 });
 
-  // Plates first, then the links that lie on them, then everything that stands on a plate.
-  for (const i of NODES) {
-    const n = resource(root, {
-      kind: "node", cls: "node", at: node(i), size: node(i),
-      icon: { id: "node", at: { x: 2.65, y: 0.25 }, size: 0.6 },
-      ...(i === 0 ? { sticker: { title: label("node"), offset: [-70, -34] as [number, number], anchor: [NODE_X[0], NODE_Y[0], TOP] as Pt3 } } : {}),
-    });
-    actors.set(`node-${i + 1}`, n);
-  }
-  actors.set("cp", resource(root, {
-    kind: "control-plane", cls: "control-plane", at: PLATE, size: PLATE,
-    icon: { id: "control-plane", at: { x: 0.25, y: 0.25 }, size: 0.7 },
-    sticker: { title: label("controlPlane"), offset: [-112, 28], anchor: [PLATE.x, PLATE.y + PLATE.d, PLATE_H] },
-  }));
-
-  const links: [string, Pt3, Pt3][] = [
-    ["l-kubelet-1", nodeFront(0, 1.1), [API.x + 0.05, API.y + 0.8, PLATE_H]],
-    ["l-kubelet-2", nodeFront(1, 1.1), [API.x + 0.5, API.y + 0.05, PLATE_H]],
-    ["l-kubelet-3", nodeFront(2, 1.1), [API.x + 1.1, API.y + 0.05, PLATE_H]],
-    ["l-sched", [SCHED.x + 0.55, SCHED.y, PLATE_H], [API.x + 0.4, API.y + API.d, PLATE_H]],
-    ["l-cm", [CM.x + 0.6, CM.y, PLATE_H], [API.x + 1.0, API.y + API.d, PLATE_H]],
-  ];
-  for (const [id, from, to] of links) actors.set(id, link(root, from, to, { style: "owner", cls: `link link--${id}` }));
-  // An add-on Pod's link runs forward between the node's kubelet and kube-proxy, then to the API server.
-  const addonLink = (id: string, i: number, to: Pt3) => {
-    const lane = NODE_X[i]! + 2.0;
-    const from: Pt3 = [NODE_X[i]! + 1.87, NODE_Y[i]! + 1.75, TOP];
-    actors.set(id, link(root, from, to, { style: "owner", cls: `link link--${id}`, via: [[lane, NODE_Y[i]! + 1.85, TOP], [lane, NODE_Y[i]! + NODE_D, TOP]] }));
+  /** The API server, wherever it stands: the block with the door. */
+  const api = (id: string, b: Box, offset: Offset, anchor: Pt3 = sideOf(b, offset)) => {
+    const g = resource(root, { kind: "control-plane", at: b, size: b, icon: "api", sticker: { title: label("api"), offset, anchor } });
+    door(g, { at: b, d: b.d, x: b.w * 0.33, w: b.w * 0.36, h: b.h * 0.66 });
+    actors.set(id, g);
   };
-  addonLink("l-dns", 0, [API.x + 0.05, API.y + 1.1, PLATE_H]);
-  addonLink("l-cni", 1, [API.x + 0.8, API.y + 0.05, PLATE_H]);
-  actors.set("l-cloud", link(root, [CCM.x + CCM.w, CCM.y + CCM.d / 2, PLATE_H], [CLOUD.x + 0.2, CLOUD.y + CLOUD.d / 2, 0], { style: "selector", cls: "link link--cloud" }));
-  actors.set("cloud", region(root, {
-    at: CLOUD, size: CLOUD, shape: "round", line: "dotted",
-    sticker: { title: label("cloud"), offset: [20, 22], anchor: [CLOUD.x + CLOUD.w / 2, CLOUD.y + CLOUD.d, 0] },
-  }));
+  /** The scheduler: four places, one taken. */
+  const scheduler = (id: string, b: Box, offset: Offset) => {
+    const g = resource(root, { kind: "control-plane", at: b, size: b, sticker: { title: label("scheduler"), offset, anchor: sideOf(b, offset) } });
+    glyph(g, slotsGlyph(b.w * 0.6), { x: b.x + b.w * 0.2, y: b.y + b.d * 0.2, z: b.z + b.h });
+    actors.set(id, g);
+  };
+  /** A controller manager: the control loop; the cloud one is optional, so it is dashed. */
+  const controllers = (id: string, b: Box, title: LabelKey, offset: Offset, kind: "control-plane" | "ghost" = "control-plane") => {
+    const g = resource(root, { kind, at: b, size: b, sticker: { title: label(title), offset, anchor: sideOf(b, offset) } });
+    glyph(g, loopGlyph(b.w * 0.74), { x: b.x + b.w * 0.13, y: b.y + b.d * 0.13, z: b.z + b.h });
+    actors.set(id, g);
+  };
 
-  // Node parts and Pods.
-  for (const i of NODES) {
-    const g = actors.get(`node-${i + 1}`)!;
-    const k = kubeletAt(i);
-    resource(g, {
-      kind: "node", cls: "kubelet", at: k, size: k, icon: "kubelet",
-      ...(i === 0 ? { sticker: { title: label("nodeBand"), offset: [-135, 10] as [number, number], anchor: [k.x, k.y + k.d, k.z + k.h] as Pt3 } } : {}),
-    });
-    const p = proxyAt(i);
-    resource(g, {
-      kind: "node", cls: "kube-proxy", at: p, size: p, icon: "k-proxy",
-      ...(i === 0 ? { sticker: { title: label("kubeProxy"), offset: [-20, 95] as [number, number], anchor: [p.x + p.w, p.y + p.d, p.z + p.h] as Pt3 } } : {}),
-    });
-    actors.set(PODS[i]!, pod(root, { kind: "pod", at: podAt(i), size: POD, id: String(i + 1) }));
-  }
-  const addon = (id: string, i: number, key: "dns" | "cni") =>
-    actors.set(id, pod(root, { kind: "pod-alt", cls: `pod addon addon--${id}`, at: addonAt(i), size: POD, id, sticker: { title: label(key), offset: [34, -50] } }));
-  addon("dns", 0, "dns");
-  addon("cni", 1, "cni");
+  // Three nodes with their Pods. The add-ons are Pods like the others, in the free place on two of them.
+  NODES.forEach((b, i) => {
+    const node = i === 0 ? { sticker: { title: label("node"), offset: [-14, 58] as Offset, anchor: [b.x + 0.3, b.y + b.d, PLATE] as Pt3 } } : {};
+    actors.set(`node-${i}`, resource(root, { kind: "node", at: b, size: b, icon: { id: "node", at: { x: 1.95, y: 1.95 }, size: 0.7 }, ...node }));
+    const guest = i === 2 ? { sticker: { title: label("pod"), offset: [44, -50] as Offset } } : {};
+    actors.set(`pod-${i}`, pod(root, { kind: "pod", at: podOn(b, -0.95), id: String(i), ...guest }));
+  });
+  actors.set("dns", pod(root, { kind: "pod", at: podOn(NODES[0], 0.95), id: "dns", sticker: { title: label("dns"), offset: [30, -52] } }));
+  actors.set("cni", pod(root, { kind: "pod", at: podOn(NODES[1], 0.95), id: "cni", sticker: { title: label("cni"), offset: [30, -52] } }));
 
-  const block = (id: string, key: "api" | "scheduler" | "controllerManager", b: typeof API, icon: "api" | "sched" | "c-m", offset: [number, number]) =>
-    actors.set(id, resource(root, { kind: "control-plane", cls: id, at: b, size: b, icon, sticker: { title: label(key), offset } }));
-  block("api", "api", API, "api", [10, -62]);
-  door(actors.get("api")!, { at: API, d: API.d, x: 0.55, w: 0.6, h: 0.8 });
+  // One node from close up.
+  actors.set("big-node", resource(root, { kind: "node", at: BIG, size: BIG, icon: { id: "node", at: { x: 0.3, y: 0.3 }, size: 0.9 }, sticker: { title: label("node"), offset: [-40, -46], anchor: [BIG.x, BIG.y + 2.4, PLATE] } }));
+  const runtime = resource(root, { kind: "container", at: RUNTIME, size: RUNTIME, sticker: { title: label("runtime"), offset: [60, -6] } });
+  rim(runtime, RUNTIME);
+  actors.set("runtime", runtime);
+  const guestAt = { x: RUNTIME.x + (RUNTIME.w - GUEST.w) / 2, y: RUNTIME.y + (RUNTIME.d - GUEST.d) / 2, z: RUNTIME.z + RUNTIME.h };
+  actors.set("guest", pod(root, { kind: "pod", at: guestAt, size: GUEST, id: "guest", sticker: { title: label("pod"), offset: [44, -40], anchor: rightOf({ ...guestAt, ...GUEST }) } }));
+  actors.set("kubelet", resource(root, { kind: "node", at: KUBELET, size: KUBELET, icon: "kubelet", sticker: { title: label("kubelet"), offset: [-50, 30], anchor: leftOf(KUBELET) } }));
+  actors.set("kube-proxy", resource(root, { kind: "node", at: PROXY, size: PROXY, icon: "k-proxy", sticker: { title: label("kubeProxy"), offset: [50, 30], anchor: rightOf(PROXY) } }));
+
+  // The control plane and its four components.
+  actors.set("cp", resource(root, { kind: "control-plane", at: CP, size: CP, icon: { id: "control-plane", at: { x: 0.3, y: 0.3 }, size: 0.9 }, sticker: { title: label("controlPlane"), offset: [-50, -46], anchor: [CP.x, CP.y + 2.4, PLATE] } }));
+  api("api", API, [56, -34]);
   actors.set("etcd", solid(root, {
-    kind: "control-plane", cls: "etcd", at: ETCD, h: ETCD.h, shape: { ring: disc(ETCD.size), w: ETCD.size, d: ETCD.size },
-    bands: [0.28, 0.56], round: true, icon: "etcd", iconFrac: 0.6, sticker: { title: label("etcd"), offset: [30, -56] },
+    kind: "control-plane", cls: "etcd", at: ETCD, h: ETCD.h, shape: { ring: disc(ETCD.w), w: ETCD.w, d: ETCD.d }, bands: [0.34, 0.68], round: true, icon: "etcd", iconFrac: 0.6,
+    sticker: { title: label("etcd"), offset: [56, -30], anchor: [ETCD.x + ETCD.w * 0.85, ETCD.y + ETCD.d * 0.15, ETCD.z + ETCD.h] },
   }));
-  block("sched", "scheduler", SCHED, "sched", [-96, 46]);
-  block("cm", "controllerManager", CM, "c-m", [-20, 70]);
-  actors.set("ccm", resource(root, {
-    kind: "ghost", cls: "ccm", at: CCM, size: CCM, icon: "c-c-m",
-    sticker: { title: label("ccm"), offset: [60, 14], anchor: [CCM.x + CCM.w, CCM.y + CCM.d / 2, CCM.z + CCM.h] },
-  }));
+  scheduler("sched", SCHED, [-50, 34]);
+  controllers("cm", CM, "controllerManager", [60, 36]);
 
-  // The tag: one chip whose word changes with the way the control plane runs.
-  actors.set("tag", chip(root, { look: "tag", at: TAG, sticker: { title: label("tagStatic"), alts: [label("tagProcess"), label("tagManaged")], offset: [34, 40] } }));
+  // The hub: calls first, so blocks stand over their ends.
+  for (const [id, b] of CALLERS) actors.set(`call-${id}`, link(root, ...callOf(b), { style: "call", cls: "link link--call" }));
+  HUB_NODES.forEach((b, i) => {
+    const g = resource(root, { kind: "node", at: b, size: b });
+    const k: Box = { x: b.x + 0.35, y: b.y + 0.35, z: PLATE, w: 1.2, d: 1.2, h: 0.55 };
+    resource(g, { kind: "node", at: k, size: k, icon: "kubelet", ...(i === 0 ? { sticker: { title: label("kubelet"), offset: [-34, -34] as Offset, anchor: leftOf(k) } } : {}) });
+    actors.set(`hub-node-${i}`, g);
+  });
+  scheduler("hub-sched", HUB_SCHED, [36, -34]);
+  api("hub-api", HUB, [-24, -44], [HUB.x, HUB.y, HUB.h]);
+  controllers("hub-cm", HUB_CM, "controllerManager", [30, 44]);
+
+  // The optional cloud part: a dashed controller manager that calls a provider.
+  actors.set("cloud-cp", resource(root, { kind: "control-plane", at: CLOUD_CP, size: CLOUD_CP, icon: { id: "control-plane", at: { x: 0.3, y: 0.3 }, size: 0.9 }, sticker: { title: label("controlPlane"), offset: [-30, -46], anchor: [CLOUD_CP.x, CLOUD_CP.y + 1.8, PLATE] } }));
+  actors.set("provider", solid(root, { kind: "node", cls: "provider", at: PROVIDER, h: PROVIDER.h, shape: cloud(PROVIDER.w), round: true, sticker: { title: label("cloud"), offset: [30, -60], anchor: [PROVIDER.x + 1.9, PROVIDER.y + 1.1, PROVIDER.h] } }));
+  actors.set("call-cloud", link(root, [CCM.x + CCM.w - 0.1, CCM.y + 0.1, PLATE], [PROVIDER.x + 0.75, PROVIDER.y + PROVIDER.d - 0.75, PLATE], { style: "call", cls: "link link--cloud" }));
+  controllers("ccm", CCM, "ccm", [-60, 64], "ghost");
+
+  // Three ways to run the same control plane, on the nodes' row: four Pods, one process, or out of sight.
+  const way = (id: string, title: LabelKey, sub: LabelKey, b: Box, g: SVGGElement) => {
+    drawSticker(g, iso(b.x + b.w - 0.4, b.y + b.d - 0.4, b.z + b.h), [-1, 66], label(title), [label(sub)]);
+    actors.set(id, g);
+  };
+  const [first, second] = NODES;
+  const statics = resource(root, { kind: "node", at: first, size: first });
+  const small = { w: 0.8, d: 0.96, h: 0.78 };
+  for (const [dx, dy] of [[0.4, 0.3], [1.6, 0.3], [0.4, 1.54], [1.6, 1.54]] as const) {
+    podStatus(pod(statics, { kind: "pod", at: { x: first.x + dx, y: first.y + dy, z: PLATE }, size: small }), "ready");
+  }
+  way("way-static", "wayStatic", "wayStaticSub", first, statics);
+  const process = resource(root, { kind: "node", at: second, size: second });
+  const one: Box = { x: second.x + 0.45, y: second.y + 0.45, z: PLATE, w: 1.9, d: 1.9, h: 1 };
+  resource(process, { kind: "control-plane", at: one, size: one, icon: "control-plane" });
+  way("way-process", "wayProcess", "wayProcessSub", second, process);
+  const managed = solid(root, { kind: "node", at: WAY_MANAGED, h: WAY_MANAGED.h, shape: cloud(WAY_MANAGED.w), round: true, icon: "control-plane", iconFrac: 0.4 });
+  way("way-managed", "wayManaged", "wayManagedSub", WAY_MANAGED, managed);
+
+  for (const id of ["pod-0", "pod-1", "pod-2", "dns", "cni", "guest"]) podStatus(actors.get(id)!, "ready");
   return actors;
 }
 
+/* ---------------------------------------------------------------- pictures */
+
+const ROW_ACTORS = ["node-0", "node-1", "node-2", "pod-0", "pod-1", "pod-2"];
+const HUB_ACTORS = ["hub-api", ...CALLERS.flatMap(([id]) => [id, `call-${id}`])];
+/** What each picture holds. */
+const HOLDS: Record<ClusterState["picture"], readonly string[]> = {
+  nodes: ROW_ACTORS,
+  node: ["big-node", "runtime", "guest", "kubelet", "kube-proxy"],
+  "control-plane": ["cp", "api", "etcd", "sched", "cm"],
+  hub: HUB_ACTORS,
+  cloud: ["cloud-cp", "ccm", "call-cloud", "provider"],
+  addons: [...ROW_ACTORS, "dns", "cni"],
+  ways: ["way-static", "way-process", "way-managed"],
+  recap: HUB_ACTORS,
+};
+/** What a picture lights: the one thing, or the pair, its step is about. */
+const LIGHTS: Partial<Record<ClusterState["picture"], readonly string[]>> = { hub: ["hub-api"], cloud: ["ccm"], addons: ["dns", "cni"] };
+const ACTORS = [...new Set(Object.values(HOLDS).flat())];
+
 function view(s: ClusterState): Record<string, ActorView> {
-  const o = (on: boolean): ActorView => ({ o: on ? 1 : 0 });
-  const v: Record<string, ActorView> = {
-    cp: o(s.cp >= 1),
-    api: { ...o(s.cp >= 2), lit: s.hub },
-    etcd: o(s.cp >= 3),
-    sched: o(s.cp >= 4),
-    cm: o(s.cp >= 5),
-    "l-kubelet-1": o(s.links >= 1),
-    "l-kubelet-2": o(s.links >= 2),
-    "l-kubelet-3": o(s.links >= 3),
-    "l-sched": o(s.links >= 4),
-    "l-cm": o(s.links >= 5),
-    ccm: o(s.cloud >= 1),
-    cloud: o(s.cloud >= 1),
-    "l-cloud": o(s.cloud >= 2),
-    dns: o(s.addons >= 1),
-    cni: o(s.addons >= 2),
-    "l-dns": o(s.addons >= 1),
-    "l-cni": o(s.addons >= 2),
-    tag: { ...o(s.way !== "none"), title: label(TAG_KEY[s.way === "none" ? "static" : s.way]) },
-  };
-  for (const i of NODES) {
-    v[`node-${i + 1}`] = o(true);
-    v[PODS[i]!] = o(true);
-  }
-  return v;
+  return Object.fromEntries(ACTORS.map((id) => [id, { o: HOLDS[s.picture].includes(id) ? 1 : 0, lit: LIGHTS[s.picture]?.includes(id) ?? false }]));
 }
 
 function render(actors: Map<string, SVGGElement>, s: ClusterState): void {
@@ -209,60 +220,21 @@ function render(actors: Map<string, SVGGElement>, s: ClusterState): void {
     const el = actors.get(id);
     if (!el) continue;
     setOpacity(el, a.o);
-    if (a.at) place(el, a.at);
     lit(el, !!a.lit);
-    const sticker = a.title === undefined ? null : el.querySelector(".sticker");
-    if (sticker) stickerText(sticker, { title: a.title });
-  }
-  for (const id of [...PODS, "dns", "cni"]) {
-    const el = actors.get(id);
-    if (el) podStatus(el, "ready");
   }
 }
 
-/* ---------------------------------------------------------------- moves */
+/* ---------------------------------------------------------------- traffic */
 
-const enters = (actor: string, set?: Partial<ClusterState>): Beat<ClusterState> => ({ actor, action: "enter", ...(set ? { set } : {}) });
-const shows = (actor: string, set?: Partial<ClusterState>): Beat<ClusterState> => ({ actor, action: "show", ...(set ? { set } : {}) });
-/** The tag's word changes after a hold long enough to read the one before. */
-const retag = (to: "process" | "managed"): Row<ClusterState> => [{ actor: "tag", action: "pulse", delay: 1800, set: { way: to } }];
+const traffic = new WeakMap<SVGGElement, ReturnType<typeof flow>[]>();
+/** On the hub step each caller sends the API server three requests; they stop on their own, or when the step ends. */
+function effects(fx: SceneEffects, phase: Phase | null, s: ClusterState): void {
+  if (phase && s.picture === "hub") return;
+  for (const c of traffic.get(fx.root) ?? []) c.stop();
+  traffic.delete(fx.root);
+  if (s.picture !== "hub" || fx.reduced()) return;
+  const before = fx.root.querySelector('[data-actor="hub-node-0"]');
+  traffic.set(fx.root, CALLERS.map(([, b]) => flow(fx.loop, fx.root, { route: callOf(b), every: 1200, speed: 2.6, count: 3, reduced: fx.reduced, before })));
+}
 
-const { plan, reduce } = storyboard<ClusterState>({
-  states: STATES,
-  view,
-  moves: {
-    // The plate lands, then each component in turn.
-    "nodes>control-plane": [
-      enters("cp", { cp: 1 }),
-      enters("api", { cp: 2 }),
-      enters("etcd", { cp: 3 }),
-      enters("sched", { cp: 4 }),
-      enters("cm", { cp: 5 }),
-    ],
-    // The API server lights up, then the links that end at it appear one by one.
-    "control-plane>hub": [
-      { actor: "api", action: "pulse", set: { hub: true } },
-      shows("l-kubelet-1", { links: 1 }),
-      shows("l-kubelet-2", { links: 2 }),
-      shows("l-kubelet-3", { links: 3 }),
-      shows("l-sched", { links: 4 }),
-      shows("l-cm", { links: 5 }),
-    ],
-    "hub>cloud": [[shows("ccm", { cloud: 1, hub: false }), shows("cloud")], shows("l-cloud", { cloud: 2 })],
-    "cloud>addons": [
-      enters("dns"),
-      shows("l-dns", { addons: 1 }),
-      enters("cni"),
-      shows("l-cni", { addons: 2 }),
-    ],
-    // The tag names three ways to run the same parts, one after the other.
-    "addons>how-it-runs": [
-      { actor: "tag", action: "stamp", set: { way: "static" } },
-      retag("process"),
-      retag("managed"),
-    ],
-    "how-it-runs>recap": [{ actor: "api", action: "pulse" }],
-  },
-});
-
-export const scene: SceneScript<ClusterState> = { labelKeys: LABEL_KEYS, build, render, view, plan, reduce };
+export const scene: SceneScript<ClusterState> = { labelKeys: LABEL_KEYS, build, render, view, effects, ...pictures<ClusterState>({ view }) };

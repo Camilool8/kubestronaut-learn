@@ -6,8 +6,8 @@
  * not course copy, so it is written here and not in the i18n files.
  */
 import Base from "../layouts/Base.astro";
-import { chip, door, pod, region, resource, solid, REGION_LINES } from "../engine/builders";
-import { disc } from "../engine/outlines";
+import { chip, container, door, glyph, link, lit, pod, region, resource, rim, solid, REGION_LINES } from "../engine/builders";
+import { cloud, disc, loopGlyph, note, slotsGlyph } from "../engine/outlines";
 import { iconSymbols, usedIcons } from "../engine/icons";
 import { setOpacity, type SceneScript } from "../engine/scene";
 import { sceneDefs, svgEl, type IconId } from "../engine/shapes";
@@ -44,14 +44,16 @@ const specimens: Specimen[] = [
   {
     id: "control-plane",
     title: "control plane",
-    note: "Each component has its own form and the official icon: the API server is the block with the door, etcd is a cylinder, the scheduler and the controller manager are low blocks.",
+    note: "Each component has its own form: the API server is the block with the door, etcd is a cylinder, the scheduler shows four places with one taken, and a controller manager shows a control loop. The official set gives the API server, the scheduler and the controller managers one and the same icon, so only the API server wears it.",
     draw(g) {
       resource(g, { kind: "control-plane", at: { x: 0, y: 0, z: 0 }, size: { w: 7.2, d: 3.6, h: 0.25 }, icon: { id: "control-plane", at: { x: 0.25, y: 0.25 }, size: 0.75 }, sticker: { title: "Control plane", offset: [-40, -50], anchor: [0, 0, 0.25] } });
       solid(g, { kind: "control-plane", at: { x: 0.9, y: 1.7, z: 0.25 }, h: 0.85, shape: { ring: disc(1.25), w: 1.25, d: 1.25 }, bands: [0.28, 0.56], round: true, icon: "etcd", iconFrac: 0.6, sticker: { title: "etcd", offset: [-80, 40] } });
       resource(g, { kind: "control-plane", at: { x: 2.9, y: 1.0, z: 0.25 }, size: { w: 1.7, d: 1.5, h: 1.25 }, icon: "api", sticker: { title: "API server", offset: [30, -70] } });
       door(g, { at: { x: 2.9, y: 1.0, z: 0.25 }, d: 1.5, x: 0.55, w: 0.6, h: 0.85 });
-      resource(g, { kind: "control-plane", at: { x: 5.5, y: 0.35, z: 0.25 }, size: { w: 1.2, d: 1.2, h: 0.55 }, icon: "sched", sticker: { title: "Scheduler", offset: [50, -30] } });
-      resource(g, { kind: "control-plane", at: { x: 5.5, y: 2.0, z: 0.25 }, size: { w: 1.2, d: 1.2, h: 0.55 }, icon: "c-m", sticker: { title: "Controller manager", offset: [50, 30] } });
+      resource(g, { kind: "control-plane", at: { x: 5.5, y: 0.35, z: 0.25 }, size: { w: 1.2, d: 1.2, h: 0.55 }, sticker: { title: "Scheduler", offset: [50, -30] } });
+      glyph(g, slotsGlyph(0.72), { x: 5.74, y: 0.59, z: 0.8 });
+      resource(g, { kind: "control-plane", at: { x: 5.5, y: 2.0, z: 0.25 }, size: { w: 1.2, d: 1.2, h: 0.55 }, sticker: { title: "Controller manager", offset: [50, 30] } });
+      glyph(g, loopGlyph(0.9), { x: 5.65, y: 2.15, z: 0.8 });
     },
   },
   {
@@ -64,6 +66,34 @@ const specimens: Specimen[] = [
       chip(g, { look: "tag", at: { x: 0.2, y: 2, z: 0 }, sticker: { title: "tag", sub: ["a label, a taint"], offset: [-70, 30], anchor: [0.4, 2.5, 0.1] } });
       resource(g, { kind: "node", at: { x: 2.4, y: 2.2, z: 0 }, size: { w: 3, d: 2, h: 0.3 }, icon: { id: "node", at: { x: 0.2, y: 0.2 }, size: 0.6 } });
       chip(g, { look: "tag", at: { x: 3.6, y: 3.2, z: 0.3 }, sticker: { title: "NoSchedule", sub: ["a taint on a node"], offset: [50, 30] } });
+    },
+  },
+  {
+    id: "inside-a-pod",
+    title: "a Pod from the inside: container, tray",
+    note: "A container has ribbed sides, like a shipping container. A Pod seen from the inside is a tray with a rim, and its containers stand in it. A Pod that differs from its neighbours has a band round its foot as well as another colour.",
+    draw(g) {
+      const tray = { x: 0, y: 0, z: 0, w: 4, d: 3.4, h: 0.45 };
+      const web = pod(g, { kind: "pod", at: tray, size: tray, icon: { at: { x: 0.3, y: 2.4 }, size: 0.7 }, sticker: { title: "Pod", offset: [-50, -20] } });
+      rim(web, tray);
+      container(g, { at: { x: 0.5, y: 0.5, z: 0.45 }, size: { w: 1.2, d: 1.2, h: 1 }, sticker: { title: "container", offset: [-50, -40] } });
+      container(g, { at: { x: 2.3, y: 0.5, z: 0.45 }, size: { w: 1.2, d: 1.2, h: 1 } });
+      pod(g, { kind: "pod", at: { x: 5.4, y: 0, z: 0 }, size: POD, sticker: { title: "Pod", offset: [30, -40] } });
+      pod(g, { kind: "pod-alt", at: { x: 5.4, y: 2, z: 0 }, size: POD, sticker: { title: "older Pod", offset: [40, 20] } });
+    },
+  },
+  {
+    id: "calls",
+    title: "call, cloud, note, lit",
+    note: "An arrow is a call: who sends a request to whom. A cloud is something a provider runs. A paper note is an annotation. A gold outline, twice as heavy, is the one thing a step is about.",
+    draw(g) {
+      link(g, [1.9, 0.9, 0], [4.6, 0.9, 0], { style: "call" });
+      const from = resource(g, { kind: "node", at: { x: 0, y: 0, z: 0 }, size: { w: 1.7, d: 1.7, h: 0.7 }, icon: "kubelet", sticker: { title: "lit", offset: [-40, -40] } });
+      lit(from, true);
+      const sky = cloud(3.4);
+      solid(g, { kind: "node", at: { x: 4.6, y: -0.8, z: 0 }, h: 0.35, shape: sky, round: true, sticker: { title: "cloud", offset: [30, -40], anchor: [6.4, 0.3, 0.35] } });
+      const paper = note(1.4);
+      solid(g, { kind: "chip", at: { x: 1.2, y: 3.2, z: 0 }, h: 0.08, shape: paper, marks: paper.marks, sticker: { title: "annotation", offset: [-50, 20] } });
     },
   },
   {
@@ -92,10 +122,9 @@ const specimens: Specimen[] = [
     note: "A line around other actors. Solid, dashed and dotted are the only three, and the last one is drawn at the thinner weight. The line is ink, so it is dark on light and light on dark.",
     draw(g) {
       REGION_LINES.forEach((line, i) => {
-        const x = i * 3.1;
-        region(g, { at: { x, y: 0, z: 0 }, size: { w: 2.6, d: 2.4 }, line, thin: line === "dotted", sticker: { title: line, offset: [-36, -40] } });
-        pod(g, { kind: "pod", at: { x: x + 0.3, y: 0.65, z: 0 }, size: POD });
-        pod(g, { kind: "pod", at: { x: x + 1.4, y: 0.65, z: 0 }, size: POD });
+        const [x, y] = [i * 2.6, -i * 2.6];
+        region(g, { at: { x, y, z: 0 }, size: { w: 2.4, d: 2.4 }, line, thin: line === "dotted", sticker: { title: line, offset: [20, 40], anchor: [x + 2.3, y + 2.3, 0] } });
+        pod(g, { kind: "pod", at: { x: x + 0.76, y: y + 0.67, z: 0 }, size: POD });
       });
     },
   },
@@ -137,9 +166,6 @@ const specimens: Specimen[] = [
         { id: "control-plane", kind: "control-plane", name: "Control plane" },
         { id: "etcd", kind: "control-plane", name: "etcd" },
         { id: "api", kind: "control-plane", name: "API server" },
-        { id: "sched", kind: "control-plane", name: "Scheduler" },
-        { id: "c-m", kind: "control-plane", name: "Controller manager" },
-        { id: "c-c-m", kind: "control-plane", name: "Cloud controller manager" },
         { id: "kubelet", kind: "node", name: "kubelet" },
         { id: "k-proxy", kind: "node", name: "kube-proxy" },
       ];

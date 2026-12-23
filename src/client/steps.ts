@@ -148,7 +148,8 @@ export function codeScrollTop(first: number, last: number, view: number, headroo
 
 /**
  * The facts summary ("4 running · limit 4 · 3 available · floor 3 · 0 terminating") as its items, each a count with its bound
- * ("4 running · limit 4"), so a line breaks between items and never inside one. Only facts with a short label.
+ * ("4 running · limit 4"), so a line breaks between items and never inside one. Only facts with a short label, and nothing while
+ * every one of them is 0: a line of zeros tells the reader nothing yet.
  */
 export function summaryItems(
   facts: FactValue[],
@@ -156,6 +157,7 @@ export function summaryItems(
   t: { limit: string; floor: string; item: string; sep: string },
 ): string[] {
   const items: string[] = [];
+  if (facts.every((f) => f.value === 0 || !shorts[f.id])) return items;
   for (const f of facts) {
     const label = shorts[f.id];
     if (!label) continue;

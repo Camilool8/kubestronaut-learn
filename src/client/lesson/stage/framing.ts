@@ -132,12 +132,14 @@ export function createLabels(
     const key = stage ? `${stage.w}x${stage.h}x${labels}` : "";
     if (key !== modeKey) {
       modeKey = key;
-      useMarkers = !!stage && def.steps.some((st) => smallAt(stickerFrame(contentOf(st.state))));
+      const each = def.steps.map((st) => contentOf(st.state));
+      useMarkers = !!stage && (def.scene.still ? smallAt(stickerFrame(joinAll(each))) : each.some((c) => smallAt(stickerFrame(c))));
     }
     return useMarkers;
   }
 
-  const slides = createSlides(all<SVGGElement>(actors, ".sticker"));
+  const shownAt = (state: unknown) => Object.entries(def.scene.view(state)).flatMap(([id, v]) => (v.o > 0 ? [id] : []));
+  const slides = createSlides(all<SVGGElement>(actors, ".sticker"), def.scene.still ? def.steps.map((s) => shownAt(s.state)) : undefined, byId);
   /** The stage's label mode, as labelsFor last decided it. */
   let small = false;
   let labelFrame: Rect | null = null;
@@ -171,7 +173,9 @@ export function createLabels(
   /** What the camera frames (the last `frame` asked for) and the camera itself, for a refit. */
   let framed: Framing | null = null;
   let camera: Camera | null = null;
-  function frame(f: Framing): Rect | null {
+  function frame(asked: Framing): Rect | null {
+    // A still camera frames every step at once, whatever is asked for (scene.ts `still`).
+    const f = def.scene.still ? { states: def.steps.map((s) => s.state), motion: null } : asked;
     framed = f;
     if (whole.stale()) remeasure(); // the OS's reduced-motion setting changed mid-lesson
     const m = f.motion ? { all: f.motion, objects: f.motion } : null;

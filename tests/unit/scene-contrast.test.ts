@@ -221,8 +221,11 @@ test("every status light's edge reads: light fill vs ink, dark fill vs both base
   expect(["pending", "starting", "ready", "terminating", "succeeded", "failed"].map(dash)).toEqual(["3 3", "3 3", "none", "1 3", "none", "none"]);
 });
 
-test("each link style has its own dash", () => {
-  const dash = { owner: "1 7", selector: "6 3", mount: "none" } as const;
+test("each link style has its own dash, or an arrowhead", () => {
+  const dash = { owner: "1 7", selector: "6 3", mount: "none", call: "none" } as const;
+  // A mount and a call are both solid: the call is thinner and is the only one with an arrowhead.
+  expect(ruleFor(".scene .call-link")["stroke-width"]).toBe("var(--stroke-label)");
+  expect(ruleFor(".scene .call-head").fill).toBe("var(--ink)");
   expect(Object.keys(dash)).toEqual([...LINK_STYLES]);
   for (const style of LINK_STYLES) {
     const r = ruleFor(`.scene .${style}-link`);

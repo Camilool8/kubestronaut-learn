@@ -84,9 +84,11 @@ describe("resource", () => {
     expect(rings.y).toBeGreaterThan(iso(b.x, b.y, b.z + b.h)[1]);
   });
 
-  test("a sticker anchors at the top face's centre by default, or at its own anchor (tiles)", () => {
+  test("a sticker anchors at the top's corner on its own side, off the icon, or at its own anchor (tiles)", () => {
     const top = resource(group(), { kind: "controller", at, size, sticker: { title: "web", offset: [-36, -40] } });
-    expect(geometryOf(top).stickers[0]!.anchor).toEqual(iso(at.x + size.w / 2, at.y + size.d / 2, at.z + size.h));
+    expect(geometryOf(top).stickers[0]!.anchor).toEqual(iso(at.x, at.y + size.d, at.z + size.h));
+    const right = resource(group(), { kind: "controller", at, size, sticker: { title: "web", offset: [36, -40] } });
+    expect(geometryOf(right).stickers[0]!.anchor).toEqual(iso(at.x + size.w, at.y, at.z + size.h));
     const side = resource(group(), { kind: "controller", at, size, sticker: { title: "web", offset: [-36, -40], anchor: [1, 2.85, 0.5] } });
     expect(geometryOf(side).stickers[0]).toMatchObject({ anchor: iso(1, 2.85, 0.5), offset: [-36, -40], title: "web", lines: 0 });
   });
@@ -191,14 +193,15 @@ test("floor draws the grid as one path of segments over its extent on z 0, decla
 
 describe("link", () => {
   test("draws one `<style>-link` path per style in a group of its own, through `via`, and declares its points", () => {
-    expect([...LINK_STYLES]).toEqual(["owner", "selector", "mount"]);
+    expect([...LINK_STYLES]).toEqual(["owner", "selector", "mount", "call"]);
     for (const style of LINK_STYLES) {
       const parent = group();
       const g = link(parent, [2.8, 1.9, 0.7], [4.6, 0.65, 0.45], { style, via: [3.7, 0.65, 0.7], cls: `link link--${style}` });
       expect(g.parentNode).toBe(parent);
       expect(g.getAttribute("class")).toBe(`link link--${style}`);
       const paths = g.querySelectorAll("path");
-      expect(paths).toHaveLength(1);
+      // A call also has its arrowhead.
+      expect([...paths].map((p) => p.getAttribute("class"))).toEqual(style === "call" ? ["call-link", "call-head"] : [`${style}-link`]);
       expect(paths[0]!.getAttribute("class")).toBe(`${style}-link`);
       expect(geometryOf(g).object).toEqual(rectOf([iso(2.8, 1.9, 0.7), iso(3.7, 0.65, 0.7), iso(4.6, 0.65, 0.45)]));
     }
@@ -579,7 +582,7 @@ describe("listSticker", () => {
     expect(geometryOf(parent).stickers[0]).toMatchObject({ anchor: iso(...o.anchor), offset: o.offset, title: o.title, lines: 4, sub: padLines([], 4).fill("10.1.0.33") });
   });
 
-  test("fillList writes the lines and fits the box to those in use, one at least; idempotent", () => {
+  test("fillList writes the lines and fits the box to those in use, a title alone when there are none; idempotent", () => {
     const g = listSticker(group(), o);
     const height = () => Number(g.querySelector(".sticker-face")!.getAttribute("height"));
     const subs = () => [...g.querySelectorAll(".sticker-sub")].map((t) => t.textContent);
@@ -591,7 +594,12 @@ describe("listSticker", () => {
     expect(Number(g.querySelector(".sticker-shadow")!.getAttribute("height"))).toBe(stickerHeight(2));
     fillList(g, []);
     expect(subs()).toEqual(["", "", "", ""]);
-    expect(height()).toBe(stickerHeight(1));
+    expect(height()).toBe(stickerHeight(0));
+    const width = () => Number(g.querySelector(".sticker-face")!.getAttribute("width"));
+    const alone = width();
+    fillList(g, padLines(["10.1.0.11"], 4));
+    expect(width()).toBeGreaterThanOrEqual(alone);
+    expect(Number(g.querySelector("line")!.getAttribute("y2"))).toBeCloseTo(Number(g.querySelector(".sticker-face")!.getAttribute("y")) + height() / 2, 1);
     fillList(g, padLines(["a", "b", "c", "d"], 4));
     expect(height()).toBe(stickerHeight(4));
   });

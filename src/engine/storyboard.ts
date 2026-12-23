@@ -149,3 +149,50 @@ export function storyboard<S extends object>(o: {
     },
   };
 }
+
+/** How long a picture's actors take to leave, when the next ones start to arrive, and how long they take. */
+export const SWAP = { leave: 220, arriveAt: 200, arrive: 380, move: 520 } as const;
+
+/**
+ * A scene told as pictures: each step shows one picture, and a click makes one move. What the next picture does not
+ * hold leaves together, then what it adds arrives together; what both hold stays where it is (or travels to its new
+ * place). There is no order to wait for, Back is the same move the other way, and any two states can follow each other,
+ * so fast clicks go straight to the last one (`free`). The camera keeps one frame for the whole lesson (`still`), so
+ * draw every picture about the same centre and at about the same size.
+ */
+export function pictures<S extends object>(o: {
+  view: SceneScript<S>["view"];
+  /** The rows of a move that is itself the lesson (a container that restarts), or null for the ordinary move. */
+  told?(from: S, to: S): readonly Row<S>[] | null;
+}): Required<Pick<SceneScript<S>, "plan" | "reduce" | "free" | "still">> {
+  return {
+    free: true,
+    still: true,
+    reduce: applySet,
+    plan(from, to) {
+      if (sameState(from, to)) return [];
+      const rows = o.told?.(from, to);
+      if (rows) return sequence(rows);
+      const [was, want] = [o.view(from), o.view(to)];
+      const leave: Phase[] = [];
+      const stay: Phase[] = [];
+      const arrive: string[] = [];
+      for (const actor of Object.keys(want)) {
+        const [a, b] = [was[actor] ?? HIDDEN, want[actor] ?? HIDDEN];
+        if (!(a.o > 0) && !(b.o > 0)) continue;
+        if (!(b.o > 0)) leave.push({ at: 0, actor, action: "hide", duration: SWAP.leave });
+        else if (!(a.o > 0)) arrive.push(actor);
+        else {
+          const beat = beatFor(a, b);
+          if (beat.action === "pulse") continue; // only its words or its light change: render does that
+          stay.push({ at: 0, actor, duration: beat.action === "move" ? SWAP.move : SWAP.leave, ...beat });
+        }
+      }
+      const at = leave.length ? SWAP.arriveAt : 0;
+      const out = [...leave, ...stay, ...arrive.map((actor): Phase => ({ at, actor, action: "show", duration: SWAP.arrive }))];
+      if (!out.length) out.push({ at: 0, actor: Object.keys(want).find((k) => want[k]!.o > 0)!, action: "undim", duration: SWAP.leave });
+      out[0] = { ...out[0]!, set: to as Record<string, unknown> };
+      return out;
+    },
+  };
+}

@@ -7,11 +7,11 @@ factsTitle: The Pod web
 
 facts:
   containers:
-    short: containers
+    short: running
     label: Containers running
     formula: limit = 2 containers in this Pod
   restarts:
-    short: restarts
+    short: restarted
     label: Container restarts
 
 sceneLabels:
@@ -19,7 +19,6 @@ sceneLabels:
   phasePending: "phase: Pending"
   phaseRunning: "phase: Running"
   ip: 10.1.0.7
-  conditions: conditions
   cond1: "PodScheduled: True"
   cond2: "PodReadyToStartContainers: True"
   cond3: "ContainersReady: True"
@@ -29,7 +28,6 @@ sceneLabels:
   cWriter: writer
   vol: emptyDir pages
   node: Node worker-1
-  nodeBand: kubelet
 
 codeComments:
   "2": the smallest deployable unit in Kubernetes
@@ -46,13 +44,13 @@ steps:
     body:
       - >-
         The smallest unit you create and manage in Kubernetes is a <b>Pod</b>: one or more containers, plus the
-        storage and network they share. The large open box in the diagram is the Pod, and the cube inside it is its
+        storage and network they share. The wide blue tray in the diagram is the Pod, and the ribbed block in it is its
         first container, <code>nginx</code>. There is no node and no status ring yet.
       - >-
         You rarely create Pods by hand. Workload resources such as a Deployment make them (lesson 4.4). Here you
         make one to see inside.
     sceneAlt: >-
-      A large open box, the Pod web, with one container cube, nginx, inside it. There is no node yet, and the Pod
+      A wide tray, the Pod web, with one container, nginx, standing in it. There is no node yet, and the Pod
       has no status ring.
 
   pending:
@@ -62,13 +60,13 @@ steps:
     body:
       - >-
         You apply the manifest and the cluster accepts the Pod, but its containers are not ready to run yet, so its
-        phase is <b>Pending</b>. In the diagram the Pod stands beside an empty node, not on it, and its hollow light
+        phase is <b>Pending</b>. In the diagram the Pod waits above an empty node, not on it, and its hollow light
         and dashed ring mark Pending.
       - >-
         Pending includes the time the Pod waits for a node and the time its images take to download.
     cmd: kubectl apply -f web.yaml
     sceneAlt: >-
-      The Pod web stands beside an empty node plate, not on it. Its status light is hollow with a dashed ring, and
+      The Pod web waits above an empty node plate, not on it. Its status light is hollow with a dashed ring, and
       its sticker reads phase: Pending.
 
   running:
@@ -78,8 +76,8 @@ steps:
     body:
       - >-
         The Pod is scheduled and bound to a node: <code>spec.nodeName</code> names it. A Pod is scheduled once in
-        its lifetime and never moves to another node. In the diagram the Pod moves onto the node, and its light turns
-        amber, then green.
+        its lifetime and never moves to another node. In the diagram the Pod settles onto the node, and its light turns
+        green.
       - >-
         The phase is now <b>Running</b>: a node has the Pod, its containers exist, and at least one is running or
         starting. The Pod also has its own IP address, here a made-up <code>10.1.0.7</code>.
@@ -121,13 +119,13 @@ steps:
     body:
       - >-
         A Pod can declare <b>volumes</b>. This one is an <code>emptyDir</code>: it starts empty when the Pod is
-        placed on a node and is deleted when the Pod leaves that node. In the diagram a volume block appears
+        placed on a node and is deleted when the Pod leaves that node. In the diagram the volume is the lit block
         inside the Pod, next to the container.
       - >-
-        The solid link from the volume to the <code>nginx</code> cube is a mount: nginx mounts the volume at
+        The solid link from the volume to the <code>nginx</code> container is a mount: nginx mounts the volume at
         <code>/usr/share/nginx/html</code>.
     sceneAlt: >-
-      A volume block, emptyDir pages, has appeared inside the Pod next to the nginx cube, joined to it by a solid
+      A volume block, emptyDir pages, stands in the Pod in front of the nginx container, joined to it by a solid
       mount link.
 
   second-container:
@@ -145,7 +143,7 @@ steps:
         <code>writer</code>.
     cmd: kubectl exec web -c writer -- wget -qO- localhost:80
     sceneAlt: >-
-      A second container cube, writer, has entered the Pod beside nginx, with its own mount link to the volume. The
+      A second container, writer, stands in the Pod beside nginx, with its own mount link to the volume. The
       Pod's sticker still shows the one address, 10.1.0.7.
 
   restart:
@@ -156,9 +154,9 @@ steps:
       - >-
         The nginx process stops. The Pod is not replaced: the kubelet restarts that container inside the same Pod, as
         <code>restartPolicy</code> says, and <code>Always</code> is the default. In the diagram the
-        <code>nginx</code> cube shakes, dims, then pops back, and the restarts count goes to 1.
+        <code>nginx</code> container dims, then comes back, and the restarts count goes to 1.
       - >-
-        Only the container restarts. The <code>writer</code> cube, the volume and the Pod do not change in the
+        Only the container restarts. The <code>writer</code> container, the volume and the Pod do not change in the
         diagram.
     note:
       title: Back-off
@@ -167,7 +165,7 @@ steps:
         (5 minutes). A container that runs 10 minutes without trouble starts the delay over.
     cmd: kubectl get pod web
     sceneAlt: >-
-      The nginx cube has popped back after a restart, and the restarts count reads 1. The writer cube, the volume,
+      The nginx container is lit: it is back after a restart, and the restarts count reads 1. The writer, the volume,
       the links and the Pod are unchanged, still on the node.
 
   gone:
@@ -177,9 +175,8 @@ steps:
     body:
       - >-
         Delete the Pod and it is gone, together with its <code>emptyDir</code>, which is deleted when the Pod is
-        removed from its node. In the diagram the whole Pod, with its containers, volume and links, goes
-        terminating, then is removed. The node plate stays empty, containers running is 0 and the restarts count stays
-        1.
+        removed from its node. In the diagram the whole Pod is gone, with its containers and
+        volume, and the node is empty.
       - >-
         Pods are designed to be disposable. Nothing in this lesson recreates this one. A Pod you make later from the
         same manifest is a new Pod, with a new UID.
@@ -202,8 +199,6 @@ steps:
         Its containers share one IP address and can mount the same volumes.
       - >-
         A container restart keeps the Pod. Deleting the Pod ends it and its <code>emptyDir</code>. Lesson 4.2 adds
-        more containers, lesson 4.3 adds probes, and lesson 4.4 adds controllers. The diagram ends with an empty node, 0 containers running and
-        1 restart.
+        more containers, lesson 4.3 adds probes, and lesson 4.4 adds controllers.
     sceneAlt: >-
-      The node plate is empty and the Pod web is gone. The counts read 0 containers running and 1 container
-      restart.
+      The Pod web once more, running on its node, with the containers nginx and writer and the volume they share.

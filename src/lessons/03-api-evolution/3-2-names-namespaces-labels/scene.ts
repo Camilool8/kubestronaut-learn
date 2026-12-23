@@ -1,259 +1,152 @@
-import { chip, chipSize, fillList, floor, link, listSticker, padLines, pod, podStatus, region, resource, lit } from "../../../engine/builders";
+import { chip, chipSize, floor, link, lit, pod, POD_SIZE, podStatus, region, resource, solid } from "../../../engine/builders";
+import { backOf, frontOf, leftOf, rightOf, seen, type Offset } from "../../../engine/layout";
 import { DIM_OPACITY } from "../../../engine/motion";
+import { note } from "../../../engine/outlines";
 import { setOpacity, type ActorView, type SceneScript } from "../../../engine/scene";
-import { storyboard, type Beat } from "../../../engine/storyboard";
+import { pictures } from "../../../engine/storyboard";
 import type { Pt3 } from "../../../engine/tween";
 
 /**
- * Lesson 3.2 scene: six Pods in two Namespaces. A name is unique inside its Namespace, a label is shared, a selector
- * picks Pods by label, and an annotation is a note nothing selects on. Nothing moves; things appear and dim.
+ * Lesson 3.2 scene: names, namespaces, labels and selectors, one picture per step, all drawn about the same centre. Two
+ * Namespaces, `dev` and `prod`, each hold a Pod `web` and a Pod `api`; a selector lights the Pods it matches and the
+ * others step back without their stickers.
  */
-type Sticker = "uid" | "name" | "tags";
-type Query = "none" | "app" | "tier";
-
-export interface NamesLessonState {
-  /** The two Namespace plates `dev` and `prod`. */
-  ns: boolean;
-  /** The four system Namespaces at the back (dimmed). */
-  sys: boolean;
-  /** The node plate in front of both Namespaces. */
-  node: boolean;
-  /** How many Pods stand on screen: `dev-web` alone, or all six. */
-  pods: 1 | 6;
-  /** What the Pod stickers list under the name: the made-up UID, its Namespace, or the two labels. */
-  stk: Sticker;
-  /** The selector chip and its links: none, `app=web` across both Namespaces, or the Service's `tier=frontend`. */
-  beam: Query;
-  /** Which Pods the selector picks; the others dim. */
-  focus: Query;
-  /** The Service in `dev`. */
-  svc: boolean;
-  /** The annotation note on `dev-web`. */
-  note: boolean;
+export interface NamesState {
+  picture: "name" | "namespaces" | "initial" | "scoped" | "labels" | "selector" | "used-by" | "annotations" | "recap";
 }
-
-const start: NamesLessonState = { ns: false, sys: false, node: false, pods: 1, stk: "uid", beam: "none", focus: "none", svc: false, note: false };
-const namespaces: NamesLessonState = { ...start, ns: true, pods: 6, stk: "name" };
-const initial: NamesLessonState = { ...namespaces, sys: true };
-const clusterScoped: NamesLessonState = { ...initial, node: true };
-const labels: NamesLessonState = { ...clusterScoped, stk: "tags" };
-const selector: NamesLessonState = { ...labels, beam: "app", focus: "app" };
-const usedBy: NamesLessonState = { ...selector, beam: "tier", focus: "tier", svc: true };
-const annotations: NamesLessonState = { ...usedBy, beam: "none", focus: "none", note: true };
 
 /** Each step's state, by step id, in lesson order. */
 export const STATES = {
-  name: start,
-  namespaces,
-  initial,
-  "cluster-scoped": clusterScoped,
-  labels,
-  selector,
-  "used-by": usedBy,
-  annotations,
-  recap: { ...annotations },
-} satisfies Record<string, NamesLessonState>;
+  name: { picture: "name" },
+  namespaces: { picture: "namespaces" },
+  initial: { picture: "initial" },
+  "cluster-scoped": { picture: "scoped" },
+  labels: { picture: "labels" },
+  selector: { picture: "selector" },
+  "used-by": { picture: "used-by" },
+  annotations: { picture: "annotations" },
+  recap: { picture: "recap" },
+} satisfies Record<string, NamesState>;
 
-/** Pods the current selector picks. */
-export const matched = (s: NamesLessonState) => (s.focus === "app" ? 2 : s.focus === "tier" ? 1 : 0);
+/** The facts strip: the Pods a selector picks, of the four on the stage. */
+export const facts = (s: NamesState) => [{ id: "matched", value: s.picture === "selector" ? 2 : s.picture === "used-by" ? 1 : 0, max: 4 }];
 
 /* ---------------------------------------------------------------- layout (grid tiles) */
 
-const DEV = { x: 0, y: 2, w: 5.6, d: 5.2 };
-const PROD = { x: 8.6, y: 2, w: 5.6, d: 5.2 };
-const SYS_W = 3.2;
-const SYS_D = 1.6;
-const NODE = { x: 0, y: 8.1, z: 0, w: 14.2, d: 1.3, h: 0.3 };
-const SVC = { x: 1.5, y: 2.5, z: 0, w: 2.2, d: 1, h: 0.5 };
-const TAG = chipSize("tag");
-/** The selector chip in the strip between the two Namespaces. */
-const QUERY_APP = { x: 6.3, y: 5.4, z: 0 };
-/** The Service's selector chip stands on the Service. */
-const QUERY_TIER = { x: 2.55, y: 2.7, z: SVC.h };
+const PLOT = { w: 4.4, d: 4.4, h: 0 };
+const PLOTS = { dev: seen(-4.7, 0, PLOT), prod: seen(4.7, 0, PLOT) } as const;
+/** The web Pods stand on the inner side of their plots, the api Pods on the outer side. */
+const PODS = [
+  { id: "dev-web", name: "podWeb", tags: ["web", "frontend"], box: seen(-3.1, -0.9, POD_SIZE), offset: [-14, -64] },
+  { id: "dev-api", name: "podApi", tags: ["api", "backend"], box: seen(-6.3, -0.9, POD_SIZE), offset: [-30, 66] },
+  { id: "prod-web", name: "podWeb", tags: ["web", "frontend"], box: seen(3.1, -0.9, POD_SIZE), offset: [14, -64] },
+  { id: "prod-api", name: "podApi", tags: ["api", "backend"], box: seen(6.3, -0.9, POD_SIZE), offset: [30, 66] },
+] as const;
+const [DEV_WEB, , PROD_WEB] = PODS;
 
-type PodId = "dev-web" | "dev-api" | "dev-cache" | "prod-web" | "prod-api" | "prod-cache";
-interface PodSpec {
-  id: PodId;
-  name: "podWeb" | "podApi" | "podCache";
-  app: string;
-  tier: string;
-  at: { x: number; y: number; z: number };
-}
-/** Pods stand on one screen-level row in each plate (along x + 1, y - 1), so their stickers sit side by side. */
-const ROW = [[0.46, 4.0], [2.36, 2.1], [4.26, 0.2]] as const;
-const spot = (plot: typeof DEV, i: number) => ({ x: plot.x + ROW[i]![0], y: plot.y + ROW[i]![1], z: 0 });
-const PODS: readonly PodSpec[] = [
-  { id: "dev-cache", name: "podCache", app: "cache", tier: "cache", at: spot(DEV, 0) },
-  { id: "dev-api", name: "podApi", app: "api", tier: "backend", at: spot(DEV, 1) },
-  { id: "dev-web", name: "podWeb", app: "web", tier: "frontend", at: spot(DEV, 2) },
-  { id: "prod-web", name: "podWeb", app: "web", tier: "frontend", at: spot(PROD, 0) },
-  { id: "prod-api", name: "podApi", app: "api", tier: "backend", at: spot(PROD, 1) },
-  { id: "prod-cache", name: "podCache", app: "cache", tier: "cache", at: spot(PROD, 2) },
-];
-const POD_BOX = { w: 0.88, d: 0.88 * 1.2, h: 0.86 };
-const topOf = (p: { at: { x: number; y: number } }): Pt3 => [p.at.x + POD_BOX.w / 2, p.at.y + POD_BOX.d / 2, POD_BOX.h];
-const podSpec = (id: PodId) => PODS.find((p) => p.id === id)!;
-const DEV_WEB = podSpec("dev-web");
-const PROD_WEB = podSpec("prod-web");
-const SYS_KEYS = ["nsDefault", "nsSystem", "nsPublic", "nsLease"] as const;
-const LABEL_KEYS = ["dev", "prod", ...SYS_KEYS, "tagApp", "tagTier", "query", "note", "podWeb", "podApi", "podCache", "uid"] as const;
+const BIG = { w: 2.4, d: 2.88, h: 2.35 };
+const SYSTEM = [["nsDefault", 0, -4], ["nsSystem", -4.6, 0], ["nsPublic", 4.6, 0], ["nsLease", 0, 4]] as const;
+const SVC = seen(-4.7, 2.1, { w: 1.7, d: 1.3, h: 0.45 });
+const NODE = seen(0, 4.9, { w: 3.4, d: 3.4, h: 0.3 });
+
+const LABEL_KEYS = [
+  "dev", "prod", "nsDefault", "nsSystem", "nsPublic", "nsLease", "tagApp", "tagTier", "query", "annotation", "note", "podWeb", "podApi", "uid", "node", "svc", "labelTitle",
+] as const;
 type LabelKey = (typeof LABEL_KEYS)[number];
-const LINES = 2;
 
-/* ---------------------------------------------------------------- build, view, render */
-
-/** The labels `build` was given: `view` reports the Pod stickers' lines from them. */
-let text: Record<string, string> = {};
-const label = (k: LabelKey, v?: string) => (text[k] ?? "").replace(/\{[vq]\}/, v ?? "");
-
-/** The lines a Pod's sticker lists under its name. */
-function podLines(p: PodSpec, stk: Sticker): string[] {
-  if (stk === "uid") return p.id === "dev-web" ? [label("uid")] : [];
-  if (stk === "tags") return [label("tagApp", p.app), label("tagTier", p.tier)];
-  return [label(p.id.startsWith("dev") ? "dev" : "prod")];
-}
+/* ---------------------------------------------------------------- build */
 
 function build(root: SVGGElement, labels: Record<string, string>): Map<string, SVGGElement> {
-  text = labels;
+  const label = (k: LabelKey, v = "") => (labels[k] ?? "").replace(/\{[vq]\}/, v);
   const actors = new Map<string, SVGGElement>();
   floor(root, { x0: -24, y0: -24, x1: 36, y1: 28 });
 
-  // Regions first: everything else stands in or over them.
-  const ns = (id: string, plot: typeof DEV, key: "dev" | "prod", anchor: Pt3, offset: [number, number]) =>
-    actors.set(id, region(root, { at: { ...plot, z: 0 }, size: plot, fill: true, icon: "ns", sticker: { title: label(key), offset, anchor } }));
-  ns("ns-dev", DEV, "dev", [DEV.x, DEV.y + DEV.d, 0], [-14, -16]);
-  ns("ns-prod", PROD, "prod", [PROD.x + PROD.w, PROD.y + PROD.d, 0], [12, 10]);
-  SYS_KEYS.forEach((k, i) => {
-    const at = { x: 0.2 + i * 3.5, y: 0, z: 0 };
-    actors.set(`sys-${i}`, region(root, { at, size: { w: SYS_W, d: SYS_D }, fill: true, thin: true, icon: "ns", sticker: { title: label(k), offset: [10, -2], anchor: [at.x + 0.9, at.y + 0.9, 0] } }));
-  });
-
-  // Links before the blocks they join.
-  const chipTop = (c: { x: number; y: number; z: number }): Pt3 => [c.x + TAG.w / 2, c.y + TAG.d / 2, c.z + TAG.h];
-  actors.set("beam-dev", link(root, chipTop(QUERY_APP), topOf(DEV_WEB), { style: "selector", cls: "link link--beam" }));
-  actors.set("beam-prod", link(root, chipTop(QUERY_APP), topOf(PROD_WEB), { style: "selector", cls: "link link--beam" }));
-  actors.set("link-svc", link(root, [SVC.x + SVC.w, SVC.y + SVC.d / 2, SVC.h], topOf(DEV_WEB), { style: "selector", cls: "link link--svc" }));
-
-  actors.set("node", resource(root, { kind: "node", at: NODE, size: NODE, icon: { id: "node", at: { x: 0.3, y: 0.25 }, size: 0.8 } }));
-  actors.set("svc", resource(root, { kind: "network", cls: "service", at: SVC, size: SVC, icon: { id: "svc", at: { x: 0.2, y: 0.2 }, size: 0.6 } }));
-
-  for (const p of PODS) {
-    const g = pod(root, { kind: "pod", cls: "pod", at: p.at, id: p.id });
-    listSticker(g, { anchor: [p.at.x + POD_BOX.w / 2, p.at.y + POD_BOX.d / 2, POD_BOX.h], offset: [6, 74], title: label(p.name), lines: LINES, widest: [label("uid"), label(p.id.startsWith("dev") ? "dev" : "prod"), label("tagTier", p.tier)].reduce((a, b) => (b.length > a.length ? b : a)), cls: "sticker--pod" });
-    actors.set(p.id, g);
+  // The two Namespaces, then the four every cluster starts with.
+  for (const key of ["dev", "prod"] as const) {
+    const b = PLOTS[key];
+    actors.set(`ns-${key}`, region(root, { at: b, size: b, fill: true, icon: { id: "ns", size: 0.8 }, sticker: { title: label(key), offset: [key === "dev" ? -24 : 24, 30], anchor: [b.x + b.w - 0.2, b.y + b.d - 0.2, 0] } }));
   }
+  SYSTEM.forEach(([key, across, down], i) => {
+    const b = seen(across, down, { w: 3.2, d: 3.2, h: 0 });
+    const offset: Offset = across === 0 ? [i === 0 ? 40 : 40, i === 0 ? -30 : 34] : [across < 0 ? -20 : 20, 50];
+    const anchor: Pt3 = across === 0 ? [b.x + b.w - 0.6, b.y + (i === 0 ? 0 : b.d), 0] : [b.x + (across < 0 ? 0.6 : b.w), b.y + (across < 0 ? b.d : 0.6), 0];
+    actors.set(`sys-${i}`, region(root, { at: b, size: b, fill: true, icon: { id: "ns", size: 1.1 }, sticker: { title: label(key), offset, anchor } }));
+  });
+  actors.set("node", resource(root, { kind: "node", at: NODE, size: NODE, icon: { id: "node", at: { x: 1.1, y: 1.1 }, size: 1.2 }, sticker: { title: label("node"), offset: [40, 26], anchor: rightOf(NODE) } }));
 
-  const query = (id: string, at: { x: number; y: number; z: number }, q: string, offset: [number, number]) =>
-    actors.set(id, chip(root, { look: "tag", at, sticker: { title: label("query", q), offset } }));
-  query("q-app", QUERY_APP, "app=web", [-12, 26]);
-  query("q-tier", QUERY_TIER, "tier=frontend", [-12, -46]);
+  // What a selector picks: a dashed line from who asks to each Pod that matches.
+  const asks = chipSize("tag");
+  const ask = seen(0, 3.4, { ...asks });
+  for (const p of [DEV_WEB, PROD_WEB]) {
+    actors.set(`match-${p.id}`, link(root, [ask.x + ask.w / 2, ask.y + ask.d / 2, 0], [p.box.x + p.box.w / 2, p.box.y + p.box.d, 0], { style: "selector", cls: "link link--match" }));
+  }
+  actors.set("match-svc", link(root, [SVC.x + SVC.w / 2, SVC.y, 0], [DEV_WEB.box.x + DEV_WEB.box.w / 2, DEV_WEB.box.y + DEV_WEB.box.d, 0], { style: "selector", cls: "link link--match" }));
 
-  actors.set("note", resource(root, { kind: "config", cls: "note", at: { x: DEV_WEB.at.x + 0.19, y: DEV_WEB.at.y + 0.28, z: POD_BOX.h }, size: { w: 0.5, d: 0.5, h: 0.14 }, icon: "cm", sticker: { title: label("note"), offset: [16, -34] } }));
+  // Each Pod three ways, in one place: with its name, with its labels, and bare for when it steps back.
+  for (const p of PODS) {
+    const sticker = (sub?: string[]) => ({ title: label(p.name), ...(sub ? { sub } : {}), offset: [...p.offset] as Offset, anchor: p.offset[0] < 0 ? leftOf(p.box) : rightOf(p.box) });
+    actors.set(`named-${p.id}`, pod(root, { kind: "pod", at: p.box, id: p.id, sticker: sticker() }));
+    actors.set(`tagged-${p.id}`, pod(root, { kind: "pod", at: p.box, id: p.id, sticker: sticker([label("tagApp", p.tags[0]), label("tagTier", p.tags[1])]) }));
+    if (p.id !== "dev-web") actors.set(`bare-${p.id}`, pod(root, { kind: "pod", at: p.box, id: p.id }));
+  }
+  actors.set("ask", chip(root, { look: "tag", at: ask, sticker: { title: label("query", "app=web"), offset: [20, 40], anchor: [ask.x + ask.w, ask.y + ask.d, asks.h] } }));
+  actors.set("svc", resource(root, { kind: "network", at: SVC, size: SVC, icon: "svc", sticker: { title: label("svc"), sub: [label("query", "tier=frontend")], offset: [-40, 40], anchor: leftOf(SVC) } }));
+
+  // One Pod from close up: its name and UID, then a label on one side and an annotation on the other.
+  const alone = seen(0, 0, BIG);
+  actors.set("big", pod(root, { kind: "pod", at: alone, size: BIG, id: "big", sticker: { title: label("podWeb"), sub: [label("uid")], offset: [60, -20], anchor: rightOf(alone) } }));
+  actors.set("big-bare", pod(root, { kind: "pod", at: alone, size: BIG, id: "big-bare", sticker: { title: label("podWeb"), offset: [-60, -30], anchor: backOf(alone) } }));
+  const tagAt = seen(-5, 1.6, { ...asks });
+  actors.set("big-tag", chip(root, { look: "tag", at: tagAt, sticker: { title: label("labelTitle"), sub: [label("tagApp", "web")], offset: [-30, 50], anchor: [tagAt.x, tagAt.y + tagAt.d, asks.h] } }));
+  const sheet = note(1.7);
+  const noteAt = seen(5.2, 1.6, { w: sheet.w, d: sheet.d, h: 0.08 });
+  actors.set("big-note", solid(root, { kind: "chip", cls: "note", at: noteAt, h: 0.08, shape: sheet, marks: sheet.marks, sticker: { title: label("annotation"), sub: [label("note")], offset: [10, 70], anchor: frontOf(noteAt) } }));
+
+  for (const [id, el] of actors) if (/^(named|tagged|bare|big$|big-bare)/.test(id)) podStatus(el, "ready");
   return actors;
 }
 
-function view(s: NamesLessonState): Record<string, ActorView> {
-  const on = (b: boolean, o = 1): ActorView => ({ o: b ? o : 0 });
-  const v: Record<string, ActorView> = {
-    "ns-dev": on(s.ns),
-    "ns-prod": on(s.ns),
-    node: on(s.node),
-    svc: on(s.svc),
-    "beam-dev": on(s.beam === "app"),
-    "beam-prod": on(s.beam === "app"),
-    "link-svc": on(s.beam === "tier"),
-    "q-app": on(s.beam === "app"),
-    "q-tier": on(s.beam === "tier"),
-    note: on(s.note),
-  };
-  for (let i = 0; i < SYS_KEYS.length; i++) v[`sys-${i}`] = on(s.sys, DIM_OPACITY);
-  for (const p of PODS) {
-    const picked = s.focus === "none" || (s.focus === "app" ? p.app === "web" : p.id === "dev-web");
-    // The Pods a selector matches are lit; the others dim.
-    v[p.id] = { ...on(p.id === "dev-web" || s.pods === 6, picked ? 1 : DIM_OPACITY), lit: s.focus !== "none" && picked, sub: padLines(podLines(p, s.stk), LINES) };
-  }
-  return v;
+/* ---------------------------------------------------------------- pictures */
+
+const all = (look: "named" | "tagged") => PODS.map((p) => `${look}-${p.id}`);
+/** What each picture holds, in full view. */
+const HOLDS: Record<NamesState["picture"], readonly string[]> = {
+  name: ["big"],
+  namespaces: ["ns-dev", "ns-prod", ...all("named")],
+  initial: SYSTEM.map((_, i) => `sys-${i}`),
+  scoped: ["ns-dev", "ns-prod", "node"],
+  labels: ["ns-dev", "ns-prod", ...all("tagged")],
+  selector: ["ns-dev", "ns-prod", "ask", "match-dev-web", "match-prod-web", "tagged-dev-web", "tagged-prod-web"],
+  "used-by": ["ns-dev", "ns-prod", "svc", "match-svc", "tagged-dev-web"],
+  annotations: ["big-bare", "big-tag", "big-note"],
+  recap: ["ns-dev", "ns-prod", ...all("tagged")],
+};
+/** What stays in the picture but steps back: dimmed, and without a sticker. */
+const BACK: Partial<Record<NamesState["picture"], readonly string[]>> = {
+  selector: ["bare-dev-api", "bare-prod-api"],
+  "used-by": ["bare-dev-api", "bare-prod-web", "bare-prod-api"],
+};
+/** What a picture lights: what the selector picks, or the thing the step is about. */
+const LIGHTS: Partial<Record<NamesState["picture"], readonly string[]>> = {
+  scoped: ["node"],
+  selector: ["tagged-dev-web", "tagged-prod-web"],
+  "used-by": ["tagged-dev-web"],
+  annotations: ["big-note"],
+};
+const ACTORS = [...new Set([...Object.values(HOLDS), ...Object.values(BACK)].flat())];
+
+function view(s: NamesState): Record<string, ActorView> {
+  const o = (id: string) => (HOLDS[s.picture].includes(id) ? 1 : BACK[s.picture]?.includes(id) ? DIM_OPACITY : 0);
+  return Object.fromEntries(ACTORS.map((id) => [id, { o: o(id), lit: LIGHTS[s.picture]?.includes(id) ?? false }]));
 }
 
-function render(actors: Map<string, SVGGElement>, s: NamesLessonState): void {
-  const v = view(s);
-  for (const [id, a] of Object.entries(v)) {
+function render(actors: Map<string, SVGGElement>, s: NamesState): void {
+  for (const [id, a] of Object.entries(view(s))) {
     const el = actors.get(id);
     if (!el) continue;
     setOpacity(el, a.o);
     lit(el, !!a.lit);
-    if (a.sub) {
-      podStatus(el, "ready");
-      const list = el.querySelector(".sticker--pod");
-      if (list) fillList(list, a.sub);
-    }
   }
 }
 
-/* ---------------------------------------------------------------- moves */
-
-type B = Beat<NamesLessonState>;
-const OTHERS = PODS.filter((p) => p.id !== "dev-web").map((p) => p.id);
-const each = (ids: readonly string[], action: B["action"], set: Partial<NamesLessonState>): B[] => ids.map((actor, i) => ({ actor, action, ...(i === 0 ? { set } : {}) }));
-const ALL = PODS.map((p) => p.id);
-const DIMMED_APP = ["dev-api", "dev-cache", "prod-api", "prod-cache"];
-
-const { plan, reduce } = storyboard<NamesLessonState>({
-  states: STATES,
-  view,
-  moves: {
-    // Two Namespaces drop in around the Pods' places, then the other five Pods arrive.
-    "name>namespaces": [
-      [{ actor: "ns-dev", action: "show", set: { ns: true } }, { actor: "ns-prod", action: "show" }],
-      [...each(OTHERS, "enter", { pods: 6 }), { actor: "dev-web", action: "pulse", set: { stk: "name" } }],
-    ],
-    // The four system Namespaces fade in at the back, dimmed.
-    "namespaces>initial": [each(["sys-0", "sys-1", "sys-2", "sys-3"], "show", { sys: true })],
-    // The node plate appears in front of both Namespaces.
-    "initial>cluster-scoped": [{ actor: "node", action: "show", set: { node: true } }],
-    // Every Pod's sticker gains its two labels.
-    "cluster-scoped>labels": [each(ALL, "pulse", { stk: "tags" })],
-    // The selector asks app=web across both Namespaces; the four other Pods dim.
-    "labels>selector": [
-      [{ actor: "q-app", action: "show", set: { beam: "app" } }, { actor: "beam-dev", action: "show" }, { actor: "beam-prod", action: "show" }],
-      each(DIMMED_APP, "dim", { focus: "app" }),
-    ],
-    // A Service takes over: its own selector, tier=frontend, reaches only dev-web.
-    "selector>used-by": [
-      { actor: "svc", action: "enter", set: { svc: true } },
-      [
-        { actor: "q-app", action: "hide", set: { beam: "tier" } },
-        { actor: "beam-dev", action: "hide" },
-        { actor: "beam-prod", action: "hide" },
-        { actor: "q-tier", action: "show" },
-        { actor: "link-svc", action: "show" },
-      ],
-      { actor: "prod-web", action: "dim", set: { focus: "tier" } },
-    ],
-    // The selector goes, every Pod is back at full strength, and the note is pinned to dev-web.
-    "used-by>annotations": [
-      [
-        { actor: "q-tier", action: "hide", set: { beam: "none" } },
-        { actor: "link-svc", action: "hide" },
-        ...each(["dev-api", "dev-cache", "prod-web", "prod-api", "prod-cache"], "undim", { focus: "none" }),
-      ],
-      { actor: "note", action: "enter", set: { note: true } },
-      { actor: "dev-web", action: "pulse" },
-    ],
-    // The recap changes the code lines and the text only.
-    "annotations>recap": [],
-  },
-});
-
-/** The facts strip: Pods selected, of the six on the stage. */
-export const facts = (s: NamesLessonState) => [{ id: "matched", value: matched(s), max: 6 }];
-
-export const scene: SceneScript<NamesLessonState> = {
-  labelKeys: LABEL_KEYS,
-  labelParams: { tagApp: ["v"], tagTier: ["v"], query: ["q"] },
-  build,
-  render,
-  view,
-  plan,
-  reduce,
-};
+export const scene: SceneScript<NamesState> = { labelKeys: LABEL_KEYS, labelParams: { tagApp: ["v"], tagTier: ["v"], query: ["q"] }, build, render, view, ...pictures<NamesState>({ view }) };

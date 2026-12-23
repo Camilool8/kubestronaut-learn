@@ -79,10 +79,10 @@ test("a door lies on the block's front face: an arch from the floor, mapped by t
 test("the component icons are inlined without the name upstream draws under the glyph", async () => {
   const mod = "node:fs"; // variable specifier: no @types/node in this repo
   const fs = (await import(/* @vite-ignore */ mod)) as { readFileSync(p: string, enc: string): string };
-  const all = iconSymbols(["api", "sched", "c-m", "kubelet", "k-proxy", "c-c-m"]);
+  const all = iconSymbols(["api", "kubelet", "k-proxy"]);
   expect(all).not.toContain("<text");
   expect(all).not.toContain("tspan");
-  for (const id of ["api", "sched", "c-m", "kubelet", "k-proxy", "c-c-m"]) {
+  for (const id of ["api", "kubelet", "k-proxy"]) {
     expect(fs.readFileSync(`public/icons/k8s/${id}.svg`, "utf8"), id).toContain("<text");
     expect(all).toContain(`<symbol id="k8s-${id}"`);
   }
