@@ -145,13 +145,15 @@ export function drawShadow(
 
 /**
  * The resource icons a scene can draw: Kubernetes community icons vendored in public/icons/k8s/<id>.svg and inlined by
- * icons.ts (which must hold one for every id). The last six are the control plane and node components, which upstream
- * only ships with their name drawn under the glyph; icons.ts leaves that text out of the inlined copy. Add an id here and its artwork there together (docs/LESSONS.md, "Add a box kind
+ * icons.ts (which must hold one for every id). The last three are components, which upstream only ships
+ * with their name drawn under the glyph; icons.ts leaves that text out of the inlined copy. Upstream draws the API server,
+ * the scheduler and both controller managers with one and the same glyph, so only the API server wears it here; the
+ * others carry a sign of their own (outlines.ts slotsGlyph, loopGlyph). Add an id here and its artwork there together (docs/LESSONS.md, "Add a box kind
  * or an icon").
  */
 export const ICON_IDS = [
   "pod", "rs", "deploy", "svc", "node", "ds", "sts", "job", "cronjob", "cm", "secret", "pvc", "pv", "sc", "ing", "ns",
-  "vol", "sa", "role", "c-role", "rb", "hpa", "control-plane", "etcd", "api", "sched", "c-m", "kubelet", "k-proxy", "c-c-m",
+  "vol", "sa", "role", "c-role", "rb", "hpa", "control-plane", "etcd", "api", "kubelet", "k-proxy",
 ] as const;
 export type IconId = (typeof ICON_IDS)[number];
 
@@ -265,14 +267,22 @@ export function stickerText(sticker: Element, text: { title?: string; sub?: read
  * - A moved box's leader runs from the anchor to the nearest point of the box's edge, kept clear of its rounded
  *   corners: straight up or down when the anchor lies under or over the box, so it does not cut across the object
  *   beside it. An unmoved box keeps its drawn leader.
+ * - `nudge` moves the box further, in scene units: the stage keeps the stickers of one picture apart with it
+ *   (client/lesson/stage/slides.ts). Returns the box as it then shows, or null for a group that is not a sticker.
  * Only the sticker's own parts change (a `transform` on the face, shadow and text; the leader's end): actor groups
  * keep no transform (the scene contract).
  */
-export function slideSticker(sticker: SVGGElement, frame: { x: number; y: number; w: number; h: number }, scale: number, inset: number): void {
+export function slideSticker(
+  sticker: SVGGElement,
+  frame: { x: number; y: number; w: number; h: number },
+  scale: number,
+  inset: number,
+  nudge: readonly [number, number] = [0, 0],
+): { x: number; y: number; w: number; h: number } | null {
   const face = sticker.querySelector<SVGRectElement>(".sticker-face");
   const dot = sticker.querySelector<SVGCircleElement>(".sticker-dot");
   const line = sticker.querySelector<SVGLineElement>("line");
-  if (!face || !dot || !line || !(scale > 0)) return;
+  if (!face || !dot || !line || !(scale > 0)) return null;
   const n = (e: Element, a: string) => Number(e.getAttribute(a));
   const ax = n(dot, "cx");
   const ay = n(dot, "cy");
@@ -280,16 +290,19 @@ export function slideSticker(sticker: SVGGElement, frame: { x: number; y: number
   const fy = n(face, "y");
   const fw = n(face, "width");
   const fh = n(face, "height");
-  if (![ax, ay, fx, fy, fw, fh].every(Number.isFinite)) return;
+  if (![ax, ay, fx, fy, fw, fh].every(Number.isFinite)) return null;
   /** A local coordinate (the sticker's own, before its scale) in scene units. */
   const ux = (v: number) => ax + (v - ax) * scale;
   const uy = (v: number) => ay + (v - ay) * scale;
   const shift = (lo: number, hi: number, min: number, max: number) =>
     hi - lo > max - min ? min - lo : lo < min ? min - lo : hi > max ? max - hi : 0;
-  const sx = shift(ux(fx), ux(fx + fw + SHADOW), frame.x + inset, frame.x + frame.w - inset);
+  const sx0 = shift(ux(fx), ux(fx + fw + SHADOW), frame.x + inset, frame.x + frame.w - inset);
   const away = fy + fh / 2 < ay ? -1 : 1;
-  const along = away * Math.abs(sx) * ISO_SLOPE;
-  const sy = along + shift(uy(fy) + along, uy(fy + fh + SHADOW) + along, frame.y + inset, frame.y + frame.h - inset);
+  const along = away * Math.abs(sx0) * ISO_SLOPE;
+  const sy0 = along + shift(uy(fy) + along, uy(fy + fh + SHADOW) + along, frame.y + inset, frame.y + frame.h - inset);
+  const [sx, sy] = [sx0 + nudge[0], sy0 + nudge[1]];
+  /** The box as it now shows (face and shadow), in scene units. */
+  const box = { x: ux(fx) + sx, y: uy(fy) + sy, w: (fw + SHADOW) * scale, h: (fh + SHADOW) * scale };
   const dx = sx / scale;
   const dy = sy / scale;
   const moved = Math.abs(dx) > 0.01 || Math.abs(dy) > 0.01;
@@ -305,7 +318,7 @@ export function slideSticker(sticker: SVGGElement, frame: { x: number; y: number
   if (!moved) {
     line.setAttribute("x2", line.dataset.x2);
     line.setAttribute("y2", line.dataset.y2);
-    return;
+    return box;
   }
   const clampTo = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
   const [bx, by] = [fx + dx, fy + dy];
@@ -317,6 +330,7 @@ export function slideSticker(sticker: SVGGElement, frame: { x: number; y: number
   const y2 = spans ? (ay < by + fh / 2 ? by : by + fh) : clampTo(ay, by + r, by + fh - r);
   line.setAttribute("x2", num2(x2));
   line.setAttribute("y2", num2(y2));
+  return box;
 }
 
 /**

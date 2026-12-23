@@ -4,7 +4,7 @@
  * changes, and any other pair of states gets a rewind that changes one field at a time and lands on the target.
  */
 import { ACTION_MS, BEAT_GAP_MS } from "../../src/engine/motion";
-import { applySet, rewind, sameState, sequence, storyboard } from "../../src/engine/storyboard";
+import { applySet, pictures, rewind, sameState, sequence, storyboard, SWAP } from "../../src/engine/storyboard";
 import { sortTimeline } from "../../src/engine/timeline";
 import type { ActorView } from "../../src/engine/scene";
 
@@ -62,4 +62,25 @@ test("a move that is not from one step to the next is refused, and states compar
   expect(() => storyboard<S>({ states: { a, b, c }, view, moves: { "a>c": [] } })).toThrow(/not a move/);
   expect(sameState({ x: 1, y: [1, { z: 2 }] }, { y: [1, { z: 2 }], x: 1 })).toBe(true);
   expect(sameState({ x: 1 }, { x: 2 })).toBe(false);
+});
+
+test("pictures: one move between any two states; what leaves goes first, what arrives comes together, and it lands", () => {
+  type P = { show: string[]; x: number };
+  const see = (s: P): Record<string, ActorView> => Object.fromEntries(["a", "b", "c"].map((id) => [id, { o: s.show.includes(id) ? 1 : 0, at: { x: id === "a" ? s.x : 0, y: 0, z: 0 } }]));
+  const { plan, reduce, free, still } = pictures<P>({ view: see });
+  expect([free, still]).toEqual([true, true]);
+  const [one, two]: P[] = [{ show: ["a", "b"], x: 0 }, { show: ["a", "c"], x: 2 }];
+  const t = plan(one!, two!);
+  expect(t.map((p) => [p.actor, p.action, p.at])).toEqual([["b", "hide", 0], ["a", "move", 0], ["c", "show", SWAP.arriveAt]]);
+  for (const [from, to] of [[one!, two!], [two!, one!]]) expect(plan(from!, to!).reduce(reduce, from!)).toEqual(to);
+  expect(Math.max(...t.map((p) => p.at + p.duration))).toBeLessThanOrEqual(600);
+  expect(plan(one!, { ...one! })).toEqual([]);
+});
+
+test("pictures: a move that is itself the lesson is told in rows", () => {
+  const see = (s: { n: number }): Record<string, ActorView> => ({ a: { o: 1, title: String(s.n) } });
+  const { plan, reduce } = pictures<{ n: number }>({ view: see, told: (from, to) => (from.n === 0 && to.n === 1 ? [{ actor: "a", action: "dim" }, { actor: "a", action: "undim", set: { n: 1 } }] : null) });
+  expect(plan({ n: 0 }, { n: 1 }).map((p) => p.action)).toEqual(["dim", "undim"]);
+  expect(plan({ n: 0 }, { n: 1 }).reduce(reduce, { n: 0 })).toEqual({ n: 1 });
+  expect(plan({ n: 1 }, { n: 0 })).toHaveLength(1);
 });

@@ -5,6 +5,7 @@
  * the text-width cache is cleared, every sticker's drawn box takes its new width, and the stage refits (framing.ts),
  * as a resize does.
  */
+import { fitList } from "../../../engine/builders";
 import { STICKER, stickerFace, stickerLayoutOf, stickerLayoutWidth } from "../../../engine/bounds";
 import { clearTextWidths, type StickerFonts } from "../../../engine/text";
 import { num2 } from "../../../engine/num";
@@ -40,7 +41,10 @@ export function refitStickers(actors: SVGGElement, fonts: StickerFonts): boolean
     const face = st.querySelector(".sticker-face");
     if (!s || !face) continue;
     const width = stickerLayoutWidth(s, fonts);
-    if (Math.abs(width - Number(face.getAttribute("width"))) < 0.01) continue;
+    // A list sticker is drawn as wide as its widest list and fitted to the lines it shows: its room has the full width.
+    const room = st.querySelector(".sticker-room");
+    const drawn = room ? Number(room.getAttribute("width")) - STICKER.shadow : Number(face.getAttribute("width"));
+    if (Math.abs(width - drawn) < 0.01) continue;
     changed = true;
     const x = stickerFace(s.anchor, s.offset, width, s.lines).x;
     const set = (sel: string, at: number, w?: number) => {
@@ -53,6 +57,7 @@ export function refitStickers(actors: SVGGElement, fonts: StickerFonts): boolean
     set(".sticker-shadow", x + STICKER.shadow, width);
     set(".sticker-room", x, width + STICKER.shadow);
     set(".sticker-title, .sticker-sub", x + STICKER.pad);
+    fitList(st);
   }
   return changed;
 }

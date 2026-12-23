@@ -241,3 +241,9 @@ A draft becomes a published lesson when its scene is built. The pilot (lessons 4
 5. **Engine gaps are collected, not patched in place.** What several lessons miss becomes a block of the vocabulary; a lesson that cannot be drawn without it waits.
 
 Each of the two agent-built pilot lessons took one agent about 16 minutes and 220,000 tokens on the mid model. Gaps the pilot found, all fixed in the engine afterwards: a block could not stay lit (now `lit`); a sticker's title and a chip's word could not change between steps (now `alts` and `stickerText`); a link had one bend and could not go round a block (`via` now takes a list); at phone width the numbered markers of close stickers sat on top of each other (they now move apart). A scene with more than about twelve stickers is still crowded on a phone: keep to fewer.
+
+**What the pilot got wrong, and the rule since.** The three pilot scenes passed every test and were rejected on sight: too crowded, with motion nobody had watched. They had been judged on still pictures of finished steps. They were rebuilt on "One idea, one picture, one move" (`docs/visual-vocabulary.md`), and the method changed with them:
+
+- A scene is told as pictures (`docs/LESSONS.md`, "A scene as pictures"), and a crowded step becomes two steps. The text is split with it, and each claim record in `verification.yaml` follows its paragraph.
+- The reviewer watches the lesson move before it is published: `scripts/film-lesson.mjs` for every click, Back and quick clicks; `scripts/shoot-lesson.mjs` and `scripts/sheet-lesson.mjs` for every step side by side, in both themes, at desktop and phone width.
+- The rules are tests, so a crowded or restless scene does not pass (`tests/unit/lesson-contract.test.ts`, `tests/e2e/clean-motion.spec.ts`).

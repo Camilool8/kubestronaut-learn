@@ -27,6 +27,13 @@ export interface SceneScript<S> {
   /** Every actor's resting look at `state`, as render records it; one entry per actor `build` returned. */
   view(state: S): Record<string, ActorView>;
   plan(from: S, to: S): Timeline;
+  /**
+   * `plan` can go between any two states, not only neighbouring steps: a click that arrives mid-play goes straight from
+   * what is on screen to its target, without passing through the steps between (storyboard.ts pictures).
+   */
+  free?: boolean;
+  /** The camera keeps one frame that holds every step, so nothing but the scene moves. */
+  still?: boolean;
   reduce(state: S, phase: Phase): S;
   /**
    * Runtime effects that are not actors (builders.ts `flow` beads, a `spot` highlight): called with every phase event

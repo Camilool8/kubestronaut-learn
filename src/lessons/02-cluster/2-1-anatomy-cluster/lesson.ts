@@ -22,6 +22,7 @@ export default defineLesson<State>({
   code: null,
   steps: [
     { id: "nodes", state: STATES["nodes"], lines: [], sources: ["components"] },
+    { id: "one-node", state: STATES["one-node"], lines: [], sources: ["components"] },
     { id: "control-plane", state: STATES["control-plane"], lines: [], sources: ["components","architecture"] },
     { id: "hub", state: STATES["hub"], lines: [], sources: ["cp-node","architecture"] },
     { id: "cloud", state: STATES["cloud"], lines: [], sources: ["components"] },

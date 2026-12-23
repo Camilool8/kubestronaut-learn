@@ -13,6 +13,14 @@ import type { LoadedLesson } from "../../src/lessons/load";
 
 const NS = "http://www.w3.org/2000/svg";
 
+/** The most a reader takes in at once, measured on the scenes that read well: past this a step is split in two. */
+const MAX_LABELS = 6;
+const MAX_OBJECTS = 14;
+/** One click, one move: the old picture leaves and the new one is there. */
+const MAX_MOVE_MS = 1000;
+/** Lessons whose motion is the subject: a controller's work, played in its real order. */
+const SIMULATIONS: Record<string, string> = { "4.4": "a rolling update, Pod by Pod, within maxSurge and maxUnavailable" };
+
 const lessons: LoadedLesson[] = await Promise.all(Object.keys(registry).map((id) => loadLesson(id)));
 
 test("the registry has lessons to check", () => {
@@ -62,6 +70,34 @@ describe.each(lessons.map((l) => [l.def.id, l] as const))("lesson %s", (_id, { d
 
   test(`every move fits in MAX_STEP_MS (${MAX_STEP_MS}ms)`, () => {
     for (const m of moves()) expect(timelineEnd(scene.plan(m.from, m.to)), m.name).toBeLessThanOrEqual(MAX_STEP_MS);
+  });
+
+  // One picture says one thing (docs/visual-vocabulary.md, "One idea, one picture, one move").
+  test(`no step shows more than ${MAX_LABELS} labels or ${MAX_OBJECTS} objects`, () => {
+    const { actors } = mount();
+    for (const step of def.steps) {
+      const on = Object.entries(scene.view(step.state)).filter(([, v]) => v.o > 0);
+      const labels = on.reduce((n, [id]) => n + (actors.get(id)?.querySelectorAll(".sticker").length ?? 0), 0);
+      expect(labels, `${step.id}: labels`).toBeLessThanOrEqual(MAX_LABELS);
+      expect(on.length, `${step.id}: objects`).toBeLessThanOrEqual(MAX_OBJECTS);
+    }
+  });
+
+  test(`a step's motion is over within ${MAX_MOVE_MS}ms, unless the lesson simulates a controller`, () => {
+    if (SIMULATIONS[def.id]) return;
+    for (const m of moves()) expect(timelineEnd(scene.plan(m.from, m.to)), m.name).toBeLessThanOrEqual(MAX_MOVE_MS);
+  });
+
+  test("no block is a plain box: each has an icon, a sign, a form or something standing in it", () => {
+    const { actors } = mount();
+    for (const [id, el] of actors) {
+      for (const box of el.querySelectorAll(".box:not(.box--chip):not(.box--credential)")) {
+        const g = box.parentElement!;
+        const known = g.querySelector(":scope > .decal, :scope > .mark, :scope > .ribs, :scope > .rim, :scope > .door, :scope > .band, :scope > .pod-face, :scope > g:not(.box):not(.ground-shadow):not(.sticker)");
+        const shaped = (box.querySelector(".face-top")!.getAttribute("d")!.match(/L/g) ?? []).length > 30;
+        expect(!!known || shaped, `${id}: a plain box`).toBe(true);
+      }
+    }
   });
 
   test("plans come out already sorted by `at`, so the runner reduces in the order the plan was written", () => {

@@ -24,11 +24,11 @@ export const DIM_OPACITY = 0.4;
 export const TERMINATING_OPACITY = 0.55;
 
 /**
- * Each action's `duration` in scene scripts' plans: a calm default of 560ms, short pop-ins, a Pod's 940ms fall (480ms
- * drop, 460ms squash) and an 820ms move. Values and curves are tabled in docs/visual-vocabulary.md ("Motion").
+ * Each action's `duration` in scene scripts' plans: a calm default of 560ms, short pop-ins and an 820ms move; nothing
+ * bounces. Values and curves are tabled in docs/visual-vocabulary.md ("Motion").
  */
 export const ACTION_MS: Record<PhaseAction, number> = {
-  enter: 940,
+  enter: 560,
   ready: 520,
   terminate: 560,
   remove: 560,
@@ -58,17 +58,8 @@ const OPAQUE_BY = 0.4;
 /** Below this an actor counts as not on screen: an entrance may place it before it starts. */
 const UNSEEN = 0.01;
 
-/*
- * A Pod's fall, in ms of the 940ms table value (scaled to the phase's duration): it drops one tile to land at 480, then
- * a damped squash (squash, stretch, a smaller squash, rest) takes the remaining 460 in shrinking swings.
- */
-const ENTER_DROP = 480;
-const ENTER_SQUASH: [sx: number, sy: number, ms: number][] = [
-  [1.08, 0.88, 80],
-  [0.97, 1.04, 120],
-  [1.01, 0.99, 130],
-  [1, 1, 130],
-];
+/** How far above its place a new object starts, in tiles: it settles down onto it, without a bounce. */
+const ENTER_DROP = 0.4;
 /** The rise of a reveal (6px) and the lift of a removal (18px), in tiles of 40px. */
 const SHOW_RISE = 0.15;
 const REMOVE_LIFT = 0.45;
@@ -80,14 +71,10 @@ const span = (p: Phase) => Math.min(Math.max(p.duration, 0), MAX_STEP_MS);
 
 /** The full-motion segments of each action, for a phase (its duration, and a move's `to`, `path` and `arc`). */
 export const PRESETS: Record<PhaseAction, (phase: Phase) => Segment[]> = {
-  enter(p) {
-    const k = span(p) / ACTION_MS.enter;
-    return [
-      { to: { z: 1, o: 0, s: 1, sx: 1, sy: 1 }, ms: 0 },
-      { to: { z: 0, o: 1 }, ms: ENTER_DROP * k, ease: EASE.gravity, opaqueBy: OPAQUE_BY },
-      ...ENTER_SQUASH.map(([sx, sy, ms]): Segment => ({ to: { sx, sy }, ms: ms * k, ease: EASE.out })),
-    ];
-  },
+  enter: (p) => [
+    { to: { z: ENTER_DROP, o: 0 }, ms: 0 },
+    { to: { z: 0, o: 1 }, ms: span(p), ease: EASE.out, opaqueBy: OPAQUE_BY },
+  ],
   stamp: (p) => [
     { to: { s: 0.3, o: 0 }, ms: 0 },
     { to: { s: 1, o: 1 }, ms: span(p), ease: EASE.overshoot, opaqueBy: OPAQUE_BY },

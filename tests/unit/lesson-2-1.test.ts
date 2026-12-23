@@ -7,6 +7,7 @@ import { facts, STATES } from "../../src/lessons/02-cluster/2-1-anatomy-cluster/
 
 const STEPS = [
   { id: "nodes", facts: { cp: 0, nodeparts: 3 } },
+  { id: "one-node", facts: { cp: 0, nodeparts: 3 } },
   { id: "control-plane", facts: { cp: 4, nodeparts: 3 } },
   { id: "hub", facts: { cp: 4, nodeparts: 3 } },
   { id: "cloud", facts: { cp: 4, nodeparts: 3 } },

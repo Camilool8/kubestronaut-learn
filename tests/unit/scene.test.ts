@@ -611,10 +611,10 @@ test("with the tween loop, Next mid-step carries every actor on from where it is
   const { scene, loop, pod, advance } = tweenSetup();
   await scene.show(0, { animate: false });
   void scene.show(3, { from: 0 });
-  await advance(32); // pod1 is part-way through the drop of its 100ms enter
+  await advance(16); // pod1 is part-way through its 100ms enter
   const mid = loop.props(pod(1));
-  expect(mid.z).toBeGreaterThan(0.1);
-  expect(mid.z).toBeLessThan(1);
+  expect(mid.z).toBeGreaterThan(0.05);
+  expect(mid.z).toBeLessThan(0.4);
   void scene.show(5, { from: 3 });
   expect(loop.props(pod(1))).toEqual(mid);
   await advance(16);
@@ -882,8 +882,8 @@ test("effects cannot destroy or pause the scene's loop", async () => {
   void scene.show(1, { from: 0 });
   await advance(32);
   // The step still animates: pod1 is part-way through its entrance's drop.
-  expect(loop.props(pod(1)).z).toBeGreaterThan(0.1);
-  expect(loop.props(pod(1)).z).toBeLessThan(1);
+  expect(loop.props(pod(1)).z).toBeGreaterThan(0);
+  expect(loop.props(pod(1)).z).toBeLessThan(0.4);
   await advance(1000);
   expect(loop.props(pod(1))).toEqual(REST);
 });
