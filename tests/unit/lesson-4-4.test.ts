@@ -8,6 +8,8 @@ import {
   type DeployState,
   type PodState,
 } from "../../src/lessons/04-workloads/4-4-replicasets-deployments/scene";
+import { geometryOf } from "../../src/engine/bounds";
+import { iso } from "../../src/engine/iso";
 import type { Phase } from "../../src/engine/timeline";
 import { ACTION_MS, BEAT_GAP_MS, TERMINATING_OPACITY } from "../../src/engine/motion";
 import { restingOf } from "../../src/engine/scene";
@@ -36,14 +38,18 @@ beforeAll(async () => {
   text = loaded.text;
 });
 
-const pairs = () => def.steps.slice(1).map((step, i) => ({ from: def.steps[i]!, to: step }));
+/** The steps with the Deployment on stage: all but the opening's two, which show one Pod drawn large. */
+const rolling = () => def.steps.filter((s) => s.state.closer === null);
+const pairs = () => rolling().slice(1).map((step, i) => ({ from: rolling()[i]!, to: step }));
 
 test("lesson text is complete", async () => {
   await expect(loadLesson("4.4")).resolves.toBeTruthy();
 });
 
-test("the nine steps in order, ending with a Recap", () => {
+test("the eleven steps in order, ending with a Recap", () => {
   expect(def.steps.map((s) => s.id)).toEqual([
+    "inside",
+    "closed",
     "one-rs",
     "service",
     "new-template",
@@ -69,6 +75,8 @@ test("the nine steps in order, ending with a Recap", () => {
 
 test("short labels for the tracker and the facts summary", () => {
   expect(def.steps.map((s) => text.steps[s.id]!.short)).toEqual([
+    "Open Pod",
+    "Closed Pod",
     "Before",
     "Service",
     "New template",
@@ -85,6 +93,7 @@ test("short labels for the tracker and the facts summary", () => {
 
 test("each step cites the sources its text rests on", () => {
   expect(def.sources.map((s) => s.id)).toEqual([
+    "pods",
     "deployments",
     "replicaset",
     "service",
@@ -104,7 +113,7 @@ test("each step cites the sources its text rests on", () => {
 
 test("step one-rs highlights replicas: 3 and ready-retire highlights the readiness probe", () => {
   const line = (n: number) => def.code!.lines[n - 1]!;
-  expect(def.steps[0]!.lines.map(line)).toEqual(["  replicas: 3"]);
+  expect(rolling()[0]!.lines.map(line)).toEqual(["  replicas: 3"]);
   const probe = def.steps.find((s) => s.id === "ready-retire")!.lines.map(line).join("\n");
   expect(probe).toContain("readinessProbe:");
   expect(probe).toContain("httpGet:");
@@ -118,7 +127,7 @@ test("the states tell the story: revisions, retirement and the rollback", () => 
   expect(by["one-rs"]).toMatchObject({ current: "a", image: "1.27", bVisible: false, rev: { a: 1, b: 0 }, svc: false });
   // The Service step adds only the Service.
   expect(by.service).toEqual({ ...by["one-rs"], svc: true });
-  for (const step of def.steps.slice(1)) expect(step.state.svc, step.id).toBe(true);
+  for (const step of rolling().slice(1)) expect(step.state.svc, step.id).toBe(true);
   expect(by["new-template"]).toMatchObject({ current: "b", image: "1.28", bVisible: true, rev: { a: 1, b: 2 } });
   expect(by["ready-retire"]!.a).toContain("terminating");
   expect(by["cycle-3"]).toMatchObject({ a: ["absent", "absent", "absent"], b: ["ready", "ready", "ready"], rev: { a: 1, b: 2 } });
@@ -130,6 +139,7 @@ test("the states tell the story: revisions, retirement and the rollback", () => 
     bVisible: true,
     rev: { a: 3, b: 2 },
     svc: true,
+    closer: null,
   });
   expect(by.recap).toEqual(by.rollback);
 });
@@ -506,7 +516,49 @@ test("the Service selects the label the Pod template sets, and step service high
   expect(line(32)).toBe("kind: Service");
   expect(def.steps.find((s) => s.id === "service")!.lines).toEqual([19, 36, 37]);
   // Arriving at the Service step only shows the Service.
-  const [a, b] = def.steps;
+  const [a, b] = rolling();
   expect(deployScene.plan(a!.state, b!.state).map((p) => `${p.actor}:${p.action}`)).toEqual(["svc:show"]);
   expect(deployScene.plan(b!.state, a!.state).map((p) => `${p.actor}:${p.action}`)).toEqual(["svc:hide"]);
+});
+
+describe("the opening: from the open Pod of lessons 4.1 to 4.3 to the block of this one", () => {
+  const by = () => Object.fromEntries(def.steps.map((s) => [s.id, s.state]));
+
+  test("shows one Pod, without the rollout's limit and floor", () => {
+    for (const id of ["inside", "closed"]) {
+      const f = Object.fromEntries(def.facts(by()[id]!).map((x) => [x.id, x]));
+      expect(f.running).toEqual({ id: "running", value: 1 });
+      expect(f.available).toEqual({ id: "available", value: 1 });
+    }
+  });
+
+  test("each step shows the large Pod one way and nothing of the Deployment", () => {
+    const shown = (id: string) => Object.entries(deployScene.view(by()[id]!)).filter(([, v]) => v.o > 0).map(([k]) => k);
+    expect(shown("inside")).toEqual(["closer-open", "closer-nginx", "closer-pod-label", "closer-nginx-label"]);
+    expect(shown("closed")).toEqual(["closer-closed", "closer-label"]);
+    for (const s of rolling()) expect(shown(s.id).filter((k) => k.startsWith("closer")), s.id).toEqual([]);
+  });
+
+  test("the words leave first and the container stays until the block is over it", () => {
+    const { states } = fold(by().inside!, by().closed!);
+    expect(states[0]!.closer).toBe("closing");
+    expect(deployScene.view(states[0]!)["closer-nginx"]!.o).toBe(1);
+    expect(deployScene.view(states[0]!)["closer-nginx-label"]!.o).toBe(0);
+  });
+
+  test("the large Pod shrinks onto the ReplicaSet's first Pod exactly", () => {
+    const root = document.createElementNS(NS, "g") as SVGGElement;
+    const actors = deployScene.build(root, text.sceneLabels);
+    const move = deployScene.plan(by().closed!, by()["one-rs"]!).find((p) => p.action === "move")!;
+    expect(move.actor).toBe("closer-closed");
+    const big = actors.get("closer-closed")!;
+    const [px, py] = big.dataset.pivot!.split(" ").map(Number) as [number, number];
+    const { x, y, z, s } = move.to!;
+    const [tx, ty] = iso(x, y, z);
+    const from = geometryOf(big).object!;
+    const to = geometryOf(actors.get("pod-a-0")!).object!;
+    // The small Pod's rect also holds its traffic marker, which reaches past it evenly left and right, and below.
+    expect(px + (from.x + from.w / 2 - px) * s! + tx).toBeCloseTo(to.x + to.w / 2, 1);
+    expect(Math.abs(py + (from.y - py) * s! + ty - to.y)).toBeLessThan(1); // the corners are rounded a hair differently
+  });
 });

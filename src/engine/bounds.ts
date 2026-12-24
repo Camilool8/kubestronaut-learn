@@ -12,7 +12,7 @@ import type { Rect } from "./camera";
 import type { ActorView } from "./scene";
 import type { Phase } from "./timeline";
 import type { Pt3 } from "./tween";
-import { PRESETS } from "./motion";
+import { pivotOf, PRESETS } from "./motion";
 
 export type StickerGeometry = {
   anchor: Pt;
@@ -205,7 +205,13 @@ export function motionBounds(actors: Map<string, SVGGElement>, phases: readonly 
       if (phase.action === "move") {
         const to = { ...from, ...seg.to };
         const line = [from, ...(seg.path ?? []).map(tiles), to];
-        reach.push(...line.slice(1));
+        // A move that scales is framed at its end size, about the point it scales about (motion.ts scaleAbout).
+        const about = seg.to.s === undefined ? null : pivotOf(el);
+        if (about) {
+          const s = seg.to.s!;
+          const small = { x: about[0] + (object.x - about[0]) * s, y: about[1] + (object.y - about[1]) * s, w: object.w * s, h: object.h * s };
+          out = join(out, shift(small, iso(to.x, to.y, to.z)));
+        } else reach.push(...line.slice(1));
         if (seg.arc) {
           const mid = along(line, 0.5);
           reach.push({ ...mid, z: mid.z + seg.arc });

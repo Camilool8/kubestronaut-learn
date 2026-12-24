@@ -13,6 +13,7 @@ const chapter = chapters.find((c) => c.id === "04")!;
 const URL = lessonPath(chapter, chapter.lessons.find((l) => l.id === "4.4")!);
 /** 4.4's image line, the one def.codeLines rewrites. */
 const IMAGE_LINE = 23;
+const SERVICE = lesson.steps.findIndex((s) => s.id === "service") + 1;
 /** The first step whose image differs from the manifest's own line (new-template). */
 const NEW_IMAGE = lesson.steps.findIndex((s) => lesson.codeLines!(s.state)[IMAGE_LINE] !== lesson.code!.lines[IMAGE_LINE - 1]) + 1;
 const imageText = (n: number) => lesson.codeLines!(lesson.steps[n - 1]!.state)[IMAGE_LINE]!;
@@ -54,9 +55,9 @@ for (const { name, ...opts } of SIZES) {
     });
 
     test("the live lines, dimming and notes still work", async ({ page }) => {
-      await page.goto(`${URL}#step-2`);
+      await page.goto(`${URL}#step-${SERVICE}`);
       await ready(page);
-      const live = lesson.steps[1]!.lines;
+      const live = lesson.steps[SERVICE - 1]!.lines;
       const hl = await page.locator("[data-code] li.is-hl").evaluateAll((els) => els.map((el) => Number(el.getAttribute("data-line"))));
       expect(hl).toEqual(live);
       await expect.poll(() => line(page, 1).locator(".line").evaluate((el) => getComputedStyle(el).opacity)).toBe("0.7");

@@ -1,5 +1,6 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { chapters } from "../../src/curriculum/chapters";
+import lesson from "../../src/lessons/04-workloads/4-4-replicasets-deployments/lesson";
 import { lessonPath } from "../../src/curriculum/urls";
 
 /*
@@ -18,9 +19,9 @@ import { lessonPath } from "../../src/curriculum/urls";
  */
 const chapter = chapters.find((c) => c.id === "04")!;
 const URL = lessonPath(chapter, chapter.lessons.find((l) => l.id === "4.4")!);
-/** Step 5 (ready-retire) is 4.4's tallest step and step 6 (cycle-2) its shortest at 390x844. */
-const TALL = 5;
-const SHORT = 6;
+/** ready-retire is 4.4's tallest step and cycle-2, after it, one of its shortest at 390x844. */
+const TALL = lesson.steps.findIndex((s) => s.id === "ready-retire") + 1;
+const SHORT = TALL + 1;
 /** The card's height change runs over the swap (cards/steps.ts SWAP_MS, 430ms); sampled a little longer. */
 const SAMPLE_MS = 600;
 /** Kept clear under the code box (cards/code.ts CODE_TAIL). */

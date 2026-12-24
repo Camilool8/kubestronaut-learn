@@ -8,6 +8,7 @@ const URL = lessonPath(chapter, chapter.lessons.find((l) => l.id === "4.4")!);
 const TOTAL = lesson.steps.length;
 /** A step's 1-based number, by id: the tests name the steps they need, so adding a step does not shift them. */
 const N = (id: string) => lesson.steps.findIndex((s) => s.id === id) + 1;
+const FIRST = N("one-rs");
 const SURGE = N("surge");
 const RETIRE = N("ready-retire");
 const CYCLE2 = N("cycle-2");
@@ -266,8 +267,8 @@ test.describe("lesson 4.4 at 1440x900", () => {
     await expect(page.locator("svg[data-scene]")).toHaveAttribute("role", "img");
   });
 
-  test("step 1 highlights replicas: 3 inside the code panel's visible box", async ({ page }) => {
-    await page.goto(URL);
+  test("step one-rs highlights replicas: 3 inside the code panel's visible box", async ({ page }) => {
+    await page.goto(`${URL}#step-${FIRST}`);
     await settled(page);
     const hl = page.locator("[data-code] li[data-line].is-hl");
     await expect(hl).toHaveCount(1);
@@ -652,11 +653,11 @@ test.describe("step card, tracker and Next", () => {
   test("reduced motion: no slide, a 150ms cross-fade", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto(`${URL}#step-2`);
+    await page.goto(`${URL}#step-${N("service")}`);
     await settled(page);
     expect(await stepAndRead(page, "next")).toEqual([
-      { n: 2, leaving: null, entering: null, fade: "out" },
-      { n: 3, leaving: null, entering: null, fade: "in" },
+      { n: N("service"), leaving: null, entering: null, fade: "out" },
+      { n: N("new-template"), leaving: null, entering: null, fade: "in" },
     ]);
     const duration = await page.locator('li[data-step-id="new-template"]').evaluate((el) => getComputedStyle(el).animationDuration);
     expect(duration).toBe("0.15s");
@@ -669,11 +670,11 @@ test.describe("step card, tracker and Next", () => {
     await page.goto(URL);
     await settled(page);
     const labels = await page.locator("[data-tracker] button[data-step-dot] .tracker-label").allTextContents();
-    expect(labels).toEqual(["Before", "Service", "New template", "Surge", "Ready, retire", "Cycle 2", "Cycle 3", "Roll back", "Recap"]);
-    await expect(page.locator('[data-tracker] button[data-step-dot="2"]')).toHaveAccessibleName("Step 2 Service");
+    expect(labels).toEqual(["Open Pod", "Closed Pod", "Before", "Service", "New template", "Surge", "Ready, retire", "Cycle 2", "Cycle 3", "Roll back", "Recap"]);
+    await expect(page.locator('[data-tracker] button[data-step-dot="2"]')).toHaveAccessibleName("Step 2 Closed Pod");
     const next = page.locator('[data-region="bar"] button[data-go="next"]');
     const end = page.locator('[data-region="bar"] a[data-end-link]');
-    await expect(next).toHaveAccessibleName("Next: Service");
+    await expect(next).toHaveAccessibleName("Next: Closed Pod");
     await expect(end).toBeHidden();
     // Stepping onto the last step with the keyboard on Next: Next gives way to a link, and focus follows it.
     await page.goto(`${URL}#step-${TOTAL - 1}`);
@@ -784,13 +785,13 @@ test.describe("step card, tracker and Next", () => {
 
   test("keyboard focus inside a step follows the step change; arrows keep stepping", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(URL);
+    await page.goto(`${URL}#step-${FIRST}`);
     await settled(page);
     await page.locator('li[data-step-id="one-rs"] .step-sources a').first().focus();
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("ArrowRight");
     await settled(page);
-    expect(await current(page)).toBe(3);
+    expect(await current(page)).toBe(N("new-template"));
     const where = await page.evaluate(() => {
       const el = document.activeElement!;
       return { inLesson: !!el.closest("[data-lesson]"), step: el.closest("li[data-step-id]")?.getAttribute("data-step-id") ?? null };
@@ -799,13 +800,13 @@ test.describe("step card, tracker and Next", () => {
     // Steps that are not current cannot take focus (inert), even while one slides out.
     await page.keyboard.press("ArrowRight");
     const hidden = await page.locator("ol[data-steps] > li[data-step-id]").evaluateAll((els) => els.map((el) => el.getAttribute("hidden")));
-    expect(hidden[3]).toBeNull();
+    expect(hidden[N("surge") - 1]).toBeNull();
     expect(hidden.filter((h) => h === "until-found")).toHaveLength(lesson.steps.length - 1);
   });
 
   test("stepping again mid-change never flashes the step that was still coming in", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(URL);
+    await page.goto(`${URL}#step-${FIRST}`);
     await settled(page);
     const samples = await page.evaluate(async () => {
       const next = document.querySelector('[data-controls] button[data-go="next"]') as HTMLButtonElement;
@@ -1109,7 +1110,7 @@ test.describe("code panel, facts, sources and practise", () => {
   // every width, and the facts card keeps every row with its formula.
   test("the stage carries the step's counts; the full facts card sits in the rail, after the code", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`${URL}#step-1`);
+    await page.goto(`${URL}#step-${FIRST}`);
     await settled(page);
     const strip = page.locator("[data-stage] [data-facts-summary]");
     await expect(strip).toBeVisible();

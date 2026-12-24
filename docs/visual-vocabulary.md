@@ -123,7 +123,8 @@ A new object must be told apart at a glance, and colour alone does not do that. 
    tag, an annotation is a paper note (`note`), and something a cloud provider runs is a cloud (`cloud`).
 2. **A detail on its face.** The API server is the block with the door (`door`): every request goes through it. A
    container has ribbed sides, like a shipping container (`container`). A Pod seen from the inside is a tray with a rim
-   (`rim`). A Pod that differs from its neighbours (`pod-alt`) has a band round its foot, so it is told apart without
+   (`rim`); seen from the outside it is a closed block. A lesson that goes from one to the other says so and shows the
+   same Pod closing or opening (4.4 opens that way). A Pod that differs from its neighbours (`pod-alt`) has a band round its foot, so it is told apart without
    its hue.
 3. **Its icon, or its sign.** `etcd`, `api`, `kubelet` and `k-proxy` wear their Kubernetes community icon. Upstream draws
    the API server, the scheduler and both controller managers with one and the same glyph (only the name under it
@@ -285,7 +286,7 @@ engine moves the actor there. Distances below are in tiles of 40px at scale 1.
 | `ready` | 520 | The status light pops to `scale(1.45)` at 40%, back to rest, ease-out. |
 | `terminate` | 560 | Fades to 0.55 (`TERMINATING_OPACITY`), cubic in-out. |
 | `remove` | 560 | Lifts 0.45 tile (18px) and fades out, cubic in-out. |
-| `move` | 820 | Travels to the phase's `to` (tiles from where the actor was drawn), cubic in-out; through the phase's `path` points at an even speed along the line, or lifted `arc` tiles at the middle (`arc × sin(πt)`). The script's render then `place`s the actor there, and its sticker slides against the frame where it lands. The camera frames resting places only: a `path`, an `arc` (and a `hop` or `shake`) may cross the frame's edge while it plays. |
+| `move` | 820 | Travels to the phase's `to` (tiles from where the actor was drawn), cubic in-out; through the phase's `path` points at an even speed along the line, or lifted `arc` tiles at the middle (`arc × sin(πt)`). The script's render then `place`s the actor there, and its sticker slides against the frame where it lands. With `to.s` it also scales about the point `scaleAbout` names, for an actor that becomes a smaller drawing of the same thing (4.4's large Pod): render hides it when it lands. The camera frames resting places only: a `path`, an `arc` (and a `hop` or `shake`) may cross the frame's edge while it plays. |
 | `shake` | 480 | Six swings on x, the first 0.08 tile, each smaller, the last back to rest; each swing cubic in-out. |
 | `hop` | 420 | Rises 0.4 tile and lands where it started (`0.4 × sin(πt)`). |
 

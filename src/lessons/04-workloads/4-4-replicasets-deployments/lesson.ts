@@ -16,11 +16,14 @@ const S: PodState = "starting";
 const T: PodState = "terminating";
 const _: PodState = "absent";
 
-const base = { image: "1.28", current: "b", bVisible: true, rev: { a: 1, b: 2 }, svc: true } as const;
+const base = { image: "1.28", current: "b", bVisible: true, rev: { a: 1, b: 2 }, svc: true, closer: null } as const;
 
-const oneRs: DeployState = { image: "1.27", current: "a", a: [R, R, R], b: [_, _, _], bVisible: false, rev: { a: 1, b: 0 }, svc: false };
+const oneRs: DeployState = { image: "1.27", current: "a", a: [R, R, R], b: [_, _, _], bVisible: false, rev: { a: 1, b: 0 }, svc: false, closer: null };
+/** One of the three, drawn large: open as in lessons 4.1 to 4.3, then closed. */
+const inside: DeployState = { ...oneRs, a: [R, _, _], b: [...oneRs.b], rev: { ...oneRs.rev }, closer: "open" };
+const closed: DeployState = { ...inside, a: [...inside.a], b: [...inside.b], rev: { ...inside.rev }, closer: "closed" };
 const service: DeployState = { ...oneRs, a: [...oneRs.a], b: [...oneRs.b], rev: { ...oneRs.rev }, svc: true };
-const rollback: DeployState = { image: "1.27", current: "a", a: [R, R, R], b: [_, _, _], bVisible: true, rev: { a: 3, b: 2 }, svc: true };
+const rollback: DeployState = { image: "1.27", current: "a", a: [R, R, R], b: [_, _, _], bVisible: true, rev: { a: 3, b: 2 }, svc: true, closer: null };
 
 export default defineLesson<DeployState>({
   id: "4.4",
@@ -30,6 +33,7 @@ export default defineLesson<DeployState>({
   maturity: [{ api: "apps/v1", stage: "GA", since: "1.9", source: "release-1-9" }],
   exam: { cert: "CKAD", bank: "ckad-mock-01", domain: "Application Deployment", weight: 20, source: "ckad-curriculum" },
   sources: [
+    { id: "pods", title: "Pods", url: "https://kubernetes.io/docs/concepts/workloads/pods/", publisher: "Kubernetes Documentation" },
     { id: "deployments", title: "Deployments", url: "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/", publisher: "Kubernetes Documentation" },
     { id: "replicaset", title: "ReplicaSet", url: "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/", publisher: "Kubernetes Documentation" },
     { id: "service", title: "Service", url: "https://kubernetes.io/docs/concepts/services-networking/service/", publisher: "Kubernetes Documentation" },
@@ -110,6 +114,8 @@ export default defineLesson<DeployState>({
   // The image line follows the Pod template: `kubectl set image` and `kubectl rollout undo` edit it.
   codeLines: (s) => ({ 23: `        image: nginx:${s.image}` }),
   steps: [
+    { id: "inside", state: inside, lines: [21, 22, 23], sources: ["pods"] },
+    { id: "closed", state: closed, lines: [16], sources: ["pods", "deployments"] },
     { id: "one-rs", state: oneRs, lines: [6], sources: ["deployments", "replicaset"] },
     { id: "service", state: service, lines: [19, 36, 37], sources: ["service", "endpointslices"] },
     { id: "new-template", state: { ...base, a: [R, R, R], b: [_, _, _] }, lines: [16, 23], sources: ["deployments"] },
@@ -121,9 +127,10 @@ export default defineLesson<DeployState>({
     { id: "recap", state: { ...rollback, a: [...rollback.a], b: [...rollback.b], rev: { ...rollback.rev } }, lines: [6, 11, 12, 26], sources: ["deployments", "replicaset", "service", "endpointslices", "probes"] },
   ],
   scene: deployScene,
+  // The opening shows one Pod on its own: the rollout's limit and floor come with the Deployment.
   facts: (s) => [
-    { id: "running", value: countRunning(s), max: RUNNING_LIMIT },
-    { id: "available", value: countAvailable(s), floor: AVAILABLE_FLOOR },
+    { id: "running", value: countRunning(s), ...(s.closer ? {} : { max: RUNNING_LIMIT }) },
+    { id: "available", value: countAvailable(s), ...(s.closer ? {} : { floor: AVAILABLE_FLOOR }) },
     { id: "terminating", value: countTerminating(s) },
     { id: "rsA", value: countRs(s, "a"), max: 3 },
     // Always listed (0 before ReplicaSet b exists), so the facts strip keeps the same rows on every step.

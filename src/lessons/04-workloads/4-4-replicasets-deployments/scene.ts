@@ -1,9 +1,12 @@
 import { iso, type Pt } from "../../../engine/iso";
-import { fillList, floor, listSticker, ownerLink, padLines, pod, POD_OPACITY, POD_SIZE, podStatus, resource, slots, stamp, stampText } from "../../../engine/builders";
-import { directed } from "../../../engine/plan";
-import { ACTION_MS, BEAT_GAP_MS } from "../../../engine/motion";
+import { container, fillList, floor, listSticker, ownerLink, padLines, pod, POD_OPACITY, POD_SIZE, podStatus, resource, rim, slots, stamp, stampText } from "../../../engine/builders";
+import { leftOf, rightOf, type Box } from "../../../engine/layout";
+import { DIFF_MS, directed } from "../../../engine/plan";
+import { ACTION_MS, BEAT_GAP_MS, scaleAbout } from "../../../engine/motion";
+import { applySet, sequence } from "../../../engine/storyboard";
 import { setOpacity, type ActorView, type SceneScript } from "../../../engine/scene";
 import { timelineEnd, type Phase, type PhaseAction, type Timeline } from "../../../engine/timeline";
+import { drawSticker, svgEl } from "../../../engine/shapes";
 import type { Pt3 } from "../../../engine/tween";
 
 /**
@@ -11,6 +14,10 @@ import type { Pt3 } from "../../../engine/tween";
  * slots each. The rolling-update numbers are the defaults for `replicas: 3`: maxSurge 25% rounds up to 1,
  * maxUnavailable 25% rounds down to 0. A Service `web` selects the Pods by their `app: web` label and sends traffic
  * only to the ready ones.
+ *
+ * It opens on one Pod drawn large. Lessons 4.1 to 4.3 drew a Pod open, with its containers in view; here Pods are blocks.
+ * So the first step shows the open Pod, the second closes it, and the third shrinks that block into its place among the
+ * ReplicaSet's three.
  */
 export type PodState = "absent" | "starting" | "ready" | "terminating";
 export type RsId = "a" | "b";
@@ -28,6 +35,12 @@ export interface DeployState {
   rev: { a: number; b: number };
   /** Service web exists. */
   svc: boolean;
+  /**
+   * The large Pod of the opening: `open` with its container in view, `closing` while the
+   * block comes down over it, `closed` as a block, `landing` while it shrinks
+   * into its place on the ReplicaSet. Null for the rest of the lesson.
+   */
+  closer: "open" | "closing" | "closed" | "landing" | null;
 }
 
 export const REPLICAS = 3;
@@ -83,6 +96,15 @@ const SVC: Block = { x: 0.6, y: 5.6, z: 0, w: 2.4, d: 1.7, h: 0.5 };
 const MARK_PAD = 0.16;
 const POD_MARK_PAD = 0.08;
 const PITCH = 1.15;
+/**
+ * The opening's large Pod: a small Pod `CLOSER` times over, so it shrinks to exactly the one it becomes. Open, it is the
+ * same footprint as a tray, with its container standing in it.
+ */
+const CLOSER = 3.4;
+const BIG: Box = { x: 3.7, y: 0.1, z: 0, w: POD_SIZE.w * CLOSER, d: POD_SIZE.d * CLOSER, h: POD_SIZE.h * CLOSER };
+const TRAY: Box = { ...BIG, h: 0.45 };
+const NGINX: Box = { x: BIG.x + (BIG.w - 1.35) / 2, y: BIG.y + (BIG.d - 1.35) / 2, z: TRAY.h, w: 1.35, d: 1.35, h: 1.15 };
+const baseOf = (b: { x: number; y: number; z: number }, w: number, d: number): Pt3 => [b.x + w / 2, b.y + d / 2, b.z];
 /** Where a slab's Pod slots go: the lane right of its icon, which the three slots fill. */
 const lane = (r: Block) => ({ x: r.x + 2.05, y: r.y + 0.6, z: r.h, w: (REPLICAS - 1) * PITCH + POD_SIZE.w, d: POD_SIZE.d });
 
@@ -114,9 +136,11 @@ const POD_RESULT: Partial<Record<PhaseAction, PodState>> = {
  *   recorded as the next revision, as `kubectl set image` and `kubectl rollout undo` both do;
  * - `deploy` show: stepping back over a rollout. The template returns to the other ReplicaSet and the one that
  *   was current gets back the revision before the restored one (this lesson's revisions are consecutive);
+ * - the opening's beats carry their change themselves (`set`);
  * - links and stamps: nothing (a stamp shows whenever its ReplicaSet is retired).
  */
 function reduce(s: DeployState, phase: Phase): DeployState {
+  if (phase.set) return applySet(s, phase); // the opening's beats say what they change
   const pod = /^pod-([ab])-(\d)$/.exec(phase.actor);
   if (pod) {
     const next = POD_RESULT[phase.action];
@@ -351,11 +375,60 @@ function planRewind(from: DeployState, to: DeployState): Timeline {
   return out;
 }
 
-const plan = directed<DeployState>({ forward: planForward, back: planRewind, isForward, view, reduce });
+const rollout = directed<DeployState>({ forward: planForward, back: planRewind, isForward, view, reduce });
+
+/** The large Pod's way to the first slot of ReplicaSet a, set by `build` (which places the slots). */
+let landing = { x: 0, y: 0, z: 0, s: 1 / CLOSER };
+
+/** A beat that shows something and changes nothing (`set`), so `reduce` does not read it as a rollout's. */
+const quiet = { set: {} };
+
+/** The opening: the Pod closes over its container, then shrinks into its place while the rest of the scene appears. */
+function planOpening(from: DeployState, to: DeployState): Timeline {
+  if (from.closer === "open" && to.closer === "closed") {
+    return sequence<DeployState>([
+      [
+        // The words go first; the container stays, and the block comes down over it.
+        { actor: "closer-pod-label", action: "hide", ms: 220, set: { closer: "closing" } },
+        { actor: "closer-nginx-label", action: "hide", ms: 220, ...quiet },
+        { actor: "closer-closed", action: "enter", delay: 200, set: to },
+        { actor: "closer-label", action: "show", ms: 380, delay: 520, ...quiet },
+      ],
+    ]);
+  }
+  if (from.closer === "closed" && to.closer === null && !to.svc) {
+    return sequence<DeployState>([
+      [
+        { actor: "closer-label", action: "hide", ms: 220, set: { closer: "landing" } },
+        { actor: "rs-a", action: "show", delay: 120, ...quiet },
+        { actor: "deploy", action: "show", delay: 240, ...quiet },
+        { actor: "link-a", action: "show", delay: 240, ...quiet },
+        { actor: "closer-closed", action: "move", to: landing, delay: 120, set: to },
+      ],
+      [
+        { actor: "pod-a-1", action: "show", ms: 380, ...quiet },
+        { actor: "pod-a-2", action: "show", ms: 380, delay: 140, ...quiet },
+      ],
+    ]);
+  }
+  // Back: what the earlier picture does not hold leaves, then what it adds appears.
+  const [was, want] = [view(from), view(to)];
+  const ids = Object.keys(want);
+  const leave = ids.filter((id) => was[id]!.o > 0 && !(want[id]!.o > 0));
+  const arrive = ids.filter((id) => !(was[id]!.o > 0) && want[id]!.o > 0);
+  return sequence<DeployState>([
+    [
+      ...leave.map((actor, i) => ({ actor, action: "hide" as const, ms: DIFF_MS, set: i === 0 ? to : {} })),
+      ...arrive.map((actor) => ({ actor, action: "show" as const, ms: DIFF_MS, delay: REWIND_GAP, ...quiet })),
+    ],
+  ]);
+}
+
+const plan = (from: DeployState, to: DeployState): Timeline => (from.closer !== to.closer ? planOpening(from, to) : rollout(from, to));
 
 /* ---------------------------------------------------------------- build and render */
 
-const LABEL_KEYS = ["deploy", "deploySub", "rsA", "rsASub", "rsB", "rsBSub", "stamp", "svc"] as const;
+const LABEL_KEYS = ["deploy", "deploySub", "rsA", "rsASub", "rsB", "rsBSub", "stamp", "svc", "podOpen", "podNginx", "podClosed", "podClosedSub"] as const;
 type LabelKey = (typeof LABEL_KEYS)[number];
 /**
  * The Service sticker lists the addresses it sends traffic to, one per line, so it stays narrow enough to sit under
@@ -400,7 +473,8 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   // Under each Pod the Service's traffic marker, shown while the Pod is in service (render sets data-in-service).
   RS.forEach((rs, k) => {
     for (let i = 0; i < REPLICAS; i++) {
-      const kind = rs === "a" ? "pod-alt" : "pod";
+      // The Pod the reader knows from the lessons before is the blue one; the new version is the one that differs.
+      const kind = rs === "a" ? "pod" : "pod-alt";
       const mark = { pad: POD_MARK_PAD, cls: "svc-mark" };
       actors.set(`pod-${rs}-${i}`, pod(root, { kind, cls: `pod pod--${rs}`, at: slotAt[k]!(i), mark, id: `${rs}-${i}` }));
     }
@@ -417,16 +491,40 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
     actors.set(`stamp-${rs}`, stamp(root, { at, text: L("stamp").replace("{n}", "10"), template: L("stamp") }));
   }
 
+  // The opening's large Pod, last: it is drawn over the scene it shrinks into.
+  const open = pod(root, { kind: "pod", cls: "pod pod--open", at: TRAY, size: TRAY, icon: { at: { x: TRAY.w - 0.62, y: TRAY.d - 0.62 }, size: 0.5 } });
+  rim(open, TRAY);
+  actors.set("closer-open", open);
+  actors.set("closer-nginx", container(root, { at: NGINX, size: NGINX, cls: "container container--nginx" }));
+  const closed = pod(root, { kind: "pod", cls: "pod pod--closed", at: BIG, size: BIG });
+  const [bx, by, bz] = baseOf(BIG, BIG.w, BIG.d);
+  scaleAbout(closed, [bx, by, bz]);
+  const [sx, sy, sz] = baseOf(slotAt[0]!(0), POD_SIZE.w, POD_SIZE.d);
+  landing = { x: sx - bx, y: sy - by, z: sz - bz, s: 1 / CLOSER };
+  actors.set("closer-closed", closed);
+  // The words are actors of their own: they leave before the block closes or shrinks.
+  const words = (id: string, at: Pt3, offset: Pt, title: LabelKey, sub?: LabelKey) => {
+    const g = svgEl(root, "g", { class: "closer-label" });
+    drawSticker(g, iso(...at), offset, L(title), sub ? [L(sub)] : undefined);
+    actors.set(id, g);
+  };
+  words("closer-pod-label", leftOf(TRAY), [-30, 84], "podOpen");
+  words("closer-nginx-label", rightOf(NGINX), [24, -40], "podNginx");
+  // Low on the right, where the next picture has nothing: it stays where it is while the camera pulls back.
+  words("closer-label", [BIG.x + BIG.w, BIG.y + BIG.d * 0.45, BIG.h * 0.22], [16, 62], "podClosed", "podClosedSub");
+
   return actors;
 }
 
 /** Every actor at `s`: what render records, and what the camera frames (no actor here moves). */
 function view(s: DeployState): Record<string, ActorView> {
   const shown = (on: boolean): ActorView => ({ o: on ? 1 : 0 });
+  /** Everything but the large Pod. */
+  const scene = s.closer === null || s.closer === "landing";
   const out: Record<string, ActorView> = {
-    deploy: shown(true),
-    "rs-a": shown(true),
-    "link-a": shown(true),
+    deploy: shown(scene),
+    "rs-a": shown(scene),
+    "link-a": shown(scene),
     "rs-b": shown(s.bVisible),
     "link-b": shown(s.bVisible),
     // The Service sticker lists the addresses it sends traffic to.
@@ -434,8 +532,14 @@ function view(s: DeployState): Record<string, ActorView> {
   };
   for (const rs of RS) {
     out[`stamp-${rs}`] = shown(isRetired(s, rs));
-    s[rs].forEach((p, i) => (out[`pod-${rs}-${i}`] = { o: POD_OPACITY[p] }));
+    s[rs].forEach((p, i) => (out[`pod-${rs}-${i}`] = { o: s.closer === null ? POD_OPACITY[p] : 0 }));
   }
+  out["closer-open"] = shown(s.closer === "open" || s.closer === "closing");
+  out["closer-nginx"] = shown(s.closer === "open" || s.closer === "closing");
+  out["closer-pod-label"] = shown(s.closer === "open");
+  out["closer-nginx-label"] = shown(s.closer === "open");
+  out["closer-closed"] = shown(s.closer === "closing" || s.closer === "closed" || s.closer === "landing");
+  out["closer-label"] = shown(s.closer === "closed");
   return out;
 }
 
@@ -448,6 +552,8 @@ function render(actors: Map<string, SVGGElement>, s: DeployState): void {
   }
   const ips = actors.get("svc")?.querySelector(".sticker--svc");
   if (ips) fillList(ips, v.svc?.sub ?? []);
+
+  for (const id of ["closer-open", "closer-closed"]) podStatus(actors.get(id)!, v[id]!.o > 0 ? "ready" : "absent");
 
   for (const rs of RS) {
     actors.get(`rs-${rs}`)?.classList.toggle("is-retired", isRetired(s, rs));
