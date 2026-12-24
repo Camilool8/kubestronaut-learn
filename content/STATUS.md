@@ -7,7 +7,7 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 - **Cluster**: commands run with their output recorded, out of all commands. The rest are unverified.
 - **Simulator**: the bank questions that test the lesson, or `own cluster` when the practice note carries commands instead.
 
-142 of 148 lessons drafted.
+141 of 148 lessons drafted.
 
 ## 00 Why any of this exists
 
@@ -41,7 +41,7 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
 | 2.1 | Anatomy of a cluster | published | | | | |
-| 2.2 | The reconciliation loop | yes | 48/48 | 7/7 | kcna-mock q13, kcna-mock q27 |  |
+| 2.2 | The reconciliation loop | published | | | | |
 | 2.3 | etcd, the source of truth | yes | 58/58 | 9/9 | kcna-mock q01, kcna-mock q96 |  |
 | 2.4 | The API server and its watchers | yes | 39/39 | 11/11 | kcna-mock q01, kcna-mock q02 |  |
 | 2.5 | Scheduler, controller manager, cloud controller manager | yes | 50/50 | 8/8 | kcna-mock q25, kcna-mock q21, kcna-mock q41, kcna-mock q62, ckad-mock-01 q41 |  |
