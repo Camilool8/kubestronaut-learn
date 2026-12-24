@@ -117,8 +117,8 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
     return g;
   };
   /** A controller: a block with the control loop on its top. */
-  const controller = (b: Box, title: LabelKey, offset: Offset, sub?: string[]) => {
-    const g = resource(root, { kind: "control-plane", at: b, size: b, sticker: { title: label(title), ...(sub ? { sub } : {}), offset } });
+  const controller = (b: Box, title: LabelKey, offset: Offset, sub?: string[], anchor?: Pt3) => {
+    const g = resource(root, { kind: "control-plane", at: b, size: b, sticker: { title: label(title), ...(sub ? { sub } : {}), ...(anchor ? { anchor } : {}), offset } });
     glyph(g, loopGlyph(b.w * 0.74), { x: b.x + b.w * 0.13, y: b.y + b.d * 0.13, z: b.z + b.h });
     return g;
   };
@@ -143,9 +143,15 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   }
 
   actors.set("api2", api(API2, [-40, 24], "api"));
-  actors.set("mgr", resource(root, { kind: "control-plane", at: MGR, size: MGR, icon: { id: "control-plane", at: { x: 4.8, y: 4.8 }, size: 0.8 }, sticker: { title: label("cm"), offset: [40, 30] } }));
-  // Left to right: Job, Node, Deployment. Each sticker stands above its block, to its right, so none reaches the API server.
-  ([["m-job", "cJob"], ["m-node", "cNode"], ["m-deploy", "cDeploy"]] as const).forEach(([id, title], i) => actors.set(id, controller(SMALL_AT[i]!, title, [10, -56])));
+  // The controller manager wears the control loop, as in lesson 2.1; the control-plane icon is the whole control plane's.
+  const mgr = resource(root, { kind: "control-plane", at: MGR, size: MGR, sticker: { title: label("cm"), offset: [40, 30] } });
+  glyph(mgr, loopGlyph(1), { x: MGR.x + 4.6, y: MGR.y + 4.6, z: MGR.z + MGR.h });
+  actors.set("mgr", mgr);
+  // Left to right: Job, Node, Deployment. The outer names lean outwards and the middle one stands higher, so on a phone no leader crosses a name.
+  ([["m-job", "cJob", [-6, -44]], ["m-node", "cNode", [-8, -84]], ["m-deploy", "cDeploy", [12, -44]]] as const).forEach(([id, title, offset], i) => {
+    const b = SMALL_AT[i]!;
+    actors.set(id, controller(b, title, [...offset], undefined, [b.x + 0.06, b.y + 0.06, b.z + b.h]));
+  });
   return actors;
 }
 
