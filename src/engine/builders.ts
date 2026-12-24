@@ -405,7 +405,7 @@ export const POD_OPACITY: Record<PodStatus, number> = {
 /**
  * A Pod: a `resource` with the Pod icon and its status face, a group of its own (class `cls`, "pod" by default) that is
  * usually the actor. Stand it in a slot (`slots(...).at(i)`). `kind` colours it ("pod", or "pod-alt" for one that
- * differs from its neighbours, such as an older template); `mark` draws a marker under it (a Service's traffic marker);
+ * differs from its neighbours, such as another version); `mark` draws a marker under it (a Service's traffic marker);
  * `sticker` labels it, as `resource`'s does; `id` is written as `data-pod`. The face lies on the front (left) face,
  * inside its edges: the status ring, the status light (which pops about its own centre, scene.css) and the two strikes
  * (`strike` rising, `strike-back` falling: one strikes a terminating Pod through, both cross a failed one out), each

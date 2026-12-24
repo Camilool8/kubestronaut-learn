@@ -19,14 +19,15 @@ export type PhaseAction =
 /**
  * One beat of a step: `actor` starts `action` at `at` ms after the step starts and runs for `duration` ms. A `move`
  * travels to `to` (tiles, offsets from where `build` drew the actor), through `path` or lifted by `arc` on the way;
- * the script's render then `place`s the actor there.
+ * the script's render then `place`s the actor there. With `to.s` it also scales on the way, for an actor that hands over
+ * to a smaller drawing of the same thing: render then hides it (an actor never rests scaled).
  */
 export interface Phase {
   at: number;
   actor: string;
   action: PhaseAction;
   duration: number;
-  to?: { x: number; y: number; z: number };
+  to?: { x: number; y: number; z: number; s?: number };
   path?: Pt3[];
   arc?: number;
   /**

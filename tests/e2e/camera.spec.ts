@@ -13,6 +13,7 @@ import { sidebarOpen } from "./helpers/sidebar";
 const chapter = chapters.find((c) => c.id === "04")!;
 const URL = lessonPath(chapter, chapter.lessons.find((l) => l.id === "4.4")!);
 const N = (id: string) => lesson.steps.findIndex((s) => s.id === id) + 1;
+const FIRST = N("one-rs");
 const SERVICE = N("service");
 const NEW_TEMPLATE = N("new-template");
 const SURGE = N("surge");
@@ -233,14 +234,14 @@ test.describe("automatic camera", () => {
     await expect(page.locator("[data-captions]")).toBeHidden();
   });
 
-  test("a newcomer outside the frame moves the frame out before it appears (Service web: Next 1 -> 2, jump 1 -> 3)", async ({ page }) => {
+  test("a newcomer outside the frame moves the frame out before it appears (Service web: Next onto it, and a jump past it)", async ({ page }) => {
     const actor = "svc";
     for (const { size, to, go } of [
       { size: { width: 390, height: 844 }, to: SERVICE, go: () => page.locator('[data-controls] button[data-go="next"]').click() },
       { size: { width: 390, height: 844 }, to: NEW_TEMPLATE, go: () => page.evaluate((n) => (location.hash = `#step-${n}`), NEW_TEMPLATE) },
       { size: { width: 1440, height: 900 }, to: SERVICE, go: () => page.locator('[data-controls] button[data-go="next"]').click() },
     ]) {
-      const from = 1;
+      const from = FIRST;
       await page.setViewportSize(size);
       await page.goto(`${URL}#step-${from}`);
       await page.reload();
@@ -408,7 +409,7 @@ test.describe("automatic camera", () => {
     // holds the newcomers, so the camera has no move to make there.
     await page.setViewportSize({ width: 1680, height: 900 });
     for (const { from, to, leaves } of [
-      { from: 1, to: SERVICE, leaves: false },
+      { from: FIRST, to: SERVICE, leaves: false },
       { from: SERVICE, to: NEW_TEMPLATE, leaves: false },
       { from: NEW_TEMPLATE, to: SURGE, leaves: false },
       { from: NEW_TEMPLATE, to: SERVICE, leaves: true },
@@ -439,7 +440,7 @@ test.describe("automatic camera", () => {
       return viewBox(page);
     };
     const wide = await fresh(SERVICE);
-    const start = await fresh(1);
+    const start = await fresh(FIRST);
     const span = Math.max(Math.abs(wide.x - start.x), Math.abs(wide.y - start.y), Math.abs(wide.w - start.w), Math.abs(wide.h - start.h));
     expect(span).toBeGreaterThan(start.w * CAMERA.minChange);
     const rec = await record(page);
@@ -452,7 +453,7 @@ test.describe("automatic camera", () => {
     await page.locator('[data-controls] button[data-go="back"]').click();
     await settled(page);
     const { samples } = await rec.stop();
-    expect(await current(page)).toBe(1);
+    expect(await current(page)).toBe(FIRST);
     const log = JSON.stringify(samples);
     // Every frame continues from the one before: never a jump back to an earlier frame.
     const frames = samples.map((s) => rectOf(s.vb));
@@ -463,12 +464,12 @@ test.describe("automatic camera", () => {
       expect(jump, `frame ${i}: ${log}`).toBeLessThan(span * 0.3);
     }
     expect(near(await viewBox(page), start, CAMERA.minChange), log).toBe(true);
-    await expect(page.locator("ol[data-steps] > li[data-step-id]:not([hidden])")).toHaveAttribute("data-step-id", lesson.steps[0]!.id);
+    await expect(page.locator("ol[data-steps] > li[data-step-id]:not([hidden])")).toHaveAttribute("data-step-id", "one-rs");
   });
 
   test("Back during the widen never shows the step that was not played (the Service stays at opacity 0)", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`${URL}#step-1`);
+    await page.goto(`${URL}#step-${FIRST}`);
     await page.reload();
     await settled(page);
     const start = await viewBox(page);
@@ -512,8 +513,8 @@ test.describe("automatic camera", () => {
     expect(run.backAt, log).toBeGreaterThanOrEqual(0);
     expect(run.maxOpacity, log).toBe(0);
     expect(run.svcMoved, log).toBe(false);
-    expect(await current(page)).toBe(1);
-    await expect(page.locator("ol[data-steps] > li[data-step-id]:not([hidden])")).toHaveAttribute("data-step-id", lesson.steps[0]!.id);
+    expect(await current(page)).toBe(FIRST);
+    await expect(page.locator("ol[data-steps] > li[data-step-id]:not([hidden])")).toHaveAttribute("data-step-id", "one-rs");
     await expect(page.locator('svg[data-scene] > .scene-actors [data-actor="svc"]')).toHaveAttribute("data-hidden", "");
     expect(near(await viewBox(page), start, CAMERA.minChange), log).toBe(true);
   });
@@ -564,8 +565,8 @@ test.describe("automatic camera", () => {
     expect(errors).toEqual([]);
   });
 
-  // cycle-3 shares surge's frame (no camera move); step 1 does not, so the jump moves the camera for about 860ms first.
-  for (const [target, framed] of [[CYCLE3, "in the same frame"], [1, "with a camera move"]] as const) {
+  // cycle-3 shares surge's frame (no camera move); one-rs does not, so the jump moves the camera for about 860ms first.
+  for (const [target, framed] of [[CYCLE3, "in the same frame"], [FIRST, "with a camera move"]] as const) {
     test(`a tracker jump during a step's play stops the play at once, then ends on the jump's step (step ${target}, ${framed})`, async ({ page }) => {
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
@@ -651,7 +652,7 @@ test.describe("automatic camera", () => {
   test("Review Focus 3: under reduced motion the camera cuts and the actors start at once, with no settle pause", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`${URL}#step-1`);
+    await page.goto(`${URL}#step-${FIRST}`);
     await page.reload();
     await settled(page);
     const rec = await record(page);
@@ -735,6 +736,8 @@ test.describe("automatic camera", () => {
           if (!el || st!.position !== "sticky" || st!.top === "auto") continue;
           const r = el.getBoundingClientRect();
           if (r.right > card.left && r.left < card.right) edge = Math.max(edge, r.bottom);
+          // The bar counts only together with the stage (steps.ts judge): in landscape the stage is the other column.
+          else if (el.matches("[data-stage]")) break;
         }
         // Past the card: its top above the pinned edge and under 64px (CARD_MIN_SHOWN) of its text below it.
         const past = card.top < edge && text - edge < 64;
@@ -800,13 +803,13 @@ test.describe("automatic camera", () => {
     });
   }
 
-  test("Review Focus 2: five quick Nexts end on step 6 with step 6's frame, text and facts", async ({ page }) => {
+  test("Review Focus 2: five quick Nexts end on cycle-2 with its frame, text and facts", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${URL}#step-${CYCLE2}`);
     await settled(page);
     const fresh = await viewBox(page);
 
-    await page.goto(`${URL}#step-1`);
+    await page.goto(`${URL}#step-${CYCLE2 - 5}`);
     await page.reload();
     await settled(page);
     await page.evaluate(async () => {

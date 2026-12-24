@@ -1,8 +1,9 @@
 import { report } from "./report";
 import type { Animator } from "./scene";
-import { r2 } from "./num";
+import { iso } from "./iso";
+import { num2, r2 } from "./num";
 import { MAX_STEP_MS, type Phase, type PhaseAction } from "./timeline";
-import { createLoop, EASE, REST, restingOf, type Ease, type Loop, type Props, type Segment } from "./tween";
+import { createLoop, EASE, REST, restingOf, type Ease, type Loop, type Props, type Pt3, type Segment } from "./tween";
 
 /*
  * What each phase action does, as tween segments (tween.ts), and the animator that plays them on the scene's loop.
@@ -212,9 +213,11 @@ function checkEnd({ node, phase, end }: End, target: Props): void {
 
 /**
  * The point a node scales about, in its own user units: the base centre of an actor (a Pod squashes on its base), the
- * centre of a stamp or a status light. Null where nothing can be measured (jsdom, or a node not laid out yet).
+ * centre of a stamp or a status light, or the point `scaleAbout` named. Null where nothing can be measured (jsdom, or a node not laid out yet).
  */
 export function pivotOf(node: Element): [number, number] | null {
+  const own = (node as SVGElement).dataset?.pivot?.split(" ").map(Number);
+  if (own) return [own[0]!, own[1]!];
   const g = node as SVGGraphicsElement;
   if (typeof g.getBBox !== "function") return null;
   let b: DOMRect;
@@ -226,6 +229,11 @@ export function pivotOf(node: Element): [number, number] | null {
   if (!(b.width > 0 || b.height > 0)) return null;
   const centred = node.matches(".stamp, .status-light");
   return [b.x + b.width / 2, centred ? b.y + b.height / 2 : b.y + b.height];
+}
+
+/** Names the point (tiles) an actor scales about, for a move that must land it exactly on another drawing. Call in build. */
+export function scaleAbout(el: SVGGElement, at: Pt3): void {
+  el.dataset.pivot = iso(...at).map(num2).join(" ");
 }
 
 /** createScene's default animator, one per scene, on its own loop (shared with the scene's runtime effects). */
