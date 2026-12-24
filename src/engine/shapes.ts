@@ -57,7 +57,7 @@ export function sceneDefs(): string {
  * The box kinds scene.css colours (`.box--<kind>` face rules over `--face-<kind>-*` tokens, held to 3:1 ink by
  * tests/unit/scene-contrast.test.ts). A kind names a role, the icon names the resource: `controller` (Deployment,
  * DaemonSet, StatefulSet, Job, CronJob), `set` (ReplicaSet: the slab that holds its Pods), `pod` and `pod-alt` (a Pod,
- * and one that differs from its neighbours, such as an older template), `network` (Service, Ingress), `node` (a
+ * and one that differs from its neighbours, such as another version), `network` (Service, Ingress), `node` (a
  * machine: a wide low plate Pods stand on), `storage` (PersistentVolume, claim, StorageClass), `config` (ConfigMap,
  * Secret), `container` (a container inside its Pod), `control-plane` (the control plane: its plate and the components
  * that stand on it, such as the API server), `chip` and `credential` (small flat things another actor carries, light in

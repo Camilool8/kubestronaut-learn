@@ -31,6 +31,33 @@ The one exception is a lesson whose subject is a controller at work (4.4's rolli
 listed by name in `tests/unit/lesson-contract.test.ts`. The rules are held by that test and by
 `tests/e2e/clean-motion.spec.ts`, on the page itself, for every published lesson.
 
+## Every lesson builds on the ones before it
+
+A foundation rule. The course is one world that the learner walks through in order, so a lesson starts from what they
+have already seen, in course order, and never draws a known thing in a new way without saying so.
+
+1. **Start from a picture they know.** The first step shows something an earlier lesson drew (its Pod, its node, its
+   Deployment) before it adds anything new. The first lesson on a subject starts from the nearest lesson before it.
+2. **One thing, one look.** An object keeps its kind, icon, form and colour in every lesson, and a name on a label
+   means the same thing everywhere. The first lesson in course order that draws it sets the look.
+3. **Keep the cast.** Go on with the same example while it can carry the idea: the Pod `web`, the container `nginx`,
+   the Deployment `web`. The first version stays blue, and what is new or different takes the other colour.
+4. **Say it and show it when a look must change.** A closer view, a different form or a simpler drawing is allowed. The
+   step says what is the same and what changed, and the same object changes in front of the reader. 4.4 closes 4.1's
+   open Pod and says "From here on, one block is one Pod".
+5. **Build on it, do not explain it again.** A later lesson uses what an earlier one taught in a few words and spends
+   its steps on what is new.
+
+**Lessons are not built in course order, so the rule works both ways.** When an earlier lesson is built after a later
+one, it takes the looks the later ones already use, and the later ones are then rebuilt on it in the same pull request:
+their first step, their wording ("in earlier lessons") and what they no longer need to introduce. If the earlier lesson
+needs a better look for something, the look changes in every lesson that draws it, never in one.
+
+`tests/unit/lesson-continuity.test.ts` reads the published lessons in course order and holds what can be measured: an
+icon and a name keep their block, and the Pod opens or closes only at a listed step whose text says so. The rest (the
+first picture, the cast, what is explained twice) is judged by watching the end of the lesson before, this lesson, and
+the start of the lesson after, in one go.
+
 ## Form
 
 Every block is drawn by `drawBox` and follows the same rules, so the scene reads as one set of objects:
@@ -93,8 +120,8 @@ a colour. Add a kind only for a new role.
 |---|---|---|---|
 | `controller` | keeps Pods running to a spec | amber | Deployment (4.4), DaemonSet, StatefulSet, Job, CronJob |
 | `set` | a long low slab that holds its Pods | white / slate | ReplicaSet (4.4) |
-| `pod` | a Pod | blue | Pod (4.4: the new template) |
-| `pod-alt` | a Pod that differs from its neighbours | purple | Pod (4.4: the old template) |
+| `pod` | a Pod | blue | Pod (4.4: the first version) |
+| `pod-alt` | a Pod that differs from its neighbours | purple | Pod (4.4: the new version) |
 | `network` | sends traffic to Pods | orange | Service (4.4), Ingress |
 | `node` | a machine: a wide low plate Pods stand on | stone | Node |
 | `storage` | holds data beyond a Pod's life | teal | PersistentVolume, PersistentVolumeClaim, StorageClass |
@@ -124,12 +151,13 @@ A new object must be told apart at a glance, and colour alone does not do that. 
 2. **A detail on its face.** The API server is the block with the door (`door`): every request goes through it. A
    container has ribbed sides, like a shipping container (`container`). A Pod seen from the inside is a tray with a rim
    (`rim`); seen from the outside it is a closed block. A lesson that goes from one to the other says so and shows the
-   same Pod closing or opening (4.4 opens that way). A Pod that differs from its neighbours (`pod-alt`) has a band round its foot, so it is told apart without
-   its hue.
+   same Pod closing or opening (4.4 opens that way). A Pod that differs from its neighbours (`pod-alt`) has a band
+   round its foot, so it is told apart without its hue.
 3. **Its icon, or its sign.** `etcd`, `api`, `kubelet` and `k-proxy` wear their Kubernetes community icon. Upstream draws
    the API server, the scheduler and both controller managers with one and the same glyph (only the name under it
    differs), so only the API server wears it. The scheduler carries a sign of its own, four places with one taken
-   (`slotsGlyph`), and a controller manager a control loop (`loopGlyph`); the cloud one is dashed, because it is optional.
+   (`slotsGlyph`), and a controller and a controller manager a control loop (`loopGlyph`); the cloud one is dashed, because it is
+   optional. The `control-plane` icon is the whole control plane's, never one component's.
 4. **Its colour**, which says its role and never stands alone.
 
 The control plane is an orchid plate with the `control-plane` icon in its back corner; its components stand on it in

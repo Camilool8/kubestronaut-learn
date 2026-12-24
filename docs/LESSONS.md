@@ -2,7 +2,7 @@
 
 A lesson is one folder with three files. This page is the path from an empty folder to a published lesson, then the reference for each file.
 
-Before you draw anything, read [Visual vocabulary](visual-vocabulary.md): it defines the shapes, colours and markers every scene shares. If the lesson has an entry in [Lesson notes](lesson-notes.md), read that too: it holds the teaching move planned for it.
+Before you draw anything, read [Visual vocabulary](visual-vocabulary.md): it defines the shapes, colours and markers every scene shares. Then open the published lessons before and after yours and step through them: a lesson starts from what the learner has already seen ([Every lesson builds on the ones before it](visual-vocabulary.md#every-lesson-builds-on-the-ones-before-it)). If the lesson has an entry in [Lesson notes](lesson-notes.md), read that too: it holds the teaching move planned for it.
 
 ## The steps
 
@@ -12,7 +12,8 @@ Before you draw anything, read [Visual vocabulary](visual-vocabulary.md): it def
 4. Write `lesson.ts`: the steps, the state each one settles on, the code, the facts and the sources.
 5. Write `scene.ts`: the diagram.
 6. Add the lesson's id to `READY` in `src/curriculum/ready.ts`. That publishes it.
-7. Run `pnpm check`.
+7. If a published lesson comes later in the course and draws the same things, rebuild it on yours in the same pull request: its first step, its wording and what it no longer needs to introduce.
+8. Run `pnpm check`.
 
 ## The folder
 
@@ -146,6 +147,7 @@ Mark the lesson ready by adding its id to `READY` in `src/curriculum/ready.ts` (
 `pnpm check` runs these against every lesson:
 
 - `tests/unit/lesson-contract.test.ts`, for every lesson folder: each adjacent step pair, forward and backward, folds onto its target, fits in 8000ms (`MAX_STEP_MS`) and comes out sorted; plans name only built actors; facts keep their ids and stay within `max` and `floor`; `render` is idempotent, sets no `transform` on actor groups and marks exactly the hidden actors `data-hidden`.
+- `tests/unit/lesson-continuity.test.ts`, across the published lessons in course order: an icon and a label's name keep the kind of block they first stood for, and the Pod changes between open and closed only at the steps listed there, whose text says so.
 - `defineLesson` and `validateLessonText` (run on every load and at build time): structure, text completeness, markup, scene labels, fact labels, short labels, code line numbers, and citations (every id a step, the exam or a maturity entry names is a lesson source, and every source is cited).
 - `checkPractice` (`src/lessons/load.ts`, run on every load): the exam's bank and domain agree with `course.banks` and the chapter's checkpoint.
 - `tests/unit/freshness-gate.test.ts`: every ready lesson is current (below).
