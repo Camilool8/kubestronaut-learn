@@ -190,7 +190,17 @@ test("4x CPU: no long task over 50ms while steps play", { tag: "@quiet" }, async
         for (const e of list.getEntries()) w.__long.push(e.duration);
       }).observe({ type: "longtask" });
     });
-    await page.locator('[data-controls] button[data-go="next"]').click();
+    // Clicked from inside the page, in a task of its own: Playwright's mouse runs its hit check on the throttled CPU too,
+    // up to 28ms in the same task as the click, and the test would count it as the page's.
+    await page.evaluate(
+      () =>
+        new Promise<void>((done) =>
+          setTimeout(() => {
+            document.querySelector<HTMLElement>('[data-controls] button[data-go="next"]')!.click();
+            done();
+          }, 50),
+        ),
+    );
     await idle(page);
     // Long task entries are delivered after their task: let two frames pass.
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
