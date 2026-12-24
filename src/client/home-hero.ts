@@ -1,7 +1,8 @@
 /*
  * The home page's hero: a small cluster that keeps what it was asked for.
  *
- * Its own drawing, on a canvas, sharing nothing with the lesson engine. A control plane, a Service and three nodes on
+ * Its own drawing, on a canvas, sharing nothing with the lesson engine but the look of a block: rounded corners, a tone
+ * that turns round the front one, light along the top's front rim and a soft shadow where it stands. A control plane, a Service and three nodes on
  * an isometric floor. The Deployment wants WANT Pods: the control plane signals a node, a Pod drops in, starts (amber)
  * and becomes ready (green); requests travel in through the Service to the Pods. Now and then a Pod fails and is
  * replaced, and the reader can delete one themselves (a tap on a Pod, or the button under the scene): the count dips
@@ -55,6 +56,8 @@ const PULSE_MS = 420;
 /** How long a failed request's mark stays where it failed. */
 const MISS_MS = 1300;
 const FADE_MS = 160;
+/** The most pixels the canvas may hold: a large screen at twice its CSS size, or any phone at full resolution. */
+const MAX_PIXELS = 6_000_000;
 /** Screen px per tile under which a chip keeps to the object's name (a phone): no room for the count beside it. */
 const ROOMY_SCALE = 34;
 
@@ -134,7 +137,7 @@ const PALETTE = [
   "pod-top", "pod-left", "pod-right",
   "cp-top", "cp-left", "cp-right",
   "svc-top", "svc-left", "svc-right",
-  "ok", "wait", "bad", "bead", "signal",
+  "ok", "wait", "bad", "bead", "signal", "shadow", "bevel",
 ] as const;
 type Colour = (typeof PALETTE)[number];
 
@@ -178,15 +181,15 @@ export function startHomeHero(root: HTMLElement): void {
 
   /**
    * Each icon as an image, once fetched. The files give their size in millimetres, and some browsers rasterise an SVG
-   * image at that size however large it is then drawn: each is given a 160px box first, so it stays sharp.
+   * image at that size however large it is then drawn: each is given a 512px box first, so it stays sharp.
    */
   const icons: Partial<Record<Icon, HTMLImageElement>> = {};
   async function loadIcon(name: Icon): Promise<void> {
     try {
       const text = await (await fetch(`${root.dataset.base ?? "/"}icons/k8s/${name}.svg`)).text();
       const doc = new DOMParser().parseFromString(text, "image/svg+xml");
-      doc.documentElement.setAttribute("width", "160");
-      doc.documentElement.setAttribute("height", "160");
+      doc.documentElement.setAttribute("width", "512");
+      doc.documentElement.setAttribute("height", "512");
       const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(doc)], { type: "image/svg+xml" }));
       const img = new Image();
       img.src = url;
@@ -209,9 +212,10 @@ export function startHomeHero(root: HTMLElement): void {
   function resize(): void {
     const box = canvas!.getBoundingClientRect();
     if (!(box.width > 0 && box.height > 0)) return;
-    dpr = Math.min(2, devicePixelRatio || 1);
     w = box.width;
     h = box.height;
+    // The screen's own resolution (a phone's is 3), unless the canvas would then hold more than MAX_PIXELS.
+    dpr = Math.min(3, devicePixelRatio || 1, Math.sqrt(MAX_PIXELS / (w * h)));
     canvas!.width = Math.round(w * dpr);
     canvas!.height = Math.round(h * dpr);
     backdrop.width = canvas!.width;
@@ -316,24 +320,69 @@ export function startHomeHero(root: HTMLElement): void {
 
   /* ---------------------------------------------------------------- drawing */
 
-  function poly(points: Pt[], fill: string, alpha = 1): void {
+  function path(points: Pt[], close = true): void {
     ctx!.beginPath();
     points.forEach(([x, y], i) => (i ? ctx!.lineTo(x, y) : ctx!.moveTo(x, y)));
-    ctx!.closePath();
-    ctx!.globalAlpha = alpha;
-    ctx!.fillStyle = fill;
-    ctx!.fill();
-    ctx!.strokeStyle = colour.ink;
-    ctx!.stroke();
+    if (close) ctx!.closePath();
+  }
+
+  /** A block's footprint with rounded corners, as tiles, in three runs: the left side and front corner, the right side, the back. */
+  function footprint(x0: number, y0: number, x1: number, y1: number, r: number): [Pt[], Pt[], Pt[]] {
+    const arc = (cx: number, cy: number, a0: number, a1: number): Pt[] => {
+      const n = Math.round(Math.abs(a1 - a0) / 9);
+      return Array.from({ length: n + 1 }, (_, i) => {
+        const a = ((a0 + ((a1 - a0) * i) / n) * Math.PI) / 180;
+        return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+      });
+    };
+    return [
+      [...arc(x0 + r, y1 - r, 135, 90), ...arc(x1 - r, y1 - r, 90, 0)],
+      arc(x1 - r, y0 + r, 0, -45),
+      [...arc(x1 - r, y0 + r, -45, -90), ...arc(x0 + r, y0 + r, -90, -180), ...arc(x0 + r, y1 - r, 180, 135)],
+    ];
+  }
+  /** The corner radius of a block, as the lessons' blocks have it (engine/iso.ts cornerRadius). */
+  const radiusOf = (a: number, b: number) => Math.min(0.16 * Math.min(a, b), 0.32);
+
+  /** The soft shadow a block casts where it stands: its footprint, nudged towards the reader, in plates that thin out. */
+  function shadow(x0: number, y0: number, x1: number, y1: number, z: number, alpha = 1): void {
+    ctx!.fillStyle = colour.shadow;
+    const r = radiusOf(x1 - x0, y1 - y0);
+    for (const [grow, a] of [[0.16, 0.2], [0.11, 0.28], [0.06, 0.4], [0.02, 0.5]] as const) {
+      path(footprint(x0 - grow + 0.08, y0 - grow + 0.08, x1 + grow + 0.08, y1 + grow + 0.08, r + grow).flat().map(([x, y]) => at(x, y, z)));
+      ctx!.globalAlpha = a * alpha;
+      ctx!.fill();
+    }
     ctx!.globalAlpha = 1;
   }
 
-  /** A box from (x0, y0) to (x1, y1) on the floor, `z` up from it and `hgt` tall: right face, left face, then top. */
+  /** A box from (x0, y0) to (x1, y1) on the floor, `z` up from it and `hgt` tall: its sides, its top, light, then ink. */
   function box(x0: number, y0: number, x1: number, y1: number, z: number, hgt: number, tone: "plate" | "pod" | "cp" | "svc", alpha = 1): void {
     const top = z + hgt;
-    poly([at(x1, y0, z), at(x1, y1, z), at(x1, y1, top), at(x1, y0, top)], colour[`${tone}-right`], alpha);
-    poly([at(x0, y1, z), at(x1, y1, z), at(x1, y1, top), at(x0, y1, top)], colour[`${tone}-left`], alpha);
-    poly([at(x0, y0, top), at(x1, y0, top), at(x1, y1, top), at(x0, y1, top)], colour[`${tone}-top`], alpha);
+    const r = radiusOf(x1 - x0, y1 - y0);
+    const [left, right, back] = footprint(x0, y0, x1, y1, r);
+    const up = (pts: Pt[], level: number) => pts.map(([x, y]) => at(x, y, level));
+    const front = [...left, ...right];
+    const [rim, base] = [up(front, top), up(front, z)];
+    ctx!.globalAlpha = alpha;
+    // The sides are one shape: the left tone turns into the right one across the front corner.
+    const [from, to] = [at(x1 - r, y1, 0)[0], at(x1, y1 - r, 0)[0]];
+    const sides = ctx!.createLinearGradient(from, 0, to, 0);
+    sides.addColorStop(0, colour[`${tone}-left`]);
+    sides.addColorStop(1, colour[`${tone}-right`]);
+    path([...rim, ...base.slice().reverse()]);
+    ctx!.fillStyle = sides;
+    ctx!.fill();
+    path([...rim, ...up(back, top)]);
+    ctx!.fillStyle = colour[`${tone}-top`];
+    ctx!.fill();
+    path(rim, false);
+    ctx!.strokeStyle = colour.bevel;
+    ctx!.stroke();
+    path([...base, ...up(back, top)]);
+    ctx!.strokeStyle = colour.ink;
+    ctx!.stroke();
+    ctx!.globalAlpha = 1;
   }
 
   /**
@@ -461,6 +510,7 @@ export function startHomeHero(root: HTMLElement): void {
       }
     }
     const x0 = s.x + shake;
+    if (z < 0.4) shadow(x0, s.y, x0 + POD, s.y + POD, NODE_H, alpha * (1 - Math.max(z, 0) / 0.4));
     box(x0, s.y, x0 + POD, s.y + POD, NODE_H + Math.max(z, -0.02), POD * 0.82, "pod", alpha);
     const light = p.state === "ready" ? colour.ok : p.state === "failing" ? colour.bad : colour.wait;
     const topZ = NODE_H + Math.max(z, -0.02) + POD * 0.82;
@@ -492,6 +542,7 @@ export function startHomeHero(root: HTMLElement): void {
     ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx!.clearRect(0, 0, w, h);
     ctx!.lineJoin = "round";
+    ctx!.imageSmoothingQuality = "high";
     ctx!.lineWidth = 1.25;
     hits = [];
     tags = [];
@@ -593,6 +644,7 @@ export function startHomeHero(root: HTMLElement): void {
     ctx!.lineCap = "butt";
     ctx!.lineWidth = 1.25;
 
+    for (const b of [CONTROL, SERVICE, ...NODES]) shadow(b.x0, b.y0, b.x1, b.y1, 0);
     box(CONTROL.x0, CONTROL.y0, CONTROL.x1, CONTROL.y1, 0, CONTROL.h, "cp");
     iconOn("deploy", (CONTROL.x0 + CONTROL.x1) / 2, (CONTROL.y0 + CONTROL.y1) / 2, CONTROL.h, 1.8);
     box(SERVICE.x0, SERVICE.y0, SERVICE.x1, SERVICE.y1, 0, SERVICE.h, "svc");
@@ -604,11 +656,7 @@ export function startHomeHero(root: HTMLElement): void {
     const taken = new Set(pods.filter((p) => p.state !== "signal").map((p) => p.slot));
     SLOTS.forEach((s, i) => {
       if (taken.has(i)) return;
-      ctx!.beginPath();
-      [at(s.x, s.y, NODE_H), at(s.x + POD, s.y, NODE_H), at(s.x + POD, s.y + POD, NODE_H), at(s.x, s.y + POD, NODE_H)].forEach(([x, y], k) =>
-        k ? ctx!.lineTo(x, y) : ctx!.moveTo(x, y),
-      );
-      ctx!.closePath();
+      path(footprint(s.x, s.y, s.x + POD, s.y + POD, radiusOf(POD, POD)).flat().map(([x, y]) => at(x, y, NODE_H)));
       ctx!.globalAlpha = 0.5;
       ctx!.strokeStyle = colour.label;
       ctx!.stroke();

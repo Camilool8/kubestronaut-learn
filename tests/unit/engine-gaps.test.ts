@@ -64,12 +64,12 @@ test("a sticker drawn with other titles is as wide as the widest, and stickerTex
 
 test("a link takes several bends, in order", () => {
   const g = link(group(), [0, 0, 0], [3, 3, 0], { via: [[0, 2, 0], [3, 2, 0]] });
-  const pts = g.querySelector("path")!.getAttribute("d")!.slice(1).split("L");
-  expect(pts).toHaveLength(4);
-  const [x, y] = iso(0, 2, 0);
-  expect(pts[1]!.split(" ").map(Number)[0]).toBeCloseTo(x, 1);
-  expect(pts[1]!.split(" ").map(Number)[1]).toBeCloseTo(y, 1);
-  expect(link(group(), [0, 0, 0], [3, 3, 0], { via: [0, 2, 0] }).querySelector("path")!.getAttribute("d")!.split("L")).toHaveLength(3);
+  // Each bend is a rounded turn about its point, in order.
+  const bends = (el: Element) => [...el.querySelector("path")!.getAttribute("d")!.matchAll(/Q(-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+  const at = [iso(0, 2, 0), iso(3, 2, 0)];
+  expect(bends(g)).toHaveLength(2);
+  bends(g).forEach((p, i) => p.forEach((v, k) => expect(v).toBeCloseTo(at[i]![k]!, 1)));
+  expect(bends(link(group(), [0, 0, 0], [3, 3, 0], { via: [0, 2, 0] }))).toHaveLength(1);
 });
 
 test("a rewind pulses an actor whose title or light changes", () => {
@@ -139,8 +139,10 @@ test("every sign and outline is a closed shape inside its own size", () => {
 
 test("a call ends in an arrowhead at the receiver", () => {
   const g = link(group(), [0, 0, 0], [3, 0, 0], { style: "call" });
-  const tip = g.querySelector(".call-head")!.getAttribute("d")!.slice(1).split("L")[0]!.split(" ").map(Number);
+  const head = g.querySelector(".call-head")!.getAttribute("d")!.slice(1, -1).split("L").map((p) => p.split(" ").map(Number));
   const [x, y] = iso(3, 0, 0);
-  expect(tip[0]).toBeCloseTo(x, 1);
-  expect(tip[1]).toBeCloseTo(y, 1);
+  // Its rounded tip reaches the receiver's end of the line, and the line stops inside the head.
+  expect(Math.min(...head.map((p) => Math.hypot(p[0]! - x, p[1]! - y)))).toBeLessThan(1);
+  const end = g.querySelector(".call-link")!.getAttribute("d")!.split("L").at(-1)!.split(" ").map(Number);
+  expect(Math.hypot(end[0]! - x, end[1]! - y)).toBeCloseTo(8, 1);
 });

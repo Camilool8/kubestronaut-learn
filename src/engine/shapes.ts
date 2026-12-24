@@ -1,4 +1,4 @@
-import { cornerRadius, decalMatrix, extrusion, iso, plate, prism, type BoxSpec, type Pt } from "./iso";
+import { cornerRadius, extrusion, iso, levelMatrix, plate, prism, type BoxPaths, type BoxSpec, type Pt } from "./iso";
 import { num2, ringPath } from "./num";
 import { declare, keepStickerLayout, rectOf, STICKER, stickerFace, stickerHeight, stickerLayoutWidth } from "./bounds";
 import { currentStickerFonts } from "./text";
@@ -29,6 +29,8 @@ const el = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, 
  * next to iconSymbols(), e.g. `<svg class="scene"><defs>{iconSymbols()}{sceneDefs()}</defs>...`:
  * - `ks-shade`: a soft vertical darkening over a box's side faces (light from above);
  * - `ks-sheen`: a faint light across a box's top face, strongest at its back corner;
+ * - `ks-turn-<kind>`: the right face's colour coming in across a rounded front corner, one per box kind (and one for
+ *   each muted Pod), since a gradient cannot take its colour from the shape it fills.
  (Contact shadows are feathered by stacking, not blurred: an SVG blur is redrawn on every camera frame, and WebKit
  * cannot keep up with that on a phone.)
  * Gradients use black and white at low opacity, so they work over every face colour in both themes. Each peak lies
@@ -41,7 +43,13 @@ export function sceneDefs(): string {
     '<linearGradient id="ks-shade" x1="0" y1="0" x2="0" y2="1">' +
     '<stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".1"/></linearGradient>' +
     '<linearGradient id="ks-sheen" x1="0" y1="0" x2="1" y2="1">' +
-    '<stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+    '<stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
+    [...BOX_KINDS.filter((k) => k !== "ghost").map((k) => [k, ""]), ["pod", "-muted"], ["pod-alt", "-muted"]]
+      .map(([kind, muted]) => {
+        const stop = (at: number) => `<stop offset="${at}" stop-opacity="${at}" style="stop-color:var(--face-${kind}-right${muted})"/>`;
+        return `<linearGradient id="ks-turn-${kind}${muted}">${stop(0)}${stop(1)}</linearGradient>`;
+      })
+      .join("")
   );
 }
 
@@ -62,12 +70,27 @@ export const BOX_KINDS = [
 export type BoxKind = (typeof BOX_KINDS)[number];
 
 /**
- * A block, rounded in plan by its own corner radius (`cornerRadius`: Pods sharp, slabs rounded; see `prism`), or by
- * `radius` tiles when given (a chip's pill). Paint
- * order: left, right, the shade over both sides, top, the sheen over the top, the front edge (sharp blocks only), then
- * the outline (silhouette and top rim). Faces are fills only; the ink is in the edges and the outline. A rounded
- * block's two sides meet with no ink between them, so the left fill also runs under the right face: the right face's
- * antialiased edge then blends into the left colour, never into the ground (no hairline seam). Colours and ink come
+ * The parts of a solid, in paint order: left, the turn of a rounded front corner, right, the steps that turn the left tone into the right one round a curve,
+ * the shade over the sides, top, the sheen over the top, the bevel (light along the top's front rim), the inner edges,
+ * then the outline (the silhouette). Faces are fills only; the ink is in the edges and the outline. The left fill also
+ * runs under the right face, so the right face's antialiased edge blends into the left colour, never into the ground.
+ */
+function paint(g: SVGGElement, p: BoxPaths, kind: BoxKind): void {
+  el("path", { class: "face-left", d: p.left + p.right }, g);
+  if (p.corner) el("path", { class: "face-turn", d: p.corner, fill: `url(#ks-turn-${kind})` }, g);
+  if (p.right) el("path", { class: "face-right", d: p.right }, g);
+  for (const { d, alpha } of p.turn) el("path", { class: "face-right", d, "fill-opacity": alpha }, g);
+  el("path", { class: "shade", d: p.left + p.right, fill: "url(#ks-shade)" }, g);
+  el("path", { class: "face-top", d: p.top }, g);
+  el("path", { class: "sheen", d: p.top, fill: "url(#ks-sheen)" }, g);
+  el("path", { class: "bevel", d: p.bevel }, g);
+  if (p.edges) el("path", { class: "edges", d: p.edges }, g);
+  el("path", { class: "outline", d: p.outline }, g);
+}
+
+/**
+ * A block, rounded in plan by its own corner radius (`cornerRadius`; see `prism`), or by `radius` tiles when given
+ * (0 for a sharp one), drawn by `paint`. Colours and ink come
  * from scene.css by class. Declares (bounds.ts) the bounds of the rings it draws: plate() at its base and its top.
  */
 export function drawBox(parent: SVGGElement, b: BoxSpec & { kind: BoxKind; radius?: number }): SVGGElement {
@@ -75,13 +98,7 @@ export function drawBox(parent: SVGGElement, b: BoxSpec & { kind: BoxKind; radiu
   const p = prism(b, radius);
   declare(parent, { object: rectOf([...plate(b, radius), ...plate({ ...b, z: b.z + b.h }, radius)]) });
   const g = el("g", { class: `box box--${b.kind}` }, parent) as SVGGElement;
-  el("path", { class: "face-left", d: p.left + p.right }, g);
-  el("path", { class: "face-right", d: p.right }, g);
-  el("path", { class: "shade", d: p.left + p.right, fill: "url(#ks-shade)" }, g);
-  el("path", { class: "face-top", d: p.top }, g);
-  el("path", { class: "sheen", d: p.top, fill: "url(#ks-sheen)" }, g);
-  el("path", { class: "edges", d: p.edges }, g);
-  el("path", { class: "outline", d: p.outline }, g);
+  paint(g, p, b.kind);
   return g;
 }
 
@@ -96,13 +113,7 @@ export function drawSolid(
   const p = extrusion(s.ring, s.z, s.h, s.bands);
   declare(parent, { object: rectOf(p.points) });
   const g = el("g", { class: `box box--${s.kind}` }, parent) as SVGGElement;
-  el("path", { class: "face-left", d: p.left + p.right }, g);
-  if (p.right) el("path", { class: "face-right", d: p.right }, g);
-  el("path", { class: "shade", d: p.left + p.right, fill: "url(#ks-shade)" }, g);
-  el("path", { class: "face-top", d: p.top }, g);
-  el("path", { class: "sheen", d: p.top, fill: "url(#ks-sheen)" }, g);
-  if (p.edges) el("path", { class: "edges", d: p.edges }, g);
-  el("path", { class: "outline", d: p.outline }, g);
+  paint(g, p, s.kind);
   return g;
 }
 
@@ -112,28 +123,49 @@ export function drawMark(parent: SVGGElement, rings: readonly (readonly (readonl
   return el("path", { class: "mark", d, "fill-rule": "evenodd" }, parent);
 }
 
-/**
- * A soft contact shadow under a box: its footprint on the plane z, nudged towards the viewer, drawn as three plates
- * that grow and thin out, so the edge feathers without a blur filter. Each is rounded in plan by the footprint's
- * corner radius plus its growth (a true offset, so a sharp Pod's shadow softens by its growth only). Draw it before
- * the box it belongs to. Each layer's fill-opacity multiplies --scene-shadow (scene.css), so the core is about as dark
- * as the old blurred shadow and the outer ring is a faint halo. Declares the union of its plates.
- */
+/** The plates of a contact shadow, outermost first: how far each grows (tiles) and its share of --scene-shadow. */
 export const SHADOW_LAYERS = [
-  { grow: 0.15, opacity: 0.25 },
-  { grow: 0.105, opacity: 0.35 },
-  { grow: 0.06, opacity: 0.75 },
+  { grow: 0.2, opacity: 0.12 },
+  { grow: 0.16, opacity: 0.18 },
+  { grow: 0.12, opacity: 0.24 },
+  { grow: 0.08, opacity: 0.32 },
+  { grow: 0.04, opacity: 0.5 },
 ] as const;
 
+/** A closed plan ring moved outwards by `by` tiles, each point along the mean normal of its two sides. */
+function grown(ring: readonly (readonly [number, number])[], by: number): [number, number][] {
+  const n = ring.length;
+  const area = ring.reduce((sum, [x, y], i) => sum + x * ring[(i + 1) % n]![1] - ring[(i + 1) % n]![0] * y, 0);
+  const out = area < 0 ? -by : by;
+  return ring.map(([x, y], i) => {
+    const [ax, ay] = ring[(i + n - 1) % n]!;
+    const [bx, by2] = ring[(i + 1) % n]!;
+    const len = Math.hypot(bx - ax, by2 - ay) || 1;
+    return [x + ((by2 - ay) / len) * out, y - ((bx - ax) / len) * out];
+  });
+}
+
+/**
+ * A soft contact shadow under a box: its footprint on the plane z, nudged towards the viewer, drawn as plates that grow
+ * and thin out (SHADOW_LAYERS), so the edge feathers without a blur filter. Each is rounded in plan by the footprint's
+ * corner radius plus its growth (a true offset). A solid that is not a box gives its plan outline (`ring`), so its
+ * shadow has its shape. Draw it before the box it belongs to. Declares the union of its plates.
+ */
 export function drawShadow(
   parent: SVGGElement,
-  r: { x: number; y: number; z: number; w: number; d: number; radius?: number },
+  r: { x: number; y: number; z: number; w: number; d: number; radius?: number; ring?: readonly (readonly [number, number])[] },
 ): SVGGElement {
   const shift = 0.1;
   const radius = r.radius ?? cornerRadius(r.w, r.d);
   const g = el("g", { class: "ground-shadow" }, parent) as SVGGElement;
   const drawn: Pt[] = [];
   for (const { grow, opacity } of SHADOW_LAYERS) {
+    if (r.ring) {
+      const ring = grown(r.ring, grow).map(([x, y]) => iso(x + shift, y + shift, r.z));
+      drawn.push(...ring);
+      el("path", { d: ringPath(ring), "fill-opacity": opacity }, g);
+      continue;
+    }
     const layer = { x: r.x - grow + shift, y: r.y - grow + shift, z: r.z, w: r.w + 2 * grow, d: r.d + 2 * grow };
     const ring = plate(layer, radius + grow);
     drawn.push(...ring);
@@ -166,7 +198,7 @@ export function drawTopIcon(parent: SVGGElement, iconId: IconId, b: BoxSpec, fra
   return drawDecal(parent, iconId, b.x + (b.w - size) / 2, b.y + (b.d - size) / 2, b.z + b.h, size, size);
 }
 
-/** Skews a resource icon onto the top-face plane via the decal matrix. */
+/** A resource icon lying on the plane z in the rectangle x..x+w, y..y+d, facing the reader (iso.ts levelMatrix). */
 export function drawDecal(
   parent: SVGGElement,
   iconId: IconId,
@@ -178,7 +210,7 @@ export function drawDecal(
 ): SVGGElement {
   const g = el(
     "g",
-    { class: `decal decal--${iconId}`, transform: `matrix(${decalMatrix(x, y, z, w, d).map(num2).join(" ")})` },
+    { class: `decal decal--${iconId}`, transform: `matrix(${levelMatrix(x + w / 2, y + d / 2, z, Math.min(w, d)).map(num2).join(" ")})` },
     parent,
   ) as SVGGElement;
   el("use", { href: `#k8s-${iconId}`, width: 1, height: 1 }, g);
@@ -358,14 +390,32 @@ export function stickerSub(sticker: Element): string {
     .join(", ");
 }
 
+/** How far from a bend a link starts to turn, in scene units. */
+const BEND = 14;
+
+/** A line through `pts` whose bends are rounded. */
+function bendPath(pts: readonly Pt[]): string {
+  const at = (p: Pt) => `${num2(p[0])} ${num2(p[1])}`;
+  const towards = (p: Pt, q: Pt): Pt => {
+    const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    const k = len ? Math.min(BEND, len / 2) / len : 0;
+    return [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k];
+  };
+  const straight = (a: Pt, p: Pt, b: Pt) => Math.abs((p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0])) < 1e-6;
+  return pts.reduce((d, p, i) => {
+    const [a, b] = [pts[i - 1], pts[i + 1]];
+    if (!a) return `M${at(p)}`;
+    return !b || straight(a, p, b) ? `${d}L${at(p)}` : `${d}L${at(towards(p, a))}Q${at(p)} ${at(towards(p, b))}`;
+  }, "");
+}
+
 /**
- * A link: a polyline that passes through `via` (one bend, or several in order), a `<style>-link` path (builders.ts LINK_STYLES: an owner's dotted line
+ * A link: a polyline that passes through `via` (one bend, or several in order, each rounded), a `<style>-link` path (builders.ts LINK_STYLES: an owner's dotted line
  * by default, a selector's dashes, a mount's solid line). Dashes and flow are styled in scene.css. Declares its points.
  */
 export function drawLink(parent: SVGGElement, from: Pt, via: Pt | readonly Pt[], to: Pt, style: LinkStyle = "owner"): SVGPathElement {
   const bends = (typeof via[0] === "number" ? [via] : via) as readonly Pt[];
   const pts = [from, ...bends, to];
   declare(parent, { object: rectOf(pts) });
-  const d = `M${pts.map((p) => `${num2(p[0])} ${num2(p[1])}`).join("L")}`;
-  return el("path", { class: `${style}-link`, d }, parent);
+  return el("path", { class: `${style}-link`, d: bendPath(pts) }, parent);
 }

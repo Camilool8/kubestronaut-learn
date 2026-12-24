@@ -1,38 +1,41 @@
 /*
- * Historical fixture capture script for tests/unit/bounds.test.ts.
- *
- * Captured tests/unit/fixtures/4-4-frames.json and tests/unit/fixtures/4-4-measure.json
- * from a build of commit 8b1cf8e (the last build with the scene's hidden measuring copy,
- * .scene-measure, which was later removed). Because later builds have no
- * .scene-measure element, this script is kept for provenance and cannot run against HEAD.
- *
- * Usage against an 8b1cf8e preview server:
- *   KS_E2E_PORT=4379 node scripts/capture-4-4-frames.mjs <repo-dir> <out-frames.json> <out-measure.json>
+ * Measures what lesson 4.4 draws, in a real browser, for tests/unit/bounds.test.ts: the camera frames a step from
+ * geometry the shapes declare, and that test holds the declarations to these getBBox measurements. Run it again when the
+ * form of a block changes, never to make a failing test pass without knowing why it moved.
+ * Usage: pnpm build && node scripts/capture-4-4-frames.mjs [port]
+ * Writes tests/unit/fixtures/4-4-frames.json (label scale 1) and 4-4-measure.json (fonts, text widths, and the frames at
+ * the label scale a phone's stage has, 390x844).
  */
-import { createRequire } from "node:module";
+import { spawn } from "node:child_process";
 import { writeFileSync } from "node:fs";
+import { chromium } from "@playwright/test";
 
-const [wt, outFrames, outText] = process.argv.slice(2);
-if (!wt || !outFrames || !outText) {
-  console.error("Usage: KS_E2E_PORT=<port> node scripts/capture-4-4-frames.mjs <repo-dir> <out-frames.json> <out-measure.json>");
-  process.exit(1);
+const [port = "4393"] = process.argv.slice(2);
+const [outFrames, outText] = ["tests/unit/fixtures/4-4-frames.json", "tests/unit/fixtures/4-4-measure.json"];
+const base = `http://localhost:${port}/kubestronaut-learn/04-workloads/4-4-replicasets-deployments/`;
+const server = spawn("pnpm", ["exec", "astro", "preview", "--port", port, "--ignore-lock"], { stdio: "ignore" });
+for (let i = 0; !(await fetch(base).then((r) => r.ok, () => false)); i++) {
+  if (i > 60) {
+    server.kill();
+    throw new Error(`no page at ${base}: run pnpm build first`);
+  }
+  await new Promise((r) => setTimeout(r, 500));
 }
-const { chromium } = createRequire(`${wt}/package.json`)("@playwright/test");
-const base = `http://localhost:${process.env.KS_E2E_PORT}/kubestronaut-learn/04-workloads/4-4-replicasets-deployments/`;
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 await page.goto(base);
 const ids = await page.locator("[data-steps] > li[data-step-id]").evaluateAll((els) => els.map((e) => e.dataset.stepId));
 const frames = {};
-const cross = {};
 const scaledFrames = {};
 let labelScale = 1;
 const round = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Math.round(v * 1000) / 1000]));
-for (let n = 1; n <= ids.length; n++) {
+for (const wide of [true, false]) for (let n = 1; n <= ids.length; n++) {
+  await page.setViewportSize(wide ? { width: 1440, height: 900 } : { width: 390, height: 844 });
   await page.goto(`${base}#step-${n}`);
   await page.reload();
   await page.waitForFunction(() => !!document.querySelector("[data-lesson][data-ready]") && !document.querySelector("[data-lesson][data-busy]"));
+  await page.evaluate(() => document.fonts.ready);
   const got = await page.evaluate(() => {
     const svg = document.querySelector("svg[data-scene]");
     const union = (nodes) => {
@@ -45,38 +48,30 @@ for (let n = 1; n <= ids.length; n++) {
       }
       return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
     };
-    const measure = svg.querySelector(":scope > .scene-measure");
-    const shown = (g) => [...g.querySelectorAll("[data-actor]:not([data-hidden])")];
-    const at = (scale) => {
-      const was = svg.style.getPropertyValue("--label-scale");
-      if (scale) svg.style.setProperty("--label-scale", scale);
-      const all = union(shown(measure));
-      measure.setAttribute("data-objects", "");
-      const objects = union(shown(measure));
-      measure.removeAttribute("data-objects");
-      svg.style.setProperty("--label-scale", was);
-      return { all, objects };
-    };
-    const { all, objects } = at("1");
-    const scaled = at(null);
-    const live = svg.querySelector(":scope > .scene-actors");
-    const undo = [];
+    const live = svg.querySelector(":scope > .scene-actors") ?? svg;
+    const shown = () => [...live.querySelectorAll("[data-actor]:not([data-hidden])")];
+    // The page is thrown away after each step, so the slides are undone for good: stickers lie where they were drawn.
     for (const st of live.querySelectorAll(".sticker")) {
-      for (const p of st.children) if (p.hasAttribute("transform")) { undo.push([p, "transform", p.getAttribute("transform")]); p.removeAttribute("transform"); }
+      for (const p of st.children) p.removeAttribute("transform");
       const line = st.querySelector("line");
       if (line?.dataset.x2) {
-        undo.push([line, "x2", line.getAttribute("x2")], [line, "y2", line.getAttribute("y2")]);
-        line.setAttribute("x2", line.dataset.x2); line.setAttribute("y2", line.dataset.y2);
+        line.setAttribute("x2", line.dataset.x2);
+        line.setAttribute("y2", line.dataset.y2);
       }
     }
-    const liveAll = union(shown(live));
-    for (const [el, k, v] of undo) el.setAttribute(k, v);
-    return { all, objects, scaled, liveAll, labelScale: svg.style.getPropertyValue("--label-scale"), small: svg.hasAttribute("data-small-labels"), viewBox: svg.getAttribute("viewBox") };
+    const labelScale = svg.style.getPropertyValue("--label-scale");
+    const scaledAll = union(shown());
+    svg.style.setProperty("--label-scale", "1");
+    const all = union(shown());
+    for (const st of live.querySelectorAll(".sticker")) st.style.display = "none";
+    const objects = union(shown());
+    return { all, objects, scaled: { all: scaledAll, objects }, labelScale };
   });
-  frames[ids[n - 1]] = { all: round(got.all), objects: round(got.objects) };
-  scaledFrames[ids[n - 1]] = { all: round(got.scaled.all), objects: round(got.scaled.objects) };
-  labelScale = Number(got.labelScale);
-  cross[ids[n - 1]] = { liveAll: round(got.liveAll), labelScale: got.labelScale, small: got.small, viewBox: got.viewBox };
+  if (wide) frames[ids[n - 1]] = { all: round(got.all), objects: round(got.objects) };
+  else {
+    scaledFrames[ids[n - 1]] = { all: round(got.scaled.all), objects: round(got.scaled.objects) };
+    labelScale = Number(got.labelScale);
+  }
 }
 const text = await page.evaluate(() => {
   const svg = document.querySelector("svg[data-scene]");
@@ -91,6 +86,6 @@ const text = await page.evaluate(() => {
   return { fonts, widths: { [fonts.title]: measure(fonts.title, titles), [fonts.sub]: measure(fonts.sub, subs) } };
 });
 await browser.close();
+server.kill();
 writeFileSync(outFrames, JSON.stringify(frames, null, 2) + "\n");
 writeFileSync(outText, JSON.stringify({ ...text, scaled: { labelScale, frames: scaledFrames } }, null, 2) + "\n");
-console.log(JSON.stringify(cross, null, 1));

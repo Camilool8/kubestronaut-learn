@@ -81,7 +81,8 @@ test("the scene has no measuring copy", async ({ page }) => {
     nodes: svg.querySelectorAll("*").length,
   }));
   expect(scene.measure).toBe(0);
-  expect(scene.nodes, JSON.stringify(scene)).toBeLessThan(400);
+  // A copy would double the count (450 on this lesson). A block is about nine nodes, five of them its shadow.
+  expect(scene.nodes, JSON.stringify(scene)).toBeLessThan(500);
 });
 
 test("390x844: a camera move does no layout reads", async ({ page }) => {

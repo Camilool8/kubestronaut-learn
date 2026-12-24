@@ -1,4 +1,4 @@
-import { boxFaces, cornerRadius, decalMatrix, faceMatrix, iso, plate, prism, TILE, type Pt } from "../../src/engine/iso";
+import { boxFaces, cornerRadius, faceMatrix, iso, levelMatrix, plate, prism, rimPoint, TILE, type Pt } from "../../src/engine/iso";
 
 const near = (a: number[], b: number[]) => {
   expect(a).toHaveLength(b.length);
@@ -29,25 +29,32 @@ test("box faces share edges", () => {
   }
 });
 
-test("decal maps unit square corners", () => {
-  const [a, b, c, d, e, f] = decalMatrix(1, 2, 0.5, 3, 2);
-  const map = (u: number, v: number) => [a * u + c * v + e, b * u + d * v + f];
-  near(map(0, 0), iso(1, 2, 0.5));
-  near(map(1, 0), iso(4, 2, 0.5));
-  near(map(0, 1), iso(1, 4, 0.5));
-  near(map(1, 1), iso(4, 4, 0.5));
-});
-
 /** The x,y pairs a path's commands pass through, in order. */
 const pathPts = (d: string) => [...d.matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
 
-test("cornerRadius: sharp under 1.5 tiles, else a tenth of the shorter side, at most 0.3", () => {
-  expect(cornerRadius(0.88, 1.056)).toBe(0); // a Pod
-  expect(cornerRadius(3.2, 3.2)).toBe(0.3); // the Deployment (0.32 capped)
-  expect(cornerRadius(5.6, 2.5)).toBe(0.25); // a ReplicaSet slab
-  expect(cornerRadius(2.4, 1.7)).toBeCloseTo(0.17, 9); // the Service
-  expect(cornerRadius(1.49, 9)).toBe(0);
-  expect(cornerRadius(1.5, 9)).toBeCloseTo(0.15, 9);
+test("cornerRadius: every block is rounded, 0.16 of the shorter side, at most 0.32", () => {
+  expect(cornerRadius(0.88, 1.056)).toBeCloseTo(0.1408, 9); // a Pod
+  expect(cornerRadius(1.2, 1.2)).toBeCloseTo(0.192, 9); // a kubelet
+  expect(cornerRadius(3.2, 3.2)).toBe(0.32); // the Deployment (0.51 capped)
+  expect(cornerRadius(2.4, 1.7)).toBeCloseTo(0.272, 9); // the Service
+});
+
+test("rimPoint: a block's corners as seen lie on its rounded rim, at the ring's own extremes", () => {
+  const b = { x: 1, y: 2, z: 0.5, w: 3, d: 2, h: 1 };
+  const ring = plate({ ...b, z: b.z + b.h }, cornerRadius(b.w, b.d));
+  const xs = ring.map((p) => p[0]);
+  const ys = ring.map((p) => p[1]);
+  expect(iso(...rimPoint(b, "left"))[0]).toBeCloseTo(Math.min(...xs), 6);
+  expect(iso(...rimPoint(b, "right"))[0]).toBeCloseTo(Math.max(...xs), 6);
+  expect(iso(...rimPoint(b, "back"))[1]).toBeCloseTo(Math.min(...ys), 1);
+  expect(iso(...rimPoint(b, "front"))[1]).toBeCloseTo(Math.max(...ys), 1);
+});
+
+test("levelMatrix lays a sign on the floor, level on screen, inside the square it is given", () => {
+  const [a, b, c, d, e, f] = levelMatrix(2, 3, 0.5, 1);
+  expect([b, c]).toEqual([0, 0]); // no tilt
+  near([a / 2 + e, d / 2 + f], iso(2, 3, 0.5));
+  expect(a / d).toBeCloseTo(Math.sqrt(3), 6); // the floor's own foreshortening
 });
 
 /** The distinct vertices of each subpath of a polyline path (M/L/Z only), in order. */
@@ -67,11 +74,14 @@ const verticals = (ring: number[][]) => {
   return [Math.min(...xs), Math.max(...xs)].map((x) => ring.filter((p) => Math.abs(p[0]! - x) < 1e-9));
 };
 
-test("prism, radius 0: a sharp six-corner silhouette with straight vertical sides, the top rim and the front edge", () => {
+test("prism, radius 0: a sharp six-corner silhouette with straight vertical sides, the bevel and the front edge", () => {
   const b = { x: 1, y: 2, z: 0.5, w: 2, d: 1, h: 1, kind: "pod" };
   const p = prism(b, 0);
   for (const d of [p.top, p.left, p.right, p.outline, p.edges]) expect(d).not.toMatch(/[QqAaCcSsTt]/);
-  const [ring, rim] = subpaths(p.outline);
+  const [ring, ...rest] = subpaths(p.outline);
+  expect(rest).toEqual([]);
+  const [rim] = subpaths(p.bevel);
+  expect(p.corner).toBe("");
   // The silhouette: six corners, back-top first, clockwise.
   sameSet(ring!, [iso(1, 2, 1.5), iso(3, 2, 1.5), iso(3, 2, 0.5), iso(3, 3, 0.5), iso(1, 3, 0.5), iso(1, 3, 1.5)].map(r2));
   expect(p.outline).toMatch(/^M[^M]*Z/); // the silhouette ring is closed
@@ -80,7 +90,7 @@ test("prism, radius 0: a sharp six-corner silhouette with straight vertical side
     expect(side).toHaveLength(2);
     expect(side[0]![0]).toBe(side[1]![0]);
   }
-  // The top's front rim runs left-top, front-top, right-top.
+  // The top's front rim, drawn as light, runs left-top, front-top, right-top.
   expect(rim).toEqual([iso(1, 3, 1.5), iso(3, 3, 1.5), iso(3, 2, 1.5)].map(r2));
   // The vertical front edge is the one inner edge.
   expect(subpaths(p.edges)).toEqual([[iso(3, 3, 1.5), iso(3, 3, 0.5)].map(r2)]);
@@ -95,14 +105,14 @@ test("prism, radius 0.3: rounded in plan, four arcs on the top ring, vertical si
   const p = prism(b, 0.3);
   for (const d of [p.top, p.left, p.right, p.outline]) expect(d).not.toMatch(/[QqAaCcSsTt]/);
   expect(p.edges).toBe("");
-  // The top ring: four 90-degree arcs of 6 segments (7 points each) joined by the four straight sides.
+  // The top ring: four 90-degree arcs of 12 segments (13 points each) joined by the four straight sides.
   const top = subpaths(p.top)[0]!.filter((q, i, a) => i < a.length - 1 || q[0] !== a[0]![0] || q[1] !== a[0]![1]);
-  expect(top).toHaveLength(28);
+  expect(top).toHaveLength(52);
   const len = (a: number[], c: number[]) => Math.hypot(c[0]! - a[0]!, c[1]! - a[1]!);
   const sides = top.map((q, i) => len(q, top[(i + 1) % top.length]!));
   const chord = Math.max(...sides.filter((s) => s < 0.3 * 40));
   expect(sides.filter((s) => s > 0.3 * 40)).toHaveLength(4);
-  expect(chord).toBeLessThan(0.3 * 40 * 0.4); // each arc segment spans 15 degrees
+  expect(chord).toBeLessThan(0.3 * 40 * 0.2); // each arc segment spans 7.5 degrees
   // No ring point lies outside the sharp footprint, and the sharp corners themselves are cut.
   const sharp = [iso(0, 0, 0.45), iso(5.6, 0, 0.45), iso(5.6, 2.5, 0.45), iso(0, 2.5, 0.45)];
   for (const c of sharp) expect(top.some((q) => len(q, c) < 0.5)).toBe(false);
@@ -113,10 +123,12 @@ test("prism, radius 0.3: rounded in plan, four arcs on the top ring, vertical si
     expect(side[0]![0]).toBe(side[1]![0]);
     expect(Math.abs(side[0]![1]! - side[1]![1]!)).toBeCloseTo(0.45 * 40, 1);
   }
-  // The left and right faces meet on the front arc's middle (its 45-degree point), exactly vertical.
-  const shared = subpaths(p.left)[0]!.filter((q) => subpaths(p.right)[0]!.some((s) => s[0] === q[0] && s[1] === q[1]));
-  expect(shared).toHaveLength(2);
-  expect(shared[0]![0]).toBe(shared[1]![0]);
+  // The front corner is one patch from the end of the left side to the start of the right one, and the right face
+  // overlaps its last segment, so nothing shows between them.
+  const xs = (d: string) => subpaths(d)[0]!.map((q) => q[0]!);
+  expect(Math.min(...xs(p.corner))).toBeCloseTo(iso(5.3, 2.5, 0)[0], 1);
+  expect(Math.max(...xs(p.corner))).toBeCloseTo(iso(5.6, 2.2, 0)[0], 1);
+  expect(Math.min(...xs(p.right))).toBeLessThan(Math.max(...xs(p.corner)));
 });
 
 test("plate: the footprint ring on its plane; radius 0 is the four projected corners", () => {
@@ -126,7 +138,7 @@ test("plate: the footprint ring on its plane; radius 0 is the four projected cor
   // From the leftmost corner, through the front.
   sharp.forEach((p, i) => near(p, [iso(1, 3, 0.5), iso(3, 3, 0.5), iso(3, 2, 0.5), iso(1, 2, 0.5)][i]!));
   const round = plate(r, 0.2);
-  expect(round).toHaveLength(28);
+  expect(round).toHaveLength(52);
   // Every point is on the plane: back in plan, it lies inside the footprint.
   const c = Math.cos(Math.PI / 6);
   for (const [sx, sy] of round) {

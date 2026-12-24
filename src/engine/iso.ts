@@ -31,33 +31,54 @@ export function boxFaces(b: BoxSpec): { top: Pt[]; left: Pt[]; right: Pt[] } {
   };
 }
 
-/** SVG matrix(a b c d e f) mapping the unit square onto the w-by-d parallelogram at (x, y, z). */
-export function decalMatrix(
-  x: number,
-  y: number,
-  z: number,
-  w: number,
-  d: number,
-): [number, number, number, number, number, number] {
-  const o = iso(x, y, z);
-  const px = iso(x + w, y, z);
-  const py = iso(x, y + d, z);
-  return [px[0] - o[0], px[1] - o[1], py[0] - o[0], py[1] - o[1], o[0], o[1]];
+/**
+ * SVG matrix(a b c d e f) mapping the unit square onto the plane z, `size` tiles across and centred on (cx, cy), turned
+ * 45 degrees on the plan: it lies on the floor and faces the reader, level on screen, so a sign on it reads upright.
+ */
+export function levelMatrix(cx: number, cy: number, z: number, size: number): [number, number, number, number, number, number] {
+  const o = iso(cx, cy, z);
+  const across = Math.SQRT2 * COS30 * TILE * size;
+  const down = Math.SQRT1_2 * TILE * size;
+  return [across, 0, 0, down, o[0] - across / 2, o[1] - down / 2];
 }
 
 /* ---------------------------------------------------------------- rounded in plan */
 
 /**
- * A block's corner radius in tiles: sharp under 1.5 tiles, otherwise a tenth of the shorter side, at most 0.3. Pods
- * stay sharp; ReplicaSet slabs get 0.25, the Deployment 0.3, the Service 0.17.
+ * A block's corner radius in tiles: 0.16 of the shorter side, at most 0.32. Every block is rounded, so a Pod (0.14), a
+ * kubelet (0.19) and a node (0.32) belong to one family.
  */
 export function cornerRadius(w: number, d: number): number {
-  const s = Math.min(w, d);
-  return s < 1.5 ? 0 : Math.min(0.1 * s, 0.3);
+  return Math.min(0.16 * Math.min(w, d), 0.32);
 }
 
-/** Segments per 90 degrees of a rounded corner. */
-const ARC_STEPS = 6;
+/** How far a rounded corner's middle lies inside the sharp corner, along each axis, in radii: 1 - 1/sqrt(2). */
+const CORNER_INSET = 1 - Math.SQRT1_2;
+
+/**
+ * A block's top corners as they look, on its rounded rim: the leftmost point, the rightmost, the one at the back and the
+ * one in front. A leader starts at one of these, so its dot sits on the block.
+ */
+export function rimPoint(b: { x: number; y: number; z: number; w: number; d: number; h: number }, side: "left" | "right" | "back" | "front", radius = cornerRadius(b.w, b.d)): [number, number, number] {
+  const k = radius * CORNER_INSET;
+  const x = side === "left" || side === "back" ? b.x + k : b.x + b.w - k;
+  const y = side === "right" || side === "back" ? b.y + k : b.y + b.d - k;
+  return [x, y, b.z + b.h];
+}
+
+/** Segments per 90 degrees of a rounded corner: at the largest radius each is off the true arc by under 0.03 units. */
+const ARC_STEPS = 12;
+
+/** The steps by which an extruded solid's tone turns from the left face's to the right one's round a curve. */
+const TURN_STEPS = 12;
+
+/**
+ * Overlays of the right face's tone that turn a curve from the left tone to the right one: `d(k)` is the part of the
+ * sides that has turned at least k of TURN_STEPS, each part inside the one before, so they stack without seams.
+ */
+function turnOf(d: (k: number) => string): { d: string; alpha: number }[] {
+  return Array.from({ length: TURN_STEPS - 1 }, (_, i) => ({ d: d(i + 1), alpha: r2(1 / (TURN_STEPS - i)) })).filter((t) => t.d);
+}
 
 /**
  * Points on a plan-space arc about (cx, cy) from angle a0 to a1 (degrees; 0 is +x, 90 is +y), `ARC_STEPS` per 90
@@ -75,17 +96,17 @@ function arc(cx: number, cy: number, r: number, a0: number, a1: number): [number
 /**
  * The footprint x..x+w, y..y+d with its corners rounded by `r` tiles, in three runs that meet end to end. On screen a
  * plan point sits at x - y, so the silhouette's sides fall where a corner's outward normal points at 135 degrees
- * (leftmost) and -45 degrees (rightmost); the front corner's 45-degree point is where the two visible sides meet.
- * - `left`: the y+d side, from the leftmost point to the front point;
- * - `right`: the x+w side, from the front point to the rightmost point;
+ * (leftmost) and -45 degrees (rightmost). The front corner belongs to the left run; its tone turns along it (`corner`).
+ * - `left`: the y+d side and the front corner, from the leftmost point to where the x+w side starts;
+ * - `right`: the x+w side, on to the rightmost point;
  * - `back`: the hidden rest, from the rightmost point round to the leftmost.
  */
 function footprint(x: number, y: number, w: number, d: number, r: number) {
   const k = Math.max(0, Math.min(r, w / 2, d / 2));
   const [x0, x1, y0, y1] = [x + k, x + w - k, y + k, y + d - k];
   return {
-    left: [...arc(x0, y1, k, 135, 90), ...arc(x1, y1, k, 90, 45)],
-    right: [...arc(x1, y1, k, 45, 0), ...arc(x1, y0, k, 0, -45)],
+    left: [...arc(x0, y1, k, 135, 90), ...arc(x1, y1, k, 90, 0)],
+    right: [...arc(x1, y1, k, 0, 0).slice(0, 1), ...arc(x1, y0, k, 0, -45)],
     back: [...arc(x1, y0, k, -45, -90), ...arc(x0, y0, k, -90, -180), ...arc(x0, y1, k, 180, 135)],
   };
 }
@@ -113,12 +134,25 @@ export function plate(r: { x: number; y: number; z: number; w: number; d: number
   return dedupe(lift([...f.left, ...f.right, ...f.back], r.z), true);
 }
 
+/** A band round a block's two visible sides, between the heights `lo` and `hi`, following its rounded corners. */
+export function skirt(r: { x: number; y: number; w: number; d: number }, radius: number, lo: number, hi: number): Pt[] {
+  const f = footprint(r.x, r.y, r.w, r.d, radius);
+  const run = [...f.left, ...f.right];
+  return dedupe([...lift(run, hi), ...lift(run, lo).reverse()], true);
+}
+
 export interface BoxPaths {
   top: string;
   left: string;
   right: string;
-  /** The silhouette (closed) and the top's front rim (open): the box's ink. */
+  /** The silhouette (closed): the box's ink. */
   outline: string;
+  /** The top's front rim, where the top turns into the sides: drawn as light, not ink. */
+  bevel: string;
+  /** The front corner of a rounded box: a gradient of the right tone runs across it; "" on a sharp box. */
+  corner: string;
+  /** Overlays of the right tone that turn a curved solid's sides from the left tone to the right one (`extrusion`). */
+  turn: { d: string; alpha: number }[];
   /** The vertical front edge, drawn only on a sharp box; "" when the box is rounded. */
   edges: string;
 }
@@ -126,8 +160,8 @@ export interface BoxPaths {
 /**
  * A block rounded in plan: the footprint's corners are rounded by `radius` tiles and the footprint lifted to the base
  * and the top, so the vertical sides stay straight and only the top and base rings curve (polylines, `ARC_STEPS` per
- * 90 degrees). The side faces meet on a vertical line at the front corner; on a sharp box that line is the front
- * edge, inked by `edges`.
+ * 90 degrees). Across the front corner the left tone turns into the right one (`corner`); on a sharp box the two meet on
+ * the front edge, inked by `edges`. The right face starts a hair inside the corner, so no seam shows where they meet.
  */
 export function prism(b: BoxSpec, radius: number): BoxPaths {
   const { x, y, z, w, d, h } = b;
@@ -135,11 +169,17 @@ export function prism(b: BoxSpec, radius: number): BoxPaths {
   const [tL, tR, tB] = [lift(f.left, z + h), lift(f.right, z + h), lift(f.back, z + h)];
   const [bL, bR] = [lift(f.left, z), lift(f.right, z)];
   const front = tR[0]!;
+  /** Where the front corner's arc starts in the left run: its last ARC_STEPS + 1 points. */
+  const from = f.left.length - 1 - ARC_STEPS;
+  const last = radius > 0 ? tL.length - 2 : tL.length;
   return {
     top: poly([...tL, ...tR, ...tB], true),
     left: poly([...tL, ...bL.slice().reverse()], true),
-    right: poly([...tR, ...bR.slice().reverse()], true),
-    outline: poly([...tB, ...bL, ...bR], true) + poly([...tL, ...tR], false),
+    right: poly([...tL.slice(last), ...tR, ...[...bL.slice(last), ...bR].reverse()], true),
+    outline: poly([...tB, ...bL, ...bR], true),
+    bevel: poly([...tL, ...tR], false),
+    corner: radius > 0 ? poly([...tL.slice(from), ...bL.slice(from).reverse()], true) : "",
+    turn: [],
     edges: radius > 0 ? "" : poly([front, bR[0]!], false),
   };
 }
@@ -179,8 +219,9 @@ const CREASE_COS = Math.cos((35 * Math.PI) / 180);
 /**
  * A solid with any plan outline: the closed plan `ring` (tiles; either winding, concave allowed) lifted from z to z+h
  * with straight vertical sides. The viewer looks along (1, 1), so a side shows when its outward normal has a positive
- * x + y; it takes the right tone when the normal leans to +x and the left tone otherwise, which is what a box's two
- * faces do. Ink: the whole top rim, the base of every side that shows, and a vertical line where a side that shows
+ * x + y; it takes the left tone when the normal points along +y, the right one along +x, and turns from one to the other
+ * between them (`turn`), so a cylinder reads as round. The top rim over a side that shows is light (`bevel`). Ink: the
+ * rest of the top rim, the base of every side that shows, and a vertical line where a side that shows
  * meets one that does not (the silhouette) or meets another at a sharp crease; a smooth curve gets no vertical lines.
  * A point the solid itself hides (a notch behind a tooth) is not inked: a point at height t is hidden when moving it
  * towards the viewer by up to h - t lands inside the ring. `bands` adds lines round the visible sides at those heights
@@ -217,6 +258,9 @@ export function extrusion(ringIn: readonly (readonly [number, number])[], z: num
   let left = "";
   let right = "";
   let edges = "";
+  let back = "";
+  let bevel = "";
+  const turned = Array.from({ length: TURN_STEPS }, () => "");
   const points: Pt[] = [];
   for (let i = 0; i < n; i++) {
     const [ax, ay] = at(i);
@@ -225,17 +269,22 @@ export function extrusion(ringIn: readonly (readonly [number, number])[], z: num
     const [nx, ny] = normal(i);
     if (shows(i)) {
       const quad = ringPath([iso(ax, ay, z + h), iso(bx, by, z + h), iso(bx, by, z), iso(ax, ay, z)]);
-      if (nx > ny) right += quad;
+      // How far this side has turned from the left tone (normal along +y) to the right one (along +x).
+      const turnedBy = 1 - (Math.atan2(ny, nx) * 2) / Math.PI;
+      if (turnedBy > 1 - 1e-6) right += quad;
       else left += quad;
+      for (let k = 1; k < TURN_STEPS; k++) if (turnedBy >= k / TURN_STEPS - 1e-6) turned[k] += quad;
+      bevel += seg(iso(ax, ay, z + h), iso(bx, by, z + h));
       for (const t of [0, ...bands]) {
         if (!hidden((ax + bx) / 2, (ay + by) / 2, t)) edges += seg(iso(ax, ay, z + t), iso(bx, by, z + t));
       }
-    }
+    } else back += seg(iso(ax, ay, z + h), iso(bx, by, z + h));
     const [px, py] = normal(i - 1);
     const [a, b] = [shows(i - 1), shows(i)];
     const crease = a && b && px * nx + py * ny < CREASE_COS;
     if ((a !== b || crease) && !hidden(ax, ay, h / 2)) edges += seg(iso(ax, ay, z + h), iso(ax, ay, z));
   }
   const top = ringPath(ring.map(([x, y]) => iso(x, y, z + h)));
-  return { top, left, right, outline: top, edges, points };
+  const turn = turnOf((k) => (turned[k] === right ? "" : turned[k]!));
+  return { top, left, right, outline: back, bevel, corner: "", turn, edges, points };
 }

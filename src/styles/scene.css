@@ -88,6 +88,9 @@
   --shade-peak-d: rgba(0,0,0,.2);
   --sheen-peak-l: rgba(255,255,255,.22);
   --sheen-peak-d: rgba(255,255,255,.06);
+  /* The light along a top's front rim (.bevel): where a soft edge catches it. */
+  --bevel-l: rgba(255,255,255,.85);
+  --bevel-d: rgba(255,255,255,.3);
   /* A strike's casing: the strike's width plus a hair on each side (the strike reads against it, see .strike-casing). */
   --stroke-strike-casing: calc(var(--stroke-strike) + 2 * var(--stroke-hair));
   /* A lit actor's outline and line: twice their usual weight (see [data-lit] below). */
@@ -176,6 +179,7 @@
   --region-fill: light-dark(var(--region-fill-l), var(--region-fill-d));
   --shade-peak: light-dark(var(--shade-peak-l), var(--shade-peak-d));
   --sheen-peak: light-dark(var(--sheen-peak-l), var(--sheen-peak-d));
+  --bevel: light-dark(var(--bevel-l), var(--bevel-d));
   --face-network-top: light-dark(var(--face-network-top-l), var(--face-network-top-d));
   --face-network-left: light-dark(var(--face-network-left-l), var(--face-network-left-d));
   --face-network-right: light-dark(var(--face-network-right-l), var(--face-network-right-d));
@@ -239,6 +243,7 @@
     --region-fill: var(--region-fill-l);
     --shade-peak: var(--shade-peak-l);
     --sheen-peak: var(--sheen-peak-l);
+    --bevel: var(--bevel-l);
     --face-network-top: var(--face-network-top-l);
     --face-network-left: var(--face-network-left-l);
     --face-network-right: var(--face-network-right-l);
@@ -299,6 +304,7 @@
     --region-fill: var(--region-fill-d);
     --shade-peak: var(--shade-peak-d);
     --sheen-peak: var(--sheen-peak-d);
+    --bevel: var(--bevel-d);
     --face-network-top: var(--face-network-top-d);
     --face-network-left: var(--face-network-left-d);
     --face-network-right: var(--face-network-right-d);
@@ -360,6 +366,7 @@
       --region-fill: var(--region-fill-d);
       --shade-peak: var(--shade-peak-d);
       --sheen-peak: var(--sheen-peak-d);
+      --bevel: var(--bevel-d);
       --face-network-top: var(--face-network-top-d);
       --face-network-left: var(--face-network-left-d);
       --face-network-right: var(--face-network-right-d);
@@ -405,12 +412,11 @@
 }
 
 /*
- * Blocks (drawBox): faces are fills only. The ink is one weight and one opacity: the outline (silhouette and top rim)
- * and, on a sharp block, the front edge. It is 1.5 scene units and scales with the camera (vector-effect: none), so a
- * block's ink keeps its proportion to the block: about 1.3px at desktop scale, never under 1.6 device pixels on a
+ * Blocks (drawBox): faces are fills only. The ink is one weight and one opacity: the outline (the silhouette). The top's
+ * front rim is light (.bevel). Ink is 1.5 scene units and scales with the camera (vector-effect: none), so a block's ink keeps its proportion to the block: about 1.3px at desktop scale, never under 1.6 device pixels on a
  * phone, at most 2.5px at the zoom cap. Shade and sheen are soft gradients from sceneDefs(), over every face colour.
  */
-.scene .box :is(.face-left, .face-right, .face-top) {
+.scene .box :is(.face-left, .face-right, .face-turn, .face-top) {
   stroke: none;
 }
 .scene .box :is(.shade, .sheen) {
@@ -433,6 +439,16 @@
   vector-effect: none;
   stroke-width: var(--stroke-box);
   stroke-opacity: 1;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* The top's front rim catches the light instead of taking ink: it is what makes a block's edge read as soft. */
+.scene .box .bevel {
+  fill: none;
+  stroke: var(--bevel);
+  vector-effect: none;
+  stroke-width: var(--stroke-box);
   stroke-linejoin: round;
   stroke-linecap: round;
 }
@@ -686,18 +702,20 @@
 .scene .is-done .box--pod-alt .face-left { fill: var(--face-pod-alt-left-muted); }
 .scene .is-terminating .box--pod-alt .face-right,
 .scene .is-done .box--pod-alt .face-right { fill: var(--face-pod-alt-right-muted); }
+.scene :is(.is-terminating, .is-done) .box--pod-alt .face-turn { fill: url(#ks-turn-pod-alt-muted); }
 .scene .is-terminating .box--pod .face-top,
 .scene .is-done .box--pod .face-top { fill: var(--face-pod-top-muted); }
 .scene .is-terminating .box--pod .face-left,
 .scene .is-done .box--pod .face-left { fill: var(--face-pod-left-muted); }
 .scene .is-terminating .box--pod .face-right,
 .scene .is-done .box--pod .face-right { fill: var(--face-pod-right-muted); }
+.scene :is(.is-terminating, .is-done) .box--pod .face-turn { fill: url(#ks-turn-pod-muted); }
 
 /* Ghost outlines: the empty slots of a retired ReplicaSet. Outline and front edge only, thinner, dashed. */
-.scene .box--ghost :is(.face-left, .face-right, .face-top, .shade, .sheen) {
+.scene .box--ghost :is(.face-left, .face-right, .face-turn, .face-top, .shade, .sheen) {
   fill: none;
 }
-.scene .box--ghost :is(.outline, .edges) {
+.scene .box--ghost :is(.outline, .edges, .bevel) {
   /* A ghost is a mark, not a solid thing: its dashes are ink, so they read on the dark ground. */
   stroke: var(--ink);
   stroke-dasharray: 3 3;
@@ -798,7 +816,8 @@
 .scene .call-link {
   fill: none;
   stroke: var(--ink);
-  stroke-width: var(--stroke-label);
+  stroke-width: var(--stroke-mark);
+  stroke-linecap: round;
 }
 .scene .call-head {
   fill: var(--ink);

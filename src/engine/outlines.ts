@@ -13,16 +13,37 @@ const turn = (cx: number, cy: number, r: number, a0: number, a1: number, steps: 
 
 export const moved = (ring: Ring, x: number, y: number): Ring => ring.map(([px, py]) => [px + x, py + y]);
 
+/**
+ * `ring` with its corners rounded by up to `r` tiles (less where a side is short): what is cut from paper or metal has
+ * no spikes. A corner that turns less than 25 degrees is a point of a curve and stays.
+ */
+export function soften(ring: Ring, r: number, steps = 6): Ring {
+  const n = ring.length;
+  return ring.flatMap((p, i) => {
+    const [a, b] = [ring[(i + n - 1) % n]!, ring[(i + 1) % n]!];
+    const [la, lb] = [Math.hypot(a[0] - p[0], a[1] - p[1]), Math.hypot(b[0] - p[0], b[1] - p[1])];
+    if (!la || !lb) return [p];
+    const [ua, ub] = [[(a[0] - p[0]) / la, (a[1] - p[1]) / la], [(b[0] - p[0]) / lb, (b[1] - p[1]) / lb]] as [[number, number], [number, number]];
+    if (ua[0] * ub[0] + ua[1] * ub[1] < -Math.cos((25 * Math.PI) / 180)) return [p];
+    const k = Math.min(r, la * 0.45, lb * 0.45);
+    return Array.from({ length: steps + 1 }, (_, j): [number, number] => {
+      const t = j / steps;
+      const [q0, q2] = [(1 - t) ** 2 * k, t ** 2 * k];
+      return [p[0] + ua[0] * q0 + ub[0] * q2, p[1] + ua[1] * q0 + ub[1] * q2];
+    });
+  });
+}
+
 /** A circle of diameter `size`: a cylinder (a datastore, a queue). */
-export const disc = (size: number, steps = 40): Ring => turn(size / 2, size / 2, size / 2, 0, 360, steps).slice(0, -1);
+export const disc = (size: number, steps = 72): Ring => turn(size / 2, size / 2, size / 2, 0, 360, steps).slice(0, -1);
 
 /** A circle about a centre, for marks on a top face (a hole, a head). */
-export const dot = (cx: number, cy: number, r: number, steps = 18): Ring => turn(cx, cy, r, 0, 360, steps).slice(0, -1);
+export const dot = (cx: number, cy: number, r: number, steps = 32): Ring => turn(cx, cy, r, 0, 360, steps).slice(0, -1);
 
 /** A rectangle w by d with corners rounded by r. */
 export function roundRect(w: number, d: number, r: number): Ring {
   const k = Math.min(r, w / 2, d / 2);
-  return [...turn(w - k, d - k, k, 0, 90, 5), ...turn(k, d - k, k, 90, 180, 5), ...turn(k, k, k, 180, 270, 5), ...turn(w - k, k, k, 270, 360, 5)];
+  return [...turn(w - k, d - k, k, 0, 90, 8), ...turn(k, d - k, k, 90, 180, 8), ...turn(k, k, k, 180, 270, 8), ...turn(w - k, k, k, 270, 360, 8)];
 }
 
 /** A key lying along x, its bow at the back and its teeth towards the viewer: a credential. 1.3 by 0.64 tiles. */
@@ -33,13 +54,13 @@ export function key(): { ring: Ring; hole: Ring; w: number; d: number } {
     [1.3, cy - half], [1.3, 0.62], [1.16, 0.62], [1.16, cy + half], [1.06, cy + half], [1.06, 0.56], [0.92, 0.56], [0.92, cy + half],
     ...turn(cx, cy, r, join, 360 - join, 30),
   ];
-  return { ring, hole: dot(0.27, cy, 0.12), w: 1.3, d: 0.64 };
+  return { ring: soften(ring, 0.045), hole: dot(0.27, cy, 0.12), w: 1.3, d: 0.64 };
 }
 
 /** A luggage tag: a rectangle with its back end cut to a point, and a hole there. 1.05 by 0.58 tiles. */
 export function tag(): { ring: Ring; hole: Ring; w: number; d: number } {
   const [w, d] = [1.05, 0.58];
-  return { ring: [[0.26, 0], [w, 0], [w, d], [0.26, d], [0, d * 0.66], [0, d * 0.34]], hole: dot(0.22, d / 2, 0.075), w, d };
+  return { ring: soften([[0.26, 0], [w, 0], [w, d], [0.26, d], [0, d * 0.66], [0, d * 0.34]], 0.08), hole: dot(0.22, d / 2, 0.075), w, d };
 }
 
 /** An identity card: a rounded card with a head and shoulders on it, and a slot for a lanyard. 0.78 by 1 tiles. */
@@ -51,26 +72,41 @@ export function badge(): { ring: Ring; marks: Ring[]; w: number; d: number } {
 
 /** A cloud, its flat side towards the viewer: something a provider runs, out of the reader's hands. */
 export function cloud(size: number): { ring: Ring; w: number; d: number } {
-  // Lobes in screen-like axes (u to the right, v towards the viewer), turned onto the plan at the end.
+  // Lobes in screen-like axes (u to the right, v towards the viewer), clockwise from the left one. The outline is walked
+  // lobe by lobe, from where each leaves the one before to where it meets the next: true arcs, with no jump between them.
   const lobes: [number, number, number][] = [[-0.62, 0.2, 0.42], [-0.22, -0.28, 0.52], [0.34, -0.2, 0.46], [0.68, 0.24, 0.38], [0, 0.22, 0.42]];
-  const reach = (a: number) => {
-    const [cu, cv] = [Math.cos(a), Math.sin(a)];
-    let far = 0;
-    for (const [u, v, r] of lobes) {
-      const along = u * cu + v * cv;
-      const off2 = u * u + v * v - along * along;
-      if (off2 <= r * r) far = Math.max(far, along + Math.sqrt(r * r - off2));
-    }
-    return cv > 0 ? Math.min(far, 0.62 / cv) : far;
-  };
+  const n = lobes.length;
+  /** Where two neighbours' circles cross, on the outside of the cloud. */
+  const meet = lobes.map(([u1, v1, r1], i): [number, number] => {
+    const [u2, v2, r2] = lobes[(i + 1) % n]!;
+    const [du, dv] = [u2 - u1, v2 - v1];
+    const gap = Math.hypot(du, dv);
+    const along = (gap * gap + r1 * r1 - r2 * r2) / (2 * gap);
+    const off = Math.sqrt(r1 * r1 - along * along);
+    const at = (side: number): [number, number] => [u1 + (du * along - side * dv * off) / gap, v1 + (dv * along + side * du * off) / gap];
+    const [p, q] = [at(1), at(-1)];
+    return Math.hypot(...p) > Math.hypot(...q) ? p : q;
+  });
+  const deg = ([u, v]: [number, number], cu: number, cv: number) => (Math.atan2(v - cv, u - cu) * 180) / Math.PI;
+  /** Each arc stops this many degrees short of the crossing, and a curve through the crossing joins the two. */
+  const ease = 9;
+  const arcs = lobes.map(([u, v, r], i) => {
+    const from = deg(meet[(i + n - 1) % n]!, u, v);
+    const to = from + ((((deg(meet[i]!, u, v) - from) % 360) + 360) % 360);
+    return turn(u, v, r, from + ease, to - ease, 36);
+  });
   const k = size / 2.1;
   const c = Math.SQRT1_2;
-  const ring: Ring = Array.from({ length: 72 }, (_, i) => {
-    const a = (i / 72) * 2 * Math.PI;
-    const [u, v] = [reach(a) * Math.cos(a) * k, reach(a) * Math.sin(a) * k * 1.15];
-    return [size / 2 + (u + v) * c, size / 2 + (v - u) * c];
+  const ring = arcs.flatMap((arc, i): Ring => {
+    const [a, b, q] = [arc.at(-1)!, arcs[(i + 1) % n]![0]!, meet[i]!];
+    const joint = [1, 2, 3, 4, 5].map((j): [number, number] => {
+      const t = j / 6;
+      const mix = (m: 0 | 1) => (1 - t) ** 2 * a[m] + 2 * t * (1 - t) * q[m] + t * t * b[m];
+      return [mix(0), mix(1)];
+    });
+    return [...arc, ...joint];
   });
-  return { ring, w: size, d: size };
+  return { ring: ring.map(([u, v]) => [size / 2 + (u + v * 1.15) * k * c, size / 2 + (v * 1.15 - u) * k * c]), w: size, d: size };
 }
 
 /** Four places in a square, one of them filled: what the scheduler does (it picks a place for a Pod). */
@@ -93,7 +129,7 @@ export function loopGlyph(size: number): Ring[] {
     const tip = ((end + 34) * Math.PI) / 180;
     const base = (end * Math.PI) / 180;
     const p = (rad: number, a: number): [number, number] => [c + rad * Math.cos(a), c + rad * Math.sin(a)];
-    return [...turn(c, c, r + half, a0, end, 14), p(r + 3 * half, base), p(r, tip), p(r - 3 * half, base), ...turn(c, c, r - half, end, a0, 14)];
+    return soften([...turn(c, c, r + half, a0, end, 24), p(r + 3 * half, base), p(r, tip), p(r - 3 * half, base), ...turn(c, c, r - half, end, a0, 24)], size * 0.035);
   };
   return [arrow(20), arrow(200)];
 }
@@ -102,6 +138,9 @@ export function loopGlyph(size: number): Ring[] {
 export function note(k = 1): { ring: Ring; marks: Ring[]; w: number; d: number } {
   const [w, d, fold] = [0.9 * k, 1.1 * k, 0.28 * k];
   const line = (y: number, len: number): Ring => [[0.16 * k, y * k], [len * k, y * k], [len * k, (y + 0.07) * k], [0.16 * k, (y + 0.07) * k]];
-  const corner: Ring = [[w - fold, 0], [w, fold], [w - fold, fold]];
-  return { ring: [[0, 0], [w - fold, 0], [w, fold], [w, d], [0, d]], marks: [corner, line(0.42, 0.72), line(0.6, 0.72), line(0.78, 0.5)], w, d };
+  // The fold is a line round its corner, not a dark patch, which would read as a bite out of the sheet.
+  const corner: Ring = [[w - fold, 0.02 * k], [w - 0.02 * k, fold], [w - fold, fold]];
+  const stroke = 0.05 * k;
+  const inner: Ring = [[w - fold + stroke, 0.02 * k + stroke * 2.4], [w - 0.02 * k - stroke * 2.4, fold - stroke], [w - fold + stroke, fold - stroke]];
+  return { ring: soften([[0, 0], [w - fold, 0], [w, fold], [w, d], [0, d]], 0.07 * k), marks: [corner, inner, line(0.42, 0.72), line(0.6, 0.72), line(0.78, 0.5)], w, d };
 }

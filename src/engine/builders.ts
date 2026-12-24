@@ -22,14 +22,14 @@
  *   transient highlight plate.
  * Positions are grid tiles (iso.ts): x right-down, y left-down, z up.
  */
-import { cornerRadius, faceMatrix, iso, plate, type Pt } from "./iso";
+import { cornerRadius, faceMatrix, iso, plate, rimPoint, skirt, type Pt } from "./iso";
 import { declare, rectOf, STICKER, stickerHeight, stickerLayoutOf, stickerWidth } from "./bounds";
 import { TERMINATING_OPACITY } from "./motion";
 import { num2, r2, ringPath } from "./num";
 import { report } from "./report";
 import { currentStickerFonts } from "./text";
 import { drawBox, drawDecal, drawLink, drawMark, drawOutline, drawShadow, drawSolid, drawSticker, drawTopIcon, svgEl, type BoxKind, type IconId } from "./shapes";
-import { badge, key, moved, tag, type Ring } from "./outlines";
+import { badge, key, moved, soften, tag, type Ring } from "./outlines";
 import { EASE, type Loop, type Pt3, type Segment } from "./tween";
 
 type At = { x: number; y: number; z: number };
@@ -39,10 +39,10 @@ type Size = { w: number; d: number; h: number };
  * Where a sticker's leader starts when it names no anchor: the top's corner on the side the sticker stands, so its dot
  * never covers the icon.
  */
-const cornerOf = (b: At & Size, offset: Pt): Pt3 => (offset[0] < 0 ? [b.x, b.y + b.d, b.z + b.h] : [b.x + b.w, b.y, b.z + b.h]);
+const cornerOf = (b: At & Size, offset: Pt, radius?: number): Pt3 => rimPoint(b, offset[0] < 0 ? "left" : "right", radius);
 
 /** A top icon's side as a fraction of the top face's shorter side. */
-const ICON_FRAC = 0.66;
+const ICON_FRAC = 0.78;
 
 export interface ResourceOptions {
   /** The box kind (shapes.ts BOX_KINDS; scene.css colours it by `box--<kind>`). */
@@ -72,13 +72,13 @@ export interface ResourceOptions {
 export function resource(parent: SVGGElement, o: ResourceOptions): SVGGElement {
   const g = svgEl(parent, "g", { class: o.cls ?? o.kind });
   const b = { ...o.at, ...o.size, kind: o.kind, ...(o.radius === undefined ? {} : { radius: o.radius }) };
-  drawShadow(g, b);
+  if (o.kind !== "ghost") drawShadow(g, b);
   if (o.mark) drawOutline(g, b, o.mark.pad, o.mark.cls);
   drawBox(g, b);
   if (typeof o.icon === "string") drawTopIcon(g, o.icon, b, ICON_FRAC);
   else if (o.icon) drawDecal(g, o.icon.id, b.x + o.icon.at.x, b.y + o.icon.at.y, b.z + b.h, o.icon.size, o.icon.size);
   if (o.sticker) {
-    const { title, sub, offset, alts, anchor = cornerOf(b, offset) } = o.sticker;
+    const { title, sub, offset, alts, anchor = cornerOf(b, offset, o.radius) } = o.sticker;
     drawSticker(g, iso(...anchor), offset, title, sub, alts);
   }
   return g;
@@ -183,25 +183,28 @@ export function region(parent: SVGGElement, o: RegionOptions): SVGGElement {
  * A solid that is not a box: the plan outline `shape.ring` (outlines.ts, in its own frame of `w` by `d` tiles) standing
  * at `at`, `h` tall, in a group of its own (`cls`, the kind when left out). Shadow, solid, marks on its top (plan rings
  * in the outline's frame, drawn in edge), icon and sticker, in that order. `bands` draws lines round its sides at those
- * heights (a datastore's stacked discs); `round` rounds its shadow to a disc. Declares the solid's points, the shadow's
+ * heights (a datastore's stacked discs). Declares the solid's points, the shadow's
  * plates and the sticker's layout.
  */
 export function solid(
   parent: SVGGElement,
   o: {
     kind: BoxKind; cls?: string; at: At; h: number; shape: { ring: Ring; w: number; d: number }; marks?: Ring[]; bands?: number[];
-    round?: boolean; icon?: IconId; iconFrac?: number; sticker?: ResourceOptions["sticker"];
+    icon?: IconId; iconFrac?: number; sticker?: ResourceOptions["sticker"];
   },
 ): SVGGElement {
   const { at, h, shape } = o;
   const g = svgEl(parent, "g", { class: o.cls ?? o.kind });
   const b = { ...at, w: shape.w, d: shape.d, h, kind: o.kind };
-  drawShadow(g, { ...b, radius: o.round ? Math.min(shape.w, shape.d) / 2 : Math.min(shape.w, shape.d) * 0.2 });
+  drawShadow(g, { ...b, ring: moved(shape.ring, at.x, at.y) });
   drawSolid(g, { ring: moved(shape.ring, at.x, at.y), z: at.z, h, kind: o.kind, ...(o.bands ? { bands: o.bands } : {}) });
   if (o.marks?.length) drawMark(g, o.marks.map((m) => moved(m, at.x, at.y)), at.z + h);
   if (o.icon) drawTopIcon(g, o.icon, b, o.iconFrac ?? ICON_FRAC);
   if (o.sticker) {
-    const { title, sub, offset, alts, anchor = cornerOf(b, offset) } = o.sticker;
+    // The outline's own leftmost or rightmost point, as seen: a disc has no corner.
+    const side = o.sticker.offset[0] < 0 ? -1 : 1;
+    const [px, py] = shape.ring.reduce((best, p) => ((p[0] - p[1]) * side > (best[0] - best[1]) * side ? p : best));
+    const { title, sub, offset, alts, anchor = [at.x + px, at.y + py, at.z + h] } = o.sticker;
     drawSticker(g, iso(...anchor), offset, title, sub, alts);
   }
   return g;
@@ -209,13 +212,15 @@ export function solid(
 
 /** Ribs on a container, this far apart (tiles). */
 const RIB = 0.2;
+/** A container is squarer than other blocks, as a shipping container is, but not sharp (tiles). */
+const CONTAINER_RADIUS = 0.08;
 
 /**
  * A container: a block with ribbed sides, like a shipping container, so it is known by its form and not by its colour.
  * Takes what `resource` takes, without a kind or an icon; its sticker names it.
  */
 export function container(parent: SVGGElement, o: { at: At; size: Size; cls?: string; sticker?: ResourceOptions["sticker"] }): SVGGElement {
-  const g = resource(parent, { kind: "container", cls: o.cls ?? "container", at: o.at, size: o.size, radius: 0, ...(o.sticker ? { sticker: o.sticker } : {}) });
+  const g = resource(parent, { kind: "container", cls: o.cls ?? "container", at: o.at, size: o.size, radius: CONTAINER_RADIUS, ...(o.sticker ? { sticker: o.sticker } : {}) });
   const { x, y, z } = o.at;
   const { w, d, h } = o.size;
   const [lo, hi] = [z + h * 0.14, z + h * 0.86];
@@ -250,15 +255,17 @@ export function glyph(parent: SVGGElement, rings: Ring[], at: At): void {
  * block, into the same actor. Declares nothing: it lies inside the block's face.
  */
 export function door(parent: SVGGElement, o: { at: At; d: number; x: number; w: number; h: number }): SVGGElement {
-  const g = svgEl(parent, "g", { class: "door", transform: `matrix(${faceMatrix(o.at.x, o.at.y, o.at.z, o.d).map(r2).join(" ")})` });
+  const g = svgEl(parent, "g", { class: "door" });
   const r = o.w / 2;
-  const pts: string[] = [`M${r2(o.x)} 0`, `L${r2(o.x)} ${r2(o.h - r)}`];
-  for (let i = 1; i <= 10; i++) {
-    const a = Math.PI - (Math.PI * i) / 10;
-    pts.push(`L${r2(o.x + r + r * Math.cos(a))} ${r2(o.h - r + r * Math.sin(a))}`);
-  }
-  pts.push(`L${r2(o.x + o.w)} 0Z`);
-  svgEl(g, "path", { d: pts.join("") });
+  // Projected point by point, not by a matrix: in tiles, two decimals would leave the arch visibly stepped.
+  // It stands on a sill, so it never cuts the block's own outline.
+  const sill = 0.05;
+  const on = (u: number, v: number) => iso(o.at.x + u, o.at.y + o.d, o.at.z + v);
+  const arch = Array.from({ length: 33 }, (_, i) => {
+    const a = Math.PI - (Math.PI * i) / 32;
+    return on(o.x + r + r * Math.cos(a), o.h - r + r * Math.sin(a));
+  });
+  svgEl(g, "path", { d: ringPath([on(o.x, sill), ...arch, on(o.x + o.w, sill)]) });
   return g;
 }
 
@@ -329,16 +336,16 @@ export function link(parent: SVGGElement, from: Pt3, to: Pt3, o: { style?: LinkS
   const g = svgEl(parent, "g", { class: o.cls ?? "link" });
   const via = o.via ?? ([0, 1, 2].map((k) => (from[k]! + to[k]!) / 2) as Pt3);
   const bends = (typeof via[0] === "number" ? [via] : via) as Pt3[];
-  drawLink(g, iso(...from), bends.map((p) => iso(...p)), iso(...to), o.style ?? "owner");
+  const path = drawLink(g, iso(...from), bends.map((p) => iso(...p)), iso(...to), o.style ?? "owner");
   if (o.style === "call") {
-    // The head lies on the plane, pointing along the line's last stretch.
-    const last = bends.at(-1) ?? from;
-    const n = Math.hypot(to[0] - last[0], to[1] - last[1]) || 1;
-    const [ux, uy] = [(to[0] - last[0]) / n, (to[1] - last[1]) / n];
-    const [len, half] = [0.42, 0.2];
-    const base: [number, number] = [to[0] - ux * len, to[1] - uy * len];
-    const head: Pt[] = [iso(...to), iso(base[0] - uy * half, base[1] + ux * half, to[2]), iso(base[0] + uy * half, base[1] - ux * half, to[2])];
-    svgEl(g, "path", { class: "call-head", d: ringPath(head) });
+    // The head is drawn on screen, not on the plane, so it is the same arrow whichever way the call runs.
+    const [tip, last] = [iso(...to), iso(...(bends.at(-1) ?? from))];
+    const n = Math.hypot(tip[0] - last[0], tip[1] - last[1]) || 1;
+    const [ux, uy] = [(tip[0] - last[0]) / n, (tip[1] - last[1]) / n];
+    const on = (back: number, side: number): Pt => [tip[0] - ux * back - uy * side, tip[1] - uy * back + ux * side];
+    // The line stops inside the head, so its round end never shows past the tip.
+    path.setAttribute("d", `M${[iso(...from), ...bends.map((p) => iso(...p)), on(8, 0)].map((p) => `${num2(p[0])} ${num2(p[1])}`).join("L")}`);
+    svgEl(g, "path", { class: "call-head", d: ringPath(soften([on(0, 0), on(13, 5.5), on(10.5, 0), on(13, -5.5)], 1.6)) });
   }
   return g;
 }
@@ -419,17 +426,16 @@ export function pod(
   const g = resource(parent, { kind: o.kind, cls: o.cls ?? "pod", at, size, icon, mark: o.mark, sticker: o.sticker });
   if (o.kind === "pod-alt") {
     // A band round its foot, so the Pod that differs is told apart by more than its hue.
-    const { x, y, z } = at;
-    const [lo, hi] = [z + size.h * 0.07, z + size.h * 0.17];
-    const [x1, y1] = [x + size.w, y + size.d];
-    const ring: Pt[] = [iso(x, y1, hi), iso(x1, y1, hi), iso(x1, y, hi), iso(x1, y, lo), iso(x1, y1, lo), iso(x, y1, lo)];
+    const ring = skirt({ ...at, ...size }, cornerRadius(size.w, size.d), at.z + size.h * 0.07, at.z + size.h * 0.17);
     g.querySelector(":scope > .box")!.after(svgEl(g, "path", { class: "band", d: ringPath(ring) }));
   }
   // Face units run along +x and up from the face's bottom-left corner.
   const face = svgEl(g, "g", { class: "pod-face", transform: `matrix(${faceMatrix(at.x, at.y, at.z, size.d).map(r2).join(" ")})` });
   const [cx, cy] = [r2(size.w / 2), r2(size.h / 2)];
-  svgEl(face, "circle", { class: "status-ring", cx, cy, r: 0.21 });
-  svgEl(face, "circle", { class: "status-light", cx, cy, r: 0.12 });
+  // In proportion to the Pod, and on a low slab never taller than the face.
+  const ring = Math.min(size.w * 0.24, size.h * 0.4);
+  svgEl(face, "circle", { class: "status-ring", cx, cy, r: r2(ring) });
+  svgEl(face, "circle", { class: "status-light", cx, cy, r: r2(ring * 0.57) });
   const rising = { x1: 0.12, y1: r2(size.h - 0.12), x2: r2(size.w - 0.12), y2: 0.12 };
   const falling = { x1: 0.12, y1: 0.12, x2: r2(size.w - 0.12), y2: r2(size.h - 0.12) };
   svgEl(face, "line", { class: "strike-casing", ...rising });
