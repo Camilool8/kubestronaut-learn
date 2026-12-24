@@ -43,9 +43,9 @@ export interface DeployState {
   closer: "open" | "closing" | "closed" | "landing" | null;
 }
 
-export const REPLICAS = 3;
-export const MAX_SURGE = 1;
-export const MAX_UNAVAILABLE = 0;
+const REPLICAS = 3;
+const MAX_SURGE = 1;
+const MAX_UNAVAILABLE = 0;
 /** Pods that are not terminating never exceed this (replicas + maxSurge). */
 export const RUNNING_LIMIT = REPLICAS + MAX_SURGE;
 /** Available Pods never drop below this (replicas - maxUnavailable). */
@@ -78,7 +78,7 @@ export const serviceIps = (s: DeployState): string[] =>
   RS.flatMap((rs) => [0, 1, 2].filter((i) => inService(s, rs, i)).map((i) => podIp(s.rev[rs], i)));
 
 /** Not current, shown, and every slot empty: the rollout history entry that the stamp marks. */
-export function isRetired(s: DeployState, rs: RsId): boolean {
+function isRetired(s: DeployState, rs: RsId): boolean {
   return (rs === "a" || s.bVisible) && s.current !== rs && s[rs].every((p) => p === "absent");
 }
 

@@ -22,7 +22,7 @@ const SMALL_SHARE = 0.1;
  * Where `place` put the actor that carries `el` (and any actor around it), in scene units: the engine translates the
  * actor by this, so `el`'s own coordinates are the scene's moved back by it. WeakMap reads, no layout.
  */
-export function placeOf(el: Element): [number, number] {
+function placeOf(el: Element): [number, number] {
   let [dx, dy] = [0, 0];
   for (let a = el.closest("[data-actor]"); a; a = a.parentElement?.closest("[data-actor]") ?? null) {
     const r = restingOf(a);

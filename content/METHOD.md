@@ -247,4 +247,5 @@ Each of the two agent-built pilot lessons took one agent about 16 minutes and 22
 
 - A scene is told as pictures (`docs/LESSONS.md`, "A scene as pictures"), and a crowded step becomes two steps. The text is split with it, and each claim record in `verification.yaml` follows its paragraph.
 - The reviewer watches the lesson move before it is published: `scripts/film-lesson.mjs` for every click, Back and quick clicks; `scripts/shoot-lesson.mjs` and `scripts/sheet-lesson.mjs` for every step side by side, in both themes, at desktop and phone width.
+- Every lesson is stepped through in Safari on the iOS simulator (iPhone 18 Pro) before it is published (`docs/DEVELOPER-GUIDE.md`, "On an iPhone"). The browser tests run in Chromium only.
 - The rules are tests, so a crowded or restless scene does not pass (`tests/unit/lesson-contract.test.ts`, `tests/e2e/clean-motion.spec.ts`).

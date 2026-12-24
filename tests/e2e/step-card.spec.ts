@@ -24,8 +24,6 @@ const TALL = lesson.steps.findIndex((s) => s.id === "ready-retire") + 1;
 const SHORT = TALL + 1;
 /** The card's height change runs over the swap (cards/steps.ts SWAP_MS, 430ms); sampled a little longer. */
 const SAMPLE_MS = 600;
-/** Kept clear under the code box (cards/code.ts CODE_TAIL). */
-const CODE_TAIL = 13;
 
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 const TABLET = { viewport: { width: 768, height: 1024 }, hasTouch: true };

@@ -18,7 +18,7 @@ import { SIDEBAR_LAYOUT as WIDE } from "./layout-queries";
 import { writeJSON } from "../lib/store";
 
 /** The lesson sidebar's fold, "open" or "closed" ([lesson].astro reads it by hand before the first paint). */
-export const NAV_KEY = "ks-nav";
+const NAV_KEY = "ks-nav";
 
 const all = <T extends Element>(root: ParentNode, sel: string) => [...root.querySelectorAll<T>(sel)];
 const SWIPE_DISMISS_PX = 60;

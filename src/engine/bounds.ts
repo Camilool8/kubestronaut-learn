@@ -230,7 +230,7 @@ export function motionBounds(actors: Map<string, SVGGElement>, phases: readonly 
 }
 
 /** How far the whole-scene bound reaches past what the steps show, in scene units. */
-export const SCENE_PAD = 24;
+const SCENE_PAD = 24;
 
 /**
  * The whole scene: the union of what every view shows (contentOf, stickers at label scale 1), padded SCENE_PAD. The

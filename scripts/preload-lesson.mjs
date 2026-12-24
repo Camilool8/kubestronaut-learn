@@ -8,7 +8,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 /** Every chunk `names` need, themselves included, through static imports. `chunks`: file name -> { imports }. */
-export function closure(chunks, names) {
+function closure(chunks, names) {
   const seen = new Set();
   const visit = (n) => {
     if (seen.has(n) || !chunks.has(n)) return;

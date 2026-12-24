@@ -48,7 +48,7 @@ export const STATES = {
 } satisfies Record<string, PodLessonState>;
 
 /** Containers running: none before the Pod runs or after it is deleted; a container that exited does not count. */
-export const countContainers = (s: PodLessonState) => (s.pod === "ready" ? (s.nginx === "up" ? 1 : 0) + (s.writer ? 1 : 0) : 0);
+const countContainers = (s: PodLessonState) => (s.pod === "ready" ? (s.nginx === "up" ? 1 : 0) + (s.writer ? 1 : 0) : 0);
 
 /** The facts strip: containers running and container restarts. */
 export const facts = (s: PodLessonState) => [

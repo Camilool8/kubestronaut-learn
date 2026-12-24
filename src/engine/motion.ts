@@ -280,7 +280,7 @@ export function createTweenAnimator(loop: Loop = createLoop()): Animator & { loo
       const l = light(el);
       if (l) loop.halt(l);
     },
-    rest(el, ms, reduced = false) {
+    async rest(el, ms, reduced = false) {
       const ended = ends.get(el);
       if (ended) {
         ends.delete(el);
@@ -299,7 +299,7 @@ export function createTweenAnimator(loop: Loop = createLoop()): Animator & { loo
           if (loop.props(node).o !== target.o) runs.push(loop.run(node, [{ to: { o: target.o }, ms, ease: EASE.linear }]));
         } else if (!same(loop.props(node), target)) runs.push(loop.run(node, [{ to: target, ms, ease: EASE.linear }]));
       }
-      return Promise.all(runs).then(() => undefined);
+      await Promise.all(runs);
     },
   };
 }

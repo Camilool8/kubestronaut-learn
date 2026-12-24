@@ -38,10 +38,10 @@ export function soften(ring: Ring, r: number, steps = 6): Ring {
 export const disc = (size: number, steps = 72): Ring => turn(size / 2, size / 2, size / 2, 0, 360, steps).slice(0, -1);
 
 /** A circle about a centre, for marks on a top face (a hole, a head). */
-export const dot = (cx: number, cy: number, r: number, steps = 32): Ring => turn(cx, cy, r, 0, 360, steps).slice(0, -1);
+const dot = (cx: number, cy: number, r: number, steps = 32): Ring => turn(cx, cy, r, 0, 360, steps).slice(0, -1);
 
 /** A rectangle w by d with corners rounded by r. */
-export function roundRect(w: number, d: number, r: number): Ring {
+function roundRect(w: number, d: number, r: number): Ring {
   const k = Math.min(r, w / 2, d / 2);
   return [...turn(w - k, d - k, k, 0, 90, 8), ...turn(k, d - k, k, 90, 180, 8), ...turn(k, k, k, 180, 270, 8), ...turn(w - k, k, k, 270, 360, 8)];
 }

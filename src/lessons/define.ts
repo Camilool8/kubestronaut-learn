@@ -39,7 +39,7 @@ export interface LessonDef<S> {
   facts(state: S): FactValue[];
 }
 
-export const STEP_KINDS = ["Concept", "Action", "Rule", "Process", "Recap"] as const;
+const STEP_KINDS = ["Concept", "Action", "Rule", "Process", "Recap"] as const;
 export type StepKind = (typeof STEP_KINDS)[number];
 
 export interface StepText {
@@ -81,7 +81,7 @@ export class LessonError extends Error {
 const STAGES = ["Alpha", "Beta", "GA", "Deprecated"];
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /** Longest step `short` label, so the tracker and "Next: <short>" stay on one line. */
-export const SHORT_MAX = 24;
+const SHORT_MAX = 24;
 
 export function defineLesson<S>(def: LessonDef<S>): LessonDef<S> {
   const problems: string[] = [];
