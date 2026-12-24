@@ -7,7 +7,7 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 - **Cluster**: commands run with their output recorded, out of all commands. The rest are unverified.
 - **Simulator**: the bank questions that test the lesson, or `own cluster` when the practice note carries commands instead.
 
-144 of 148 lessons drafted.
+141 of 148 lessons drafted.
 
 ## 00 Why any of this exists
 
@@ -41,7 +41,7 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
 | 2.1 | Anatomy of a cluster | published | | | | |
-| 2.2 | The reconciliation loop | yes | 48/48 | 7/7 | kcna-mock q13, kcna-mock q27 |  |
+| 2.2 | The reconciliation loop | published | | | | |
 | 2.3 | etcd, the source of truth | yes | 58/58 | 9/9 | kcna-mock q01, kcna-mock q96 |  |
 | 2.4 | The API server and its watchers | yes | 39/39 | 11/11 | kcna-mock q01, kcna-mock q02 |  |
 | 2.5 | Scheduler, controller manager, cloud controller manager | yes | 50/50 | 8/8 | kcna-mock q25, kcna-mock q21, kcna-mock q41, kcna-mock q62, ckad-mock-01 q41 |  |
@@ -67,8 +67,8 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
 | 4.1 | The Pod | published | | | | |
-| 4.2 | Multi-container Pods: init, sidecar, ephemeral | yes | 47/47 | 19/19 | ckad-mock-01 q05, ckad-mock-01 q25, cka-mock-01 q19, kcna-mock q91, kcna-mock q05, kcna-mock q85 |  |
-| 4.3 | Probes, hooks and termination | yes | 48/48 | 8/8 | ckad-mock-01 q16, ckad-mock-01 q43, kcna-mock q94, kcna-mock q31, kcna-mock q42 |  |
+| 4.2 | Multi-container Pods: init, sidecar, ephemeral | published | | | | |
+| 4.3 | Probes, hooks and termination | published | | | | |
 | 4.4 | ReplicaSets and Deployments | published | | | | |
 | 4.5 | Deployment strategies | yes | 41/41 | 9/9 | ckad-mock-01 q23, ckad-mock-01 q33, kcna-mock q52, kcna-mock q51, kcna-mock q84 |  |
 | 4.6 | StatefulSets | yes | 52/52 | 9/9 | ckad-mock-01 q39, ckad-mock-01 q40, kcna-mock q10, kcna-mock q70 |  |

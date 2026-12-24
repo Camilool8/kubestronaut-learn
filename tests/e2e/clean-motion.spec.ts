@@ -16,14 +16,14 @@ const settled = (page: Page) => page.locator("[data-busy]").waitFor({ state: "de
 const steps = (page: Page) => page.locator("[data-steps] > li[data-step-id]").count();
 const next = (page: Page) => page.locator('[data-go="next"]').first().click();
 
-/** Pairs of labels on screen that cover each other, by more than a hair. */
+/** Pairs of labels on screen that cover each other by more than a hair, and labels that cover the middle of an icon. */
 const covered = (page: Page) =>
   page.evaluate(() => {
-    const shown = [...document.querySelectorAll<SVGGElement>("svg[data-scene] > .scene-actors .sticker")].filter((s) => {
+    const onStage = (selector: string) => [...document.querySelectorAll<SVGGElement>(`svg[data-scene] > .scene-actors ${selector}`)].filter((s) => {
       for (let a = s.closest("[data-actor]"); a; a = a.parentElement?.closest("[data-actor]") ?? null) if (a.hasAttribute("data-hidden")) return false;
       return s.getClientRects().length > 0 && getComputedStyle(s).visibility !== "hidden" && getComputedStyle(s).display !== "none";
     });
-    const boxes = shown.map((s) => ({ name: s.querySelector(".sticker-title")!.textContent, r: s.querySelector(".sticker-face")!.getBoundingClientRect() }));
+    const boxes = onStage(".sticker").map((s) => ({ name: s.querySelector(".sticker-title")!.textContent, r: s.querySelector(".sticker-face")!.getBoundingClientRect() }));
     const out: string[] = [];
     boxes.forEach((a, i) =>
       boxes.slice(i + 1).forEach((b) => {
@@ -32,12 +32,18 @@ const covered = (page: Page) =>
         if (w > 1 && h > 1) out.push(`${a.name} / ${b.name}`);
       }),
     );
+    for (const icon of onStage(".decal")) {
+      const r = icon.getBoundingClientRect();
+      const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
+      for (const b of boxes) if (x > b.r.left && x < b.r.right && y > b.r.top && y < b.r.bottom) out.push(`${b.name} / the icon of ${icon.closest("[data-actor]")?.getAttribute("data-actor")}`);
+    }
     return out;
   });
 
+// 390x664 is what a phone's browser leaves of 390x844 while its own bars show.
 for (const { id, path } of READY) {
-  for (const [width, height] of [[1440, 900], [820, 1180], [390, 844], [320, 640]] as const) {
-    test(`${id} at ${width}px: no label covers another, at any step`, async ({ page }) => {
+  for (const [width, height] of [[1440, 900], [820, 1180], [390, 844], [390, 664], [360, 640], [844, 390]] as const) {
+    test(`${id} at ${width}x${height}: no label covers another or an icon, at any step`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await page.goto(path);
       await settled(page);

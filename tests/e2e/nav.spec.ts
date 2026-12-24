@@ -298,7 +298,7 @@ test.describe("390: the bar and the drawer", () => {
     await expect(foot.getByRole("button", { name: "Dark" })).toHaveAttribute("aria-pressed", "true");
   });
 
-  test("a theme switch from the open drawer keeps the stage out of the cross-fade (no lesson-stage layer)", async ({ page }) => {
+  test("a theme switch from the open drawer fades the page as one (no layer of its own for the bar)", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
     await openLesson(page);
     await menu(page).click();
@@ -321,7 +321,7 @@ test.describe("390: the bar and the drawer", () => {
         }),
     );
     expect(pseudos.some((p) => p.includes("view-transition-group(root)"))).toBe(true);
-    expect(pseudos.filter((p) => p.includes("lesson-stage"))).toEqual([]);
+    expect(pseudos.filter((p) => p.includes("site-"))).toEqual([]);
   });
 
   test("choosing a lesson closes the drawer", async ({ page }) => {

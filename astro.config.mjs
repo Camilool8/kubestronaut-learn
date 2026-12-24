@@ -1,4 +1,5 @@
 import { defineConfig } from "astro/config";
+import preloadLesson from "./scripts/preload-lesson.mjs";
 
 export default defineConfig({
   site: "https://camilool8.github.io",
@@ -14,4 +15,5 @@ export default defineConfig({
   // Nothing is prefetched until a link says so: the home page's "Start lesson" and a lesson's end link ask for
   // "viewport" (fetched once on screen); a ready lesson's row in a list takes the quiet default, hover or touch.
   prefetch: { prefetchAll: false, defaultStrategy: "hover" },
+  integrations: [preloadLesson()],
 });

@@ -23,9 +23,9 @@ The site is a static Astro build: every page is HTML with its CSS inlined, and J
 
 ## How a lesson page runs
 
-1. **Build.** `src/pages/[chapter]/[lesson].astro` loads the lesson (`src/lessons/registry.ts`) and renders every step's text, the code, the facts and a build-time copy of the scene (`src/engine/static.ts`). Without JavaScript the page is a readable list of steps.
+1. **Build.** `src/pages/[chapter]/[lesson].astro` loads the lesson (`src/lessons/registry.ts`) and renders every step's text, the code, the facts and a build-time copy of the scene (`src/engine/static.ts`). Without JavaScript the page is a readable list of steps. The build-time scene shows the last step and is for those readers only: with JavaScript it is never on screen (`.ks-js [data-static]` in `lesson.css`), so a lesson never opens on a picture of its end. `scripts/preload-lesson.mjs` adds a `modulepreload` link for each script the lesson needs, so they download together.
 2. **First paint.** Inline scripts in `StepPanel.astro` and `FirstPaint.astro` choose the step (from `#step-N`, else the stored step) and paint its chrome before any module loads, so the first frame is already the right step.
-3. **Start.** `startLesson` (`src/client/lesson.ts`, `src/client/lesson/boot.ts`) builds the controller and the cards, and swaps the build-time scene for the live one.
+3. **Start.** `startLesson` (`src/client/lesson.ts`, `src/client/lesson/boot.ts`) builds the controller and the cards, and builds the live scene, which fades in on the step that is open.
 4. **A step change.** `controller.ts` is the only writer of the current step. It tells each card (`cards/steps.ts`, `tracker.ts`, `code.ts`, `facts.ts`, `captions.ts`) and the stage (`stage/director.ts`).
 5. **The scene.** The director moves the camera first, then asks the scene to play from the old state to the new one. The scene's `plan` gives the timeline; one `requestAnimationFrame` loop (`src/engine/tween.ts`) writes each moving actor's `transform` and `opacity`.
 6. **Counts and code follow the scene.** Facts, the counts line on the stage, code line text and captions are painted on the scene's clock, so a count changes when its Pod arrives, not when the button is pressed.
@@ -38,6 +38,10 @@ The cluster on the home page is a canvas with its own small renderer, `src/clien
 
 Every page shares the bar and the course navigation (`src/layouts/Base.astro`, `src/components/ProjectBar.astro`, `src/components/CourseNav.astro`, `src/client/nav.ts`).
 
+- **Page changes.** Moving between pages is a cross-document view transition (`src/styles/global.css`).
+  - The old page clears in 90ms and only then does the new one appear, in 220ms, so the two are never seen through each other. The bar is a layer of its own and stays where it is.
+  - A browser without cross-document transitions (Firefox) swaps the page at once. Under reduced motion nothing fades.
+  - `node scripts/film-nav.mjs <out dir>` films every kind of page change, frame by frame; `tests/e2e/page-change.spec.ts` holds them.
 - **Course navigation.** At 1260px and wider, chapter and practice pages show the course as a sidebar.
   - A lesson page opens with the sidebar folded away, so the scene and the step have the page: the bar's menu button eases it open and closed, and the choice is kept in `localStorage` under `ks-nav`.
   - If the nav module never loads, the sidebar comes back on its own after three seconds.

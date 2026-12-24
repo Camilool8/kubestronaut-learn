@@ -13,7 +13,7 @@ export const CAMERA = {
   zoomOutMs: 620,
   minChange: 0.015,
   labelRef: 780,
-  maxLabelScale: 2.1,
+  maxLabelScale: 2.9,
 } as const;
 
 /**
@@ -96,9 +96,12 @@ export function keepFrame(cur: Rect, next: Rect, objectsCur: Rect, objectsNext: 
   );
 }
 
-/** Labels grow on narrow stages so they stay readable once the scene is scaled down. */
-export function labelScale(stageWidthPx: number): number {
-  return clamp(CAMERA.labelRef / stageWidthPx, 1, CAMERA.maxLabelScale);
+/** A stage wider than this for its height is as small as its height makes it: a scene is fitted to both. */
+const LABEL_ASPECT = 1.5;
+
+/** Labels grow on small stages (narrow, or wide and short) so they stay readable once the scene is scaled down. */
+export function labelScale(stageWidthPx: number, stageHeightPx = Infinity): number {
+  return clamp(CAMERA.labelRef / Math.min(stageWidthPx, stageHeightPx * LABEL_ASPECT), 1, CAMERA.maxLabelScale);
 }
 
 export function easeInOutCubic(t: number): number {

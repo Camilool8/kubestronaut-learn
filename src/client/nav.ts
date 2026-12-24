@@ -24,6 +24,8 @@ const all = <T extends Element>(root: ParentNode, sel: string) => [...root.query
 const SWIPE_DISMISS_PX = 60;
 /** Longer than the sidebar's fold (global.css: --dur-3 plus the nav's fade), after which its easing mark is cleared. */
 const FOLD_MS = 520;
+/** The drawer has slid away by then (--dur-2, CourseNav.astro), with room to spare. */
+const CLOSE_MS = 400;
 const SWIPE_LOCK_PX = 8;
 
 function paintLiveProgress(nav: HTMLElement): void {
@@ -152,6 +154,7 @@ export function initNav(): void {
     }
   }
 
+  let closeTimer = 0;
   function openDrawer(): void {
     if (isOpen || wide.matches) return;
     isOpen = true;
@@ -181,6 +184,10 @@ export function initNav(): void {
     button!.setAttribute("aria-expanded", "false");
     for (const el of behind()) el.inert = false;
     root.removeAttribute("data-nav-open");
+    // While it slides away the bar is still under it: a page change that starts now must not lift the bar above it.
+    root.setAttribute("data-nav-closing", "");
+    clearTimeout(closeTimer);
+    closeTimer = window.setTimeout(() => root.removeAttribute("data-nav-closing"), CLOSE_MS);
     nav!.inert = !wide.matches;
     if (restore) button!.focus();
   }

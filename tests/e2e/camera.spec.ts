@@ -795,8 +795,8 @@ test.describe("automatic camera", () => {
   }
 
   for (let n = 1; n <= TOTAL; n++) {
-    test(`320x640 step ${n}: markers and the caption list`, async ({ page }) => {
-      await stepOnto(page, { width: 320, height: 640 }, n, true);
+    test(`480x320 step ${n}: markers and the caption list`, async ({ page }) => {
+      await stepOnto(page, { width: 480, height: 320 }, n, true);
     });
   }
 

@@ -28,8 +28,8 @@ export const STATES = {
   recap: { picture: "recap" },
 } satisfies Record<string, NamesState>;
 
-/** The facts strip: the Pods a selector picks, of the four on the stage. */
-export const facts = (s: NamesState) => [{ id: "matched", value: s.picture === "selector" ? 2 : s.picture === "used-by" ? 1 : 0, max: 4 }];
+/** The facts strip: the Pods a selector picks. */
+export const facts = (s: NamesState) => [{ id: "matched", value: s.picture === "selector" || s.picture === "recap" ? 2 : s.picture === "used-by" ? 1 : 0 }];
 
 /* ---------------------------------------------------------------- layout (grid tiles) */
 
@@ -65,6 +65,8 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   for (const key of ["dev", "prod"] as const) {
     const b = PLOTS[key];
     actors.set(`ns-${key}`, region(root, { at: b, size: b, fill: true, icon: { id: "ns", size: 0.8 }, sticker: { title: label(key), offset: [key === "dev" ? -30 : 30, 44], anchor: [b.x + b.w - 0.09, b.y + b.d - 0.09, 0] } }));
+    // The same plot without its name, for the picture that is about the Pods' labels: their room is below the plots.
+    actors.set(`plot-${key}`, region(root, { at: b, size: b, fill: true, icon: { id: "ns", size: 0.8 } }));
   }
   SYSTEM.forEach(([key, across, down], i) => {
     const b = seen(across, down, { w: 3.2, d: 3.2, h: 0 });
@@ -84,13 +86,20 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
 
   // Each Pod three ways, in one place: with its name, with its labels, and bare for when it steps back.
   for (const p of PODS) {
-    const sticker = (sub?: string[]) => ({ title: label(p.name), ...(sub ? { sub } : {}), offset: [...p.offset] as Offset, anchor: p.offset[0] < 0 ? leftOf(p.box) : rightOf(p.box) });
+    /** With its labels an api Pod's sticker is tall, so it stands below the Pod and never on it. */
+    const below = p.name === "podApi";
+    const sticker = (sub?: string[]) => ({
+      title: label(p.name),
+      ...(sub ? { sub } : {}),
+      offset: (sub && below ? [p.offset[0] / 2, 92] : [...p.offset]) as Offset,
+      anchor: p.offset[0] < 0 ? leftOf(p.box) : rightOf(p.box),
+    });
     actors.set(`named-${p.id}`, pod(root, { kind: "pod", at: p.box, id: p.id, sticker: sticker() }));
     actors.set(`tagged-${p.id}`, pod(root, { kind: "pod", at: p.box, id: p.id, sticker: sticker([label("tagApp", p.tags[0]), label("tagTier", p.tags[1])]) }));
     if (p.id !== "dev-web") actors.set(`bare-${p.id}`, pod(root, { kind: "pod", at: p.box, id: p.id }));
   }
   actors.set("ask", chip(root, { look: "tag", at: ask, sticker: { title: label("query", "app=web"), offset: [20, 40], anchor: [ask.x + ask.w, ask.y + ask.d, asks.h] } }));
-  actors.set("svc", resource(root, { kind: "network", at: SVC, size: SVC, icon: "svc", sticker: { title: label("svc"), sub: [label("query", "tier=frontend")], offset: [-40, 40], anchor: leftOf(SVC) } }));
+  actors.set("svc", resource(root, { kind: "network", at: SVC, size: SVC, icon: "svc", sticker: { title: label("svc"), sub: [label("query", "tier=frontend")], offset: [64, 30], anchor: rightOf(SVC) } }));
 
   // One Pod from close up: its name and UID, then a label on one side and an annotation on the other.
   const alone = seen(0, 0, BIG);
@@ -110,16 +119,15 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
 
 const all = (look: "named" | "tagged") => PODS.map((p) => `${look}-${p.id}`);
 /** What each picture holds, in full view. */
-const HOLDS: Record<NamesState["picture"], readonly string[]> = {
+const HOLDS: Record<Exclude<NamesState["picture"], "recap">, readonly string[]> = {
   name: ["big"],
   namespaces: ["ns-dev", "ns-prod", ...all("named")],
   initial: SYSTEM.map((_, i) => `sys-${i}`),
   scoped: ["ns-dev", "ns-prod", "node"],
-  labels: ["ns-dev", "ns-prod", ...all("tagged")],
+  labels: ["plot-dev", "plot-prod", ...all("tagged")],
   selector: ["ns-dev", "ns-prod", "ask", "match-dev-web", "match-prod-web", "tagged-dev-web", "tagged-prod-web"],
   "used-by": ["ns-dev", "ns-prod", "svc", "match-svc", "tagged-dev-web"],
   annotations: ["big-bare", "big-tag", "big-note"],
-  recap: ["ns-dev", "ns-prod", ...all("tagged")],
 };
 /** What stays in the picture but steps back: dimmed, and without a sticker. */
 const BACK: Partial<Record<NamesState["picture"], readonly string[]>> = {
@@ -136,8 +144,10 @@ const LIGHTS: Partial<Record<NamesState["picture"], readonly string[]>> = {
 const ACTORS = [...new Set([...Object.values(HOLDS), ...Object.values(BACK)].flat())];
 
 function view(s: NamesState): Record<string, ActorView> {
-  const o = (id: string) => (HOLDS[s.picture].includes(id) ? 1 : BACK[s.picture]?.includes(id) ? DIM_OPACITY : 0);
-  return Object.fromEntries(ACTORS.map((id) => [id, { o: o(id), lit: LIGHTS[s.picture]?.includes(id) ?? false }]));
+  // The recap is the selector's picture: names, namespaces, labels and what picks by them, together.
+  const picture = s.picture === "recap" ? "selector" : s.picture;
+  const o = (id: string) => (HOLDS[picture].includes(id) ? 1 : BACK[picture]?.includes(id) ? DIM_OPACITY : 0);
+  return Object.fromEntries(ACTORS.map((id) => [id, { o: o(id), lit: LIGHTS[picture]?.includes(id) ?? false }]));
 }
 
 function render(actors: Map<string, SVGGElement>, s: NamesState): void {

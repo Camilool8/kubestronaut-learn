@@ -144,9 +144,9 @@ function flushProbe() {
 }
 
 test.describe("markers mode", () => {
-  test.use({ viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true });
+  test.use({ viewport: { width: 480, height: 320 }, isMobile: true, hasTouch: true });
 
-  test("320x640 (markers mode): a phase flush does no layout reads", async ({ page }) => {
+  test("480x320 (markers mode): a phase flush does no layout reads", async ({ page }) => {
     await page.addInitScript(readProbe);
     await page.addInitScript(flushProbe);
     await page.goto(`${URL}#step-2`);
