@@ -192,7 +192,7 @@ const beatOf = (p: Phase): Row<MultiContainerState> => ({ actor: p.actor, action
  */
 function told(from: MultiContainerState, to: MultiContainerState): readonly Row<MultiContainerState>[] | null {
   if (sameState(from, STATES["one-envelope"]) && sameState(to, STATES.init)) {
-    const working: MultiContainerState = { ...to, fetch: "running" };
+    const working: MultiContainerState = { ...to, fetch: "running", line: "none" }; // Init:1/2 only once it has finished
     return [[...ordinary.plan(from, working).map(beatOf).flat(), { actor: "fetch", action: "dim", ms: 400, delay: 600, set: to }]];
   }
   if (sameState(from, STATES.init) && sameState(to, STATES["init-fails"])) {
