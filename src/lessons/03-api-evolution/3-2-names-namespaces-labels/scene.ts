@@ -28,8 +28,8 @@ export const STATES = {
   recap: { picture: "recap" },
 } satisfies Record<string, NamesState>;
 
-/** The facts strip: the Pods a selector picks, of the four on the stage. */
-export const facts = (s: NamesState) => [{ id: "matched", value: s.picture === "selector" || s.picture === "recap" ? 2 : s.picture === "used-by" ? 1 : 0, max: 4 }];
+/** The facts strip: the Pods a selector picks. */
+export const facts = (s: NamesState) => [{ id: "matched", value: s.picture === "selector" || s.picture === "recap" ? 2 : s.picture === "used-by" ? 1 : 0 }];
 
 /* ---------------------------------------------------------------- layout (grid tiles) */
 

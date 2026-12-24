@@ -16,7 +16,7 @@ const STEPS = [
   { id: "gone", facts: { containers: 0, restarts: 1 } },
   { id: "recap", facts: { containers: 2, restarts: 1 } },
 ] as const;
-const LIMITS: Record<string, { max?: number; floor?: number }> = { containers: { max: 2 }, restarts: {} };
+const LIMITS: Record<string, { max?: number; floor?: number }> = { containers: {}, restarts: {} };
 
 test("the scene has one state per step of the draft, in the draft's order", async () => {
   const { def } = await loadLesson("4.1");

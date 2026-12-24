@@ -16,7 +16,7 @@ const STEPS = [
   { id: "annotations", facts: { matched: 0 } },
   { id: "recap", facts: { matched: 2 } },
 ] as const;
-const LIMITS: Record<string, { max?: number; floor?: number }> = { matched: { max: 4 } };
+const LIMITS: Record<string, { max?: number; floor?: number }> = { matched: {} };
 
 test("the scene has one state per step of the draft, in the draft's order", async () => {
   const { def } = await loadLesson("3.2");

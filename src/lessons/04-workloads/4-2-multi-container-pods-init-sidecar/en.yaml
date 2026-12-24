@@ -9,11 +9,9 @@ facts:
   running:
     short: running
     label: Containers running
-    formula: limit = 3 containers in this Pod
   done:
     short: finished
     label: Init containers finished
-    formula: limit = 1 init container that runs to completion
 
 sceneLabels:
   pod: Pod web
@@ -28,6 +26,8 @@ sceneLabels:
   logs: emptyDir logs
   statusInit: "Init:1/2"
   statusRunning: Running
+  finished: finished
+  failed: "failed, retrying"
 
 codeComments:
   "6": run before the app containers, in this order
@@ -42,14 +42,13 @@ steps:
     body:
       - >-
         Lesson 4.1 put two containers side by side in one Pod, sharing its address and volumes. The open Pod in the
-        diagram has three empty slots, <b>before</b>, <b>alongside</b> and <b>app</b>, and two volumes,
-        <code>pages</code> and <code>logs</code>.
+        diagram has three empty slots: <b>before</b>, <b>alongside</b> and <b>app</b>.
       - >-
         A Pod can also order its containers in time. Some run before the application, some run beside it for its
         whole life, and one kind can be added later to a Pod that is already running.
     sceneAlt: >-
-      A large open Pod, web, with three empty labelled slots in a row: before, alongside and app. Two volumes, pages
-      and logs, lie in front of them. No container is running.
+      A large open Pod, web, with three empty labelled slots in a row: before, alongside and app. No container is
+      running.
 
   init:
     short: Init container
@@ -59,15 +58,15 @@ steps:
       - >-
         <b>Init containers</b> run before the app containers, one at a time, and each must finish successfully
         before the next starts. In the diagram, <code>fetch</code> enters the <b>before</b> slot, writes a page into
-        <code>pages</code> and goes grey with a check mark.
+        <code>pages</code>, then fades back and its label says <b>finished</b>.
       - >-
         While <code>fetch</code> runs, the status reads <code>Init:0/2</code>, then <code>Init:1/2</code>. The docs show
         this form for a Pod with two init containers, as here with the sidecar. Use init containers for setup the app image should not carry: tools, scripts,
         waiting for a dependency.
     cmd: kubectl get pod web --watch
     sceneAlt: >-
-      The container fetch sits in the before slot, grey with a check mark, and a file mark lies in the volume pages.
-      The Pod's sticker reads Init:1/2. The other two slots are empty.
+      The container fetch sits in the before slot, faded, its label reading finished, with a mount link to the
+      volume pages. The Pod's sticker reads Init:1/2. The other two slots are empty.
 
   init-fails:
     short: If it fails
@@ -76,13 +75,13 @@ steps:
     body:
       - >-
         A failing init container is retried by the kubelet until it succeeds. Watch <code>fetch</code> shake and
-        restart while the <b>app</b> slot stays empty and dimmed. If the Pod's <code>restartPolicy</code> is <code>Never</code>,
+        restart while the <b>app</b> slot stays empty. If the Pod's <code>restartPolicy</code> is <code>Never</code>,
         the whole Pod is marked as failed instead.
       - >-
-        The app containers do not start in the meantime. Then <code>fetch</code> succeeds and the diagram looks as it did in the previous step.
+        The app containers do not start in the meantime. The diagram stops while <code>fetch</code> is failing; once it succeeds, the Pod goes on as in the previous step.
     sceneAlt: >-
-      The container fetch shakes twice in the before slot, then returns to grey with a check mark. The app slot is
-      empty and dimmed.
+      The container fetch stands in the before slot with a highlighted outline and shakes once. Its label reads
+      failed, retrying. The alongside and app slots are empty.
 
   sidecar:
     short: Sidecar
@@ -91,15 +90,15 @@ steps:
     body:
       - >-
         An init container with <code>restartPolicy: Always</code> is a <b>sidecar</b>. In the diagram,
-        <code>logger</code> enters the <b>alongside</b> slot and turns green, with a mount link to
+        <code>logger</code> enters the <b>alongside</b> slot, with a mount link to
         <code>logs</code>. It keeps the same start order as other init containers, but once started it runs for the
         Pod's whole life.
       - >-
         The kubelet can restart a sidecar independently of the app containers. The feature went Stable in
         Kubernetes v1.33.
     sceneAlt: >-
-      The container logger sits in the alongside slot, green, with a mount link to the volume logs. The container
-      fetch is grey with a check mark in the before slot. The app slot is empty.
+      The container logger sits in the alongside slot, outlined, with a mount link to the volume logs. The
+      container fetch is faded, its label reading finished, in the before slot. The app slot is empty.
 
   app:
     short: The app
@@ -107,13 +106,13 @@ steps:
     kind: Process
     body:
       - >-
-        Now <code>nginx</code> enters the <b>app</b> slot and turns green. Mount links join it to both volumes:
+        Now <code>nginx</code> enters the <b>app</b> slot. Mount links join it to both volumes:
         <code>pages</code>, where <code>fetch</code> left the page, and <code>logs</code>, which
         <code>logger</code> also mounts.
     cmd: kubectl logs web -c logger
     sceneAlt: >-
-      All three slots are filled. fetch is grey with a check mark, logger and nginx are green. nginx has mount links
-      to both volumes, and the Pod's sticker reads Running.
+      All three slots are filled. fetch is faded and labelled finished; logger and nginx stand at full strength,
+      nginx outlined. nginx has mount links to both volumes, pages and logs, and the Pod's sticker reads Running.
 
   shutdown:
     short: Leaving
@@ -122,13 +121,14 @@ steps:
     body:
       - >-
         When the Pod is deleted, the app container is stopped first. Only once it has fully stopped does the
-        kubelet stop the sidecar. In the diagram <code>nginx</code> fades first, then <code>logger</code>, then
-        the Pod.
+        kubelet stop the sidecar. In the diagram <code>nginx</code> has gone and <code>logger</code> is still running; it stops next, then
+        the Pod is removed.
       - >-
         In a Job, which runs work meant to finish (lesson 4.8), a sidecar does not stop the Job from completing once the main container is done.
     cmd: kubectl delete pod web
     sceneAlt: >-
-      nginx has faded out, then logger. The Pod is faded and struck through, and no container is running.
+      nginx has gone and its slot is empty again. logger is still there, outlined, and fetch is faded and labelled
+      finished. The Pod is faded and struck through.
 
   ephemeral:
     short: A visitor
@@ -137,15 +137,15 @@ steps:
     body:
       - >-
         The last kind is not in the manifest. An <b>ephemeral container</b> is added to a Pod that is already
-        running, for troubleshooting, which helps when the app image has no shell. In the diagram the Pod runs
-        again and a dashed <code>debugger</code> attaches beside <code>nginx</code>.
+        running, for troubleshooting, which helps when the app image has no shell. In the diagram the Pod is
+        running and a <code>debugger</code> container stands in front, inside a dashed line.
       - >-
         <code>--target</code> puts it in the process namespace of the named container. It has no ports or probes,
         the kubelet never restarts it automatically, and it cannot be taken out once added.
     cmd: kubectl debug -it web --image=busybox:1.36 --target=nginx
     sceneAlt: >-
-      The Pod is running again with fetch finished, and logger and nginx green. A fourth cube, debugger, drawn with
-      a dashed outline, attaches to the side of nginx.
+      The Pod is running. fetch is faded and labelled finished, and logger and nginx stand beside it. A fourth
+      container, debugger, outlined, stands in front of them inside a dashed line.
 
   recap:
     short: Recap
@@ -153,7 +153,7 @@ steps:
     kind: Recap
     body:
       - >-
-        You saw: init containers run in order before the app, and each must succeed.
+        Init containers run in order before the app, and each must succeed.
       - >-
         <code>restartPolicy: Always</code> turns an init container into a sidecar that starts early, keeps running,
         and stops after the app.
@@ -169,5 +169,5 @@ steps:
         container, an ambassador proxies a local connection to the outside world, and an adapter standardises the
         main container's output. Lesson 18.2 covers them.
     sceneAlt: >-
-      The Pod web holds fetch finished, logger and nginx green, and a dashed debugger beside nginx. Three
-      containers are running.
+      The Pod web holds fetch, faded and labelled finished, logger and nginx, and a debugger standing in front
+      of them inside a dashed line. Three containers are running.
