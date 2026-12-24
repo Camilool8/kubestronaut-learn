@@ -144,16 +144,20 @@ export function createLabels(
   let small = false;
   let labelFrame: Rect | null = null;
 
+  /** At every camera frame: labels stay inside what the camera shows now, so none is cut off while it moves. */
   function markersAt(r: Rect): void {
-    if (!small) return;
+    if (!small) {
+      if (labelFrame) slides.all(r, scaleAt(r), labels);
+      return;
+    }
     sizeMarkers(svg, scaleAt(r));
     // Markers whose anchors lie close together move apart, so each number can be read (markers.ts spread).
     placeMarkers(markers, scaleAt(r));
   }
 
   /**
-   * Once per camera move or set, for the frame it heads to: the label mode (markersHere, on the cached stage size), the
-   * stickers slid inside that frame, and the stamp's boost (written only when it changes).
+   * Once per camera move or set, for the frame it heads to: the label mode (markersHere, on the cached stage size) and
+   * the stamp's boost (written only when it changes). The stickers follow the camera itself (markersAt).
    */
   function labelsFor(frame: Rect): void {
     if (fellBack(ctx.root)) return;
@@ -163,8 +167,6 @@ export function createLabels(
     small = markersHere();
     svg.toggleAttribute("data-small-labels", small);
     o.captions.mode(small);
-    // Keeps every sticker's box inside `frame` (slides.ts).
-    if (!small) slides.all(frame, scale, labels);
     const here = o.current();
     if (here) markersAt(here);
     stamp.write(frame);
@@ -203,8 +205,8 @@ export function createLabels(
     const here = cam.current();
     const frame = f && !same(f, here) ? f : here;
     labelsFor(frame);
-    if (frame === here) markersAt(frame);
-    else cam.set(frame);
+    if (frame !== here) cam.set(frame);
+    markersAt(frame);
     o.captions.hold();
   }
 
