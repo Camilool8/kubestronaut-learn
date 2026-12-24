@@ -36,17 +36,21 @@ listed by name in `tests/unit/lesson-contract.test.ts`. The rules are held by th
 Every block is drawn by `drawBox` and follows the same rules, so the scene reads as one set of objects:
 
 - **Rounded in plan, not on screen.** `prism` (`src/engine/iso.ts`) rounds the block's footprint in grid units and
-  lifts it to the base and the top, so the vertical sides stay straight and only the top and base rings curve (6
-  segments per 90°, plain polylines). The radius, in tiles, is `cornerRadius(w, d)`: 0 when the shorter side is under
-  1.5 tiles, otherwise a tenth of the shorter side, at most 0.3. So Pods are sharp; ReplicaSet slabs get 0.25, the
-  Deployment 0.3, the Service 0.17. Shadows and the traffic outline use the same plan rounding (`plate`), offset by
-  their growth or padding.
-- **One edge, scaled with the camera.** A block's edge (`--edge`, dark in both themes; see "Edges are dark, ink is
-  light" below) is its outline (silhouette and top rim) and, on a sharp block only, the vertical front edge: 1.5 scene units, full opacity, round joins and caps, `vector-effect: none`, so it
+  lifts it to the base and the top, so the vertical sides stay straight and only the top and base rings curve (12
+  segments per 90°, plain polylines). The radius, in tiles, is `cornerRadius(w, d)`: 0.16 of the shorter side, at most
+  0.32, so every block belongs to one family and none is sharp. A container is squarer (`CONTAINER_RADIUS`). Shadows and
+  the traffic outline use the same plan rounding (`plate`), offset by their growth or padding. A sticker's dot stands on
+  the rounded rim (`rimPoint`), not on the corner the block would have if it were sharp.
+- **A corner turns, it does not break.** Across a block's front corner its left tone runs into its right tone in one
+  gradient (`ks-turn-<kind>` in `sceneDefs`). A solid with curved sides (a cylinder, a cloud) turns in small steps.
+- **Ink outside, light inside.** A block's edge (`--edge`, dark in both themes; see "Edges are dark, ink is light"
+  below) is its silhouette only. The rim between its top and its sides is a thin light line (`.bevel`, `--bevel`), as on
+  a real rounded edge. The edge is 1.5 scene units, full opacity, round joins and caps, `vector-effect: none`, so it
   keeps its proportion to the block as the camera zooms (about 1.3px at desktop scale, never under 1.6 device pixels
-  on a phone, at most 2.5px at the zoom cap). Ghost slots are 1.25 units, dashed `3 3`. Faces are fills only; where a
-  rounded block's two sides meet without ink, the left fill runs on under the right face so no hairline of ground
-  shows between them.
+  on a phone, at most 2.5px at the zoom cap). Ghost slots are 1.25 units, dashed `3 3`, and cast no shadow. Faces are
+  fills only, and neighbours overlap a little so no hairline of ground shows between them.
+- **Curves are computed in scene units.** A path is projected first (`iso`) and rounded to two decimals after. Points
+  rounded in tiles and then scaled by a matrix come out as visible steps.
 - **Label ink stays constant and thinner.** Sticker face, leader and dot are 1.25px on screen at every zoom; the Pod's
   status ring 1.25px, its light 1px; the traffic outline 2px, dashed `6 4`. In the dark theme these marks keep light ink (`#d3dae6`); a
   sticker's frame and hard shadow are edge.
@@ -62,9 +66,9 @@ Every block is drawn by `drawBox` and follows the same rules, so the scene reads
   edge, under the ink, so its peak is set per theme in `scene.css` (`--shade-peak`, `--sheen-peak`): the shade is
   lighter in the light theme (it darkens towards the dark ink) and the sheen fainter in the dark theme (it lightens
   towards the light ink).
-- **Grounded.** Each block casts a soft contact shadow on the surface it stands on (`drawShadow`): three stacked
-  footprints (`plate`) that grow and thin out, so the edge feathers.
-- **Everything inside its face.** Icons are centred squares on the top face with margin past any rounded corners
+- **Grounded.** Each block casts a soft contact shadow on the surface it stands on (`drawShadow`): five stacked
+  footprints (`SHADOW_LAYERS`) that grow and thin out, so the edge feathers. A solid's shadow has the solid's own outline.
+- **Everything inside its face.** Icons lie on the top face, level, facing the reader (`levelMatrix`), with margin to its rim
   (`drawTopIcon`); status lights, rings and the strike lie on the Pod's front face (`faceMatrix`), inside its edges.
   Check icons in screen space too: a point projects to x - y, so an icon near a slab's back can overlap the next
   object even when both fit their own faces.
@@ -194,7 +198,7 @@ chip's shape. A chip is about a Pod wide (`chipSize`): smaller, and the three ou
 - **Retired ReplicaSet**: dashed outlines where its Pods were, and a rotated `rev N` stamp.
 - **Links** (`link` in `src/engine/builders.ts`, `LINK_STYLES`), told apart by line, not colour, all in ink:
   - **owner**: dotted (`1 7`, 2px), from owner to owned object; it pulses while the controller acts (4.4).
-  - **call**: a thin solid line with an arrowhead at the receiver, for who sends a request to whom (2.1: everything
+  - **call**: a solid line (2px) with an arrowhead at the receiver, for who sends a request to whom (2.1: everything
     calls the API server). An owner line never stands for a request.
   - **selector**: dashed (`6 3`, 1.25px, flat ends), from a selector (a Service's, a controller's) to what it
     matches.

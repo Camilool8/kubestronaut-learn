@@ -3,6 +3,7 @@
  * picture; these place a block by how far right and how far down it stands from the scene's centre, as the reader
  * sees it. Every picture of a scene is drawn about the same centre, so the camera can hold still.
  */
+import { rimPoint } from "./iso";
 import type { Pt3 } from "./tween";
 
 export type Offset = [number, number];
@@ -22,8 +23,8 @@ export const seen = (across: number, down: number, { w, d, h }: Size, z = 0): Bo
   h,
 });
 
-/** A block's top corners as they look: the leftmost, the rightmost, the one at the back and the one in front. */
-export const leftOf = (b: Box): Pt3 => [b.x, b.y + b.d, b.z + b.h];
-export const rightOf = (b: Box): Pt3 => [b.x + b.w, b.y, b.z + b.h];
-export const backOf = (b: Box): Pt3 => [b.x, b.y, b.z + b.h];
-export const frontOf = (b: Box): Pt3 => [b.x + b.w, b.y + b.d, b.z + b.h];
+/** A block's top corners as they look, on its rounded rim: the leftmost, the rightmost, the back one and the front one. */
+export const leftOf = (b: Box): Pt3 => rimPoint(b, "left");
+export const rightOf = (b: Box): Pt3 => rimPoint(b, "right");
+export const backOf = (b: Box): Pt3 => rimPoint(b, "back");
+export const frontOf = (b: Box): Pt3 => rimPoint(b, "front");

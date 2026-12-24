@@ -223,8 +223,8 @@ test("every status light's edge reads: light fill vs ink, dark fill vs both base
 
 test("each link style has its own dash, or an arrowhead", () => {
   const dash = { owner: "1 7", selector: "6 3", mount: "none", call: "none" } as const;
-  // A mount and a call are both solid: the call is thinner and is the only one with an arrowhead.
-  expect(ruleFor(".scene .call-link")["stroke-width"]).toBe("var(--stroke-label)");
+  // A mount and a call are both solid: the call is the only one with an arrowhead.
+  expect(ruleFor(".scene .call-link")["stroke-width"]).toBe("var(--stroke-mark)");
   expect(ruleFor(".scene .call-head").fill).toBe("var(--ink)");
   expect(Object.keys(dash)).toEqual([...LINK_STYLES]);
   for (const style of LINK_STYLES) {
@@ -303,7 +303,7 @@ test("the edge is darker than the ground and every face, in both themes", () => 
 test("solid things are outlined in edge; marks are drawn in ink", () => {
   // `rule` matches a selector as written (these two hold a comma inside :is(), which `ruleFor` would split on).
   expect(rule(".scene .box :is(.outline, .edges)").stroke).toBe("var(--edge)");
-  expect(rule(".scene .box--ghost :is(.outline, .edges)").stroke).toBe("var(--ink)");
+  expect(rule(".scene .box--ghost :is(.outline, .edges, .bevel)").stroke).toBe("var(--ink)");
   for (const sel of [".scene .sticker-face", ".scene .stamp-face", ".scene .stamp-inner"]) expect(ruleFor(sel).stroke, sel).toBe("var(--edge)");
   expect(ruleFor(".scene .sticker-shadow").fill).toBe("var(--edge)");
   for (const sel of [".scene .sticker line", ".scene .sticker-dot", ".scene .status-ring", ".scene .strike"])

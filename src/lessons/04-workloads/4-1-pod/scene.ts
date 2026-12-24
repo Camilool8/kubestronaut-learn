@@ -101,14 +101,14 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
 
   const p = pod(root, { kind: "pod", cls: "pod pod--web", at: POD, size: POD, icon: { at: { x: 0.3, y: 0.3 }, size: 0.62 } });
   rim(p, POD);
-  listSticker(p, { anchor: leftOf(POD), offset: [-60, -30], title: label("pod"), lines: LINES, widest: label("cond2"), cls: "sticker--pod" });
+  listSticker(p, { anchor: leftOf(POD), offset: [-60, -46], title: label("pod"), lines: LINES, widest: label("cond2"), cls: "sticker--pod" });
   actors.set("pod", p);
 
   actors.set("mount-nginx", link(root, ...mount(NGINX, "left"), { style: "mount", cls: "link link--nginx" }));
   actors.set("mount-writer", link(root, ...mount(WRITER, "right"), { style: "mount", cls: "link link--writer" }));
-  actors.set("nginx", container(root, { at: NGINX, size: NGINX, cls: "container container--nginx", sticker: { title: label("cNginx"), offset: [-40, -56], anchor: [NGINX.x, NGINX.y, TOP + NGINX.h] } }));
+  actors.set("nginx", container(root, { at: NGINX, size: NGINX, cls: "container container--nginx", sticker: { title: label("cNginx"), offset: [-40, -56], anchor: [NGINX.x + 0.02, NGINX.y + 0.02, TOP + NGINX.h] } }));
   actors.set("writer", container(root, { at: WRITER, size: WRITER, cls: "container container--writer", sticker: { title: label("cWriter"), offset: [44, -44], anchor: rightOf(WRITER) } }));
-  actors.set("volume", resource(root, { kind: "storage", cls: "volume", at: VOLUME, size: VOLUME, icon: "vol", sticker: { title: label("vol"), offset: [-70, 84], anchor: frontOf(VOLUME) } }));
+  actors.set("volume", resource(root, { kind: "storage", cls: "volume", at: VOLUME, size: VOLUME, icon: "vol", sticker: { title: label("vol"), offset: [-120, 76], anchor: frontOf(VOLUME) } }));
   return actors;
 }
 

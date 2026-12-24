@@ -5,7 +5,7 @@
  */
 import { fillList, floor, flow, link, LINK_STYLES, listSticker, ownerLink, padLines, pod, POD_OPACITY, POD_SIZE, podStatus, resource, slots, spot, stamp, stampText } from "../../src/engine/builders";
 import { geometryOf, rectOf, stickerHeight, union } from "../../src/engine/bounds";
-import { cornerRadius, faceMatrix, iso, plate } from "../../src/engine/iso";
+import { cornerRadius, faceMatrix, iso, levelMatrix, plate, rimPoint } from "../../src/engine/iso";
 import { TERMINATING_OPACITY } from "../../src/engine/motion";
 import { BOX_KINDS, ICON_IDS, SHADOW_LAYERS } from "../../src/engine/shapes";
 import { createLoop, type Segment } from "../../src/engine/tween";
@@ -86,9 +86,9 @@ describe("resource", () => {
 
   test("a sticker anchors at the top's corner on its own side, off the icon, or at its own anchor (tiles)", () => {
     const top = resource(group(), { kind: "controller", at, size, sticker: { title: "web", offset: [-36, -40] } });
-    expect(geometryOf(top).stickers[0]!.anchor).toEqual(iso(at.x, at.y + size.d, at.z + size.h));
+    expect(geometryOf(top).stickers[0]!.anchor).toEqual(iso(...rimPoint({ ...at, ...size }, "left")));
     const right = resource(group(), { kind: "controller", at, size, sticker: { title: "web", offset: [36, -40] } });
-    expect(geometryOf(right).stickers[0]!.anchor).toEqual(iso(at.x + size.w, at.y, at.z + size.h));
+    expect(geometryOf(right).stickers[0]!.anchor).toEqual(iso(...rimPoint({ ...at, ...size }, "right")));
     const side = resource(group(), { kind: "controller", at, size, sticker: { title: "web", offset: [-36, -40], anchor: [1, 2.85, 0.5] } });
     expect(geometryOf(side).stickers[0]).toMatchObject({ anchor: iso(1, 2.85, 0.5), offset: [-36, -40], title: "web", lines: 0 });
   });
@@ -96,8 +96,8 @@ describe("resource", () => {
   test("an icon placed in a corner sits on the top face at its offset and size", () => {
     const g = resource(group(), { kind: "set", at, size: { w: 5.6, d: 2.5, h: 0.45 }, icon: { id: "rs", at: { x: 0.3, y: 1.2 }, size: 1 } });
     const decal = g.querySelector(".decal--rs")!;
-    const [ox, oy] = iso(at.x + 0.3, at.y + 1.2, 0.45);
-    expect(decal.getAttribute("transform")).toContain(`${Math.round(ox * 100) / 100} ${Math.round(oy * 100) / 100})`);
+    const want = levelMatrix(at.x + 0.8, at.y + 1.7, 0.45, 1).map((n) => Math.round(n * 100) / 100);
+    expect(decal.getAttribute("transform")).toBe(`matrix(${want.join(" ")})`);
   });
 });
 
@@ -168,7 +168,9 @@ test("ownerLink draws an owner-link through `via` in tiles in a group of its own
   const pts = [iso(2.8, 1.9, 0.7), iso(3.7, 0.65, 0.7), iso(4.6, 0.65, 0.45)];
   const r = (n: number) => Math.round(n * 100) / 100;
   expect(path.getAttribute("class")).toBe("owner-link");
-  expect(path.getAttribute("d")).toBe(`M${pts.map(([x, y]) => `${r(x)} ${r(y)}`).join("L")}`);
+  const [from, bend, to] = pts.map(([x, y]) => `${r(x)} ${r(y)}`);
+  // The bend is rounded: the line turns about the point it is given.
+  expect(path.getAttribute("d")).toMatch(new RegExp(`^M${from}L[-\\d. ]+Q${bend} [-\\d. ]+L${to}$`));
   expect(geometryOf(g).object).toEqual(rectOf(pts));
   const straight = ownerLink(group(), [0, 0, 0], [2, 0, 0]);
   expect(straight.getAttribute("class")).toBe("link");
@@ -512,13 +514,13 @@ describe("pod", () => {
     expect(Number(light.getAttribute("cy"))).toBe(r(POD_SIZE.h / 2));
   });
 
-  test("declares what a resource of the Pod's size declares: its box's rings, shadow and mark (a sharp box: its corners)", () => {
+  test("declares what a resource of the Pod's size declares: its box's rings, shadow and mark (rounded, so inside its corners)", () => {
     const g = pod(group(), { kind: "pod-alt", at, mark: { pad: 0.08, cls: "svc-mark" } });
     const same = resource(group(), { kind: "pod-alt", at, size: POD_SIZE, icon: "pod", mark: { pad: 0.08, cls: "svc-mark" } });
     expect(geometryOf(g)).toEqual(geometryOf(same));
     const b = { ...at, ...POD_SIZE };
     const corners = rectOf([...plate(b, 0), ...plate({ ...b, z: b.z + b.h }, 0)]);
-    expect(geometryOf(g).object!.y).toBe(corners.y); // a Pod is sharp: its top edge is its back corner
+    expect(geometryOf(g).object!.y).toBeGreaterThan(corners.y);
   });
 
   test("podStatus shows each state: data-state, the face's data-status, and the class of each marked state", () => {

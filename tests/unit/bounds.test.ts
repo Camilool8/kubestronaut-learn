@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 /*
  * The camera frames a step from geometry the shape primitives declare and from canvas text widths, with no measuring
- * copy. The fixtures were captured by scripts/capture-4-4-frames.mjs from commit 8b1cf8e (the
- * measuring copy's getBBox union at 1440x900): 4-4-frames.json at label scale 1, 4-4-measure.json the sticker fonts, the
- * widths a 2D canvas gives for every sticker text in them, and the frames at the stage's own label scale.
+ * copy. The fixtures are what a browser measures (getBBox) on the built lesson, captured by
+ * scripts/capture-4-4-frames.mjs: 4-4-frames.json at label scale 1, 4-4-measure.json the sticker fonts, the widths a 2D
+ * canvas gives for every sticker text in them, and the frames at a phone's label scale.
  *
  * jsdom has no canvas: these tests stand in a 2D context whose measureText returns the captured widths, so the
  * geometry is checked with the browser's real text metrics.
@@ -67,7 +67,7 @@ test("contentOf equals the measured frames at every 4.4 step (label scale 1)", (
   }
 });
 
-test("contentOf scales the stickers about their anchors (the stage's label scale at 1440x900)", () => {
+test("contentOf scales the stickers about their anchors (a phone's label scale)", () => {
   const actors = mount();
   const { labelScale, frames: scaled } = measured.scaled as { labelScale: number; frames: Record<string, { all: Rect; objects: Rect }> };
   expect(labelScale).toBeGreaterThan(1);

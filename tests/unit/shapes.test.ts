@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { slideSticker, drawBox, drawDecal, drawLink, drawOutline, drawShadow, drawSticker, drawTopIcon, ICON_IDS, sceneDefs, SHADOW_LAYERS } from "../../src/engine/shapes";
+import { BOX_KINDS, slideSticker, drawBox, drawDecal, drawLink, drawOutline, drawShadow, drawSticker, drawTopIcon, ICON_IDS, sceneDefs, SHADOW_LAYERS } from "../../src/engine/shapes";
 import { boxFaces, cornerRadius, iso, plate, prism, type Pt } from "../../src/engine/iso";
 import { geometryOf } from "../../src/engine/bounds";
 import { currentStickerFonts, textWidth } from "../../src/engine/text";
@@ -12,14 +12,14 @@ const group = () => document.createElementNS(NS, "g") as SVGGElement;
 const ringPath = (pts: [number, number][]) =>
   "M" + pts.map(([x, y]) => `${Math.round(x * 100) / 100} ${Math.round(y * 100) / 100}`).join("L") + "Z";
 
-test("drawBox paints prism fills, then shade, sheen, inner edges and the outline", () => {
+test("drawBox paints prism fills and the turn of the front corner, then shade, sheen, the bevel and the outline", () => {
   const parent = group();
   const b = { x: 0, y: 0, z: 0, w: 5.6, d: 2.5, h: 0.45, kind: "set" as const };
   const g = drawBox(parent, b);
   expect(g.getAttribute("class")).toBe("box box--set");
   const parts = Array.from(g.children);
-  expect(parts.map((p) => p.tagName)).toEqual(["path", "path", "path", "path", "path", "path", "path"]);
-  expect(parts.map((p) => p.getAttribute("class"))).toEqual(["face-left", "face-right", "shade", "face-top", "sheen", "edges", "outline"]);
+  expect(parts.map((p) => p.tagName)).toEqual(Array(8).fill("path"));
+  expect(parts.map((p) => p.getAttribute("class"))).toEqual(["face-left", "face-turn", "face-right", "shade", "face-top", "sheen", "bevel", "outline"]);
   expect(g.querySelector(".shade")!.getAttribute("fill")).toBe("url(#ks-shade)");
   expect(g.querySelector(".sheen")!.getAttribute("fill")).toBe("url(#ks-sheen)");
   // The geometry is prism's, at the box's own corner radius.
@@ -29,16 +29,26 @@ test("drawBox paints prism fills, then shade, sheen, inner edges and the outline
   expect(g.querySelector(".face-left")!.getAttribute("d")).toBe(p.left + p.right);
   expect(g.querySelector(".face-right")!.getAttribute("d")).toBe(p.right);
   expect(g.querySelector(".outline")!.getAttribute("d")).toBe(p.outline);
-  expect(g.querySelector(".edges")!.getAttribute("d")).toBe("");
+  expect(g.querySelector(".edges")).toBeNull();
+  // The corner takes its own kind's gradient, which sceneDefs holds.
+  expect(g.querySelector(".face-turn")!.getAttribute("fill")).toBe("url(#ks-turn-set)");
+  expect(sceneDefs()).toContain('id="ks-turn-set"');
   expect(g.parentNode).toBe(parent);
 });
 
-test("a Pod-sized drawBox is sharp: straight lines only, and it keeps its front edge", () => {
-  const g = drawBox(group(), { x: 0, y: 0, z: 0, w: 0.88, d: 1.056, h: 0.86, kind: "pod" });
-  for (const cls of ["face-left", "face-right", "face-top", "outline", "edges"]) {
-    expect(g.querySelector(`.${cls}`)!.getAttribute("d")).not.toMatch(/[QqAaCcSsTt]/);
+test("a Pod is rounded like every other block; radius 0 still draws a sharp one, with its front edge", () => {
+  const b = { x: 0, y: 0, z: 0, w: 0.88, d: 1.056, h: 0.86, kind: "pod" as const };
+  expect(drawBox(group(), b).querySelector(".face-turn")).not.toBeNull();
+  const sharp = drawBox(group(), { ...b, radius: 0 });
+  expect(sharp.querySelector(".face-turn")).toBeNull();
+  expect(sharp.querySelector(".edges")!.getAttribute("d")).not.toBe("");
+});
+
+test("every kind that is painted has its turning gradient, in its own colour", () => {
+  const defs = sceneDefs();
+  for (const kind of BOX_KINDS.filter((k) => k !== "ghost")) {
+    expect(defs, kind).toMatch(new RegExp(`id="ks-turn-${kind}">.*?var\\(--face-${kind}-right\\)`));
   }
-  expect(g.querySelector(".edges")!.getAttribute("d")).not.toBe("");
 });
 
 test("drawShadow feathers the footprint with stacked plate layers, rounded in plan, no filter", () => {
@@ -65,17 +75,15 @@ test("drawShadow feathers the footprint with stacked plate layers, rounded in pl
   expect(sh.querySelector("[filter]")).toBeNull();
 });
 
-test("drawTopIcon centres a square icon on the top face", () => {
+test("drawTopIcon centres a level icon on the top face", () => {
   const g = drawTopIcon(group(), "pod", { x: 1, y: 2, z: 0, w: 0.8, d: 1.2, h: 0.5, kind: "pod" }, 0.5);
   const [a, b, c, d, e, f] = g.getAttribute("transform")!.replace(/^matrix\(|\)$/g, "").split(" ").map(Number);
-  const map = (u: number, v: number) => [a! * u + c! * v + e!, b! * u + d! * v + f!];
-  // A 0.4 x 0.4 square centred on the 0.8 x 1.2 top face at z = 0.5.
-  const want = iso(1.2, 2.4, 0.5);
-  expect(map(0, 0)[0]).toBeCloseTo(want[0], 1);
-  expect(map(0, 0)[1]).toBeCloseTo(want[1], 1);
-  const far = iso(1.6, 2.8, 0.5);
-  expect(map(1, 1)[0]).toBeCloseTo(far[0], 1);
-  expect(map(1, 1)[1]).toBeCloseTo(far[1], 1);
+  expect([b, c]).toEqual([0, 0]); // upright: nothing turns it to the block's own axes
+  const centre = iso(1.4, 2.6, 0.5);
+  expect(a! / 2 + e!).toBeCloseTo(centre[0], 1);
+  expect(d! / 2 + f!).toBeCloseTo(centre[1], 1);
+  // 0.4 tiles across, turned 45 degrees on the plan.
+  expect(a!).toBeCloseTo(0.4 * Math.SQRT2 * Math.cos(Math.PI / 6) * 40, 1);
 });
 
 test("drawDecal places a <use> under the decal matrix", () => {
@@ -136,7 +144,7 @@ describe("what the primitives declare (the camera's geometry: the points they dr
     const b = { x: -0.4, y: 0.3, z: 0, w: 3.2, d: 3.2, h: 0.7, kind: "controller" as const }; // the Deployment
     drawBox(parent, b);
     const r = cornerRadius(b.w, b.d);
-    expect(r).toBe(0.3);
+    expect(r).toBe(0.32);
     const { object, stickers } = geometryOf(parent);
     expectRect(object, rectOf([...plate(b, r), ...plate({ ...b, z: b.z + b.h }, r)]));
     expect(stickers).toEqual([]);
@@ -144,15 +152,15 @@ describe("what the primitives declare (the camera's geometry: the points they dr
     // and 2r(1 - 1/sqrt 2) x 20 on y (11.7 r).
     const f = boxFaces(b);
     const corners = rectOf([...f.top, ...f.left, ...f.right]);
-    expect(object!.x - corners.x).toBeCloseTo(6.1, 1);
-    expect(corners.x + corners.w - (object!.x + object!.w)).toBeCloseTo(6.1, 1);
-    expect(object!.y - corners.y).toBeCloseTo(3.5, 1);
-    expect(corners.y + corners.h - (object!.y + object!.h)).toBeCloseTo(3.5, 1);
+    expect(object!.x - corners.x).toBeCloseTo(6.5, 1);
+    expect(corners.x + corners.w - (object!.x + object!.w)).toBeCloseTo(6.5, 1);
+    expect(object!.y - corners.y).toBeCloseTo(3.7, 1);
+    expect(corners.y + corners.h - (object!.y + object!.h)).toBeCloseTo(3.7, 1);
   });
 
-  test("a sharp drawBox declares its projected corners", () => {
+  test("a sharp drawBox (radius 0) declares its projected corners", () => {
     const parent = group();
-    const b = { x: 1, y: 2, z: 0.45, w: 0.88, d: 1.056, h: 0.86, kind: "pod" as const };
+    const b = { x: 1, y: 2, z: 0.45, w: 0.88, d: 1.056, h: 0.86, kind: "pod" as const, radius: 0 };
     drawBox(parent, b);
     const f = boxFaces(b);
     expectRect(geometryOf(parent).object, rectOf([...f.top, ...f.left, ...f.right]));
@@ -181,8 +189,8 @@ describe("what the primitives declare (the camera's geometry: the points they dr
   test("geometryOf unions what an actor's primitives declare, its sub-groups included", () => {
     const actor = group();
     const inner = actor.appendChild(group());
-    drawBox(actor, { x: 0, y: 0, z: 0, w: 1, d: 1, h: 1, kind: "pod" });
-    drawBox(inner, { x: 3, y: 0, z: 0, w: 1, d: 1, h: 1, kind: "pod" });
+    drawBox(actor, { x: 0, y: 0, z: 0, w: 1, d: 1, h: 1, kind: "pod", radius: 0 });
+    drawBox(inner, { x: 3, y: 0, z: 0, w: 1, d: 1, h: 1, kind: "pod", radius: 0 });
     const a = geometryOf(actor).object!;
     const one = boxFaces({ x: 0, y: 0, z: 0, w: 1, d: 1, h: 1, kind: "" });
     const two = boxFaces({ x: 3, y: 0, z: 0, w: 1, d: 1, h: 1, kind: "" });
@@ -226,9 +234,8 @@ test("drawOutline draws the padded footprint on its plane as a plate, rounded in
   expect(p.getAttribute("class")).toBe("svc-mark");
   const d = p.getAttribute("d")!;
   expect(d).not.toMatch(/[QqAaCcSsTt]/);
-  // A sharp footprint grown by `pad` rounds its corners by `pad` (a true offset).
-  expect(d).toBe(ringPath(plate({ x: 0.75, y: 1.75, z: 0.5, w: 1.5, d: 1.5 }, 0.25)));
-  // A rounded footprint keeps its own radius plus the pad.
+  // A footprint grown by `pad` rounds its corners by its own radius plus `pad` (a true offset).
+  expect(d).toBe(ringPath(plate({ x: 0.75, y: 1.75, z: 0.5, w: 1.5, d: 1.5 }, 0.16 + 0.25)));
   const svc = { x: 0, y: 0, z: 0, w: 2.4, d: 1.7 };
   expect(drawOutline(group(), svc, 0.16, "svc-mark").getAttribute("d")).toBe(
     ringPath(plate({ x: -0.16, y: -0.16, z: 0, w: 2.72, d: 2.02 }, cornerRadius(2.4, 1.7) + 0.16)),

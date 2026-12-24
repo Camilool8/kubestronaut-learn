@@ -1,6 +1,6 @@
 import { door, flow, floor, glyph, link, lit, pod, POD_SIZE, podStatus, resource, rim, solid } from "../../../engine/builders";
 import { iso } from "../../../engine/iso";
-import { CENTRE, leftOf, rightOf, seen, type Box, type Offset } from "../../../engine/layout";
+import { backOf, CENTRE, leftOf, rightOf, seen, type Box, type Offset } from "../../../engine/layout";
 import { cloud, disc, loopGlyph, slotsGlyph } from "../../../engine/outlines";
 import { setOpacity, type ActorView, type SceneEffects, type SceneScript } from "../../../engine/scene";
 import { drawSticker } from "../../../engine/shapes";
@@ -132,24 +132,24 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   actors.set("cni", pod(root, { kind: "pod", at: podOn(NODES[1], 0.95), id: "cni", sticker: { title: label("cni"), offset: [30, -52] } }));
 
   // One node from close up.
-  actors.set("big-node", resource(root, { kind: "node", at: BIG, size: BIG, icon: { id: "node", at: { x: 0.3, y: 0.3 }, size: 0.9 }, sticker: { title: label("node"), offset: [-40, -46], anchor: [BIG.x, BIG.y + 2.4, PLATE] } }));
+  actors.set("big-node", resource(root, { kind: "node", at: BIG, size: BIG, icon: { id: "node", at: { x: 5.4, y: 5.4 }, size: 0.9 }, sticker: { title: label("node"), offset: [-40, -46], anchor: [BIG.x, BIG.y + 2.4, PLATE] } }));
   const runtime = resource(root, { kind: "container", at: RUNTIME, size: RUNTIME, sticker: { title: label("runtime"), offset: [60, -6] } });
   rim(runtime, RUNTIME);
   actors.set("runtime", runtime);
   const guestAt = { x: RUNTIME.x + (RUNTIME.w - GUEST.w) / 2, y: RUNTIME.y + (RUNTIME.d - GUEST.d) / 2, z: RUNTIME.z + RUNTIME.h };
   actors.set("guest", pod(root, { kind: "pod", at: guestAt, size: GUEST, id: "guest", sticker: { title: label("pod"), offset: [44, -40], anchor: rightOf({ ...guestAt, ...GUEST }) } }));
-  actors.set("kubelet", resource(root, { kind: "node", at: KUBELET, size: KUBELET, icon: "kubelet", sticker: { title: label("kubelet"), offset: [-50, 30], anchor: leftOf(KUBELET) } }));
-  actors.set("kube-proxy", resource(root, { kind: "node", at: PROXY, size: PROXY, icon: "k-proxy", sticker: { title: label("kubeProxy"), offset: [50, 30], anchor: rightOf(PROXY) } }));
+  actors.set("kubelet", resource(root, { kind: "node", at: KUBELET, size: KUBELET, icon: "kubelet", sticker: { title: label("kubelet"), offset: [-64, 48], anchor: leftOf(KUBELET) } }));
+  actors.set("kube-proxy", resource(root, { kind: "node", at: PROXY, size: PROXY, icon: "k-proxy", sticker: { title: label("kubeProxy"), offset: [64, 48], anchor: rightOf(PROXY) } }));
 
   // The control plane and its four components.
-  actors.set("cp", resource(root, { kind: "control-plane", at: CP, size: CP, icon: { id: "control-plane", at: { x: 0.3, y: 0.3 }, size: 0.9 }, sticker: { title: label("controlPlane"), offset: [-50, -46], anchor: [CP.x, CP.y + 2.4, PLATE] } }));
+  actors.set("cp", resource(root, { kind: "control-plane", at: CP, size: CP, sticker: { title: label("controlPlane"), offset: [-50, -46], anchor: [CP.x, CP.y + 2.4, PLATE] } }));
   api("api", API, [56, -34]);
   actors.set("etcd", solid(root, {
-    kind: "control-plane", cls: "etcd", at: ETCD, h: ETCD.h, shape: { ring: disc(ETCD.w), w: ETCD.w, d: ETCD.d }, bands: [0.34, 0.68], round: true, icon: "etcd", iconFrac: 0.6,
-    sticker: { title: label("etcd"), offset: [56, -30], anchor: [ETCD.x + ETCD.w * 0.85, ETCD.y + ETCD.d * 0.15, ETCD.z + ETCD.h] },
+    kind: "control-plane", cls: "etcd", at: ETCD, h: ETCD.h, shape: { ring: disc(ETCD.w), w: ETCD.w, d: ETCD.d }, bands: [0.34, 0.68], icon: "etcd", iconFrac: 0.6,
+    sticker: { title: label("etcd"), offset: [56, -30] },
   }));
-  scheduler("sched", SCHED, [-50, 34]);
-  controllers("cm", CM, "controllerManager", [60, 36]);
+  scheduler("sched", SCHED, [-92, -8]);
+  controllers("cm", CM, "controllerManager", [112, 56]);
 
   // The hub: calls first, so blocks stand over their ends.
   for (const [id, b] of CALLERS) actors.set(`call-${id}`, link(root, ...callOf(b), { style: "call", cls: "link link--call" }));
@@ -160,18 +160,18 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
     actors.set(`hub-node-${i}`, g);
   });
   scheduler("hub-sched", HUB_SCHED, [36, -34]);
-  api("hub-api", HUB, [-24, -44], [HUB.x, HUB.y, HUB.h]);
+  api("hub-api", HUB, [-24, -44], backOf(HUB));
   controllers("hub-cm", HUB_CM, "controllerManager", [30, 44]);
 
   // The optional cloud part: a dashed controller manager that calls a provider.
-  actors.set("cloud-cp", resource(root, { kind: "control-plane", at: CLOUD_CP, size: CLOUD_CP, icon: { id: "control-plane", at: { x: 0.3, y: 0.3 }, size: 0.9 }, sticker: { title: label("controlPlane"), offset: [-30, -46], anchor: [CLOUD_CP.x, CLOUD_CP.y + 1.8, PLATE] } }));
-  actors.set("provider", solid(root, { kind: "node", cls: "provider", at: PROVIDER, h: PROVIDER.h, shape: cloud(PROVIDER.w), round: true, sticker: { title: label("cloud"), offset: [30, -60], anchor: [PROVIDER.x + 1.9, PROVIDER.y + 1.1, PROVIDER.h] } }));
+  actors.set("cloud-cp", resource(root, { kind: "control-plane", at: CLOUD_CP, size: CLOUD_CP, icon: { id: "control-plane", at: { x: 3.6, y: 3.6 }, size: 0.9 }, sticker: { title: label("controlPlane"), offset: [-30, -46], anchor: [CLOUD_CP.x, CLOUD_CP.y + 1.8, PLATE] } }));
+  actors.set("provider", solid(root, { kind: "node", cls: "provider", at: PROVIDER, h: PROVIDER.h, shape: cloud(PROVIDER.w), sticker: { title: label("cloud"), offset: [30, -60], anchor: [PROVIDER.x + 1.9, PROVIDER.y + 1.1, PROVIDER.h] } }));
   actors.set("call-cloud", link(root, [CCM.x + CCM.w - 0.1, CCM.y + 0.1, PLATE], [PROVIDER.x + 0.75, PROVIDER.y + PROVIDER.d - 0.75, PLATE], { style: "call", cls: "link link--cloud" }));
-  controllers("ccm", CCM, "ccm", [-60, 64], "ghost");
+  controllers("ccm", CCM, "ccm", [-56, 112], "ghost");
 
   // Three ways to run the same control plane, on the nodes' row: four Pods, one process, or out of sight.
-  const way = (id: string, title: LabelKey, sub: LabelKey, b: Box, g: SVGGElement) => {
-    drawSticker(g, iso(b.x + b.w - 0.4, b.y + b.d - 0.4, b.z + b.h), [-1, 66], label(title), [label(sub)]);
+  const way = (id: string, title: LabelKey, sub: LabelKey, b: Box, g: SVGGElement, inset = 0.4) => {
+    drawSticker(g, iso(b.x + b.w - inset, b.y + b.d - inset, b.z + b.h), [-1, 66], label(title), [label(sub)]);
     actors.set(id, g);
   };
   const [first, second] = NODES;
@@ -185,8 +185,8 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   const one: Box = { x: second.x + 0.45, y: second.y + 0.45, z: PLATE, w: 1.9, d: 1.9, h: 1 };
   resource(process, { kind: "control-plane", at: one, size: one, icon: "control-plane" });
   way("way-process", "wayProcess", "wayProcessSub", second, process);
-  const managed = solid(root, { kind: "node", at: WAY_MANAGED, h: WAY_MANAGED.h, shape: cloud(WAY_MANAGED.w), round: true, icon: "control-plane", iconFrac: 0.4 });
-  way("way-managed", "wayManaged", "wayManagedSub", WAY_MANAGED, managed);
+  const managed = solid(root, { kind: "node", at: WAY_MANAGED, h: WAY_MANAGED.h, shape: cloud(WAY_MANAGED.w), icon: "control-plane", iconFrac: 0.4 });
+  way("way-managed", "wayManaged", "wayManagedSub", WAY_MANAGED, managed, 1);
 
   for (const id of ["pod-0", "pod-1", "pod-2", "dns", "cni", "guest"]) podStatus(actors.get(id)!, "ready");
   return actors;

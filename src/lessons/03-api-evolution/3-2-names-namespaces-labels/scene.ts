@@ -37,16 +37,16 @@ const PLOT = { w: 4.4, d: 4.4, h: 0 };
 const PLOTS = { dev: seen(-4.7, 0, PLOT), prod: seen(4.7, 0, PLOT) } as const;
 /** The web Pods stand on the inner side of their plots, the api Pods on the outer side. */
 const PODS = [
-  { id: "dev-web", name: "podWeb", tags: ["web", "frontend"], box: seen(-3.1, -0.9, POD_SIZE), offset: [-14, -64] },
-  { id: "dev-api", name: "podApi", tags: ["api", "backend"], box: seen(-6.3, -0.9, POD_SIZE), offset: [-30, 66] },
-  { id: "prod-web", name: "podWeb", tags: ["web", "frontend"], box: seen(3.1, -0.9, POD_SIZE), offset: [14, -64] },
-  { id: "prod-api", name: "podApi", tags: ["api", "backend"], box: seen(6.3, -0.9, POD_SIZE), offset: [30, 66] },
+  { id: "dev-web", name: "podWeb", tags: ["web", "frontend"], box: seen(-3.1, -0.5, POD_SIZE), offset: [-14, -98] },
+  { id: "dev-api", name: "podApi", tags: ["api", "backend"], box: seen(-6.3, -0.5, POD_SIZE), offset: [-46, -40] },
+  { id: "prod-web", name: "podWeb", tags: ["web", "frontend"], box: seen(3.1, -0.5, POD_SIZE), offset: [14, -98] },
+  { id: "prod-api", name: "podApi", tags: ["api", "backend"], box: seen(6.3, -0.5, POD_SIZE), offset: [46, -40] },
 ] as const;
 const [DEV_WEB, , PROD_WEB] = PODS;
 
 const BIG = { w: 2.4, d: 2.88, h: 2.35 };
 const SYSTEM = [["nsDefault", 0, -4], ["nsSystem", -4.6, 0], ["nsPublic", 4.6, 0], ["nsLease", 0, 4]] as const;
-const SVC = seen(-4.7, 2.1, { w: 1.7, d: 1.3, h: 0.45 });
+const SVC = seen(-4.7, 2.45, { w: 1.7, d: 1.3, h: 0.45 });
 const NODE = seen(0, 4.9, { w: 3.4, d: 3.4, h: 0.3 });
 
 const LABEL_KEYS = [
@@ -64,7 +64,7 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   // The two Namespaces, then the four every cluster starts with.
   for (const key of ["dev", "prod"] as const) {
     const b = PLOTS[key];
-    actors.set(`ns-${key}`, region(root, { at: b, size: b, fill: true, icon: { id: "ns", size: 0.8 }, sticker: { title: label(key), offset: [key === "dev" ? -24 : 24, 30], anchor: [b.x + b.w - 0.2, b.y + b.d - 0.2, 0] } }));
+    actors.set(`ns-${key}`, region(root, { at: b, size: b, fill: true, icon: { id: "ns", size: 0.8 }, sticker: { title: label(key), offset: [key === "dev" ? -30 : 30, 44], anchor: [b.x + b.w - 0.09, b.y + b.d - 0.09, 0] } }));
   }
   SYSTEM.forEach(([key, across, down], i) => {
     const b = seen(across, down, { w: 3.2, d: 3.2, h: 0 });
@@ -97,7 +97,7 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   actors.set("big", pod(root, { kind: "pod", at: alone, size: BIG, id: "big", sticker: { title: label("podWeb"), sub: [label("uid")], offset: [60, -20], anchor: rightOf(alone) } }));
   actors.set("big-bare", pod(root, { kind: "pod", at: alone, size: BIG, id: "big-bare", sticker: { title: label("podWeb"), offset: [-60, -30], anchor: backOf(alone) } }));
   const tagAt = seen(-5, 1.6, { ...asks });
-  actors.set("big-tag", chip(root, { look: "tag", at: tagAt, sticker: { title: label("labelTitle"), sub: [label("tagApp", "web")], offset: [-30, 50], anchor: [tagAt.x, tagAt.y + tagAt.d, asks.h] } }));
+  actors.set("big-tag", chip(root, { look: "tag", at: tagAt, sticker: { title: label("labelTitle"), sub: [label("tagApp", "web")], offset: [-30, 50], anchor: [tagAt.x + 0.02, tagAt.y + tagAt.d * 0.64, asks.h] } }));
   const sheet = note(1.7);
   const noteAt = seen(5.2, 1.6, { w: sheet.w, d: sheet.d, h: 0.08 });
   actors.set("big-note", solid(root, { kind: "chip", cls: "note", at: noteAt, h: 0.08, shape: sheet, marks: sheet.marks, sticker: { title: label("annotation"), sub: [label("note")], offset: [10, 70], anchor: frontOf(noteAt) } }));
