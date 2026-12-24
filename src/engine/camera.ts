@@ -13,7 +13,7 @@ export const CAMERA = {
   zoomOutMs: 620,
   minChange: 0.015,
   labelRef: 780,
-  maxLabelScale: 2.1,
+  maxLabelScale: 2.9,
 } as const;
 
 /**

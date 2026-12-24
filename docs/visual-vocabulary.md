@@ -220,13 +220,14 @@ from it that every scene inherits:
 - **The counts sit on the stage.** One line under the scene carries the few counts that prove the step (in 4.4:
   running against its limit, available against its floor, terminating). A fact appears there when its text gives it a
   `short` name; every fact, with its formula, is in the facts card. A count the scene just changed is tinted in place.
-- **Labels grow on narrow stages.** Stickers scale by 780px (`CAMERA.labelRef`) divided by the stage width, at least
-  1x and at most 2.1x (`CAMERA.maxLabelScale`), through `--label-scale` in `src/styles/scene.css`. The geometry
+- **Labels grow on small stages.** Stickers scale by 780px (`CAMERA.labelRef`) divided by the stage width, or by one and
+  a half times its height when that is less, at least 1x and at most 2.9x (`CAMERA.maxLabelScale`), through `--label-scale` in `src/styles/scene.css`. The geometry
   shrinks with the stage; the sticker text does not. A sticker that would leave the frame slides back inside it.
 - **Markers only below the readable size.** Sticker text must be at least 12px on screen. Numbered markers and the
   caption list replace the stickers only when some step's sticker text would fall under that even at the widest
   readable frame. The choice is made once per stage size, for every step at once, so it never switches mid-lesson; a
-  resize decides again. At 780px and 2.1x every lesson 4.4 step shows real stickers from 360px up; 320px uses markers.
+  resize decides again. Every published lesson shows real stickers from 320px up, with the phone browser's own
+  bars showing. Judge a phone at 390x664, not only at 390x844: that is what those bars leave.
 - **One palette for Kubernetes objects (foundation rule).** A Deployment (a controller) is the controller gold, a
   Service the network orange, a Pod the pod blue, a node the node grey, and a Pod's light is the status colour for
   its state, wherever they are drawn. The tokens live in `scene.css` and reach anything that takes the class

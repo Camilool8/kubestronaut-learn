@@ -55,12 +55,12 @@ test("union and easing", () => {
   expect(easeInOutCubic(1)).toBe(1);
   expect(easeInOutCubic(0.5)).toBeCloseTo(0.5, 5);
 });
-test("labelScale grows labels on narrow stages (780px reference), capped at 2.1", () => {
+test("labelScale grows labels on narrow stages (780px reference), capped at 2.9", () => {
   expect(labelScale(1320)).toBe(1);
   expect(labelScale(780)).toBe(1);
   expect(labelScale(520)).toBeCloseTo(1.5, 5);
   expect(labelScale(390)).toBeCloseTo(2, 5);
-  expect(labelScale(200)).toBe(2.1);
+  expect(labelScale(200)).toBe(2.9);
   // A wide, short stage is limited by its height: a small tablet's stage, 770 by 400.
   expect(labelScale(770, 400)).toBeCloseTo(1.3, 5);
   expect(labelScale(884, 621)).toBe(1);
