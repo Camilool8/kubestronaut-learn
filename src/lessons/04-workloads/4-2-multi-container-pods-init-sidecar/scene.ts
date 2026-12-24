@@ -72,8 +72,8 @@ const VOLUME = { w: 1.5, d: 1.5, h: 0.4 };
 const PAGES = seen(-2, 3.2, VOLUME, TOP);
 const LOGS = seen(2, 3.2, VOLUME, TOP);
 /** The visitor stands in front, inside a dashed line on the tray. */
-const DEBUG = seen(0, 4.9, CONTAINER, TOP);
-const ZONE = seen(0, 4.9, { w: 2.5, d: 2.5, h: 0 }, TOP);
+const DEBUG = seen(0, 4.4, CONTAINER, TOP);
+const ZONE = seen(0, 4.4, { w: 2.2, d: 2.2, h: 0 }, TOP);
 
 /** A mount lies on the tray's top, from the middle of the volume to the middle of the container; both blocks stand over its ends. */
 const mount = (v: Box, c: Box): [Pt3, Pt3] => [[v.x + v.w / 2, v.y + v.d / 2, TOP], [c.x + c.w / 2, c.y + c.d / 2, TOP]];
@@ -95,7 +95,7 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   const actors = new Map<string, SVGGElement>();
   floor(root, { x0: -24, y0: -24, x1: 36, y1: 28 });
 
-  const tray = pod(root, { kind: "pod", cls: "pod pod--web", at: TRAY, size: TRAY, icon: { at: { x: 0.3, y: 0.3 }, size: 0.62 } });
+  const tray = pod(root, { kind: "pod", cls: "pod pod--web", at: TRAY, size: TRAY, icon: { at: { x: TRAY.w - 0.92, y: TRAY.d - 0.92 }, size: 0.62 } });
   rim(tray, TRAY);
   // The Pod's words and fetch's are actors of their own: a Pod that is leaving and a container that has finished step
   // back, and what their labels say stays readable.

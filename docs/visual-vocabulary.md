@@ -226,8 +226,8 @@ from it that every scene inherits:
 - **Markers only below the readable size.** Sticker text must be at least 12px on screen. Numbered markers and the
   caption list replace the stickers only when some step's sticker text would fall under that even at the widest
   readable frame. The choice is made once per stage size, for every step at once, so it never switches mid-lesson; a
-  resize decides again. Every published lesson shows real stickers from 320px up, with the phone browser's own
-  bars showing. Judge a phone at 390x664, not only at 390x844: that is what those bars leave.
+  resize decides again. Every published lesson shows real stickers on a phone from 320px
+  wide, with the browser's own bars showing; markers are left for a very short landscape window (480x320). Judge a phone at 390x664, not only at 390x844: that is what those bars leave.
 - **One palette for Kubernetes objects (foundation rule).** A Deployment (a controller) is the controller gold, a
   Service the network orange, a Pod the pod blue, a node the node grey, and a Pod's light is the status colour for
   its state, wherever they are drawn. The tokens live in `scene.css` and reach anything that takes the class
