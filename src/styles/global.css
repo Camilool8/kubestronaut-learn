@@ -260,35 +260,64 @@ strong {
 }
 
 /*
- * Cross-document view transitions (progressive enhancement; browsers without support navigate normally). Only
- * when the reader has not asked for reduced motion; the lesson stage morphs in place between lessons.
+ * Page changes (cross-document view transitions; browsers without them navigate as usual, and so does every browser
+ * when the reader asks for reduced motion). One rule for every pair of pages: the top bar stays, the old page clears,
+ * then the new one appears. The two are never seen at once, so no text or figure is ever drawn over another.
+ * The bar's name goes while the drawer is open or closing (a named layer is drawn above the page, so it would cover the drawer)
+ * and during a theme change (below), which fades the page as one.
  */
 @media (prefers-reduced-motion: no-preference) {
   @view-transition {
     navigation: auto;
   }
-  [data-stage] {
-    view-transition-name: lesson-stage;
+  :root:not([data-theme-fade], [data-nav-open], [data-nav-closing]) .project-bar {
+    view-transition-name: site-bar;
+  }
+  /* The mark sits further left on a page without the menu button: it slides there instead of ghosting. */
+  :root:not([data-theme-fade], [data-nav-open], [data-nav-closing]) .project-bar .brand {
+    view-transition-name: site-brand;
+  }
+  :root:not([data-theme-fade])::view-transition {
+    background: var(--bg);
+  }
+  :root:not([data-theme-fade])::view-transition-group(*) {
+    animation-duration: var(--dur-page-in);
+    animation-timing-function: var(--ease-out);
+  }
+  :root:not([data-theme-fade])::view-transition-old(root) {
+    animation: page-out var(--dur-page-out) linear both;
+    mix-blend-mode: normal;
+  }
+  :root:not([data-theme-fade])::view-transition-new(root) {
+    animation: page-in var(--dur-page-in) var(--ease-out) var(--dur-page-out) both;
+    mix-blend-mode: normal;
+  }
+  /* Only the new page has a bar layer (the old one's drawer was open): the bar waits for the drawer to clear. */
+  :root:not([data-theme-fade])::view-transition-new(site-bar):only-child,
+  :root:not([data-theme-fade])::view-transition-new(site-brand):only-child {
+    animation: page-in var(--dur-page-in) var(--ease-out) var(--dur-page-out) both;
+  }
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
   }
 }
 
 /*
  * Theme change: a same-document view transition cross-fades the whole page. Scoped to the attribute switchTheme
- * sets, so cross-document navigation and the lesson-stage morph keep their own timing.
+ * sets, so page changes keep their own timing.
  */
 :root[data-theme-fade]::view-transition-group(root),
 :root[data-theme-fade]::view-transition-old(root),
 :root[data-theme-fade]::view-transition-new(root) {
   animation-duration: var(--dur-2);
   animation-timing-function: linear;
-}
-
-/*
- * The stage fades with the page, not as its own layer: a named layer is drawn above the root snapshot, so below
- * 900px (theme control in the drawer's foot) the stage would sit un-dimmed over the open drawer and its scrim.
- */
-:root[data-theme-fade] [data-stage] {
-  view-transition-name: none;
 }
 
 /* The theme pill (ProjectBar icons, CourseNav words). Colour only; the pressed face is the component's. */

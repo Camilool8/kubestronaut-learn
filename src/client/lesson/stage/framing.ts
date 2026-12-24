@@ -78,11 +78,11 @@ export function createLabels(
   }
   /** Screen px per scene unit when the camera shows `r` (the svg's default xMidYMid meet). */
   const scaleAt = (r: Rect): number => (stage ? Math.min(stage.w / r.w, stage.h / r.h) : 0);
-  /** Stickers grow on narrow stages (camera.ts labelScale); kept for the slides and the label mode. */
+  /** Stickers grow on small stages (camera.ts labelScale); kept for the slides and the label mode. */
   let labels = 1;
   function scaleLabels(): void {
     if (!stage) return;
-    labels = r2(labelScale(stage.w));
+    labels = r2(labelScale(stage.w, stage.h));
     svg.style.setProperty("--label-scale", String(labels));
   }
   measureStage();

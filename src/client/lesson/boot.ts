@@ -209,7 +209,7 @@ async function init(root: LessonRoot): Promise<void> {
   /* ------------------------------------------------------------ the live scene, without waiting on fonts */
 
   // Sticker widths are measured again when the web fonts finish (stage/fonts.ts). Do not stall the first frame on
-  // document.fonts.ready: the build-time scene stays up until start() replaces it.
+  // document.fonts.ready: the stage is empty until start() (lesson.css).
   if (fellBack(root) || signal.aborted) return;
   steps.refresh();
   code.refit();
