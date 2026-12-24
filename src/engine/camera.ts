@@ -96,12 +96,15 @@ export function keepFrame(cur: Rect, next: Rect, objectsCur: Rect, objectsNext: 
   );
 }
 
-/** A stage wider than this for its height is as small as its height makes it: a scene is fitted to both. */
-const LABEL_ASPECT = 1.5;
+/**
+ * A stage wider than this for its height is as small as its height makes it: a scene is fitted to both. A very short
+ * stage (a phone in landscape, 464 by 184) takes smaller labels: there they would cover the objects.
+ */
+const labelAspect = (stageHeightPx: number): number => (stageHeightPx < 250 ? 2.1 : 1.5);
 
 /** Labels grow on small stages (narrow, or wide and short) so they stay readable once the scene is scaled down. */
 export function labelScale(stageWidthPx: number, stageHeightPx = Infinity): number {
-  return clamp(CAMERA.labelRef / Math.min(stageWidthPx, stageHeightPx * LABEL_ASPECT), 1, CAMERA.maxLabelScale);
+  return clamp(CAMERA.labelRef / Math.min(stageWidthPx, stageHeightPx * labelAspect(stageHeightPx)), 1, CAMERA.maxLabelScale);
 }
 
 export function easeInOutCubic(t: number): number {
