@@ -16,6 +16,10 @@
  * - `container`: a container, a block with ribbed sides; `rim`: the line that makes a slab a tray;
  * - `glyph`: a sign on a top face, for a thing that has no icon of its own (the scheduler, a controller manager);
  * - `chip`: a small flat thing another actor carries or wears (a token is a key, an identity a card, a label a tag);
+ * - `app`: a program that is not a Kubernetes object, known by the window on its top; `layer`: the slab things stand on
+ *   and share (an operating system, a kernel), with a gear; `machine`: a virtual machine, a node's tray with a dashed rim;
+ * - `socket`: where a part plugs in, empty or filled (`app` with `plug` draws the part);
+ * - `timeline`: a bar with points in time; `timelineTo` sets how many have been reached;
  * - `floor`: the ground grid;
  * - `flow` and `spot`: runtime effects, started from a lesson's `effects` hook (scene.ts SceneEffects) on the scene's
  *   tween loop, so they stop with the scene and at a jump: beads that travel a route (traffic, a watch stream) and a
@@ -29,7 +33,7 @@ import { num2, r2, ringPath } from "./num";
 import { report } from "./report";
 import { currentStickerFonts } from "./text";
 import { drawBox, drawDecal, drawLink, drawMark, drawOutline, drawShadow, drawSolid, drawSticker, drawTopIcon, svgEl, type BoxKind, type IconId } from "./shapes";
-import { badge, key, moved, soften, tag, type Ring } from "./outlines";
+import { badge, disc, gearGlyph, key, moved, soften, tag, windowGlyph, type Ring } from "./outlines";
 import { EASE, type Loop, type Pt3, type Segment } from "./tween";
 
 type At = { x: number; y: number; z: number };
@@ -316,6 +320,110 @@ export function chip(
     cls: ["chip", `chip--${o.look}`, o.cls].filter(Boolean).join(" "),
     at, h: CHIP_H, shape, marks: shape.marks, ...(sticker ? { sticker } : {}),
   });
+}
+
+/* ---------------------------------------------------------------- before Kubernetes: programs, systems, sockets, time */
+
+/** The side a socket faces, and so the side its plug comes in from: x (right-down) or y (left-down). */
+export type Facing = "x" | "y";
+/** A socket's plate: how far it stands out of its block, how wide and how tall it is; and its two slots (tiles). */
+export const SOCKET = { deep: 0.24, wide: 1.2, h: 0.62 } as const;
+const SLOT = { wide: 0.13, h: 0.26, z: 0.25, at: [0.36, 0.71], reach: 0.4 } as const;
+
+/**
+ * A program that is not a Kubernetes object (a process, a client, `kubectl`): a block with a window on its top. It has no
+ * icon, and its sticker says which program it is. With `plug` it has two prongs, on the side towards a `socket` that
+ * faces that way; `plugged` hides them once they are in.
+ */
+export function app(parent: SVGGElement, o: { at: At; size: Size; plug?: Facing; cls?: string; sticker?: ResourceOptions["sticker"] }): SVGGElement {
+  const { at, size, plug } = o;
+  const g = resource(parent, { kind: "app", cls: o.cls ?? "app", at, size, ...(o.sticker ? { sticker: o.sticker } : {}) });
+  const s = Math.min(size.w, size.d) * 0.74;
+  glyph(g, windowGlyph(s), { x: at.x + (size.w - s) / 2, y: at.y + (size.d - s * 0.86) / 2, z: at.z + size.h });
+  if (plug) {
+    const prongs = svgEl(g, "g", { class: "prongs" });
+    const side = ((plug === "x" ? size.d : size.w) - SOCKET.wide) / 2;
+    for (const k of SLOT.at) {
+      const [x, y] = plug === "x" ? [at.x - SLOT.reach, at.y + side + k] : [at.x + side + k, at.y - SLOT.reach];
+      const [w, d] = plug === "x" ? [SLOT.reach, SLOT.wide] : [SLOT.wide, SLOT.reach];
+      drawBox(prongs, { kind: "chip", x, y, z: at.z + SLOT.z, w, d, h: SLOT.h, radius: 0 });
+    }
+    g.querySelector(":scope > .box")!.before(prongs); // behind the block they come out of
+  }
+  return g;
+}
+
+/** Whether a program's prongs are in a socket (hidden) or out. */
+export function plugged(el: SVGGElement, on: boolean): void {
+  el.querySelector(":scope > .prongs")!.setAttribute("opacity", on ? "0" : "1");
+}
+
+/**
+ * What other things stand on and share: an operating system or a kernel. A flat slab with a groove round it and a gear
+ * at `gear` (tiles from its back corner), where nothing stands on it.
+ */
+export function layer(
+  parent: SVGGElement,
+  o: { at: At; size: Size; cls?: string; gear?: { x: number; y: number; size: number }; sticker?: ResourceOptions["sticker"] },
+): SVGGElement {
+  const { at, size } = o;
+  const g = resource(parent, { kind: "layer", cls: o.cls ?? "layer", at, size, ...(o.sticker ? { sticker: o.sticker } : {}) });
+  const mid = at.z + size.h * 0.5;
+  const groove = skirt({ ...at, ...size }, cornerRadius(size.w, size.d), mid - 0.015, mid + 0.015);
+  g.querySelector(":scope > .box")!.after(svgEl(g, "path", { class: "groove", d: ringPath(groove) }));
+  if (o.gear) glyph(g, gearGlyph(o.gear.size), { x: at.x + o.gear.x, y: at.y + o.gear.y, z: at.z + size.h });
+  return g;
+}
+
+/** A virtual machine: a machine (the node's grey) seen from inside, whose dashed rim says that it is not hardware. */
+export function machine(parent: SVGGElement, o: { at: At; size: Size; cls?: string; sticker?: ResourceOptions["sticker"] }): SVGGElement {
+  const g = resource(parent, { kind: "node", cls: o.cls ?? "machine", at: o.at, size: o.size, ...(o.sticker ? { sticker: o.sticker } : {}) });
+  rim(g, { ...o.at, ...o.size }, 0.1);
+  g.querySelector(":scope > .rim")!.classList.add("rim--dashed");
+  return g;
+}
+
+/**
+ * Where a part plugs in (an interface: CRI, CNI, CSI): a white outlet with two slots, on the side of a block. Empty, its
+ * slots show; filled, a part stands against it (`app` with `plug`, `SOCKET.deep` tiles further on, `plugged`).
+ */
+export function socket(parent: SVGGElement, o: { at: At; facing?: Facing; cls?: string; sticker?: ResourceOptions["sticker"] }): SVGGElement {
+  const { at, facing = "x" } = o;
+  const { deep, wide, h } = SOCKET;
+  const size = facing === "x" ? { w: deep, d: wide, h } : { w: wide, d: deep, h };
+  const g = resource(parent, { kind: "chip", cls: o.cls ?? "socket", at, size, radius: 0.05, ...(o.sticker ? { sticker: o.sticker } : {}) });
+  const on = (u: number, v: number) => (facing === "x" ? iso(at.x + deep, at.y + u, at.z + v) : iso(at.x + u, at.y + deep, at.z + v));
+  const slots = SLOT.at.map((k) => ringPath([on(k, SLOT.z), on(k + SLOT.wide, SLOT.z), on(k + SLOT.wide, SLOT.z + SLOT.h), on(k, SLOT.z + SLOT.h)]));
+  g.querySelector(":scope > .box")!.after(svgEl(g, "path", { class: "mark", d: slots.join("") }));
+  return g;
+}
+
+/** A timeline's bar: its width and thickness, and the size of a point in time (tiles). */
+const TIME = { d: 0.34, h: 0.1, stop: 0.62, peg: 0.24 } as const;
+
+/**
+ * A bar along x with points in time. A point not reached yet is an empty ring on the bar; one that is reached is a raised
+ * white disc with its sticker (`timelineTo`). `stops` are tiles from the bar's start.
+ */
+export function timeline(
+  parent: SVGGElement,
+  o: { at: At; length: number; stops: { x: number; sticker: NonNullable<ResourceOptions["sticker"]> }[]; cls?: string },
+): SVGGElement {
+  const { x, y, z } = o.at;
+  const g = resource(parent, { kind: "layer", cls: o.cls ?? "timeline", at: o.at, size: { w: o.length, d: TIME.d, h: TIME.h } });
+  const at = (k: number, size: number): At => ({ x: x + k - size / 2, y: y + TIME.d / 2 - size / 2, z: z + TIME.h });
+  for (const s of o.stops) {
+    solid(g, { kind: "layer", cls: "stop", at: { ...at(s.x, TIME.stop), z }, h: TIME.h + 0.02, shape: { ring: disc(TIME.stop), w: TIME.stop, d: TIME.stop }, marks: [moved(disc(TIME.stop * 0.6), TIME.stop * 0.2, TIME.stop * 0.2)] });
+  }
+  for (const s of o.stops) {
+    solid(g, { kind: "chip", cls: "stop-reached", at: at(s.x, TIME.stop), h: TIME.peg, shape: { ring: disc(TIME.stop), w: TIME.stop, d: TIME.stop }, sticker: s.sticker });
+  }
+  return g;
+}
+
+/** Shows the first `n` points of a timeline as reached, the rest as still to come. */
+export function timelineTo(el: SVGGElement, n: number): void {
+  el.querySelectorAll<SVGGElement>(":scope > .stop-reached").forEach((s, i) => s.setAttribute("opacity", i < n ? "1" : "0"));
 }
 
 /**

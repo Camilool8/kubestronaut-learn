@@ -59,7 +59,7 @@ Not blocks: outlines, plates and small parts. None needs a new colour; they draw
 These requests need no engine work, only a decision written into the brief when the scene is built:
 
 - Role, RoleBinding and ClusterRole (`access`, 2 lessons): the `config` kind with the `role`, `rb` and `c-role` icons. This widens `config` from "settings a Pod reads" to "an object that holds settings or rules".
-- A virtual machine: a `container` box with a `layer` inside.
+- A virtual machine: a small `node` tray with a dashed rim (`machine`) and a `layer` in it. The first plan was a `container` box, but a container has ribbed sides since, and a virtual machine is not one.
 - A staircase of release steps (16.5): `gauge` segments of rising height.
 - A snapshot of etcd (14.3): the `storage` kind with a seal `mark`.
 - A sealed or open envelope for a Secret (12.7): a `chip` with the lock `mark`, open or closed.

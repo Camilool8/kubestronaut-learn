@@ -144,3 +144,26 @@ export function note(k = 1): { ring: Ring; marks: Ring[]; w: number; d: number }
   const inner: Ring = [[w - fold + stroke, 0.02 * k + stroke * 2.4], [w - 0.02 * k - stroke * 2.4, fold - stroke], [w - fold + stroke, fold - stroke]];
   return { ring: soften([[0, 0], [w - fold, 0], [w, fold], [w, d], [0, d]], 0.07 * k), marks: [corner, inner, line(0.42, 0.72), line(0.6, 0.72), line(0.78, 0.5)], w, d };
 }
+
+/** A program's window: a frame, a title bar with three buttons, and a prompt. For a program that is no Kubernetes object. */
+export function windowGlyph(size: number): Ring[] {
+  const [w, d, line, bar] = [size, size * 0.86, size * 0.075, size * 0.25];
+  const body = moved(roundRect(w - 2 * line, d - bar - line, line * 0.6), line, bar);
+  const buttons = [0.15, 0.31, 0.47].map((k) => dot(k * size, bar / 2, size * 0.05, 16));
+  const [px, py, arm, t] = [size * 0.2, size * 0.38, size * 0.15, size * 0.075];
+  const chevron: Ring = [[px, py], [px + t * 1.3, py], [px + t * 1.3 + arm, py + arm], [px + t * 1.3, py + 2 * arm], [px, py + 2 * arm], [px + arm, py + arm]];
+  const cursor: Ring = [[size * 0.52, py + 2 * arm - t], [size * 0.78, py + 2 * arm - t], [size * 0.78, py + 2 * arm], [size * 0.52, py + 2 * arm]];
+  return [roundRect(w, d, size * 0.1), body, ...buttons, chevron, cursor];
+}
+
+/** A gear: the operating system, or its kernel, that other things run on. */
+export function gearGlyph(size: number, teeth = 8): Ring[] {
+  const [c, tip, root] = [size / 2, size / 2, size * 0.37];
+  const p = (r: number, deg: number): [number, number] => [c + r * Math.cos((deg * Math.PI) / 180), c + r * Math.sin((deg * Math.PI) / 180)];
+  const step = 360 / teeth;
+  const ring = Array.from({ length: teeth }, (_, i): Ring => {
+    const a = i * step;
+    return [p(root, a - step * 0.3), p(tip, a - step * 0.19), p(tip, a + step * 0.19), p(root, a + step * 0.3)];
+  }).flat();
+  return [soften(ring, size * 0.03), dot(c, c, size * 0.17)];
+}
