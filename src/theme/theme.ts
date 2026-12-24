@@ -37,6 +37,18 @@ export function setThemeColor(doc: Document, resolved: "light" | "dark"): void {
   doc.querySelector('meta[name="theme-color"]')?.setAttribute("content", THEME_COLOR[resolved]);
 }
 
+/**
+ * iOS Safari paints the area around its bottom toolbar in the colour of what is fixed to the page's bottom edge. On a
+ * phone the theme is changed in the open course drawer, and Safari keeps the drawer's old colour until the drawer
+ * closes. It reads the colour again when the drawer comes back, so the drawer's own box is hidden for two frames
+ * (CourseNav.astro, data-recolour) while its content and a stand-in for its background stay in place.
+ */
+export function recolourEdges(doc: Document, frame: (cb: () => void) => void): void {
+  const root = doc.documentElement;
+  root.setAttribute("data-recolour", "");
+  frame(() => frame(() => root.removeAttribute("data-recolour")));
+}
+
 type ViewTransitionDoc = Document & {
   startViewTransition?: (cb: () => void) => { finished?: Promise<unknown> };
 };
