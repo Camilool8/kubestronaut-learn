@@ -661,7 +661,7 @@ const SPOT_PAD = 0.18;
  * (`reduced`, as the hook's `fx.reduced`) it only fades. Runs on the scene's loop and leaves it when done; resolves
  * when it ends, is halted, a jump ends it or the loop is destroyed.
  */
-export function spot(
+export async function spot(
   loop: Loop,
   parent: SVGGElement,
   r: { x: number; y: number; w: number; d: number; z?: number },
@@ -676,14 +676,11 @@ export function spot(
   const reduced = o.reduced();
   loop.add(el, iso(r.x + r.w / 2, r.y + r.d / 2, z));
   loop.snap(el, { o: 0, s: reduced ? 1 : 0.92 });
-  return loop
-    .run(el, [
-      { to: { o: 1, s: 1 }, ms: ms * 0.3, ease: EASE.out },
-      { to: { o: 1 }, ms: ms * 0.3 },
-      { to: { o: 0 }, ms: ms * 0.4, ease: EASE.inOut },
-    ])
-    .then(() => {
-      loop.forget(el);
-      el.remove();
-    });
+  await loop.run(el, [
+    { to: { o: 1, s: 1 }, ms: ms * 0.3, ease: EASE.out },
+    { to: { o: 1 }, ms: ms * 0.3 },
+    { to: { o: 0 }, ms: ms * 0.4, ease: EASE.inOut },
+  ]);
+  loop.forget(el);
+  el.remove();
 }

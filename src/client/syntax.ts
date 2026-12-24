@@ -48,7 +48,6 @@ function scan(s: string, i: number, rules: readonly Rule[], out: Token[]): void 
 const DQ = /"(?:[^"\\]|\\.)*"?/y;
 const SQ = /'[^']*'?/y;
 const HASH = /(?<![^\s])#.*/y; // a # at the line's start or after a space
-const NUMBER = /-?\b\d[\d_]*(?:\.\d+)?(?:[eE][-+]?\d+)?\b/y;
 const VAR = /\$\{[^}]*\}?|\$[A-Za-z_]\w*|\$[0-9@#?$!*]/y;
 const FLAG = /(?<![^\s])--?[A-Za-z][\w-]*/y;
 const leading = (s: string) => /^\s*/.exec(s)![0].length;

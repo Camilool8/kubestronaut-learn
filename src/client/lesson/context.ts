@@ -40,8 +40,6 @@ export interface Card {
   destroy(): void;
 }
 
-export type CardFactory = (ctx: LessonCtx) => Card;
-
 const owners = new WeakMap<AbortSignal, AbortController>();
 
 /** A new lesson's signal; endLesson(signal) aborts it. */

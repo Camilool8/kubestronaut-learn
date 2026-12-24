@@ -12,7 +12,11 @@ const READY = readyLessons(chapters).map((r) => ({ id: r.lesson.id, path: lesson
 /** Lessons told as pictures; 4.4 plays a controller's work and has its own tests. */
 const PICTURES = READY.filter((l) => l.id !== "4.4");
 
-const settled = (page: Page) => page.locator("[data-busy]").waitFor({ state: "detached" });
+/** The lesson has started and nothing is playing. Before it starts nothing is busy either, and a click is lost. */
+const settled = async (page: Page) => {
+  await page.locator("[data-lesson][data-ready]").waitFor({ state: "attached" });
+  await page.locator("[data-busy]").waitFor({ state: "detached" });
+};
 const steps = (page: Page) => page.locator("[data-steps] > li[data-step-id]").count();
 const next = (page: Page) => page.locator('[data-go="next"]').first().click();
 

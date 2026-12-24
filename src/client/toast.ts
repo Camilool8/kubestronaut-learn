@@ -10,7 +10,7 @@ const FADE_MS = 300;
  * The default wait before the message: the lesson's own live region (#lesson-live) announces the step at the same
  * moment, and two live regions changing together get one of them dropped or run together by screen readers.
  */
-export const TOAST_DELAY_MS = 500;
+const TOAST_DELAY_MS = 500;
 
 const timers = new WeakMap<HTMLElement, number[]>();
 

@@ -18,7 +18,7 @@ export const FADE_MS = 150;
 /** Below 900px a step change that finds the card's top under the pinned stage puts it this far under it (--sp-8). */
 export const CARD_UNDER_STAGE = 8;
 /** Dispatched on [data-steps] when the card's height is committed (frame 0) and again when a FLIP ends. */
-export const RESIZED = "ks-steps-resized";
+const RESIZED = "ks-steps-resized";
 
 export interface StepsCard extends Card {
   /** Re-reads whether the current step scrolls inside the card (the web fonts can change how long it is). */

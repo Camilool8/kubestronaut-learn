@@ -218,7 +218,7 @@ async function init(root: LessonRoot): Promise<void> {
     steps.refresh();
     code.refit();
   });
-  await stage.start(controller.current());
+  stage.start(controller.current());
   root.dataset.ready = "";
   // Opened on the last step (a deep link, a reload, a one-step lesson), or stepped there while starting: done.
   finish(controller.current());

@@ -39,13 +39,13 @@ A lesson step is addressable: add `#step-5` to the lesson's URL to open it on st
 | `pnpm preview` | Serves `dist/` |
 | `pnpm test` | Unit tests (Vitest) |
 | `pnpm e2e` | Builds the site, then runs the browser tests (Playwright) |
-| `pnpm check` | `astro check`, then the unit tests, then `pnpm e2e` |
+| `pnpm check` | `pnpm types`, then the unit tests, then `pnpm e2e` |
 
 ## Validating a change
 
 Run `pnpm check` before you open a pull request. It runs three gates in order:
 
-1. **`astro check`** type-checks every `.ts` and `.astro` file.
+1. **`pnpm types`** runs `astro check` over every `.ts` and `.astro` file. It fails on hints too, so unused code does not pass.
 2. **Unit tests** (`tests/unit/`). Besides the engine and the lesson model, they hold the project's rules: the lesson contract, the freshness gate, the CSS token guard, and the diagram contrast rules.
 3. **Browser tests** (`tests/e2e/`), against the built site: stepping, interrupts, layout at phone and desktop widths, accessibility (axe) in both themes, the home page, and a performance budget.
 
@@ -64,6 +64,17 @@ KS_E2E_PORT=4402 pnpm e2e
 
 The browser tests run in two passes. The second pass runs the timing tests tagged `@quiet` on their own, so load from other tests cannot fail them.
 
+### On an iPhone
+
+The browser tests run in Chromium only, so check every visible change in Safari on the iOS simulator too, on an iPhone 18 Pro, before you open the pull request. The simulator shares the Mac's network, so it opens a local preview directly:
+
+```sh
+pnpm build && pnpm preview --port 4390
+xcrun simctl openurl booted http://localhost:4390/kubestronaut-learn/
+```
+
+Look at the dark theme first. Tap through what changed with Next and Back, in portrait and landscape, and follow a link from one page to the next. Watch for labels cut off, text under Safari's bars, and motion that stutters. Say in the pull request what you looked at.
+
 ### The performance budget
 
 `tests/e2e/perf.spec.ts` loads lesson 4.4 at **390x844** with the CPU throttled **4x** and the network at 150ms latency, 1.6 Mbps down and 750 Kbps up. Largest contentful paint must stay under **2500ms** and layout shift under **0.1**.
@@ -73,7 +84,7 @@ The browser tests run in two passes. The second pass runs the timing tests tagge
 Pushing to `main` runs `.github/workflows/pages.yml`, which:
 
 1. Installs with `pnpm install --frozen-lockfile`.
-2. Runs `pnpm exec astro check` and `pnpm test`. The unit tests include the lesson contract and the freshness gate.
+2. Runs `pnpm types` and `pnpm test`. The unit tests include the lesson contract and the freshness gate.
 3. Runs `pnpm build` and publishes `dist/` to GitHub Pages.
 
 The workflow does **not** run the browser tests. Run `pnpm check` locally before you merge.

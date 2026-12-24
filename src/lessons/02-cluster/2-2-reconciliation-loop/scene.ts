@@ -147,10 +147,12 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   const mgr = resource(root, { kind: "control-plane", at: MGR, size: MGR, sticker: { title: label("cm"), offset: [40, 30] } });
   glyph(mgr, loopGlyph(1), { x: MGR.x + 4.6, y: MGR.y + 4.6, z: MGR.z + MGR.h });
   actors.set("mgr", mgr);
-  // Left to right: Job, Node, Deployment. The outer names lean outwards and the middle one stands higher, so on a phone no leader crosses a name.
-  ([["m-job", "cJob", [-6, -44]], ["m-node", "cNode", [-8, -84]], ["m-deploy", "cDeploy", [12, -44]]] as const).forEach(([id, title, offset], i) => {
+  // Left to right: Job, Node, Deployment. Job's name hangs below its block and the others stand above theirs: on a phone
+  // three names above would cover the API server or cross each other's leaders.
+  ([["m-job", "cJob", [-12, 56]], ["m-node", "cNode", [-8, -66]], ["m-deploy", "cDeploy", [12, -44]]] as const).forEach(([id, title, offset], i) => {
     const b = SMALL_AT[i]!;
-    actors.set(id, controller(b, title, [...offset], undefined, [b.x + 0.06, b.y + 0.06, b.z + b.h]));
+    const [x, y] = offset[1] > 0 ? [b.x + b.w - 0.06, b.y + b.d - 0.06] : [b.x + 0.06, b.y + 0.06];
+    actors.set(id, controller(b, title, [...offset], undefined, [x, y, b.z + b.h]));
   });
   return actors;
 }

@@ -11,7 +11,7 @@ import { CAMERA, fitFrame, union, type Rect } from "../../../engine/camera";
  */
 export type Content = { all: Rect; objects: Rect };
 
-export const joinContent = (a: Content, b: Content): Content => ({ all: union(a.all, b.all), objects: union(a.objects, b.objects) });
+const joinContent = (a: Content, b: Content): Content => ({ all: union(a.all, b.all), objects: union(a.objects, b.objects) });
 /** Every content given joined; null when none is. */
 export const joinAll = (list: (Content | null)[]): Content | null =>
   list.reduce<Content | null>((a, b) => (a && b ? joinContent(a, b) : (a ?? b)), null);
