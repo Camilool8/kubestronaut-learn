@@ -115,6 +115,13 @@ describe("facts text", () => {
     expect(line).toBe("4 running · limit 4 · 3 available · floor 3 · 0 terminating");
   });
 
+  test("a countable name takes its singular at one and its plural otherwise", () => {
+    const line = (value: number) => summaryItems([{ id: "machines", value }, { id: "os", value: 3 }], { machines: "server|servers", os: "up" }, { ...t, item: "{value} {label}", sep: " · " });
+    expect(line(1)).toEqual(["1 server", "3 up"]);
+    expect(line(3)).toEqual(["3 servers", "3 up"]);
+    expect(line(0)).toEqual(["0 servers", "3 up"]);
+  });
+
   test("summaryItems keeps each count with its bound, so a line never breaks between them", () => {
     const items = summaryItems(
       [

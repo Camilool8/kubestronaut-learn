@@ -156,7 +156,7 @@ test("home lists the 4 tracks; the roadmap opens to 21 chapters and expands only
   await expect(page.locator("details.ch-card")).toHaveCount(21);
   await expect(page.locator("summary[data-chapter]")).toHaveCount(21);
 
-  // Only Chapter 04 has a ready lesson right now, so only Chapter 04 starts expanded.
+  // Only the chapters with a ready lesson start expanded.
   const openCards = page.locator("details.ch-card[open]");
   await expect(openCards).toHaveCount(new Set(READY.map((r) => r.chapter.id)).size);
   const card04 = page.locator('details.ch-card[data-chapter-card="04"]');
@@ -171,12 +171,12 @@ test("home lists the 4 tracks; the roadmap opens to 21 chapters and expands only
   await expect(soon).toContainText("Coming soon");
 
   // Collapsed "Coming soon" chapters expand cleanly on click and link their chapter overview.
-  const ch00 = page.locator('details[data-chapter-card="00"]');
-  await expect(ch00).not.toHaveAttribute("open");
-  await ch00.locator("summary").click();
-  await expect(ch00).toHaveAttribute("open");
-  await expect(ch00.locator('a[href="/kubestronaut-learn/00-why-it-exists/"]')).toBeVisible();
-  await expect(ch00.locator('li[data-lesson="0.1"]')).toContainText("Coming soon");
+  const ch01 = page.locator('details[data-chapter-card="01"]');
+  await expect(ch01).not.toHaveAttribute("open");
+  await ch01.locator("summary").click();
+  await expect(ch01).toHaveAttribute("open");
+  await expect(ch01.locator('a[href="/kubestronaut-learn/01-containers/"]')).toBeVisible();
+  await expect(ch01.locator('li[data-lesson="1.1"]')).toContainText("Coming soon");
 });
 
 test("chapter summaries name the chapter in words, not by a bare number", async ({ page }) => {

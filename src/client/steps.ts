@@ -159,7 +159,9 @@ export function summaryItems(
   const items: string[] = [];
   if (facts.every((f) => f.value === 0 || !shorts[f.id])) return items;
   for (const f of facts) {
-    const label = shorts[f.id];
+    // A name that is a countable thing gives both its forms: "server|servers".
+    const [one, many = one] = (shorts[f.id] ?? "").split("|");
+    const label = f.value === 1 ? one : many;
     if (!label) continue;
     const parts = [fill(t.item, { value: f.value, label })];
     if (f.max !== undefined) parts.push(fill(t.limit, { n: f.max }));

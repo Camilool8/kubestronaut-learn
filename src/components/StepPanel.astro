@@ -34,18 +34,28 @@ const sourceTitle = Object.fromEntries(def.sources.map((s) => [s.id, s.title]));
               <span class="kind" data-kind={s.kind}>
                 {t(`lesson.kinds.${s.kind}.name`)}
               </span>
-              <span class="kind-tip">{t(`lesson.kinds.${s.kind}.tip`)}</span>
             </p>
             <h2 id={`step-${step.id}`}>{s.label}</h2>
-            {/* Ruling R12: only body paragraphs carry markup, validated to <b> and <code> at build time. */}
+            {/* Ruling R12: body paragraphs, notes and checks carry markup, validated to <b> and <code> at build time. */}
             {s.body.map((p) => (
               <p set:html={p} />
             ))}
             {s.note && (
               <aside class="note">
                 <p class="note-title">{s.note.title}</p>
-                <p>{s.note.text}</p>
+                <p set:html={s.note.text} />
               </aside>
+            )}
+            {/* A question to answer from memory: its answer stays closed until the reader opens it. */}
+            {s.check && (
+              <details class="check" data-check>
+                <summary>
+                  <span class="check-title">{t("lesson.checkTitle")}</span>
+                  <span class="check-question" set:html={s.check.question} />
+                  <span class="check-show">{t("lesson.checkShow")}</span>
+                </summary>
+                <p set:html={s.check.answer} />
+              </details>
             )}
             {s.cmd && (
               <div class="cmd-wrap">
@@ -84,6 +94,7 @@ const sourceTitle = Object.fromEntries(def.sources.map((s) => [s.id, s.title]));
                   </svg>
                   <span>{t("lesson.endTitle")}</span>
                 </p>
+                {s.leadsTo && <p class="step-end-next">{t("lesson.leadsTo", { question: s.leadsTo })}</p>}
                 {def.exam && (
                   <p class="step-end-practise" data-practise>
                     <span>{t("lesson.practise.tested", { cert: def.exam.cert, domain: def.exam.domain, weight: def.exam.weight })}</span>{" "}

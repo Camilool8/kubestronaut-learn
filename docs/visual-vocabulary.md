@@ -128,7 +128,9 @@ a colour. Add a kind only for a new role.
 | `config` | settings and rules the cluster reads | mint | ConfigMap, Secret, ServiceAccount, Role, ClusterRole, RoleBinding |
 | `container` | a container inside its Pod | rose | a Pod's containers (app, sidecar, init) |
 | `control-plane` | the control plane: its plate, and the components that stand on it | orchid | the control plane, the API server, the scheduler, etcd |
-| `chip` | a small flat thing another actor carries (see "Chips") | white, in both themes | an identity card, a tag |
+| `app` | a program that is not a Kubernetes object | sand | none: a process, a client, `kubectl`, a container runtime |
+| `layer` | what other things stand on and share | graphite | none: an operating system, a kernel, a timeline's bar |
+| `chip` | a small flat thing another actor carries (see "Chips"), a socket with its plug, and a card with a sign | white, in both themes | an identity card, a tag, the files a program sees |
 | `credential` | a carried thing that proves who the carrier is | gold, in both themes | a token (a key) |
 | `ghost` | an empty slot: outline only, dashed | none | a retired ReplicaSet's places (4.4) |
 
@@ -153,6 +155,13 @@ A new object must be told apart at a glance, and colour alone does not do that. 
    (`rim`); seen from the outside it is a closed block. A lesson that goes from one to the other says so and shows the
    same Pod closing or opening (4.4 opens that way). A Pod that differs from its neighbours (`pod-alt`) has a band
    round its foot, so it is told apart without its hue.
+   A program outside Kubernetes has a window on its top (`app`). An operating system is a slab with a groove and a gear
+   (`layer`). A virtual machine is a machine, in the node's grey, with a dashed rim, because it is not hardware
+   (`machine`); it is never a `container` block, which has ribs. A physical server is the node's grey with two lights and
+   a row of vents on its front (`server`). What a program sees or is held to is a white card with a sign (`card`): its
+   files, the process list, the network, the CPU and memory, a limit. An interface such as the CRI is an outlet with two slots
+   on the side of a block (`socket`), and a part that fits it has two prongs (`app` with `plug`). A point in time is a
+   ring on a bar, and a raised white disc once it is reached (`timeline`).
 3. **Its icon, or its sign.** `etcd`, `api`, `kubelet` and `k-proxy` wear their Kubernetes community icon. Upstream draws
    the API server, the scheduler and both controller managers with one and the same glyph (only the name under it
    differs), so only the API server wears it. The scheduler carries a sign of its own, four places with one taken

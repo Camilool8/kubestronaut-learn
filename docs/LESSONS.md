@@ -2,6 +2,8 @@
 
 A lesson is one folder with three files. This page is the path from an empty folder to a published lesson, then the reference for each file.
 
+Before you write a word, read [Writing a lesson](WRITING.md): who the reader is, how long a step may be, and how one lesson follows another.
+
 Before you draw anything, read [Visual vocabulary](visual-vocabulary.md): it defines the shapes, colours and markers every scene shares. Then open the published lessons before and after yours and step through them: a lesson starts from what the learner has already seen ([Every lesson builds on the ones before it](visual-vocabulary.md#every-lesson-builds-on-the-ones-before-it)). If the lesson has an entry in [Lesson notes](lesson-notes.md), read that too: it holds the teaching move planned for it.
 
 ## The steps
@@ -136,7 +138,7 @@ Visibility contract: `render` sets every actor's opacity with `setOpacity` from 
 
 ## `en.yaml`
 
-`en.yaml` holds the text: `title`, `summary`, `steps.<id>` (`label`, `short`, `kind`, `body` with only `<b>` and `<code>`, optional `note` and `cmd`, `sceneAlt`), `facts.<id>` (`label`, optional `short`, optional `formula`; a fact with a `short` is one of the counts shown on the stage, a fact without one appears in the facts card only), `factsTitle`, `sceneLabels` (one per key in the scene's `labelKeys`, with the placeholders its `labelParams` name) and `codeComments` (keyed by a line number of `code`). A step's `short` names it in the step tracker and the "Next" label, at most 24 characters ("Surge"); a fact's `short` names it in the one-line facts summary at every width, inside the stage on narrow screens and in the bar beside Back and Next on desktop ("running").
+`en.yaml` holds the text: `title`, `summary`, `steps.<id>` (`label`, `short`, `kind`, `body` with only `<b>` and `<code>`, optional `note`, `cmd` and `check` (a question whose answer stays closed) and `leadsTo` (on the last step, the question the next lesson answers), `sceneAlt`), `facts.<id>` (`label`, optional `short`, optional `formula`; a fact with a `short` is one of the counts shown on the stage, a fact without one appears in the facts card only), `factsTitle`, `sceneLabels` (one per key in the scene's `labelKeys`, with the placeholders its `labelParams` name) and `codeComments` (keyed by a line number of `code`). A step's `short` names it in the step tracker and the "Next" label, at most 24 characters ("Surge"); a fact's `short` names it in the one-line facts summary at every width, inside the stage on narrow screens and in the bar beside Back and Next on desktop ("running"); a countable name gives both its forms ("server|servers").
 
 ## Publish it
 

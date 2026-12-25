@@ -1,4 +1,4 @@
-# Scene brief: 0.3 Google's "containers" become cgroups; namespaces; LXC
+# Scene brief: 0.3 cgroups, namespaces and LXC
 
 One ordinary process stays in the middle of the stage for the whole lesson. A band (how much) and a set of rings (what it sees) are added around it, one step at a time. No Kubernetes object, no command, no Docker.
 

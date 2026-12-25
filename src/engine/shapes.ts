@@ -60,12 +60,13 @@ export function sceneDefs(): string {
  * and one that differs from its neighbours, such as another version), `network` (Service, Ingress), `node` (a
  * machine: a wide low plate Pods stand on), `storage` (PersistentVolume, claim, StorageClass), `config` (ConfigMap,
  * Secret), `container` (a container inside its Pod), `control-plane` (the control plane: its plate and the components
- * that stand on it, such as the API server), `chip` and `credential` (small flat things another actor carries, light in
+ * that stand on it, such as the API server), `app` (a program that is not a Kubernetes object), `layer` (what other
+ * things stand on and share: an operating system, a kernel), `chip` and `credential` (small flat things another actor carries, light in
  * both themes: a card, a tag; and a key; builders.ts `chip`); `ghost` is an outline only (an empty slot). Add a kind only for a new role, here and in
  * scene.css together (docs/LESSONS.md, "Add a box kind or an icon").
  */
 export const BOX_KINDS = [
-  "controller", "set", "pod", "pod-alt", "network", "node", "storage", "config", "container", "control-plane", "chip", "credential", "ghost",
+  "controller", "set", "pod", "pod-alt", "network", "node", "storage", "config", "container", "control-plane", "app", "layer", "chip", "credential", "ghost",
 ] as const;
 export type BoxKind = (typeof BOX_KINDS)[number];
 

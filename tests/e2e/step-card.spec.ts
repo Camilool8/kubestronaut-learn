@@ -1,5 +1,6 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { chapters } from "../../src/curriculum/chapters";
+import { readyLessons } from "../../src/curriculum/progress";
 import lesson from "../../src/lessons/04-workloads/4-4-replicasets-deployments/lesson";
 import { lessonPath } from "../../src/curriculum/urls";
 
@@ -500,3 +501,32 @@ for (const [name, opts] of [["390x844", PHONE], ["768x1024", TABLET]] as const) 
     await context.close();
   });
 }
+
+test("the recap's question keeps its answer closed until it is opened, by key too, with no layout overflow", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./00-why-it-exists/0-3-cgroups-namespaces-lxc/#step-6");
+  const check = page.locator("details[data-check]");
+  const answer = check.locator("p");
+  await expect(check.locator("summary")).toBeVisible();
+  await expect(answer).toBeHidden();
+  await check.locator("summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(answer).toBeVisible();
+  // The card grows with the answer: nothing of it is cut off.
+  await expect.poll(() => answer.evaluate((el) => {
+    const card = el.closest("[data-steps]")!.getBoundingClientRect();
+    return el.getBoundingClientRect().bottom <= card.bottom + 1;
+  })).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
+test("no step prints markup as text: every tag in a body, note or check is rendered", async ({ page }) => {
+  for (const r of readyLessons(chapters)) {
+    const route = lessonPath(r.chapter, r.lesson);
+    await page.goto(route);
+    const literal = await page.locator("[data-steps]").evaluate((el) =>
+      [...el.querySelectorAll("p, summary")].map((p) => p.textContent ?? "").filter((t) => /<\/?(b|code)>/.test(t)),
+    );
+    expect(literal, route).toEqual([]);
+  }
+});

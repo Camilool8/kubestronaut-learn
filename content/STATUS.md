@@ -15,7 +15,7 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 |---|---|---|---|---|---|---|
 | 0.1 | One app per server, then VMs | yes | 23/23 | none | nothing to run |  |
 | 0.2 | chroot, jails and zones | yes | 22/22 | none | nothing to run |  |
-| 0.3 | Google's "containers" become cgroups; namespaces; LXC | yes | 29/29 | none | nothing to run |  |
+| 0.3 | cgroups, namespaces and LXC | yes | 29/29 | none | nothing to run |  |
 | 0.4 | Docker makes containers usable | yes | 25/25 | none | nothing to run |  |
 | 0.5 | Borg and Omega | yes | 33/33 | none | nothing to run |  |
 | 0.6 | Kubernetes is born | yes | 23/23 | none | nothing to run |  |

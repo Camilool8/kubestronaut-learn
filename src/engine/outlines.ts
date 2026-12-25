@@ -144,3 +144,57 @@ export function note(k = 1): { ring: Ring; marks: Ring[]; w: number; d: number }
   const inner: Ring = [[w - fold + stroke, 0.02 * k + stroke * 2.4], [w - 0.02 * k - stroke * 2.4, fold - stroke], [w - fold + stroke, fold - stroke]];
   return { ring: soften([[0, 0], [w - fold, 0], [w, fold], [w, d], [0, d]], 0.07 * k), marks: [corner, inner, line(0.42, 0.72), line(0.6, 0.72), line(0.78, 0.5)], w, d };
 }
+
+/** A program's window: a frame, a title bar with three buttons, and a prompt. For a program that is no Kubernetes object. */
+export function windowGlyph(size: number): Ring[] {
+  const [w, d, line, bar] = [size, size * 0.86, size * 0.075, size * 0.25];
+  const body = moved(roundRect(w - 2 * line, d - bar - line, line * 0.6), line, bar);
+  const buttons = [0.15, 0.31, 0.47].map((k) => dot(k * size, bar / 2, size * 0.05, 16));
+  const [px, py, arm, t] = [size * 0.2, size * 0.38, size * 0.15, size * 0.075];
+  const chevron: Ring = [[px, py], [px + t * 1.3, py], [px + t * 1.3 + arm, py + arm], [px + t * 1.3, py + 2 * arm], [px, py + 2 * arm], [px + arm, py + arm]];
+  const cursor: Ring = [[size * 0.52, py + 2 * arm - t], [size * 0.78, py + 2 * arm - t], [size * 0.78, py + 2 * arm], [size * 0.52, py + 2 * arm]];
+  return [roundRect(w, d, size * 0.1), body, ...buttons, chevron, cursor];
+}
+
+/** A gear: the operating system, or its kernel, that other things run on. */
+export function gearGlyph(size: number, teeth = 8): Ring[] {
+  const [c, tip, root] = [size / 2, size / 2, size * 0.37];
+  const p = (r: number, deg: number): [number, number] => [c + r * Math.cos((deg * Math.PI) / 180), c + r * Math.sin((deg * Math.PI) / 180)];
+  const step = 360 / teeth;
+  const ring = Array.from({ length: teeth }, (_, i): Ring => {
+    const a = i * step;
+    return [p(root, a - step * 0.3), p(tip, a - step * 0.19), p(tip, a + step * 0.19), p(root, a + step * 0.3)];
+  }).flat();
+  return [soften(ring, size * 0.03), dot(c, c, size * 0.17)];
+}
+
+/** A card, 1 by 1 tiles, with a sign on it: something of the operating system that a program sees, shares or is held to. */
+export const CARD_SIGNS = ["files", "processes", "network", "cpu", "limit"] as const;
+export type CardSign = (typeof CARD_SIGNS)[number];
+
+const box = (x: number, y: number, w: number, d: number, r = 0.03): Ring => moved(roundRect(w, d, r), x, y);
+/** A bar `t` wide from one point to another. */
+const bar = ([ax, ay]: [number, number], [bx, by]: [number, number], t: number): Ring => {
+  const n = Math.hypot(bx - ax, by - ay);
+  const [ux, uy] = [(-(by - ay) / n) * (t / 2), ((bx - ax) / n) * (t / 2)];
+  return [[ax + ux, ay + uy], [bx + ux, by + uy], [bx - ux, by - uy], [ax - ux, ay - uy]];
+};
+const SIGNS: Record<CardSign, () => Ring[]> = {
+  // A folder: a tab, and a line across it.
+  files: () => [soften([[0.18, 0.24], [0.42, 0.24], [0.5, 0.33], [0.82, 0.33], [0.82, 0.78], [0.18, 0.78]], 0.04), box(0.25, 0.43, 0.5, 0.055, 0.01)],
+  // A list: three rows, each a dot and a line.
+  processes: () => [0.28, 0.5, 0.72].flatMap((y) => [dot(0.25, y, 0.06, 20), box(0.38, y - 0.045, 0.42, 0.09)]),
+  // Three hosts joined to a fourth. The joints stop at the discs: rings are filled even-odd, so an overlap would be a hole.
+  network: () => [
+    dot(0.5, 0.26, 0.12), dot(0.24, 0.74, 0.1), dot(0.5, 0.74, 0.1), dot(0.76, 0.74, 0.1),
+    bar([0.44, 0.39], [0.3, 0.64], 0.05), bar([0.5, 0.4], [0.5, 0.63], 0.05), bar([0.56, 0.39], [0.7, 0.64], 0.05),
+  ],
+  // A chip with its pins.
+  cpu: () => [
+    box(0.28, 0.28, 0.44, 0.44, 0.05), box(0.4, 0.4, 0.2, 0.2, 0.03),
+    ...[0.36, 0.5, 0.64].flatMap((k) => [box(k - 0.03, 0.16, 0.06, 0.09, 0.01), box(k - 0.03, 0.75, 0.06, 0.09, 0.01), box(0.16, k - 0.03, 0.09, 0.06, 0.01), box(0.75, k - 0.03, 0.09, 0.06, 0.01)]),
+  ],
+  // A dial and its needle.
+  limit: () => [[...turn(0.5, 0.62, 0.36, 180, 360, 28), ...turn(0.5, 0.62, 0.26, 360, 180, 28)], bar([0.5, 0.62], [0.66, 0.44], 0.07), box(0.2, 0.72, 0.6, 0.07, 0.01)],
+};
+export const cardSign = (sign: CardSign): { ring: Ring; marks: Ring[]; w: number; d: number } => ({ ring: roundRect(1, 1, 0.12), marks: SIGNS[sign](), w: 1, d: 1 });

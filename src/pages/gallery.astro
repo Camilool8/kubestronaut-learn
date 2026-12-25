@@ -6,7 +6,7 @@
  * not course copy, so it is written here and not in the i18n files.
  */
 import Base from "../layouts/Base.astro";
-import { chip, container, door, glyph, link, lit, pod, region, resource, rim, solid, REGION_LINES } from "../engine/builders";
+import { app, chip, container, door, glyph, layer, link, lit, machine, plugged, pod, region, resource, rim, socket, SOCKET, solid, timeline, timelineTo, REGION_LINES, server, card } from "../engine/builders";
 import { cloud, disc, loopGlyph, note, slotsGlyph } from "../engine/outlines";
 import { iconSymbols, usedIcons } from "../engine/icons";
 import { setOpacity, type SceneScript } from "../engine/scene";
@@ -40,7 +40,77 @@ const script = (draw: Draw): SceneScript<null> => ({
 
 const POD = { w: 0.88, d: 1.06, h: 0.86 };
 
+const APP = { w: 1.1, d: 1.1, h: 0.6 };
+
 const specimens: Specimen[] = [
+  {
+    id: "programs",
+    title: "program, operating system, virtual machine",
+    note: "A program that is not a Kubernetes object is a block with a window on top. An operating system is a dark slab with a gear, and programs stand on it. A virtual machine is a small machine with a dashed rim: it is not hardware.",
+    draw(g) {
+      app(g, { at: { x: 0, y: 0, z: 0 }, size: APP, sticker: { title: "Program", offset: [-40, -50] } });
+      layer(g, { at: { x: 2.6, y: -0.6, z: 0 }, size: { w: 3.4, d: 2.2, h: 0.35 }, gear: { x: 0.25, y: 1.2, size: 0.75 }, sticker: { title: "Operating system", offset: [40, -50] } });
+      app(g, { at: { x: 4.2, y: -0.1, z: 0.35 }, size: APP });
+      machine(g, { at: { x: 0.6, y: 2.6, z: 0 }, size: { w: 2, d: 2, h: 0.35 }, sticker: { title: "Virtual machine", offset: [-40, 60] } });
+    },
+  },
+  {
+    id: "servers",
+    title: "in use: one server, three virtual machines",
+    note: "As lesson 0.1 ends, without its hypervisor: each program stands on its own operating system, inside its own virtual machine, and the three share one server.",
+    draw(g) {
+      server(g, { at: { x: 0, y: 0, z: 0 }, size: { w: 7.4, d: 3, h: 0.35 }, sticker: { title: "Server", offset: [60, 50], anchor: [7.4, 2.4, 0.35] } });
+      ["App A", "App B", "App C"].forEach((title, i) => {
+        const x = 0.35 + i * 2.35;
+        machine(g, { at: { x, y: 0.5, z: 0.35 }, size: { w: 2, d: 2, h: 0.3 }, ...(i === 0 ? { sticker: { title: "Virtual machine", offset: [-60, 60] as [number, number], anchor: [x, 2.3, 0.65] as [number, number, number] } } : {}) });
+        layer(g, { at: { x: x + 0.25, y: 0.75, z: 0.65 }, size: { w: 1.5, d: 1.5, h: 0.3 }, ...(i === 2 ? { sticker: { title: "Guest OS", offset: [70, 10] as [number, number], anchor: [x + 1.75, 1.6, 0.95] as [number, number, number] } } : {}) });
+        app(g, { at: { x: x + 0.45, y: 0.95, z: 0.95 }, size: APP, sticker: { title, offset: [30, -56] } });
+      });
+    },
+  },
+  {
+    id: "cards",
+    title: "cards: what a program sees or is held to",
+    note: "A white card with a sign: the files, the process list and the network address a program sees, the CPU and memory it uses, and a limit on them.",
+    draw(g) {
+      (["files", "processes", "network", "cpu", "limit"] as const).forEach((sign, i) =>
+        card(g, { sign, at: { x: i * 1.5, y: 0, z: 0 }, sticker: { title: ["files", "processes", "network", "CPU and memory", "limit"][i]!, offset: i % 2 ? [-60, 60] : [20, -50], ...(i % 2 ? { anchor: [i * 1.5 + 0.9, 0.98, 0.1] as [number, number, number] } : {}) } }),
+      );
+    },
+  },
+  {
+    id: "socket",
+    title: "socket: empty, filled, swapped",
+    note: "Where a part plugs in: CRI, CNI, CSI. Empty, its two slots show; filled, a part stands against it. Any part with the same two prongs fits, which is what a standard gives.",
+    draw(g) {
+      const PART = { w: 1.3, d: 1.2, h: 0.6 };
+      const kubelet = (y: number) => resource(g, { kind: "node", at: { x: 0, y, z: 0 }, size: { w: 1.5, d: 1.5, h: 0.6 }, icon: "kubelet" });
+      kubelet(0);
+      socket(g, { at: { x: 1.5, y: 0.15, z: 0 }, sticker: { title: "CRI", sub: ["empty"], offset: [30, -60] } });
+      app(g, { at: { x: 3.9, y: 0.15, z: 0 }, size: PART, plug: "x", sticker: { title: "another runtime", offset: [30, -50] } });
+      kubelet(3);
+      socket(g, { at: { x: 1.5, y: 3.15, z: 0 }, sticker: { title: "CRI", sub: ["filled"], offset: [-70, 80], anchor: [1.62, 4.35, 0.62] } });
+      plugged(app(g, { at: { x: 1.5 + SOCKET.deep, y: 3.15, z: 0 }, size: PART, plug: "x", sticker: { title: "runtime", offset: [60, 50] } }), true);
+    },
+  },
+  {
+    id: "timeline",
+    title: "timeline",
+    note: "Points in time on a bar. A point that is reached is a raised white disc with its date; one still to come is an empty ring.",
+    draw(g) {
+      const line = timeline(g, {
+        at: { x: 0, y: 0, z: 0 },
+        length: 9,
+        stops: [
+          { x: 0.8, sticker: { title: "2013", offset: [30, -46] } },
+          { x: 3.6, sticker: { title: "June 2014", offset: [30, -46] } },
+          { x: 6, sticker: { title: "July 2014", offset: [30, -46] } },
+          { x: 8.2, sticker: { title: "July 2015", offset: [30, -46] } },
+        ],
+      });
+      timelineTo(line, 2);
+    },
+  },
   {
     id: "control-plane",
     title: "control plane",
