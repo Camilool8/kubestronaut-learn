@@ -295,6 +295,11 @@ describe("validateLessonText", () => {
     expect(textProblems((t) => { t.steps.one!.body = ["y</code>"]; })).toContain('body of step "one" has a stray </code>');
     expect(textProblems((t) => { t.steps.one!.body = ["<b><code>y</b></code>"]; })).toContain('body of step "one" closes </b> while <code> is open');
   });
+  it("holds the note and the check to the same markup as the body: the page prints all three as HTML", () => {
+    expect(textProblems((t) => { t.steps.one!.note = { title: "N", text: "x <i>y</i>" }; })).toContain('note of step "one" uses <i>');
+    expect(textProblems((t) => { t.steps.one!.check = { question: "<b>q", answer: "a" }; })).toContain('check question of step "one" has an unclosed <b>');
+    expect(textProblems((t) => { t.steps.one!.check = { question: "q", answer: "a <u>" }; })).toContain('check answer of step "one" uses <u>');
+  });
   it("flags bare angle brackets, self-closing and uppercase tags", () => {
     expect(textProblems((t) => { t.steps.one!.body = ["x <script"]; })).toContain('body of step "one" has a bare "<" (write &lt;)');
     expect(textProblems((t) => { t.steps.one!.body = ["a < b"]; })).toContain('body of step "one" has a bare "<" (write &lt;)');
@@ -382,6 +387,8 @@ sceneLabels:
       ["title: T\nsummary: S\nsteps: { one: { label: L, body: [x], sceneAlt: A } }\nfacts: {}", 'step "one" has no kind'],
       ["title: T\nsummary: S\nsteps: { one: { label: L, kind: Recap, body: [x], note: { title: 1 } } }\nfacts: {}", 'step "one" note needs a string title and text'],
       ["title: T\nsummary: S\nsteps: { one: { label: L, kind: Recap, body: [x], cmd: 5 } }\nfacts: {}", 'step "one" cmd must be a string'],
+      ["title: T\nsummary: S\nsteps: { one: { label: L, kind: Recap, body: [x], check: { question: Q } } }\nfacts: {}", 'step "one" check needs a question and an answer'],
+      ["title: T\nsummary: S\nsteps: { one: { label: L, kind: Recap, body: [x], leadsTo: '' } }\nfacts: {}", 'step "one" leadsTo must be a non-empty string'],
       ["title: T\nsummary: S\nsteps: {}\nfacts: {}", "sceneLabels must be a mapping"],
       ["title: T\nsummary: S\nsteps: {}\nfacts: {}\nsceneLabels: [a]", "sceneLabels must be a mapping"],
       ["title: T\nsummary: S\nsteps: {}\nfacts: {}\nsceneLabels: { deploy: '' }", 'scene label "deploy" must be a non-empty string'],

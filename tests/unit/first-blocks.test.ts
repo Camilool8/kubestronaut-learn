@@ -3,7 +3,8 @@
  * The blocks for what came before Kubernetes (engine/builders.ts): a program, an operating system, a virtual machine, a
  * socket with its plug, and a timeline. Each is known by its form, so the form is what is tested.
  */
-import { app, layer, machine, plugged, SOCKET, socket, timeline, timelineTo, type Facing } from "../../src/engine/builders";
+import { app, card, layer, machine, plugged, server, SOCKET, socket, timeline, timelineTo, type Facing } from "../../src/engine/builders";
+import { CARD_SIGNS } from "../../src/engine/outlines";
 import { geometryOf } from "../../src/engine/bounds";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -65,4 +66,15 @@ test("a timeline shows as many points reached as asked, and keeps the rest as ri
     expect(shown()).toEqual([0, 1, 2].map((i) => (i < n ? "1" : "0")));
   }
   expect(g.querySelectorAll(":scope > .stop")).toHaveLength(3);
+});
+
+test("a physical server has a front panel: two lights and six vents", () => {
+  const g = server(group(), { at, size });
+  expect(parts(g)).toEqual(["ground-shadow", "box box--node", "mark"]);
+  expect(g.querySelector(".mark")!.getAttribute("d")!.match(/M/g)).toHaveLength(8);
+});
+
+test("each card has a sign of its own", () => {
+  const signs = CARD_SIGNS.map((sign) => card(group(), { sign, at: { x: 0, y: 0, z: 0 } }).querySelector(".mark")!.getAttribute("d"));
+  expect(new Set(signs).size).toBe(CARD_SIGNS.length);
 });

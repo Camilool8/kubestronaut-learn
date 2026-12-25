@@ -93,7 +93,7 @@ describe.each(lessons.map((l) => [l.def.id, l] as const))("lesson %s", (_id, { d
     for (const [id, el] of actors) {
       for (const box of el.querySelectorAll(".box:not(.box--chip):not(.box--credential)")) {
         const g = box.parentElement!;
-        const known = g.querySelector(":scope > .decal, :scope > .mark, :scope > .ribs, :scope > .rim, :scope > .door, :scope > .band, :scope > .pod-face, :scope > g:not(.box):not(.ground-shadow):not(.sticker)");
+        const known = g.querySelector(":scope > .decal, :scope > .mark, :scope > .ribs, :scope > .rim, :scope > .door, :scope > .band, :scope > .groove, :scope > .pod-face, :scope > g:not(.box):not(.ground-shadow):not(.sticker)");
         const shaped = (box.querySelector(".face-top")!.getAttribute("d")!.match(/L/g) ?? []).length > 30;
         expect(!!known || shaped, `${id}: a plain box`).toBe(true);
       }

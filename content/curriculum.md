@@ -21,7 +21,7 @@ Checkpoint: **CKA**-AR, **CKAD**-DB, **KCNA**-KF, **KCNA**-CA
 |---|---|
 | 00.1 | **One app per server, then VMs.** Why isolation was the first problem. |
 | 00.2 | **chroot, jails and zones.** OS-level isolation before Linux containers. |
-| 00.3 | **Google's "containers" become cgroups; namespaces; LXC.** A container is a recipe, not a kernel object. |
+| 00.3 | **cgroups, namespaces and LXC.** A container is a recipe, not a kernel object. |
 | 00.4 | **Docker makes containers usable.** The image, the build and the registry. |
 | 00.5 | **Borg and Omega.** The decade of lessons Kubernetes inherited. |
 | 00.6 | **Kubernetes is born.** From Project Seven of Nine to v1.0. |
