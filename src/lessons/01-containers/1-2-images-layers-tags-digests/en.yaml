@@ -1,0 +1,149 @@
+title: Images, layers, tags and digests
+summary: >-
+  Where do a container's files come from, and how do you know that you get the same ones every time?
+
+factsTitle: The images in the picture
+
+facts:
+  images:
+    short: image|images
+    label: Images in the picture
+
+sceneLabels:
+  image: image
+  system: system files
+  libs: libraries
+  app: app
+  otherApp: another app
+  container: container
+  registry: Registry
+  host: docker.io
+  nginx: nginx
+  tag: "1.27"
+  manifest: manifest
+  oldManifest: old manifest
+  newManifest: new manifest
+  digestM: "sha256:4f2a…"
+  digest0: "a1c0…"
+  digest1: "77be…"
+  digest2: "e95d…"
+  server: Server
+
+codeComments: {}
+
+steps:
+  layers:
+    short: Layers
+    label: "An image is a stack of layers"
+    kind: Concept
+    body:
+      - >-
+        An <b>image</b> holds the files that a container starts with. Those files come in <b>layers</b>.
+      - >-
+        Each layer adds, changes or removes files. Put together, they are the container's file system.
+    sceneAlt: >-
+      An image of three layers, named from the bottom system files, libraries and app. An arrow goes from it to a dotted line
+      named container, with the app and its files inside.
+
+  name:
+    short: The name
+    label: "The name says which image"
+    kind: Concept
+    body:
+      - >-
+        <code>docker.io/library/nginx:1.27</code> starts with the registry, then says which image. After the colon comes the <b>tag</b>, which picks a version.
+      - >-
+        The short name <code>nginx:1.27</code> means the same. Docker fills in <b>its own registry</b>.
+    cmd: docker pull nginx:1.27
+    sceneAlt: >-
+      A registry named docker.io holds an image named nginx. A luggage tag with 1.27 lies beside the image.
+
+  manifest:
+    short: Manifest
+    label: "A manifest lists the layers"
+    kind: Concept
+    body:
+      - >-
+        The tag leads to a <b>manifest</b>: a small file that lists the layers of the image, in order.
+      - >-
+        To download an image, a server usually asks the registry for the manifest first. Then it knows <b>which layers</b> it needs.
+    sceneAlt: >-
+      The tag 1.27 has an arrow to a sheet named manifest, and the manifest has an arrow to the three layers.
+
+  digest:
+    short: Digests
+    label: "A digest names exact content"
+    kind: Rule
+    body:
+      - >-
+        The manifest and each layer have a <b>digest</b>: a long code computed from their content.
+      - >-
+        Change one letter in a file, and you get <b>a different digest</b>. So a digest names one exact content.
+    sceneAlt: >-
+      The manifest and the three layers now have a code each. The one of the manifest starts with sha256.
+
+  shared:
+    short: Shared layers
+    label: "A server reuses the layers it has"
+    kind: Process
+    body:
+      - >-
+        Two images can share layers. These two have the same system files and the same libraries.
+      - >-
+        The server already has those. For the second image, it downloads <b>only the missing layer</b>.
+    sceneAlt: >-
+      Two wide layers lie on the server, system files and libraries. Two small layers stand side by side on them: app, and
+      another app, which came down from the registry.
+
+  tag-moves:
+    short: Tags move
+    label: "A tag can move"
+    kind: Rule
+    body:
+      - >-
+        A fix comes out for nginx. Its makers can put <b>the same tag</b> on the new image.
+      - >-
+        So <code>nginx:1.27</code> can be one image today and <b>another one</b> next month.
+    sceneAlt: >-
+      There are two manifests, an old one and a new one. The tag 1.27 has moved from the old one to the new one.
+
+  pin:
+    short: Pinning
+    label: "A digest never moves"
+    kind: Rule
+    body:
+      - >-
+        Use the digest in the name, and you always get <b>the same image</b>: <code>nginx@sha256:4f2a…</code>
+      - >-
+        This is called <b>pinning</b>. You get no fixes until you change the digest. A real one is longer than this.
+    sceneAlt: >-
+      The tag 1.27 lies at the new manifest. An arrow from a sticker with the digest points at the old one, which is lit.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>Image</b>: a stack of layers, listed in a manifest.
+      - >-
+        <b>Tag</b>: a name for a version. It can move to another image.
+      - >-
+        <b>Digest</b>: a code for exact content. It never moves.
+    leadsTo: "An image holds everything your app needs. How do you leave out what it does not need?"
+    check:
+      question: "Two servers both run nginx:1.27, but one has a bug that the other does not. What could have happened?"
+      answer: "The tag may have moved between the two downloads, so the servers have different images. Compare the digests to be sure."
+    sceneAlt: >-
+      The tag 1.27 lies at the new manifest, and the digest still points at the old one.
+
+examDetails:
+  - question: "You write an image name with no tag. Which tag does Kubernetes use?"
+    answer: "<code>latest</code>."
+    source: { title: "Images", url: "https://kubernetes.io/docs/concepts/containers/images/" }
+  - question: "An image name has a tag and a digest. Which one decides what is downloaded?"
+    answer: "The <b>digest</b>. Kubernetes uses only the digest to pull the image."
+    source: { title: "Images", url: "https://kubernetes.io/docs/concepts/containers/images/" }
+  - question: "How can one image name work on two types of processor?"
+    answer: "The name can lead to an <b>image index</b>. It points to a manifest for each type, so each machine can get the one that fits."
+    source: { title: "Images", url: "https://kubernetes.io/docs/concepts/containers/images/" }

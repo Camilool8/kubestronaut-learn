@@ -1,0 +1,139 @@
+title: Building small, safe images
+summary: >-
+  What should an image hold? The app and what it needs to run, and nothing else.
+
+factsTitle: Inside the image you ship
+
+facts:
+  extras:
+    short: extra program|extra programs
+    label: Programs the app does not need
+    formula: compiler, package manager, shell
+
+sceneLabels:
+  image: image
+  inside: inside the image
+  firstStage: first stage
+  final: final image
+  app: app
+  compiler: compiler
+  packages: package manager
+  shell: shell
+  user: user 65532
+  lastMonth: last month
+  today: today
+  source: source code
+  buildpacks: buildpacks
+
+codeComments: {}
+
+steps:
+  one-stage:
+    short: One stage
+    label: "Your build tools ship with the app"
+    kind: Concept
+    body:
+      - >-
+        This Dockerfile starts from an image with a <b>compiler</b>, the program that turns your code into an app.
+      - >-
+        Look inside the image. The app does not need the compiler to run, but it <b>stays there</b>, with a package manager and a shell.
+    cmd: docker build -t shop .
+    sceneAlt: >-
+      An open image, drawn as a tray, with four programs in it: the app, a compiler, a package manager and a shell.
+
+  two-stages:
+    short: Two stages
+    label: "Build in one stage, ship another"
+    kind: Process
+    body:
+      - >-
+        A <b>multi-stage build</b> has more than one <code>FROM</code>. Each one starts a new stage.
+      - >-
+        <code>COPY --from=build</code> takes only the app out of the first stage. The compiler <b>stays behind</b>.
+    cmd: docker build -t shop .
+    sceneAlt: >-
+      Two trays. The first stage, dimmed, holds the app, the compiler, a package manager and a shell. An arrow goes to the
+      final image, which holds the app, a package manager and a shell.
+
+  minimal:
+    short: Smaller base
+    label: "Start from a base with no extras"
+    kind: Rule
+    body:
+      - >-
+        The last stage still has a shell and a package manager. They came with its <b>base image</b>, the one after <code>FROM</code>.
+      - >-
+        A <b>distroless</b> base has neither. Fewer programs also mean fewer security problems to fix.
+    cmd: docker build -t shop .
+    sceneAlt: >-
+      The final image alone, with only the app in it.
+
+  non-root:
+    short: Not root
+    label: "Do not run the app as root"
+    kind: Rule
+    body:
+      - >-
+        An app in a container runs as <b>root</b>, unless you choose another user. Root is the user with the most rights.
+      - >-
+        <code>USER 65532</code> runs it as <b>another user</b>. Do this whenever the app does not need the rights of root.
+    sceneAlt: >-
+      The final image with the app in it. A card with a person on it lies beside the app and says user 65532.
+
+  rebuild:
+    short: Rebuild
+    label: "Rebuild your image often"
+    kind: Rule
+    body:
+      - >-
+        An image <b>does not change</b> after you build it. If someone finds a security problem in its base, your image keeps it.
+      - >-
+        So <b>build it again</b> often. The new image can start from a base with the fix.
+    cmd: docker build --pull -t shop .
+    sceneAlt: >-
+      Two images with an arrow between them, last month and today. The bottom layer of today's image, its base, is lit.
+
+  buildpacks:
+    short: Buildpacks
+    label: "Buildpacks need no Dockerfile"
+    kind: Concept
+    body:
+      - >-
+        <b>Buildpacks</b> look at your source code, choose how to build it, and make the image. You do not write a Dockerfile.
+      - >-
+        In a company, one team can look after the buildpacks <b>for all the apps</b>.
+    cmd: pack build shop --builder paketobuildpacks/builder-jammy-tiny
+    sceneAlt: >-
+      A card named source code has an arrow to a program named buildpacks, which has an arrow to an image.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>Two stages</b>: build in the first, ship the last.
+      - >-
+        <b>A small base</b>: no shell, no package manager.
+      - >-
+        <b>Not root, and rebuilt often</b>: the app does without the rights of root, and the image gets fixes.
+    leadsTo: "The image is on your laptop. How does every server get it, even when it is private?"
+    check:
+      question: "An image has no shell and does not run as root. How does that help when someone breaks into the app?"
+      answer: "There is no shell in the image to run commands with. And the app does not have the rights of root."
+    sceneAlt: >-
+      The final image holds only the app, and the card beside the app says user 65532.
+
+examDetails:
+  - question: "What is the difference between <code>ENTRYPOINT</code> and <code>CMD</code> in a Dockerfile?"
+    answer: "<code>ENTRYPOINT</code> is the program that runs, and <code>CMD</code> its default arguments. With no <code>ENTRYPOINT</code>, <code>CMD</code> is the program too. Arguments to <code>docker run</code> replace <code>CMD</code>."
+    source: { title: "Dockerfile reference", url: "https://docs.docker.com/reference/dockerfile/" }
+  - question: "How do you save an image to a file?"
+    answer: "<code>docker save -o shop.tar shop</code>. <code>docker load</code> reads it back."
+    source: { title: "docker image save", url: "https://docs.docker.com/reference/cli/docker/image/save/" }
+  - question: "Your Dockerfile has another name. How do you build from it?"
+    answer: "With <code>-f</code>: <code>docker build -f Dockerfile.prod .</code>"
+    source: { title: "docker buildx build", url: "https://docs.docker.com/reference/cli/docker/buildx/build/" }
+  - question: "Which Pod setting refuses to start a container that runs as root?"
+    answer: "<code>runAsNonRoot: true</code>, under <code>securityContext</code>."
+    source: { title: "Pod", url: "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/" }

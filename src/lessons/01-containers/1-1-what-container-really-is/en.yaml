@@ -1,0 +1,141 @@
+title: What a container really is
+summary: >-
+  What is a container, when you look at the server it runs on? Build one by hand, one part at a time.
+
+factsTitle: What the process has
+
+facts:
+  own:
+    short: thing of its own|things of its own
+    label: Things the process has for itself
+    formula: process list, network, files
+  limits:
+    label: Limits on what it uses
+
+sceneLabels:
+  server: Server
+  process: process
+  others: other processes
+  container: container
+  procList: process list
+  network: network
+  files: files
+  namespaces: namespaces
+  cgroup: cgroup
+  limit: limit
+  runc: runc
+  config: config.json
+
+codeComments: {}
+
+steps:
+  on-the-server:
+    short: On the server
+    label: "On the server, it is a process"
+    kind: Concept
+    body:
+      - >-
+        A <b>process</b> is a running program. A container is a process too, and the server can see it like all the others.
+      - >-
+        So what makes it different? To find out, you can <b>build one by hand</b>.
+    cmd: ps -ef
+    sceneAlt: >-
+      A server with three processes on it. A dotted line named container goes around one of them. A card at the back, the
+      server's process list, is lit.
+
+  own-list:
+    short: Own list
+    label: "Give it its own process list"
+    kind: Action
+    body:
+      - >-
+        <code>unshare</code> starts a program in new <b>namespaces</b>. In a namespace, a process has its own version of something shared.
+      - >-
+        Here, that is the process list. In the new list, your program is <b>process 1</b>.
+    cmd: unshare --pid --fork --mount-proc sh
+    sceneAlt: >-
+      One process on the server. A dashed line named namespaces goes around it and a new card, its own process list. The
+      server's process list is dimmed behind it.
+
+  own-network:
+    short: Own network
+    label: "Give it its own network"
+    kind: Action
+    body:
+      - >-
+        With <code>--net</code>, the process no longer sees the server's network. It gets <b>a new one</b>.
+      - >-
+        The new network is <b>not connected</b> to anything yet. In Kubernetes, the part you plug in with CNI does that.
+    cmd: unshare --pid --fork --mount-proc --net sh
+    sceneAlt: >-
+      A second card, a network, has joined the process inside the dashed line. The server's network is dimmed too.
+
+  own-files:
+    short: Own files
+    label: "Give it its own files"
+    kind: Action
+    body:
+      - >-
+        With <code>--root</code>, the process gets <b>another folder</b> as its file system. That folder is now the top of all its files.
+      - >-
+        So the folder must hold <b>everything the program needs</b>, and the program too.
+    cmd: unshare --pid --fork --mount-proc --net --root=/srv/app sh
+    sceneAlt: >-
+      A third card, files, has joined the process inside the dashed line. All three cards of the server are dimmed.
+
+  limit:
+    short: A limit
+    label: "Limit how much it uses"
+    kind: Action
+    body:
+      - >-
+        Namespaces change what a process sees. A <b>cgroup</b> limits what it uses, such as memory.
+      - >-
+        This command writes a limit. Then you add the process to the group. If it needs more, the kernel, the core of the system, <b>can stop it</b>.
+    cmd: 'mkdir /sys/fs/cgroup/demo && echo 100M > /sys/fs/cgroup/demo/memory.max'
+    sceneAlt: >-
+      A solid line named cgroup goes around the process and a new card, a limit. It crosses the dashed line at the process,
+      which is inside both.
+
+  runc:
+    short: runc
+    label: "runc does all of this for you"
+    kind: Concept
+    body:
+      - >-
+        You do not type this for every container. A program called <b>runc</b> does it.
+      - >-
+        It reads a file, <code>config.json</code>, that lists the namespaces, the limits and the folder of files. Then it <b>starts the process</b>.
+    sceneAlt: >-
+      In front, a sheet named config.json has an arrow to a program named runc, and runc has an arrow to a dotted line named
+      container. The line goes around the process, its three cards and its limit.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>Process</b>: what a container is, on the server.
+      - >-
+        <b>Its own things</b>: namespaces give it a process list and a network. A folder gives it files.
+      - >-
+        <b>A limit</b>: a cgroup sets how much it can use.
+    leadsTo: "The container got a folder full of files. Where do those files come from?"
+    check:
+      question: "Inside a container, your app is process 1. On the server, the same app has another number. Why?"
+      answer: "The container has its own process list, and that one starts at 1. The server's list has every process, and your app is in it too."
+    sceneAlt: >-
+      The process, its own process list, network and files, and its limit, all inside the dotted line named container on the
+      server.
+
+examDetails:
+  - question: "Which kind of namespace gives a container its own hostname?"
+    answer: "The <b>UTS</b> namespace."
+    source: { title: "namespaces(7)", url: "https://man7.org/linux/man-pages/man7/namespaces.7.html" }
+  - question: "Which specification does runc follow?"
+    answer: "The <b>OCI runtime specification</b>. It says how to run a container from a configuration file and a folder of files."
+    source: { title: "opencontainers/runc", url: "https://github.com/opencontainers/runc" }
+  - question: "Which part of the system can stop a container that uses more memory than its limit?"
+    answer: "The <b>Linux kernel</b>, the core of the operating system. This is called an out of memory (OOM) kill."
+    source: { title: "Resource Management for Pods and Containers", url: "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/" }
