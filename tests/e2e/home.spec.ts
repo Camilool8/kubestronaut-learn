@@ -18,6 +18,8 @@ const CH04 = chapters.find((c) => c.id === "04")!;
 const READY_IN_04 = CH04.lessons.filter((l) => l.status === "ready").length;
 /** A lesson of chapter 4 that is not published yet. */
 const SOON_IN_04 = CH04.lessons.find((l) => l.status !== "ready")!.id;
+/** A chapter with no published lesson yet. */
+const EMPTY = chapters.find((c) => c.lessons.every((l) => l.status !== "ready"))!;
 const readyText = (n: number) => `${n} ready`;
 
 // Amended 2026-11-28: the hero was a card about lesson 4.4 beside a copy of that lesson's scene. It is now the
@@ -171,12 +173,12 @@ test("home lists the 4 tracks; the roadmap opens to 21 chapters and expands only
   await expect(soon).toContainText("Coming soon");
 
   // Collapsed "Coming soon" chapters expand cleanly on click and link their chapter overview.
-  const ch01 = page.locator('details[data-chapter-card="01"]');
-  await expect(ch01).not.toHaveAttribute("open");
-  await ch01.locator("summary").click();
-  await expect(ch01).toHaveAttribute("open");
-  await expect(ch01.locator('a[href="/kubestronaut-learn/01-containers/"]')).toBeVisible();
-  await expect(ch01.locator('li[data-lesson="1.1"]')).toContainText("Coming soon");
+  const empty = page.locator(`details[data-chapter-card="${EMPTY.id}"]`);
+  await expect(empty).not.toHaveAttribute("open");
+  await empty.locator("summary").click();
+  await expect(empty).toHaveAttribute("open");
+  await expect(empty.locator(`a[href="/kubestronaut-learn/${EMPTY.id}-${EMPTY.slug}/"]`)).toBeVisible();
+  await expect(empty.locator(`li[data-lesson="${EMPTY.lessons[0]!.id}"]`)).toContainText("Coming soon");
 });
 
 test("chapter summaries name the chapter in words, not by a bare number", async ({ page }) => {

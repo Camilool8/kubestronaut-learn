@@ -79,7 +79,10 @@ export interface ResourceOptions {
  */
 export function resource(parent: SVGGElement, o: ResourceOptions): SVGGElement {
   const g = svgEl(parent, "g", { class: o.cls ?? o.kind });
-  const b = { ...o.at, ...o.size, kind: o.kind, ...(o.radius === undefined ? {} : { radius: o.radius }) };
+  // Field by field: a caller may pass one whole box as `size`, and its position must not win over `at`.
+  const { x, y, z } = o.at;
+  const { w, d, h } = o.size;
+  const b = { x, y, z, w, d, h, kind: o.kind, ...(o.radius === undefined ? {} : { radius: o.radius }) };
   if (o.kind !== "ghost") drawShadow(g, b);
   if (o.mark) drawOutline(g, b, o.mark.pad, o.mark.cls);
   drawBox(g, b);
