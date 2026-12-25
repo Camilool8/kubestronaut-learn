@@ -163,7 +163,8 @@ A new object must be told apart at a glance, and colour alone does not do that. 
    raised screen (`laptop`). A container image is a stack of three layers in `storage` teal, with the program's window on
    the top one (`image`, `imageLayer`), and a registry is a storage block with a row of drawers (`registry`). An image
    seen from the inside is a teal tray with a rim, as an open Pod is a tray, and its sticker says "inside the image" (1.3). A
-   manifest is a sheet of paper (`note`) and an image's tag is a luggage tag (`chip`). The Kubernetes
+   manifest is a sheet of paper (`note`), and so is a Lease, the note that says who is at work or when a node was last
+   heard (2.5, 2.6), and an image's tag is a luggage tag (`chip`). The Kubernetes
    project, as something a company owns or joins, is a white badge with seven sides and a ship's wheel (`helm`); a cluster is never
    drawn with it, and a company is an identity card. An interface such as the CRI is an outlet with two slots
    on the side of a block (`socket`), and a part that fits it has two prongs (`app` with `plug`). A point in time is a
@@ -244,6 +245,9 @@ chip's shape. A chip is about a Pod wide (`chipSize`): smaller, and the three ou
   - **owner**: dotted (`1 7`, 2px), from owner to owned object; it pulses while the controller acts (4.4).
   - **call**: a solid line (2px) with an arrowhead at the receiver, for who sends a request to whom (2.1: everything
     calls the API server). An owner line never stands for a request.
+  - **open watch**: the dashed `selector` line, between the API server and a part that watches it (2.4). It has no
+    arrowhead, because it is a request that stays open; each change that is written is a `call` of its own. A watch
+    that breaks is gone, with the stamp "broken" in its place.
   - **selector**: dashed (`6 3`, 1.25px, flat ends), from a selector (a Service's, a controller's) to what it
     matches.
   - **mount**: solid (2px, round ends), from a volume, claim, ConfigMap or Secret to the Pod that mounts it.

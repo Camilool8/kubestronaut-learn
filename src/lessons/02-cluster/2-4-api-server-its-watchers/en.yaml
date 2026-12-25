@@ -1,0 +1,135 @@
+title: The API server and its watchers
+summary: >-
+  The scheduler does not call your nodes. So how does a node hear that it has a new Pod?
+
+factsTitle: One Pod, three writers
+
+facts:
+  writes:
+    short: has written to the Pod|have written to the Pod
+    label: Who has written to this Pod so far
+
+sceneLabels:
+  api: API server
+  etcd: etcd
+  kubectl: kubectl
+  scheduler: scheduler
+  kubelet: kubelet
+  node: node 1
+  pod: Pod web
+  noNode: no node yet
+  onNode: "node: node 1"
+  running: running
+  version: version 1042
+  watch: watch
+  broken: broken
+
+codeComments: {}
+
+steps:
+  front:
+    short: The door
+    label: "Everyone uses one door"
+    kind: Concept
+    body:
+      - >-
+        <code>kubectl</code> is the command line tool for Kubernetes. It sends your requests to the <b>API server</b>.
+      - >-
+        It is the <b>one door</b> to the cluster. Behind it, the API server keeps everything in etcd.
+    cmd: kubectl get --raw /version
+    sceneAlt: >-
+      An arrow goes from kubectl to the API server, a block with a door, and another from the API server to etcd.
+
+  watch:
+    short: Watch
+    label: "They keep the line open"
+    kind: Concept
+    body:
+      - >-
+        Every part needs to know about changes. To ask again and again would be a waste.
+      - >-
+        So a part opens a <b>watch</b>: a request that stays open. The API server sends <b>each change</b> through it.
+    cmd: kubectl get pods --watch
+    sceneAlt: >-
+      Two dashed lines, each a watch, leave the API server: one to the scheduler, and one to the kubelet, which stands on node 1.
+
+  create:
+    short: You ask
+    label: "You ask for a Pod"
+    kind: Process
+    body:
+      - >-
+        You create a Pod. The API server stores it. The Pod has <b>no node yet</b>.
+      - >-
+        The scheduler watches for Pods like this one, so it <b>hears about it</b>.
+    cmd: kubectl run web --image=nginx:1.27
+    sceneAlt: >-
+      An arrow goes from kubectl to the API server. A Pod, web, stands on the API server with an empty status light and the
+      words no node yet. The scheduler is lit.
+
+  schedule:
+    short: A node
+    label: "The scheduler writes a node"
+    kind: Process
+    body:
+      - >-
+        The scheduler picks node 1. It <b>writes its choice</b> to the API server.
+      - >-
+        The kubelet on node 1 watches for Pods <b>with its name on them</b>. Now it hears about this one.
+    sceneAlt: >-
+      An arrow goes from the scheduler to the API server. The Pod still stands there, and now it says node 1. The kubelet is lit.
+
+  start:
+    short: It runs
+    label: "The kubelet starts it"
+    kind: Process
+    body:
+      - >-
+        The kubelet has the Pod's containers started, and <b>reports back</b> to the API server. Now three have written: you, the scheduler and the kubelet.
+      - >-
+        No part called another one. Each of them talked <b>only to the API server</b>.
+    cmd: kubectl get pod web -o wide
+    sceneAlt: >-
+      The Pod has moved to node 1 and is ready. An arrow goes from the kubelet to the API server.
+
+  resume:
+    short: A break
+    label: "After a break, it catches up"
+    kind: Rule
+    body:
+      - >-
+        Each change gives an object a new <b>resourceVersion</b>, a mark for that state of it.
+      - >-
+        If a watch breaks, the kubelet opens a new one <b>from the last version</b> it saw. If that is too old, it asks for the full list again.
+    cmd: kubectl get pod web -o jsonpath='{.metadata.resourceVersion}'
+    sceneAlt: >-
+      The dashed line between the API server and the kubelet is gone, and a stamp says broken. The Pod still runs on node 1, and it says version 1042.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>API server</b>: the one door. It keeps everything in etcd.
+      - >-
+        <b>Watch</b>: a request that stays open and brings each change.
+      - >-
+        <b>resourceVersion</b>: where to go on after a break.
+    leadsTo: "The scheduler picked node 1. How did it choose?"
+    check:
+      question: "The scheduler picks a node for a Pod. How does the kubelet on that node find out?"
+      answer: "Through its watch on the API server. The scheduler writes the node there, and the API server sends the change to the kubelet."
+    sceneAlt: >-
+      The API server with etcd behind it, dashed lines to the scheduler and to the kubelet, and the Pod running on node 1.
+
+examDetails:
+  - question: "Which three checks does a request to create an object pass, and in which order?"
+    answer: "<b>Authentication</b> (who are you?), <b>authorization</b> (may you do this?) and <b>admission</b> (is the object acceptable?)."
+    source: { title: "Controlling Access to the Kubernetes API", url: "https://kubernetes.io/docs/concepts/security/controlling-access/" }
+  - question: "Which command lists the kinds of objects that a cluster knows?"
+    answer: "<code>kubectl api-resources</code>."
+    source: { title: "kubectl api-resources", url: "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_api-resources/" }
+  - question: "Which code does the API server send when a version is too old for a watch?"
+    answer: "<code>410 Gone</code>. The client then has to get the full list again."
+    source: { title: "Kubernetes API Concepts", url: "https://kubernetes.io/docs/reference/using-api/api-concepts/" }
