@@ -1,0 +1,148 @@
+title: Scheduler, controller manager, cloud controller manager
+summary: >-
+  How does the scheduler choose a node, and what do the two controller managers do?
+
+factsTitle: Where the Pods can go
+
+facts:
+  web:
+    label: Nodes with room for Pod web
+    formula: needs 2 CPUs
+  big:
+    label: Nodes with room for Pod big
+    formula: needs 64 CPUs
+
+sceneLabels:
+  scheduler: scheduler
+  node1: node 1
+  node2: node 2
+  node3: node 3
+  free1: 1 free
+  free2: 4 free
+  free3: 6 free
+  score2: score 71
+  score3: score 84
+  pod: Pod web
+  needs: needs 2 CPUs
+  big: Pod big
+  bigNeeds: needs 64 CPUs
+  pending: Pending
+  api: API server
+  cm: controller manager
+  loops: many controllers
+  ccm: cloud controller manager
+  cloud: cloud API
+  active: active
+  waits: waits
+  lease: Lease
+  holder: "holder: copy 1"
+
+codeComments: {}
+
+steps:
+  filter:
+    short: Filter
+    label: "First: where can it run?"
+    kind: Process
+    body:
+      - >-
+        A new Pod needs 2 CPUs. The scheduler first drops the nodes where the Pod <b>cannot run</b>.
+      - >-
+        This is <b>filtering</b>. Node 1 has only 1 CPU free, so it is out.
+    sceneAlt: >-
+      The scheduler and a waiting Pod, which needs 2 CPUs, stand above three nodes. Node 1 has 1 CPU free and is dimmed. Node 2 has
+      4 free and node 3 has 6.
+
+  score:
+    short: Score
+    label: "Then: where is it best?"
+    kind: Process
+    body:
+      - >-
+        The scheduler gives each node that is left a <b>score</b>. The highest score wins, here node 3.
+      - >-
+        It writes the name of the node into the Pod. This is <b>binding</b>. From then on, the kubelet of node 3 does the work.
+    cmd: kubectl get pod web -o jsonpath='{.spec.nodeName}'
+    sceneAlt: >-
+      Node 2 has the score 71 and node 3 has 84. The Pod stands on node 3 and is ready.
+
+  pending:
+    short: Pending
+    label: "No node fits, so it waits"
+    kind: Rule
+    body:
+      - >-
+        This Pod asks for 64 CPUs, on line 11. <b>No node</b> has that many, so the Pod stays <code>Pending</code>.
+      - >-
+        It waits until the scheduler can place it. The command tells you <b>why it waits</b>.
+    cmd: kubectl describe pod big
+    sceneAlt: >-
+      A Pod named big, which needs 64 CPUs, stands beside the scheduler with an empty status light and the stamp Pending. All three
+      nodes are dimmed.
+
+  controllers:
+    short: Controllers
+    label: "One program, many controllers"
+    kind: Concept
+    body:
+      - >-
+        Who makes the Pods that the scheduler gets? Often a controller in the <b>controller manager</b>.
+      - >-
+        Each controller in it does <b>one job</b>. One makes Pods for tasks that run once, and one notices when a node goes down.
+    sceneAlt: >-
+      The controller manager, a block with a loop of two arrows, has an arrow to the API server.
+
+  cloud:
+    short: Cloud
+    label: "One for the cloud"
+    kind: Concept
+    body:
+      - >-
+        The <b>cloud controller manager</b> does the jobs that need the cloud provider.
+      - >-
+        For example, it asks the provider for a <b>load balancer</b>, which brings traffic from outside to your apps.
+    sceneAlt: >-
+      The cloud controller manager, a dashed block with a loop, has two arrows: one to the API server, and one to a cloud named cloud
+      API.
+
+  one-active:
+    short: One works
+    label: "Several copies, one at work"
+    kind: Rule
+    body:
+      - >-
+        For safety, you can run several copies of these programs. <b>Only one works</b>, and the others wait.
+      - >-
+        A <b>Lease</b> is a small object that says which one. If that copy stops, another can take it over.
+    cmd: kubectl get leases -n kube-system
+    sceneAlt: >-
+      Two schedulers. The first is active and the second, dimmed, waits. A sheet named Lease beside them says that copy 1 is the holder.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>Scheduler</b>: filters the nodes, scores the rest, and writes the winner into the Pod.
+      - >-
+        <b>Controller manager</b>: many controllers in one program. The cloud one works with the provider.
+      - >-
+        <b>Lease</b>: says which copy is at work.
+    leadsTo: "The Pod has a node. What does that node do with it, and how do we know the node is well?"
+    check:
+      question: "A Pod has been Pending for ten minutes. Where do you look first, and for what?"
+      answer: "In kubectl describe pod. The scheduler writes there why no node fits, such as too little free CPU."
+    sceneAlt: >-
+      The scheduler above three nodes. Node 1 is dimmed. Node 2 has the score 71, node 3 has 84, and the Pod stands on node 3.
+
+examDetails:
+  - question: "Two nodes get the same highest score. Which one does the scheduler take?"
+    answer: "One of them, chosen <b>at random</b>."
+    source: { title: "Kubernetes Scheduler", url: "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/" }
+  - question: "Does the scheduler look at the CPU that Pods use, or at what they request?"
+    answer: "At what they <b>request</b>. A node can be full for the scheduler while its CPU is hardly used."
+    source: { title: "Resource Management for Pods and Containers", url: "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/" }
+  - question: "Which three controllers are in the cloud controller manager?"
+    answer: "The <b>node</b>, <b>route</b> and <b>service</b> controllers."
+    source: { title: "Cloud Controller Manager", url: "https://kubernetes.io/docs/concepts/architecture/cloud-controller/" }

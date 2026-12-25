@@ -1,0 +1,38 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: kcna-mock, question: q25, title: "What the scheduler takes into account", domain: Kubernetes Fundamentals }
+    - { bank: kcna-mock, question: q21, title: "The command that shows why a Pod is not placed", domain: Kubernetes Fundamentals }
+    - { bank: kcna-mock, question: q41, title: "Pending with Insufficient cpu", domain: Container Orchestration }
+    - { bank: kcna-mock, question: q62, title: "Pending with Insufficient memory", domain: Container Orchestration }
+    - { bank: ckad-mock-01, question: q41, title: "Read the events behind a Pending Pod", domain: Application Observability and Maintenance }
+  reason: These questions ask what the scheduler weighs and how to read why a Pod it cannot place stays Pending, which steps filter-score and unschedulable show.
+ownCluster:
+  kubeadm: |
+    # Create a Pod that asks for 64 CPUs.
+    kubectl apply -f big.yaml
+    # Show the Pod and the node column.
+    kubectl get pod big -o wide
+    # Describe the Pod and read why it is not placed.
+    kubectl describe pod big
+    # List the Leases in kube-system.
+    kubectl get leases -n kube-system
+    # Remove the Pod.
+    kubectl delete pod big
+  k3s: |
+    # Create a Pod that asks for 64 CPUs.
+    kubectl apply -f big.yaml
+    # Show the Pod and the node column.
+    kubectl get pod big -o wide
+    # Describe the Pod and read why it is not placed.
+    kubectl describe pod big
+    # List the Leases in kube-system. On k3s only the API server Lease showed up.
+    kubectl get leases -n kube-system
+    # Remove the Pod.
+    kubectl delete pod big
+  differences: >-
+    The scheduling part behaves the same. On kubeadm (kind v1.37.0) the event read "0/3 nodes are available: 1 node(s)
+    had untolerated taint(s), 2 Insufficient cpu", and the Leases kube-controller-manager and kube-scheduler were listed
+    in kube-system. On k3s v1.37.0 (one node) the event read "0/1 nodes are available: 1 Insufficient cpu", and only an
+    API server Lease was listed in kube-system; there was no scheduler or controller manager Lease. Both events were
+    followed by a line saying preemption is not helpful.

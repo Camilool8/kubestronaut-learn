@@ -1,0 +1,131 @@
+title: etcd, the source of truth
+summary: >-
+  Where does the cluster keep what you asked for, and what happens when that place fails?
+
+factsTitle: How many can fail
+
+facts:
+  spare:
+    short: more can fail|more can fail
+    label: Members that can still fail
+
+sceneLabels:
+  api: API server
+  etcd: etcd
+  leader: leader
+  follower: follower
+  down: down
+  stored: stored
+  refused: refused
+  three: 3 members
+  four: 4 members
+  canLose: can lose 1
+
+codeComments: {}
+
+steps:
+  store:
+    short: The store
+    label: "Everything is kept in etcd"
+    kind: Concept
+    body:
+      - >-
+        <b>etcd</b> is the cluster's database. What you ask for is stored there, and so is what the cluster reports.
+      - >-
+        The <b>API server</b> reads and writes it. The other parts ask the API server.
+    cmd: kubectl get pods -n kube-system -l component=etcd
+    note:
+      title: "If the list is empty"
+      text: "This works where kubeadm set up etcd in Pods. Other clusters can run etcd in another way."
+    sceneAlt: >-
+      The API server, a block with a door, has an arrow to etcd, a cylinder.
+
+  three:
+    short: Three members
+    label: "One copy is not enough"
+    kind: Concept
+    body:
+      - >-
+        If the only etcd is lost, the cluster's data is lost with it, unless you have a backup. So you run several, called <b>members</b>. Each has a copy.
+      - >-
+        One member is <b>the leader</b>. The others follow it.
+    sceneAlt: >-
+      Two more etcd cylinders stand behind the first. The first has the word leader, and the others are its followers.
+
+  write:
+    short: A write
+    label: "A change needs a majority"
+    kind: Process
+    body:
+      - >-
+        A change goes to the leader, and the leader sends it to the others.
+      - >-
+        It counts as stored when <b>more than half</b> of the members have it. Here, that is two of three. This number is the <b>quorum</b>.
+    sceneAlt: >-
+      An arrow goes from the API server to the leader, and one from the leader to each follower. The stamp says stored.
+
+  lose-one:
+    short: One fails
+    label: "One fails, and all goes on"
+    kind: Process
+    body:
+      - >-
+        One member goes down. Two are left, and two is <b>still a majority</b> of three.
+      - >-
+        The cluster takes changes as before. But now <b>no other member</b> can fail.
+    sceneAlt: >-
+      One follower is dimmed, with the word down. The arrows to the leader and to the other follower are still there, and so is the
+      stamp, stored.
+
+  lose-two:
+    short: Two fail
+    label: "Two fail, and changes stop"
+    kind: Process
+    body:
+      - >-
+        Now one member is left. One is <b>not a majority</b> of three, so etcd refuses every change.
+      - >-
+        You cannot create or change anything. The Pods that run now should <b>keep running</b>.
+    sceneAlt: >-
+      Both followers are dimmed, with the word down. The arrow from the API server is there, and the stamp says refused.
+
+  odd:
+    short: Three or five
+    label: "Use an odd number"
+    kind: Rule
+    body:
+      - >-
+        Four members need three for a majority. So four can lose one, <b>the same as three</b>. The fourth adds nothing here.
+      - >-
+        That is why you use <b>three or five</b>. Five can lose two, and Kubernetes recommends five for production.
+    sceneAlt: >-
+      Two groups of etcd cylinders: 3 members and 4 members. One cylinder is dimmed in each, and both groups say can lose 1.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>etcd</b>: keeps all the cluster's data.
+      - >-
+        <b>Quorum</b>: more than half of the members. Without it, no change is stored.
+      - >-
+        <b>Odd numbers</b>: three members can lose one, and five can lose two.
+    leadsTo: "The other parts do not read etcd themselves. So how do they hear about a change?"
+    check:
+      question: "You have five members, and two fail. Can you still create a Pod?"
+      answer: "Yes. Three are left, and three is more than half of five. If one more fails, changes stop."
+    sceneAlt: >-
+      The API server with an arrow to the leader, and an arrow from the leader to each of its two followers. The stamp says stored.
+
+examDetails:
+  - question: "Which protocol do etcd members use to agree on a change?"
+    answer: "<b>Raft</b>."
+    source: { title: "Frequently Asked Questions (FAQ)", url: "https://etcd.io/docs/v3.6/faq/" }
+  - question: "How do you work out the quorum for a number of members?"
+    answer: "Divide by two, round down, and add one. For five members, it is three."
+    source: { title: "Frequently Asked Questions (FAQ)", url: "https://etcd.io/docs/v3.6/faq/" }
+  - question: "Why should only the API server reach etcd?"
+    answer: "Access to etcd is the same as <b>root access</b> to the whole cluster."
+    source: { title: "Operating etcd clusters for Kubernetes", url: "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/" }
