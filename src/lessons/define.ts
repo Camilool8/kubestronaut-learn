@@ -49,6 +49,10 @@ export interface StepText {
   kind: StepKind;
   body: string[];
   note?: { title: string; text: string };
+  /** One question to answer from memory; the page keeps the answer closed until it is asked for. */
+  check?: { question: string; answer: string };
+  /** On the last step: the question the next lesson answers. */
+  leadsTo?: string;
   cmd?: string;
   sceneAlt: string;
 }
@@ -186,10 +190,10 @@ export function defineLesson<S>(def: LessonDef<S>): LessonDef<S> {
   return def;
 }
 
-function markupProblems(stepId: string, body: string): string[] {
+function markupProblems(stepId: string, body: string, part = "body"): string[] {
   const out: string[] = [];
   const open: string[] = [];
-  const where = `body of step "${stepId}"`;
+  const where = `${part} of step "${stepId}"`;
   // Strip well-formed tags first; a "<" left over is a bare angle bracket.
   for (const m of body.matchAll(/<([^<>]*)>/g)) {
     const inner = m[1]!;
@@ -239,6 +243,8 @@ export function validateLessonText(def: LessonDef<unknown>, text: LessonText): v
     if (!t.sceneAlt || !t.sceneAlt.trim()) problems.push(`step "${step.id}" has no sceneAlt`);
     if (!(STEP_KINDS as readonly string[]).includes(t.kind)) problems.push(`step "${step.id}" has unknown kind "${t.kind}"`);
     for (const para of t.body ?? []) problems.push(...markupProblems(step.id, para));
+    if (t.note) problems.push(...markupProblems(step.id, t.note.text, "note"));
+    if (t.check) problems.push(...markupProblems(step.id, t.check.question, "check question"), ...markupProblems(step.id, t.check.answer, "check answer"));
   }
 
   const last = def.steps[def.steps.length - 1];
@@ -304,6 +310,10 @@ export function parseLessonText(lessonId: string, raw: unknown): LessonText {
       if (st.note !== undefined && !(isObj(st.note) && isStr(st.note.title) && isStr(st.note.text))) {
         problems.push(`step "${id}" note needs a string title and text`);
       }
+      if (st.check !== undefined && !(isObj(st.check) && isNonEmpty(st.check.question) && isNonEmpty(st.check.answer))) {
+        problems.push(`step "${id}" check needs a question and an answer`);
+      }
+      if (st.leadsTo !== undefined && !isNonEmpty(st.leadsTo)) problems.push(`step "${id}" leadsTo must be a non-empty string`);
       if (st.cmd !== undefined && !isStr(st.cmd)) problems.push(`step "${id}" cmd must be a string`);
       if (st.sceneAlt !== undefined && !isStr(st.sceneAlt)) problems.push(`step "${id}" sceneAlt must be a string`);
     }
