@@ -262,3 +262,28 @@ for (const [w, h] of [[1280, 900], [390, 844]] as const) {
     expect(await right(".reqs")).toBeLessThanOrEqual(text);
   });
 }
+
+for (const width of [390, 1440]) {
+  test(`${width}: a chapter's exam details keep their answers closed, open by key, and fit the page`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("./04-workloads/");
+    const section = page.locator("[data-exam-details]");
+    await expect(section.locator("[data-lesson-details]")).toHaveCount(4);
+    const first = section.locator("details").first();
+    await expect(first.locator(".answer")).toBeHidden();
+    await first.locator("summary").focus();
+    await page.keyboard.press("Enter");
+    await expect(first.locator(".answer")).toBeVisible();
+    await expect(first.locator(".source a")).toHaveAttribute("href", /^https:\/\/kubernetes\.io\//);
+    const rows = section.locator("details");
+    for (let i = 1; i < (await rows.count()); i++) await rows.nth(i).locator("summary").click();
+    await expect(section.locator("details:not([open])")).toHaveCount(0);
+    expect(await section.innerText()).not.toMatch(/<\/?(b|code)>/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
+test("a chapter with no exam details shows no such section", async ({ page }) => {
+  await page.goto("./00-why-it-exists/");
+  await expect(page.locator("[data-exam-details]")).toHaveCount(0);
+});
