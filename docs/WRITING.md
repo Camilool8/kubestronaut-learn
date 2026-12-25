@@ -74,6 +74,15 @@ Reading a summary feels like learning, and does little. Answering a question doe
 - `check`: one question with its answer hidden until the reader asks for it. Ask why, or what would happen. Not "what is a cgroup?" but "Two apps share a server and one is slow. What would you look at?" The answer is one or two sentences, 30 words at most.
 - From the second chapter on, some `check` questions ask about an earlier chapter. A gap makes the answer harder to find and easier to keep.
 
+## Exam details
+
+Some facts are worth knowing for an exam and still do not belong in a step: a list of values, a default, a rounding rule. They go in `examDetails`, and the chapter page shows them before its checkpoint, as questions with closed answers.
+
+- 3 to 6 for a lesson an exam covers. None for a lesson no exam covers.
+- One fact each. The question has 20 words at most, and the answer 40.
+- The answer names its source, a page of the documentation.
+- Never repeat what a step already says, and never put here what a step needs to be understood.
+
 ## Titles, labels and summary
 
 - A step's `label` says the point: "Most of each server sits unused", not "Idle machines".

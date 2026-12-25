@@ -69,8 +69,9 @@ Every page shares the bar and the course navigation (`src/layouts/Base.astro`, `
 
 ## Practice hand-off
 
-The simulator hand-off lives in two places, and the install commands live in only one.
+A chapter page ends with practice: its exam details, then the hand-off to the simulator. The install commands live in only one place, the setup page.
 
+- **Exam details** (`src/components/ExamDetails.astro`, before the checkpoint): the `examDetails` of the chapter's ready lessons, one closed question each. A chapter without any shows no section.
 - **Chapter checkpoint** (`src/components/Checkpoint.astro`, at the foot of each chapter page).
   - Per exam the chapter covers (`checkpoint` in `src/curriculum/chapters.ts`, stored as domain codes), it shows a requirement line (`practice.req.<cert>` in `src/i18n/en.yaml`) and one "Rehearse <domain> in Training mode" link per domain, built with `course.drill(course.banks[cert], domainName)`.
   - On a narrow touch-first screen (`pointer: coarse` and under 900px) CSS swaps the drill links for "Open this page on the computer where the simulator runs" and a link to the setup page, because a phone cannot reach a simulator on another machine's localhost.

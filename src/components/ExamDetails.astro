@@ -1,0 +1,145 @@
+---
+/*
+ * The facts an exam can ask for that the lessons leave out (docs/WRITING.md, "Exam details"): one question per row, by
+ * lesson, its answer closed until it is opened. Native <details>, so it works without JavaScript. A chapter whose
+ * lessons have none shows nothing.
+ */
+import { t } from "../i18n/t";
+import { c } from "../curriculum/text";
+import type { ChapterDef } from "../curriculum/chapters";
+import { loadLesson } from "../lessons/registry";
+
+interface Props {
+  chapter: ChapterDef;
+}
+const { chapter } = Astro.props;
+const ready = chapter.lessons.filter((l) => l.status === "ready");
+const groups = (
+  await Promise.all(ready.map(async (l) => ({ id: l.id, details: (await loadLesson(l.id)).text.examDetails ?? [] })))
+).filter((g) => g.details.length > 0);
+---
+
+{
+  groups.length > 0 && (
+    <section id="exam-details" data-exam-details aria-labelledby="exam-details-title">
+      <h2 id="exam-details-title">{t("chapter.examDetails")}</h2>
+      <p class="lead">{t("chapter.examDetailsLead")}</p>
+      {groups.map((g) => (
+        <div class="group" data-lesson-details={g.id}>
+          <h3>
+            <span class="num">{g.id}</span> {c(`lessons.${g.id}.title`)}
+          </h3>
+          {g.details.map((d) => (
+            <details>
+              <summary>
+                <span set:html={d.question} />
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4l6 6-6 6" /></svg>
+              </summary>
+              <div class="answer">
+                <p set:html={d.answer} />
+                <p class="source">
+                  {t("chapter.examDetailsSource")} <a href={d.source.url}>{d.source.title}</a>
+                </p>
+              </div>
+            </details>
+          ))}
+        </div>
+      ))}
+    </section>
+  )
+}
+
+<style>
+  section {
+    margin-block-start: var(--sp-32);
+  }
+  h2 {
+    margin: 0 0 var(--sp-4);
+    font: var(--font-section-title);
+    letter-spacing: var(--ls-section-title);
+    color: var(--text);
+  }
+  .lead {
+    margin: 0 0 var(--sp-16);
+    font: inherit;
+    color: var(--text-secondary);
+  }
+  .group + .group {
+    margin-block-start: var(--sp-24);
+  }
+  h3 {
+    margin: 0 0 var(--sp-8);
+    font: var(--font-card-title);
+    letter-spacing: var(--ls-card-title);
+    color: var(--text);
+  }
+  .num {
+    margin-inline-end: var(--sp-8);
+    font: var(--font-counter);
+    color: var(--text-secondary);
+  }
+  details {
+    border-block-start: var(--border-w) solid var(--border);
+  }
+  details:last-child {
+    border-block-end: var(--border-w) solid var(--border);
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-12);
+    min-block-size: var(--control-h-touch);
+    padding: var(--sp-8) var(--sp-4);
+    color: var(--text);
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary:hover {
+    background: var(--surface-hover);
+  }
+  svg {
+    flex: none;
+    inline-size: var(--icon-m);
+    block-size: var(--icon-m);
+    fill: none;
+    stroke: var(--text-secondary);
+    stroke-width: var(--icon-stroke);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: rotate var(--dur-1) ease-out;
+  }
+  details[open] svg {
+    rotate: 90deg;
+  }
+  .answer {
+    padding: 0 var(--sp-4) var(--sp-12);
+  }
+  .answer p {
+    max-inline-size: 68ch;
+    margin: 0;
+  }
+  .answer .source {
+    margin-block-start: var(--sp-4);
+    font: var(--font-small-body);
+    color: var(--text-secondary);
+  }
+  /* As in a lesson's steps (lesson.css). :global, because the text arrives as HTML. */
+  details :global(code) {
+    overflow-wrap: anywhere;
+    padding: var(--sp-2) var(--sp-4);
+    border-radius: var(--r-chip);
+    background: var(--surface-raised);
+    color: var(--text);
+    font: var(--font-code-inline);
+    line-height: var(--lh-code-inline);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    svg {
+      transition: none;
+    }
+  }
+</style>

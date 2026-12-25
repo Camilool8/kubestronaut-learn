@@ -299,6 +299,7 @@ describe("validateLessonText", () => {
     expect(textProblems((t) => { t.steps.one!.note = { title: "N", text: "x <i>y</i>" }; })).toContain('note of step "one" uses <i>');
     expect(textProblems((t) => { t.steps.one!.check = { question: "<b>q", answer: "a" }; })).toContain('check question of step "one" has an unclosed <b>');
     expect(textProblems((t) => { t.steps.one!.check = { question: "q", answer: "a <u>" }; })).toContain('check answer of step "one" uses <u>');
+    expect(textProblems((t) => { t.examDetails = [{ question: "q", answer: "<i>a</i>", source: { title: "s", url: "https://k8s.io" } }]; })).toContain("answer of exam detail 1 uses <i>");
   });
   it("flags bare angle brackets, self-closing and uppercase tags", () => {
     expect(textProblems((t) => { t.steps.one!.body = ["x <script"]; })).toContain('body of step "one" has a bare "<" (write &lt;)');
@@ -390,6 +391,7 @@ sceneLabels:
       ["title: T\nsummary: S\nsteps: { one: { label: L, kind: Recap, body: [x], check: { question: Q } } }\nfacts: {}", 'step "one" check needs a question and an answer'],
       ["title: T\nsummary: S\nsteps: { one: { label: L, kind: Recap, body: [x], leadsTo: '' } }\nfacts: {}", 'step "one" leadsTo must be a non-empty string'],
       ["title: T\nsummary: S\nsteps: {}\nfacts: {}", "sceneLabels must be a mapping"],
+      ["title: T\nsummary: S\nsteps: {}\nfacts: {}\nsceneLabels: {}\nexamDetails: [{ question: Q, answer: A }]", "examDetails must be a list of question, answer and source (title and https url)"],
       ["title: T\nsummary: S\nsteps: {}\nfacts: {}\nsceneLabels: [a]", "sceneLabels must be a mapping"],
       ["title: T\nsummary: S\nsteps: {}\nfacts: {}\nsceneLabels: { deploy: '' }", 'scene label "deploy" must be a non-empty string'],
       ["title: T\nsummary: S\nsteps: {}\nfacts: {}\nsceneLabels: { deploy: 3 }", 'scene label "deploy" must be a non-empty string'],

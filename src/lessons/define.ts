@@ -71,6 +71,14 @@ export interface LessonText {
   /** Scene text (stickers, stamps), keyed by the scene script's `labelKeys`. */
   sceneLabels: Record<string, string>;
   codeComments?: Record<string, string>;
+  /** Details an exam asks for that the steps leave out: questions with closed answers on the chapter page. */
+  examDetails?: ExamDetail[];
+}
+
+export interface ExamDetail {
+  question: string;
+  answer: string;
+  source: { title: string; url: string };
 }
 
 export class LessonError extends Error {
@@ -190,10 +198,9 @@ export function defineLesson<S>(def: LessonDef<S>): LessonDef<S> {
   return def;
 }
 
-function markupProblems(stepId: string, body: string, part = "body"): string[] {
+function markupProblems(where: string, body: string): string[] {
   const out: string[] = [];
   const open: string[] = [];
-  const where = `${part} of step "${stepId}"`;
   // Strip well-formed tags first; a "<" left over is a bare angle bracket.
   for (const m of body.matchAll(/<([^<>]*)>/g)) {
     const inner = m[1]!;
@@ -242,10 +249,17 @@ export function validateLessonText(def: LessonDef<unknown>, text: LessonText): v
     }
     if (!t.sceneAlt || !t.sceneAlt.trim()) problems.push(`step "${step.id}" has no sceneAlt`);
     if (!(STEP_KINDS as readonly string[]).includes(t.kind)) problems.push(`step "${step.id}" has unknown kind "${t.kind}"`);
-    for (const para of t.body ?? []) problems.push(...markupProblems(step.id, para));
-    if (t.note) problems.push(...markupProblems(step.id, t.note.text, "note"));
-    if (t.check) problems.push(...markupProblems(step.id, t.check.question, "check question"), ...markupProblems(step.id, t.check.answer, "check answer"));
+    for (const para of t.body ?? []) problems.push(...markupProblems(`body of step "${step.id}"`, para));
+    if (t.note) problems.push(...markupProblems(`note of step "${step.id}"`, t.note.text));
+    if (t.check) {
+      problems.push(...markupProblems(`check question of step "${step.id}"`, t.check.question));
+      problems.push(...markupProblems(`check answer of step "${step.id}"`, t.check.answer));
+    }
   }
+  (text.examDetails ?? []).forEach((d, i) => {
+    problems.push(...markupProblems(`question of exam detail ${i + 1}`, d.question));
+    problems.push(...markupProblems(`answer of exam detail ${i + 1}`, d.answer));
+  });
 
   const last = def.steps[def.steps.length - 1];
   const lastText = last && text.steps[last.id];
@@ -288,6 +302,9 @@ export function validateLessonText(def: LessonDef<unknown>, text: LessonText): v
 const isStr = (v: unknown): v is string => typeof v === "string";
 const isNonEmpty = (v: unknown): v is string => isStr(v) && v.trim() !== "";
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+const isExamDetail = (v: unknown): v is ExamDetail =>
+  isObj(v) && isNonEmpty(v.question) && isNonEmpty(v.answer) && isObj(v.source) && isNonEmpty(v.source.title) && isStr(v.source.url) && v.source.url.startsWith("https://");
 
 /** Checks the shape of parsed en.yaml before it is trusted as LessonText; throws one LessonError listing every problem. */
 export function parseLessonText(lessonId: string, raw: unknown): LessonText {
@@ -337,6 +354,9 @@ export function parseLessonText(lessonId: string, raw: unknown): LessonText {
   if (raw.factsTitle !== undefined && !isNonEmpty(raw.factsTitle)) problems.push("factsTitle must be a non-empty string");
   if (raw.codeComments !== undefined && !(isObj(raw.codeComments) && Object.values(raw.codeComments).every(isStr))) {
     problems.push("codeComments must map line keys to strings");
+  }
+  if (raw.examDetails !== undefined && !(Array.isArray(raw.examDetails) && raw.examDetails.length > 0 && raw.examDetails.every(isExamDetail))) {
+    problems.push("examDetails must be a list of question, answer and source (title and https url)");
   }
   if (problems.length) throw new LessonError(`lesson ${lessonId} text is invalid`, problems);
   return raw as unknown as LessonText;
