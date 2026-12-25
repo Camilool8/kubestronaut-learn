@@ -1,0 +1,27 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: kcna-mock, question: q02, title: "The agent on every node", domain: Kubernetes Fundamentals }
+    - { bank: kcna-mock, question: q35, title: "What kube-proxy is responsible for", domain: Container Orchestration }
+    - { bank: cka-mock-01, question: q07, title: "Fix the NotReady node", domain: Troubleshooting }
+  reason: q02 and q35 ask which component does what on a node, as steps kubelet and kube-proxy teach; q07 starts from a NotReady node, which steps silence and not-ready explain. It is a partial fit, because the question also asks you to enable the service, which this lesson does not teach.
+ownCluster:
+  kubeadm: |
+    # List the nodes.
+    kubectl get nodes
+    # List the Lease of each node.
+    kubectl get leases -n kube-node-lease
+    # Replace NODE with a node's name, then read Conditions.
+    kubectl describe node NODE
+    # On a worker node, as root, only on a cluster you can break: stop the kubelet.
+    # From your workstation, watch kubectl get nodes until the node shows NotReady.
+    # Then start the kubelet again with systemctl start kubelet.
+    systemctl stop kubelet
+  k3s: |
+    # List the nodes.
+    kubectl get nodes
+    # List the Lease of each node.
+    kubectl get leases -n kube-node-lease
+    # Replace NODE with a node's name, then read Conditions.
+    kubectl describe node NODE
+  differences: "On kind (kubeadm), after systemctl stop kubelet the node showed NotReady about 50 seconds later, with Ready Unknown (NodeStatusUnknown, message Kubelet stopped posting node status) and the taints node.kubernetes.io/unreachable with NoExecute and NoSchedule. After systemctl start kubelet it was Ready again within 5 seconds and the taints were gone. On k3s the single node and its Lease have the same shape (holder equals the node name, leaseDurationSeconds 40) and the node has no taint. The k3s block has no line that stops the kubelet, because no k3s page or observation supports a service name for it."
