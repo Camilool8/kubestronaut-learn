@@ -1,0 +1,38 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: kcna-mock, question: q48, title: "Where a CI pipeline publishes an image", domain: Cloud Native Application Delivery }
+    - { bank: kcna-mock, question: q64, title: "What ImagePullBackOff points to", domain: Container Orchestration }
+    - { bank: ckad-mock-01, question: q26, title: "Pull policy and shutdown budget", domain: Application Design and Build }
+    - { bank: ckad-mock-01, question: q28, title: "Pull from a private registry", domain: "Application Environment, Configuration and Security" }
+  reason: q48 asks where an image is published (step push), q64 asks for the cause of ImagePullBackOff (step private), q26 asks for a pull policy that never contacts a registry (step policy), and q28 asks for a registry Secret and the Pod's reference to it (step secret).
+ownCluster:
+  kubeadm: |
+    # registry.example.com does not exist, so the Pod stays in ImagePullBackOff, which is the state the lesson wants you to read.
+    # Create the Pod from the manifest.
+    kubectl apply -f api.yaml
+    # Read its STATUS column.
+    kubectl get pod api
+    # Read the Events at the bottom.
+    kubectl describe pod api
+    # Create the Secret the manifest names.
+    kubectl create secret docker-registry regcred --docker-server=registry.example.com --docker-username=ci --docker-password=example
+    # Clean up the Pod.
+    kubectl delete pod api
+    # Clean up the Secret.
+    kubectl delete secret regcred
+  k3s: |
+    # registry.example.com does not exist, so the Pod stays in ImagePullBackOff, which is the state the lesson wants you to read.
+    # Create the Pod from the manifest.
+    kubectl apply -f api.yaml
+    # Read its STATUS column.
+    kubectl get pod api
+    # Read the Events at the bottom.
+    kubectl describe pod api
+    # Create the Secret the manifest names.
+    kubectl create secret docker-registry regcred --docker-server=registry.example.com --docker-username=ci --docker-password=example
+    # Clean up the Pod.
+    kubectl delete pod api
+    # Clean up the Secret.
+    kubectl delete secret regcred
+  differences: "Observed on kind v1.37.0 and k3s v1.37.0+k3s1: both show ErrImagePull in STATUS first (about 8 seconds), then ImagePullBackOff, with the same events. The only difference is the DNS error text in the event: kind names the resolver address, k3s does not."

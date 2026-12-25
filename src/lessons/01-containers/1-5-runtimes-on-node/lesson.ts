@@ -1,0 +1,61 @@
+import { defineLesson } from "../../define";
+import { facts, scene, STATES } from "./scene";
+
+type State = (typeof STATES)[keyof typeof STATES];
+
+export default defineLesson<State>({
+  id: "1.5",
+  chapter: "01",
+  slug: "runtimes-on-node",
+  verifiedAgainst: "1.37",
+  maturity: [{ api: "node.k8s.io/v1 RuntimeClass", stage: "GA", since: "1.20", source: "runtime-class" }],
+  exam: { cert: "KCNA", bank: "kcna-mock", domain: "Kubernetes Fundamentals", weight: 44, source: "kcna-curriculum" },
+  sources: [
+    { id: "cri-docs", title: "Container Runtime Interface (CRI)", url: "https://kubernetes.io/docs/concepts/architecture/cri/", publisher: "Kubernetes Documentation" },
+    { id: "components", title: "Kubernetes Components", url: "https://kubernetes.io/docs/concepts/overview/components/", publisher: "Kubernetes Documentation" },
+    { id: "cri-api", title: "CRI API definition (api.proto)", url: "https://github.com/kubernetes/cri-api/blob/master/pkg/apis/runtime/v1/api.proto", publisher: "Kubernetes" },
+    { id: "pods-docs", title: "Pods", url: "https://kubernetes.io/docs/concepts/workloads/pods/", publisher: "Kubernetes Documentation" },
+    { id: "crictl", title: "Debugging Kubernetes nodes with crictl", url: "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/", publisher: "Kubernetes Documentation" },
+    { id: "containerd-readme", title: "containerd", url: "https://github.com/containerd/containerd/blob/main/README.md", publisher: "containerd" },
+    { id: "containerd-cri", title: "Architecture of the CRI plugin", url: "https://github.com/containerd/containerd/blob/main/docs/cri/architecture.md", publisher: "containerd" },
+    { id: "oci-image", title: "OCI Image Format Specification", url: "https://github.com/opencontainers/image-spec/blob/main/spec.md", publisher: "Open Container Initiative" },
+    { id: "runc", title: "opencontainers/runc", url: "https://github.com/opencontainers/runc", publisher: "Open Container Initiative" },
+    { id: "oci-runtime-linux", title: "OCI Runtime Specification: Linux Container Configuration", url: "https://github.com/opencontainers/runtime-spec/blob/main/config-linux.md", publisher: "Open Container Initiative" },
+    { id: "oci-runtime", title: "OCI Runtime Specification: Runtime and Lifecycle", url: "https://github.com/opencontainers/runtime-spec/blob/main/runtime.md", publisher: "Open Container Initiative" },
+    { id: "multi-tenancy", title: "Multi-tenancy", url: "https://kubernetes.io/docs/concepts/security/multi-tenancy/", publisher: "Kubernetes Documentation" },
+    { id: "runtime-class", title: "Runtime Class", url: "https://kubernetes.io/docs/concepts/containers/runtime-class/", publisher: "Kubernetes Documentation" },
+    { id: "gvisor", title: "What is gVisor?", url: "https://gvisor.dev/docs/", publisher: "gVisor" },
+    { id: "kcna-curriculum", title: "Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/master/KCNA_Curriculum.pdf", publisher: "CNCF" },
+  ],
+  code: {
+    file: "sandboxed.yaml",
+    language: "yaml",
+    lines: [
+      "apiVersion: node.k8s.io/v1",
+      "kind: RuntimeClass",
+      "metadata:",
+      "  name: sandboxed",
+      "handler: runsc",
+      "---",
+      "apiVersion: v1",
+      "kind: Pod",
+      "metadata:",
+      "  name: untrusted",
+      "spec:",
+      "  runtimeClassName: sandboxed",
+      "  containers:",
+      "  - name: app",
+      "    image: nginx:1.27",
+    ],
+  },
+  steps: [
+    { id: "asks", state: STATES["asks"], lines: [], sources: ["components", "cri-docs"] },
+    { id: "sandbox", state: STATES["sandbox"], lines: [], sources: ["containerd-cri", "cri-api", "pods-docs", "crictl"] },
+    { id: "files", state: STATES["files"], lines: [], sources: ["containerd-cri", "oci-image", "containerd-readme"] },
+    { id: "runc", state: STATES["runc"], lines: [], sources: ["containerd-cri", "containerd-readme", "runc", "oci-runtime", "oci-runtime-linux", "crictl"] },
+    { id: "runtime-class", state: STATES["runtime-class"], lines: [2, 5, 12], sources: ["multi-tenancy", "runtime-class", "gvisor"] },
+    { id: "recap", state: STATES["recap"], lines: [], sources: ["containerd-cri", "containerd-readme", "runc", "runtime-class"] },
+  ],
+  scene,
+  facts,
+});

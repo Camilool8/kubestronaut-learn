@@ -1,0 +1,350 @@
+lesson: "1.6"
+claims:
+  - id: c1
+    where: title
+    claim: "Kubernetes has deprecated cgroup v1, so v1 is on its way out."
+    source: cgroups-docs
+    url: https://kubernetes.io/docs/concepts/architecture/cgroups/
+    passage: "Kubernetes has deprecated cgroup v1. Removal will follow Kubernetes deprecation policy."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c2
+    where: summary
+    claim: "Kubernetes refuses to start the kubelet on older servers that use cgroup v1."
+    source: v135-release
+    url: https://kubernetes.io/blog/2025/12/17/kubernetes-v1-35-release/
+    passage: "if you are still running nodes on older Linux distributions that don't support cgroup v2, your kubelet will fail to start."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c3
+    where: summary
+    claim: "The way out is to move those servers to a system with cgroup v2."
+    source: v135-release
+    url: https://kubernetes.io/blog/2025/12/17/kubernetes-v1-35-release/
+    passage: "To avoid downtime, you will need to migrate those nodes to systems where cgroup v2 is enabled."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c4
+    where: steps.why.body.1
+    claim: "On a node, the kubelet and the container runtime use cgroups to enforce the CPU and memory limits of Pods."
+    source: cgroups-docs
+    url: https://kubernetes.io/docs/concepts/architecture/cgroups/
+    passage: "The kubelet and the underlying container runtime need to interface with cgroups to enforce resource management for pods and containers which includes cpu/memory requests and limits for containerized workloads."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page says requests and limits; the lesson says a Pod limit becomes a cgroup. The example of 100 MB is only an example."
+  - id: c5
+    where: steps.why.body.2
+    claim: "cgroups are a Linux kernel feature."
+    source: cgroup-v1-maintenance
+    url: https://kubernetes.io/blog/2024/08/14/kubernetes-1-31-moving-cgroup-v1-support-maintenance-mode/
+    passage: "Control groups, or cgroups, are a Linux kernel feature that allows the allocation, prioritization, denial, and management of system resources"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c6
+    where: steps.why.body.2
+    claim: "Kubernetes needs the kernel to offer cgroup v2: kernel 5.8 or later and a distribution that enables cgroup v2."
+    source: cgroups-docs
+    url: https://kubernetes.io/docs/concepts/architecture/cgroups/
+    passage: "cgroup v2 has the following requirements: OS distribution enables cgroup v2 Linux Kernel version is 5.8 or later"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c7
+    where: steps.versions.body.1
+    claim: "There are two versions of cgroups in Linux."
+    source: cgroups-docs
+    url: https://kubernetes.io/docs/concepts/architecture/cgroups/
+    passage: "There are two versions of cgroups in Linux: cgroup v1 and cgroup v2."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c8
+    where: steps.versions.body.1
+    claim: "In v1, many hierarchies can exist and each can host any number of controllers (CPU, memory and so on), so each controller can have its own groups."
+    source: cgroup-v2-kernel
+    url: https://docs.kernel.org/admin-guide/cgroup-v2.html
+    passage: "cgroup v1 allowed an arbitrary number of hierarchies and each hierarchy could host any number of controllers."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "CPU and memory are two of the controllers the page describes."
+  - id: c9
+    where: steps.versions.body.2
+    claim: "v2 has a single hierarchy, so the controllers share one tree."
+    source: cgroup-v2-kernel
+    url: https://docs.kernel.org/admin-guide/cgroup-v2.html
+    passage: "Unlike v1, cgroup v2 has only single hierarchy."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "With one hierarchy, one group can have the CPU and the memory limit. The text says \"can\"."
+  - id: c12
+    where: steps.versions.body.2
+    claim: "Some Kubernetes features use only cgroup v2."
+    source: cgroups-docs
+    url: https://kubernetes.io/docs/concepts/architecture/cgroups/
+    passage: "Some Kubernetes features exclusively use cgroup v2 for enhanced resource management and isolation."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c13
+    where: steps.check.body.1
+    claim: "The command is run on the node and shows which cgroup version it uses."
+    source: cgroups-docs
+    url: https://kubernetes.io/docs/concepts/architecture/cgroups/
+    passage: "To check which cgroup version your distribution uses, run the stat -fc %T /sys/fs/cgroup/ command on the node"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c14
+    where: steps.check.body.1
+    claim: "The command prints the type of the filesystem at /sys/fs/cgroup/."
+    source: cgroups-docs
+    url: https://kubernetes.io/docs/concepts/architecture/cgroups/
+    passage: "cgroup2fs"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "On a test worker node the command printed cgroup2fs, the type of the filesystem mounted at that path."
+  - id: c15
+    where: steps.check.body.2
+    claim: "cgroup2fs means v2 and tmpfs means v1."
+    source: cgroups-docs
+    url: https://kubernetes.io/docs/concepts/architecture/cgroups/
+    passage: "For cgroup v2, the output is cgroup2fs. For cgroup v1, the output is tmpfs."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c16
+    where: steps.check.cmd
+    claim: "The command stat -fc %T /sys/fs/cgroup/ identifies the cgroup version."
+    source: cgroups-docs
+    url: https://kubernetes.io/docs/concepts/architecture/cgroups/
+    passage: "stat -fc %T /sys/fs/cgroup/"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c17
+    where: steps.check.cmd
+    claim: "On a cgroup v2 node the command prints cgroup2fs."
+    source: cgroups-docs
+    url: https://kubernetes.io/docs/concepts/architecture/cgroups/
+    passage: "cgroup2fs"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Run in the verify worker node container: output cgroup2fs."
+  - id: c18
+    where: steps.driver.body.1
+    claim: "The kubelet and the container runtime work with cgroups through a cgroup driver."
+    source: runtimes-docs
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: "To interface with control groups, the kubelet and the container runtime need to use a cgroup driver."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c19
+    where: steps.driver.body.2
+    claim: "The kubelet and the container runtime must use the same cgroup driver."
+    source: runtimes-docs
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: "It's critical that the kubelet and the container runtime use the same cgroup driver and are configured the same."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c20
+    where: steps.driver.body.2
+    claim: "With cgroup v2 the Kubernetes documentation recommends the systemd driver."
+    source: runtimes-docs
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: "The systemd cgroup driver is recommended if you use cgroup v2."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c21
+    where: steps.end-of-v1.body.1
+    claim: "Since Kubernetes 1.35 the kubelet does not start on a cgroup v1 node by default."
+    source: cgroups-v2-shift
+    url: https://kubernetes.io/blog/2026/10/06/kubernetes-cgroups-v2-shift/
+    passage: "Starting with Kubernetes v1.35, failCgroupV1 defaults to true, so the kubelet does not start on a cgroup v1 node by default."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c22
+    where: steps.end-of-v1.body.2
+    claim: "The setting is failCgroupV1 and its default is true."
+    source: kubelet-config
+    url: https://kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/
+    passage: "FailCgroupV1 prevents the kubelet from starting on hosts that use cgroup v1. By default, this is set to 'true', meaning the kubelet will not start on cgroup v1 hosts unless this option is explicitly disabled. Default: true"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Line 4 of the lesson's kubelet-config.yaml is failCgroupV1: true (checked in lesson.ts)."
+  - id: c23
+    where: steps.end-of-v1.body.2
+    claim: "A cluster admin can set failCgroupV1 to false so the kubelet starts on v1."
+    source: cgroups-docs
+    url: https://kubernetes.io/docs/concepts/architecture/cgroups/
+    passage: "To disable this setting a cluster admin should set failCgroupV1 to false in the kubelet configuration file."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c24
+    where: steps.end-of-v1.body.2
+    claim: "The false setting is temporary: v1 is deprecated and its removal will follow."
+    source: cgroups-v2-shift
+    url: https://kubernetes.io/blog/2026/10/06/kubernetes-cgroups-v2-shift/
+    passage: "Administrators can temporarily set failCgroupV1: false in the kubelet configuration file, but removal will follow the Kubernetes deprecation policy."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The lesson says 'to get more time'. The page says 'temporarily'."
+  - id: c25
+    where: steps.end-of-v1.body.2
+    claim: "Kubernetes has deprecated cgroup v1."
+    source: cgroups-docs
+    url: https://kubernetes.io/docs/concepts/architecture/cgroups/
+    passage: "Kubernetes has deprecated cgroup v1."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c26
+    where: steps.fix.body.1
+    claim: "The recommended way to get cgroup v2 is a Linux distribution that enables it by default."
+    source: cgroups-docs
+    url: https://kubernetes.io/docs/concepts/architecture/cgroups/
+    passage: "The recommended way to use cgroup v2 is to use a Linux distribution that enables and uses cgroup v2 by default."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c27
+    where: steps.fix.body.2
+    claim: "Move every Linux node to cgroup v2 before upgrading to 1.35 or later."
+    source: cgroups-v2-shift
+    url: https://kubernetes.io/blog/2026/10/06/kubernetes-cgroups-v2-shift/
+    passage: "If you are still on a release older than v1.35, migrate every Linux node to cgroup v2 before upgrading"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c28
+    where: steps.fix.body.2
+    claim: "Without that move, the kubelet fails to start after the upgrade."
+    source: v135-release
+    url: https://kubernetes.io/blog/2025/12/17/kubernetes-v1-35-release/
+    passage: "if you are still running nodes on older Linux distributions that don't support cgroup v2, your kubelet will fail to start."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c29
+    where: steps.recap.body.1
+    claim: "cgroup v2 has a single unified hierarchy."
+    source: cgroups-docs
+    url: https://kubernetes.io/docs/concepts/architecture/cgroups/
+    passage: "Single unified hierarchy design in API"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c30
+    where: steps.recap.body.2
+    claim: "The kubelet and the runtime must use the same cgroup driver."
+    source: runtimes-docs
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: "It's critical that the kubelet and the container runtime use the same cgroup driver and are configured the same."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c31
+    where: steps.recap.body.3
+    claim: "The kubelet does not start on cgroup v1 by default."
+    source: cgroups-docs
+    url: https://kubernetes.io/docs/concepts/architecture/cgroups/
+    passage: "Kubelet will no longer start on a cgroup v1 node by default."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c32
+    where: steps.recap.check.answer
+    claim: "A cgroup v1 node prints tmpfs."
+    source: cgroups-docs
+    url: https://kubernetes.io/docs/concepts/architecture/cgroups/
+    passage: "For cgroup v1, the output is tmpfs."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c33
+    where: steps.recap.check.answer
+    claim: "By default the kubelet does not start on a cgroup v1 node."
+    source: cgroups-docs
+    url: https://kubernetes.io/docs/concepts/architecture/cgroups/
+    passage: "Kubelet will no longer start on a cgroup v1 node by default."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c34
+    where: examDetails.1.answer
+    claim: "cgroup v2 needs Linux kernel 5.8 or later."
+    source: cgroups-docs
+    url: https://kubernetes.io/docs/concepts/architecture/cgroups/
+    passage: "Linux Kernel version is 5.8 or later"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c36
+    where: examDetails.2.answer
+    claim: "kubeadm writes the kubelet configuration to /var/lib/kubelet/config.yaml."
+    source: kubelet-integration
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/kubelet-integration/
+    passage: "the kubelet configuration is marshalled to disk at /var/lib/kubelet/config.yaml"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c37
+    where: exam
+    claim: "CKA, domain Cluster Architecture, Installation and Configuration, weight 25."
+    source: cka-curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKA_Curriculum.pdf
+    passage: "25% - Cluster Architecture, Installation and Configuration"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The PDF prints the heading over two lines. Read as text from the PDF."

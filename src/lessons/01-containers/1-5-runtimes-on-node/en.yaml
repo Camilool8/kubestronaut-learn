@@ -1,0 +1,121 @@
+title: Runtimes on the node
+summary: >-
+  Which programs turn an image into a running container, and who does what?
+
+factsTitle: On the node
+
+facts:
+  running:
+    short: container running|containers running
+    label: Containers running
+
+sceneLabels:
+  kubelet: kubelet
+  cri: CRI
+  containerd: containerd
+  sandbox: sandbox
+  network: network
+  image: image
+  files: files
+  runc: runc
+  runsc: runsc
+  container: container
+  usual: the usual way
+  stronger: a stronger wall
+
+codeComments: {}
+
+steps:
+  asks:
+    short: The kubelet asks
+    label: "The kubelet asks for a container"
+    kind: Concept
+    body:
+      - >-
+        The <b>kubelet</b> runs on every node. It gets a Pod to run, but it does not run containers itself.
+      - >-
+        It asks the <b>container runtime</b>, here containerd. They talk through the CRI, the socket for runtimes.
+    sceneAlt: >-
+      The kubelet has a socket named CRI on its side, and containerd is plugged into it.
+
+  sandbox:
+    short: The sandbox
+    label: "First comes a place for the Pod"
+    kind: Process
+    body:
+      - >-
+        containerd first makes a <b>sandbox</b>: the place that all containers of the Pod will share.
+      - >-
+        It has the Pod's network, with the Pod's IP address. Your app is <b>not in it yet</b>. On the node, this command lists the sandboxes.
+    cmd: crictl pods
+    sceneAlt: >-
+      An arrow goes from containerd to a dashed line named sandbox. A network card lies inside it.
+
+  files:
+    short: The files
+    label: "Then come the files"
+    kind: Process
+    body:
+      - >-
+        containerd gets the <b>image</b>, if the node does not have it yet.
+      - >-
+        It puts the layers together. They become <b>the files</b> that the container will see.
+    sceneAlt: >-
+      An image stands beside containerd, and an arrow goes from it to a new card, files, inside the sandbox.
+
+  runc:
+    short: runc
+    label: "runc starts the process"
+    kind: Process
+    body:
+      - >-
+        Now containerd calls <b>runc</b>. It sets up the namespaces and the cgroup, then starts the process of your app.
+      - >-
+        The container is running. On the node, this command <b>lists the containers</b>.
+    cmd: crictl ps
+    sceneAlt: >-
+      An arrow goes from containerd to runc, and one from runc to a container, which now stands inside the sandbox with the
+      network and the files.
+
+  runtime-class:
+    short: RuntimeClass
+    label: "You can ask for a stronger wall"
+    kind: Concept
+    body:
+      - >-
+        Containers on a node share its kernel, the core of its system. For code you do not trust, you may want <b>a stronger wall</b>.
+      - >-
+        A <b>RuntimeClass</b> chooses another program than runc, here <code>runsc</code>. That program must be set up on the node first.
+    cmd: kubectl get runtimeclass
+    sceneAlt: >-
+      containerd has two arrows: one to runc, with the words the usual way, and one to runsc, with the words a stronger wall.
+      Each has an arrow to a container of its own.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>kubelet</b>: asks for the Pod's containers.
+      - >-
+        <b>containerd</b>: makes the sandbox and prepares the files.
+      - >-
+        <b>runc</b>: starts the process. A RuntimeClass can choose another program.
+    leadsTo: "runc uses cgroups to set limits. What happens on a server where cgroups are too old?"
+    check:
+      question: "The kubelet on a node works, but no container starts there. Where would you look next?"
+      answer: "At the container runtime, such as containerd, and then at runc. The kubelet only asks. They do the work."
+    sceneAlt: >-
+      containerd, runc and the sandbox with the network, the files and the running container.
+
+examDetails:
+  - question: "Which command line tool talks to the runtime on a node, without the API server?"
+    answer: "<code>crictl</code>. It works with every runtime that follows the CRI."
+    source: { title: "Debugging Kubernetes nodes with crictl", url: "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/" }
+  - question: "Which field of a Pod chooses a RuntimeClass?"
+    answer: "<code>runtimeClassName</code>. Without it, the Pod gets the default runtime handler."
+    source: { title: "Runtime Class", url: "https://kubernetes.io/docs/concepts/containers/runtime-class/" }
+  - question: "How does Kata Containers keep containers apart?"
+    answer: "It runs them in <b>lightweight virtual machines</b>."
+    source: { title: "Kata Containers", url: "https://katacontainers.io/" }

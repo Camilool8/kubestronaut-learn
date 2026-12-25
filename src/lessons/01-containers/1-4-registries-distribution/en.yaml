@@ -1,0 +1,129 @@
+title: Registries and distribution
+summary: >-
+  How does an image get from a registry to every server that needs it, even when the registry is private?
+
+factsTitle: Where the image is
+
+facts:
+  copies:
+    short: node has the image|nodes have the image
+    label: Nodes that have the image
+    formula: of 2 nodes
+
+sceneLabels:
+  registry: Registry
+  private: private
+  image: image
+  node1: node 1
+  node2: node 2
+  first: api
+  second: another Pod
+  refused: api
+  backoff: ImagePullBackOff
+  secret: regcred
+  login: login
+
+codeComments: {}
+
+steps:
+  pull:
+    short: Pull
+    label: "The node pulls the image"
+    kind: Process
+    body:
+      - >-
+        This file describes a <b>Pod</b>, the way Kubernetes runs your containers. Line 8 names its image.
+      - >-
+        The Pod goes to a <b>node</b>, a server of the cluster. The node pulls the image from the registry, then starts the container.
+    cmd: kubectl apply -f api.yaml
+    sceneAlt: >-
+      A registry with an image stands above two nodes. An arrow goes from node 1 to the registry. Node 1 has a copy of the
+      image and a Pod named api. Node 2 is empty.
+
+  if-not-present:
+    short: IfNotPresent
+    label: "The next Pod finds it there"
+    kind: Rule
+    body:
+      - >-
+        Another Pod with the same image goes to node 1. The image is <b>already there</b>, so nothing is pulled.
+      - >-
+        Line 9 asks for this. <code>IfNotPresent</code> means: pull only when the node <b>does not have it</b>.
+    sceneAlt: >-
+      A second Pod stands on node 1 beside the first, next to the same copy of the image. No arrow goes to the registry.
+
+  always:
+    short: Always and Never
+    label: "Always asks, Never does not"
+    kind: Rule
+    body:
+      - >-
+        <code>Always</code> asks the registry <b>each time</b> a container starts. Layers that the node already has are not downloaded again.
+      - >-
+        <code>Never</code> uses what the node has. If the image is missing, the container <b>does not start</b>.
+    sceneAlt: >-
+      The same two Pods on node 1. The arrow from node 1 to the registry is back.
+
+  private:
+    short: Refused
+    label: "A private registry wants a login"
+    kind: Rule
+    body:
+      - >-
+        This registry is now <b>private</b>. A Pod goes to node 2, with no login, and the registry refuses the pull.
+      - >-
+        The Pod shows <code>ImagePullBackOff</code>. Kubernetes <b>tries again</b>, and waits longer each time, up to 5 minutes.
+    cmd: kubectl describe pod api
+    sceneAlt: >-
+      The registry has a stamp, private. A Pod stands on node 2 with an empty status light and the words ImagePullBackOff. There is
+      no copy of the image on node 2.
+
+  secret:
+    short: The login
+    label: "Give the Pod a login"
+    kind: Action
+    body:
+      - >-
+        A <b>Secret</b> is an object that holds something private, such as a password. This command puts the login in one.
+      - >-
+        Lines 10 and 11 give the Pod <b>the name of the Secret</b>. Now node 2 can pull the image.
+    cmd: kubectl create secret docker-registry regcred --docker-server=registry.example.com --docker-username=ci
+      --docker-password=example
+    sceneAlt: >-
+      A Secret named regcred is joined by a line to the Pod on node 2. The Pod is ready, a copy of the image stands beside it, and an
+      arrow goes from node 2 to the registry, which still has its private stamp.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>Pull</b>: each node gets its own copy of the image.
+      - >-
+        <b>Pull policy</b>: says when a node asks the registry.
+      - >-
+        <b>Pull secret</b>: the login for a private registry. The Pod names it.
+    leadsTo: "The image is on the node. Which program turns it into a running container?"
+    check:
+      question: "A Pod shows ImagePullBackOff. Which two things would you check first?"
+      answer: "The image name: is it written correctly? And the login: if the registry is private, does the Pod name a Secret?"
+    sceneAlt: >-
+      Node 2 has the image and a ready Pod, joined to the Secret named regcred. The registry has its private stamp.
+
+examDetails:
+  - question: "You leave out the pull policy, and the image tag is <code>latest</code>. Which policy do you get?"
+    answer: "<code>Always</code>. You also get it when the image has no tag."
+    source: { title: "Images", url: "https://kubernetes.io/docs/concepts/containers/images/" }
+  - question: "You leave out the pull policy, and the image tag is <code>2.4</code>. Which policy do you get?"
+    answer: "<code>IfNotPresent</code>, as with any tag that is not <code>latest</code>."
+    source: { title: "Images", url: "https://kubernetes.io/docs/concepts/containers/images/" }
+  - question: "What is the longest wait between two tries in <code>ImagePullBackOff</code>?"
+    answer: "300 seconds, or <b>5 minutes</b>."
+    source: { title: "Images", url: "https://kubernetes.io/docs/concepts/containers/images/" }
+  - question: "Can a Pod use a pull secret from another namespace?"
+    answer: "No. The Secret must be in <b>the same namespace</b> as the Pod."
+    source: { title: "Images", url: "https://kubernetes.io/docs/concepts/containers/images/" }
+  - question: "How do you give one pull secret to many Pods, without a change in each?"
+    answer: "Add it to the <code>imagePullSecrets</code> of their <b>ServiceAccount</b>. New Pods that use it get the secret."
+    source: { title: "Configure Service Accounts for Pods", url: "https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/" }
