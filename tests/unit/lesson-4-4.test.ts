@@ -100,15 +100,13 @@ test("each step cites the sources its text rests on", () => {
     "endpointslices",
     "pod-lifecycle",
     "probes",
-    "deployment-api",
-    "release-1-35",
     "release-1-9",
     "ckad-curriculum",
   ]);
   const by = Object.fromEntries(def.steps.map((s) => [s.id, s.sources]));
   expect(by["service"]).toEqual(["service", "endpointslices"]);
-  // The readiness probe, the terminating Pod and the 1.35 status field each have their own source.
-  expect(by["ready-retire"]).toEqual(expect.arrayContaining(["probes", "pod-lifecycle", "release-1-35"]));
+  // The readiness probe and the swap of Pods each have their own source.
+  expect(by["ready-retire"]).toEqual(["probes", "deployments"]);
 });
 
 test("step one-rs highlights replicas: 3 and ready-retire highlights the readiness probe", () => {

@@ -2,6 +2,7 @@ import { test, expect, type Browser, type Page } from "@playwright/test";
 import { chapters } from "../../src/curriculum/chapters";
 import { lessonPath } from "../../src/curriculum/urls";
 import lesson from "../../src/lessons/04-workloads/4-4-replicasets-deployments/lesson";
+import { withLongStep } from "./helpers/long-step";
 
 /*
  * The lesson page shell: from 900px one screen at every height (an
@@ -330,6 +331,7 @@ for (const size of [
 test("Review Focus 2, 390x844: Next from deep in a long step brings the new title under the stage", async ({ browser, baseURL }) => {
   test.setTimeout(60_000);
   const { context, page } = await touchPage(browser, baseURL, { width: 390, height: 844 });
+  await withLongStep(page, "ready-retire");
   await openLesson(page, 1);
   const next = page.locator('.lesson-bar button[data-go="next"]');
   // At the top of a short step the page does not jump.

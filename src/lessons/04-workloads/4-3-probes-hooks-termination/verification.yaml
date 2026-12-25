@@ -4,18 +4,30 @@
     {
       "id": "c1",
       "where": "summary",
-      "claim": "The kubelet asks the Pod three questions (probes); a failed readiness probe, a failed liveness probe and a delete each do something different to it.",
+      "claim": "The kubelet checks whether a container works with probes.",
       "source": "probes",
       "url": "https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/",
       "passage": "Types of probe: 'The kubelet can optionally perform and react to three kinds of probes on running containers, each serving a different purpose'",
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
-      "date": "2026-11-29"
+      "date": "2026-12-25"
+    },
+    {
+      "id": "c52",
+      "where": "summary",
+      "claim": "Kubernetes stops a Pod by first sending TERM to its containers, and sends KILL only after the grace period.",
+      "source": "termination",
+      "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/",
+      "passage": "'kubelet makes requests to the container runtime to attempt to stop the containers in the pod by first sending a TERM (aka. SIGTERM) signal' 'Once the grace period has expired, the KILL signal is sent to any remaining processes'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-25"
     },
     {
       "id": "c2",
-      "where": "steps.blind.body.0",
+      "where": "steps.blind.body.1",
       "claim": "A container can run and still be stuck, for example in a deadlock.",
       "source": "probes",
       "url": "https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/",
@@ -23,23 +35,23 @@
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
-      "date": "2026-11-29"
+      "date": "2026-12-25"
     },
     {
       "id": "c3",
-      "where": "steps.blind.body.1",
-      "claim": "Probes are how the kubelet asks about the container.",
+      "where": "steps.blind.body.2",
+      "claim": "A probe is a check that the kubelet repeats on a container.",
       "source": "probes",
       "url": "https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/",
-      "passage": "Types of probe: 'The kubelet can optionally perform and react to three kinds of probes on running containers'",
+      "passage": "Intro: 'A probe is a diagnostic performed periodically by the kubelet on a container.'",
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
-      "date": "2026-11-29"
+      "date": "2026-12-25"
     },
     {
       "id": "c4",
-      "where": "steps.blind.body.1",
+      "where": "steps.blind.body.2",
       "claim": "A startup probe asks whether the app has started, a readiness probe whether it can accept traffic, a liveness probe whether it needs a restart.",
       "source": "probes",
       "url": "https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/",
@@ -47,7 +59,7 @@
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
-      "date": "2026-11-29"
+      "date": "2026-12-25"
     },
     {
       "id": "c5",
@@ -59,19 +71,19 @@
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
-      "date": "2026-11-29"
+      "date": "2026-12-25"
     },
     {
       "id": "c6",
-      "where": "steps.startup.body.1",
-      "claim": "If the startup probe fails, the kubelet kills the container and the restart policy decides what happens next.",
+      "where": "steps.startup.body.2",
+      "claim": "If the startup probe fails, the kubelet kills the container, and its restart policy decides whether it starts again.",
       "source": "probes",
       "url": "https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/",
       "passage": "Startup probe: 'If the startup probe fails, the kubelet kills the container, and the container is subjected to its restart policy.'",
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
-      "date": "2026-11-29"
+      "date": "2026-12-25"
     },
     {
       "id": "c7",
@@ -82,7 +94,19 @@
       "passage": "Protect slow starting containers with startup probes: 'the application will have a maximum of 5 minutes (30 * 10 = 300s) to finish its startup.' (probes page: initialDelaySeconds + failureThreshold x periodSeconds; initialDelaySeconds is 0 in the manifest)",
       "check": "docs",
       "status": "confirmed",
-      "verifiedBy": "auditor",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "c22",
+      "where": "steps.startup.body.2",
+      "claim": "failureThreshold 30 times periodSeconds 2 gives one minute to start.",
+      "source": "probes",
+      "url": "https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/",
+      "passage": "kc-kind get pod web -o jsonpath startupProbe: {\"failureThreshold\":30,\"httpGet\":{\"path\":\"/\",\"port\":80,\"scheme\":\"HTTP\"},\"periodSeconds\":2,...}",
+      "check": "cluster",
+      "status": "confirmed",
+      "verifiedBy": "cluster verifier",
       "date": "2026-11-29"
     },
     {
@@ -95,32 +119,31 @@
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
-      "date": "2026-11-29"
+      "date": "2026-12-25"
     },
     {
-      "id": "c9",
-      "where": "steps.ready.body.2",
-      "claim": "If readiness fails, the Pod stops receiving traffic from the Services that match it.",
+      "id": "c53",
+      "where": "steps.ready.body.1",
+      "claim": "A Pod is sent traffic only after its readiness probe succeeds.",
       "source": "probes",
       "url": "https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/",
-      "passage": "Probe results, Failure: 'For readiness probes, the kubelet marks the container as not ready, and the Pod stops receiving traffic from matching Services.' (The Readiness probe section also says the EndpointSlice controller removes the Pod's IP address from the EndpointSlices; the lesson says only that traffic stops.)",
-      "check": "docs",
-      "status": "corrected",
-      "verifiedBy": "auditor",
-      "date": "2026-11-29",
-      "note": "Said before: the EndpointSlice controller removes the Pod's IP address from the EndpointSlices of every matching Service. The cluster run showed the address stays listed with ready=false, so the text now says only that traffic stops."
-    },
-    {
-      "id": "c10",
-      "where": "steps.ready.body.2",
-      "claim": "A failed readiness probe does not restart the container; restarting is the liveness probe's job.",
-      "source": "probes",
-      "url": "https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/",
-      "passage": "Probe results: 'For liveness and startup probes, the kubelet kills the container... For readiness probes, the kubelet marks the container as not ready, and the Pod stops receiving traffic'; also 'the kubelet continues running the container that failed checks'",
+      "passage": "'To start sending traffic to a Pod only when a probe succeeds, specify a readiness probe.'",
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
-      "date": "2026-11-29"
+      "date": "2026-12-25"
+    },
+    {
+      "id": "c49",
+      "where": "steps.ready.body.2",
+      "claim": "A Service is an abstraction that gives a group of Pods one endpoint.",
+      "source": "service",
+      "url": "https://kubernetes.io/docs/concepts/services-networking/service/",
+      "passage": "'The Service API, part of Kubernetes, is an abstraction to help you expose groups of Pods over a network.' 'Expose an application running in your cluster behind a single outward-facing endpoint, even when the workload is split across multiple backends.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-25"
     },
     {
       "id": "c11",
@@ -131,8 +154,8 @@
       "passage": "'Any code greater than or equal to 200 and less than 400 indicates success. Any other code indicates failure.'",
       "check": "docs",
       "status": "confirmed",
-      "verifiedBy": "auditor",
-      "date": "2026-11-29"
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-25"
     },
     {
       "id": "c12",
@@ -173,21 +196,32 @@
       "date": "2026-11-29"
     },
     {
-      "id": "c15",
+      "id": "c9",
       "where": "steps.not-ready.body.2",
-      "claim": "After readiness fails, the Pod stays lit and the restarts count is still 0.",
-      "source": "configure-probes",
-      "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
-      "passage": "Auditor poll every 3 s, kind v1.37.0: t=13s 'web 0/1 Running 0' (EndpointSlice ready=false), t=16s '1/1 Running 1 (0s ago)', t=19s '0/1 Running 1', t=22s '1/1 Running 1'. k3s v1.37.0+k3s1: t=14s '0/1 Running 0', t=17s '0/1 Running 1 (2s ago)', t=21s '1/1 Running 1'. At the moment the Pod goes not ready the restarts count is 0; the liveness restart follows a few seconds later. Events show the liveness failures x3 then 'Killing'. An earlier verifier poll showed the restart about 10 s later; timing varies between runs.",
-      "check": "cluster",
-      "status": "corrected",
-      "verifiedBy": "auditor",
-      "date": "2026-11-29",
-      "note": "Said before: the restarts count stays at 0. Now 'is still 0', because the restart follows about 10 to 15 s later."
+      "claim": "If readiness fails, the Pod stops receiving traffic from the Services that match it.",
+      "source": "probes",
+      "url": "https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/",
+      "passage": "Probe results, Failure: 'For readiness probes, the kubelet marks the container as not ready, and the Pod stops receiving traffic from matching Services.' (The Readiness probe section also says the EndpointSlice controller removes the Pod's IP address from the EndpointSlices; the lesson says only that traffic stops.)",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "c10",
+      "where": "steps.not-ready.body.2",
+      "claim": "A failed readiness probe does not restart the container: the kubelet keeps it running and marks it not ready.",
+      "source": "probes",
+      "url": "https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/",
+      "passage": "Probe results: 'For liveness and startup probes, the kubelet kills the container... For readiness probes, the kubelet marks the container as not ready, and the Pod stops receiving traffic'; also 'the kubelet continues running the container that failed checks'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-25"
     },
     {
       "id": "c17",
-      "where": "steps.liveness.body.0",
+      "where": "steps.liveness.body.1",
       "claim": "After failureThreshold failures in a row the kubelet restarts the container; failureThreshold is 3 in the manifest.",
       "source": "probes",
       "url": "https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/",
@@ -195,11 +229,11 @@
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
-      "date": "2026-11-29"
+      "date": "2026-12-25"
     },
     {
       "id": "c18",
-      "where": "steps.liveness.body.0",
+      "where": "steps.liveness.body.1",
       "claim": "After failureThreshold failures in a row (three here) the kubelet restarts the container.",
       "source": "probes",
       "url": "https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/",
@@ -211,7 +245,7 @@
     },
     {
       "id": "c19",
-      "where": "steps.liveness.body.1",
+      "where": "steps.liveness.body.2",
       "claim": "A liveness probe is for faults a restart fixes, such as a deadlock.",
       "source": "probes",
       "url": "https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/",
@@ -219,11 +253,35 @@
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
-      "date": "2026-11-29"
+      "date": "2026-12-25"
+    },
+    {
+      "id": "c46",
+      "where": "steps.liveness.body.2",
+      "claim": "The liveness probe should pass when the app itself is healthy; checking back-end services belongs to the readiness probe.",
+      "source": "probes",
+      "url": "https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/",
+      "passage": "'The liveness probe passes when the app itself is healthy, but the readiness probe additionally checks that each required back-end service is available.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "c47",
+      "where": "steps.liveness.body.2",
+      "claim": "A restart cannot fix an outage of a back-end service, so such a check belongs to the readiness probe, not the liveness probe.",
+      "source": "probes",
+      "url": "https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/",
+      "passage": "'The liveness probe passes when the app itself is healthy, but the readiness probe additionally checks that each required back-end service is available.' 'Liveness probes determine when to restart a container.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-25"
     },
     {
       "id": "c21",
-      "where": "steps.liveness.body.1",
+      "where": "steps.liveness.sceneAlt",
       "claim": "The restarts count goes to 1, all three lamps come back on and the Service link returns.",
       "source": "configure-probes",
       "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
@@ -235,45 +293,32 @@
       "note": "from the recorded run of steps.not-ready.cmd (t=23s: 1/1 Running 1 (3s ago), ready=true)"
     },
     {
-      "id": "c22",
-      "where": "steps.startup.body.2",
-      "claim": "failureThreshold 30 times periodSeconds 2 gives one minute to start.",
-      "source": "probes",
-      "url": "https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/",
-      "passage": "kc-kind get pod web -o jsonpath startupProbe: {\"failureThreshold\":30,\"httpGet\":{\"path\":\"/\",\"port\":80,\"scheme\":\"HTTP\"},\"periodSeconds\":2,...}",
-      "check": "cluster",
-      "status": "confirmed",
-      "verifiedBy": "cluster verifier",
-      "date": "2026-11-29"
-    },
-    {
       "id": "c23",
-      "where": "steps.leaving.body.0",
-      "claim": "On delete the Pod turns terminating, its endpoint is marked not ready and it gets no regular traffic.",
+      "where": "steps.leaving.body.1",
+      "claim": "On delete, the Pod's endpoint is marked not ready, so load balancers do not use it for regular traffic.",
       "source": "termination",
       "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/",
       "passage": "Pod Termination, Pod termination flow, step 3: 'Any endpoints that represent the terminating Pods are not immediately removed from EndpointSlices, and a status indicating terminating state is exposed from the EndpointSlice API. Terminating endpoints always have their ready status as false (for backward compatibility with versions before 1.26), so load balancers will not use it for regular traffic.'",
       "check": "docs",
-      "status": "corrected",
-      "verifiedBy": "auditor",
-      "date": "2026-11-29",
-      "note": "Said before: the Pod turns terminating and the link to the Service is withdrawn. Reworded after the docs verifier found the endpoint stays in the EndpointSlice with ready=false; source termination added. The section is step 3 of the termination flow, not a section titled 'Terminating Pods and Service traffic'. The scene still draws the missing link as 'no regular traffic'."
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-25"
     },
     {
       "id": "c24",
-      "where": "steps.leaving.body.0",
-      "claim": "The hourglass on the Pod is the preStop hook, which runs first on delete.",
+      "where": "steps.leaving.body.2",
+      "claim": "The preStop hook is called immediately before a container is terminated, and it runs before TERM.",
       "source": "hooks",
       "url": "https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/",
       "passage": "PreStop: 'called immediately before a container is terminated due to an API request or management event'; 'the hook must complete its execution before the TERM signal can be sent.'",
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
-      "date": "2026-11-29"
+      "date": "2026-12-25"
     },
     {
       "id": "c25",
-      "where": "steps.leaving.body.1",
+      "where": "steps.leaving.body.2",
       "claim": "A sleep handler pauses the container.",
       "source": "hooks",
       "url": "https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/",
@@ -281,23 +326,11 @@
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
-      "date": "2026-11-29"
-    },
-    {
-      "id": "c26",
-      "where": "steps.leaving.body.1",
-      "claim": "The TERM signal waits until the preStop hook has finished.",
-      "source": "hooks",
-      "url": "https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/",
-      "passage": "Hook handler execution: 'the hook must complete its execution before the TERM signal can be sent.'",
-      "check": "docs",
-      "status": "confirmed",
-      "verifiedBy": "docs verifier",
-      "date": "2026-11-29"
+      "date": "2026-12-25"
     },
     {
       "id": "c27",
-      "where": "steps.leaving.body.1",
+      "where": "steps.leaving.body.2",
       "claim": "The preStop sleep of 5 seconds runs before TERM; sleep is accepted as a preStop handler.",
       "source": "hooks",
       "url": "https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/",
@@ -308,16 +341,40 @@
       "date": "2026-11-29"
     },
     {
-      "id": "c28",
-      "where": "steps.grace.body.1",
-      "claim": "terminationGracePeriodSeconds is the time the Pod is given to shut down.",
+      "id": "c26",
+      "where": "steps.leaving.body.3",
+      "claim": "The TERM signal waits until the preStop hook has finished.",
       "source": "hooks",
-      "url": "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/",
-      "passage": "PodSpec: 'Optional duration in seconds the pod needs to terminate gracefully... Defaults to 30 seconds.' Hooks page: 'This grace period applies to the total time it takes for both the PreStop hook to execute and for the Container to stop normally.'",
+      "url": "https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/",
+      "passage": "Hook handler execution: 'the hook must complete its execution before the TERM signal can be sent.'",
       "check": "docs",
       "status": "confirmed",
-      "verifiedBy": "auditor",
-      "date": "2026-11-29"
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "c51",
+      "where": "steps.leaving.body.3",
+      "claim": "The TERM signal (SIGTERM) is the kubelet's request to stop.",
+      "source": "termination",
+      "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/",
+      "passage": "'kubelet makes requests to the container runtime to attempt to stop the containers in the pod by first sending a TERM (aka. SIGTERM) signal, with a grace period timeout, to the main process in each container.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "c28",
+      "where": "steps.grace.body.1",
+      "claim": "The grace period covers the preStop hook and the time the container takes to stop; the default is 30 seconds.",
+      "source": "hooks",
+      "url": "https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/",
+      "passage": "Hook handler execution: 'This grace period applies to the total time it takes for both the PreStop hook to execute and for the Container to stop normally.'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-25"
     },
     {
       "id": "c29",
@@ -335,38 +392,25 @@
       "id": "c30",
       "where": "steps.grace.body.2",
       "claim": "A process still running when the grace period is up is killed.",
-      "source": "lifecycle",
-      "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
-      "passage": "Termination of Pods: 'Once the grace period has expired, the KILL signal is sent to any remaining processes, and the Pod is then deleted from the API Server.'",
-      "check": "docs",
-      "status": "confirmed",
-      "verifiedBy": "edit verifier",
-      "date": "2026-12-01"
-    },
-    {
-      "id": "c31",
-      "where": "steps.grace.body.2",
-      "claim": "The container leaves before the grace ring is empty, and then the Pod is removed.",
-      "source": "lifecycle",
-      "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
-      "passage": "kubectl delete pod web finished in about 6 s against a 30 s terminationGracePeriodSeconds on kind and k3s; nginx exits on TERM well inside the period.",
-      "check": "cluster",
-      "status": "confirmed",
-      "verifiedBy": "cluster verifier",
-      "date": "2026-11-29",
-      "note": "from the recorded run of steps.leaving.cmd (delete took 6.26 s against a 30 s period on kind v1.37.0; 6 s on k3s v1.37.0+k3s1)"
-    },
-    {
-      "id": "c32",
-      "where": "steps.grace.note",
-      "claim": "postStart runs right after the container is created and is not ordered against the entrypoint: it can finish before the main process starts, while it starts, or after.",
-      "source": "hooks",
-      "url": "https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/",
-      "passage": "PostStart: 'executed immediately after a container is created. It runs concurrently with the container's ENTRYPOINT... the hook may run before, during, or after the main process starts.'",
+      "source": "termination",
+      "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/",
+      "passage": "Pod Termination flow: 'When the grace period expires, if there is still any container running in the Pod, the kubelet triggers forcible shutdown.' 'The container runtime sends SIGKILL to any processes still running in any container in the Pod.'",
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
-      "date": "2026-11-29"
+      "date": "2026-12-25"
+    },
+    {
+      "id": "c48",
+      "where": "steps.grace.body.2",
+      "claim": "Processes are meant to stop gracefully, so they can clean up, rather than be killed.",
+      "source": "termination",
+      "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/",
+      "passage": "'it is important to allow those processes to gracefully terminate when they are no longer needed (rather than being abruptly stopped with a KILL signal and having no chance to clean up).'",
+      "check": "docs",
+      "status": "confirmed",
+      "verifiedBy": "docs verifier",
+      "date": "2026-12-25"
     },
     {
       "id": "c33",
@@ -378,19 +422,19 @@
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
-      "date": "2026-11-29"
+      "date": "2026-12-25"
     },
     {
       "id": "c34",
       "where": "steps.recap.body.2",
-      "claim": "A failing readiness probe withdraws the Pod from its Services and restarts nothing.",
+      "claim": "When a readiness probe fails, the Pod stops receiving traffic from matching Services.",
       "source": "probes",
       "url": "https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/",
       "passage": "Probe results: 'For readiness probes, the kubelet marks the container as not ready, and the Pod stops receiving traffic from matching Services.'",
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
-      "date": "2026-11-29"
+      "date": "2026-12-25"
     },
     {
       "id": "c35",
@@ -402,31 +446,31 @@
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
-      "date": "2026-11-29"
+      "date": "2026-12-25"
     },
     {
-      "id": "c36",
-      "where": "steps.recap.body.4",
-      "claim": "On delete the preStop hook finishes before TERM is sent, and the manifest gives the Pod 30 seconds to leave.",
-      "source": "hooks",
-      "url": "https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/",
-      "passage": "'the hook must complete its execution before the TERM signal can be sent.' Manifest line 8 sets terminationGracePeriodSeconds: 30.",
+      "id": "c54",
+      "where": "steps.recap.check",
+      "claim": "A readiness probe fits an app that is temporarily unable to serve while it loads data: it gets no traffic and is not killed.",
+      "source": "configure-probes",
+      "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
+      "passage": "'applications are temporarily unable to serve traffic. For example, an application might need to load large data or configuration files during startup' 'you don't want to kill the application, but you don't want to send it requests either.'",
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
-      "date": "2026-11-29"
+      "date": "2026-12-25"
     },
     {
       "id": "c38",
       "where": "codeComments.8",
       "claim": "terminationGracePeriodSeconds is how long the Pod gets to shut down.",
       "source": "hooks",
-      "url": "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/",
-      "passage": "PodSpec: 'Optional duration in seconds the pod needs to terminate gracefully.'",
+      "url": "https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/",
+      "passage": "PreStop: 'the container will eventually terminate within the Pod's termination grace period.'",
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
-      "date": "2026-11-29"
+      "date": "2026-12-25"
     },
     {
       "id": "c39",
@@ -438,7 +482,7 @@
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
-      "date": "2026-11-29"
+      "date": "2026-12-25"
     },
     {
       "id": "c40",
@@ -450,7 +494,7 @@
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
-      "date": "2026-11-29"
+      "date": "2026-12-25"
     },
     {
       "id": "c41",
@@ -462,7 +506,7 @@
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
-      "date": "2026-11-29"
+      "date": "2026-12-25"
     },
     {
       "id": "c42",
@@ -474,7 +518,7 @@
       "check": "docs",
       "status": "confirmed",
       "verifiedBy": "docs verifier",
-      "date": "2026-11-29"
+      "date": "2026-12-25"
     },
     {
       "id": "c43",
@@ -506,87 +550,12 @@
       "where": "exam",
       "claim": "The CKAD curriculum lists Application Observability and Maintenance at 15%, and its objectives cover probes.",
       "source": "ckad-curriculum",
-      "url": "https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum_v1.37.pdf",
+      "url": "https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum.pdf",
       "passage": "CKAD Curriculum page 2: '15% - Application Observability and Maintenance'; objective line: 'Implement probes and health checks' (auditor re-read the PDF text: '15% - Application Observability and Maintenance'; 'Implement probes and health checks'; version v1.37 is in the file name)",
       "check": "cncf",
       "status": "confirmed",
       "verifiedBy": "auditor",
       "date": "2026-11-29"
-    },
-    {
-      "id": "c46",
-      "where": "steps.liveness.body.1",
-      "claim": "The liveness probe should pass when the app itself is healthy; checking back-end services belongs to the readiness probe.",
-      "source": "probes",
-      "url": "https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/",
-      "passage": "'The liveness probe passes when the app itself is healthy, but the readiness probe additionally checks that each required back-end service is available.'",
-      "check": "docs",
-      "status": "confirmed",
-      "verifiedBy": "edit verifier",
-      "date": "2026-12-01"
-    },
-    {
-      "id": "c47",
-      "where": "steps.liveness.body.1",
-      "claim": "A restart cannot fix an outage of a back-end service, so such a check belongs to the readiness probe, not the liveness probe.",
-      "source": "probes",
-      "url": "https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/",
-      "passage": "'The liveness probe passes when the app itself is healthy, but the readiness probe additionally checks that each required back-end service is available.' 'Liveness probes determine when to restart a container.'",
-      "check": "docs",
-      "status": "confirmed",
-      "verifiedBy": "edit verifier",
-      "date": "2026-12-01",
-      "note": "inference from c17, c19 and c46: a failing liveness probe restarts the container, and restarting one container does not repair a separate back-end service"
-    },
-    {
-      "id": "c48",
-      "where": "steps.grace.body.2",
-      "claim": "So an application should handle TERM itself: finish its requests and exit.",
-      "source": "lifecycle",
-      "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
-      "passage": "'kubelet makes requests to the container runtime to attempt to stop the containers in the pod by first sending a TERM (aka. SIGTERM) signal, with a grace period timeout, to the main process in each container. Once the grace period has expired, the KILL signal is sent to any remaining processes'",
-      "check": "docs",
-      "status": "confirmed",
-      "verifiedBy": "edit verifier",
-      "date": "2026-12-01",
-      "note": "inference from c26, c30 and c31: TERM is sent first, a process still running at the deadline is killed, and nginx exits on TERM well inside the period"
-    },
-    {
-      "id": "c49",
-      "where": "steps.blind.body.0",
-      "claim": "A Service is one address for a group of Pods.",
-      "source": "service",
-      "url": "https://kubernetes.io/docs/concepts/services-networking/service/",
-      "passage": "'The Service API, part of Kubernetes, is an abstraction to help you expose groups of Pods over a network.' 'Expose an application running in your cluster behind a single outward-facing endpoint, even when the workload is split across multiple backends.'",
-      "check": "docs",
-      "status": "corrected",
-      "verifiedBy": "edit verifier",
-      "date": "2026-12-08",
-      "note": "Said before: one stable address. The page does not use the word stable, so the sentence now says one address for a group of Pods."
-    },
-    {
-      "id": "c50",
-      "where": "steps.leaving.body.0",
-      "claim": "An endpoint is the Service's entry for a Pod.",
-      "source": "service",
-      "url": "https://kubernetes.io/docs/concepts/services-networking/service/",
-      "passage": "'Each Service object defines a logical set of endpoints (usually these endpoints are Pods) along with a policy about how to make those pods accessible.'",
-      "check": "docs",
-      "status": "confirmed",
-      "verifiedBy": "edit verifier",
-      "date": "2026-12-08"
-    },
-    {
-      "id": "c51",
-      "where": "steps.leaving.body.1",
-      "claim": "The TERM signal (SIGTERM) is the kubelet's request to stop.",
-      "source": "termination",
-      "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/",
-      "passage": "'kubelet makes requests to the container runtime to attempt to stop the containers in the pod by first sending a TERM (aka. SIGTERM) signal, with a grace period timeout, to the main process in each container.'",
-      "check": "docs",
-      "status": "confirmed",
-      "verifiedBy": "edit verifier",
-      "date": "2026-12-09"
     }
   ],
   "commands": [

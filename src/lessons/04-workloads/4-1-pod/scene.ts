@@ -50,10 +50,10 @@ export const STATES = {
 /** Containers running: none before the Pod runs or after it is deleted; a container that exited does not count. */
 const countContainers = (s: PodLessonState) => (s.pod === "ready" ? (s.nginx === "up" ? 1 : 0) + (s.writer ? 1 : 0) : 0);
 
-/** The facts strip: containers running and container restarts. */
+/** The facts strip: containers running and container restarts. The count belongs to the Pod and goes with it. */
 export const facts = (s: PodLessonState) => [
   { id: "containers", value: countContainers(s) },
-  { id: "restarts", value: s.restarts },
+  { id: "restarts", value: s.pod === "gone" ? 0 : s.restarts },
 ];
 
 /* ---------------------------------------------------------------- layout (grid tiles) */

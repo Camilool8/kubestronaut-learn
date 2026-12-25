@@ -13,7 +13,7 @@ const STEPS = [
   { id: "volume", facts: { containers: 1, restarts: 0 } },
   { id: "second-container", facts: { containers: 2, restarts: 0 } },
   { id: "restart", facts: { containers: 2, restarts: 1 } },
-  { id: "gone", facts: { containers: 0, restarts: 1 } },
+  { id: "gone", facts: { containers: 0, restarts: 0 } },
   { id: "recap", facts: { containers: 2, restarts: 1 } },
 ] as const;
 const LIMITS: Record<string, { max?: number; floor?: number }> = { containers: {}, restarts: {} };

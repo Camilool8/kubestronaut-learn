@@ -1,7 +1,6 @@
 title: "Multi-container Pods: init, sidecar, ephemeral"
 summary: >-
-  Fill the three slots of one Pod in turn: an init container that runs and leaves, a sidecar that starts before the app
-  and stays, the app container, and then a debugging container added to the running Pod.
+  What if something must run before the app, or beside it? A Pod has a place for each.
 
 factsTitle: The Pod web
 
@@ -41,28 +40,22 @@ steps:
     kind: Concept
     body:
       - >-
-        Lesson 4.1 put two containers side by side in one Pod, sharing its address and volumes. The open Pod in the
-        diagram has three empty slots: <b>before</b>, <b>alongside</b> and <b>app</b>.
+        The containers of a Pod do not have to start together.
       - >-
-        A Pod can also order its containers in time. Some run before the application, some run beside it for its
-        whole life, and one kind can be added later to a Pod that is already running.
+        Some run <b>before</b> the app. Others run <b>alongside</b> it.
     sceneAlt: >-
       A large open Pod, web, with three empty labelled slots in a row: before, alongside and app. No container is
       running.
 
   init:
     short: Init container
-    label: Runs first, to completion, must succeed
+    label: "An init container runs first, then ends"
     kind: Process
     body:
       - >-
-        <b>Init containers</b> run before the app containers, one at a time, and each must finish successfully
-        before the next starts. In the diagram, <code>fetch</code> enters the <b>before</b> slot, writes a page into
-        <code>pages</code>, then fades back and its label says <b>finished</b>.
+        An <b>init container</b> runs first, does one job and ends. It must finish <b>without an error</b> before the next one starts.
       - >-
-        While <code>fetch</code> runs, the status reads <code>Init:0/2</code>, then <code>Init:1/2</code>. The docs show
-        this form for a Pod with two init containers, as here with the sidecar. Use init containers for setup the app image should not carry: tools, scripts,
-        waiting for a dependency.
+        This one, <code>fetch</code>, writes the page that the app will serve.
     cmd: kubectl get pod web --watch
     sceneAlt: >-
       The container fetch sits in the before slot, faded, its label reading finished, with a mount link to the
@@ -74,28 +67,22 @@ steps:
     kind: Rule
     body:
       - >-
-        A failing init container is retried by the kubelet until it succeeds. Watch <code>fetch</code> shake and
-        restart while the <b>app</b> slot stays empty. If the Pod's <code>restartPolicy</code> is <code>Never</code>,
-        the whole Pod is marked as failed instead.
+        <code>fetch</code> fails, so the kubelet runs it again. Until it succeeds, <b>the app does not start</b>.
       - >-
-        The app containers do not start in the meantime. The diagram stops while <code>fetch</code> is failing; once it succeeds, the Pod goes on as in the previous step.
+        If the Pod's own <code>restartPolicy</code> is <code>Never</code>, there is no second try: the whole Pod fails.
     sceneAlt: >-
       The container fetch stands in the before slot with a highlighted outline and shakes once. Its label reads
       failed, retrying. The alongside and app slots are empty.
 
   sidecar:
     short: Sidecar
-    label: Starts before the app and stays
+    label: "A sidecar starts before the app and stays"
     kind: Concept
     body:
       - >-
-        An init container with <code>restartPolicy: Always</code> is a <b>sidecar</b>. In the diagram,
-        <code>logger</code> enters the <b>alongside</b> slot, with a mount link to
-        <code>logs</code>. It keeps the same start order as other init containers, but once started it runs for the
-        Pod's whole life.
+        A <b>sidecar</b> is a helper that runs beside the app. This one, <code>logger</code>, looks after its logs.
       - >-
-        The kubelet can restart a sidecar independently of the app containers. The feature went Stable in
-        Kubernetes v1.33.
+        You write it as an init container with <code>restartPolicy: Always</code>. It starts before the app and <b>keeps running</b>.
     sceneAlt: >-
       The container logger sits in the alongside slot, outlined, with a mount link to the volume logs. The
       container fetch is faded, its label reading finished, in the before slot. The app slot is empty.
@@ -106,9 +93,9 @@ steps:
     kind: Process
     body:
       - >-
-        Now <code>nginx</code> enters the <b>app</b> slot. Mount links join it to both volumes:
-        <code>pages</code>, where <code>fetch</code> left the page, and <code>logs</code>, which
-        <code>logger</code> also mounts.
+        Now the app starts. <code>nginx</code> finds the page that <code>fetch</code> left for it in a <b>shared volume</b>.
+      - >-
+        A second volume holds the logs, which <code>logger</code> reads.
     cmd: kubectl logs web -c logger
     sceneAlt: >-
       All three slots are filled. fetch is faded and labelled finished; logger and nginx stand at full strength,
@@ -116,15 +103,13 @@ steps:
 
   shutdown:
     short: Leaving
-    label: Sidecars stop after the app
+    label: "The sidecar stops after the app"
     kind: Rule
     body:
       - >-
-        When the Pod is deleted, the app container is stopped first. Only once it has fully stopped does the
-        kubelet stop the sidecar. In the diagram <code>nginx</code> has gone and <code>logger</code> is still running; it stops next, then
-        the Pod is removed.
+        You delete the Pod. The <b>app stops first</b>, and only then does the sidecar stop.
       - >-
-        In a Job, which runs work meant to finish (lesson 4.8), a sidecar does not stop the Job from completing once the main container is done.
+        So the helper is there for as long as the app needs it.
     cmd: kubectl delete pod web
     sceneAlt: >-
       nginx has gone and its slot is empty again. logger is still there, outlined, and fetch is faded and labelled
@@ -136,12 +121,9 @@ steps:
     kind: Process
     body:
       - >-
-        The last kind is not in the manifest. An <b>ephemeral container</b> is added to a Pod that is already
-        running, for troubleshooting, which helps when the app image has no shell. In the diagram the Pod is
-        running and a <code>debugger</code> container stands in front, inside a dashed line.
+        Something is wrong, and the app's image has no tools to look inside. You can add a container to the <b>running Pod</b>.
       - >-
-        <code>--target</code> puts it in the process namespace of the named container. It has no ports or probes,
-        the kubelet never restarts it automatically, and it cannot be taken out once added.
+        It is called an <b>ephemeral container</b>. Kubernetes never restarts it by itself, and you cannot take it out again.
     cmd: kubectl debug -it web --image=busybox:1.36 --target=nginx
     sceneAlt: >-
       The Pod is running. fetch is faded and labelled finished, and logger and nginx stand beside it. A fourth
@@ -153,21 +135,15 @@ steps:
     kind: Recap
     body:
       - >-
-        Init containers run in order before the app, and each must succeed.
+        <b>Init container</b>: runs before the app, and must finish.
       - >-
-        <code>restartPolicy: Always</code> turns an init container into a sidecar that starts early, keeps running,
-        and stops after the app.
+        <b>Sidecar</b>: starts before the app, and stops after it.
       - >-
-        The app container runs beside the sidecar. An ephemeral container joins a running Pod for debugging and is never
-        automatically restarted.
-      - >-
-        Next, lesson 4.3: probes, hooks and how a container terminates.
-    note:
-      title: Three old names
-      text: >-
-        Sidecar, ambassador and adapter are three patterns for composite containers. A sidecar extends the main
-        container, an ambassador proxies a local connection to the outside world, and an adapter standardises the
-        main container's output. Lesson 18.2 covers them.
+        <b>Ephemeral container</b>: added later, to find a problem.
+    leadsTo: "How does Kubernetes know that the app inside is working?"
+    check:
+      question: "Your app must not start until its database answers. Which kind of container do you add?"
+      answer: "An init container. It waits for the database and ends, and only then does the app start."
     sceneAlt: >-
       The Pod web holds fetch, faded and labelled finished, logger and nginx, and a debugger standing in front
       of them inside a dashed line. Three containers are running.

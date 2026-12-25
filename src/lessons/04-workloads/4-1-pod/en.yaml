@@ -1,7 +1,6 @@
 title: The Pod
 summary: >-
-  Watch a Pod go from Pending to Running on a node, read its phase and conditions, add a volume and a second
-  container, then see a container restart inside the Pod and the Pod itself end when you delete it.
+  What happens to a Pod, from the moment you ask for it until you delete it?
 
 factsTitle: The Pod web
 
@@ -42,13 +41,9 @@ steps:
     kind: Concept
     body:
       - >-
-        The smallest unit you create and manage in Kubernetes is a <b>Pod</b>: one or more containers, plus the
-        storage and network they share. In earlier lessons each Pod was a closed block. Here you see one open: the wide blue tray
-        is the Pod, and the ribbed block in it is its
-        first container, <code>nginx</code>. There is no node and no status ring yet.
+        A <b>Pod</b> is the smallest thing you run in Kubernetes: one or more containers that share a network and storage.
       - >-
-        You rarely create Pods by hand. Workload resources such as a Deployment make them (lesson 4.4). Here you
-        make one to see inside.
+        Here you see one open. It has a single container: <code>nginx</code>, a web server.
     sceneAlt: >-
       A wide tray, the Pod web, with one container, nginx, standing in it. There is no node yet, and the Pod
       has no status ring.
@@ -59,11 +54,9 @@ steps:
     kind: Process
     body:
       - >-
-        You apply the manifest and the cluster accepts the Pod, but its containers are not ready to run yet, so its
-        phase is <b>Pending</b>. In the diagram the Pod waits above an empty node, not on it, and its hollow light
-        and dashed ring mark Pending.
+        The cluster has accepted the Pod, but it is not running yet. This phase is called <b>Pending</b>.
       - >-
-        Pending includes the time the Pod waits for a node and the time its images take to download.
+        The Pod is waiting for a node, or for its image to download. An image is the packaged app a container starts from.
     cmd: kubectl apply -f web.yaml
     sceneAlt: >-
       The Pod web waits above an empty node plate, not on it. Its status light is hollow with a dashed ring, and
@@ -75,12 +68,9 @@ steps:
     kind: Process
     body:
       - >-
-        The Pod is scheduled and bound to a node: <code>spec.nodeName</code> names it. A Pod is scheduled once in
-        its lifetime and never moves to another node. In the diagram the Pod settles onto the node, and its light turns
-        green.
+        The Pod gets a node, and stays there. It <b>never moves</b> to another one.
       - >-
-        The phase is now <b>Running</b>: a node has the Pod, its containers exist, and at least one is running or
-        starting. The Pod also has its own IP address, here a made-up <code>10.1.0.7</code>.
+        Its container starts, and the phase becomes <b>Running</b>. The Pod now has its own IP address.
     cmd: kubectl get pod web -o wide
     sceneAlt: >-
       The Pod web now stands on the node plate with its nginx container inside, and its light is green. Its sticker
@@ -92,21 +82,11 @@ steps:
     kind: Rule
     body:
       - >-
-        The phase is one word; <code>status.conditions</code> is the detail, each one <code>True</code>,
-        <code>False</code> or <code>Unknown</code>. The sticker lists five, all True: <code>PodScheduled</code>,
-        <code>PodReadyToStartContainers</code> (sandbox, network, volumes ready), <code>ContainersReady</code>,
-        <code>Initialized</code> (init containers done) and <code>Ready</code>.
+        The phase is one word. <b>Conditions</b> give the detail, and each one is True, False or Unknown.
       - >-
-        <code>Ready</code> is the one that matters to traffic: the Pod can take requests and a Service that
-        selects it sends it traffic (lesson 6.2). <code>DisruptionTarget</code>, <code>PodResizePending</code> and
-        <code>PodResizeInProgress</code> cover a coming disruption and a resize.
-    note:
-      title: Five phases
-      text: >-
-        The phases are <code>Pending</code>, <code>Running</code>, <code>Succeeded</code>, <code>Failed</code>,
-        <code>Unknown</code>. Succeeded: all containers finished successfully, none will restart. Failed: all finished, at least one
-        failed. Unknown: the state could not be read, usually a node communication problem. The API
-        reference marks it deprecated, not set since 2015.
+        The one to watch is <code>Ready</code>. It means the Pod <b>can take requests</b>.
+      - >-
+        Two more phases, Succeeded and Failed, mean that the containers have ended.
     cmd: kubectl get pod web -o jsonpath='{range .status.conditions[*]}{.type}={.status}{"\n"}{end}'
     sceneAlt: >-
       A list sticker on the Pod web shows five conditions, all True: PodScheduled, PodReadyToStartContainers,
@@ -114,16 +94,13 @@ steps:
 
   volume:
     short: Volume
-    label: A volume belongs to the Pod
+    label: Containers can share a volume
     kind: Concept
     body:
       - >-
-        A Pod can declare <b>volumes</b>. This one is an <code>emptyDir</code>: it starts empty when the Pod is
-        placed on a node and is deleted when the Pod leaves that node. In the diagram the volume is the lit block
-        inside the Pod, next to the container.
+        A <b>volume</b> is a folder that the Pod gives to its containers.
       - >-
-        The solid link from the volume to the <code>nginx</code> container is a mount: nginx mounts the volume at
-        <code>/usr/share/nginx/html</code>.
+        This kind is called <code>emptyDir</code>. It starts empty, and it is <b>deleted with the Pod</b>.
     sceneAlt: >-
       A volume block, emptyDir pages, stands in the Pod in front of the nginx container, joined to it by a solid
       mount link.
@@ -134,13 +111,9 @@ steps:
     kind: Concept
     body:
       - >-
-        A second container, <code>writer</code>, joins the same Pod and enters the diagram beside
-        <code>nginx</code>. Containers in a Pod share one IP address and port space and reach each other on
-        <code>localhost</code>, so the Pod's sticker still shows one address.
+        This Pod has a second container, <code>writer</code>. Both share <b>one address</b>, and reach each other on <code>localhost</code>.
       - >-
-        Both containers mount the same volume, each through its own link. <code>writer</code> writes a page into it
-        every five seconds. The command requests <code>localhost:80</code> from inside
-        <code>writer</code>.
+        They share the volume too. <code>writer</code> puts a page in it, and <code>nginx</code> serves that page.
     cmd: kubectl exec web -c writer -- wget -qO- localhost:80
     sceneAlt: >-
       A second container, writer, stands in the Pod beside nginx, with its own mount link to the volume. The
@@ -152,17 +125,11 @@ steps:
     kind: Process
     body:
       - >-
-        The nginx process stops. The Pod is not replaced: the kubelet restarts that container inside the same Pod, as
-        <code>restartPolicy</code> says, and <code>Always</code> is the default. In the diagram the
-        <code>nginx</code> container dims, then comes back, and the restarts count goes to 1.
+        The <code>nginx</code> container stops. The <b>kubelet</b>, the program that runs Pods on a node, starts it again.
       - >-
-        Only the container restarts. The <code>writer</code> container, the volume and the Pod do not change in the
-        diagram.
-    note:
-      title: Back-off
-      text: >-
-        The kubelet waits longer after each repeated restart: 10s, 20s, 40s and so on, up to 300 seconds
-        (5 minutes). A container that runs 10 minutes without trouble starts the delay over.
+        It is the <b>same Pod</b>, with the same volume.
+      - >-
+        If it keeps stopping, the wait before each restart grows, up to five minutes.
     cmd: kubectl get pod web
     sceneAlt: >-
       The nginx container is lit: it is back after a restart, and the restarts count reads 1. The writer, the volume,
@@ -170,20 +137,17 @@ steps:
 
   gone:
     short: Gone for good
-    label: Delete it and nothing brings it back
+    label: "Delete this Pod, and nothing replaces it"
     kind: Rule
     body:
       - >-
-        Delete the Pod and it is gone, together with its <code>emptyDir</code>, which is deleted when the Pod is
-        removed from its node. In the diagram the whole Pod is gone, with its containers and
-        volume, and the node is empty.
+        You delete the Pod. Its containers and its <code>emptyDir</code> go with it.
       - >-
-        Pods are designed to be disposable. Nothing in this lesson recreates this one. A Pod you make later from the
-        same manifest is a new Pod, with a new UID.
+        Nothing is watching over this Pod, so <b>nothing replaces it</b>. If you apply the file again, you get a new Pod.
     cmd: kubectl delete pod web
     sceneAlt: >-
       The Pod web, with its containers, volume and links, is gone. The node plate is empty. Containers running is 0
-      and the restarts count still reads 1.
+      and the restarts count is back to 0.
 
   recap:
     short: Recap
@@ -191,14 +155,14 @@ steps:
     kind: Recap
     body:
       - >-
-        A <b>Pod</b> is the smallest unit you create: containers, plus the network and storage they share.
+        <b>Pod</b>: containers that share one address and can share volumes.
       - >-
-        It starts <code>Pending</code>, then runs on a node. <code>status.conditions</code> gives the detail, and
-        <code>Ready</code> is the one that matters to traffic.
+        <b>Restart</b>: a container starts again, and the Pod stays.
       - >-
-        Its containers share one IP address and can mount the same volumes.
-      - >-
-        A container restart keeps the Pod. Deleting the Pod ends it and its <code>emptyDir</code>. Lesson 4.2 adds
-        more containers, lesson 4.3 adds probes, and lesson 4.4 adds controllers.
+        <b>Delete</b>: the Pod is gone for good.
+    leadsTo: "What if something must run before the app, or beside it?"
+    check:
+      question: "A container in your Pod crashes. Do you lose the files in its <code>emptyDir</code>?"
+      answer: "No. An <code>emptyDir</code> lives as long as its Pod, and the Pod is still there."
     sceneAlt: >-
       The Pod web once more, running on its node, with the containers nginx and writer and the volume they share.

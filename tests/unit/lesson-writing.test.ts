@@ -1,12 +1,8 @@
-/*
- * The limits of docs/WRITING.md, held on every published lesson but the ones written before the guide. A lesson leaves
- * BEFORE_THE_GUIDE when it is rewritten; none is ever added.
- */
+/* The limits of docs/WRITING.md, held on every published lesson. */
 import { READY } from "../../src/curriculum/ready";
 import type { StepText } from "../../src/lessons/define";
 import { loadLesson } from "../../src/lessons/registry";
 
-const BEFORE_THE_GUIDE = ["2.1", "2.2", "3.2", "4.1", "4.2", "4.3", "4.4"];
 const MAX = { body: 45, sentence: 20, paragraphs: 3, bold: 2, recapBold: 3, boldWords: 5, note: 35, answer: 30 };
 const LESSON = { min: 170, max: 400 };
 
@@ -18,7 +14,7 @@ const prose = (t: StepText) => [...t.body, t.note?.text ?? "", t.check?.question
 /** Reminders, pointers ahead, and words that blame a stuck reader. */
 const BANNED = /\b(lesson \d+\.\d+|as we saw|as you saw|go back to|in this lesson|next lesson|simply|just|easy|easily|obviously|utili[sz]e)\b/i;
 
-for (const id of READY.filter((r) => !BEFORE_THE_GUIDE.includes(r))) {
+for (const id of READY) {
   describe(`lesson ${id} follows docs/WRITING.md`, async () => {
     const { text } = await loadLesson(id);
     const steps = Object.entries(text.steps);

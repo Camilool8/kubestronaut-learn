@@ -1,7 +1,6 @@
 title: Names, namespaces, labels, annotations, selectors
 summary: >-
-  Four Pods stand in two namespaces. See what names, namespaces, labels and selectors each say about them, and count
-  how many a selector picks.
+  How do you find the right thing among hundreds? By its name, or by the labels you give it.
 
 factsTitle: Four Pods, two namespaces
 
@@ -38,15 +37,13 @@ codeComments:
 steps:
   name:
     short: Names
-    label: A name is unique for its kind, in its namespace
+    label: "Every object has a name"
     kind: Concept
     body:
       - >-
-        Every object you create has a <b>name</b>, one of the identifying fields in its metadata (lesson 3.1). Two objects of the same kind cannot share a name in the same
-        namespace, but a Pod and a Deployment can both be called <code>web</code>.
+        An object is anything the cluster keeps a record of, such as a Pod. Each one has a <b>name</b>, and two Pods in the same group cannot share one.
       - >-
-        Kubernetes also generates a <b>UID</b> for each object, and no two objects get the same one in the whole life
-        of the cluster. The Pod's sticker shows both its name and its UID. The UID is made up.
+        Kubernetes also gives each object a <b>UID</b>. It is never used twice.
     sceneAlt: >-
       One Pod, web, stands alone. Its sticker shows the name web and a made-up UID. No Pod is lit.
 
@@ -56,11 +53,9 @@ steps:
     kind: Concept
     body:
       - >-
-        A <b>namespace</b> separates groups of resources inside one cluster. A name has to be unique inside its
-        namespace, not across namespaces.
+        That group is a <b>namespace</b>. Each one has its own names.
       - >-
-        So <code>dev</code> and <code>prod</code> can each hold a Pod called <code>web</code> and another called
-        <code>api</code>: four Pods, and two names used twice.
+        So <code>dev</code> and <code>prod</code> can both have a Pod called <code>web</code>.
     sceneAlt: >-
       Two plots, Namespace dev and Namespace prod, each hold two Pods, named web and api.
 
@@ -70,10 +65,9 @@ steps:
     kind: Concept
     body:
       - >-
-        These four are there from the start. <code>default</code> is there so a new cluster works before you create any namespace. <code>kube-system</code> holds objects the Kubernetes system creates.
+        A new cluster comes with <b>four namespaces</b>. <code>default</code> is ready for your objects, and <code>kube-system</code> holds the system's own.
       - >-
-        Any client can read <code>kube-public</code>, signed in or not, and it is mostly kept for cluster use. <code>kube-node-lease</code> holds one Lease per node, which the kubelet uses for heartbeats.
-        <code>dev</code> and <code>prod</code> are ones you add.
+        <code>kube-public</code> can be read without signing in. <code>kube-node-lease</code> holds a sign of life from each node.
     cmd: kubectl get namespaces
     sceneAlt: >-
       Four empty plots: default, kube-system, kube-public and kube-node-lease.
@@ -84,14 +78,9 @@ steps:
     kind: Rule
     body:
       - >-
-        Most objects, such as Pods, Services and Deployments, live in a namespace, but not all. A namespace is not inside another one, and Nodes and PersistentVolumes (storage, lesson 8.2) sit outside any namespace.
+        Pods live in a namespace. Nodes do not: a node belongs to the <b>whole cluster</b>.
       - >-
-        So the Node stands outside both plots: it is cluster-wide. The command lists every kind that has no
-        namespace.
-    note:
-      title: When to add one
-      text: >-
-        Namespaces suit setups where many users work across several teams or projects. With only a few to tens of users you should not need them. To separate close variants, such as versions of one program, use labels in the same namespace.
+        The command lists every kind of object that has no namespace.
     cmd: kubectl api-resources --namespaced=false
     sceneAlt: >-
       The plots dev and prod, and a Node, lit, that stands outside both of them.
@@ -102,12 +91,9 @@ steps:
     kind: Concept
     body:
       - >-
-        <b>Labels</b> are key and value pairs you attach to objects, to describe them in your own terms. The core
-        system gives them no meaning of its own. Each Pod here lists two of them, <code>app</code>
-        and <code>tier</code>.
+        A <b>label</b> is a key and a value you put on an object, like <code>app=web</code>. You choose both.
       - >-
-        Unlike a name, a label can be shared, and many objects are expected to carry the same ones. Every web Pod
-        carries <code>app=web</code>, in both namespaces. <code>tier</code> is frontend or backend.
+        A name is unique. A label is <b>meant to be shared</b>: every web Pod has <code>app=web</code>.
     sceneAlt: >-
       Each of the four Pods lists two labels: app, with the value web or api, and tier, with the value frontend or
       backend.
@@ -118,26 +104,23 @@ steps:
     kind: Process
     body:
       - >-
-        A <b>selector</b> is a question about labels. Equality-based ones use <code>=</code>, <code>==</code> and
-        <code>!=</code>. Set-based ones use <code>in</code>, <code>notin</code>, or a bare key to ask whether it
-        exists. A comma means <b>and</b>. There is no <b>or</b>.
+        A <b>selector</b> finds objects by their labels. <code>app=web</code> finds two Pods, one in each namespace.
       - >-
-        The chip asks <code>app=web</code> across both namespaces. The two web Pods light up, one in each. The
-        command is longer: it combines both kinds of selector and selects web and api in each namespace.
-    cmd: kubectl get pods -A -l 'app in (web,api),tier!=cache'
+        A comma means <b>and</b>. There is no “or”, but you can list several values: <code>app in (web,api)</code>.
+    cmd: kubectl get pods -A -l app=web
     sceneAlt: >-
       A tag that reads selector: app=web has dashed links to the two web Pods, one in dev and one in prod. Those two are
       lit and the two api Pods are dimmed. Two Pods selected.
 
   used-by:
     short: Who uses selectors
-    label: Controllers and Services find their Pods this way
+    label: "A Service finds its Pods by label"
     kind: Rule
     body:
       - >-
-        Selectors are how one object reaches others without naming them. A Service (lesson 6.2), a stable address for a group of Pods, points at its Pods with a label selector, and a Deployment (lesson 4.4) has one too.
+        A <b>Service</b> is one fixed address for a group of Pods. It finds them with a selector, so you do not list them by name.
       - >-
-        Here a Service stands in dev with the selector <code>tier=frontend</code>. A Service accepts only equality-based selectors. It lights the one dev Pod with that tier, web. The command lists the same Pod.
+        This one asks for <code>tier=frontend</code> in <code>dev</code>. It finds one Pod.
     cmd: kubectl get pods -n dev -l tier=frontend
     sceneAlt: >-
       A Service in the dev plot, with the selector tier=frontend, has a dashed link to the dev web Pod. That Pod is lit
@@ -149,15 +132,9 @@ steps:
     kind: Concept
     body:
       - >-
-        <b>Annotations</b> are also keys and values, but they hold information that does not identify the object, for tools and libraries to read: links to logging or monitoring systems, a rollout tool's data, or a tool's name, version and build.
+        An <b>annotation</b> is also a key and a value, but it is only a note. It holds details for people and tools, such as a commit.
       - >-
-        Annotations do not identify objects and are not used to select them, so a label selector never matches on one. The tag is a label;
-        the paper note is an annotation, and holds a commit.
-    note:
-      title: Field selectors
-      text: >-
-        You can also filter on the value of a resource field. For example, kubectl get pods --field-selector
-        status.phase=Running selects the Pods whose status.phase is Running.
+        Selectors <b>cannot find annotations</b>. To find things, use a label.
     sceneAlt: >-
       The Pod web from close up. On one side a tag, its label app=web; on the other, lit, a paper note, its annotation
       with a commit.
@@ -168,15 +145,15 @@ steps:
     kind: Recap
     body:
       - >-
-        A <b>name</b> is unique for its kind within a namespace. A <b>UID</b> is unique for the whole life of the
-        cluster.
+        <b>Name</b>: unique for its kind, in one namespace.
       - >-
-        A <b>namespace</b> scopes names. Some kinds, such as Nodes and PersistentVolumes, belong to no namespace.
+        <b>Label</b>: shared by many objects, and selectors find them by it.
       - >-
-        <b>Labels</b> describe and <b>selectors</b> pick by them, with <b>and</b> but no <b>or</b>.
-      - >-
-        <b>Annotations</b> hold non-identifying information that nothing selects on. Next, lesson 3.3: three ways to
-        send an object to the cluster, and who owns each field.
+        <b>Annotation</b>: a note that selectors cannot find.
+    leadsTo: "How do you send an object to the cluster, and who can change it?"
+    check:
+      question: "You want to list every Pod that belongs to one team. Do you use a label or an annotation?"
+      answer: "A label. Selectors find objects by label, and they cannot find annotations."
     sceneAlt: >-
       The selector app=web again, with dashed links to the two web Pods, one in dev and one in prod. Those two are lit, each
       with its name and labels, and the two api Pods are dimmed.
