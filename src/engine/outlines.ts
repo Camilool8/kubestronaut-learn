@@ -134,6 +134,21 @@ export function loopGlyph(size: number): Ring[] {
   return [arrow(20), arrow(200)];
 }
 
+/** One point that fans out to three, with a gap at each end of a line: a load balancer, which spreads requests. */
+export function splitGlyph(size: number): Ring[] {
+  const [from, r, half] = [[size * 0.16, size / 2] as const, size * 0.13, size * 0.04];
+  const ends = [0.13, 0.5, 0.87].map((v) => [size * 0.85, size * v] as const);
+  const line = ([x, y]: readonly [number, number]): Ring => {
+    const [dx, dy] = [x - from[0], y - from[1]];
+    const len = Math.hypot(dx, dy);
+    const [u, v] = [dx / len, dy / len];
+    const p = (along: number, side: number): [number, number] => [from[0] + u * along - v * side, from[1] + v * along + u * side];
+    const [a, b] = [r * 1.75, len - r * 1.45];
+    return [p(a, -half), p(b, -half), p(b, half), p(a, half)];
+  };
+  return [dot(...from, r), ...ends.map((e) => dot(...e, r)), ...ends.map(line)];
+}
+
 /** A sheet of paper with a folded corner and lines of writing: a note (an annotation). 0.9 by 1.1 tiles times `k`. */
 export function note(k = 1): { ring: Ring; marks: Ring[]; w: number; d: number } {
   const [w, d, fold] = [0.9 * k, 1.1 * k, 0.28 * k];

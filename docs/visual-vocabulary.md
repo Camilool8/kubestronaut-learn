@@ -173,7 +173,8 @@ A new object must be told apart at a glance, and colour alone does not do that. 
    the API server, the scheduler and both controller managers with one and the same glyph (only the name under it
    differs), so only the API server wears it. The scheduler carries a sign of its own, four places with one taken
    (`slotsGlyph`), and a controller and a controller manager a control loop (`loopGlyph`); the cloud one is dashed, because it is
-   optional. The `control-plane` icon is the whole control plane's, never one component's.
+   optional. A load balancer is no Kubernetes object: it is a `network` block with one point that fans out to three
+   (`splitGlyph`, 2.7). The `control-plane` icon is the whole control plane's, never one component's.
 4. **Its colour**, which says its role and never stands alone.
 
 The control plane is an orchid plate with the `control-plane` icon in its back corner; its components stand on it in

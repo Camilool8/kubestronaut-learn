@@ -1,0 +1,134 @@
+title: The node
+summary: >-
+  How does the cluster know that a node is well, and what happens when it hears nothing?
+
+factsTitle: The two nodes
+
+facts:
+  ready:
+    short: node ready|nodes ready
+    label: Nodes that are ready
+
+sceneLabels:
+  api: API server
+  node1: node 1
+  node2: node 2
+  kubelet: kubelet
+  ready: Ready
+  notReady: NotReady
+  lease: Lease
+  fresh: 3 seconds old
+  late: 30 seconds old
+  old: 50 seconds old
+  gone: over 5 minutes old
+  newPod: new Pod
+
+codeComments:
+  "9": the kubelet writes the time here
+
+steps:
+  joins:
+    short: It joins
+    label: "The node reports itself"
+    kind: Concept
+    body:
+      - >-
+        When the kubelet starts, it tells the API server: <b>here is a node</b>. That is how a node joins the list.
+      - >-
+        It also reports what the node has, such as its CPU, its memory and its address.
+    cmd: kubectl get nodes
+    sceneAlt: >-
+      Two nodes, each with a kubelet and a ready Pod. An arrow goes from the kubelet on node 1 to the API server.
+
+  heartbeat:
+    short: Heartbeat
+    label: "Every 10 seconds: I am here"
+    kind: Process
+    body:
+      - >-
+        The kubelet sends a <b>heartbeat</b>, a small sign that it is alive. By default, it does so every 10 seconds.
+      - >-
+        Each node has a <b>Lease</b> for this. The kubelet writes the time in it, on line 9.
+    cmd: kubectl get leases -n kube-node-lease
+    sceneAlt: >-
+      A sheet named Lease stands on the API server. It is 3 seconds old. The arrow from the kubelet on node 1 goes to the API server.
+
+  status:
+    short: Ready
+    label: "Ready means: send me Pods"
+    kind: Concept
+    body:
+      - >-
+        <b>Ready</b> says that the node is well and can take Pods.
+      - >-
+        The command shows more: whether the node is short of <b>memory or disk</b>, and how much it has.
+    cmd: kubectl describe node node-1
+    sceneAlt: >-
+      Both nodes now have the word Ready.
+
+  silence:
+    short: Silence
+    label: "The heartbeats stop"
+    kind: Process
+    body:
+      - >-
+        Now nothing comes from node 1. Its kubelet may have stopped, or the network may be broken. From here, both <b>look the same</b>.
+      - >-
+        Nothing happens at once. The cluster <b>waits</b> 50 seconds by default.
+    sceneAlt: >-
+      The kubelet on node 1 is dimmed and its arrow is gone. The Lease is 30 seconds old. Both nodes still have the word Ready, and the
+      Pod on node 1 still runs.
+
+  not-ready:
+    short: NotReady
+    label: "Then the node is NotReady"
+    kind: Process
+    body:
+      - >-
+        The node controller, in the controller manager, now marks node 1. You see <code>NotReady</code>, and it gets <b>no new Pods</b>.
+      - >-
+        The Pod on it <b>may still run</b>. The cluster cannot know.
+    cmd: kubectl get nodes
+    sceneAlt: >-
+      The Lease is 50 seconds old, and node 1 has the word NotReady. Its Pod is still there. Node 2 is Ready.
+
+  replaced:
+    short: Replaced
+    label: "Later, its Pods are replaced"
+    kind: Process
+    body:
+      - >-
+        After 5 more minutes, the cluster <b>gives up</b> the Pods on node 1. A controller, such as a Deployment's, makes new ones on other nodes.
+      - >-
+        So a short break does not move your Pods. <b>A long one does</b>.
+    sceneAlt: >-
+      The Lease is over 5 minutes old. The Pod on node 1 is struck through, and a new Pod runs on node 2.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>Heartbeat</b>: the kubelet writes the time into a Lease.
+      - >-
+        <b>NotReady</b>: here, no heartbeat for too long. No new Pods go there.
+      - >-
+        <b>5 minutes later</b>: its Pods are replaced on other nodes.
+    leadsTo: "A node can fail, and the cluster goes on. What if the control plane fails?"
+    check:
+      question: "A node shows NotReady. Is your app on it down?"
+      answer: "Not always. Often the cluster hears nothing from the kubelet, and the containers still run."
+    sceneAlt: >-
+      Node 1 is NotReady and its Pod is struck through. Node 2 is Ready, with two Pods.
+
+examDetails:
+  - question: "In which namespace are the Leases of the nodes?"
+    answer: "<code>kube-node-lease</code>. Each Lease has the name of its node."
+    source: { title: "Leases", url: "https://kubernetes.io/docs/concepts/architecture/leases/" }
+  - question: "Which value does the Ready condition get when the heartbeats stop?"
+    answer: "<code>Unknown</code>. <code>False</code> means that the node is known not to be healthy."
+    source: { title: "Node Status", url: "https://kubernetes.io/docs/reference/node/node-status/" }
+  - question: "How does the cluster keep new Pods away from a node that it cannot reach?"
+    answer: "With a <b>taint</b>, a mark on the node: <code>node.kubernetes.io/unreachable</code>."
+    source: { title: "Taints and Tolerations", url: "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/" }

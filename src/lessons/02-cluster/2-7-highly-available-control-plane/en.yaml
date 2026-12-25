@@ -1,0 +1,122 @@
+title: A highly available control plane
+summary: >-
+  What happens when the control plane fails, and how do you build one that keeps going?
+
+factsTitle: The machines
+
+facts:
+  machines:
+    short: machine|machines
+    label: Machines for the control plane and etcd
+
+sceneLabels:
+  cp: control plane
+  down: down
+  nodes: nodes
+  api: API server
+  etcd: etcd
+  balancer: load balancer
+  address: one address
+  own: etcd machines
+  first: machine 1
+  others: machine 2
+  third: machine 3
+  init: init
+  join: join
+  node: node
+
+codeComments:
+  "4": the address of the load balancer
+
+steps:
+  one:
+    short: One machine
+    label: "One control plane can fail"
+    kind: Concept
+    body:
+      - >-
+        Here the whole control plane is on <b>one machine</b>, and it goes down.
+      - >-
+        The Pods on the nodes should <b>keep running</b>. But you cannot start, stop or update Pods until it is back.
+    cmd: kubectl get nodes -l node-role.kubernetes.io/control-plane
+    sceneAlt: >-
+      The control plane machine is dimmed, with the word down. Two nodes still have their ready Pods.
+
+  three:
+    short: Three machines
+    label: "Use three, behind one address"
+    kind: Concept
+    body:
+      - >-
+        So you run the control plane on <b>three machines</b>. Each has its own API server.
+      - >-
+        The nodes need one address for all three. A <b>load balancer</b> has it, and sends each request to a machine that is up.
+    sceneAlt: >-
+      An arrow goes from a node to a load balancer. From there, an arrow goes to each of three machines, and each machine has an
+      API server.
+
+  stacked:
+    short: Stacked
+    label: "etcd on the same machines"
+    kind: Concept
+    body:
+      - >-
+        Each of the three can also have an etcd member. This is called <b>stacked</b>, and it is the simple way.
+      - >-
+        But if a machine fails, you lose <b>two things at once</b>: an API server and an etcd member.
+    sceneAlt: >-
+      Each of the three machines has an API server and an etcd cylinder. The third machine is dimmed, with the word down.
+
+  external:
+    short: External
+    label: "Or etcd on its own machines"
+    kind: Concept
+    body:
+      - >-
+        You can also give etcd three machines of its own. This is called <b>external</b>.
+      - >-
+        Now a machine that fails takes only an API server or only an etcd member. The price is <b>six machines</b>, not three.
+    sceneAlt: >-
+      Three machines with an API server each, and three more machines behind them with an etcd cylinder each.
+
+  build:
+    short: Build it
+    label: "Build it with kubeadm"
+    kind: Action
+    body:
+      - >-
+        <code>kubeadm</code> is a tool that sets up a cluster. Line 4 gives it the <b>address of the load balancer</b>.
+      - >-
+        You run <code>kubeadm init</code> on the first machine. On the others, you run <code>kubeadm join</code> with <code>--control-plane</code>.
+    cmd: sudo kubeadm init --config kubeadm-config.yaml --upload-certs
+    sceneAlt: >-
+      Three machines with an API server and an etcd cylinder each. The first has the word init, and the other two have the word join.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>Three machines</b>: one can fail, and the cluster goes on.
+      - >-
+        <b>Load balancer</b>: one address for all the API servers.
+      - >-
+        <b>Stacked or external</b>: etcd on the same three machines, or on three more.
+    leadsTo: "The cluster stands. What can you ask it for, and how do you write it down?"
+    check:
+      question: "You have two control plane machines with stacked etcd, and one fails. Does the cluster go on?"
+      answer: "No. etcd has two members, and one is not more than half of two. You need three."
+    sceneAlt: >-
+      The load balancer with an arrow to each of three machines. Each has an API server and an etcd cylinder.
+
+examDetails:
+  - question: "How many machines do you need at least for each of the two ways?"
+    answer: "Stacked: <b>three</b>. External: <b>six</b>, three for the control plane and three for etcd."
+    source: { title: "Options for Highly Available Topology", url: "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/ha-topology/" }
+  - question: "What does <code>--upload-certs</code> do?"
+    answer: "It uploads the certificates that the control plane machines share, so the others can get them when they join."
+    source: { title: "Creating Highly Available Clusters with kubeadm", url: "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/high-availability/" }
+  - question: "Which flag of <code>kubeadm init</code> sets the shared address, without a file?"
+    answer: "<code>--control-plane-endpoint</code>."
+    source: { title: "Creating Highly Available Clusters with kubeadm", url: "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/high-availability/" }

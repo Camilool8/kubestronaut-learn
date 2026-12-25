@@ -1,4 +1,4 @@
-import { door, flow, floor, glyph, link, lit, pod, POD_SIZE, podStatus, resource, rim, solid } from "../../../engine/builders";
+import { app, door, flow, floor, glyph, link, lit, pod, POD_SIZE, podStatus, resource, solid } from "../../../engine/builders";
 import { iso } from "../../../engine/iso";
 import { backOf, CENTRE, leftOf, rightOf, seen, type Box, type Offset } from "../../../engine/layout";
 import { cloud, disc, loopGlyph, slotsGlyph } from "../../../engine/outlines";
@@ -48,12 +48,12 @@ const NODES = ROW.map((r) => seen(r, 0, { w: 2.8, d: 2.8, h: PLATE })) as [Box, 
 /** A Pod's place on a node, `across` tiles to the right of its centre. */
 const podOn = (b: Box, across: number) => ({ x: b.x + b.w / 2 + across / 2 - POD_SIZE.w / 2, y: b.y + b.d / 2 - across / 2 - POD_SIZE.d / 2, z: PLATE });
 
-/** One node from close up: the runtime is the tray its Pod stands on. */
+/** One node from close up: its Pod at the back, and in front of it the three parts that make it run. */
 const BIG = seen(0, 0, { w: 6.6, d: 6.6, h: PLATE });
-const RUNTIME = seen(0, -2.4, { w: 2.6, d: 2.6, h: 0.35 }, PLATE);
+const RUNTIME = seen(0, 2.5, { w: 1.6, d: 1.6, h: 0.75 }, PLATE);
 const GUEST = { w: 1.2, d: 1.44, h: 1.17 };
-const KUBELET = seen(-3.2, 1.8, { w: 1.6, d: 1.6, h: 0.9 }, PLATE);
-const PROXY = seen(3.2, 1.8, { w: 1.6, d: 1.6, h: 0.6 }, PLATE);
+const KUBELET = seen(-3.4, 0, { w: 1.6, d: 1.6, h: 0.9 }, PLATE);
+const PROXY = seen(3.4, 0, { w: 1.6, d: 1.6, h: 0.6 }, PLATE);
 
 const CP = seen(0, 0, { w: 6.8, d: 6.8, h: PLATE });
 const API = seen(0, -3.2, { w: 1.9, d: 1.7, h: 1.4 }, PLATE);
@@ -133,13 +133,11 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
 
   // One node from close up.
   actors.set("big-node", resource(root, { kind: "node", at: BIG, size: BIG, icon: { id: "node", at: { x: 5.4, y: 5.4 }, size: 0.9 }, sticker: { title: label("node"), offset: [-40, -46], anchor: [BIG.x, BIG.y + 2.4, PLATE] } }));
-  const runtime = resource(root, { kind: "container", at: RUNTIME, size: RUNTIME, sticker: { title: label("runtime"), offset: [60, -6] } });
-  rim(runtime, RUNTIME);
-  actors.set("runtime", runtime);
-  const guestAt = { x: RUNTIME.x + (RUNTIME.w - GUEST.w) / 2, y: RUNTIME.y + (RUNTIME.d - GUEST.d) / 2, z: RUNTIME.z + RUNTIME.h };
-  actors.set("guest", pod(root, { kind: "pod", at: guestAt, size: GUEST, id: "guest", sticker: { title: label("pod"), offset: [44, -40], anchor: rightOf({ ...guestAt, ...GUEST }) } }));
+  const guestAt = seen(0, -3.2, GUEST, PLATE);
+  actors.set("guest", pod(root, { kind: "pod", at: guestAt, size: GUEST, id: "guest", sticker: { title: label("pod"), offset: [44, -40], anchor: rightOf(guestAt) } }));
   actors.set("kubelet", resource(root, { kind: "node", at: KUBELET, size: KUBELET, icon: "kubelet", sticker: { title: label("kubelet"), offset: [-64, 48], anchor: leftOf(KUBELET) } }));
   actors.set("kube-proxy", resource(root, { kind: "node", at: PROXY, size: PROXY, icon: "k-proxy", sticker: { title: label("kubeProxy"), offset: [64, 48], anchor: rightOf(PROXY) } }));
+  actors.set("runtime", app(root, { at: RUNTIME, size: RUNTIME, sticker: { title: label("runtime"), offset: [-90, 96], anchor: leftOf(RUNTIME) } }));
 
   // The control plane and its four components.
   actors.set("cp", resource(root, { kind: "control-plane", at: CP, size: CP, sticker: { title: label("controlPlane"), offset: [-50, -46], anchor: [CP.x, CP.y + 2.4, PLATE] } }));

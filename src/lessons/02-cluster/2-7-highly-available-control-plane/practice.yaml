@@ -1,0 +1,17 @@
+simulator:
+  testable: false
+  reason: the bank has no question that depends on the control plane topology
+ownCluster:
+  kubeadm: |
+    # list the control plane nodes
+    kubectl get nodes -l node-role.kubernetes.io/control-plane
+    # list the API server addresses behind the kubernetes Service
+    kubectl get endpoints kubernetes
+    # list the Leases; the scheduler and controller manager ones name their holder
+    kubectl get leases -n kube-system
+  k3s: |
+    # list the control plane nodes
+    kubectl get nodes -l node-role.kubernetes.io/control-plane
+    # list the API server addresses behind the kubernetes Service
+    kubectl get endpoints kubernetes
+  differences: "Both clusters had one control plane node and one endpoint behind the kubernetes Service, and both print the Endpoints deprecation warning on 1.37. On kubeadm, kubectl get leases -n kube-system lists three Leases: apiserver, kube-controller-manager and kube-scheduler, the last two held by the node name plus a suffix. On k3s it lists only the apiserver Lease, with no scheduler or controller manager Lease, so that command is left out of the k3s block."
