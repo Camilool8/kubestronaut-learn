@@ -199,6 +199,7 @@ what stands in it.
 - **Three lines, and no more** (`REGION_LINES`): solid, dashed (`8 5`) and dotted (`1 6`, round caps). The line says
   which region it is; a scene never tells two regions apart by colour. `thin` draws the line at the label weight for an
   inner or lesser region.
+- **An API group** is a dotted region round the kinds in it (3.4). A Namespace keeps the solid line and the plate.
 - **Rectangle or round.** A rectangle is rounded in plan like a block; a round region is the ellipse inscribed in its
   rectangle, so a square gives a circle on the floor. Round regions nest (lesson 12.1's rings).
 - **A fill makes it a plate.** `fill` adds a faint tint of the ink (`--region-fill`) inside the line: a Namespace, with

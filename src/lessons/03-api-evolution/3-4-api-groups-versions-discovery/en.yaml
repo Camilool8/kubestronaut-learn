@@ -1,0 +1,152 @@
+title: API groups, versions and discovery
+summary: >-
+  What does the first line of a manifest mean, and how do you find what a cluster knows?
+
+factsTitle: In this lesson
+
+facts:
+  groups:
+    label: API groups shown
+    formula: a cluster has more
+  kinds:
+    label: Kinds shown
+    formula: a cluster has more
+
+sceneLabels:
+  core: core group
+  apps: apps
+  batch: batch
+  kCore1: Pod
+  kCore2: Service
+  kApps1: Deployment
+  kApps2: StatefulSet
+  kBatch1: Job
+  kBatch2: CronJob
+  vCore: v1
+  vApps: apps/v1
+  vBatch: batch/v1
+  scaler: one object
+  same: stored once
+  v1: autoscaling/v1
+  v2: autoscaling/v2
+  kubectl: kubectl
+  api: API server
+  deploy: Deployment web
+  path1: /apis/apps/v1/namespaces/
+  path2: default/deployments/web
+  get: kubectl get
+  getHttp: "HTTP: GET"
+  field: spec.replicas
+  means: number of desired pods
+
+codeComments:
+  "1": no group name, so the core group
+  "11": the group apps, version v1
+
+steps:
+  groups:
+    short: Groups
+    label: "Kinds come in groups"
+    kind: Concept
+    body:
+      - >-
+        A cluster knows many kinds of object. They are sorted into <b>API groups</b>.
+      - >-
+        Deployments are in the group <code>apps</code>. Pods and Services are in the <b>core group</b>.
+    cmd: kubectl api-resources --api-group=apps
+    sceneAlt: >-
+      Three dotted outlines, each with two kinds in it. The core group has Pod and Service, apps has Deployment and StatefulSet, and
+      batch has Job and CronJob.
+
+  api-version:
+    short: apiVersion
+    label: "apiVersion is a group and a version"
+    kind: Rule
+    body:
+      - >-
+        Line 11 says <code>apps/v1</code>: first <b>the group</b>, then <b>the version</b>.
+      - >-
+        Line 1 says only <code>v1</code>. The core group has no name, so nothing stands before the version.
+    cmd: kubectl api-versions
+    sceneAlt: >-
+      The same three groups. Their labels say what to write: v1 for the core group, apps/v1 and batch/v1.
+
+  versions:
+    short: Versions
+    label: "One object, more than one version"
+    kind: Concept
+    body:
+      - >-
+        A group can have <b>more than one version</b> at the same time. Each shows the same object in its own form.
+      - >-
+        The object is stored once. The API server <b>changes the form</b> for you.
+    sceneAlt: >-
+      One object, stored once, has an arrow to each of two sheets, autoscaling/v1 and autoscaling/v2.
+
+  address:
+    short: An address
+    label: "Every object has an address"
+    kind: Concept
+    body:
+      - >-
+        Group, version, namespace, type and name make one <b>path</b> on the API server. It leads to one object.
+      - >-
+        <code>kubectl</code> builds the path for you. With <code>--raw</code>, you can write it yourself.
+    cmd: kubectl get --raw /apis/apps/v1/namespaces/default/deployments/web
+    sceneAlt: >-
+      An arrow goes from kubectl to the API server. The label of Deployment web shows its path, from /apis/apps/v1 to deployments/web.
+
+  verbs:
+    short: Verbs
+    label: "What you do is a verb"
+    kind: Rule
+    body:
+      - >-
+        The path says which object. The <b>verb</b> says what to do with it. These are the verbs of the web, HTTP.
+      - >-
+        <code>GET</code> reads, <code>POST</code> creates, <code>PATCH</code> changes and <code>DELETE</code> deletes.
+    cmd: kubectl get deployment web -v=6
+    sceneAlt: >-
+      Over the arrow from kubectl to the API server, a label says kubectl get, HTTP GET.
+
+  explain:
+    short: Ask it
+    label: "The cluster explains itself"
+    kind: Action
+    body:
+      - >-
+        You do not have to remember all this. The API server can <b>list its kinds</b>, and describe each field.
+      - >-
+        <code>kubectl api-resources</code> gives the list. <code>kubectl explain</code> tells you what <b>a field means</b>.
+    cmd: kubectl explain deployment.spec.replicas
+    sceneAlt: >-
+      An arrow goes from the API server to a sheet. It says that spec.replicas is the number of desired pods.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>apiVersion</b>: the group and the version. The core group has no name.
+      - >-
+        <b>Path</b>: the address of one object. A <b>verb</b> says what to do.
+      - >-
+        <code>kubectl explain</code>: what a field means.
+    leadsTo: "Your request reaches the API server. What does it check before it says yes?"
+    check:
+      question: "You write a manifest for a Job, and forgot the apiVersion. How do you find it?"
+      answer: "With kubectl explain job, or kubectl api-resources. Both show the group and the version: batch/v1."
+    sceneAlt: >-
+      The three groups again, with what to write for each: v1, apps/v1 and batch/v1.
+
+examDetails:
+  - question: "Under which path are the objects of the core group?"
+    answer: "Under <code>/api/v1</code>. All other groups are under <code>/apis/</code>."
+    source: { title: "API Overview", url: "https://kubernetes.io/docs/reference/using-api/" }
+  - question: "Which flag of the API server turns a group or a version on or off?"
+    answer: "<code>--runtime-config</code>."
+    source: { title: "API Overview", url: "https://kubernetes.io/docs/reference/using-api/" }
+  - question: "What is the path of an object that is in no namespace, such as a node?"
+    answer: "The same, but without the namespace part: <code>/api/v1/nodes/NAME</code>."
+    source: { title: "Kubernetes API Concepts", url: "https://kubernetes.io/docs/reference/using-api/api-concepts/" }

@@ -1,0 +1,155 @@
+title: Imperative, declarative and server-side apply
+summary: >-
+  You can give orders, or keep a file. What happens when someone else changes the same object?
+
+factsTitle: Deployment web
+
+facts:
+  live:
+    short: copy in the cluster|copies in the cluster
+    label: Copies that the cluster was asked for
+
+sceneLabels:
+  kubectl: kubectl
+  order: "create, with 3"
+  file: web.yaml
+  file3: "replicas: 3"
+  fileNew: "image: nginx:1.28"
+  fileNone: no replicas line
+  api: API server
+  deploy: Deployment web
+  live3: "replicas: 3"
+  live5: "replicas: 5"
+  image: "image: nginx:1.28"
+  byYou: "image: by you"
+  byOther: "replicas: by another"
+  other: someone else
+  scale: "scale, to 5"
+  conflict: conflict
+
+codeComments:
+  "6": the line that two sides will want
+  "17": the image that the containers start from
+
+steps:
+  order:
+    short: An order
+    label: "You can give an order"
+    kind: Concept
+    body:
+      - >-
+        <code>kubectl create</code> does one thing, now. This way is <b>imperative</b>: you say what to do.
+      - >-
+        It is quick, and good for a test. But <b>no file</b> tells anyone what you did.
+    cmd: kubectl create deployment web --image=nginx:1.27 --replicas=3
+    sceneAlt: >-
+      An arrow goes from kubectl, which says create with 3, to the API server. Deployment web stands there with 3 replicas.
+
+  apply:
+    short: A file
+    label: "Or you apply a file"
+    kind: Concept
+    body:
+      - >-
+        This way is <b>declarative</b>: a file says the result you want, and you <b>apply</b> it.
+      - >-
+        You can keep the file in Git, and others can review a change before you apply it.
+    cmd: kubectl apply -f web.yaml
+    sceneAlt: >-
+      An arrow goes from the sheet web.yaml, which says 3 replicas, to the API server. Deployment web has 3 replicas.
+
+  difference:
+    short: Only the difference
+    label: "Apply sends what changed"
+    kind: Process
+    body:
+      - >-
+        You change the image, on line 17, and apply again. <code>kubectl</code> sends <b>only the difference</b>.
+      - >-
+        So a field that your file never had <b>stays as it is</b>.
+    cmd: kubectl apply -f web.yaml
+    sceneAlt: >-
+      The sheet now says image nginx 1.28. After the arrow, Deployment web says the same.
+
+  second:
+    short: Someone else
+    label: "Someone else changes it too"
+    kind: Process
+    body:
+      - >-
+        Now someone else asks for 5 copies. Your file still says 3.
+      - >-
+        If you apply it again, the 5 becomes 3. <b>Nothing tells you</b> about the other change.
+    cmd: kubectl scale deployment web --replicas=5
+    sceneAlt: >-
+      An arrow goes from someone else, who scales to 5, to the API server. Deployment web has 5 replicas. The sheet still says 3.
+
+  managers:
+    short: Who set what
+    label: "The API server knows who set each field"
+    kind: Concept
+    body:
+      - >-
+        With <b>server-side apply</b>, the API server compares, not <code>kubectl</code>. It is one more flag: <code>--server-side</code>.
+      - >-
+        The API server writes down who set each field. That one is the <b>field manager</b>.
+    cmd: kubectl get deployment web --show-managed-fields -o yaml
+    sceneAlt: >-
+      The label of Deployment web lists two fields: the image, set by you, and the replicas, set by another.
+
+  conflict:
+    short: Conflict
+    label: "Two want the same field"
+    kind: Rule
+    body:
+      - >-
+        You apply your file, and it says 3. But someone else set the 5.
+      - >-
+        The API server says no. This is a <b>conflict</b>, and it protects the other change.
+    cmd: kubectl apply --server-side -f web.yaml
+    sceneAlt: >-
+      The sheet says 3 replicas and has an arrow to the API server. The stamp conflict stands there. Deployment web still has 5.
+
+  ways-out:
+    short: Ways out
+    label: "Leave it, or take it"
+    kind: Rule
+    body:
+      - >-
+        <b>Leave it</b>: delete line 6 from your file. The 5 stays, and the other side looks after it.
+      - >-
+        <b>Take it</b>: add <code>--force-conflicts</code>. Your 3 wins, and the field is yours.
+    note:
+      title: "Delete it too early?"
+      text: "Delete the line only after the other side has set the field. If nobody else owns it, the number goes back to its default, 1."
+    sceneAlt: >-
+      The sheet has no replicas line now. Its arrow reaches the API server, and Deployment web still has 5 replicas.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>Imperative</b>: you give an order. <b>Declarative</b>: you apply a file.
+      - >-
+        <b>Server-side apply</b>: the API server knows who set each field.
+      - >-
+        A conflict: two want the same field. Leave it, or take it.
+    leadsTo: "The first line of your file says apps/v1. What does that mean?"
+    check:
+      question: "Something else sets the number of copies for you. What do you do with the replicas line in your file?"
+      answer: "Delete it. If it stays, each apply wants its own number back, or ends in a conflict."
+    sceneAlt: >-
+      The sheet, with no replicas line, and someone else each have an arrow to the API server. Deployment web has 5 replicas.
+
+examDetails:
+  - question: "Where does <code>kubectl apply</code>, without the server side, keep the last file you sent?"
+    answer: "In an annotation, a note on the object: <code>kubectl.kubernetes.io/last-applied-configuration</code>."
+    source: { title: "Declarative Management of Kubernetes Objects Using Configuration Files", url: "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/" }
+  - question: "How does <code>kubectl replace -f</code> differ from apply?"
+    answer: "It puts your spec in place of the whole old one. Changes that are not in the file are lost."
+    source: { title: "Kubernetes Object Management", url: "https://kubernetes.io/docs/concepts/overview/working-with-objects/object-management/" }
+  - question: "In which field does the API server list the field managers?"
+    answer: "<code>metadata.managedFields</code>."
+    source: { title: "Server-Side Apply", url: "https://kubernetes.io/docs/reference/using-api/server-side-apply/" }

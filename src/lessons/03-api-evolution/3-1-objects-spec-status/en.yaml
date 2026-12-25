@@ -1,0 +1,143 @@
+title: "Objects: spec and status"
+summary: >-
+  What do you send to a cluster, and what does it keep? Follow one file until it is an object.
+
+factsTitle: Has the change been seen?
+
+facts:
+  gen:
+    label: Generation of the spec
+  seen:
+    label: Generation the controller has seen
+
+sceneLabels:
+  file: web.yaml
+  yours: you write the spec
+  api: API server
+  deploy: Deployment web
+  spec: "spec: {n} replicas"
+  status: "status: {n} ready"
+  gen: "generation: {n}"
+  seen: "observedGeneration: {n}"
+  controller: controller
+  theirs: writes the status
+  apiVersion: apiVersion
+  kind: kind
+  metadata: metadata
+  specPart: spec
+  object: the object
+  uid: uid
+  created: creationTimestamp
+  defaults: defaults
+
+codeComments:
+  "1": the version of the API
+  "2": the kind of object
+  "4": its name
+  "6": how many copies you want
+
+steps:
+  object:
+    short: An object
+    label: "You send what you want"
+    kind: Concept
+    body:
+      - >-
+        A <b>manifest</b> is a file that says what you want. <code>kubectl</code> sends it to the API server.
+      - >-
+        The cluster keeps it as an <b>object</b>, and works to make it true.
+    cmd: kubectl apply -f web.yaml
+    sceneAlt: >-
+      A sheet named web.yaml has an arrow to the API server. An object, Deployment web, stands on the API server.
+
+  parts:
+    short: Four parts
+    label: "Most manifests have four parts"
+    kind: Rule
+    body:
+      - >-
+        <code>apiVersion</code> and <code>kind</code> say what you want to make. <code>metadata</code> gives it <b>a name</b>.
+      - >-
+        <code>spec</code> says <b>what you want</b>. Here, it is three copies, on line 6.
+    sceneAlt: >-
+      The sheet from close up, with four lines: apiVersion, kind, metadata and spec.
+
+  stored:
+    short: What is added
+    label: "The object is longer than your file"
+    kind: Concept
+    body:
+      - >-
+        Read the object back, and it has more fields. The cluster <b>added</b> some, such as the UID and the date.
+      - >-
+        It also filled in <b>defaults</b>: values for what you did not write.
+    cmd: kubectl get deployment web -o yaml
+    sceneAlt: >-
+      The sheet web.yaml has an arrow to a larger sheet, the object. Its label lists uid, creationTimestamp and defaults.
+
+  halves:
+    short: Who writes
+    label: "You write one half, controllers the other"
+    kind: Rule
+    body:
+      - >-
+        You write the <b>spec</b>: what you want.
+      - >-
+        Controllers write the <b>status</b>: what is there now. Here, 3 of 3 Pods are ready.
+    cmd: kubectl get deployment web
+    sceneAlt: >-
+      Deployment web stands on the API server and says spec 3 replicas, status 3 ready. An arrow comes from the sheet, where you
+      write the spec, and another from the controller, which writes the status.
+
+  generation:
+    short: A change
+    label: "You change the spec"
+    kind: Process
+    body:
+      - >-
+        Now you ask for five. The object counts the changes to its spec: its <b>generation</b> goes from 1 to 2.
+      - >-
+        The status says that the controller last saw <b>number 1</b>. So the status is still about the old spec.
+    cmd: kubectl scale deployment web --replicas=5
+    sceneAlt: >-
+      An arrow goes from the sheet to the API server. Deployment web now says generation 2 and observedGeneration 1. The controller
+      has no arrow yet.
+
+  seen:
+    short: Seen
+    label: "The controller has seen it"
+    kind: Process
+    body:
+      - >-
+        The controller reads the new spec, and writes the number 2 into <code>observedGeneration</code>. Now both are <b>the same</b>.
+      - >-
+        So the status is about your last change. The new Pods may still <b>need a moment</b>.
+    cmd: kubectl get deployment web -o jsonpath='{.metadata.generation} {.status.observedGeneration}'
+    sceneAlt: >-
+      An arrow goes from the controller to the API server. Deployment web says generation 2 and observedGeneration 2.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>Object</b>: what the cluster keeps of your manifest, and more.
+      - >-
+        <b>Spec</b>: what you want. <b>Status</b>: what is there now.
+      - >-
+        <code>observedGeneration</code>: whether your last change has been seen.
+    leadsTo: "Soon you have hundreds of objects. How do you find the right one?"
+    check:
+      question: "You change a Deployment, and its status still says 3 ready. How do you know if that is about your change?"
+      answer: "Compare two numbers. If observedGeneration is the same as generation, the controller has seen your change."
+    sceneAlt: >-
+      Deployment web on the API server says spec 5 replicas, status 5 ready. The sheet and the controller each have an arrow to it.
+
+examDetails:
+  - question: "You write a <code>status</code> into your manifest and send it. What happens to it?"
+    answer: "The API server ignores it. Controllers write the status through a path of its own, <code>/status</code>."
+    source: { title: "API Conventions", url: "https://github.com/kubernetes/community/blob/master/contributors/devel/sig-architecture/api-conventions.md" }
+  - question: "Which field changes each time that an object changes, even if only its status does?"
+    answer: "<code>resourceVersion</code>. The <code>generation</code> is only about the state you want."
+    source: { title: "API Conventions", url: "https://github.com/kubernetes/community/blob/master/contributors/devel/sig-architecture/api-conventions.md" }
