@@ -1,0 +1,127 @@
+title: cgroups, namespaces and LXC
+summary: >-
+  Watch one ordinary Linux process get two separate kernel features, one that limits how much it may use and one that
+  limits what it can see.
+
+factsTitle: What the kernel actually has
+
+facts:
+  features:
+    short: kernel feature|kernel features
+    label: Kernel features around the process
+    formula: cgroups and namespaces
+  nstypes:
+    label: Namespace types in Linux
+
+sceneLabels:
+  kernel: Linux kernel
+  process: process
+  cpuMem: CPU and memory
+  procList: process list
+  network: network
+  cgroup: cgroup
+  limit: limit
+  namespaces: namespaces
+  lxc: LXC
+  container: container
+
+codeComments: {}
+
+steps:
+  plain-process:
+    short: A process
+    label: Linux has processes, not containers
+    kind: Concept
+    body:
+      - >-
+        Jails and zones were each one feature of their operating system. Linux has no single feature like that. Start
+        with what it does have: one ordinary <b>process</b> on the <b>Linux kernel</b>.
+      - >-
+        The three cards around it are parts of the system's global view: CPU and memory, the process list and the network. In this picture nothing yet limits how much it uses or what it sees.
+    sceneAlt: >-
+      One process stands in the middle of a wide layer named Linux kernel. Three cards lie around it: CPU and memory on one
+      side, process list and network on the other.
+
+  cgroups:
+    short: cgroups
+    label: cgroups limit how much
+    kind: Concept
+    body:
+      - >-
+        A <b>control group</b> puts processes into a group, and the kernel can then cap and measure what the group
+        consumes, its memory for one.
+      - >-
+        The solid line is the <b>cgroup</b>. It closes around the process and its CPU and memory, and a <b>limit</b> card
+        appears between them.
+    note:
+      title: It began as "process containers"
+      text: >-
+        A 2007 LWN article covers the patches under the name "process containers". The work had passed from Rohit Seth
+        to Paul Menage, both posting from google.com addresses. cgroups first shipped in Linux 2.6.24.
+    sceneAlt: >-
+      A solid line named cgroup now closes around the process and the CPU and memory card. A limit card lies between the two.
+
+  namespaces:
+    short: Namespaces
+    label: Namespaces limit what it sees
+    kind: Concept
+    body:
+      - >-
+        A <b>namespace</b> gives the processes inside it their own private view of one global resource. What changes in
+        that view stays hidden from every process outside.
+      - >-
+        There is one type per kind of resource: mount points, process IDs, network devices, user and group IDs,
+        hostnames, clocks and more. The dashed line stands for the process's <b>namespaces</b>. Inside it are the process's own <b>process list</b> and
+        <b>network</b>; the system's are still there behind it, dimmed.
+    note:
+      title: "Mount namespaces: Linux 2.4.19"
+      text: Mount namespaces first appeared in Linux 2.4.19.
+    sceneAlt: >-
+      A dashed line named namespaces closes around the process and two new cards, its own process list and network. The
+      system's two cards are dimmed behind it. The cgroup line crosses it at the process, which is inside both.
+
+  lxc:
+    short: LXC
+    label: LXC puts the parts together
+    kind: Concept
+    body:
+      - >-
+        cgroups and namespaces are separate kernel features. <b>LXC</b> is a userspace tool, a program outside the
+        kernel, that drives them together. It also uses kernel features such as seccomp, which filters a process's
+        system calls (lesson 12.6). People often place what it runs between a chroot and a full virtual machine.
+      - >-
+        LXC has existed since its first release in 2008. In the diagram it stands outside the kernel, with one arrow to the cgroup and one to the namespaces.
+    sceneAlt: >-
+      A program named LXC stands in front of the kernel layer, outside it. One arrow runs from it to the cgroup line and one
+      to the namespaces line.
+
+  recipe:
+    short: A recipe
+    label: A container is a recipe
+    kind: Rule
+    body:
+      - >-
+        A dotted line now surrounds the process, its namespaces and its cgroup, and carries one word:
+        <b>container</b>.
+      - >-
+        Look for a kernel object with that name and you will not find one: the kernel has processes, namespaces and
+        cgroups. <b>Container</b> is what people usually call a process that runs with both, and the namespaces manual
+        page lists containers as something you implement with namespaces. The dotted line is a name drawn around parts you already met.
+    sceneAlt: >-
+      A dotted line named container surrounds the process, its cgroup and its namespaces.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>cgroups</b> limit and monitor how much a group of processes uses. <b>Namespaces</b> give a process its own
+        view of resources such as the process list and the network.
+      - >-
+        <b>Container</b> is the usual name for a process that has both; the kernel has no object by that name. LXC is a
+        userspace tool that drives the two together.
+      - >-
+        LXC creates and manages containers. Lesson 0.4 shows what Docker added. In lesson 1.1 you assemble a container from these parts yourself.
+    sceneAlt: >-
+      The process, with its cgroup and its namespaces, sits inside the dotted line named container, all on the Linux kernel.
