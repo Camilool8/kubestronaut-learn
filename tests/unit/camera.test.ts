@@ -63,6 +63,9 @@ test("labelScale grows labels on narrow stages (780px reference), capped at 2.9"
   expect(labelScale(200)).toBe(2.9);
   // A wide, short stage is limited by its height: a small tablet's stage, 770 by 400.
   expect(labelScale(770, 400)).toBeCloseTo(1.3, 5);
+  // Less so on a very short one, where labels would cover the objects: a phone in landscape.
+  expect(labelScale(464, 184)).toBeCloseTo(780 / (184 * 2.1), 5);
+  expect(labelScale(464, 221)).toBeCloseTo(780 / 464, 5);
   expect(labelScale(884, 621)).toBe(1);
 });
 test("createCamera applies instantly under reduced motion", async () => {

@@ -31,6 +31,7 @@ const icons = {
   import {
     applyPref,
     readPref,
+    recolourEdges,
     savePref,
     setThemeColor,
     switchTheme,
@@ -46,6 +47,15 @@ const icons = {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   const resolved = (pref: ThemePref) => (pref === "system" ? (dark.matches ? "dark" : "light") : pref);
 
+  const change = (pref: ThemePref) =>
+    switchTheme(
+      document,
+      () => {
+        show(pref);
+        recolourEdges(document, (cb) => requestAnimationFrame(cb));
+      },
+      reduced.matches,
+    );
   const show = (pref: ThemePref) => {
     current = pref;
     applyPref(document, pref);
@@ -60,7 +70,7 @@ const icons = {
     b.addEventListener("click", () => {
       const pref = b.dataset.themeSet as ThemePref;
       savePref(store(), pref);
-      switchTheme(document, () => show(pref), reduced.matches);
+      change(pref);
     });
   });
   // System follows the OS: the page recolours through CSS, the browser chrome through this.
@@ -73,7 +83,7 @@ const icons = {
     const s = store();
     if (!s) return;
     const pref = readPref(s);
-    if (pref !== current) switchTheme(document, () => show(pref), reduced.matches);
+    if (pref !== current) change(pref);
   });
 </script>
 

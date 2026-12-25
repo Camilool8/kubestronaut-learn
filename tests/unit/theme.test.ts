@@ -6,6 +6,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import {
   applyPref,
   readPref,
+  recolourEdges,
   savePref,
   setThemeColor,
   switchTheme,
@@ -136,4 +137,16 @@ test("switchTheme: a quick second switch keeps data-theme-fade until the latest 
   await Promise.resolve();
   await Promise.resolve();
   expect(root.hasAttribute("data-theme-fade")).toBe(false);
+});
+
+test("recolourEdges marks the page for two frames, then clears it", () => {
+  const frames: (() => void)[] = [];
+  recolourEdges(document, (cb) => frames.push(cb));
+  const on = () => document.documentElement.hasAttribute("data-recolour");
+  expect(on()).toBe(true);
+  frames.shift()!();
+  expect(on()).toBe(true);
+  frames.shift()!();
+  expect(on()).toBe(false);
+  expect(frames).toEqual([]);
 });
