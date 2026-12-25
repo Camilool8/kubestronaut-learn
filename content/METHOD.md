@@ -80,7 +80,7 @@ What makes a blueprint work:
 
 Primary sources only: kubernetes.io for the course minor (1.37), the project's own site, the original paper or announcement, man7.org and kernel.org for Linux, lwn.net for kernel history, cncf.io and `github.com/cncf` for ecosystem status and curricula. An Internet Archive copy of a publisher's own removed page counts as that page; cite the archive URL. Wikipedia and vendor blogs about someone else's product do not count.
 
-Exam weights and objectives come from the current files in `github.com/cncf/curriculum` (`CKA_Curriculum_v1.37.pdf`, `CKAD_Curriculum_v1.37.pdf`, `KCNA_Curriculum.pdf`), never from memory.
+Exam weights and objectives come from the current files in `github.com/cncf/curriculum` (`CKA_Curriculum.pdf`, `CKAD_Curriculum.pdf`, `KCNA_Curriculum.pdf`), never from memory.
 
 Simulator questions come from `~/Labs/kubestronaut-sim/banks/` (`cka-mock-01`, `ckad-mock-01`, `kcna-mock`). A practice note names a bank question only when it exercises what the lesson teaches.
 

@@ -45,7 +45,7 @@ export default defineLesson<State>({
   },
   codeLines,
   steps: [
-    { id: "intent", state: STATES["intent"], lines: [5,6], sources: ["objects","deployment"] },
+    { id: "intent", state: STATES["intent"], lines: [5,6], sources: ["objects"] },
     { id: "loop", state: STATES["loop"], lines: [6], sources: ["controllers"] },
     { id: "act", state: STATES["act"], lines: [6], sources: ["controllers","deployment"] },
     { id: "drift", state: STATES["drift"], lines: [6], sources: ["controllers","kubectl-get"] },

@@ -1,7 +1,6 @@
 title: Anatomy of a cluster
 summary: >-
-  Look at a cluster one part at a time: its nodes, what runs on each node, the control plane, the API server that
-  everything calls, and the add-ons.
+  What is a cluster made of? Look at one part at a time, from the machines to the part in charge.
 
 factsTitle: What a cluster is made of
 
@@ -44,9 +43,9 @@ steps:
     kind: Concept
     body:
       - >-
-        Lesson 1.6 compared two nodes. A cluster is a <b>control plane</b> plus one or more <b>worker nodes</b>.
+        A cluster has one or more <b>nodes</b>: the machines that run your apps.
       - >-
-        Start with the nodes: here are three, and each runs a Pod.
+        An app runs in a <b>Pod</b>: one or more containers that run together.
     cmd: kubectl get nodes
     sceneAlt: >-
       Three node plates in a row. A Pod stands on each.
@@ -57,27 +56,24 @@ steps:
     kind: Concept
     body:
       - >-
-        Look at one node from close up. The docs name three node components. The <b>kubelet</b> makes sure Pods and their
-        containers run. A <b>container runtime</b> runs the containers (the chain of lesson 1.5): it is the tray under
-        the Pod.
+        The <b>kubelet</b> makes sure the node's Pods are running.
       - >-
-        <b>kube-proxy</b> keeps the node's network rules for Services in place, and the docs mark it optional.
+        The <b>container runtime</b> runs the containers inside them.
+      - >-
+        kube-proxy keeps the network rules that let traffic reach your Pods. It is optional.
     sceneAlt: >-
       One large node plate. A Pod stands on a tray labelled container runtime. Two blocks stand in front of it: the
       kubelet and kube-proxy.
 
   control-plane:
     short: Control plane
-    label: The control plane decides
+    label: "The control plane is in charge"
     kind: Concept
     body:
       - >-
-        The <b>control plane</b> has four components. The <b>API server</b>
-        exposes the Kubernetes API. <b>etcd</b> is the key-value store behind the API server's data. The
-        <b>scheduler</b> assigns Pods that have no node yet. The <b>controller manager</b> runs controllers.
+        The <b>control plane</b> manages the cluster. It has four parts.
       - >-
-        Setup scripts usually put all four on one machine that runs no user containers; lesson 2.7 returns to this.
-        Tools like kubeadm (lesson 14.2) commonly run them as static Pods, which the kubelet manages (lesson 4.7).
+        The <b>API server</b> takes the requests. etcd stores the cluster's data. The scheduler picks a node for each new Pod. The controller manager keeps things the way you asked.
     cmd: kubectl get pods -n kube-system
     sceneAlt: >-
       The control plane plate with four components on it: the API server (a block with a door), etcd (a cylinder), the
@@ -85,44 +81,39 @@ steps:
 
   hub:
     short: The hub
-    label: Everything calls the API server
+    label: The API server is in the middle
     kind: Rule
     body:
       - >-
-        The <b>API server</b> is in the middle. Each arrow is a caller: the kubelet on every node, the scheduler and the
-        controller manager.
+        The kubelets, the scheduler and the controller manager all work through the <b>API server</b>.
       - >-
-        The docs call this a hub-and-spoke pattern: whatever the nodes, or the Pods on them, ask of the cluster goes to
-        the API server and stops there. Lesson 2.4 comes back to it.
+        The nodes call no other part of the control plane.
     sceneAlt: >-
       The API server is lit in the middle. Five arrows point at it: from the kubelets on three nodes, from the scheduler
       and from the controller manager.
 
   cloud:
     short: Cloud
-    label: "On a cloud: one more controller"
+    label: "On a cloud: one more part"
     kind: Concept
     body:
       - >-
-        The dashed block is the <b>cloud controller manager</b>. It connects the cluster to a cloud provider, and the docs
-        mark it optional, so the control plane count stays at four.
+        On a cloud, one more part can join: the <b>cloud controller manager</b>. It connects the cluster to the cloud provider.
       - >-
-        Its arrow leaves the cluster and ends at the cloud's own API. Lesson 2.5 covers this component.
+        On your own machines, you do not need it.
     sceneAlt: >-
       A dashed block, the cloud controller manager, stands on the control plane plate. An arrow runs from it to a cloud
       labelled cloud API.
 
   addons:
     short: Add-ons
-    label: Add-ons extend Kubernetes
+    label: "Add-ons give extra features"
     kind: Concept
     body:
       - >-
-        Two more Pods, now lit: <b>DNS</b> and the <b>network plugin</b> (the CNI standard of lesson 0.9). They run on the
-        nodes beside your own Pods.
+        <b>Add-ons</b> give the cluster extra features. Here they run as Pods on the nodes, beside yours.
       - >-
-        Add-ons add capabilities to a cluster. The docs give DNS as an example, for cluster-wide DNS resolution, and
-        list CoreDNS as a DNS server you can install as the in-cluster DNS for Pods.
+        DNS lets Pods find things by name. The <b>network plugin</b> connects the Pods to each other.
     cmd: kubectl get pods -n kube-system -o wide
     sceneAlt: >-
       The three nodes with their Pods. Two more Pods are lit, one on the first node and one on the second, labelled DNS
@@ -134,12 +125,9 @@ steps:
     kind: Rule
     body:
       - >-
-        Three ways to run the control plane. kubeadm commonly runs its components as <b>static Pods</b> that the kubelet
-        manages. k3s, a Kubernetes distribution, runs many components in <b>one process</b>: on the k3s cluster we
-        checked, kube-system lists no control plane Pods. A <b>managed</b> service from a cloud provider hides them from
-        you.
+        The parts stay the same. How they are <b>packaged</b> changes.
       - >-
-        Nothing else changes: the parts and the hub are the same in all three.
+        With kubeadm, the control plane usually runs as Pods. k3s puts many parts in one process. With a managed service, the cloud provider runs the control plane for you.
     sceneAlt: >-
       Three pictures side by side: four Pods on a node, labelled static Pods; one block on a node, labelled one process;
       and a cloud, labelled managed.
@@ -150,16 +138,15 @@ steps:
     kind: Recap
     body:
       - >-
-        You saw: <b>nodes</b> run your Pods, and the docs name a kubelet, a container runtime and an optional kube-proxy
-        for them.
+        <b>Nodes</b> run your Pods, with a kubelet and a container runtime.
       - >-
-        The <b>control plane</b> is the API server, etcd, the scheduler and the controller manager, plus an optional
-        cloud controller manager when a cloud provider is involved.
+        The <b>control plane</b> manages the cluster: API server, etcd, scheduler and controller manager.
       - >-
-        Everything calls the API server, the front end of the control plane. Add-ons such as DNS and the network plugin
-        extend Kubernetes.
-      - >-
-        Lesson 2.2 shows the one idea all of these parts share: the reconciliation loop.
+        The <b>API server</b> is in the middle: nodes, scheduler and controller manager work through it.
+    leadsTo: "Who notices when something breaks, and fixes it?"
+    check:
+      question: "The scheduler needs to know which Pods have no node yet. Which part does it ask?"
+      answer: "The API server. The scheduler, the controller manager and every kubelet work through it."
     sceneAlt: >-
       The API server in the middle, with arrows from the kubelets on three nodes, the scheduler and the controller
       manager.
