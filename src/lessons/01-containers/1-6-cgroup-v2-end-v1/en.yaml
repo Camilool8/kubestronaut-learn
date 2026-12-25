@@ -1,0 +1,131 @@
+title: cgroup v2 and the end of v1
+summary: >-
+  Why does Kubernetes refuse to start on some older servers, and what do you do about it?
+
+factsTitle: The nodes
+
+facts:
+  v2:
+    short: node has cgroup v2|nodes have cgroup v2
+    label: Nodes that have cgroup v2
+
+sceneLabels:
+  node: node
+  oldNode: old node
+  newNode: new node
+  pod: Pod
+  cgroup: cgroup
+  limit: limit
+  v1: cgroup v1
+  v2: cgroup v2
+  cpu: CPU
+  memory: memory
+  tmpfs: tmpfs
+  cgroup2fs: cgroup2fs
+  kubelet: kubelet
+  containerd: containerd
+  driver: systemd
+  stopped: does not start
+
+codeComments: {}
+
+steps:
+  why:
+    short: Pod limits
+    label: "A Pod's limits are cgroups"
+    kind: Concept
+    body:
+      - >-
+        You can give a Pod a limit, such as 100 MB of memory. On the node, that limit becomes a <b>cgroup</b>.
+      - >-
+        cgroups belong to the Linux kernel, the core of the system. So Kubernetes needs <b>what the kernel offers</b>.
+    sceneAlt: >-
+      A Pod stands on a node. A solid line named cgroup goes around the Pod and a card, its limit.
+
+  versions:
+    short: v1 and v2
+    label: "v1 has many sets, v2 has one"
+    kind: Concept
+    body:
+      - >-
+        Linux has two versions of cgroups. In <b>v1</b>, CPU, memory and the rest can each have their own set of groups.
+      - >-
+        In <b>v2</b>, all share one set, so one group can hold every limit of a Pod. Some Kubernetes features need v2.
+    sceneAlt: >-
+      On the left, cgroup v1: two cards, CPU and memory, each with a solid line of its own. On the right,
+      cgroup v2: the same two cards inside one solid line.
+
+  check:
+    short: Which one?
+    label: "Ask the node which one it has"
+    kind: Action
+    body:
+      - >-
+        Run this command <b>on the node</b>. It prints the type of the folder where the cgroups are.
+      - >-
+        <code>cgroup2fs</code> means v2. <code>tmpfs</code> means <b>v1</b>.
+    cmd: stat -fc %T /sys/fs/cgroup/
+    sceneAlt: >-
+      Two nodes. The old node has the word tmpfs and the new node has cgroup2fs.
+
+  driver:
+    short: The driver
+    label: "Both programs use one driver"
+    kind: Rule
+    body:
+      - >-
+        The kubelet and the container runtime both work with cgroups. Each does it through a <b>cgroup driver</b>.
+      - >-
+        They must use <b>the same one</b>. With cgroup v2, the Kubernetes documentation recommends <code>systemd</code>.
+    sceneAlt: >-
+      The kubelet and containerd stand side by side on a node, and both have the word systemd.
+
+  end-of-v1:
+    short: End of v1
+    label: "On v1, the kubelet does not start"
+    kind: Rule
+    body:
+      - >-
+        Since Kubernetes 1.35, the kubelet <b>does not start</b> on a node with cgroup v1.
+      - >-
+        Line 4 is the setting, and <code>true</code> is its default. You can set it to <code>false</code> to get more time, but v1 is <b>deprecated</b>: it will go away.
+    sceneAlt: >-
+      The kubelet of the old node is dimmed, with the stamp does not start. The kubelet of the new node is not.
+
+  fix:
+    short: What to do
+    label: "Move the node to v2"
+    kind: Action
+    body:
+      - >-
+        The fix is on the server, not in Kubernetes. Use <b>a newer Linux</b> that starts with cgroup v2.
+      - >-
+        Do this <b>before you upgrade</b> Kubernetes to 1.35 or later.
+    sceneAlt: >-
+      Both nodes now have the word cgroup2fs, and both kubelets are there. The stamp is gone.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>cgroup v2</b>: one set of groups for every kind of limit.
+      - >-
+        <b>Driver</b>: the kubelet and the runtime use the same one.
+      - >-
+        <b>cgroup v1</b>: the kubelet no longer starts there, unless you allow it.
+    leadsTo: "One server can run containers now. What does it take to run many servers as one?"
+    check:
+      question: "You upgrade Kubernetes, and the kubelet on one old server does not start. What do you check first?"
+      answer: "The cgroup version of that server. If the command prints tmpfs, it has v1, and by default the kubelet does not start there."
+    sceneAlt: >-
+      Two nodes with the word cgroup2fs, each with its kubelet.
+
+examDetails:
+  - question: "Which Linux kernel does cgroup v2 need for Kubernetes?"
+    answer: "Version <b>5.8</b> or later."
+    source: { title: "About cgroup v2", url: "https://kubernetes.io/docs/concepts/architecture/cgroups/" }
+  - question: "Where does kubeadm write the kubelet's configuration on a node?"
+    answer: "In <code>/var/lib/kubelet/config.yaml</code>."
+    source: { title: "Configuring each kubelet in your cluster using kubeadm", url: "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/kubelet-integration/" }
