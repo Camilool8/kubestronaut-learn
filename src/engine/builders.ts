@@ -18,6 +18,8 @@
  * - `chip`: a small flat thing another actor carries or wears (a token is a key, an identity a card, a label a tag);
  * - `app`: a program that is not a Kubernetes object, known by the window on its top; `layer`: the slab things stand on
  *   and share (an operating system, a kernel), with a gear; `machine`: a virtual machine, a node's tray with a dashed rim;
+ * - `server`: a physical machine, with its front panel; `card`: a thing of the operating system that a program sees or shares;
+ * - `caption`: a sticker in a group of its own, for a name that comes and goes while its block stays;
  * - `socket`: where a part plugs in, empty or filled (`app` with `plug` draws the part);
  * - `timeline`: a bar with points in time; `timelineTo` sets how many have been reached;
  * - `floor`: the ground grid;
@@ -33,7 +35,7 @@ import { num2, r2, ringPath } from "./num";
 import { report } from "./report";
 import { currentStickerFonts } from "./text";
 import { drawBox, drawDecal, drawLink, drawMark, drawOutline, drawShadow, drawSolid, drawSticker, drawTopIcon, svgEl, type BoxKind, type IconId } from "./shapes";
-import { badge, disc, gearGlyph, key, moved, soften, tag, windowGlyph, type Ring } from "./outlines";
+import { badge, cardSign, disc, gearGlyph, key, moved, soften, tag, windowGlyph, type CardSign, type Ring } from "./outlines";
 import { EASE, type Loop, type Pt3, type Segment } from "./tween";
 
 type At = { x: number; y: number; z: number };
@@ -372,6 +374,34 @@ export function layer(
   const groove = skirt({ ...at, ...size }, cornerRadius(size.w, size.d), mid - 0.015, mid + 0.015);
   g.querySelector(":scope > .box")!.after(svgEl(g, "path", { class: "groove", d: ringPath(groove) }));
   if (o.gear) glyph(g, gearGlyph(o.gear.size), { x: at.x + o.gear.x, y: at.y + o.gear.y, z: at.z + size.h });
+  return g;
+}
+
+/** A physical server: a machine (the node's grey) with a front panel, two lights and a row of vents on its left face. */
+export function server(parent: SVGGElement, o: { at: At; size: Size; cls?: string; sticker?: ResourceOptions["sticker"] }): SVGGElement {
+  const { at, size } = o;
+  const g = resource(parent, { kind: "node", cls: o.cls ?? "server", at, size, ...(o.sticker ? { sticker: o.sticker } : {}) });
+  const on = (u: number, v: number) => iso(at.x + u, at.y + size.d, at.z + v);
+  const slot = (u: number, w: number, lo: number, hi: number) => ringPath([on(u, size.h * lo), on(u + w, size.h * lo), on(u + w, size.h * hi), on(u, size.h * hi)]);
+  const lights = [0.4, 0.62].map((u) => slot(u, 0.12, 0.38, 0.68));
+  const vents = Array.from({ length: 6 }, (_, i) => slot(size.w - 1.35 + i * 0.17, 0.07, 0.24, 0.78));
+  g.querySelector(":scope > .box")!.after(svgEl(g, "path", { class: "mark", d: [...lights, ...vents].join("") }));
+  return g;
+}
+
+/**
+ * A white card with a sign (outlines.ts CARD_SIGNS), 1 by 1 tiles: a thing of the operating system that a program sees,
+ * shares or is held to (its files, the process list, the network, the CPU and memory, a limit).
+ */
+export function card(parent: SVGGElement, o: { sign: CardSign; at: At; cls?: string; sticker?: ResourceOptions["sticker"] }): SVGGElement {
+  const shape = cardSign(o.sign);
+  return solid(parent, { kind: "chip", cls: ["card", `card--${o.sign}`, o.cls].filter(Boolean).join(" "), at: o.at, h: CHIP_H, shape, marks: shape.marks, ...(o.sticker ? { sticker: o.sticker } : {}) });
+}
+
+/** A sticker in a group of its own: the name of a block that stays on stage while its name comes and goes. */
+export function caption(parent: SVGGElement, o: { title: string; sub?: string[]; anchor: Pt3; offset: Pt }): SVGGElement {
+  const g = svgEl(parent, "g", { class: "caption" });
+  drawSticker(g, iso(...o.anchor), o.offset, o.title, o.sub);
   return g;
 }
 
