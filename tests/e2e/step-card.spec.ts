@@ -3,6 +3,7 @@ import { chapters } from "../../src/curriculum/chapters";
 import { readyLessons } from "../../src/curriculum/progress";
 import lesson from "../../src/lessons/04-workloads/4-4-replicasets-deployments/lesson";
 import { lessonPath } from "../../src/curriculum/urls";
+import { withLongStep } from "./helpers/long-step";
 
 /*
  * The step card is as tall as its current step (owner request, 2026-11-27; it replaces "the card is as tall as its
@@ -20,8 +21,9 @@ import { lessonPath } from "../../src/curriculum/urls";
  */
 const chapter = chapters.find((c) => c.id === "04")!;
 const URL = lessonPath(chapter, chapter.lessons.find((l) => l.id === "4.4")!);
-/** ready-retire is 4.4's tallest step and cycle-2, after it, one of its shortest at 390x844. */
-const TALL = lesson.steps.findIndex((s) => s.id === "ready-retire") + 1;
+/** ready-retire is made 4.4's tallest step here (long-step.ts); cycle-2, after it, is one of its shortest. */
+const TALL_ID = "ready-retire";
+const TALL = lesson.steps.findIndex((s) => s.id === TALL_ID) + 1;
 const SHORT = TALL + 1;
 /** The card's height change runs over the swap (cards/steps.ts SWAP_MS, 430ms); sampled a little longer. */
 const SAMPLE_MS = 600;
@@ -47,7 +49,9 @@ async function open(page: Page, n: number) {
 
 async function newPage(browser: Browser, baseURL: string | undefined, opts: object, reducedMotion: "reduce" | "no-preference") {
   const context = await browser.newContext({ baseURL, reducedMotion, ...opts });
-  return { context, page: await context.newPage() };
+  const page = await context.newPage();
+  await withLongStep(page, TALL_ID);
+  return { context, page };
 }
 
 /**
