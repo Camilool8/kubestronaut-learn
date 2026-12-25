@@ -3,8 +3,8 @@
  * The blocks for what came before Kubernetes (engine/builders.ts): a program, an operating system, a virtual machine, a
  * socket with its plug, and a timeline. Each is known by its form, so the form is what is tested.
  */
-import { app, card, layer, machine, plugged, server, SOCKET, socket, timeline, timelineTo, type Facing } from "../../src/engine/builders";
-import { CARD_SIGNS } from "../../src/engine/outlines";
+import { app, card, image, imageLayers, laptop, layer, registry, machine, plugged, server, SOCKET, socket, timeline, timelineTo, type Facing } from "../../src/engine/builders";
+import { CARD_SIGNS, helm } from "../../src/engine/outlines";
 import { geometryOf } from "../../src/engine/bounds";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -49,6 +49,33 @@ test("a socket is a white plate with two slots, the same facing either way", () 
 test("a layer has a groove, and a gear only where one is asked for", () => {
   expect(parts(layer(group(), { at, size }))).toEqual(["ground-shadow", "box box--layer", "groove"]);
   expect(parts(layer(group(), { at, size, gear: { x: 0.1, y: 0.1, size: 0.5 } }))).toEqual(["ground-shadow", "box box--layer", "groove", "mark mark--ink"]);
+});
+
+test("an image is three layers, one above the other, with the program's window on the top one only", () => {
+  const g = image(group(), { at, size: { w: 1.1, d: 1.1, h: 0.2 }, gap: 0.1, sticker: { title: "image", offset: [20, -30] } });
+  const layers = [...g.children];
+  expect(layers).toHaveLength(3);
+  expect(layers.map((l) => l.querySelector(".mark--ink") !== null)).toEqual([false, false, true]);
+  expect(layers.map((l) => l.querySelector(".sticker") !== null)).toEqual([false, false, true]);
+  // The size may be a whole box: its own place never replaces a layer's.
+  const z = imageLayers(at, { ...at, w: 1, d: 1, h: 0.2 } as { w: number; d: number; h: number }, 0.1).map((b) => b.z);
+  z.forEach((v, i) => expect(v).toBeCloseTo(i * 0.3, 5));
+});
+
+test("a laptop is a machine with a screen, and a registry is a storage block with drawers", () => {
+  const l = laptop(group(), { at, size });
+  expect(l.querySelectorAll(".box--node")).toHaveLength(2);
+  expect(l.querySelector(".mark")).not.toBeNull();
+  const r = registry(group(), { at, size });
+  expect(parts(r)).toEqual(["ground-shadow", "box box--storage", "ribs"]);
+});
+
+test("the Kubernetes project is a badge with a wheel of seven spokes that stays inside it", () => {
+  const { ring, marks, w } = helm(2);
+  expect(marks).toHaveLength(3 + 7 * 2); // the rim's two edges, the hub, and each spoke inside and outside the rim
+  const far = (r: [number, number][]) => Math.max(...r.map(([x, y]) => Math.hypot(x - w / 2, y - w / 2)));
+  const near = Math.min(...ring.map(([x, y]) => Math.hypot(x - w / 2, y - w / 2)));
+  for (const m of marks) expect(far(m as [number, number][])).toBeLessThan(near);
 });
 
 test("a virtual machine is a machine with a dashed rim", () => {

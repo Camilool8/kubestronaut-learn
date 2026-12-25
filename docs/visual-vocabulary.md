@@ -159,7 +159,11 @@ A new object must be told apart at a glance, and colour alone does not do that. 
    (`layer`). A virtual machine is a machine, in the node's grey, with a dashed rim, because it is not hardware
    (`machine`); it is never a `container` block, which has ribs. A physical server is the node's grey with two lights and
    a row of vents on its front (`server`). What a program sees or is held to is a white card with a sign (`card`): its
-   files, the process list, the network, the CPU and memory, a limit. An interface such as the CRI is an outlet with two slots
+   files, the process list, the network, the CPU and memory, a limit. The reader's own computer is the node's grey with a
+   raised screen (`laptop`). A container image is a stack of three layers in `storage` teal, with the program's window on
+   the top one (`image`, `imageLayer`), and a registry is a storage block with a row of drawers (`registry`). The Kubernetes
+   project, as something a company owns or joins, is a white badge with seven sides and a ship's wheel (`helm`); a cluster is never
+   drawn with it, and a company is an identity card. An interface such as the CRI is an outlet with two slots
    on the side of a block (`socket`), and a part that fits it has two prongs (`app` with `plug`). A point in time is a
    ring on a bar, and a raised white disc once it is reached (`timeline`).
 3. **Its icon, or its sign.** `etcd`, `api`, `kubelet` and `k-proxy` wear their Kubernetes community icon. Upstream draws

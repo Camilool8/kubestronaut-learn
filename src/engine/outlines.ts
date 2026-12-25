@@ -197,4 +197,14 @@ const SIGNS: Record<CardSign, () => Ring[]> = {
   // A dial and its needle.
   limit: () => [[...turn(0.5, 0.62, 0.36, 180, 360, 28), ...turn(0.5, 0.62, 0.26, 360, 180, 28)], bar([0.5, 0.62], [0.66, 0.44], 0.07), box(0.2, 0.72, 0.6, 0.07, 0.01)],
 };
+/** The Kubernetes project: a badge with seven sides, as its logo has, and a ship's wheel with seven spokes. */
+export function helm(size: number): { ring: Ring; marks: Ring[]; w: number; d: number } {
+  const c = size / 2;
+  // A corner points to the back of the grid, so the badge stands upright as the reader sees it.
+  const angles = Array.from({ length: 7 }, (_, i) => 225 + (i * 360) / 7);
+  const p = (r: number, deg: number): [number, number] => [c + r * size * Math.cos((deg * Math.PI) / 180), c + r * size * Math.sin((deg * Math.PI) / 180)];
+  const [inner, outer, hub] = [0.21, 0.265, 0.07];
+  const spokes = angles.flatMap((a) => [bar(p(hub + 0.015, a), p(inner - 0.012, a), size * 0.04), bar(p(outer + 0.012, a), p(outer + 0.085, a), size * 0.055)]);
+  return { ring: soften(angles.map((a) => p(0.5, a)), size * 0.06), marks: [dot(c, c, size * outer, 60), dot(c, c, size * inner, 60), dot(c, c, size * hub, 24), ...spokes], w: size, d: size };
+}
 export const cardSign = (sign: CardSign): { ring: Ring; marks: Ring[]; w: number; d: number } => ({ ring: roundRect(1, 1, 0.12), marks: SIGNS[sign](), w: 1, d: 1 });

@@ -1,0 +1,120 @@
+title: Borg and Omega
+summary: >-
+  Who picks a server for each app when there are thousands of servers? Google needed the answer before Kubernetes existed.
+
+factsTitle: Built inside Google
+
+facts:
+  systems:
+    short: container system built so far|container systems built so far
+    label: Container systems Google has built so far
+
+sceneLabels:
+  server: Server
+  waiting: which server?
+  borg: Borg
+  portA: port 31001
+  portB: port 31002
+  address: one IP address
+  scheduler: scheduler
+  store: store
+  api: API server
+  pod: Pod
+  own: its own IP address
+
+codeComments: {}
+
+steps:
+  many-machines:
+    short: Many servers
+    label: "Someone must pick a server"
+    kind: Concept
+    body:
+      - >-
+        Every app needs a server to run on. Someone has to <b>pick the server</b>.
+      - >-
+        With three servers, you can do it yourself. Google ran groups of up to <b>tens of thousands</b>.
+    sceneAlt: >-
+      Three servers in a row. An app runs on the first and on the last. A third app waits above the empty one in the
+      middle, with the label which server?
+
+  borg:
+    short: Borg
+    label: "Borg picks the server for you"
+    kind: Concept
+    body:
+      - >-
+        Google built <b>Borg</b>, a system that does it for you. You say what to run, and Borg picks a server and starts it there.
+      - >-
+        Borg also keeps watching. When an app fails, Borg <b>starts it again</b>.
+    sceneAlt: >-
+      A block named Borg stands above the three servers, with an arrow to each. The waiting app now runs on the server in the
+      middle.
+
+  borg-pain:
+    short: One address
+    label: "Apps had to share one address"
+    kind: Rule
+    body:
+      - >-
+        A server has an <b>IP address</b>: its number on the network. In Borg, all the apps on a server shared it.
+      - >-
+        So each app got its own <b>port</b>, a second number. When an app moved, its port changed, and other programs had to be told.
+    sceneAlt: >-
+      One server from close up. Two apps stand on it, named port 31001 and port 31002, and one network card in front of
+      them is named one IP address.
+
+  omega:
+    short: Omega
+    label: "Omega: many parts, one store"
+    kind: Concept
+    body:
+      - >-
+        One central program did most of the work in Borg. Google's next system, <b>Omega</b>, split that work into parts.
+      - >-
+        The parts share one <b>store</b>, which records the state of the whole group of servers. A scheduler is a part that picks servers for apps.
+    sceneAlt: >-
+      A round store stands in the middle. A scheduler on each side has an arrow to it.
+
+  inherited:
+    short: Kubernetes
+    label: "Kubernetes puts a door in front"
+    kind: Concept
+    body:
+      - >-
+        <b>Kubernetes</b> is Google's third system. It has parts and one store too.
+      - >-
+        But only one part uses the store directly: the <b>API server</b>. Every request goes through that door.
+    sceneAlt: >-
+      The store has moved to the right. The API server, a block with a door, stands in the middle. An arrow goes from the
+      scheduler to the API server, and another from the API server to the store.
+
+  own-address:
+    short: Own address
+    label: "Every Pod gets its own address"
+    kind: Concept
+    body:
+      - >-
+        Kubernetes runs an app in a <b>Pod</b>: one or more containers that run together.
+      - >-
+        Every Pod gets <b>its own IP address</b>. Apps on one server no longer have to share its ports.
+    sceneAlt: >-
+      The same server from close up. Two Pods stand on it, and each has a network card of its own, named its own IP address.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Borg</b>: picks a server for each app and keeps the app running.
+      - >-
+        <b>Omega</b>: many parts around one store.
+      - >-
+        <b>Kubernetes</b>: the same idea, with an API server in front and an address for each Pod.
+    leadsTo: "Borg and Omega stayed inside Google. How did Kubernetes get out?"
+    check:
+      question: "Two apps on one server both want port 80. Why is that a problem in Borg, but not in Kubernetes?"
+      answer: "In Borg, both share the server's IP address, so only one can have the port. In Kubernetes, each Pod has its own address and all its ports."
+    sceneAlt: >-
+      The scheduler has an arrow to the API server in the middle, and the API server has one to the store.

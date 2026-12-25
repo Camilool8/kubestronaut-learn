@@ -19,6 +19,8 @@
  * - `app`: a program that is not a Kubernetes object, known by the window on its top; `layer`: the slab things stand on
  *   and share (an operating system, a kernel), with a gear; `machine`: a virtual machine, a node's tray with a dashed rim;
  * - `server`: a physical machine, with its front panel; `card`: a thing of the operating system that a program sees or shares;
+ * - `laptop`: the reader's own computer, a deck with a raised screen; `image`: a container image, a stack of three layers
+ *   with the app on top; `registry`: where images are stored, a block with a row of drawers;
  * - `caption`: a sticker in a group of its own, for a name that comes and goes while its block stays;
  * - `socket`: where a part plugs in, empty or filled (`app` with `plug` draws the part);
  * - `timeline`: a bar with points in time; `timelineTo` sets how many have been reached;
@@ -386,6 +388,63 @@ export function server(parent: SVGGElement, o: { at: At; size: Size; cls?: strin
   const lights = [0.4, 0.62].map((u) => slot(u, 0.12, 0.38, 0.68));
   const vents = Array.from({ length: 6 }, (_, i) => slot(size.w - 1.35 + i * 0.17, 0.07, 0.24, 0.78));
   g.querySelector(":scope > .box")!.after(svgEl(g, "path", { class: "mark", d: [...lights, ...vents].join("") }));
+  return g;
+}
+
+/** A laptop's screen: how thick it is and how high it stands (tiles). */
+const SCREEN = { d: 0.14, h: 1.5 } as const;
+
+/** The reader's own computer: a machine (the node's grey) with a raised screen along its back edge and a touchpad. */
+export function laptop(parent: SVGGElement, o: { at: At; size: Size; cls?: string; sticker?: ResourceOptions["sticker"] }): SVGGElement {
+  const { at, size } = o;
+  const g = svgEl(parent, "g", { class: o.cls ?? "laptop" });
+  drawShadow(g, { ...at, ...size });
+  drawBox(g, { ...at, ...size, kind: "node" });
+  const top = at.z + size.h;
+  drawBox(g, { x: at.x + 0.1, y: at.y + 0.04, z: top, w: size.w - 0.2, d: SCREEN.d, h: SCREEN.h, kind: "node", radius: 0.05 });
+  const on = (u: number, v: number) => iso(at.x + u, at.y + 0.04 + SCREEN.d, top + v);
+  const glass = ringPath([on(0.28, 0.16), on(size.w - 0.28, 0.16), on(size.w - 0.28, SCREEN.h - 0.16), on(0.28, SCREEN.h - 0.16)]);
+  svgEl(g, "path", { class: "mark", d: glass });
+  if (o.sticker) {
+    const { title, sub, offset, alts, anchor = cornerOf({ ...at, ...size }, offset) } = o.sticker;
+    drawSticker(g, iso(...anchor), offset, title, sub, alts);
+  }
+  return g;
+}
+
+/** One layer of an image: a flat tile. The app's own layer (`top`) has the window that every program has. */
+export function imageLayer(parent: SVGGElement, o: { at: At; size: Size; top?: boolean; cls?: string; sticker?: ResourceOptions["sticker"] }): SVGGElement {
+  const { at, size } = o;
+  const g = resource(parent, { kind: "storage", cls: o.cls ?? "image-layer", at, size, ...(o.sticker ? { sticker: o.sticker } : {}) });
+  const side = Math.min(size.w, size.d) * 0.6;
+  if (o.top) glyph(g, windowGlyph(side), { x: at.x + (size.w - side) / 2, y: at.y + (size.d - side) / 2, z: at.z + size.h });
+  return g;
+}
+
+/** The layers of an image, bottom first: `size.h` is one layer's, and `gap` the space between two. */
+export const imageLayers = ({ x, y, z }: At, { w, d, h }: Size, gap: number): (At & Size)[] => [0, 1, 2].map((i) => ({ x, y, z: z + i * (h + gap), w, d, h }));
+
+/** A container image: three layers in one stack, the app on top. */
+export function image(parent: SVGGElement, o: { at: At; size: Size; gap?: number; cls?: string; sticker?: ResourceOptions["sticker"] }): SVGGElement {
+  const g = svgEl(parent, "g", { class: o.cls ?? "image" });
+  imageLayers(o.at, o.size, o.gap ?? 0.05).forEach((b, i) => imageLayer(g, { at: b, size: o.size, top: i === 2, ...(i === 2 && o.sticker ? { sticker: o.sticker } : {}) }));
+  return g;
+}
+
+/** Where images are stored: a storage block with a row of drawers on its left face. */
+export function registry(parent: SVGGElement, o: { at: At; size: Size; cls?: string; sticker?: ResourceOptions["sticker"] }): SVGGElement {
+  const { at, size } = o;
+  const g = resource(parent, { kind: "storage", cls: o.cls ?? "registry", at, size, ...(o.sticker ? { sticker: o.sticker } : {}) });
+  const on = (u: number, v: number) => iso(at.x + u, at.y + size.d, at.z + size.h * v);
+  const n = 4;
+  const wide = (size.w - 0.5) / n;
+  const line = (points: Pt[]) => points.map(([x, y], i) => `${i ? "L" : "M"}${r2(x)} ${r2(y)}`).join("");
+  const drawers = Array.from({ length: n }, (_, i) => {
+    const [a, b] = [0.25 + i * wide + 0.05, 0.25 + (i + 1) * wide - 0.05];
+    const mid = (a + b) / 2;
+    return line([on(a, 0.2), on(b, 0.2), on(b, 0.82), on(a, 0.82)]) + "Z" + line([on(mid - 0.1, 0.55), on(mid + 0.1, 0.55)]);
+  });
+  g.querySelector(":scope > .box")!.after(svgEl(g, "path", { class: "ribs", d: drawers.join("") }));
   return g;
 }
 
