@@ -4,7 +4,7 @@
  * socket with its plug, and a timeline. Each is known by its form, so the form is what is tested.
  */
 import { app, card, image, imageLayers, laptop, layer, registry, machine, plugged, server, SOCKET, socket, timeline, timelineTo, type Facing } from "../../src/engine/builders";
-import { CARD_SIGNS } from "../../src/engine/outlines";
+import { CARD_SIGNS, helm } from "../../src/engine/outlines";
 import { geometryOf } from "../../src/engine/bounds";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -68,6 +68,14 @@ test("a laptop is a machine with a screen, and a registry is a storage block wit
   expect(l.querySelector(".mark")).not.toBeNull();
   const r = registry(group(), { at, size });
   expect(parts(r)).toEqual(["ground-shadow", "box box--storage", "ribs"]);
+});
+
+test("the Kubernetes project is a badge with a wheel of seven spokes that stays inside it", () => {
+  const { ring, marks, w } = helm(2);
+  expect(marks).toHaveLength(3 + 7 * 2); // the rim's two edges, the hub, and each spoke inside and outside the rim
+  const far = (r: [number, number][]) => Math.max(...r.map(([x, y]) => Math.hypot(x - w / 2, y - w / 2)));
+  const near = Math.min(...ring.map(([x, y]) => Math.hypot(x - w / 2, y - w / 2)));
+  for (const m of marks) expect(far(m as [number, number][])).toBeLessThan(near);
 });
 
 test("a virtual machine is a machine with a dashed rim", () => {
