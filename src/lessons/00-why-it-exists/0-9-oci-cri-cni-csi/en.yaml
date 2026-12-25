@@ -1,0 +1,110 @@
+title: "Standards make the layers swappable: OCI, CRI, CNI, CSI"
+summary: >-
+  How can Kubernetes run an image that Docker built? Both follow the same rules.
+
+factsTitle: Standards
+
+facts:
+  standards:
+    short: standard so far|standards so far
+    label: Standards named so far
+
+sceneLabels:
+  laptop: Laptop
+  builds: Docker builds
+  image: image
+  kubernetes: Kubernetes
+  runs: runs it
+  oci: OCI
+  kubelet: kubelet
+  runtime: runtime
+  other: another runtime
+  cri: CRI
+  server: Server
+  cni: CNI
+  csi: CSI
+  networkPart: network part
+  storagePart: storage part
+
+codeComments: {}
+
+steps:
+  oci:
+    short: OCI
+    label: "OCI: the standard for images"
+    kind: Concept
+    body:
+      - >-
+        A <b>standard</b> is a set of rules that many tools agree to follow.
+      - >-
+        The <b>Open Container Initiative</b>, or OCI, writes the standard for images. Docker builds OCI images, so Kubernetes can run them too.
+    sceneAlt: >-
+      A laptop with the words Docker builds has an arrow to an image, which has an OCI stamp. The image has an arrow to the
+      Kubernetes badge, with the words runs it.
+
+  built-in:
+    short: Built in
+    label: "At first, the parts were built in"
+    kind: Concept
+    body:
+      - >-
+        On each server, Kubernetes has a program called the <b>kubelet</b>. It asks another program, the <b>container runtime</b>, to run the containers.
+      - >-
+        At first, the code for Docker and rkt, two runtimes, was inside the kubelet. To add another, you had to work on that code.
+    sceneAlt: >-
+      A kubelet block with a runtime joined to its side. There is no gap between them.
+
+  cri:
+    short: CRI
+    label: "CRI: a socket for the runtime"
+    kind: Concept
+    body:
+      - >-
+        The <b>CRI</b>, or Container Runtime Interface, works like a socket on a wall. Any runtime with the right plug fits.
+      - >-
+        Now you can <b>change the runtime</b> without changing the code of the kubelet.
+    sceneAlt: >-
+      The kubelet now has a white socket named CRI on its side. A runtime is plugged into it. Another runtime with the same
+      two prongs stands beside it.
+
+  cni-csi:
+    short: CNI and CSI
+    label: "Network and storage have one too"
+    kind: Concept
+    body:
+      - >-
+        <b>CNI</b>, the Container Network Interface, is the socket for the network. The part you plug in gives the Pods their network.
+      - >-
+        <b>CSI</b>, the Container Storage Interface, is the socket for storage. The part you plug in connects storage to the Pods.
+    sceneAlt: >-
+      A long server block with three white sockets along its front, and a part plugged into each: the runtime (CRI),
+      a network part (CNI) and a storage part (CSI).
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>OCI</b>: the group that writes the rules for images.
+      - >-
+        <b>CRI</b>: the socket for the container runtime.
+      - >-
+        <b>CNI and CSI</b>: the sockets for the network and for storage.
+    leadsTo: "Docker is older than the CRI. What happens to a tool that does not have the right plug?"
+    check:
+      question: "A company sells disks and wants them to work with Kubernetes. Which standard does it follow?"
+      answer: "CSI, the Container Storage Interface. It writes a CSI driver, and does not have to change Kubernetes."
+    sceneAlt: >-
+      The server with its three sockets, CRI, CNI and CSI, and a part in each.
+
+examDetails:
+  - question: "What are the three OCI specifications about?"
+    answer: "The <b>image</b> format, <b>running</b> a container, and <b>distributing</b> images."
+    source: { title: "About the Open Container Initiative", url: "https://opencontainers.org/about/overview/" }
+  - question: "Which protocol does the kubelet use to talk to the runtime?"
+    answer: "<b>gRPC</b>. The kubelet is the client, and the runtime answers it."
+    source: { title: "Container Runtime Interface (CRI)", url: "https://kubernetes.io/docs/concepts/containers/cri/" }
+  - question: "Which part of a node loads the CNI plugins?"
+    answer: "The <b>container runtime</b>, not the kubelet."
+    source: { title: "Network Plugins", url: "https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/" }

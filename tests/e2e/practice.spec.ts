@@ -284,6 +284,6 @@ for (const width of [390, 1440]) {
 }
 
 test("a chapter with no exam details shows no such section", async ({ page }) => {
-  await page.goto("./00-why-it-exists/");
+  await page.goto("./20-ai-agents-operations/");
   await expect(page.locator("[data-exam-details]")).toHaveCount(0);
 });

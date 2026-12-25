@@ -1,0 +1,129 @@
+title: containerd, CRI-O and the dockershim story
+summary: >-
+  Docker Engine does not have the right plug for Kubernetes. So what runs your containers today?
+
+factsTitle: A shorter way
+
+facts:
+  between:
+    label: Programs drawn between the kubelet and a container
+
+sceneLabels:
+  kubelet: kubelet
+  dockershim: dockershim
+  engine: Docker Engine
+  containerd: containerd
+  container: container
+  cri: CRI
+  crio: CRI-O
+  gone: removed
+  version: in 1.24
+  laptop: Laptop
+  builds: Docker builds
+  image: image
+  oci: OCI
+
+codeComments: {}
+
+steps:
+  with-docker:
+    short: With Docker
+    label: "Docker needed an adapter"
+    kind: Concept
+    body:
+      - >-
+        <b>Docker Engine</b>, the program that runs containers for Docker, does not follow the CRI.
+      - >-
+        So Kubernetes had an adapter for it, called <b>dockershim</b>. The kubelet asked dockershim, and dockershim asked Docker Engine.
+    sceneAlt: >-
+      Five blocks in a row with an arrow from each to the next: the kubelet, dockershim, Docker Engine, containerd and a
+      container.
+
+  containerd:
+    short: containerd
+    label: "containerd has the right plug"
+    kind: Concept
+    body:
+      - >-
+        Inside Docker, another program does the work of running containers: <b>containerd</b>.
+      - >-
+        containerd follows the CRI. The kubelet can <b>talk to it directly</b>, with no adapter and no Docker Engine between them.
+    sceneAlt: >-
+      The kubelet has a socket named CRI, and containerd is plugged into it. An arrow goes from containerd to a container.
+
+  cri-o:
+    short: CRI-O
+    label: "CRI-O is another choice"
+    kind: Concept
+    body:
+      - >-
+        <b>CRI-O</b> is a runtime made for Kubernetes. It follows the CRI too.
+      - >-
+        Both have the same plug, so the kubelet can use <b>either one</b>.
+    sceneAlt: >-
+      The kubelet has containerd plugged into its CRI socket. CRI-O stands beside it, with the same two prongs.
+
+  removed:
+    short: "1.24"
+    label: "Kubernetes 1.24 removes dockershim"
+    kind: Rule
+    body:
+      - >-
+        The adapter was hard work to keep. So <b>Kubernetes 1.24</b> took it out.
+      - >-
+        You can still use Docker Engine on your servers. You then install another adapter yourself, called <b>cri-dockerd</b>.
+    sceneAlt: >-
+      The same row of blocks. The place of dockershim is an empty dashed square with the words removed in 1.24, and no
+      arrow leaves the kubelet.
+
+  same-image:
+    short: Same image
+    label: "Your images still work"
+    kind: Rule
+    body:
+      - >-
+        Docker builds <b>OCI images</b>. containerd and CRI-O both run them.
+      - >-
+        So the images you have still work, and you can go on <b>building with Docker</b>.
+    sceneAlt: >-
+      A laptop with the words Docker builds has an arrow to an image with an OCI stamp. The image has two arrows, to containerd
+      and to CRI-O.
+
+  today:
+    short: Check it
+    label: "See which runtime you have"
+    kind: Action
+    body:
+      - >-
+        Kubernetes calls a server a <b>node</b>. This command lists the nodes of a cluster.
+      - >-
+        Look for the column <code>CONTAINER-RUNTIME</code>. It names <b>the runtime</b> of each node and its version.
+    cmd: kubectl get nodes -o wide
+    sceneAlt: >-
+      The kubelet with containerd plugged into its CRI socket, and an arrow from containerd to a container.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>dockershim</b>: the adapter for Docker Engine. Kubernetes 1.24 removed it.
+      - >-
+        <b>containerd and CRI-O</b>: runtimes that follow the CRI, so they need no adapter.
+      - >-
+        <b>Images</b>: the ones you build with Docker still work.
+    leadsTo: "The adapter for Docker left Kubernetes. What else moved out?"
+    check:
+      question: "Your cluster moves from Docker Engine to containerd. Do you have to build your images again?"
+      answer: "No. Docker builds OCI images, and containerd runs OCI images."
+    sceneAlt: >-
+      The kubelet has containerd plugged into its CRI socket, and CRI-O stands beside it with the same two prongs.
+
+examDetails:
+  - question: "Which program do containerd and CRI-O use to start a container?"
+    answer: "Usually <b>runc</b>. It runs containers by the OCI rules."
+    source: { title: "Updated: Dockershim Removal FAQ", url: "https://kubernetes.io/blog/2022/02/17/dockershim-faq/" }
+  - question: "What can stop working when a node moves away from Docker Engine?"
+    answer: "Tools and scripts that use the Docker socket, <code>/var/run/docker.sock</code>."
+    source: { title: "Don't Panic: Kubernetes and Docker", url: "https://kubernetes.io/blog/2020/12/02/dont-panic-kubernetes-and-docker/" }
