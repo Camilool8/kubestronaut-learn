@@ -178,6 +178,19 @@ export function tickGlyph(size: number): Ring[] {
   return [[p(0.02, 0.66), p(0.16, 0.52), p(0.42, 0.7), p(0.84, 0.02), p(0.98, 0.14), p(0.5, 0.94)]];
 }
 
+/** A shield: a rule that protects Pods, such as a PodDisruptionBudget. A heavy outline with a solid heart. */
+export function shieldGlyph(size: number): Ring[] {
+  // As the reader sees it: `u` to the right and `v` down, from the top corner of the face at (0, 0) to its front one at (0, 2).
+  const half: [number, number][] = [[0, 0.24], [0.26, 0.44], [0.56, 0.58], [0.55, 1.05], [0.38, 1.46], [0, 1.9]];
+  const outline = [...half, ...half.slice(1, -1).reverse().map(([u, v]): [number, number] => [-u, v])];
+  const shape = (k: number): Ring =>
+    outline.map(([u, v]) => {
+      const [du, dv] = [u * k, 1.02 + (v - 1.02) * k];
+      return [((dv + du) / 2) * size, ((dv - du) / 2) * size];
+    });
+  return [shape(1), shape(0.74), shape(0.42)];
+}
+
 /** A switch: a feature gate. Off is a hollow track with its knob at one end; on is a filled one with the knob at the other. */
 export function switchGlyph(size: number, on: boolean): Ring[] {
   const [d, line] = [size * 0.5, size * 0.075];

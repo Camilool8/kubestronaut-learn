@@ -1,0 +1,143 @@
+title: StatefulSets
+summary: >-
+  A database Pod is lost. How does the new one find the same name and the same data?
+
+factsTitle: Pods
+
+facts:
+  ready:
+    short: Pod ready|Pods ready
+    label: Pods that are ready
+
+sceneLabels:
+  deploy: Deployment web
+  lost: web-7d9c4-x2k8p
+  lostSub: stopping
+  fresh: web-7d9c4-q9v4n
+  freshSub: a new name
+  sts: StatefulSet db
+  svc: Service db
+  svcSub: "clusterIP: None"
+  db: "db-{n}"
+  dbStarting: starting
+  dbSame: a new Pod
+  address: "db-{n}.db"
+  claim: "data-db-{n}"
+  kept: still there
+
+codeComments:
+  "6": this makes the Service headless
+  "17": the Service that gives the Pods their DNS names
+  "18": "db-0, db-1 and db-2"
+  "33": one claim for each Pod, made from this
+
+steps:
+  copies:
+    short: Copies
+    label: "In a Deployment, Pods are copies"
+    kind: Concept
+    body:
+      - >-
+        One Pod is lost, and another takes its place, with a <b>new name</b>. For a website, that is fine.
+      - >-
+        A database is different. Each of its Pods has <b>its own data</b>, so the new one must be the same one again.
+    cmd: kubectl get pods -l app=web
+    sceneAlt: >-
+      Deployment web and its ReplicaSet. One Pod is stopping, and a new Pod with another name is starting. Two more are ready.
+
+  numbered:
+    short: Numbers
+    label: "A StatefulSet numbers its Pods"
+    kind: Concept
+    body:
+      - >-
+        A <b>StatefulSet</b> gives each Pod a fixed name: <code>db-0</code>, <code>db-1</code>, <code>db-2</code>.
+      - >-
+        It starts them <b>in order</b>. <code>db-1</code> starts when <code>db-0</code> is ready, and <code>db-2</code> has to wait.
+    cmd: kubectl get pods -l app=db --watch
+    sceneAlt: >-
+      StatefulSet db owns two Pods. The Pod db-0 is ready, and db-1 is starting. There is no db-2 yet.
+
+  claims:
+    short: Storage
+    label: "Each Pod gets its own storage"
+    kind: Concept
+    body:
+      - >-
+        The StatefulSet also makes a <b>PVC</b> for each Pod, a claim for storage.
+      - >-
+        The claim has the name of its Pod in it. So <code>data-db-1</code> belongs to <code>db-1</code>, and to <b>no other</b>.
+    cmd: kubectl get pvc -l app=db
+    sceneAlt: >-
+      Three Pods in a row, db-0, db-1 and db-2. Each is connected to a claim of its own: data-db-0, data-db-1 and data-db-2.
+
+  back:
+    short: Back again
+    label: "A lost Pod comes back as itself"
+    kind: Process
+    body:
+      - >-
+        You delete <code>db-1</code>. A new Pod comes, with the <b>same name</b>.
+      - >-
+        It gets the <b>same claim</b> too, so its data is still there. Only its IP address may be different.
+    cmd: kubectl delete pod db-1
+    sceneAlt: >-
+      The middle Pod is a new one and is starting. It has the name db-1 again, and it is connected to the same claim, data-db-1.
+
+  address:
+    short: Address
+    label: "Call one Pod by its name"
+    kind: Concept
+    body:
+      - >-
+        Often you need one certain Pod, such as the one that writes. A <b>headless Service</b> makes that possible.
+      - >-
+        It has no address of its own. Instead, each Pod gets a <b>DNS name</b>, such as <code>db-1.db</code>.
+    cmd: kubectl run dns --rm -i --image=busybox:1.36 --restart=Never -- nslookup db-1.db.default.svc.cluster.local
+    sceneAlt: >-
+      Service db, with no address of its own, has a dashed line to each Pod. The Pods have the names db-0.db, db-1.db and db-2.db.
+
+  fewer:
+    short: Fewer
+    label: "Fewer Pods, but the data stays"
+    kind: Rule
+    body:
+      - >-
+        Ask for two Pods, and the <b>highest number</b> goes first: <code>db-2</code>.
+      - >-
+        Its claim <b>stays</b>. If you ask for three again, <code>db-2</code> finds its data.
+    cmd: kubectl scale statefulset db --replicas=2
+    note:
+      title: "Do you want the claims to go too?"
+      text: "A StatefulSet has a retention policy for them. Set it to <code>Delete</code>, and the claims go with the Pods. Often the data goes with them."
+    sceneAlt: >-
+      The Pods db-0 and db-1 are there with their claims. The Pod db-2 is gone, but its claim data-db-2 is still there.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>StatefulSet</b>: each Pod keeps its name and its storage.
+      - >-
+        They start in order. With fewer Pods, the highest number goes first.
+      - >-
+        <b>Headless Service</b>: gives each Pod a DNS name.
+    leadsTo: "Some programs must run once on every node. What starts those?"
+    check:
+      question: "You delete a StatefulSet with three Pods. What happens to the data?"
+      answer: "By default it stays. The three claims are still there, until you delete them."
+    sceneAlt: >-
+      Three Pods in a row, db-0, db-1 and db-2, each connected to a claim of its own.
+
+examDetails:
+  - question: "In which order does a rolling update replace the Pods?"
+    answer: "From the highest number to the lowest, one at a time."
+    source: { title: "StatefulSets", url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/" }
+  - question: "How do you update only some of the Pods?"
+    answer: "Set a <code>partition</code>. Only Pods with that number or a higher one get the new version."
+    source: { title: "StatefulSets", url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/" }
+  - question: "Can all Pods start at the same time?"
+    answer: "Yes, with <code>podManagementPolicy: Parallel</code>. The default is <code>OrderedReady</code>."
+    source: { title: "StatefulSets", url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/" }

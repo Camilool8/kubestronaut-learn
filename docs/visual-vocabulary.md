@@ -125,7 +125,7 @@ a colour. Add a kind only for a new role.
 | `network` | sends traffic to Pods | orange | Service (4.4), Ingress |
 | `node` | a machine: a wide low plate Pods stand on | stone | Node |
 | `storage` | holds data beyond a Pod's life | teal | PersistentVolume, PersistentVolumeClaim, StorageClass |
-| `config` | settings and rules the cluster reads | mint | ConfigMap, Secret, ServiceAccount, Role, ClusterRole, RoleBinding |
+| `config` | settings and rules the cluster reads | mint | ConfigMap, Secret, ServiceAccount, Role, ClusterRole, RoleBinding, PodDisruptionBudget |
 | `container` | a container inside its Pod | rose | a Pod's containers (app, sidecar, init) |
 | `control-plane` | the control plane: its plate, and the components that stand on it | orchid | the control plane, the API server, the scheduler, etcd |
 | `app` | a program that is not a Kubernetes object | sand | none: a process, a client, `kubectl`, a container runtime |
@@ -175,7 +175,8 @@ A new object must be told apart at a glance, and colour alone does not do that. 
    (`slotsGlyph`), and a controller and a controller manager a control loop (`loopGlyph`); the cloud one is dashed, because it is
    optional. A load balancer is no Kubernetes object: it is a `network` block with one point that fans out to three
    (`splitGlyph`, 2.7). A feature gate is a switch (`switchGlyph`, 3.6): hollow when off, filled when on. A check that a
-   request passed has a tick (`tickGlyph`, 3.5). The `control-plane` icon is the whole control plane's, never one component's.
+   request passed has a tick (`tickGlyph`, 3.5). A PodDisruptionBudget is a `config` block with a shield (`shieldGlyph`, 4.9),
+   because the community has no icon for it. The `control-plane` icon is the whole control plane's, never one component's.
 4. **Its colour**, which says its role and never stands alone.
 
 The control plane is an orchid plate with the `control-plane` icon in its back corner; its components stand on it in

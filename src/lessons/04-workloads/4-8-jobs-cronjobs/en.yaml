@@ -1,0 +1,151 @@
+title: Jobs and CronJobs
+summary: >-
+  Some work should run once and then stop. Who makes sure that it really gets done?
+
+factsTitle: Pods
+
+facts:
+  done:
+    short: done
+    label: Pods that are done
+  failed:
+    short: failed
+    label: Pods that failed
+
+sceneLabels:
+  job: Job resize
+  complete: Complete
+  done: done
+  running: running
+  failed: failed
+  another: a new try
+  cron: CronJob report
+  schedule: "0 2 * * *"
+  mon: Monday
+  tue: Tuesday
+  wed: Wednesday
+
+codeComments:
+  "6": this many Pods must finish well
+  "7": this many may run at the same time
+  "8": after this many retries, the Job gives up
+  "9": the Job is deleted 10 minutes after it ends
+  "12": the container is not started again in this Pod
+
+steps:
+  finish:
+    short: It ends
+    label: "Work that comes to an end"
+    kind: Concept
+    body:
+      - >-
+        A web server must never stop. But some work <b>has an end</b>, such as making a thousand photos smaller.
+      - >-
+        For that, you use a <b>Job</b>. Its Pod does the work and stops. When the Job is done, no new Pod takes its place.
+    cmd: kubectl create job hello --image=busybox:1.36 -- echo done
+    sceneAlt: >-
+      The Job resize owns one Pod. The Pod is grey now, and its label says done.
+
+  parallel:
+    short: Together
+    label: "Many Pods can share the work"
+    kind: Concept
+    body:
+      - >-
+        Here, <b>four Pods</b> must finish. That number is <code>completions</code>.
+      - >-
+        Only <b>two at a time</b> may run. That number is <code>parallelism</code>. When one is done, the next one starts.
+    cmd: kubectl apply -f job.yaml
+    sceneAlt: >-
+      The Job resize owns four Pods. Two are done, and two are running.
+
+  retry:
+    short: Retry
+    label: "A Pod fails, and another one tries"
+    kind: Process
+    body:
+      - >-
+        One Pod ends with an error. The Job waits a little, and starts <b>a new Pod</b> for that work.
+      - >-
+        It does not go on forever. <code>backoffLimit</code> is the number of retries. After that, the Job has <b>failed</b>.
+    cmd: kubectl get pods -l batch.kubernetes.io/job-name=resize
+    sceneAlt: >-
+      Three Pods are done. One Pod is crossed out and its label says failed. Next to it, a new Pod is starting.
+
+  complete:
+    short: Complete
+    label: "All done, and the Pods stay"
+    kind: Process
+    body:
+      - >-
+        Four Pods have finished well, so the Job is <b>Complete</b>.
+      - >-
+        Its Pods are still there, so that you can <b>read their logs</b>. They go when the Job is deleted.
+    cmd: kubectl logs job/resize
+    note:
+      title: "Who cleans up?"
+      text: "You do, or you set <code>ttlSecondsAfterFinished</code>. Then the Job is deleted by itself, some time after it ends."
+    sceneAlt: >-
+      The label of the Job resize says Complete. Four of its Pods are done, and the one that failed is still there too.
+
+  cron:
+    short: CronJob
+    label: "The same work, every night"
+    kind: Concept
+    body:
+      - >-
+        A <b>CronJob</b> makes a new Job at the times you choose. Each Job then makes its own Pod.
+      - >-
+        <code>0 2 * * *</code> means <b>every day at 2:00</b>. The five places are minute, hour, day, month and day of the week.
+    cmd: kubectl create cronjob report --image=busybox:1.36 --schedule="0 2 * * *" -- date
+    sceneAlt: >-
+      The CronJob report has made three Jobs, for Monday, Tuesday and Wednesday. Each has a Pod. Two Pods are done, and the one of
+      Wednesday is running.
+
+  overlap:
+    short: Too slow
+    label: "What if the last one still runs?"
+    kind: Rule
+    body:
+      - >-
+        Tuesday took too long, and now Wednesday starts. By default, <b>both run</b>.
+      - >-
+        You can change that with <code>concurrencyPolicy</code>. <code>Forbid</code> skips the new Job. <code>Replace</code> stops the old one and starts the new one.
+    cmd: kubectl explain cronjob.spec.concurrencyPolicy
+    sceneAlt: >-
+      The Pod of Monday is done. The Pods of Tuesday and Wednesday are running at the same time.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>Job</b>: runs Pods until enough of them have finished well.
+      - >-
+        A Pod that fails is tried again, up to a <b>limit</b>.
+      - >-
+        <b>CronJob</b>: makes a new Job at the times you choose.
+    leadsTo: "Sometimes you must empty a node. How do you do that without stopping your app?"
+    check:
+      question: "A CronJob sends an invoice to each customer. Kubernetes may start it twice. What must your program do?"
+      answer: "It must check what it has already sent. Running it twice must give the same result."
+    sceneAlt: >-
+      The CronJob report with its three Jobs. Two are done, and one is running.
+
+examDetails:
+  - question: "Which <code>restartPolicy</code> may the Pods of a Job have?"
+    answer: "<code>Never</code> or <code>OnFailure</code>. With <code>OnFailure</code>, the container starts again in the same Pod."
+    source: { title: "Jobs", url: "https://kubernetes.io/docs/concepts/workloads/controllers/job/" }
+  - question: "How do you stop a Job that runs for too long?"
+    answer: "Set <code>activeDeadlineSeconds</code>. At that time its Pods are stopped, and the Job has failed."
+    source: { title: "Jobs", url: "https://kubernetes.io/docs/concepts/workloads/controllers/job/" }
+  - question: "Which clock does a CronJob use?"
+    answer: "The clock and time zone of the controller manager. Set <code>timeZone</code>, such as <code>Etc/UTC</code>, to choose one yourself."
+    source: { title: "CronJob", url: "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/" }
+  - question: "How do you stop a CronJob for a while?"
+    answer: "Set <code>suspend</code> to <code>true</code>. Jobs that have already started go on."
+    source: { title: "CronJob", url: "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/" }
+  - question: "How do you run a CronJob now, without waiting?"
+    answer: "Make a Job from it: <code>kubectl create job report-now --from=cronjob/report</code>."
+    source: { title: "kubectl create job", url: "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_job/" }

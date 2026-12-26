@@ -1,0 +1,32 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: ckad-mock-01, question: q39, title: "A headless Service and the names it publishes", domain: Services and Networking }
+    - { bank: ckad-mock-01, question: q40, title: "A StatefulSet with storage that survives", domain: Application Design and Build }
+    - { bank: kcna-mock, question: q10, title: "A StatefulSet for a stable identity and its own storage", domain: Kubernetes Fundamentals }
+    - { bank: kcna-mock, question: q70, title: "volumeClaimTemplates gives each replica its own claim", domain: Container Orchestration }
+  reason: They ask for the headless Service, the per-Pod claim and the stable identity of steps 3 to 5.
+ownCluster:
+  kubeadm: |
+    kubectl apply -f db.yaml
+    # the Pods start in order, so the first get may show only db-0 and db-1
+    kubectl get pods -l app=db
+    kubectl get pvc
+    kubectl delete pod db-1
+    kubectl get pods -l app=db -o wide
+    kubectl scale statefulset db --replicas=2
+    kubectl get pvc
+    kubectl delete -f db.yaml
+    kubectl delete pvc -l app=db
+  k3s: |
+    kubectl apply -f db.yaml
+    # the Pods start in order, so the first get may show only db-0 and db-1
+    kubectl get pods -l app=db
+    kubectl get pvc
+    kubectl delete pod db-1
+    kubectl get pods -l app=db -o wide
+    kubectl scale statefulset db --replicas=2
+    kubectl get pvc
+    kubectl delete -f db.yaml
+    kubectl delete pvc -l app=db
+  differences: "The StorageClass that provisions the claims: the default is standard on the kind (kubeadm) cluster and local-path on k3s. Both use rancher.io/local-path, wait for the first consumer and delete the volume with its claim."

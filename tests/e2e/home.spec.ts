@@ -16,8 +16,6 @@ const READY = readyLessons(chapters);
 const FEATURED = READY[0]!;
 const CH04 = chapters.find((c) => c.id === "04")!;
 const READY_IN_04 = CH04.lessons.filter((l) => l.status === "ready").length;
-/** A lesson of chapter 4 that is not published yet. */
-const SOON_IN_04 = CH04.lessons.find((l) => l.status !== "ready")!.id;
 /** A chapter with no published lesson yet. */
 const EMPTY = chapters.find((c) => c.lessons.every((l) => l.status !== "ready"))!;
 const readyText = (n: number) => `${n} ready`;
@@ -167,10 +165,6 @@ test("home lists the 4 tracks; the roadmap opens to 21 chapters and expands only
 
   const ready = page.locator(`details[data-chapter-card="04"] a[href="${LESSON_4_4_HREF}"]`);
   await expect(ready).toBeVisible();
-  const soon = page.locator(`li[data-lesson="${SOON_IN_04}"]`);
-  await expect(soon).toBeVisible();
-  await expect(soon.locator("a")).toHaveCount(0);
-  await expect(soon).toContainText("Coming soon");
 
   // Collapsed "Coming soon" chapters expand cleanly on click and link their chapter overview.
   const empty = page.locator(`details[data-chapter-card="${EMPTY.id}"]`);
@@ -178,7 +172,11 @@ test("home lists the 4 tracks; the roadmap opens to 21 chapters and expands only
   await empty.locator("summary").click();
   await expect(empty).toHaveAttribute("open");
   await expect(empty.locator(`a[href="/kubestronaut-learn/${EMPTY.id}-${EMPTY.slug}/"]`)).toBeVisible();
-  await expect(empty.locator(`li[data-lesson="${EMPTY.lessons[0]!.id}"]`)).toContainText("Coming soon");
+  // A lesson that is not published yet is a row with no link.
+  const soon = empty.locator(`li[data-lesson="${EMPTY.lessons[0]!.id}"]`);
+  await expect(soon).toBeVisible();
+  await expect(soon.locator("a")).toHaveCount(0);
+  await expect(soon).toContainText("Coming soon");
 });
 
 test("chapter summaries name the chapter in words, not by a bare number", async ({ page }) => {

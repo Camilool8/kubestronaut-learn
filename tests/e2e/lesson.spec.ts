@@ -1,11 +1,16 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { chapters } from "../../src/curriculum/chapters";
-import { lessonPath } from "../../src/curriculum/urls";
+import { readyLessons } from "../../src/curriculum/progress";
+import { chapterPath, lessonPath } from "../../src/curriculum/urls";
 import lesson from "../../src/lessons/04-workloads/4-4-replicasets-deployments/lesson";
 
 const chapter = chapters.find((c) => c.id === "04")!;
 const URL = lessonPath(chapter, chapter.lessons.find((l) => l.id === "4.4")!);
 const TOTAL = lesson.steps.length;
+/** The lesson after this one: the last step leads on to it. */
+const NEXT = chapter.lessons.find((l) => l.id === "4.5")!;
+const NEXT_NAME = "Next lesson: Deployment strategies";
+const NEXT_HREF = `/kubestronaut-learn/${lessonPath(chapter, NEXT)}`;
 /** A step's 1-based number, by id: the tests name the steps they need, so adding a step does not shift them. */
 const N = (id: string) => lesson.steps.findIndex((s) => s.id === id) + 1;
 const FIRST = N("one-rs");
@@ -683,10 +688,10 @@ test.describe("step card, tracker and Next", () => {
     await next.focus();
     await page.keyboard.press("Enter");
     await expect(next).toBeHidden();
-    // 4.5 is not ready yet, so the last step leads back to the chapter: a real link.
+    // The last step leads on to the next lesson: a real link.
     await expect(end).toBeVisible();
-    await expect(end).toHaveAccessibleName("Back to Chapter 4");
-    await expect(end).toHaveAttribute("href", "/kubestronaut-learn/04-workloads/");
+    await expect(end).toHaveAccessibleName(NEXT_NAME);
+    await expect(end).toHaveAttribute("href", NEXT_HREF);
     await expect(end).toBeFocused();
     // Back from the link: the step button returns and takes the focus back.
     await page.keyboard.press("ArrowLeft");
@@ -695,7 +700,18 @@ test.describe("step card, tracker and Next", () => {
     await expect(next).toBeFocused();
     await page.keyboard.press("ArrowRight");
     await end.click();
-    await expect(page).toHaveURL(/\/kubestronaut-learn\/04-workloads\/$/);
+    await expect(page).toHaveURL((url) => url.pathname === NEXT_HREF);
+  });
+
+  test("the last step of the last published lesson leads back to its chapter", async ({ page }) => {
+    const last = readyLessons(chapters).at(-1)!;
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(lessonPath(last.chapter, last.lesson));
+    await settled(page);
+    await page.locator("[data-tracker] button[data-step-dot]").last().click();
+    const end = page.locator('[data-region="bar"] a[data-end-link]');
+    await expect(end).toHaveAccessibleName(`Back to Chapter ${Number(last.chapter.id)}`);
+    await expect(end).toHaveAttribute("href", `/kubestronaut-learn/${chapterPath(last.chapter)}`);
   });
 
   // One test for all steps, kept on purpose: the Nexts are quick (no settled() between them, only a poll on the tracker), so it never waits for a step's motion
@@ -1523,11 +1539,11 @@ test.describe("without JavaScript", () => {
     );
     await expect(page.locator('[data-controls] button[data-go="next"]')).toBeHidden();
     await expect(page.locator('[data-region="head"]').getByRole("link", { name: /Chapter 4/ })).toBeVisible();
-    // After the last step, the way on: here back to the chapter (4.5 is not ready).
+    // After the last step, the way on: the next lesson.
     const end = page.locator("[data-steps-end] a");
     await expect(end).toBeVisible();
-    await expect(end).toHaveAccessibleName("Back to Chapter 4");
-    await expect(end).toHaveAttribute("href", "/kubestronaut-learn/04-workloads/");
+    await expect(end).toHaveAccessibleName(NEXT_NAME);
+    await expect(end).toHaveAttribute("href", NEXT_HREF);
     // The Sources card is open (a step's source link is a plain anchor here), and the Practise card links on.
     await expect(page.locator("[data-sources-toggle]")).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator(".sources .publisher").filter({ visible: true })).toHaveCount(lesson.sources.length);
