@@ -20,7 +20,7 @@ const settled = async (page: Page) => {
 const steps = (page: Page) => page.locator("[data-steps] > li[data-step-id]").count();
 const next = (page: Page) => page.locator('[data-controls] [data-go="next"]').click();
 
-/** Pairs of labels on screen that cover each other by more than a hair, and labels that cover the middle of an icon. */
+/** Pairs of labels on screen that cover each other by more than a hair, and labels that cover the middle of an icon or of a glyph (the window of a program, the loop of a controller). */
 const covered = (page: Page) =>
   page.evaluate(() => {
     const onStage = (selector: string) => [...document.querySelectorAll<SVGGElement>(`svg[data-scene] > .scene-actors ${selector}`)].filter((s) => {
@@ -36,7 +36,7 @@ const covered = (page: Page) =>
         if (w > 1 && h > 1) out.push(`${a.name} / ${b.name}`);
       }),
     );
-    for (const icon of onStage(".decal")) {
+    for (const icon of onStage(".decal, .mark--ink")) {
       const r = icon.getBoundingClientRect();
       const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
       for (const b of boxes) if (x > b.r.left && x < b.r.right && y > b.r.top && y < b.r.bottom) out.push(`${b.name} / the icon of ${icon.closest("[data-actor]")?.getAttribute("data-actor")}`);

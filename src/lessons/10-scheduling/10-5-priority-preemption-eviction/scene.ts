@@ -108,7 +108,7 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   actors.set("scheduler", brain);
   actors.set("kubelet", resource(root, { kind: "node", at: WAYS[1]!, size: WAYS[1]!, icon: { id: "kubelet", at: { x: 0.15, y: 0.15 }, size: 1 } }));
   actors.set("api", resource(root, { kind: "control-plane", at: WAYS[2]!, size: WAYS[2]!, icon: { id: "api", at: { x: 0.15, y: 0.15 }, size: 1 } }));
-  text("name-sched", "sched", [], above(WAYS[0]!), [-20, -50]);
+  text("name-sched", "sched", [], below(WAYS[0]!), [-20, 50]);
   text("name-kubelet", "kubelet", [], above(WAYS[1]!), [-20, -50]);
   text("name-api", "api", [], above(WAYS[2]!), [20, -50]);
   call("from-1", point(-3.8, -4), point(-1.1, -1.5, 0.6));

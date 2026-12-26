@@ -148,7 +148,7 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
 | 11.1 | HorizontalPodAutoscaler | yes | 46/46 | 8/8 | cka-mock-01 q20, kcna-mock q39 |  |
-| 11.2 | Scale to zero and event-driven scaling | yes | 51/51 | 6/7 | own cluster |  |
+| 11.2 | Scale to zero | yes | 51/51 | 6/7 | own cluster |  |
 | 11.3 | Serverless on Kubernetes | yes | 44/44 | 6/7 | kcna-mock q58 |  |
 | 11.4 | Vertical scaling | yes | 45/45 | 5/6 | own cluster |  |
 | 11.5 | Node autoscaling | yes | 43/43 | none | kcna-mock q40 |  |

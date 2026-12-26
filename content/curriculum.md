@@ -176,7 +176,7 @@ Checkpoint: **CKA**-WS, **KCNA**-KF, **KCNA**-CO, **KCNA**-CA
 | Lesson | What it teaches |
 |---|---|
 | 11.1 | **HorizontalPodAutoscaler.** Replicas follow load. |
-| 11.2 | **Scale to zero and event-driven scaling.** Paying nothing when idle. |
+| 11.2 | **Scale to zero.** Paying nothing when idle. |
 | 11.3 | **Serverless on Kubernetes.** Request-driven services. |
 | 11.4 | **Vertical scaling.** Right-size instead of multiply. |
 | 11.5 | **Node autoscaling.** Adding and removing machines. |
