@@ -2,13 +2,15 @@
 /*
  * SVG stroke-width attribute guard: every `stroke-width` attribute (`stroke-width="..."` or `"stroke-width": ...`)
  * across `src/**\/*.{ts,astro}` must use a `var(--stroke-...)` token, except for the `kubestronaut-sim` brand mark in
- * `src/components/BrandMark.astro` (`stroke-width="1.6"`).
+ * `src/components/BrandMark.astro` (`stroke-width="1.6"`). `src/engine/cover.ts` is left out: it draws a picture file at
+ * build time, which no page's tokens can reach.
  */
 type DirEntry = { name: string; isDirectory(): boolean; isFile(): boolean };
 type Fs = { readdirSync(p: string, o: { withFileTypes: true }): DirEntry[]; readFileSync(p: string, enc: string): string };
 
 const ALLOWED_BRAND_FILE = "src/components/BrandMark.astro";
 const ALLOWED_BRAND_VALUE = "1.6";
+const PICTURES = ["src/engine/cover.ts"];
 const TOKEN_RE = /^var\(--stroke-[\w-]+\)$/;
 
 /** Strips comments (`/* ... *\/`, `// ...`, `<!-- ... -->`) while preserving line numbers. */
@@ -69,7 +71,7 @@ beforeAll(async () => {
 
 test("every stroke-width attribute in src/**/*.{ts,astro} uses a var(--stroke-...) token (except the brand mark)", () => {
   expect(files.length).toBeGreaterThan(0);
-  const offenders = files.flatMap(({ file, raw }) => findOffenders(file, raw));
+  const offenders = files.filter(({ file }) => !PICTURES.includes(file)).flatMap(({ file, raw }) => findOffenders(file, raw));
   expect(offenders).toEqual([]);
 });
 
