@@ -7,7 +7,9 @@
  *   It closes on Escape, the scrim, the close button, swiping left > 60px, choosing a link, and crossing to 1260px.
  * - Fold (1260px and up, lesson pages only): the same button folds the sidebar away and brings it back; a lesson
  *   opens with it folded ([lesson].astro sets data-nav-fold before the first paint) and the choice is stored.
- * - Progress: paints the done marks from storage (progress.ts) and keeps live/ready lesson progress synced.
+ * - Search: the field over the list keeps the lessons whose name, number or chapter has the words; Escape clears it
+ *   first, and closes the drawer only when it is empty.
+ * - Progress: paints the done marks from storage (progress.ts).
  *
  * Without this module the bar shows a link to the course home instead of the button, and the nav stays a plain
  * list (the CSS shows only the current chapter's lessons).
@@ -28,46 +30,21 @@ const FOLD_MS = 520;
 const CLOSE_MS = 400;
 const SWIPE_LOCK_PX = 8;
 
-function paintLiveProgress(nav: HTMLElement): void {
-  const tpl = nav.dataset.tLiveProgress;
-  if (!tpl) return;
-  const ready = all<HTMLElement>(nav, "[data-ready-lesson]");
-  const doneReady = ready.filter((el) => el.hasAttribute("data-done")).length;
-  const totalReady = ready.length;
-  const next = fill(tpl, { done: doneReady });
-  const text = nav.querySelector("[data-progress-text]");
-  if (text && text.textContent !== next) text.textContent = next;
-  const ratio = totalReady ? doneReady / totalReady : 0;
-  const bar = nav.querySelector<HTMLElement>("[data-progress-bar]");
-  const have = bar?.style.getPropertyValue("--done").trim() ?? "";
-  // Numeric compare: paintDone writes done/all (1/148). Reading a custom property back can
-  // round-trip with a different spelling of the same number, which must not retrigger the observer.
-  if (bar && Math.abs(Number(have) - ratio) > 1e-9) {
-    bar.style.setProperty("--done", String(ratio));
-  }
-}
+/** Lower case, no accents or punctuation: "ReplicaSets & Deployments" is found by "replicaset", 4.4 by "4.4". */
+const plain = (text: string) => text.normalize("NFKD").toLowerCase().replace(/[^a-z0-9. ]+/g, " ");
 
-/**
- * progress.ts paintDone rewrites [data-progress-text] and --done from every lesson, and it does that even when
- * no [data-done] attribute changes (blocked storage, already-unmarked lessons). Re-apply the ready ratio after
- * those writes. Equality checks keep the observer from looping on its own assignments.
- */
-function watchLiveProgress(nav: HTMLElement): void {
-  const sync = () => paintLiveProgress(nav);
-  const observer = new MutationObserver(sync);
-  observer.observe(nav, { subtree: true, attributes: true, attributeFilter: ["data-done"] });
-  const text = nav.querySelector("[data-progress-text]");
-  if (text) observer.observe(text, { childList: true, characterData: true, subtree: true });
-  const bar = nav.querySelector("[data-progress-bar]");
-  if (bar) observer.observe(bar, { attributes: true, attributeFilter: ["style"] });
+/** Whether every word of `query` starts a word of `text`, or sits inside a long one (4 letters and more). */
+export function matches(text: string, query: string): boolean {
+  const words = plain(text).split(/\s+/);
+  return plain(query)
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((q) => words.some((w) => w.startsWith(q) || (q.length >= 4 && w.includes(q))));
 }
 
 export function initNav(): void {
   const nav = document.querySelector<HTMLElement>("[data-course-nav]");
-  const paint = () => {
-    paintDone(document, readDone(safeStore()));
-    if (nav) paintLiveProgress(nav);
-  };
+  const paint = () => paintDone(document, readDone(safeStore()));
   paint();
   addEventListener("storage", paint);
   addEventListener("pageshow", (e) => {
@@ -75,8 +52,6 @@ export function initNav(): void {
   });
 
   if (!nav) return;
-  watchLiveProgress(nav);
-
   const chapters = all<HTMLElement>(nav, "[data-nav-chapter]");
   chapters.forEach(wireChapter);
 
@@ -104,6 +79,57 @@ export function initNav(): void {
       const open = !ch.classList.contains("is-open");
       for (const other of chapters) if (other !== ch) setOpen(other, false);
       setOpen(ch, open);
+    });
+  }
+
+  /* ------------------------------------------------------------ search */
+
+  const search = nav.querySelector<HTMLInputElement>("[data-nav-search]");
+  const found = nav.querySelector<HTMLElement>("[data-nav-found]");
+  const lessons = chapters.flatMap((ch) => {
+    const name = ch.querySelector(".ch-title")!.textContent!;
+    return all<HTMLElement>(ch, "[data-progress-id]").map((row) => ({ ch, row, text: `${row.dataset.progressId} ${row.querySelector(".lesson-title")!.textContent} ${name}` }));
+  });
+  /** The chapters that were open before the search, to go back to. */
+  let before: HTMLElement[] | null = null;
+  function find(): void {
+    const query = search!.value.trim();
+    nav!.setAttribute("data-instant", "");
+    requestAnimationFrame(() => nav!.removeAttribute("data-instant"));
+    if (query && !before) before = chapters.filter((ch) => ch.classList.contains("is-open"));
+    const hits = new Set(query ? lessons.filter((l) => matches(l.text, query)).map((l) => l.row) : []);
+    for (const { row } of lessons) row.toggleAttribute("data-off", query !== "" && !hits.has(row));
+    for (const ch of chapters) {
+      const has = lessons.some((l) => l.ch === ch && hits.has(l.row));
+      ch.toggleAttribute("data-off", query !== "" && !has);
+      setOpen(ch, query ? has : (before ?? []).includes(ch));
+    }
+    for (const part of all<HTMLElement>(nav!, "[data-nav-part]")) part.toggleAttribute("data-off", query !== "" && !part.querySelector("[data-nav-chapter]:not([data-off])"));
+    for (const row of all<HTMLElement>(nav!, "[data-nav-practice], .overview")) row.toggleAttribute("data-off", query !== "");
+    if (!query) before = null;
+    if (found) found.textContent = !query ? "" : hits.size === 0 ? found.dataset.none! : fill(hits.size === 1 ? found.dataset.one! : found.dataset.other!, { count: hits.size });
+    if (query) nav!.querySelector("[data-nav-tree]")!.scrollTop = 0;
+  }
+  function clearSearch(): boolean {
+    if (!search?.value) return false;
+    search.value = "";
+    find();
+    return true;
+  }
+  if (search) {
+    nav.querySelector<HTMLElement>("[data-nav-find]")!.hidden = false;
+    search.addEventListener("input", find);
+    search.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && clearSearch()) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      // Enter opens the only lesson, or goes to the first.
+      if (e.key !== "Enter" || !search.value.trim()) return;
+      const [first, second] = all<HTMLAnchorElement>(nav, "[data-progress-id]:not([data-off]) a");
+      e.preventDefault();
+      if (first && !second) first.click();
+      else first?.focus();
     });
   }
 
@@ -177,6 +203,7 @@ export function initNav(): void {
   function closeDrawer(restore: boolean): void {
     if (!isOpen) return;
     isOpen = false;
+    clearSearch();
     nav!.removeAttribute("data-open");
     nav!.removeAttribute("role");
     nav!.removeAttribute("aria-modal");
@@ -279,7 +306,7 @@ export function initNav(): void {
 
   /** Keep Tab and Shift+Tab wrapping at the drawer boundaries while siblings and closed chapters are inert. */
   function wrapFocus(e: KeyboardEvent): void {
-    const candidates = all<HTMLElement>(nav!, "a[href]:not([hidden]), button:not([hidden]):not(:disabled)").filter(
+    const candidates = all<HTMLElement>(nav!, "a[href]:not([hidden]), button:not([hidden]):not(:disabled), input").filter(
       (el) => !el.closest("[inert]") && el.checkVisibility(),
     );
     if (!candidates.length) return;

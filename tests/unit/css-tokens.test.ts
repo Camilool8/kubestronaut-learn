@@ -70,13 +70,6 @@ const ALLOW: { file: string; selector: string; prop: string; value: string; why:
     why: "badge status dot, component geometry",
   },
   {
-    file: "src/pages/practice.astro",
-    prop: "min-inline-size",
-    value: "7.5rem",
-    selector: "button",
-    why: "copy button minimum width, component geometry",
-  },
-  {
     file: "src/styles/global.css",
     prop: "max-inline-size",
     value: "56rem",

@@ -1,5 +1,5 @@
 import { JSDOM } from "jsdom";
-import { sceneBounds } from "./bounds";
+import { contentOf, sceneBounds } from "./bounds";
 import { num2 } from "./num";
 import { createScene, restingOf, type SceneScript } from "./scene";
 import { stickerSub } from "./shapes";
@@ -22,15 +22,25 @@ export interface StaticScene {
   stickers: { actor: string; title: string; sub: string }[];
 }
 
+/** Room round a bare picture for outlines and shadows, in scene units. */
+const BARE_PAD = 10;
+
 const NS = "http://www.w3.org/2000/svg";
 
 /**
  * Build time only (the lesson page's frontmatter): draws a scene at one state with the real scene runner, so the
  * page works without JavaScript. Every node is created in the svg's own (jsdom) document through
  * `parent.ownerDocument`, so no global `document` is needed or touched. `steps` are the states the whole-scene viewBox
- * covers (every step's, on the lesson page); `state` alone when left out.
+ * covers (every step's, on the lesson page); `state` alone when left out. `bare` leaves out what only makes sense in a
+ * lesson: the labels, the floor and the actors this state does not show (art.ts, the home page's chapter pictures).
  */
-export function staticScene<S>(script: SceneScript<S>, state: S, labels: Record<string, string>, steps: readonly S[] = [state]): StaticScene {
+export function staticScene<S>(
+  script: SceneScript<S>,
+  state: S,
+  labels: Record<string, string>,
+  steps: readonly S[] = [state],
+  { bare = false }: { bare?: boolean } = {},
+): StaticScene {
   const dom = new JSDOM("<!doctype html><body></body>");
   const doc = dom.window.document;
   const svg = doc.createElementNS(NS, "svg") as SVGSVGElement;
@@ -42,8 +52,16 @@ export function staticScene<S>(script: SceneScript<S>, state: S, labels: Record<
 
   const root = svg.querySelector(".scene-actors");
   if (!root) throw new Error("staticScene: the runner built no actors group");
+  if (bare) {
+    for (const el of root.querySelectorAll(".sticker, .caption-marker, .ground, .stamp")) el.remove();
+    for (const el of root.querySelectorAll("[data-actor]")) if (restingOf(el).o === 0) el.remove();
+  }
   const actors = new Map([...root.querySelectorAll<SVGGElement>("[data-actor]")].map((el) => [el.getAttribute("data-actor")!, el]));
-  const full = sceneBounds(actors, steps.map((s) => script.view(s)), { fonts: currentStickerFonts() });
+  const fonts = currentStickerFonts();
+  const objects = bare ? contentOf(actors, script.view(state), { labelScale: 1, fonts })?.objects : undefined;
+  const full = objects
+    ? { x: objects.x - BARE_PAD, y: objects.y - BARE_PAD, w: objects.w + 2 * BARE_PAD, h: objects.h + 2 * BARE_PAD }
+    : sceneBounds(actors, steps.map((s) => script.view(s)), { fonts });
   // Render only records where actors rest; write it, so the page without JavaScript shows the same scene.
   for (const el of root.querySelectorAll("[data-actor]")) {
     const rest = restingOf(el);

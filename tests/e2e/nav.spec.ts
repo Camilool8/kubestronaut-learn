@@ -16,10 +16,7 @@ const ch04 = chapters.find((c) => c.id === "04")!;
 const URL = lessonPath(ch04, ch04.lessons.find((l) => l.id === "4.4")!);
 const TOTAL = lesson.steps.length;
 const ALL_LESSONS = chapters.reduce((n, c) => n + c.lessons.length, 0);
-const LIVE_LESSONS = readyLessons(chapters).length;
-const LIVE_NOUN = LIVE_LESSONS === 1 ? "live lesson" : "live lessons";
-// Lessons are published one by one: the tests read chapter 4's counts from the curriculum and name none.
-const LIVE_IN_04 = ch04.lessons.filter((l) => l.status === "ready").length;
+const LESSONS_READY = readyLessons(chapters).length;
 /** The first lesson that is not published yet, and its chapter. There is none once the course is complete. */
 const WAITING = chapters.find((c) => c.lessons.some((l) => l.status !== "ready"));
 const SOON = WAITING?.lessons.find((l) => l.status !== "ready")?.id;
@@ -80,7 +77,7 @@ test.describe("1440: the course sidebar", () => {
 
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test("shows 21 chapters, chapter 4 open with live badge and 4.4 current; soon lessons are not links", async ({ page }) => {
+  test("shows 21 chapters, chapter 4 open and 4.4 current; soon lessons are not links", async ({ page }) => {
     await openLesson(page);
     const sidebar = nav(page);
     await expect(sidebar).toBeVisible();
@@ -91,14 +88,7 @@ test.describe("1440: the course sidebar", () => {
     // One chapter open: the one holding the page.
     await expect(sidebar.locator('[data-ch-toggle][aria-expanded="true"]')).toHaveCount(1);
     await expect(sidebar.locator('[data-nav-chapter="04"] [data-ch-toggle]')).toHaveAttribute("aria-expanded", "true");
-    await expect(sidebar.locator('[data-nav-chapter="04"] [data-ch-live]').first()).toHaveText(`${LIVE_IN_04} live`);
-    // A chapter counts its published lessons only.
-    if (WAITING) {
-      const live = WAITING.lessons.filter((l) => l.status === "ready").length;
-      const count = sidebar.locator(`[data-nav-chapter="${WAITING.id}"] [data-ch-live]`);
-      if (live) await expect(count.first()).toHaveText(`${live} live`);
-      else await expect(count).toHaveCount(0);
-    }
+    await expect(sidebar.locator("[data-nav-part]")).toHaveCount(4);
     const current = sidebar.locator('[data-nav-tree] a[aria-current="page"]');
     await expect(current).toHaveCount(1);
     await expect(current).toHaveAttribute("href", `${BASE}${URL}`);
@@ -106,7 +96,7 @@ test.describe("1440: the course sidebar", () => {
     await expect(current).toBeVisible();
     await expect(sidebar.locator('[data-nav-chapter="04"]')).toContainText("0/9");
     await expect(sidebar.locator("[data-progress-text]")).toHaveText(
-      `0 of ${LIVE_LESSONS} ${LIVE_NOUN} done · ${ALL_LESSONS} in roadmap`,
+      `0 of ${LESSONS_READY} lessons done`,
     );
     await expect(sidebar).toContainText(`${ALL_LESSONS} lessons`);
     // The sidebar is a grid track at the start edge; the lesson sits after it. On a lesson the menu button stays: it
@@ -438,11 +428,11 @@ test("reaching 4.4's last step shows the toast once, fills live progress to 100%
   await expect(row.locator("[data-done-mark]")).toBeVisible();
   await expect(nav(page).locator('[data-nav-chapter="04"]')).toContainText("1/9");
   await expect(nav(page).locator("[data-progress-text]")).toHaveText(
-    `1 of ${LIVE_LESSONS} ${LIVE_NOUN} done · ${ALL_LESSONS} in roadmap`,
+    `1 of ${LESSONS_READY} lessons done`,
   );
   await expect(nav(page).locator("[data-progress-bar]")).toHaveAttribute(
     "style",
-    new RegExp(`--done:\\s*${1 / LIVE_LESSONS}\\b`),
+    new RegExp(`--done:\\s*${1 / LESSONS_READY}\\b`),
   );
   expect(JSON.parse((await page.evaluate(() => localStorage.getItem("ks-progress")))!)).toEqual(["4.4"]);
   await stepTo(page, TOTAL - 1);
@@ -458,11 +448,7 @@ test("reaching 4.4's last step shows the toast once, fills live progress to 100%
   await expect(nav(page).locator('[data-progress-id="4.4"]')).toHaveAttribute("data-done");
 
   await page.goto("./");
-  await page.locator("details[data-roadmap] > summary").click(); // the chapters sit behind "All 21 chapters"
-  const home = page.locator('main li[data-progress-id="4.4"]');
-  await expect(home.first()).toHaveAttribute("data-done");
-  await expect(home.first().locator("[data-done-mark]")).toBeVisible();
-  if (SOON) await expect(page.locator(`main li[data-progress-id="${SOON}"]`).first()).not.toHaveAttribute("data-done");
+  await expect(page.locator('[data-chapter-card="04"] .count')).toHaveText("1 of 9 done");
 
   await page.goto("04-workloads/");
   const chapterRow = page.locator('main li[data-progress-id="4.4"]');
@@ -512,7 +498,7 @@ test("Review Focus 1: blocked storage — drawer, theme, stepping and the toast 
   await expect(page.locator("[data-done]")).toHaveCount(0);
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(nav(page).locator("[data-progress-text]")).toHaveText(
-    `0 of ${LIVE_LESSONS} ${LIVE_NOUN} done · ${ALL_LESSONS} in roadmap`,
+    `0 of ${LESSONS_READY} lessons done`,
   );
   await page.goto("./");
   await expect(page.locator("[data-done]")).toHaveCount(0);
@@ -598,3 +584,62 @@ test.describe("1440: a lesson folds the sidebar away", () => {
     await expect(nav(page)).toBeVisible({ timeout: 6000 });
   });
 });
+
+for (const [width, height] of [[1440, 900], [390, 844]] as const) {
+  test(`${width}: the search keeps the lessons with the words, and Escape brings the list back`, async ({ page }) => {
+    await sidebarOpen(page);
+    await page.setViewportSize({ width, height });
+    await openLesson(page);
+    if (width < 1260) await menu(page).click();
+    const box = nav(page).getByRole("searchbox", { name: "Find a lesson" });
+    const rows = nav(page).locator("[data-progress-id]:visible");
+    await box.fill("coredns");
+    await expect(rows).toHaveCount(1);
+    await expect(rows).toContainText("6.5");
+    await expect(nav(page).locator("[data-nav-found]")).toHaveText("1 lesson found");
+    await box.fill("zzz");
+    await expect(rows).toHaveCount(0);
+    await expect(nav(page).locator("[data-nav-found]")).toContainText("No lesson has these words");
+    // Escape clears the field; the drawer stays open, with the chapter that was open before.
+    await box.press("Escape");
+    await expect(box).toHaveValue("");
+    await expect(nav(page)).toBeVisible();
+    await expect(rows).toHaveCount(9);
+    if (width < 1260) {
+      await box.press("Escape");
+      await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
+    }
+  });
+}
+
+test("Enter in the search opens the only lesson found", async ({ page }) => {
+  await sidebarOpen(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openLesson(page);
+  const box = nav(page).getByRole("searchbox", { name: "Find a lesson" });
+  await box.fill("coredns");
+  await box.press("Enter");
+  await expect(page).toHaveURL(/\/6-5-/);
+});
+
+test("the nav links to the simulator guide, and marks it there", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("practice/");
+  const link = nav(page).locator("[data-nav-practice] a, a[data-nav-practice]");
+  await expect(link).toHaveAttribute("href", `${BASE}practice/`);
+  await expect(link).toHaveAttribute("aria-current", "page");
+});
+
+for (const theme of ["light", "dark"] as const) {
+  test(`axe: the drawer with a search has no serious violations (${theme})`, async ({ page }) => {
+    await page.addInitScript((v) => localStorage.setItem("ks-theme", v), theme);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openLesson(page);
+    await menu(page).click();
+    await nav(page).getByRole("searchbox").fill("service");
+    await page.waitForTimeout(400); // the drawer has slid in
+    const { violations } = await new AxeBuilder({ page }).include("#course-drawer").analyze();
+    const bad = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+  });
+}

@@ -161,6 +161,7 @@ export function startHomeHero(root: HTMLElement): void {
   let backdropStale = true;
   const count = root.querySelector<HTMLElement>("[data-hero-count]");
   const kill = root.querySelector<HTMLButtonElement>("[data-hero-kill]");
+  const pause = root.querySelector<HTMLButtonElement>("[data-hero-pause]");
   const story = root.querySelector<HTMLElement>("[data-hero-story]");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -710,6 +711,8 @@ export function startHomeHero(root: HTMLElement): void {
   let raf = 0;
   let idleTick = false;
   let onScreen = true;
+  /** The reader stopped the scene (WCAG 2.2.2). Deleting a Pod starts it again: that is what the button is for. */
+  let paused = false;
   let last = 0;
   function frame(t: number): void {
     raf = 0;
@@ -731,13 +734,23 @@ export function startHomeHero(root: HTMLElement): void {
     wake();
   }
   function wake(): void {
-    if (raf || !onScreen || document.hidden) return;
+    if (raf || paused || !onScreen || document.hidden) return;
     raf = requestAnimationFrame(frame);
   }
   function sleep(): void {
     cancelAnimationFrame(raf);
     raf = 0;
     last = 0;
+  }
+
+  function setPaused(on: boolean): void {
+    paused = on;
+    if (pause) {
+      pause.dataset.state = on ? "paused" : "playing";
+      pause.querySelector("[data-hero-pause-label]")!.textContent = on ? pause.dataset.play! : pause.dataset.pause!;
+    }
+    if (on) sleep();
+    else wake();
   }
 
   /* ---------------------------------------------------------------- start */
@@ -780,12 +793,15 @@ export function startHomeHero(root: HTMLElement): void {
   canvas.addEventListener("pointermove", (e) => (canvas.style.cursor = podAt(e) ? "pointer" : ""));
   canvas.addEventListener("click", (e) => {
     const pod = podAt(e as PointerEvent);
-    if (pod) fail(pod, clock);
+    if (!pod) return;
+    fail(pod, clock);
+    setPaused(false);
   });
   kill?.addEventListener("click", () => {
     failOne(clock);
-    wake();
+    setPaused(false);
   });
+  pause?.addEventListener("click", () => setPaused(!paused));
   resize();
   wake();
 }
