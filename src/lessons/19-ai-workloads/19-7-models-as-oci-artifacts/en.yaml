@@ -1,0 +1,130 @@
+title: Models as OCI artifacts
+summary: >-
+  Your program comes from a registry. Why does the model not come from there too?
+
+facts: {}
+
+sceneLabels:
+  reg: "Registry"
+  regSub: "the program"
+  buc: "Bucket"
+  bucSub: "the model"
+  pod: "Your Pod"
+  podSub: "needs both"
+  img: "Image"
+  art: "Artifact"
+  artSub: "any files"
+  reg2: "Registry"
+  w: "Weights"
+  wSub: "the numbers"
+  c: "Config"
+  r: "README"
+  folder: "/models"
+  srv: "Server"
+  lock: "read-only"
+  once: "One model"
+  onceSub: "loaded once"
+  second: "Second Pod"
+  secondSub: "starts faster"
+
+codeComments:
+  "8": a stand-in for a model server
+  "12": where the model appears
+  "16": the volume is an artifact
+  "17": a small test artifact
+
+steps:
+  two:
+    short: Two ways
+    label: "Two ways into one Pod"
+    kind: Concept
+    body:
+      - >-
+        The program comes as an image from <b>a registry</b>. The model often comes from <b>a bucket</b>, a store for files in the cloud.
+      - >-
+        So each new Pod first copies many gigabytes. And you have two places with their own passwords and rules.
+    sceneAlt: >-
+      Your Pod needs both: the program from a registry, and the model from a bucket.
+
+  any:
+    short: Any files
+    label: "A registry takes more than images"
+    kind: Concept
+    body:
+      - >-
+        A registry can also keep <b>other files</b>, with the same kind of list that an image has. That is <b>an OCI artifact</b>.
+      - >-
+        So your model can lie beside your program. One place, one login, one way to name versions.
+    sceneAlt: >-
+      An image and an artifact with any files both go into the registry.
+
+  pack:
+    short: The parcel
+    label: "What is in the parcel?"
+    kind: Concept
+    body:
+      - >-
+        If each tool packs a model its own way, others cannot open it. <b>ModelPack</b>, a project in the CNCF Sandbox, says how.
+      - >-
+        The main part is <b>the weights</b>, the numbers that the model has learned. A config and some text go with them.
+    note:
+      title: "Who packs it?"
+      text: "KitOps is a tool for that. It puts a model, its config and its documents into one artifact."
+    sceneAlt: >-
+      A model in three parts: the weights, a config and a README.
+
+  mount:
+    short: A volume
+    label: "The model as a folder"
+    kind: Process
+    body:
+      - >-
+        <b>An image volume</b> brings it into your Pod. Line 17 names the artifact, and line 12 names the folder.
+      - >-
+        The kubelet gets it, as it does with an image. Look into the open Pod: your server sees <b>only a folder</b>.
+    cmd: "kubectl exec model-server -- ls /models"
+    sceneAlt: >-
+      The kubelet pulls the model from the registry. In the Pod, the server sees it as the folder /models.
+
+  lock:
+    short: Locked
+    label: "Nobody changes it"
+    kind: Rule
+    body:
+      - >-
+        The folder is <b>read-only</b>. Your server can read the model, but it cannot change it.
+      - >-
+        And who says that it is still the same model tomorrow? A tag can move to other files. <b>A digest</b> always means the same ones.
+    cmd: "kubectl exec model-server -- touch /models/x"
+    sceneAlt: >-
+      The folder /models in the Pod has a stamp: read-only.
+
+  once:
+    short: Once
+    label: "Loaded once for each node"
+    kind: Concept
+    body:
+      - >-
+        The Pods are closed again. A second one comes to the same node: the model is there already, so it <b>starts faster</b>.
+      - >-
+        And what you know about images works here too. You can <b>sign the model</b>, and check it later.
+    sceneAlt: >-
+      One model lies on the node, loaded once. The second Pod uses it too and starts faster.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>OCI artifact</b>: any files in a registry.
+      - >-
+        <b>ModelPack</b>: how a model looks there.
+      - >-
+        <b>Image volume</b>: the model as a folder, read-only.
+    leadsTo: "GPUs, queues, routing, models: which cluster can do all this? Is there a list?"
+    check:
+      question: "You want each Pod to use exactly the same model, today and next year. What do you write in line 17?"
+      answer: "The digest, and not a tag. A tag can point to other files later."
+    sceneAlt: >-
+      One model lies on the node, loaded once. The second Pod uses it too and starts faster.

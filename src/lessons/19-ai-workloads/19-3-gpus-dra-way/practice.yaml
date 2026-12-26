@@ -1,0 +1,37 @@
+simulator:
+  testable: false
+  reason: "No practice question covers this."
+ownCluster:
+  kubeadm: |
+    # You need helm. This installs an example driver with made-up GPUs. Use a test cluster.
+    helm upgrade -i --create-namespace -n dra-example-driver dra-example-driver oci://registry.k8s.io/dra-example-driver/charts/dra-example-driver --version 0.5.0 --wait
+    sleep 10
+    kubectl get deviceclasses
+    kubectl get resourceslices
+    # Save the manifest from the lesson as train.yaml, then apply it.
+    kubectl apply -f train.yaml
+    kubectl wait --for=condition=Ready pod/train pod/legacy --timeout=90s
+    # Two claims. Nobody wrote the second one.
+    kubectl get resourceclaims
+    kubectl logs train
+    # Clean up.
+    kubectl delete -f train.yaml --grace-period=1
+    helm uninstall -n dra-example-driver dra-example-driver
+    kubectl delete namespace dra-example-driver
+  k3s: |
+    # You need helm. This installs an example driver with made-up GPUs. Use a test cluster.
+    helm upgrade -i --create-namespace -n dra-example-driver dra-example-driver oci://registry.k8s.io/dra-example-driver/charts/dra-example-driver --version 0.5.0 --wait
+    sleep 10
+    kubectl get deviceclasses
+    kubectl get resourceslices
+    # Save the manifest from the lesson as train.yaml, then apply it.
+    kubectl apply -f train.yaml
+    kubectl wait --for=condition=Ready pod/train pod/legacy --timeout=90s
+    # Two claims. Nobody wrote the second one.
+    kubectl get resourceclaims
+    kubectl logs train
+    # Clean up.
+    kubectl delete -f train.yaml --grace-period=1
+    helm uninstall -n dra-example-driver dra-example-driver
+    kubectl delete namespace dra-example-driver
+  differences: "none"

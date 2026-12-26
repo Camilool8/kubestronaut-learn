@@ -1,0 +1,126 @@
+title: GPUs, by number
+summary: >-
+  There are two GPUs in your node. Why does Kubernetes not see them?
+
+facts: {}
+
+sceneLabels:
+  node: "Node"
+  nodeSub: "with two GPUs"
+  says: "What it says"
+  saysSub: "cpu, memory"
+  plug: "Device plugin"
+  now: "Now it says"
+  nowSub: "nvidia.com/gpu: 2"
+  infer: "Pod infer"
+  inferSub: "nvidia.com/gpu: 1"
+  own: "One Pod, one GPU"
+  third: "Third Pod"
+  thirdSub: "waits"
+  time: "Time-slicing"
+  timeSub: "they take turns"
+  mig: "MIG"
+  migSub: "real parts"
+  small: "gpu=small"
+  big: "gpu=big"
+  which: "which one?"
+
+codeComments:
+  "9": a stand-in; a real one runs a model
+  "12": one whole GPU
+
+steps:
+  blind:
+    short: Blind
+    label: "The node does not mention it"
+    kind: Concept
+    body:
+      - >-
+        A node tells the cluster how much CPU and memory it has. It says <b>nothing about its GPUs</b>.
+      - >-
+        Somebody must help it. That is the job of <b>a device plugin</b>, a small program from the maker of the GPU.
+    sceneAlt: >-
+      A node with two GPUs. The sheet with what it says lists only cpu and memory.
+
+  plugin:
+    short: The plugin
+    label: "The plugin counts"
+    kind: Process
+    body:
+      - >-
+        The plugin normally runs as a Pod on the node. It tells the kubelet: <b>here are two GPUs</b>.
+      - >-
+        The kubelet passes that on. Now the node offers <code>nvidia.com/gpu: 2</code>, beside its CPU and its memory.
+    cmd: "kubectl describe nodes"
+    sceneAlt: >-
+      The device plugin runs on the node. Now the node says nvidia.com/gpu: 2.
+
+  ask:
+    short: Ask
+    label: "Ask for a whole one"
+    kind: Rule
+    body:
+      - >-
+        You write the number under <code>limits</code>. Only <b>whole numbers</b> work, so you cannot ask for half a GPU.
+      - >-
+        The scheduler looks for a node with one free. If there is none, your Pod <b>stays Pending</b>.
+    cmd: "kubectl describe pod infer"
+    sceneAlt: >-
+      Pod infer asks for nvidia.com/gpu: 1 and goes to the node with the plugin.
+
+  alone:
+    short: Alone
+    label: "One Pod has it all"
+    kind: Concept
+    body:
+      - >-
+        While your Pod has a GPU, <b>no other container gets it</b>. That is safe. But a small model may need only a tenth of it.
+      - >-
+        The rest of the GPU does nothing, and <b>nobody else can use it</b>.
+    sceneAlt: >-
+      Two Pods have one GPU each. A third Pod waits outside.
+
+  share:
+    short: Share
+    label: "Two ways to share"
+    kind: Concept
+    body:
+      - >-
+        <b>Time-slicing</b>: the Pods take turns on one GPU. They share its memory too, so one can disturb the other.
+      - >-
+        <b>MIG</b> cuts a GPU into real parts, each with its own memory. That is safer, but only some GPUs can do it.
+    note:
+      title: "A third way: MPS"
+      text: "With MPS, the programs use the GPU at the same time. In NVIDIA's plugin, that is still an experiment, and you choose time-slicing or MPS, not both."
+    sceneAlt: >-
+      On the left, two Pods take turns on one GPU. On the right, a GPU is cut into two real parts.
+
+  which:
+    short: Which one?
+    label: "A number is not enough"
+    kind: Rule
+    body:
+      - >-
+        Two nodes have different GPUs, and both say: one is free. Your model needs <b>the big one</b>.
+      - >-
+        So you give each node <b>a label</b>, and your Pod a <code>nodeSelector</code>. That works, as long as somebody keeps the labels right.
+    sceneAlt: >-
+      Pod infer asks for 1. One node has the label gpu=small, the other gpu=big. A stamp asks: which one?
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Device plugin</b>: counts the GPUs of a node.
+      - >-
+        <b>Limits</b>: ask for whole GPUs only.
+      - >-
+        <b>Sharing</b> is set up on the node, not in your Pod.
+    leadsTo: "A number, and labels that somebody must keep right. Can you say what you need instead?"
+    check:
+      question: "Your small model needs half a GPU. Can you write nvidia.com/gpu: 0.5?"
+      answer: "No, only whole numbers work. Somebody must first share the GPU on the node."
+    sceneAlt: >-
+      Pod infer asks for nvidia.com/gpu: 1 and goes to the node with the plugin.

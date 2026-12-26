@@ -1,0 +1,271 @@
+lesson: "19.1"
+claims:
+  - id: c1
+    where: steps.web.body.1
+    claim: "A Pod asks for resources as a number: an amount of CPU or memory, or a count of a device."
+    source: gpus
+    url: https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/
+    passage: "by requesting the custom GPU resource, the same way you request cpu or memory"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says you request a GPU the same way as cpu or memory, as an amount in the container resources."
+  - id: c2
+    where: steps.web.body.2
+    claim: "Typical web requests are short-lived and stateless."
+    source: gaie-blog
+    url: https://kubernetes.io/blog/2025/06/05/introducing-gateway-api-inference-extension/
+    passage: "Unlike typical short-lived, stateless web requests, LLM inference sessions are often long-running, resource-intensive, and partially stateful."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c3
+    where: steps.device.body.1
+    claim: "Much AI work wants a GPU."
+    source: dra
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/
+    passage: "These resources are often attached devices like hardware accelerators."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c4
+    where: steps.device.body.2
+    claim: "With a number, a Pod cannot say which GPU it wants."
+    source: dra
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/
+    passage: "don't support expression-based device filtering"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Device plugins cannot filter by memory or model. The only way to pick is labels and nodeSelector on the Pod (see 19.2)."
+  - id: c5
+    where: steps.group.body.1
+    claim: "Without gang scheduling, the scheduler places the Pods of a group one at a time, so a part of a group can start while the rest finds no place."
+    source: workload-api
+    url: https://kubernetes.io/docs/concepts/workloads/workload-api/
+    passage: "which preserves standard pod-by-pod scheduling"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says Pods are scheduled pod-by-pod when no gang policy is set."
+  - id: c6
+    where: steps.group.body.2
+    claim: "The Pods that started hold their GPUs and wait, and nobody else can use these GPUs."
+    source: devplug
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/
+    passage: "Devices cannot be shared between containers."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c7
+    where: steps.session.body.1
+    claim: "A language model can answer for a long time and keeps session state in memory."
+    source: gaie-blog
+    url: https://kubernetes.io/blog/2025/06/05/introducing-gateway-api-inference-extension/
+    passage: "a single GPU-backed model server may keep multiple inference sessions active and maintain in-memory token caches"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c8
+    where: steps.session.body.2
+    claim: "A Service picks a Pod without looking at how busy it is."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "by default, select a backend Pod at random"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "True for the default iptables mode: the choice is random. IPVS mode can pick the backend with fewest connections, but it counts connections and not how long an answer takes."
+  - id: c9
+    where: steps.session.body.2
+    claim: "Plain load balancing can send you behind long requests while another Pod has nothing to do."
+    source: gaie-blog
+    url: https://kubernetes.io/blog/2025/06/05/introducing-gateway-api-inference-extension/
+    passage: "it avoids hotspots that can appear when using traditional load balancing methods for large, long‐running inference requests"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The blog benchmark shows lower tail latency with model-aware routing than with a Service. The 'three long ones' is an illustration."
+  - id: c10
+    where: steps.answers.body.1
+    claim: "DRA lets a Pod say which GPU it needs."
+    source: dra
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/
+    passage: "use common expression language (CEL) to perform fine-grained filtering for specific device attributes"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c11
+    where: steps.answers.body.1
+    claim: "With groups, all Pods start, or none."
+    source: gang
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/gang-scheduling/
+    passage: "none of the Pods are bound to a node"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Missing condition: in 1.37 gang scheduling is Beta and off by default; it needs the GenericWorkload gate. The sentence reads as if it is always on."
+  - id: c12
+    where: steps.answers.body.2
+    claim: "A new kind of routing asks first which Pod is the best one now."
+    source: gaie-blog
+    url: https://kubernetes.io/blog/2025/06/05/introducing-gateway-api-inference-extension/
+    passage: "This extension examines live pod metrics (queue lengths, memory usage, loaded adapters) to choose the ideal pod for the request."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c13
+    where: steps.kinds.body.1
+    claim: "Training makes a model: many Pods work together."
+    source: aiconf
+    url: https://github.com/cncf/k8s-ai-conformance
+    passage: "Training - Distributed or large training jobs that need accelerators and predictable scheduling"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c14
+    where: steps.kinds.body.1
+    claim: "Training is many Pods that work together until it is done."
+    source: aiconf
+    url: https://github.com/cncf/k8s-ai-conformance
+    passage: "Training - Distributed or large training jobs that need accelerators and predictable scheduling"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c15
+    where: steps.kinds.body.2
+    claim: "Inference uses a model to answer questions, all day long."
+    source: aiconf
+    url: https://github.com/cncf/k8s-ai-conformance
+    passage: "Inference - Model/LLM serving where latency, routing, and scaling matter"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c16
+    where: steps.kinds.note.text
+    claim: "An agent is a program that uses a model to do multi-step work."
+    source: aiconf
+    url: https://github.com/cncf/k8s-ai-conformance
+    passage: "Agentic workloads - Multi-step workflows that combine tools, memory, and long-running tasks"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page calls them agentic workloads; the lesson wording is a plain definition."
+  - id: c17
+    where: steps.recap.body.1
+    claim: "GPUs differ, so a number is not enough."
+    source: dra
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/
+    passage: "don't support expression-based device filtering"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c18
+    where: steps.recap.body.2
+    claim: "Training needs its Pods together."
+    source: aiconf
+    url: https://github.com/cncf/k8s-ai-conformance
+    passage: "Training - Distributed or large training jobs that need accelerators and predictable scheduling"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c19
+    where: steps.recap.body.3
+    claim: "Questions to a model are not alike."
+    source: gaie-blog
+    url: https://kubernetes.io/blog/2025/06/05/introducing-gateway-api-inference-extension/
+    passage: "Unlike typical short-lived, stateless web requests, LLM inference sessions are often long-running, resource-intensive, and partially stateful."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c20
+    where: steps.recap.check.answer
+    claim: "The Service does not see how long a question takes, so some Pods can get many long ones."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "by default, select a backend Pod at random"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c21
+    where: sceneLabels.svcSub
+    claim: "A Service sees no difference between Pods."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "by default, select a backend Pod at random"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Same as the step 'session' claim."
+  - id: c22
+    where: sceneLabels.draSub
+    claim: "DRA says which GPU."
+    source: dra
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/
+    passage: "use common expression language (CEL) to perform fine-grained filtering for specific device attributes"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c23
+    where: sceneLabels.grpSub
+    claim: "Groups start all or none."
+    source: gang
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/gang-scheduling/
+    passage: "none of the Pods are bound to a node"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Beta and off by default in 1.37."
+  - id: c24
+    where: sceneLabels.routSub
+    claim: "Routing picks the best Pod."
+    source: gaie-blog
+    url: https://kubernetes.io/blog/2025/06/05/introducing-gateway-api-inference-extension/
+    passage: "This extension examines live pod metrics (queue lengths, memory usage, loaded adapters) to choose the ideal pod for the request."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c25
+    where: sceneLabels.trainSub
+    claim: "Training makes a model."
+    source: aiconf
+    url: https://github.com/cncf/k8s-ai-conformance
+    passage: "Training - Distributed or large training jobs that need accelerators and predictable scheduling"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c26
+    where: sceneLabels.infSub
+    claim: "Inference uses a model."
+    source: aiconf
+    url: https://github.com/cncf/k8s-ai-conformance
+    passage: "Inference - Model/LLM serving where latency, routing, and scaling matter"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26

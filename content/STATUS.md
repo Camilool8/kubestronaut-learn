@@ -242,13 +242,13 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
 | 19.1 | Why AI reshaped Kubernetes | yes | 26/26 | none | nothing to run |  |
-| 19.2 | GPUs the device-plugin way | yes | 48/48 | 5/5 | own cluster |  |
-| 19.3 | GPUs the DRA way | yes | 50/50 | 13/15 | own cluster |  |
+| 19.2 | GPUs, by number | yes | 48/48 | 5/5 | own cluster |  |
+| 19.3 | GPUs, by description | yes | 50/50 | 13/15 | own cluster |  |
 | 19.4 | Training at scale | yes | 55/55 | 6/7 | own cluster |  |
 | 19.5 | Serving models | yes | 57/57 | 10/12 | own cluster |  |
 | 19.6 | Model-aware routing | yes | 41/41 | 7/9 | own cluster |  |
 | 19.7 | Models as OCI artifacts | yes | 40/40 | 12/12 | own cluster |  |
-| 19.8 | AI conformance and the AI community | yes | 63/63 | none | nothing to run |  |
+| 19.8 | AI conformance | yes | 63/63 | none | nothing to run |  |
 
 ## 20 Operating Kubernetes with AI agents
 

@@ -1,0 +1,147 @@
+title: Training at scale
+summary: >-
+  Two teams want to train a model today, and there are GPUs for one. Who goes first?
+
+facts: {}
+
+sceneLabels:
+  lead: "Leader"
+  work: "Two workers"
+  set: "JobSet"
+  jl: "Job leader"
+  jw: "Job workers"
+  ta: "Team a"
+  tb: "Team b"
+  room: "Free GPUs"
+  roomSub: "for one team"
+  run: "Your training"
+  runSub: "needs 600m"
+  lq: "LocalQueue"
+  lqSub: "the door"
+  cq: "ClusterQueue"
+  cqSub: "1 CPU for all"
+  one: "The first"
+  oneSub: "600m of 1 CPU"
+  two: "The second"
+  twoSub: "waits, no Pods"
+  kueue: "Kueue"
+  kueueSub: "you may start"
+  sched: "Scheduler"
+  schedSub: "all or none"
+  user: "You"
+  userSub: "a TrainJob"
+  rt: "Runtime"
+  rtSub: "from the platform"
+
+codeComments:
+  "4": a new name each time
+  "6": the door of the queue
+  "9": the leader
+  "22": the workers
+  "26": two of them
+
+steps:
+  roles:
+    short: Roles
+    label: "One training, many Pods"
+    kind: Concept
+    body:
+      - >-
+        Training a big model can need many GPUs. So <b>a leader and its workers</b> train it together.
+      - >-
+        They talk all the time, so they <b>need each other</b>. The workers start when the leader runs.
+    sceneAlt: >-
+      A leader and two workers, joined with each other.
+
+  jobset:
+    short: JobSet
+    label: "One object for all of them"
+    kind: Process
+    body:
+      - >-
+        <b>A JobSet</b> holds several Jobs as one thing. Here, one Job makes the leader, and the other makes two workers.
+      - >-
+        The Pods find each other <b>by name</b>. Tell the JobSet how often, and it starts all its Jobs again when one fails.
+    cmd: "kubectl get jobsets"
+    sceneAlt: >-
+      A JobSet owns two Jobs. One has the leader, the other has two workers.
+
+  scarce:
+    short: Too few
+    label: "Two teams, one place"
+    kind: Concept
+    body:
+      - >-
+        Team a and team b both want to train. There are <b>GPUs for one team</b> only.
+      - >-
+        Without a rule, each can get a part of them, and both wait for the rest. You need <b>a queue</b>. Kueue is one, made for Jobs.
+    sceneAlt: >-
+      Teams a and b have three Pods each. Below, there is room for one team.
+
+  queue:
+    short: The queue
+    label: "A door, and a gate"
+    kind: Process
+    body:
+      - >-
+        Line 6 names <b>a LocalQueue</b>. That is the door in your namespace.
+      - >-
+        It leads to <b>a ClusterQueue</b>, the gate. It says how much all of them together may use: here, 1 CPU.
+    cmd: "kubectl get clusterqueues"
+    sceneAlt: >-
+      Your training goes through the LocalQueue, the door, to the ClusterQueue, which has 1 CPU for all.
+
+  admit:
+    short: All or none
+    label: "All of it, or not yet"
+    kind: Process
+    body:
+      - >-
+        The first training needs 600m. That fits, so <b>all three Pods</b> start.
+      - >-
+        The second needs 600m too, and only 400m is left. So it waits, <b>without a single Pod</b>, until the first one is done.
+    cmd: "kubectl get workloads.kueue.x-k8s.io"
+    sceneAlt: >-
+      The first training is in, with 600m of 1 CPU. The second waits outside and has no Pods.
+
+  place:
+    short: Nodes
+    label: "Who finds the nodes?"
+    kind: Concept
+    body:
+      - >-
+        Kueue says that you may start. Then <b>the scheduler</b> looks for nodes, and it normally does so one Pod at a time.
+      - >-
+        <b>Gang scheduling</b> places the whole group or none. In Kubernetes 1.37, it is Beta, and off by default.
+    sceneAlt: >-
+      Kueue says: you may start. The scheduler places all three Pods on two nodes, or none.
+
+  trainer:
+    short: A short form
+    label: "A short form for people"
+    kind: Process
+    body:
+      - >-
+        People who train models should not have to write all this. With <b>Kubeflow Trainer</b>, the platform team writes a runtime once.
+      - >-
+        You send <b>a short TrainJob</b> that names it. The Trainer makes the JobSet for you.
+    sceneAlt: >-
+      You write a TrainJob. It uses a runtime from the platform, and a JobSet comes out.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>JobSet</b>: many Pods, one training.
+      - >-
+        <b>Kueue</b>: who may start, and who waits.
+      - >-
+        <b>Gang scheduling</b>: nodes for all, or for none.
+    leadsTo: "At last, the model is ready. How do people use it now?"
+    check:
+      question: "Your training waits in Kueue. How many of its Pods hold a GPU?"
+      answer: "None. Until the whole training may start, Kueue holds it back, without Pods."
+    sceneAlt: >-
+      The first training is in, with 600m of 1 CPU. The second waits outside and has no Pods.
