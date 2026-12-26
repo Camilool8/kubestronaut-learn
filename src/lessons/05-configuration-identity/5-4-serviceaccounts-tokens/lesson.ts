@@ -13,7 +13,7 @@ export default defineLesson<AccountState>({
     { id: "configure-sa", title: "Configure Service Accounts for Pods", url: "https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/", publisher: "Kubernetes Documentation" },
     { id: "sa-admin", title: "Managing Service Accounts", url: "https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/", publisher: "Kubernetes Documentation" },
     { id: "access-from-pod", title: "Accessing the Kubernetes API from a Pod", url: "https://kubernetes.io/docs/tasks/run-application/access-api-from-pod/", publisher: "Kubernetes Documentation" },
-    { id: "ckad-curriculum", title: "Certified Kubernetes Application Developer (CKAD) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum.pdf", publisher: "CNCF" },
+    { id: "ckad-curriculum", title: "Certified Kubernetes Application Developer (CKAD) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/main/CKAD_Curriculum.pdf", publisher: "CNCF" },
   ],
   code: {
     file: "web.yaml",

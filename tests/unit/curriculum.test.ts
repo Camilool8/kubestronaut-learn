@@ -51,3 +51,12 @@ test("ready status comes from the hand-edited READY list, and every entry is a c
   const ready = chapters.flatMap((c) => c.lessons).filter((l) => l.status === "ready").map((l) => l.id);
   expect([...ready].sort()).toEqual([...READY].sort());
 });
+
+test("exam curriculum links use the current file names, which carry no version", async () => {
+  for (const load of Object.values(registry)) {
+    const { def } = await load();
+    for (const s of def.sources.filter((x) => x.url.includes("cncf/curriculum/"))) {
+      expect(s.url, `${def.id} ${s.id}`).toMatch(/\/blob\/main\/[A-Z]+_Curriculum\.pdf$/);
+    }
+  }
+});
