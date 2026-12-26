@@ -18,7 +18,7 @@ interface Props {
 const { def, text, next, end, chapter } = Astro.props;
 const checkpoint = `${import.meta.env.BASE_URL}${chapterPath(chapter)}#checkpoint`;
 const total = def.steps.length;
-const sourceTitle = Object.fromEntries(def.sources.map((s) => [s.id, s.title]));
+const sourceOf = Object.fromEntries(def.sources.map((s) => [s.id, s]));
 ---
 
 <section class="step-panel" aria-labelledby="steps-title">
@@ -32,9 +32,6 @@ const sourceTitle = Object.fromEntries(def.sources.map((s) => [s.id, s.title]));
             <div class="step-face">
             <p class="step-meta">
               <span class="step-count">{t("lesson.stepOf", { n: i + 1, total })}</span>
-              <span class="kind" data-kind={s.kind}>
-                {t(`lesson.kinds.${s.kind}.name`)}
-              </span>
             </p>
             <h2 id={`step-${step.id}`}>{s.label}</h2>
             {/* Ruling R12: body paragraphs, notes and checks carry markup, validated to <b> and <code> at build time. */}
@@ -104,12 +101,13 @@ const sourceTitle = Object.fromEntries(def.sources.map((s) => [s.id, s.title]));
                 )}
               </div>
             )}
+            {/* Where the claims come from: one quiet line, straight to the documents. */}
             <div class="step-sources">
               <p class="step-sources-title" id={`step-sources-${step.id}`}>{t("lesson.stepSources")}</p>
               <ul aria-labelledby={`step-sources-${step.id}`}>
                 {step.sources.map((id) => (
                   <li>
-                    <a href={`#source-${id}`}>{sourceTitle[id]}</a>
+                    <a href={sourceOf[id]!.url}>{sourceOf[id]!.title}</a>
                   </li>
                 ))}
               </ul>

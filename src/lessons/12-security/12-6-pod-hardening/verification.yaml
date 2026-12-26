@@ -1,0 +1,471 @@
+lesson: "12.6"
+claims:
+  - id: c1
+    where: steps.plain.body.1
+    claim: "Some images run their program as root."
+    source: kernel
+    url: https://kubernetes.io/docs/concepts/security/linux-kernel-security-constraints/
+    passage: "Setting these values in the Pod manifest takes precedence over similar values in the container image"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37: the busybox image ran as uid 0."
+  - id: c2
+    where: steps.plain.body.1
+    claim: "Root is the user who may do almost all."
+    source: capman
+    url: https://man7.org/linux/man-pages/man7/capabilities.7.html
+    passage: "Privileged processes bypass all kernel permission checks"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Holds for a process with all capabilities. A container runtime gives root only a subset by default."
+  - id: c3
+    where: steps.plain.body.2
+    claim: "All containers of a node share one kernel."
+    source: tenancy
+    url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+    passage: "containers are processes running on a shared kernel"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Condition: not for sandboxed runtimes that use a VM or a user-space kernel."
+  - id: c4
+    where: steps.plain.body.2
+    claim: "Most apps need few of the rights of root, and an attacker can use the rest."
+    source: context
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/security-context/
+    passage: "Give a process some privileges, but not all the privileges of the root user."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "This is the reason for the lesson, and not a claim of the page."
+  - id: c5
+    where: steps.plain.sceneAlt
+    claim: "A plain container also gets some rights of root."
+    source: kernel
+    url: https://kubernetes.io/docs/concepts/security/linux-kernel-security-constraints/
+    passage: "Each runtime allows only a subset of Linux capabilities by default."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: plain Pod uid 0, CapEff a80425fb, Seccomp 0. Measured on a throwaway kind cluster, Kubernetes v1.37, and on k3s; reported to the checker, not run again by the checker."
+  - id: c6
+    where: steps.user.body.1
+    claim: "runAsUser sets another user, here 10001."
+    source: context
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/security-context/
+    passage: "the runAsUser field specifies that for any Containers in the Pod, all processes run with user ID 1000."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: uid 10001. Measured on a throwaway kind cluster, Kubernetes v1.37, and on k3s; reported to the checker, not run again by the checker."
+  - id: c7
+    where: steps.user.body.1
+    claim: "This app does not need root to do its work."
+    source: standards
+    url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+    passage: "net.ipv4.ip_unprivileged_port_start"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Measured: the Pod of the lesson ran as uid 10001."
+  - id: c8
+    where: steps.user.body.2
+    claim: "runAsNonRoot is the lock: if the image runs as root, the kubelet does not start it."
+    source: podapi
+    url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/
+    passage: "the Kubelet will validate the image at runtime to ensure that it does not run as UID 0 (root)"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: busybox with runAsNonRoot and no user gave CreateContainerConfigError. Measured on a throwaway kind cluster, Kubernetes v1.37, and on k3s; reported to the checker, not run again by the checker."
+  - id: c9
+    where: steps.caps.body.1
+    claim: "Linux cuts the power of root into pieces, named capabilities."
+    source: capman
+    url: https://man7.org/linux/man-pages/man7/capabilities.7.html
+    passage: "Linux divides the privileges traditionally associated with superuser into distinct units, known as capabilities"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c10
+    where: steps.caps.body.1
+    claim: "With drop: ALL, the container has no capabilities."
+    source: standards
+    url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+    passage: "Containers must drop ALL capabilities, and are only permitted to add back the NET_BIND_SERVICE capability."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: CapEff all zero in the hardened Pod. Measured on a throwaway kind cluster, Kubernetes v1.37, and on k3s; reported to the checker, not run again by the checker."
+  - id: c11
+    where: steps.caps.body.2
+    claim: "allowPrivilegeEscalation: false closes the way back; no_new_privs is set."
+    source: context
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/security-context/
+    passage: "Controls whether a process can gain more privileges than its parent process, for example, by executing a setuid binary"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: NoNewPrivs 1. Measured on a throwaway kind cluster, Kubernetes v1.37, and on k3s; reported to the checker, not run again by the checker. The default is true, and false cannot be combined with privileged or CAP_SYS_ADMIN."
+  - id: c12
+    where: steps.caps.body.2
+    claim: "No program in the container can get more rights later."
+    source: kernel
+    url: https://kubernetes.io/docs/concepts/security/linux-kernel-security-constraints/
+    passage: "this prevents processes from gaining new capabilities"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Weaker: it stops gaining privileges over the parent process (for example setuid); it is not a limit on kernel bugs."
+  - id: c13
+    where: steps.files.body.1
+    claim: "An attacker wants to save their own tools, and read only files stop that."
+    source: kernel
+    url: https://kubernetes.io/docs/concepts/security/linux-kernel-security-constraints/
+    passage: "Attackers can still use allowed syscalls to exploit vulnerabilities"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Measured: touch /bin/tool gave Read-only file system."
+  - id: c14
+    where: steps.files.body.1
+    claim: "With readOnlyRootFilesystem the files of the container are read only."
+    source: context
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/security-context/
+    passage: "Mounts the container's root filesystem as read-only."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: touch /bin/tool gave Read-only file system. Mounted volumes stay writable. Measured on a throwaway kind cluster, Kubernetes v1.37, and on k3s; reported to the checker, not run again by the checker."
+  - id: c15
+    where: steps.files.body.2
+    claim: "An emptyDir gives a writable folder, here /tmp."
+    source: volumes
+    url: https://kubernetes.io/docs/concepts/storage/volumes/
+    passage: "empty scratch space that is initialized when the Pod is assigned to a node"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: /tmp could be written. Measured on a throwaway kind cluster, Kubernetes v1.37, and on k3s; reported to the checker, not run again by the checker. Restricted allows emptyDir volumes. Data is deleted when the Pod leaves the node."
+  - id: c16
+    where: steps.calls.body.1
+    claim: "A program asks the kernel for what it needs with system calls."
+    source: syscalls-man
+    url: https://man7.org/linux/man-pages/man2/syscalls.2.html
+    passage: "The system call is the fundamental interface between an application and the Linux kernel."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c17
+    where: steps.calls.body.1
+    claim: "There are hundreds of system calls."
+    source: syscalls-man
+    url: https://man7.org/linux/man-pages/man2/syscalls.2.html
+    passage: "The list of system calls that are available as at Linux 5.14"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Weaker: the page states no number. By my count it lists about 449 names, which includes obsolete and architecture-specific ones."
+  - id: c18
+    where: steps.calls.body.1
+    claim: "Most apps use only some of the system calls."
+    source: kernel
+    url: https://kubernetes.io/docs/concepts/security/linux-kernel-security-constraints/
+    passage: "Attackers can still use allowed syscalls to exploit vulnerabilities"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "This is why the default filter of a runtime does not stop most apps."
+  - id: c19
+    where: steps.calls.body.2
+    claim: "seccomp is a filter for system calls."
+    source: kernel
+    url: https://kubernetes.io/docs/concepts/security/linux-kernel-security-constraints/
+    passage: "seccomp lets you restrict these individual syscalls."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c20
+    where: steps.calls.body.2
+    claim: "RuntimeDefault is the ready list of your container runtime."
+    source: context
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/security-context/
+    passage: "sets the Seccomp profile to the node's container runtime default profile"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Measured: Seccomp 2 (filter) in the hardened Pod; plain Pod Seccomp 0. Measured on a throwaway kind cluster, Kubernetes v1.37, and on k3s; reported to the checker, not run again by the checker."
+  - id: c21
+    where: steps.calls.note.1
+    claim: "AppArmor and SELinux are other guards in Linux."
+    source: kernel
+    url: https://kubernetes.io/docs/concepts/security/linux-kernel-security-constraints/
+    passage: "Restrict the access privileges of individual programs"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c22
+    where: steps.calls.note.2
+    claim: "They limit which files and actions a program may use."
+    source: kernel
+    url: https://kubernetes.io/docs/concepts/security/linux-kernel-security-constraints/
+    passage: "confine programs to a limited set of resources"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "SELinux works with security labels on objects."
+  - id: c23
+    where: steps.calls.note.3
+    claim: "Many nodes have AppArmor or SELinux, it depends on the system."
+    source: kernel
+    url: https://kubernetes.io/docs/concepts/security/linux-kernel-security-constraints/
+    passage: "the operating system that you choose for your nodes must enable the feature in the kernel"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c24
+    where: steps.userns.body.1
+    claim: "With hostUsers: false an app can be root only inside the Pod."
+    source: userns
+    url: https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/
+    passage: "A process running as root in a container can run as a different (non-root) user in the host"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Condition not in the lesson: the node needs Linux 6.3 or later with idmap mounts and a runtime that supports user namespaces."
+  - id: c25
+    where: steps.userns.body.2
+    claim: "For the node, the same program is a normal user, without special rights."
+    source: userns
+    url: https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/
+    passage: "Given that the container is running as a non-privileged user on the host, it is limited what it can do to the host."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c26
+    where: steps.userns.body.2
+    claim: "If it breaks out, it can do little on the node."
+    source: userns
+    url: https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/
+    passage: "This abstraction limits what can happen, for example, if the container manages to escape to the host."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c27
+    where: steps.userns.cmd
+    claim: "The user 0 in the Pod is a high number on the node."
+    source: userns
+    url: https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/
+    passage: "the kubelet assigns pods UIDs/GIDs above the range 0-65535"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: uid_map began 0 <high number> 65536. Measured on a throwaway kind cluster, Kubernetes v1.37, and on k3s; reported to the checker, not run again by the checker."
+  - id: c28
+    where: maturity
+    claim: "User namespaces (spec.hostUsers) are GA since 1.36."
+    source: userns
+    url: https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/
+    passage: "This is a stable feature in Kubernetes, and has been since version v1.36."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says it was first available in 1.28. For Pod Security Admission, hostUsers: false relaxes the runAsNonRoot and runAsUser checks in Baseline and Restricted; it does not lower the levels otherwise."
+  - id: c29
+    where: steps.recap.body.1
+    claim: "A hardened Pod runs as non-root, with no capabilities and no way to escalate."
+    source: standards
+    url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+    passage: "Containers must be required to run as non-root users."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: uid 10001, CapEff zero, NoNewPrivs 1. Measured on a throwaway kind cluster, Kubernetes v1.37, and on k3s; reported to the checker, not run again by the checker."
+  - id: c30
+    where: steps.recap.body.2
+    claim: "Add seccomp and you pass Restricted."
+    source: standards
+    url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+    passage: "Both the Unconfined profile and the absence of a profile are prohibited."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "True only together with runAsNonRoot, drop ALL, allowPrivilegeEscalation false, and Restricted volume types. The user, capabilities and no-escalation controls are the other three."
+  - id: c31
+    where: steps.recap.body.3
+    claim: "Read-only files are one more wall, not a Restricted requirement."
+    source: standards
+    url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+    passage: "The Restricted policy only permits the following volume types."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Absence claim: the Restricted table lists volume types, privilege escalation, non-root, non-root user, seccomp, capabilities and cgroup options. readOnlyRootFilesystem is not in it."
+  - id: c32
+    where: steps.recap.leadsTo
+    claim: "Hardening limits what an attacker can do."
+    source: kernel
+    url: https://kubernetes.io/docs/concepts/security/linux-kernel-security-constraints/
+    passage: "Attackers can still use allowed syscalls to exploit vulnerabilities"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c33
+    where: steps.recap.check.question
+    claim: "A Pod with runAsNonRoot: true and an image that runs as root does not start."
+    source: podapi
+    url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/
+    passage: "the Kubelet will validate the image at runtime to ensure that it does not run as UID 0 (root)"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: CreateContainerConfigError. Measured on a throwaway kind cluster, Kubernetes v1.37, and on k3s; reported to the checker, not run again by the checker."
+  - id: c34
+    where: steps.recap.check.answer
+    claim: "Look at the user of the image; set runAsUser or build the image with another user."
+    source: context
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/security-context/
+    passage: "the runAsUser field specifies that for any Containers in the Pod, all processes run with user ID 1000."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "runAsUser must be a non-zero number. Building the image with a non-root user was not checked on a page."
+  - id: c35
+    where: examDetails.0.answer
+    claim: "The container securityContext wins over the Pod one for fields that both have."
+    source: context
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/security-context/
+    passage: "they override settings made at the Pod level when there is overlap"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The podapi page says the same: the value in SecurityContext takes precedence."
+  - id: c36
+    where: examDetails.1.answer
+    claim: "You give back a capability with add next to drop ALL."
+    source: standards
+    url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+    passage: "are only permitted to add back the NET_BIND_SERVICE capability"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c37
+    where: examDetails.1.answer
+    claim: "Restricted allows only NET_BIND_SERVICE."
+    source: standards
+    url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+    passage: "Containers must drop ALL capabilities, and are only permitted to add back the NET_BIND_SERVICE capability."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Baseline allows a longer list (CHOWN, SETUID and more); the lesson sentence is about Restricted, so it is right."
+  - id: c38
+    where: examDetails.2.answer
+    claim: "Volumes that support it get the group of fsGroup, so a user who is not root can use the files."
+    source: podapi
+    url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/
+    passage: "Some volume types allow the Kubelet to change the ownership of that volume to be owned by the pod"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c39
+    where: codeComments.6
+    claim: "hostUsers: false: root inside, a normal user on the node."
+    source: userns
+    url: https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/
+    passage: "A process running as root in a container can run as a different (non-root) user in the host"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c40
+    where: codeComments.8
+    claim: "runAsNonRoot: refuse an image that runs as root."
+    source: podapi
+    url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/
+    passage: "the Kubelet will validate the image at runtime to ensure that it does not run as UID 0 (root)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c41
+    where: codeComments.11
+    claim: "seccompProfile RuntimeDefault: the filter for system calls."
+    source: kernel
+    url: https://kubernetes.io/docs/concepts/security/linux-kernel-security-constraints/
+    passage: "seccomp lets you restrict these individual syscalls."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c42
+    where: codeComments.17
+    claim: "allowPrivilegeEscalation false: no way to get more rights."
+    source: kernel
+    url: https://kubernetes.io/docs/concepts/security/linux-kernel-security-constraints/
+    passage: "this prevents processes from gaining new capabilities"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c43
+    where: codeComments.20
+    claim: "drop ALL: no rights of root."
+    source: standards
+    url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+    passage: "Containers must drop ALL capabilities"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c44
+    where: codeComments.26
+    claim: "emptyDir: the one place to write."
+    source: volumes
+    url: https://kubernetes.io/docs/concepts/storage/volumes/
+    passage: "empty scratch space that is initialized when the Pod is assigned to a node"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Other writable mounts are possible; in this Pod it is the only one."

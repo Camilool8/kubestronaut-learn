@@ -1,0 +1,410 @@
+lesson: "13.1"
+claims:
+  - id: c1
+    where: "summary"
+    claim: "The kubelet starts no container by itself."
+    source: cri
+    url: https://kubernetes.io/docs/concepts/architecture/cri/
+    passage: "The Container Runtime Interface (CRI) is the main protocol for the communication between the kubelet and Container Runtime."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The kubelet asks a container runtime to start containers."
+  - id: c2
+    where: "summary"
+    claim: "The kubelet sets up no network by itself."
+    source: cni
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/
+    passage: "with management of the CNI no longer in scope for kubelet."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Since Kubernetes 1.24 the kubelet does not manage the CNI."
+  - id: c3
+    where: "steps.gaps.body.1"
+    claim: "The kubelet cannot make a container."
+    source: cri
+    url: https://kubernetes.io/docs/concepts/architecture/cri/
+    passage: "You need a working container runtime on each Node in your cluster, so that the kubelet can launch Pods and their containers."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The kubelet launches containers through the runtime."
+  - id: c4
+    where: "steps.gaps.body.1"
+    claim: "The kubelet cannot make a network."
+    source: cni
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/
+    passage: "with management of the CNI no longer in scope for kubelet."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Since Kubernetes 1.24 the kubelet does not manage the CNI."
+  - id: c5
+    where: "steps.gaps.body.1"
+    claim: "The kubelet has sockets for the programs that can."
+    source: extend
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/
+    passage: "Binary plugins are used by the kubelet (for example, CSI storage plugins and CNI network plugins),"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says the kubelet uses CSI and CNI plugins. The CNI page is more exact: the container runtime calls the CNI plugins, not the kubelet."
+  - id: c6
+    where: "steps.gaps.body.2"
+    claim: "You choose these programs, and nobody has to change Kubernetes for them."
+    source: cri
+    url: https://kubernetes.io/docs/concepts/architecture/cri/
+    passage: "enables the kubelet to use a wide variety of container runtimes, without having a need to recompile the cluster components."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The CSI page says the same for storage: no change to core Kubernetes code."
+  - id: c7
+    where: "steps.cri.body.1"
+    claim: "The kubelet asks the container runtime to make the containers."
+    source: cri
+    url: https://kubernetes.io/docs/concepts/architecture/cri/
+    passage: "The kubelet acts as a client when connecting to the container runtime via gRPC."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c8
+    where: "steps.cri.body.1"
+    claim: "The language between the kubelet and the runtime is the CRI."
+    source: cri
+    url: https://kubernetes.io/docs/concepts/architecture/cri/
+    passage: "The Kubernetes Container Runtime Interface (CRI) defines the main gRPC protocol for the communication between the node components kubelet and container runtime."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c9
+    where: "steps.cri.body.2"
+    claim: "containerd and CRI-O speak the CRI."
+    source: runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: "Kubernetes 1.38 requires that you use a runtime that conforms with the Container Runtime Interface (CRI)."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page lists containerd and CRI-O as CRI runtimes and has a setup section for each. It names Kubernetes 1.38; the lesson is verified against 1.37."
+  - id: c10
+    where: "steps.cri.body.2"
+    claim: "One runtime can replace the other."
+    source: cri
+    url: https://kubernetes.io/docs/concepts/architecture/cri/
+    passage: "The CRI is a plugin interface which enables the kubelet to use a wide variety of container runtimes"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "True for a node, but it needs setup: the kubelet endpoint and the cgroup driver must match, and each node is changed one by one."
+  - id: c11
+    where: "steps.cni.body.1"
+    claim: "The kubelet does not call the network plugin; the runtime does, through the CNI."
+    source: cni
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/
+    passage: "In particular, the Container Runtime must be configured to load the CNI plugins required to implement the Kubernetes network model."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The CNI spec says the same: the runtime is the program that executes CNI plugins."
+  - id: c12
+    where: "steps.cni.body.1"
+    claim: "A Pod needs an address; the network plugin gives it."
+    source: cni
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/
+    passage: "A CNI plugin is required to implement the Kubernetes network model."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "A Pod with hostNetwork uses the address of the node and needs no CNI address."
+  - id: c13
+    where: "steps.cni.body.2"
+    claim: "The network plugin must be on every node, next to the runtime."
+    source: cni
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/
+    passage: "In addition to the CNI plugin installed on the nodes for implementing the Kubernetes network model"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says the plugin is installed on the nodes and the runtime loads it. Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker: a node without CNI config is NotReady."
+  - id: c14
+    where: "steps.csi.body.1"
+    claim: "For a volume, the kubelet calls the CSI driver on its node."
+    source: csi
+    url: https://kubernetes-csi.github.io/docs/
+    passage: "Kubelet directly issues CSI calls (like NodeStageVolume, NodePublishVolume, etc.) to CSI drivers via a Unix Domain Socket to mount and unmount volumes."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "True for mounting a CSI volume. Creating and attaching a volume is done by sidecar containers that watch the API; the control plane does not call the driver. Applies to CSI volumes only."
+  - id: c15
+    where: "steps.csi.body.1"
+    claim: "The CSI driver mounts the disk for the Pod."
+    source: csiarch
+    url: https://kubernetes-csi.github.io/docs/deploying.html
+    passage: "The node component should be deployed on every node in the cluster through a DaemonSet."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The node part of the driver implements the CSI Node service, which the kubelet calls to mount. The page does not say 'mounts' in these words."
+  - id: c16
+    where: "steps.csi.body.2"
+    claim: "The maker of the storage writes the driver."
+    source: csi
+    url: https://kubernetes-csi.github.io/docs/
+    passage: "third-party storage providers can write and deploy plugins exposing new storage systems in Kubernetes"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c17
+    where: "steps.csi.body.2"
+    claim: "You install the driver, most of the time as Pods."
+    source: csiarch
+    url: https://kubernetes-csi.github.io/docs/deploying.html
+    passage: "A CSI driver is typically deployed in Kubernetes as two components:"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The controller part runs as a Deployment or StatefulSet and the node part as a DaemonSet. The CSI page says packaging is not fixed."
+  - id: c18
+    where: "steps.devices.body.1"
+    claim: "A device plugin tells the kubelet how many devices the node has."
+    source: device
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/
+    passage: "Following a successful registration, the device plugin sends the kubelet the list of devices it manages"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The plugin sends the list of devices; the kubelet then advertises them in the node status. A count follows from the list."
+  - id: c19
+    where: "steps.devices.body.2"
+    claim: "The node offers the devices, and the scheduler counts them like CPU."
+    source: device
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/
+    passage: "Requesting extended resources is similar to how you manage requests and limits for other resources, with the following differences:"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The scheduler compares requests with the node's status.allocatable, as for CPU. Differences: whole numbers only, no overcommit, no sharing between containers."
+  - id: c20
+    where: "steps.devices.note.text"
+    claim: "The scheduler has plugins for its rules."
+    source: framework
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/
+    passage: "These APIs allow most scheduling features to be implemented as plugins,"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c21
+    where: "steps.devices.note.text"
+    claim: "The cloud controller manager connects your cloud."
+    source: ccm
+    url: https://kubernetes.io/docs/concepts/architecture/cloud-controller/
+    passage: "The cloud controller manager lets you link your cluster into your cloud provider's API"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c22
+    where: "steps.missing.body.1"
+    claim: "Without a network plugin, the node is NotReady."
+    source: cni
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/
+    passage: "A CNI plugin is required to implement the Kubernetes network model."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. Without CNI config the node is NotReady ('cni plugin not initialized'); a Pod assigned to it stays ContainerCreating with the event NetworkNotReady; a new plain Pod stays Pending (untolerated taint). It is the CNI config the runtime misses, not only the plugin program."
+  - id: c23
+    where: "steps.missing.body.1"
+    claim: "Without the CSI driver, the Pod stays in ContainerCreating."
+    source: csivol
+    url: https://kubernetes.io/docs/concepts/storage/volumes/
+    passage: "Once a CSI-compatible volume driver is deployed on a Kubernetes cluster, users may use the csi volume type"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. A Pod with a volume of a CSI driver that is not installed stays ContainerCreating. Only a Pod that uses a volume of that driver; other Pods run."
+  - id: c24
+    where: "steps.missing.body.2"
+    claim: "Without the device plugin, the Pod stays Pending: no node offers a GPU."
+    source: device
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/
+    passage: "can only schedule onto a Node that's able to satisfy"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. A Pod asking for example.com/gpu stays Pending with 'Insufficient example.com/gpu'. Only a Pod that asks for the device. 'No node has a GPU' is loose: a node may have a GPU that no plugin advertises."
+  - id: c25
+    where: "steps.recap.body.1"
+    claim: "The kubelet calls runtime, CSI driver, device plugin."
+    source: device
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/
+    passage: "Allocate is called during container creation so that the Device"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The kubelet calls the plugin's Allocate. The plugin registers itself with the kubelet first."
+  - id: c26
+    where: "steps.recap.body.2"
+    claim: "The runtime calls the network plugin."
+    source: cnimd
+    url: https://www.cni.dev/docs/spec/
+    passage: "runtime is the program responsible for executing CNI plugins."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c27
+    where: "steps.recap.body.3"
+    claim: "The error shows which part is missing."
+    source: cni
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/
+    passage: "A CNI plugin is required to implement the Kubernetes network model."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. The three errors above (node NotReady, ContainerCreating, Pending) each point to one missing part."
+  - id: c28
+    where: "steps.recap.check.question"
+    claim: "A new node is NotReady and says: cni plugin not initialized."
+    source: cni
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/
+    passage: "A CNI plugin is required to implement the Kubernetes network model."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. A node without CNI config shows NotReady with 'cni plugin not initialized'."
+  - id: c29
+    where: "steps.recap.check.answer"
+    claim: "Check the network plugin on this node; the runtime found no settings for it."
+    source: cni
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/
+    passage: "the Container Runtime must be configured to load the CNI plugins required to implement the Kubernetes network model."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Exact: the runtime finds no CNI config (and plugin programs) on the node. The plugin is loaded by the runtime, so check the runtime's CNI config directory too."
+  - id: c30
+    where: "sceneLabels.runSub"
+    claim: "The runtime speaks CRI."
+    source: cri
+    url: https://kubernetes.io/docs/concepts/architecture/cri/
+    passage: "The Container Runtime Interface (CRI) is the main protocol for the communication between the kubelet and Container Runtime."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c31
+    where: "sceneLabels.netSub"
+    claim: "The network plugin is called CNI."
+    source: cni
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/
+    passage: "lets you use Container Network Interface (CNI) plugins for cluster networking."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c32
+    where: "sceneLabels.diskSub"
+    claim: "The CSI driver mounts the disk."
+    source: csi
+    url: https://kubernetes-csi.github.io/docs/
+    passage: "Kubelet directly issues CSI calls (like NodeStageVolume, NodePublishVolume, etc.) to CSI drivers via a Unix Domain Socket to mount and unmount volumes."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c33
+    where: "sceneLabels.devSub"
+    claim: "The device plugin knows the GPUs."
+    source: device
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/
+    passage: "support for devices or resources that require vendor-specific setup, such as GPUs, NICs, FPGAs"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "It knows any vendor device, not only GPUs."
+  - id: c34
+    where: "sceneLabels.kubSub"
+    claim: "The kubelet has sockets for other programs."
+    source: extend
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/
+    passage: "The kubelet also mounts and unmounts volume for pods and their containers."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page lists the runtime, network, storage and device plugins as extension points around the kubelet. Sockets are the drawing for them."
+  - id: c35
+    where: "sceneLabels.noNetSub"
+    claim: "Without a network plugin the node is NotReady."
+    source: cni
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/
+    passage: "A CNI plugin is required to implement the Kubernetes network model."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. Node NotReady, 'cni plugin not initialized'."
+  - id: c36
+    where: "sceneLabels.noDiskSub"
+    claim: "Without a CSI driver the Pod is ContainerCreating."
+    source: csivol
+    url: https://kubernetes.io/docs/concepts/storage/volumes/
+    passage: "Once a CSI-compatible volume driver is deployed on a Kubernetes cluster, users may use the csi volume type"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. A Pod with a volume of a missing CSI driver stays ContainerCreating."
+  - id: c37
+    where: "sceneLabels.noDevSub"
+    claim: "Without a device plugin the Pod is Pending."
+    source: device
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/
+    passage: "can only schedule onto a Node that's able to satisfy"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. A Pod asking for example.com/gpu stays Pending: 'Insufficient example.com/gpu'."
+  - id: c38
+    where: "practice.differences"
+    claim: "On k3s, the network plugin is a part of k3s and you see no Pod for it."
+    source: cni
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "On a k3s v1.37 cluster, the list of Pods in all namespaces shows no network plugin, and the node is Ready."

@@ -1,0 +1,109 @@
+simulator:
+  testable: false
+  reason: "No practice question covers this."
+ownCluster:
+  kubeadm: |
+    # This installs JobSet and Kueue. Use a test cluster: Kueue looks at Jobs in the whole cluster.
+    kubectl apply --server-side -f https://github.com/kubernetes-sigs/jobset/releases/download/v0.13.1/manifests.yaml
+    kubectl apply --server-side -f https://github.com/kubernetes-sigs/kueue/releases/download/v0.21.0/manifests.yaml
+    kubectl -n jobset-system rollout status deployment --timeout=180s
+    kubectl -n kueue-system rollout status deployment --timeout=180s
+    sleep 15
+    # The gate with 1 CPU, and the door.
+    kubectl apply -f - <<'EOF'
+    apiVersion: kueue.x-k8s.io/v1beta2
+    kind: ResourceFlavor
+    metadata:
+      name: any-node
+    ---
+    apiVersion: kueue.x-k8s.io/v1beta2
+    kind: ClusterQueue
+    metadata:
+      name: all-teams
+    spec:
+      namespaceSelector: {}
+      resourceGroups:
+      - coveredResources: ["cpu", "memory"]
+        flavors:
+        - name: any-node
+          resources:
+          - name: cpu
+            nominalQuota: 1
+          - name: memory
+            nominalQuota: 1Gi
+    ---
+    apiVersion: kueue.x-k8s.io/v1beta2
+    kind: LocalQueue
+    metadata:
+      name: team
+    spec:
+      clusterQueue: all-teams
+    EOF
+    # Save the manifest from the lesson as train.yaml. Create it twice: each time it gets a new name.
+    kubectl create -f train.yaml
+    kubectl create -f train.yaml
+    sleep 10
+    # One is in with three Pods. The other one waits and has none.
+    kubectl get jobsets
+    kubectl get workloads.kueue.x-k8s.io
+    kubectl get pods
+    # Clean up.
+    kubectl delete jobsets --all
+    kubectl delete localqueue team
+    kubectl delete clusterqueue all-teams
+    kubectl delete resourceflavor any-node
+    kubectl delete -f https://github.com/kubernetes-sigs/kueue/releases/download/v0.21.0/manifests.yaml
+    kubectl delete -f https://github.com/kubernetes-sigs/jobset/releases/download/v0.13.1/manifests.yaml
+  k3s: |
+    # This installs JobSet and Kueue. Use a test cluster: Kueue looks at Jobs in the whole cluster.
+    kubectl apply --server-side -f https://github.com/kubernetes-sigs/jobset/releases/download/v0.13.1/manifests.yaml
+    kubectl apply --server-side -f https://github.com/kubernetes-sigs/kueue/releases/download/v0.21.0/manifests.yaml
+    kubectl -n jobset-system rollout status deployment --timeout=180s
+    kubectl -n kueue-system rollout status deployment --timeout=180s
+    sleep 15
+    # The gate with 1 CPU, and the door.
+    kubectl apply -f - <<'EOF'
+    apiVersion: kueue.x-k8s.io/v1beta2
+    kind: ResourceFlavor
+    metadata:
+      name: any-node
+    ---
+    apiVersion: kueue.x-k8s.io/v1beta2
+    kind: ClusterQueue
+    metadata:
+      name: all-teams
+    spec:
+      namespaceSelector: {}
+      resourceGroups:
+      - coveredResources: ["cpu", "memory"]
+        flavors:
+        - name: any-node
+          resources:
+          - name: cpu
+            nominalQuota: 1
+          - name: memory
+            nominalQuota: 1Gi
+    ---
+    apiVersion: kueue.x-k8s.io/v1beta2
+    kind: LocalQueue
+    metadata:
+      name: team
+    spec:
+      clusterQueue: all-teams
+    EOF
+    # Save the manifest from the lesson as train.yaml. Create it twice: each time it gets a new name.
+    kubectl create -f train.yaml
+    kubectl create -f train.yaml
+    sleep 10
+    # One is in with three Pods. The other one waits and has none.
+    kubectl get jobsets
+    kubectl get workloads.kueue.x-k8s.io
+    kubectl get pods
+    # Clean up.
+    kubectl delete jobsets --all
+    kubectl delete localqueue team
+    kubectl delete clusterqueue all-teams
+    kubectl delete resourceflavor any-node
+    kubectl delete -f https://github.com/kubernetes-sigs/kueue/releases/download/v0.21.0/manifests.yaml
+    kubectl delete -f https://github.com/kubernetes-sigs/jobset/releases/download/v0.13.1/manifests.yaml
+  differences: "none"

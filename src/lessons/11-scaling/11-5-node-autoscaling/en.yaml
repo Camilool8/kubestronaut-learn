@@ -1,0 +1,123 @@
+title: Node autoscaling
+summary: >-
+  The HPA asks for more Pods. The scheduler looks at every node, and all of them are full.
+
+facts: {}
+
+sceneLabels:
+  n1: "node-1"
+  n2: "node-2"
+  n3: "node-3"
+  full: "full"
+  wait: "Two Pods"
+  waitSub: "find no place"
+  pending: "Pending"
+  na: "Node autoscaler"
+  cloud: "Your cloud"
+  new: "new"
+  ca: "Cluster Autoscaler"
+  caSub: "groups you made"
+  kar: "Karpenter"
+  karSub: "the size that fits"
+  low: "almost empty"
+  moved: "got the Pod"
+  going: "is removed"
+  stay: "must stay"
+  pdb: "PodDisruptionBudget"
+  one: "one Pod left"
+  runs: "they run now"
+
+codeComments: {}
+
+steps:
+  full:
+    short: No place
+    label: "More Pods, but no room"
+    kind: Concept
+    body:
+      - >-
+        The HPA did its work, and there are two more Pods. But both nodes are full, so the new Pods stay <b>Pending</b>.
+      - >-
+        Now it is not Pods that are missing. <b>A node is missing</b>.
+    cmd: "kubectl get pods --field-selector=status.phase=Pending"
+    sceneAlt: >-
+      Node-1 and node-2 are full. Two Pods find no place, with the stamp Pending.
+
+  signal:
+    short: The sign
+    label: "It looks for waiting Pods"
+    kind: Rule
+    body:
+      - >-
+        A <b>node autoscaler</b> is a program that adds and removes nodes. It looks for Pods that find no place.
+      - >-
+        It counts what Pods <b>ask for</b>, not what they use. A busy CPU alone brings no new node.
+    sceneAlt: >-
+      The node autoscaler looks at the two Pods that wait.
+
+  add:
+    short: A new node
+    label: "The cloud gives a machine"
+    kind: Process
+    body:
+      - >-
+        It works out which node would give the Pods room. Then it asks <b>your cloud</b> for that machine.
+      - >-
+        The machine starts and joins the cluster. The scheduler <b>places the Pods</b> there. All of this takes some time.
+    cmd: "kubectl get nodes --watch"
+    sceneAlt: >-
+      Your cloud brings a new node, node-3. The two Pods run on it.
+
+  kinds:
+    short: Two tools
+    label: "Groups, or any size"
+    kind: Concept
+    body:
+      - >-
+        <b>Cluster Autoscaler</b> works with groups that you made before. All nodes of a group are alike, and it changes how many there are.
+      - >-
+        <b>Karpenter</b> has no such groups. It picks a machine that fits the waiting Pods.
+    sceneAlt: >-
+      Left, Cluster Autoscaler has a group of three equal nodes. Right, Karpenter picks one of three sizes.
+
+  remove:
+    short: Fewer nodes
+    label: "An almost empty node goes"
+    kind: Process
+    body:
+      - >-
+        At night, node-3 has only one Pod. Would that Pod fit on another node? Then the autoscaler <b>removes node-3</b>.
+      - >-
+        It first <b>evicts the Pod</b>, and a new one should start on node-2. Now the cluster costs less.
+    sceneAlt: >-
+      The Pod of node-3 moved to node-2. Node-3 is removed.
+
+  blocked:
+    short: It must stay
+    label: "Some Pods hold a node"
+    kind: Rule
+    body:
+      - >-
+        Sometimes a node stays, because a Pod on it <b>must not go</b>. A strict PodDisruptionBudget is one reason.
+      - >-
+        Cluster Autoscaler has more reasons: a Pod with <b>data on the node</b>, or a Pod that nothing would make again.
+    sceneAlt: >-
+      A PodDisruptionBudget guards the last Pod on node-3. A stamp says: must stay.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>The HPA</b> adds Pods, and some find no place.
+      - >-
+        <b>The node autoscaler</b> sees them, and adds a node.
+      - >-
+        It counts <b>requests</b>, so write honest numbers.
+    leadsTo: "Your cluster now grows by itself. But who could attack it, and where?"
+    check:
+      question: "All nodes are at 90% CPU, and no Pod is Pending. Does a new node come?"
+      answer: "No. A node comes only when a Pod finds no place."
+    sceneAlt: >-
+      The node autoscaler added node-3, and the two Pods run there.

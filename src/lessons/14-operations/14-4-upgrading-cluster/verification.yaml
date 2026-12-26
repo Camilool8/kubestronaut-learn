@@ -1,0 +1,352 @@
+lesson: "14.4"
+claims:
+  - id: c1
+    where: sceneLabels.goalSub
+    claim: "1.38 is two steps away from 1.36."
+    source: skew
+    url: https://kubernetes.io/releases/version-skew-policy/
+    passage: "require kube-apiserver to not skip minor versions when upgrading, even in single-instance clusters."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c2
+    where: sceneLabels.okSub
+    claim: "A node with 1.36 is still fine when the control plane has 1.37."
+    source: skew
+    url: https://kubernetes.io/releases/version-skew-policy/
+    passage: "kubelet may be up to three minor versions older than kube-apiserver"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c3
+    where: sceneLabels.drainSub
+    claim: "A drained node takes no new Pods."
+    source: kdrain
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_drain/
+    passage: "The given node will be marked unschedulable to prevent new pods from arriving."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Pods of a DaemonSet, or Pods that tolerate the unschedulable taint, can still arrive."
+  - id: c4
+    where: steps.order.body.1
+    claim: "The control plane is upgraded first, then the nodes."
+    source: nodes
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/upgrading-linux-nodes/
+    passage: "upgrade the control plane nodes before upgrading your Linux Worker nodes."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c5
+    where: steps.order.body.1
+    claim: "The nodes are upgraded one after the other."
+    source: upgrade
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/
+    passage: "The upgrade procedure on worker nodes should be executed one node at a time or few nodes at a time,"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page also allows a few nodes at a time, if the capacity for the workloads stays."
+  - id: c6
+    where: steps.order.body.2
+    claim: "Before an upgrade you read what changes (the release notes)."
+    source: upgrade
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/
+    passage: "Make sure you read the release notes carefully."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c7
+    where: steps.order.body.2
+    claim: "Before an upgrade you back up etcd."
+    source: upgrade
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/
+    passage: "kubeadm upgrade does not touch your workloads, only components internal to Kubernetes, but backups are always a best practice."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says to back up important components, such as app-level state in a database, and calls backups a best practice. It does not name etcd; it writes its own etcd backup folder under /etc/kubernetes/tmp during the upgrade."
+  - id: c8
+    where: steps.one.body.1
+    claim: "You cannot jump from 1.36 to 1.38; skipping a minor version is not supported."
+    source: skew
+    url: https://kubernetes.io/releases/version-skew-policy/
+    passage: "require kube-apiserver to not skip minor versions when upgrading, even in single-instance clusters."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: kubeadm apply v1.39.0 from 1.37 was refused: 'too high; kubeadm can upgrade only 1 minor version at a time'. kubeadm 1.37 also refused v1.38.0 because kubeadm itself was older. Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker. A real upgrade to a new minor version was not run."
+  - id: c9
+    where: steps.one.body.2
+    claim: "Two minor versions behind means two upgrades of the control plane."
+    source: upgrade
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/
+    passage: "The upgrade workflow at high level is the following:"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page forbids to skip a minor version, so each one is an upgrade of its own."
+  - id: c10
+    where: steps.one.body.2
+    claim: "Each Kubernetes version gets fixes for about 14 months."
+    source: patchrel
+    url: https://kubernetes.io/releases/patch-releases/
+    passage: "The first twelve months of this timeframe will be considered the standard"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says roughly 14 months: 12 months standard, then 2 months of maintenance mode with only critical, security and dependency fixes. The version skew page says 'approximately 1 year of patch support'."
+  - id: c11
+    where: steps.plane.body.1
+    claim: "The new kubeadm is installed on the control plane node; plan shows what can be upgraded and apply does it."
+    source: upgrade
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/
+    passage: "This command checks that your cluster can be upgraded, and fetches the versions you can upgrade to."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: kubeadm upgrade plan listed the components, and the kubelets as 'must be upgraded manually after'. Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker. A real upgrade to a new minor version was not run."
+  - id: c12
+    where: steps.plane.body.2
+    claim: "kubeadm upgrade replaces the files of the control plane."
+    source: upgrade
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/
+    passage: "contains a backup of the static Pod manifest files for this control plane Node."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "kubeadm writes this backup because it replaces the manifests. A real upgrade to a new minor version was not run."
+  - id: c13
+    where: steps.plane.body.2
+    claim: "After the upgrade the kubelet starts the new Pods."
+    source: upgrade
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/
+    passage: "All containers are restarted after upgrade, because the container spec hash value is changed."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "A real minor upgrade was not run by the checker."
+  - id: c14
+    where: steps.plane.body.2
+    claim: "kubeadm upgrade also renews the certificates."
+    source: upgrade
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/
+    passage: "kubeadm upgrade also automatically renews the certificates that it manages on this node."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Only the certificates kubeadm manages, on that node. It can be turned off with --certificate-renewal=false. The CAs are not renewed."
+  - id: c15
+    where: steps.skew.body.1
+    claim: "A control plane with 1.37 and nodes with 1.36 are supported; a kubelet may be up to three minor versions older than the API server."
+    source: skew
+    url: https://kubernetes.io/releases/version-skew-policy/
+    passage: "kubelet may be up to three minor versions older than kube-apiserver"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The same page warns that kubelets that stay three versions behind must be upgraded before the control plane can be upgraded again."
+  - id: c16
+    where: steps.skew.body.2
+    claim: "A kubelet may never be newer than the API server."
+    source: skew
+    url: https://kubernetes.io/releases/version-skew-policy/
+    passage: "kubelet must not be newer than kube-apiserver."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c17
+    where: steps.skew.body.2
+    claim: "That is why the control plane goes first."
+    source: skew
+    url: https://kubernetes.io/releases/version-skew-policy/
+    passage: "kubelet must not be newer than kube-apiserver."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Inferred from the rule above."
+  - id: c18
+    where: steps.drain.body.1
+    claim: "Before a minor version upgrade of a kubelet you drain the node."
+    source: skew
+    url: https://kubernetes.io/releases/version-skew-policy/
+    passage: "Before performing a minor version kubelet upgrade, drain pods from that node."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The kubeadm page puts drain after 'kubeadm upgrade node'. The lesson drains first; both orders work."
+  - id: c19
+    where: steps.drain.body.2
+    claim: "The drained node takes no new Pods."
+    source: kdrain
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_drain/
+    passage: "The given node will be marked unschedulable to prevent new pods from arriving."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Pods of a DaemonSet, or Pods that tolerate the unschedulable taint, can still arrive."
+  - id: c20
+    where: steps.drain.body.2
+    claim: "The Pods of the node start again on another node."
+    source: kdrain
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_drain/
+    passage: "Continue even if there are pods that do not declare a controller."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Only Pods with a controller (for example a Deployment) are made again elsewhere. drain stops on Pods without a controller unless --force is given, and then they are lost. DaemonSet Pods are skipped with --ignore-daemonsets."
+  - id: c21
+    where: steps.drain.body.2
+    claim: "With two copies and a PodDisruptionBudget, the app keeps running during a drain."
+    source: drain
+    url: https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/
+    passage: "To ensure that your workloads remain available during maintenance, you can"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The drain respects the budget, so it waits instead of taking the last copy."
+  - id: c22
+    where: steps.node.body.1
+    claim: "On a worker node you install the new kubeadm, run kubeadm upgrade node, install the new kubelet and restart it."
+    source: nodes
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/upgrading-linux-nodes/
+    passage: "For worker nodes this upgrades the local kubelet configuration:"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page also installs kubectl, and puts drain between 'kubeadm upgrade node' and the kubelet install."
+  - id: c23
+    where: steps.node.body.1
+    claim: "The kubelet is restarted after its upgrade."
+    source: nodes
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/upgrading-linux-nodes/
+    passage: "sudo systemctl restart kubelet"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c24
+    where: steps.node.body.2
+    claim: "uncordon opens the node for scheduling again."
+    source: drain
+    url: https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/
+    passage: "afterwards to tell Kubernetes that it can resume scheduling new pods onto the node."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c25
+    where: steps.node.body.2
+    claim: "The Pods that were moved do not come back by themselves; new Pods will use the node."
+    source: drain
+    url: https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/
+    passage: "afterwards to tell Kubernetes that it can resume scheduling new pods onto the node."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Inferred: uncordon only allows new scheduling. No page says Pods stay where they are, but Kubernetes does not move running Pods back."
+  - id: c26
+    where: steps.recap.body.1
+    claim: "Control plane first, then node by node."
+    source: nodes
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/upgrading-linux-nodes/
+    passage: "upgrade the control plane nodes before upgrading your Linux Worker nodes."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c27
+    where: steps.recap.body.2
+    claim: "One minor version at a time."
+    source: skew
+    url: https://kubernetes.io/releases/version-skew-policy/
+    passage: "require kube-apiserver to not skip minor versions when upgrading, even in single-instance clusters."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Applies to the API server (control plane). kubelets may stay behind within the skew."
+  - id: c28
+    where: steps.recap.body.3
+    claim: "Each node: drain, upgrade, uncordon."
+    source: nodes
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/upgrading-linux-nodes/
+    passage: "Prepare the node for maintenance by marking it unschedulable and evicting the workloads:"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c29
+    where: steps.recap.check.question
+    claim: "With nodes at 1.35 and the control plane at 1.36, you cannot go to 1.38 today in one step."
+    source: skew
+    url: https://kubernetes.io/releases/version-skew-policy/
+    passage: "require kube-apiserver to not skip minor versions when upgrading, even in single-instance clusters."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c30
+    where: steps.recap.check.answer
+    claim: "First 1.37, then 1.38 for the control plane."
+    source: skew
+    url: https://kubernetes.io/releases/version-skew-policy/
+    passage: "require kube-apiserver to not skip minor versions when upgrading, even in single-instance clusters."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c31
+    where: steps.recap.check.answer
+    claim: "Before the control plane goes to 1.38, the nodes must leave 1.35."
+    source: skew
+    url: https://kubernetes.io/releases/version-skew-policy/
+    passage: "kubelet instances on all nodes are at version 1.37 or 1.36"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c32
+    where: practice.ownCluster.kubeadm
+    claim: "From 1.37, an upgrade to 1.39 is refused by kubeadm, with a reason."
+    source: skew
+    url: https://kubernetes.io/releases/version-skew-policy/
+    passage: "require kube-apiserver to not skip minor versions when upgrading, even in single-instance clusters."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: 'too high; kubeadm can upgrade only 1 minor version at a time'. Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker. A real upgrade to a new minor version was not run."
+  - id: c33
+    where: practice.differences
+    claim: "K3s is upgraded by replacing its one program, first on the server, then on the agents."
+    source: k3sup
+    url: https://docs.k3s.io/upgrades/manual
+    passage: "When upgrading, upgrade server nodes first one at a time, then any agent nodes."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26

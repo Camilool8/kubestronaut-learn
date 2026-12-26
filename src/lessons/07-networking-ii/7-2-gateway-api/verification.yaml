@@ -1,0 +1,314 @@
+lesson: "7.2"
+claims:
+  - id: c1
+    where: summary
+    claim: "The Gateway API splits the work between roles: the cluster operator and the application developer manage different resources."
+    source: gateway-k8s
+    url: https://kubernetes.io/docs/concepts/services-networking/gateway/
+    passage: "Application Developer: Manages an application running in a cluster and is typically concerned with application-level configuration and Service composition."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page names three roles (infrastructure provider, cluster operator, application developer) and three kinds (GatewayClass, Gateway, HTTPRoute), and the lesson shows the two that its two teams write. The page says Gateway API is more expressive than Ingress, which needed custom annotations for some features."
+  - id: c2
+    where: steps.split.body.1
+    claim: "The Gateway is the way in and its port; the cluster operator (the lesson's platform team) owns it."
+    source: gw-overview
+    url: https://gateway-api.sigs.k8s.io/docs/concepts/api-overview/
+    passage: "Chihiro, the Cluster Admin and Gateway owner."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The Gateway page defines a Gateway as 'an instance of traffic handling infrastructure, such as cloud load balancer'. The lesson's 'platform team' is the page's cluster operator. The page's 'infrastructure provider' owns the GatewayClass."
+  - id: c3
+    where: steps.split.body.2
+    claim: "The HTTPRoute maps a path to a Service, and the application developer controls it."
+    source: gw-overview
+    url: https://gateway-api.sigs.k8s.io/docs/concepts/api-overview/
+    passage: "The final decision, and control of the Route object, is always Ana's."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Ana is the application developer in the page's story. HTTPRoute: 'Defines HTTP-specific rules for mapping traffic from a Gateway listener to a representation of backend network endpoints.'"
+  - id: c4
+    where: steps.split.body.2
+    claim: "The app team can change its route without touching the Gateway."
+    source: gw-overview
+    url: https://gateway-api.sigs.k8s.io/docs/concepts/api-overview/
+    passage: "The Route must reference a Gateway (or one of its Listeners via a sectionName) in its parentRefs stanza."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The route is a separate object that points to the Gateway with parentRefs, so editing it does not edit the Gateway. The Gateway can still limit which routes may attach (allowedRoutes)."
+  - id: c5
+    where: steps.install.body.1
+    claim: "The Gateway API is not part of Kubernetes itself: you install the Gateway API CRDs and an implementation."
+    source: gateway-k8s
+    url: https://kubernetes.io/docs/concepts/services-networking/gateway/
+    passage: "Install the Gateway API CRDs or follow the installation instructions of your selected implementation."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Same page: Gateway API is an add-on, and its specifications are Custom Resources supported by a wide range of implementations."
+  - id: c6
+    where: steps.install.body.1
+    claim: "Envoy Gateway is one implementation of the Gateway API."
+    source: implementations
+    url: https://gateway-api.sigs.k8s.io/implementations/
+    passage: "Envoy Gateway is an Envoy subproject for managing Envoy-based application gateways."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Listed on the Gateway API implementations page, marked Conformant. This page is not in the lesson's source list."
+  - id: c7
+    where: steps.install.body.2
+    claim: "The GatewayClass has the name of the controller, and does for a Gateway what the IngressClass does for an Ingress."
+    source: gatewayclass
+    url: https://gateway-api.sigs.k8s.io/reference/api-types/gatewayclass/
+    passage: "GatewayClass serves the same function as the networking.IngressClass resource."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Gateway page: a Gateway must reference a GatewayClass that contains the name of the controller that implements the class."
+  - id: c8
+    where: steps.gateway.body.1
+    claim: "The controller reads the Gateway and makes the way in: here, a Pod, and an address for it."
+    source: gateway-k8s
+    url: https://kubernetes.io/docs/concepts/services-networking/gateway/
+    passage: "Defines an instance of traffic handling infrastructure, such as cloud load balancer."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster with Envoy Gateway and reported to the checker; not run again by the checker. The Gateway made an Envoy Pod and a LoadBalancer Service in the namespace envoy-gateway-system. On kind the Gateway had no address and PROGRAMMED False, because kind has no load balancer. So the way in is a Pod plus a LoadBalancer Service, and the address comes from the load balancer; a Pod alone has none. The lesson's 'a Pod with an address' is short for this."
+  - id: c9
+    where: steps.gateway.body.2
+    claim: "With a Gateway and no route, no call goes further."
+    source: httproute
+    url: https://gateway-api.sigs.k8s.io/reference/api-types/httproute/
+    passage: "Defines HTTP-specific rules for mapping traffic from a Gateway listener to a representation of backend network endpoints."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster with Envoy Gateway and reported to the checker; not run again by the checker. With no route a call got 404 (the proxy answers, but no Service gets the call). The listener port in the Gateway is the one in the manifest (80). On kind the Gateway was not PROGRAMMED, so a call from outside the cluster has no address to use."
+  - id: c10
+    where: steps.route.body.1
+    claim: "The HTTPRoute names its Gateway in parentRefs (line 18), and then calls go on to the Service web."
+    source: gw-overview
+    url: https://gateway-api.sigs.k8s.io/docs/concepts/api-overview/
+    passage: "The Route must reference a Gateway (or one of its Listeners via a sectionName) in its parentRefs stanza."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster with Envoy Gateway and reported to the checker; not run again by the checker. With the route the status showed Accepted=True and ResolvedRefs=True, and calls reached web."
+  - id: c11
+    where: steps.route.body.2
+    claim: "By default a Gateway takes only routes from its own namespace."
+    source: gateway-k8s
+    url: https://kubernetes.io/docs/concepts/services-networking/gateway/
+    passage: "By default, a Gateway only accepts Routes from the same namespace."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c12
+    where: steps.weights.body.1
+    claim: "A route can send calls to two Services, and each gets a share set by its weight."
+    source: split
+    url: https://gateway-api.sigs.k8s.io/guides/user-guides/traffic-splitting/
+    passage: "weight indicates a proportional split of traffic (rather than percentage)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Weight is proportional: each Service gets its weight divided by the sum of the weights. In the lesson the weights add up to 100, so a weight reads like a percentage. Weight is optional and defaults to 1."
+  - id: c13
+    where: steps.weights.body.1
+    claim: "Weights 100 and 0 gave 200 of 200 calls to web; weights 90 and 10 gave 179 and 21 of 200."
+    source: split
+    url: https://gateway-api.sigs.k8s.io/guides/user-guides/traffic-splitting/
+    passage: "The weight for foo-v1 is set to 0 so that it is configured to accept zero traffic."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster with Envoy Gateway and reported to the checker; not run again by the checker. Weights 100/0: 200 of 200 calls to web. Weights 90/10: 179 and 21 of 200. The split is by chance, so it is near 90/10 and not exact."
+  - id: c14
+    where: steps.weights.body.2
+    claim: "About 10 of 100 calls go to the new version, and the share is raised step by step if it is good."
+    source: split
+    url: https://gateway-api.sigs.k8s.io/guides/user-guides/traffic-splitting/
+    passage: "to shift a small percentage of the traffic to the new Service for gradual and more realistic testing"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page's example is 90 and 10. It describes a gradual rollout and lowering the weight to shift traffic back. The lesson's manifest starts at weights 100 and 0; the picture of this step shows 90 and 10."
+  - id: c15
+    where: steps.recap.body.1
+    claim: "A Gateway is the way in, from the platform team."
+    source: gw-overview
+    url: https://gateway-api.sigs.k8s.io/docs/concepts/api-overview/
+    passage: "Chihiro, the Cluster Admin and Gateway owner."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The platform team is the page's cluster operator."
+  - id: c16
+    where: steps.recap.body.2
+    claim: "An HTTPRoute says where the calls go, from the app team."
+    source: gw-overview
+    url: https://gateway-api.sigs.k8s.io/docs/concepts/api-overview/
+    passage: "The final decision, and control of the Route object, is always Ana's."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c17
+    where: steps.recap.body.3
+    claim: "You install the Gateway API with a controller."
+    source: gateway-k8s
+    url: https://kubernetes.io/docs/concepts/services-networking/gateway/
+    passage: "Install the Gateway API CRDs or follow the installation instructions of your selected implementation."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c18
+    where: steps.recap.check.answer
+    claim: "The route status says whether the Gateway accepted the route and whether it found the Service."
+    source: httproute
+    url: https://gateway-api.sigs.k8s.io/reference/api-types/httproute/
+    passage: "the target Gateway needs to allow HTTPRoutes"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster with Envoy Gateway and reported to the checker; not run again by the checker. With the route the status showed Accepted=True and ResolvedRefs=True. The cited HTTPRoute page shows the Accepted condition only; ResolvedRefs (a backend that could not be found) is not on the cited pages. Cite the Gateway API reference for route status conditions."
+  - id: c19
+    where: exam
+    claim: "CKA domain Services and Networking has a weight of 20%."
+    source: cka-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum.pdf
+    passage: "20% - Servicing and Networking"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The PDF spells the domain 'Servicing and Networking'. The lesson says 'Services and Networking'. The PDF names no version."
+  - id: c20
+    where: exam
+    claim: "The CKA curriculum lists the Gateway API."
+    source: cka-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum.pdf
+    passage: "Use the Gateway API to manage Ingress traffic"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c21
+    where: code
+    claim: "The manifest is a valid Gateway and HTTPRoute with a listener on port 80, parentRefs and two weighted backendRefs."
+    source: gateway-k8s
+    url: https://kubernetes.io/docs/concepts/services-networking/gateway/
+    passage: "Defines an instance of traffic handling infrastructure, such as cloud load balancer."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster with Envoy Gateway and reported to the checker; not run again by the checker. The manifest was applied with Envoy Gateway and the route was Accepted=True and ResolvedRefs=True."
+  - id: c22
+    where: codeComments.6
+    claim: "gatewayClassName says which controller makes the Gateway."
+    source: gateway-k8s
+    url: https://kubernetes.io/docs/concepts/services-networking/gateway/
+    passage: "must reference a GatewayClass that contains the name of the controller that implements the class"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c23
+    where: codeComments.10
+    claim: "port is the port that is open on the listener."
+    source: gateway-k8s
+    url: https://kubernetes.io/docs/concepts/services-networking/gateway/
+    passage: "A Gateway can filter the routes that may be attached to its listeners"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page's example listener has name, protocol and port 80. The page has no sentence that defines the port field. On kind, the Gateway was not programmed, so the port is not reachable from outside."
+  - id: c24
+    where: codeComments.18
+    claim: "parentRefs names the Gateway the route belongs to."
+    source: httproute
+    url: https://gateway-api.sigs.k8s.io/reference/api-types/httproute/
+    passage: "Define which Gateways this Route wants to be attached to."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c25
+    where: codeComments.23
+    claim: "A backendRef names a Service and its weight (share)."
+    source: split
+    url: https://gateway-api.sigs.k8s.io/guides/user-guides/traffic-splitting/
+    passage: "weight indicates a proportional split of traffic (rather than percentage)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c26
+    where: codeComments.24
+    claim: "The second backendRef is a second Service, here with weight 0."
+    source: split
+    url: https://gateway-api.sigs.k8s.io/guides/user-guides/traffic-splitting/
+    passage: "The weight for foo-v1 is set to 0 so that it is configured to accept zero traffic."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster with Envoy Gateway and reported to the checker; not run again by the checker. Weights 100/0 gave 200 of 200 calls to web."
+  - id: c27
+    where: examDetails.1.answer
+    claim: "A Gateway takes routes from other namespaces with allowedRoutes in its listener: from All, or from Selector with namespace labels."
+    source: gw-overview
+    url: https://gateway-api.sigs.k8s.io/docs/concepts/api-overview/
+    passage: "All will allow Routes from all Namespaces to be attached"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page also says that a label selector can admit routes from a chosen set of namespaces. I did not see an exact sentence for Selector."
+  - id: c28
+    where: examDetails.2.answer
+    claim: "A ReferenceGrant in the namespace of the Service lets a route in another namespace use that Service."
+    source: referencegrant
+    url: https://gateway-api.sigs.k8s.io/reference/api-types/referencegrant/
+    passage: "must create a ReferenceGrant resource to explicitly allow that reference"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page: a grant can only allow references to resources in the same namespace as the grant. Its example: a grant in namespace bar allows HTTPRoutes in namespace foo to reference Services in bar. The page is not in the lesson's source list."
+  - id: c29
+    where: examDetails.3.answer
+    claim: "Kubernetes does not turn an Ingress into a Gateway by itself. You convert once, and the Gateway API has no Ingress kind."
+    source: gateway-k8s
+    url: https://kubernetes.io/docs/concepts/services-networking/gateway/
+    passage: "However, it does not include the Ingress kind."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page: a one-time conversion from your existing Ingress resources to Gateway API resources is necessary, and it links a migration guide. It names no conversion tool. 'No' is right if it means Kubernetes does not do it on its own."

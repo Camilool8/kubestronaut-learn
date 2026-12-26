@@ -1,0 +1,138 @@
+title: "kube-proxy: iptables, nftables, IPVS, eBPF"
+summary: >-
+  You call the address of a Service, but no machine has that address. Who answers?
+
+factsTitle: On this node
+
+facts:
+  proxies:
+    short: "kube-proxy on this node|kube-proxies on this node"
+    label: kube-proxy
+
+sceneLabels:
+  podA: Pod a
+  calls: calls 10.96.0.20
+  nobody: no machine has it
+  address: 10.96.0.20
+  proxy: kube-proxy
+  api: API server
+  list: has the lists
+  rules: Rules
+  ruleFrom: "10.96.0.20"
+  ruleTo: "→ 10.1.0.12"
+  oneByOne: one by one
+  atOnce: found at once
+  web: Pod web
+  webIp: 10.1.0.12
+  plugin: Network plugin
+
+codeComments: {}
+
+steps:
+  nobody:
+    short: Nobody
+    label: "An address with no machine"
+    kind: Concept
+    body:
+      - >-
+        Pod a calls the Service at <code>10.96.0.20</code>. But no Pod and no node <b>has this address</b>.
+      - >-
+        It is a <b>virtual IP</b>. It exists only because each node knows what to do with it.
+    cmd: kubectl get service web
+    sceneAlt: >-
+      Pod a on its node calls 10.96.0.20. The arrow ends at a dashed outline, because no machine has this address.
+
+  writes:
+    short: kube-proxy
+    label: "kube-proxy writes rules"
+    kind: Process
+    body:
+      - >-
+        On each node runs a program, <b>kube-proxy</b>. It watches the Services and their EndpointSlices on the API server.
+      - >-
+        From them it writes <b>rules</b> in the Linux kernel of its node. It does this again each time a list changes.
+    cmd: kubectl get pods -n kube-system -l k8s-app=kube-proxy -o wide
+    sceneAlt: >-
+      An arrow goes from the API server to kube-proxy on the node. Another goes from kube-proxy to a sheet with rules.
+
+  changes:
+    short: The rule
+    label: "The rule changes the address"
+    kind: Process
+    body:
+      - >-
+        The call leaves Pod a. On the <b>same node</b> a rule takes it, and picks one of the Pods.
+      - >-
+        The rule <b>writes the address</b> of that Pod on the call. From there it is a normal call, from Pod to Pod.
+    note:
+      title: "Does the call go through kube-proxy?"
+      text: "No. kube-proxy only writes the rules. The <b>kernel</b> handles each call by itself."
+    sceneAlt: >-
+      Pod a calls 10.96.0.20. The rules on its node change this to 10.1.0.12, and the arrow goes on to a web Pod on another node.
+
+  iptables:
+    short: iptables
+    label: "The default: a long list"
+    kind: Concept
+    body:
+      - >-
+        kube-proxy can write its rules in more than one way. The default is <b>iptables</b>, and it picks a Pod at random.
+      - >-
+        The kernel reads this list <b>one rule at a time</b>. With tens of thousands of Services, that gets slow.
+    cmd: kubectl get configmap kube-proxy -n kube-system -o yaml
+    sceneAlt: >-
+      The rules are now a pile of sheets that is read one by one. The call from Pod a still gets to the web Pod.
+
+  nftables:
+    short: nftables
+    label: "The new way: a table"
+    kind: Concept
+    body:
+      - >-
+        <b>nftables</b> is the newer way. It finds the rule <b>at once</b> in a table, also with thousands of Services.
+      - >-
+        It needs Linux kernel 5.13 or newer.
+    note:
+      title: "And IPVS?"
+      text: "That is a third way. It is <b>deprecated</b> since Kubernetes 1.35. Use nftables."
+    sceneAlt: >-
+      The rules are one sheet, where the right line is found at once. The call from Pod a gets to the web Pod.
+
+  plugin:
+    short: Without it
+    label: "Some clusters have no kube-proxy"
+    kind: Concept
+    body:
+      - >-
+        A network plugin can <b>do this job too</b>. Cilium does, for example.
+      - >-
+        It uses <b>eBPF</b>: small programs that run in the kernel. They change the address when your app makes the call.
+    cmd: kubectl get daemonsets -n kube-system
+    sceneAlt: >-
+      In the place of kube-proxy stands the network plugin. The call goes straight from Pod a to the web Pod.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>Cluster IP</b>: no machine has it. Each node has a rule for it.
+      - >-
+        <b>kube-proxy</b>: writes those rules on its node.
+      - >-
+        The rule <b>picks a Pod</b> and changes the address.
+    leadsTo: "The rule picks any Pod, also one that is far away. Can it pick a near one?"
+    check:
+      question: "You stop kube-proxy on a node for a minute. Do the calls to a Service stop too?"
+      answer: "No. The rules are still in the kernel. But they do not change when a Pod comes or goes."
+    sceneAlt: >-
+      Pod a calls 10.96.0.20. The rules on its node change this to 10.1.0.12, the address of the web Pod.
+
+examDetails:
+  - question: "How do you send a client to the same Pod each time?"
+    answer: "Set <code>sessionAffinity: ClientIP</code> on the Service. By default, it lasts 10800 seconds, which is 3 hours."
+    source: { title: "Virtual IPs and Service Proxies", url: "https://kubernetes.io/docs/reference/networking/virtual-ips/" }
+  - question: "Where do you choose the mode of kube-proxy?"
+    answer: "In its settings, with <code>mode</code>, or with the option <code>--proxy-mode</code>."
+    source: { title: "Virtual IPs and Service Proxies", url: "https://kubernetes.io/docs/reference/networking/virtual-ips/" }

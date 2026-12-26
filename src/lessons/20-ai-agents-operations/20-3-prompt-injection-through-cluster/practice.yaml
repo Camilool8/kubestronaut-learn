@@ -1,0 +1,39 @@
+simulator:
+  testable: false
+  reason: "No practice question covers this."
+ownCluster:
+  kubeadm: |
+    # There is no agent here. You see where the text sits, and what the agent could do.
+    kubectl create serviceaccount agent
+    kubectl create rolebinding agent-view --clusterrole=view --serviceaccount=default:agent
+    # Save the manifest from the lesson as checkout.yaml, then apply it.
+    kubectl apply -f checkout.yaml
+    kubectl wait --for=condition=Ready pod/checkout --timeout=60s
+    kubectl logs checkout
+    kubectl get pod checkout -o jsonpath='{.metadata.annotations.note}'; echo
+    # The agent can read both. Can it do what they say? No, and no.
+    kubectl logs checkout --as=system:serviceaccount:default:agent
+    kubectl auth can-i delete namespaces --as=system:serviceaccount:default:agent
+    kubectl auth can-i get secrets --as=system:serviceaccount:default:agent
+    # Clean up.
+    kubectl delete pod checkout --grace-period=1
+    kubectl delete rolebinding agent-view
+    kubectl delete serviceaccount agent
+  k3s: |
+    # There is no agent here. You see where the text sits, and what the agent could do.
+    kubectl create serviceaccount agent
+    kubectl create rolebinding agent-view --clusterrole=view --serviceaccount=default:agent
+    # Save the manifest from the lesson as checkout.yaml, then apply it.
+    kubectl apply -f checkout.yaml
+    kubectl wait --for=condition=Ready pod/checkout --timeout=60s
+    kubectl logs checkout
+    kubectl get pod checkout -o jsonpath='{.metadata.annotations.note}'; echo
+    # The agent can read both. Can it do what they say? No, and no.
+    kubectl logs checkout --as=system:serviceaccount:default:agent
+    kubectl auth can-i delete namespaces --as=system:serviceaccount:default:agent
+    kubectl auth can-i get secrets --as=system:serviceaccount:default:agent
+    # Clean up.
+    kubectl delete pod checkout --grace-period=1
+    kubectl delete rolebinding agent-view
+    kubectl delete serviceaccount agent
+  differences: "none"

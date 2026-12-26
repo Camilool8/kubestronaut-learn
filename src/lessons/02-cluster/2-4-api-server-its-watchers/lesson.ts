@@ -18,7 +18,7 @@ export default defineLesson<State>({
     { id: "kube-scheduler", title: "Kubernetes Scheduler", url: "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/", publisher: "Kubernetes Documentation" },
     { id: "pod-lifecycle", title: "Pod Lifecycle", url: "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/", publisher: "Kubernetes Documentation" },
     { id: "kubelet-source", title: "kubelet source code: apiserver.go", url: "https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/config/apiserver.go", publisher: "Kubernetes" },
-    { id: "kcna-curriculum", title: "Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/master/KCNA_Curriculum.pdf", publisher: "CNCF" },
+    { id: "kcna-curriculum", title: "Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf", publisher: "CNCF" },
   ],
   code: null,
   steps: [

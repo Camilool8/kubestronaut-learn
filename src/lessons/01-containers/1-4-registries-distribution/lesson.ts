@@ -21,7 +21,7 @@ export default defineLesson<PullState>({
     { id: "k8s-images", title: "Images", url: "https://kubernetes.io/docs/concepts/containers/images/", publisher: "Kubernetes Documentation" },
     { id: "private-registry", title: "Pull an Image from a Private Registry", url: "https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/", publisher: "Kubernetes Documentation" },
     { id: "secrets", title: "Secrets", url: "https://kubernetes.io/docs/concepts/configuration/secret/", publisher: "Kubernetes Documentation" },
-    { id: "kcna-curriculum", title: "Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/master/KCNA_Curriculum.pdf", publisher: "CNCF" },
+    { id: "kcna-curriculum", title: "Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf", publisher: "CNCF" },
   ],
   code: {
     file: "api.yaml",

@@ -1,0 +1,43 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: cka-mock-01, question: q08, title: "RBAC for a CI ServiceAccount", domain: "Cluster Architecture, Installation and Configuration" }
+    - { bank: ckad-mock-01, question: q30, title: "Grant a ServiceAccount only what it needs", domain: "Application Environment, Configuration and Security" }
+    - { bank: kcna-mock, question: q26, title: "What is the difference between a Role and a ClusterRole?", domain: Kubernetes Fundamentals }
+  reason: "Two questions ask for a Role and a binding for a ServiceAccount. The third asks how a Role and a ClusterRole differ."
+ownCluster:
+  kubeadm: |
+    kubectl create namespace dev
+    kubectl create namespace prod
+    kubectl create serviceaccount ci -n dev
+    # Nothing is allowed yet: no.
+    kubectl auth can-i list pods -n dev --as=system:serviceaccount:dev:ci
+    # Save the manifest from the lesson as rbac.yaml, then apply it. Now the answer is yes, but only in dev.
+    kubectl apply -f rbac.yaml
+    kubectl auth can-i list pods -n dev --as=system:serviceaccount:dev:ci
+    kubectl auth can-i delete pods -n dev --as=system:serviceaccount:dev:ci
+    kubectl auth can-i list pods -n prod --as=system:serviceaccount:dev:ci
+    # Give the ClusterRole view in prod only.
+    kubectl create rolebinding ci-view -n prod --clusterrole=view --serviceaccount=dev:ci
+    kubectl auth can-i list pods -n prod --as=system:serviceaccount:dev:ci
+    kubectl auth can-i get secrets -n prod --as=system:serviceaccount:dev:ci
+    # Clean up. This deletes both namespaces and all in them.
+    kubectl delete namespace dev prod
+  k3s: |
+    kubectl create namespace dev
+    kubectl create namespace prod
+    kubectl create serviceaccount ci -n dev
+    # Nothing is allowed yet: no.
+    kubectl auth can-i list pods -n dev --as=system:serviceaccount:dev:ci
+    # Save the manifest from the lesson as rbac.yaml, then apply it. Now the answer is yes, but only in dev.
+    kubectl apply -f rbac.yaml
+    kubectl auth can-i list pods -n dev --as=system:serviceaccount:dev:ci
+    kubectl auth can-i delete pods -n dev --as=system:serviceaccount:dev:ci
+    kubectl auth can-i list pods -n prod --as=system:serviceaccount:dev:ci
+    # Give the ClusterRole view in prod only.
+    kubectl create rolebinding ci-view -n prod --clusterrole=view --serviceaccount=dev:ci
+    kubectl auth can-i list pods -n prod --as=system:serviceaccount:dev:ci
+    kubectl auth can-i get secrets -n prod --as=system:serviceaccount:dev:ci
+    # Clean up. This deletes both namespaces and all in them.
+    kubectl delete namespace dev prod
+  differences: "none"

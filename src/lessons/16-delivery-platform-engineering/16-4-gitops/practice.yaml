@@ -1,0 +1,80 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: kcna-mock, question: q44, title: "The single source of truth", domain: Cloud Native Application Delivery }
+    - { bank: kcna-mock, question: q45, title: "A controller that applies what Git says", domain: Cloud Native Application Delivery }
+    - { bank: kcna-mock, question: q46, title: "Characteristics of GitOps", domain: Cloud Native Application Delivery }
+    - { bank: kcna-mock, question: q80, title: "What GitOps is", domain: Cloud Native Application Delivery }
+  reason: "The questions ask where the wanted state is, and who brings it into the cluster."
+ownCluster:
+  kubeadm: |
+    # You need Argo CD in the namespace argocd.
+    # This app is a public example of Argo CD. It creates one Deployment and one Service.
+    kubectl create -f - <<'EOF'
+    apiVersion: argoproj.io/v1alpha1
+    kind: Application
+    metadata:
+      name: guestbook
+      namespace: argocd
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/argoproj/argocd-example-apps.git
+        targetRevision: HEAD
+        path: guestbook
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: guestbook
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+        - CreateNamespace=true
+    EOF
+    sleep 30
+    kubectl get applications -n argocd
+    kubectl get deployment -n guestbook
+    # A change by hand. After a few seconds, one replica is left again.
+    kubectl scale deployment guestbook-ui -n guestbook --replicas=3
+    sleep 10
+    kubectl get deployment -n guestbook
+    # Clean up. Without a finalizer, Argo CD leaves the app in the cluster, so delete its namespace too.
+    kubectl delete application guestbook -n argocd
+    kubectl delete namespace guestbook
+  k3s: |
+    # You need Argo CD in the namespace argocd.
+    # This app is a public example of Argo CD. It creates one Deployment and one Service.
+    kubectl create -f - <<'EOF'
+    apiVersion: argoproj.io/v1alpha1
+    kind: Application
+    metadata:
+      name: guestbook
+      namespace: argocd
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/argoproj/argocd-example-apps.git
+        targetRevision: HEAD
+        path: guestbook
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: guestbook
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+        - CreateNamespace=true
+    EOF
+    sleep 30
+    kubectl get applications -n argocd
+    kubectl get deployment -n guestbook
+    # A change by hand. After a few seconds, one replica is left again.
+    kubectl scale deployment guestbook-ui -n guestbook --replicas=3
+    sleep 10
+    kubectl get deployment -n guestbook
+    # Clean up. Without a finalizer, Argo CD leaves the app in the cluster, so delete its namespace too.
+    kubectl delete application guestbook -n argocd
+    kubectl delete namespace guestbook
+  differences: "The commands are the same. We ran them on kubeadm only, because our k3s test cluster has no Argo CD."

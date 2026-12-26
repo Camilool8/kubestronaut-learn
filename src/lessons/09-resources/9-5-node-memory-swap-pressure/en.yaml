@@ -1,0 +1,143 @@
+title: When memory runs out
+summary: >-
+  All Pods fit on the node by their requests. Then they all get busy at the same time.
+
+facts: {}
+
+sceneLabels:
+  node: "node-1"
+  all: "Limits"
+  allSub: "more than the node has"
+  reqs: "Requests"
+  reqsSub: "fit"
+  kubelet: "kubelet"
+  watches: "watches the memory"
+  acts: "removes a Pod"
+  nodeFull: "node-1"
+  nodeFullSub: "almost full"
+  pressure: "MemoryPressure"
+  evicted: "Evicted"
+  oldPod: "Pod"
+  oldPodSub: "over its request"
+  one: "1. Goes first"
+  oneSub: "over its request"
+  two: "2. Goes next"
+  twoSub: "higher priority"
+  three: "3. Goes last"
+  threeSub: "under its request"
+  kernel: "Kernel"
+  kernelSub: "kills at once"
+  killed: "OOMKilled"
+  swap: "Swap"
+  swapSub: "on the disk, slow"
+  mayUse: "Burstable Pod"
+  mayUseSub: "may use some"
+
+codeComments:
+  "4": "the hard line: act at once"
+  "6": "the soft line: wait first"
+  "8": for this long
+  "9": keep the other default lines, such as disk
+  "10": start on a node with swap
+  "12": only some Pods may use swap
+
+steps:
+  promised:
+    short: Too much promised
+    label: "The limits do not fit together"
+    kind: Concept
+    body:
+      - >-
+        Three Pods, now closed, run on the node, and their requests fit. But each Pod may use memory <b>up to its limit</b>.
+      - >-
+        Together, the limits are <b>more than the node has</b>. That is allowed, and it goes well while not all Pods are busy.
+    sceneAlt: >-
+      node-1 has three Pods. The ground under each one, its request, fits. The dashed lines, their limits, go over the edge of the node.
+
+  pressure:
+    short: Pressure
+    label: "The kubelet watches the memory"
+    kind: Process
+    body:
+      - >-
+        The kubelet watches <b>how much memory is free</b>. Is it below a certain line? Then the node reports <b>MemoryPressure</b>.
+      - >-
+        From then on, the node takes no new BestEffort Pods. You can move the lines, as in the code.
+    cmd: "kubectl describe nodes | grep MemoryPressure"
+    sceneAlt: >-
+      The Pods fill node-1. The kubelet looks at it, and a stamp says: MemoryPressure.
+
+  evict:
+    short: Evicted
+    label: "The kubelet removes a Pod"
+    kind: Rule
+    body:
+      - >-
+        Below the <b>hard line</b>, the kubelet ends a Pod at once, to save the node. Below the <b>soft line</b>, it waits first, here one minute.
+      - >-
+        The Pod is marked Failed, with the reason Evicted. A Deployment makes a new one, often on another node.
+    cmd: "kubectl get pods --field-selector status.phase=Failed"
+    sceneAlt: >-
+      The kubelet removes the third Pod, which used more than its request. Its place is free again, and a stamp says: Evicted.
+
+  order:
+    short: Who goes first
+    label: "Over the request goes first"
+    kind: Rule
+    body:
+      - >-
+        First come the Pods that use <b>more than their request</b>. Among them, the lowest <b>priority</b> goes first. Then counts how far a Pod is over its request.
+      - >-
+        With no request, any use is over it. A Pod under its request goes last.
+    sceneAlt: >-
+      Three Pods. The first is over its request and goes first. The second is over it too, but has a higher priority. The third is under its request and goes last.
+
+  kernel:
+    short: Too fast
+    label: "Sometimes the kernel is faster"
+    kind: Process
+    body:
+      - >-
+        Memory can run out <b>before the kubelet can act</b>. Then the kernel kills a container by itself, to save the node.
+      - >-
+        It is often one far over its request, as in a <b>BestEffort</b> Pod. The Pod stays, and the kubelet can start the container again.
+    sceneAlt: >-
+      The kernel has killed a container on the full node. A stamp says: OOMKilled.
+
+  swap:
+    short: Swap
+    label: "The disk as slow memory"
+    kind: Concept
+    body:
+      - >-
+        Linux can move memory that is not in use to the disk: <b>swap</b>. That gives a node more time, but the disk is <b>much slower</b>.
+      - >-
+        The kubelet starts on such a node only if you allow it. Then <code>LimitedSwap</code> gives some Burstable Pods a little.
+    note:
+      title: "Since when?"
+      text: "Swap on Linux nodes is stable since Kubernetes 1.34. The node needs cgroup v2."
+    sceneAlt: >-
+      node-1 moves some memory to swap, on the disk. A Burstable Pod may use some.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>MemoryPressure</b>: the node has too little free memory.
+      - >-
+        <b>Eviction</b>: the kubelet ends a Pod to save the node.
+      - >-
+        Pods <b>over their request</b> go first.
+    leadsTo: "Most Pods can share a CPU. But what does an app do that must never wait for one?"
+    check:
+      question: "Your Pod was evicted at night, and it was below its limit. How do you make that less likely?"
+      answer: "Raise its memory request to what it really uses. Then it is not over its request."
+    sceneAlt: >-
+      The kubelet removes the third Pod, which used more than its request. Its place is free again, and a stamp says: Evicted.
+
+examDetails:
+  - question: "Does the kubelet respect a PodDisruptionBudget when it evicts?"
+    answer: "No. And below the hard line, the Pod gets no time to stop well."
+    source: { title: "Node-pressure Eviction", url: "https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/" }

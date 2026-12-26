@@ -1,0 +1,145 @@
+title: Requests, limits and QoS classes
+summary: >-
+  One Pod takes all the memory of its node, and the other Pods suffer. How does each Pod get its share?
+
+facts: {}
+
+sceneLabels:
+  web: "Pod web"
+  req: "Request"
+  reqSub: "kept for it"
+  lim: "Limit"
+  limSub: "the most it may use"
+  node: "node-1"
+  sched: "Scheduler"
+  schedSub: "adds up the requests"
+  kept: "Kept"
+  keptSub: "also when idle"
+  free: "Room for web"
+  big: "Pod big"
+  full: "Full"
+  fullSub: "by its requests"
+  pending: "Pending"
+  slower: "slower"
+  cpu: "CPU limit"
+  mem: "Memory limit"
+  killed: "OOMKilled"
+  again: "starts again"
+  gua: "Guaranteed"
+  guaSub: "goes last"
+  bur: "Burstable"
+  burSub: "goes second"
+  best: "BestEffort"
+  bestSub: "goes first"
+
+codeComments:
+  "11": "kept for this container: a quarter of a CPU"
+  "12": kept for this container
+  "14": above this, it must wait
+  "15": above this, it can be killed
+
+steps:
+  numbers:
+    short: Two numbers
+    label: "What a Pod needs, and its most"
+    kind: Concept
+    body:
+      - >-
+        The <b>request</b> is what a container needs. The node keeps it free. The <b>limit</b> is the most it may use.
+      - >-
+        You set both for CPU and for memory. <code>250m</code> is a quarter of a CPU, and <code>64Mi</code> is 64 mebibytes.
+    sceneAlt: >-
+      On node-1 stands the Pod web. The ground under it is its request. A dashed line further out is its limit.
+
+  scheduler:
+    short: The scheduler
+    label: "It looks only at requests"
+    kind: Process
+    body:
+      - >-
+        The scheduler needs a node with room. It <b>adds up the requests</b> of the Pods that are already there.
+      - >-
+        It does not ask how much they use now. A node can be <b>full of idle Pods</b>.
+    cmd: "kubectl describe nodes | grep -A8 'Allocated resources'"
+    sceneAlt: >-
+      The scheduler looks at a node with three places. Two are kept for Pods, also when they are idle. The third has room for web.
+
+  full:
+    short: No room
+    label: "Too big for every node"
+    kind: Rule
+    body:
+      - >-
+        The Pod big asks for more than any node has free. It <b>stays Pending</b>, and Kubernetes tries again later.
+      - >-
+        The events say why, for example <code>Insufficient memory</code>. Ask for less, or <b>add a node</b>.
+    cmd: "kubectl describe pod big"
+    sceneAlt: >-
+      All three places of the node are taken. The Pod big stands outside, with the stamp Pending.
+
+  cpu:
+    short: CPU limit
+    label: "Too much CPU: it gets slower"
+    kind: Rule
+    body:
+      - >-
+        Your container wants more CPU than its limit. The kernel <b>makes it wait</b>. This is called throttling.
+      - >-
+        Nothing breaks, but the shop <b>gets slow</b>. A container that is slow for no reason may be at its CPU limit.
+    sceneAlt: >-
+      The Pod web is at its CPU limit, the dashed line. A stamp says: slower.
+
+  memory:
+    short: Memory limit
+    label: "Too much memory: it is killed"
+    kind: Rule
+    body:
+      - >-
+        Memory is different: nobody can wait for it. If a container goes over its limit, the kernel <b>can kill it</b>.
+      - >-
+        Usually, the container then starts again. Its last state says <b>OOMKilled</b>: out of memory. Seen often? Find the leak, or raise the limit.
+    cmd: "kubectl describe pod web | grep -A3 'Last State'"
+    sceneAlt: >-
+      The Pod web went over its memory limit. Its container was killed, with the stamp OOMKilled, and starts again.
+
+  qos:
+    short: Three classes
+    label: "Who must go first?"
+    kind: Rule
+    body:
+      - >-
+        Is the node itself out of memory? Then Pods must go. <b>BestEffort</b> has no numbers and goes first, then <b>Burstable</b>.
+      - >-
+        Guaranteed goes last. There, each container has a limit for CPU and memory, and each request is the same as its limit.
+    note:
+      title: "These are the usual rules"
+      text: "A Pod that uses less than its request is not the first to go. The exact order comes later in this chapter."
+    cmd: "kubectl get pod web -o jsonpath='{.status.qosClass}'"
+    sceneAlt: >-
+      Three Pods. Guaranteed has one line around its ground and goes last. Burstable has a limit further out and goes second. BestEffort has nothing and goes first.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Request</b>: kept for the container. The scheduler counts it.
+      - >-
+        <b>Limit</b>: the most it may use.
+      - >-
+        Over the CPU limit it gets slower. Over the <b>memory limit</b> it can be killed.
+    leadsTo: "What if a team writes no numbers at all, or much too big ones?"
+    check:
+      question: "Your node uses only 10% of its CPU, but a new Pod stays Pending: Insufficient cpu. Why?"
+      answer: "The requests of the other Pods fill the node. The scheduler counts requests, not use."
+    sceneAlt: >-
+      On node-1 stands the Pod web. The ground under it is its request. A dashed line further out is its limit.
+
+examDetails:
+  - question: "You set a limit, but no request. What is the request?"
+    answer: "The same as the limit, if nothing else sets a default request."
+    source: { title: "Resource Management for Pods and Containers", url: "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/" }
+  - question: "Can a Pod move to another QoS class?"
+    answer: "No. A resize that would change its class is refused."
+    source: { title: "Resize CPU and Memory Resources assigned to Containers", url: "https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/" }

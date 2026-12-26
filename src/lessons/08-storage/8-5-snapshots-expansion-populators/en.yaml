@@ -1,0 +1,120 @@
+title: Snapshots and bigger disks
+summary: >-
+  On Monday you change all prices, and the new ones are wrong. Can you get the old files back?
+
+facts: {}
+
+sceneLabels:
+  db: "Pod db"
+  claim: "Claim orders"
+  good: "good prices"
+  bad: "wrong prices"
+  snap: "Snapshot"
+  monday: "orders-monday"
+  kinds: "New kinds"
+  kindsSub: "VolumeSnapshot"
+  ctrl: "Snapshot controller"
+  driver: "CSI driver"
+  must: "must know how"
+  new: "New claim"
+  full: "starts full"
+  other: "A claim"
+  else_: "Something else"
+  populator: "needs a populator"
+  target: "New claim"
+  targetSub: "starts full"
+  big: "Claim orders"
+  bigSub: "now 4Gi"
+  never: "never smaller"
+
+codeComments:
+  "6": the snapshot class of your driver
+  "8": the claim to keep
+  "15": the class for the new disk
+  "16": start with the files of the snapshot
+
+steps:
+  snapshot:
+    short: A snapshot
+    label: "Keep the files of one moment"
+    kind: Action
+    body:
+      - >-
+        A <b>snapshot</b> keeps the files of a disk as they are now. What you change later is not in it.
+      - >-
+        Make one <b>before you do something risky</b>. You write a VolumeSnapshot that names the claim, and wait until it is ready to use.
+    cmd: "kubectl get volumesnapshot orders-monday"
+    sceneAlt: >-
+      The Pod db uses the claim orders, with good prices. An arrow goes from the claim to the snapshot orders-monday.
+
+  addon:
+    short: An add-on
+    label: "Not every cluster can do it"
+    kind: Rule
+    body:
+      - >-
+        Snapshots are <b>not part of Kubernetes itself</b>. The cluster needs the new kinds and a snapshot controller. Both are add-ons.
+      - >-
+        And only a CSI driver can make them. <b>Ask your vendor</b>: not every driver can.
+    note:
+      title: "What if they are not there?"
+      text: "The API server does not know these kinds. The command above ends with an error."
+    cmd: "kubectl get volumesnapshotclass"
+    sceneAlt: >-
+      Three things in a row: the new kinds, the snapshot controller and the CSI driver.
+
+  restore:
+    short: Restore
+    label: "Start a new disk from it"
+    kind: Action
+    body:
+      - >-
+        The prices are wrong now. You leave the old disk as it is, and make <b>a new claim</b>.
+      - >-
+        Its <code>dataSource</code> names the snapshot. The new disk <b>starts with the files</b> of that moment. Then you give the new claim to your Pod.
+    cmd: "kubectl get pvc orders-restored"
+    sceneAlt: >-
+      The claim orders of the Pod db has wrong prices. From the snapshot orders-monday comes a new claim, which is full from the start.
+
+  sources:
+    short: Other sources
+    label: "What a claim can start from"
+    kind: Concept
+    body:
+      - >-
+        The <code>dataSource</code> can also name <b>another claim</b> in the same namespace. You get a clone: a copy of its disk. No Pod may use that claim then.
+      - >-
+        For custom sources there are <b>volume populators</b>. Their field is <code>dataSourceRef</code>.
+    sceneAlt: >-
+      A snapshot, another claim and something else, which needs a populator. An arrow goes from each to a new claim that starts full.
+
+  grow:
+    short: Grow
+    label: "A bigger disk for the same claim"
+    kind: Action
+    body:
+      - >-
+        The disk is almost full. Write <b>a bigger size</b> into the claim. Its class must have <code>allowVolumeExpansion: true</code>.
+      - >-
+        It can take a minute or more. Some drivers do it while the Pod runs. But a claim can <b>never get smaller</b>.
+    cmd: "kubectl patch pvc orders -p '{\"spec\":{\"resources\":{\"requests\":{\"storage\":\"4Gi\"}}}}'"
+    sceneAlt: >-
+      The Pod db still uses the claim orders, which is higher now: 4Gi. A stamp says: never smaller.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Snapshot</b>: the files of a disk at one moment. An add-on.
+      - >-
+        <b>Restore</b>: a new claim whose dataSource names the snapshot.
+      - >-
+        <b>Grow</b>: write a bigger size into the claim.
+    leadsTo: "You can do all this by hand. But who does it at night, for a database that must not stop?"
+    check:
+      question: "You made a snapshot, and then deleted a file by mistake. How do you get it back?"
+      answer: "Make a new claim from the snapshot, mount it, and copy the file."
+    sceneAlt: >-
+      The claim orders has wrong prices. From the snapshot orders-monday comes a new claim, which is full from the start.

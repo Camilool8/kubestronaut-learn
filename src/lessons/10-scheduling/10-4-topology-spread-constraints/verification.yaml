@@ -1,0 +1,360 @@
+lesson: "10.4"
+claims:
+  - id: c1
+    where: "summary"
+    claim: "Without a rule of yours, only a soft default spreads the Pods, so all four can land in one data center."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "If you don't configure any cluster-level default constraints for pod topology spreading, then kube-scheduler acts as if you specified the following default topology constraints"
+    check: docs
+    status: confirmed
+    verifiedBy: "docs verifier"
+    date: 2026-12-26
+    note: "The defaults of the page use ScheduleAnyway, which is a wish and not a must."
+  - id: c2
+    where: "steps.zones.body.1"
+    claim: "A zone is often a data center of your cloud."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "split across three different datacenters (or infrastructure zones)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The labels page defines a zone as a logical failure domain and leaves the exact meaning to the infrastructure; 'often a data center' rests on this wording only."
+  - id: c3
+    where: "steps.zones.body.1"
+    claim: "If a zone goes offline, the Pods in it go with it, so Pods that are all in one zone are all lost."
+    source: labels
+    url: https://kubernetes.io/docs/reference/labels-annotations-taints/
+    passage: "failure independence from other zones"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Reasoning from the zone definition; the page does not use the words 'goes offline'."
+  - id: c4
+    where: "steps.zones.body.2"
+    claim: "Anti-affinity can put one Pod in each zone, but not four Pods in two zones."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "then only a single Pod can be scheduled into a single topology domain"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Applies to requiredDuringSchedulingIgnoredDuringExecution. The preferred mode cannot enforce the limit."
+  - id: c5
+    where: "steps.zones.body.2"
+    claim: "You want to spread Pods evenly over the zones."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "you'd prefer to have a similar number of replicas scheduled into each infrastructure zone"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c6
+    where: "steps.zones.cmd"
+    claim: "kubectl get nodes -L topology.kubernetes.io/zone shows the zone of each node as a column."
+    source: kubectl-get
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/
+    passage: "Accepts a comma separated list of labels that are going to be presented as columns."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c7
+    where: "steps.skew.body.1"
+    claim: "The scheduler counts the matching Pods in each zone; the difference to the emptiest zone is the skew."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "the maximum permitted difference between the number of matching pods in the target topology and the global minimum"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page defines this for DoNotSchedule. The global minimum is the lowest count among eligible domains. With ScheduleAnyway the page only says the scheduler prefers domains that reduce the skew."
+  - id: c8
+    where: "steps.skew.body.1"
+    claim: "Only Pods that match the labelSelector are counted."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "Pods that match this label selector are counted to determine the number of Pods in their corresponding topology domain."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c9
+    where: "steps.skew.body.2"
+    claim: "maxSkew says how big the gap may be."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "maxSkew describes the degree to which Pods may be unevenly distributed."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c10
+    where: "steps.skew.body.2"
+    claim: "topologyKey says what to compare: zones, or single nodes."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "Change topologyKey to node so as to distribute the Pods evenly across nodes instead of zones."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c11
+    where: "steps.next.body.1"
+    claim: "With 2 Pods in zone a and 1 in zone b, a new Pod in zone a would make 3 and 1, a gap of 2, which is not allowed with maxSkew 1."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "That means the actual skew is then 2 (calculated as 3 - 1), which violates maxSkew: 1."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c12
+    where: "steps.next.body.2"
+    claim: "So the new Pod must go to zone b, which makes 2 and 2."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "the incoming Pod can only be placed onto a node in zone B"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c13
+    where: "steps.next.body.2"
+    claim: "The Pods stay even while you add more."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "The scheduler will try to put a balanced number of pods into each domain."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Holds while each Pod is placed by the scheduler under the rule; see steps.later for what is not covered."
+  - id: c14
+    where: "steps.next.cmd"
+    claim: "On kind, with the two workers labelled zone a and b, the four Pods of web.yaml ran two and two (kubectl get pods -l app=web -o wide)."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "The scheduler will try to put a balanced number of pods into each domain."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37 (kind with one control plane and two workers); reported to the checker, not run again by the checker."
+  - id: c15
+    where: "steps.hard.body.1"
+    claim: "With the second worker cordoned and six replicas, the fifth Pod ran in zone a and the sixth stayed Pending."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "tells the scheduler to let the incoming Pod stay pending if the scheduler can't find a way to satisfy the constraint."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "The cordoned node still counts as a domain, so the gap for the sixth Pod is 2. Measured on a throwaway cluster, Kubernetes v1.37 (kind with one control plane and two workers); reported to the checker, not run again by the checker."
+  - id: c16
+    where: "steps.hard.body.1"
+    claim: "A Pod that would break the rule stays Pending."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "tells the scheduler to let the incoming Pod stay pending if the scheduler can't find a way to satisfy the constraint."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c17
+    where: "steps.hard.body.2"
+    claim: "DoNotSchedule means: rather wait than be uneven."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "DoNotSchedule (default) tells the scheduler not to schedule it."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c18
+    where: "steps.soft.body.1"
+    claim: "With ScheduleAnyway the rule is only a wish: the Pod still runs even if it makes the gap bigger."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "ScheduleAnyway tells the scheduler to still schedule it while prioritizing nodes that minimize the skew."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says the preference is normalised with other scheduling priorities, so it is a wish, not a rule. That the sixth Pod then runs in zone a with a gap of 2 is arithmetic from this rule and was not run on a cluster."
+  - id: c19
+    where: "steps.soft.body.2"
+    claim: "Whether you want safety (DoNotSchedule) or all Pods running (ScheduleAnyway) is your choice."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "DoNotSchedule (default) tells the scheduler not to schedule it."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Conclusion from the two definitions on the same page."
+  - id: c20
+    where: "steps.later.body.1"
+    claim: "The rule counts only when a Pod is placed; if Pods are removed, the zones can become uneven again."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "There's no guarantee that the constraints remain satisfied when Pods are removed."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says 'no guarantee'; the word 'only' follows from the field description that the constraints tell the scheduler how to place each incoming Pod."
+  - id: c21
+    where: "steps.later.body.2"
+    claim: "Running Pods stay where they are when the zones become uneven."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "You can use a tool such as the Descheduler to rebalance the Pods distribution."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Implied: the page names an extra tool for rebalancing and no built-in way. It does not state 'Kubernetes does not move Pods'."
+  - id: c22
+    where: "steps.later.body.2"
+    claim: "The Descheduler finds Pods that can be moved and evicts them; the default scheduler then places the replacements."
+    source: descheduler
+    url: https://github.com/kubernetes-sigs/descheduler
+    passage: "finds pods that can be moved and evicts them."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The README adds that the descheduler does not schedule replacements itself but relies on the default scheduler."
+  - id: c23
+    where: "steps.recap.body.1"
+    claim: "topologyKey spreads over zones, or over nodes."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "Change topologyKey to node so as to distribute the Pods evenly across nodes instead of zones."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c24
+    where: "steps.recap.body.2"
+    claim: "maxSkew is how uneven it may be."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "maxSkew describes the degree to which Pods may be unevenly distributed."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c25
+    where: "steps.recap.body.3"
+    claim: "DoNotSchedule waits; ScheduleAnyway does not."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "ScheduleAnyway tells the scheduler to still schedule it while prioritizing nodes that minimize the skew."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c26
+    where: "steps.recap.check.answer"
+    claim: "A node without the zone label is left out, so with a strict rule the Pods stay Pending."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "Nodes missing any of these topologyKeys are bypassed."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page adds that the incoming Pod 'has no chances to be scheduled onto this kind of nodes'."
+  - id: c27
+    where: "steps.recap.check.answer"
+    claim: "On k3s, with no zone label, all Pods stayed Pending with 'node(s) didn't match pod topology spread constraints (missing required label)', and ran after the node got a label."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "the incoming Pod has no chances to be scheduled onto this kind of nodes"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37 (k3s with one node); reported to the checker, not run again by the checker."
+  - id: c28
+    where: "codeComments.14"
+    claim: "maxSkew is the biggest gap that is allowed."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "maxSkew describes the degree to which Pods may be unevenly distributed."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c29
+    where: "codeComments.15"
+    claim: "topologyKey says which domains to compare."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "Nodes that have a label with this key and identical values are considered to be in the same topology."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c30
+    where: "codeComments.16"
+    claim: "DoNotSchedule: rather wait than be uneven."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "DoNotSchedule (default) tells the scheduler not to schedule it."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c31
+    where: "codeComments.18"
+    claim: "labelSelector says which Pods are counted."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "Pods that match this label selector are counted to determine the number of Pods in their corresponding topology domain."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c32
+    where: "code"
+    claim: "The manifest (Deployment web, four replicas, maxSkew 1, zone key, DoNotSchedule, labelSelector app: web) is valid and runs."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "Typically, a pod should match its own topology spread constraint selector."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "The labelSelector matches the Pod template's own label, as the page recommends. Measured on a throwaway cluster, Kubernetes v1.37 (kind with one control plane and two workers, and k3s with one node); reported to the checker, not run again by the checker."
+  - id: c33
+    where: "exam"
+    claim: "CKA: Workloads and Scheduling, 15 percent."
+    source: cka-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum.pdf
+    passage: "15% - Workloads and Scheduling"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Read from the PDF text of the curriculum."
+  - id: c34
+    where: "practice.differences"
+    claim: "On k3s with one node and no zone label the Pods stay Pending until a label is set; then all of them run, because there is only one zone."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "Nodes missing any of these topologyKeys are bypassed."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "With one zone, the gap to the emptiest zone is always 0. Measured on a throwaway cluster, Kubernetes v1.37 (k3s with one node); reported to the checker, not run again by the checker."

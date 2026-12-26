@@ -166,7 +166,12 @@ A new object must be told apart at a glance, and colour alone does not do that. 
    manifest is a sheet of paper (`note`), and so is a Lease, the note that says who is at work or when a node was last
    heard (2.5, 2.6), and an image's tag is a luggage tag (`chip`). What the cluster knows about a Pod (5.3) and a
    kubeconfig (5.5) are sheets too. A cluster seen from the reader's laptop is its API server block, the part `kubectl` talks
-   to (5.5). A person is an identity card, and a program's identity is a ServiceAccount, a `config` block (5.4). The Kubernetes
+   to (5.5). A person is an identity card, and a program's identity is a ServiceAccount, a `config` block (5.4). An EndpointSlice
+   (6.2) and the rules that kube-proxy writes on a node (6.3) are sheets, because they are lists that somebody writes. The network
+   plugin is a program that plugs in (`app`, 6.1), CoreDNS a Pod with a band (`pod-alt`, 6.5), and a zone a plot on the floor
+   with nodes on it (`region`, 6.4). A policy is a sheet too, and the line it draws around a Pod is a `region` on the floor (7.4);
+   a whole cluster that is one of two is a `region` as well (7.6). A proxy, and a program in the kernel, are programs (`app`, 7.5, 7.7),
+   but a proxy inside an open Pod is a container, because there it is one. The Kubernetes
    project, as something a company owns or joins, is a white badge with seven sides and a ship's wheel (`helm`); a cluster is never
    drawn with it, and a company is an identity card. An interface such as the CRI is an outlet with two slots
    on the side of a block (`socket`), and a part that fits it has two prongs (`app` with `plug`). A point in time is a
@@ -209,6 +214,9 @@ what stands in it.
   three identity cards in it is a group of people, such as a SIG (3.9).
 - **A fill makes it a plate.** `fill` adds a faint tint of the ink (`--region-fill`) inside the line: a Namespace, with
   the `ns` icon lying on the plate in its back corner. The tint carries no meaning of its own.
+- **A request is the ground, a limit is a dashed line around it** (9.1). A Pod stands on a filled plate as big as what it
+  asks for, and may use the space up to the dashed line. No plate means no request. All of chapter 9 keeps this.
+- **A taint is a line around a node** (10.3), with a gap, so that it reads as a fence. A Pod with a toleration may cross it.
 - **Every region has a sticker.** A line with no name is only decoration.
 
 ## Chips
@@ -274,7 +282,7 @@ from it that every scene inherits:
 
 - **The counts sit on the stage.** One line under the scene carries the few counts that prove the step (in 4.4:
   running against its limit, available against its floor, terminating). A fact appears there when its text gives it a
-  `short` name; every fact, with its formula, is in the facts card. A count the scene just changed is tinted in place.
+  `short` name; the facts card adds the formulas, in the lessons that have them. A count the scene just changed is tinted in place.
 - **Labels grow on small stages.** Stickers scale by 780px (`CAMERA.labelRef`) divided by the stage width, or by one and
   a half times its height when that is less, at least 1x and at most 2.9x (`CAMERA.maxLabelScale`), through `--label-scale` in `src/styles/scene.css`. The geometry
   shrinks with the stage; the sticker text does not. A sticker that would leave the frame slides back inside it.
@@ -348,15 +356,27 @@ Rising opacity reaches its target at 40% of a segment that sets `opaqueBy` (ente
 every other opacity change follows the segment's curve. A phase that starts on an actor already on screen carries on
 from where the actor is: an entrance only places an actor at its start (0.4 tile up for `enter`) while it is hidden.
 
+**Nothing jumps, whichever step follows.** A reader can go from any step to any other: the tracker, a link to a step,
+quick clicks. In every one of those moves, nothing the reader can see changes place or brightness in one frame:
+
+- An object that appears does so where it belongs in the new picture, as bright as it stays there. It never fades in
+  where it last stood and then snaps into place.
+- An object in both pictures travels and fades to its new look in one move.
+- An object that leaves fades where it is.
+
+The runner does this for every scene (`landings` in `src/engine/scene.ts`), so a lesson has nothing to add. The
+`tests/unit/step-jumps-*.test.ts` files play every pair of steps of every lesson, and quick second clicks, and fail
+when anything jumps or blinks. A drawing that takes another's place on purpose (the closed Pod that comes down over its
+container in 4.4) is listed there by name, with the reason nobody sees the change.
+
 **Interrupts continue from what is on screen.** When Next (or Back) arrives while a step plays, every actor stops
 where it is, then eases over 180ms (`REST_MS`, linear) to where the new step starts while that step's phases begin.
 The same ease covers Next pressed twice before the first step's play began, when the page plays from a step the scene
 never showed. A phase takes its actor over from its current values and carries every value it does not animate (a
 pulse's opacity, a dim's place) to rest over its own length, so nothing is held and snapped at its end. In the
 interrupt tests (`tests/e2e/interrupt.spec.ts`) no frame changes an actor's opacity by more than 0.15 or moves it more
-than 12px beyond the camera's own move. A jump of several steps is the exception: it stops everything and shows the
-target at once. Runtime effects (a `flow` of beads, a `spot` highlight, started from the scene's `effects` hook) keep
-running through a played step and stop at a jump.
+than 12px beyond the camera's own move. Runtime effects (a `flow` of beads, a `spot` highlight, started from the scene's `effects` hook) keep
+running through a played step and stop when a state is shown without a move (the page opening on a step).
 
 Order within a step:
 
@@ -369,8 +389,8 @@ Order within a step:
 3. **The camera tightens last.** Once the scene settles, the camera frames the step alone. That moves only when
    something left; a step that only adds things ends where its newcomers land.
 
-A jump of several steps (a tracker click, an edited hash) frames the target in one camera move and then shows it
-without motion. A step's plan runs at most 8000ms (`MAX_STEP_MS`); the camera's moves come on top. Under reduced
+Going several steps at once (a tracker click, an edited hash) is a move like any other: it plays straight from what is
+shown to the target. A step's plan runs at most 8000ms (`MAX_STEP_MS`); the camera's moves come on top. Under reduced
 motion every action is a 150ms opacity change (`REDUCED_MS`; a `move` fades out, jumps while transparent and fades
 back), the camera cuts, and nothing waits for it. After an interrupt the 180ms ease is the opacity's only: places and
 sizes snap. The runner also scales every phase's start by one factor,

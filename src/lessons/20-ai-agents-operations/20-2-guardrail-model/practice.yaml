@@ -1,0 +1,39 @@
+simulator:
+  testable: false
+  reason: "No practice question covers this."
+ownCluster:
+  kubeadm: |
+    # There is no agent here. You make its name, and test what that name may do.
+    kubectl create serviceaccount agent
+    kubectl create rolebinding agent-view --clusterrole=view --serviceaccount=default:agent
+    # Three questions: no, yes, no.
+    kubectl auth can-i delete pods --as=system:serviceaccount:default:agent
+    kubectl auth can-i list pods --as=system:serviceaccount:default:agent
+    kubectl auth can-i get secrets --as=system:serviceaccount:default:agent
+    # Now for real: the API server refuses, and says who asked.
+    kubectl run web --image=nginx:1.31
+    kubectl delete pod web --as=system:serviceaccount:default:agent
+    # A key for one hour. Do not show it to anybody.
+    kubectl create token agent --duration=1h >/dev/null && echo "got a token"
+    # Clean up.
+    kubectl delete pod web --grace-period=1
+    kubectl delete rolebinding agent-view
+    kubectl delete serviceaccount agent
+  k3s: |
+    # There is no agent here. You make its name, and test what that name may do.
+    kubectl create serviceaccount agent
+    kubectl create rolebinding agent-view --clusterrole=view --serviceaccount=default:agent
+    # Three questions: no, yes, no.
+    kubectl auth can-i delete pods --as=system:serviceaccount:default:agent
+    kubectl auth can-i list pods --as=system:serviceaccount:default:agent
+    kubectl auth can-i get secrets --as=system:serviceaccount:default:agent
+    # Now for real: the API server refuses, and says who asked.
+    kubectl run web --image=nginx:1.31
+    kubectl delete pod web --as=system:serviceaccount:default:agent
+    # A key for one hour. Do not show it to anybody.
+    kubectl create token agent --duration=1h >/dev/null && echo "got a token"
+    # Clean up.
+    kubectl delete pod web --grace-period=1
+    kubectl delete rolebinding agent-view
+    kubectl delete serviceaccount agent
+  differences: "none"

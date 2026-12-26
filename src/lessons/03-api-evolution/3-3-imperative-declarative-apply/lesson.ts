@@ -14,7 +14,7 @@ export default defineLesson<State>({
     { id: "object-management", title: "Kubernetes Object Management", url: "https://kubernetes.io/docs/concepts/overview/working-with-objects/object-management/", publisher: "Kubernetes Documentation" },
     { id: "declarative-config", title: "Declarative Management of Kubernetes Objects Using Configuration Files", url: "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/", publisher: "Kubernetes Documentation" },
     { id: "ssa", title: "Server-Side Apply", url: "https://kubernetes.io/docs/reference/using-api/server-side-apply/", publisher: "Kubernetes Documentation" },
-    { id: "kcna-curriculum", title: "Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/master/KCNA_Curriculum.pdf", publisher: "CNCF" },
+    { id: "kcna-curriculum", title: "Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf", publisher: "CNCF" },
   ],
   code: {
     file: "web.yaml",

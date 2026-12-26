@@ -68,10 +68,9 @@ for (const vp of VIEWPORTS) {
         });
 
         test("every link fragment is at least 24px tall", async ({ page }) => {
-          // Sources expanded, so its entry and credit links are measured too (collapsed, they are display: none).
+          // The closed row opened, so the source list and the credit links are measured too.
           if (p.lesson) {
-            const toggle = page.locator("[data-sources-toggle]");
-            if ((await toggle.getAttribute("aria-pressed")) === "false") await toggle.click();
+            await page.locator("details[data-about] > summary").click();
             await expect(page.locator("[data-sources] li a").first()).toBeVisible();
           }
           const links = await targets(page, "a");
@@ -94,7 +93,7 @@ for (const vp of VIEWPORTS) {
       // The three theme buttons sit inside one pill (ThemeControl.astro): on a fine pointer each is 36px, so the pill
       // with its 2px padding is the 40px control. They are measured apart below.
       const CONTROLS = [
-        ".btn", ".places a", ".menu-button", ".sources-toggle", ".lesson-about > summary",
+        ".btn", ".places a", ".menu-button", ".lesson-about > summary",
         ".code-head", ".foot-places a", ".skip-link",
       ].join(", ");
       for (const p of PAGES) {
@@ -192,14 +191,14 @@ for (const vp of VIEWPORTS) {
       expect(t.h).toBeGreaterThanOrEqual(40);
     });
 
-    test("step text reads at 15/1.55 on desktop and 16 on phones", async ({ page }) => {
+    test("step text reads at 17/1.5 at every width", async ({ page }) => {
       await open(page, `${LESSON}#step-2`, true);
       const p = page.locator(".steps > li:not([hidden]) .step-face > p:not(.step-meta)").first();
       const [size, lh] = await p.evaluate((el) => {
         const cs = getComputedStyle(el);
         return [cs.fontSize, cs.lineHeight];
       });
-      expect([size, lh]).toEqual(vp.phone ? ["16px", "24.8px"] : ["15px", "23.25px"]);
+      expect([size, lh]).toEqual(["17px", "25.5px"]);
     });
 
     test("counters use tabular numerals", async ({ page }) => {

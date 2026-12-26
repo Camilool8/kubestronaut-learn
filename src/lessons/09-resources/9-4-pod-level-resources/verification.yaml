@@ -1,0 +1,284 @@
+lesson: "9.4"
+claims:
+  - id: c1
+    where: summary
+    claim: "With Pod-level resources the containers of a Pod can share one budget."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "containers can share unused capacity within the Pod's limits."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c2
+    where: maturity.Pod spec.resources (Pod-level resources)
+    claim: "Pod-level resources are Beta since Kubernetes 1.34 and on by default."
+    source: pod-level-blog
+    url: https://kubernetes.io/blog/2025/09/22/kubernetes-v1-34-pod-level-resources/
+    passage: "graduated to Beta in the Kubernetes v1.34 release and is enabled by default!"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The cited task page now describes Kubernetes 1.38: it says Stable since v1.38, so it no longer states Beta since 1.34. The 1.34 release blog does."
+  - id: c3
+    where: steps.each.body.1
+    claim: "Each container can have its own limit, and a container is not allowed to use more than its limit."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "the kubelet enforces those limits so that the running workload is not allowed to use more of that resource than the limit you set."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c4
+    where: steps.each.body.2
+    claim: "Without a Pod-level budget, a container at its limit cannot take what a neighbour does not use."
+    source: pod-level-blog
+    url: https://kubernetes.io/blog/2025/09/22/kubernetes-v1-34-pod-level-resources/
+    passage: "a sidecar (e.g., a logging agent or service mesh proxy) hitting its individual CPU limit could be throttled"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The blog gives the same example for a sidecar at its own CPU limit."
+  - id: c5
+    where: steps.shared.body.1
+    claim: "You can write requests and limits once, for the whole Pod, in spec.resources."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "Pod-level resources can be configured using the following fields in spec.resources:"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c6
+    where: steps.shared.body.1
+    claim: "Both containers together may use the Pod limit of 256Mi."
+    source: pod-level
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/assign-pod-level-resources/
+    passage: "both containers together cannot exceed the pod-level limits"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c7
+    where: steps.shared.body.2
+    claim: "The containers share unused capacity, so the app can take what the helper does not use."
+    source: pod-level-blog
+    url: https://kubernetes.io/blog/2025/09/22/kubernetes-v1-34-pod-level-resources/
+    passage: "containers within a pod to share unused resoures amongst themselves"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The passage keeps the page's spelling 'resoures'. The resources page says: containers can share unused capacity within the Pod's limits."
+  - id: c8
+    where: steps.shared.note.text
+    claim: "Pod-level resources are Beta since Kubernetes 1.34 and enabled by default."
+    source: pod-level-blog
+    url: https://kubernetes.io/blog/2025/09/22/kubernetes-v1-34-pod-level-resources/
+    passage: "graduated to Beta in the Kubernetes v1.34 release and is enabled by default!"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The cited task page now says Stable since v1.38 (page describes 1.38); for 1.37 Beta is right."
+  - id: c9
+    where: steps.shared.note.text
+    claim: "The control plane and all nodes need Kubernetes 1.34 or newer."
+    source: pod-level-blog
+    url: https://kubernetes.io/blog/2025/09/22/kubernetes-v1-34-pod-level-resources/
+    passage: "requires Kubernetes v1.34 or newer for all cluster components, including the control plane and every node"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c10
+    where: steps.shared.cmd
+    claim: "kubectl get pod shop -o jsonpath='{.spec.resources}' shows the Pod-level resources; shop.yaml was accepted with no feature gate changed and its class was Burstable."
+    source: pod-level-blog
+    url: https://kubernetes.io/blog/2025/09/22/kubernetes-v1-34-pod-level-resources/
+    passage: "This feature gate is in beta and enabled by default in v1.34."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker. Measured on v1.37: shop.yaml applied with no feature gate changed, and status.qosClass was Burstable."
+  - id: c11
+    where: steps.reserved.body.1
+    claim: "The scheduler uses the Pod-level request, 128Mi, to find a node."
+    source: pod-level-blog
+    url: https://kubernetes.io/blog/2025/09/22/kubernetes-v1-34-pod-level-resources/
+    passage: "if a pod-level request is explicitly defined, the scheduler uses that specific value to find a suitable node"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c12
+    where: steps.reserved.body.2
+    claim: "The scheduler does not add up the container requests when the Pod-level request is set."
+    source: pod-level
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/assign-pod-level-resources/
+    passage: "When both are present, the pod-level requests take precedence."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The resources page: Pod-level requests take precedence for scheduling. A Pod-level request must be at least the sum of the container requests."
+  - id: c13
+    where: steps.reserved.cmd
+    claim: "kubectl describe nodes | grep -A8 'Allocated resources' shows the requests counted on the node."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "Allocated resources:"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page prints this heading in its kubectl describe node output. The docs verifier did not run the command."
+  - id: c14
+    where: steps.both.body.1
+    claim: "A container can have its own limit next to the Pod limit, so one container cannot take everything."
+    source: pod-level
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/assign-pod-level-resources/
+    passage: "you can specify them at both the pod level and the container level."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c15
+    where: steps.both.body.2
+    claim: "A container limit above the Pod limit is refused."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "no individual container (including init and sidecar containers) may have a limit greater than the Pod-level limit"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c16
+    where: steps.both.body.2
+    claim: "A container limit of 512Mi above the Pod limit of 256Mi was refused as invalid."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "no individual container (including init and sidecar containers) may have a limit greater than the Pod-level limit"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker. Measured: the Pod shop-bad with logs at 512Mi was refused as invalid. The resources page is the 1.38 page."
+  - id: c17
+    where: steps.recap.body.1
+    claim: "Pod-level resources give one request and one limit for all containers."
+    source: pod-level
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/assign-pod-level-resources/
+    passage: "This page shows how to specify CPU and memory resources for a Pod at pod-level"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c18
+    where: steps.recap.body.2
+    claim: "The containers share what the Pod has; memory.max in the container read 268435456 (256Mi)."
+    source: pod-level
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/assign-pod-level-resources/
+    passage: "both containers together cannot exceed the pod-level limits"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker. Measured: memory.max read from the logs container was 268435456, which is 256Mi."
+  - id: c19
+    where: steps.recap.body.3
+    claim: "One container can have its own smaller limit."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "no individual container (including init and sidecar containers) may have a limit greater than the Pod-level limit"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "A limit equal to the Pod limit is also allowed."
+  - id: c20
+    where: steps.recap.check.question
+    claim: "The Pod limit is shared by both containers."
+    source: pod-level
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/assign-pod-level-resources/
+    passage: "both containers together cannot exceed the pod-level limits"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c21
+    where: steps.recap.check.answer
+    claim: "With 256Mi for all and the app using 200Mi, the helper can use at most 56Mi."
+    source: pod-level
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/assign-pod-level-resources/
+    passage: "both containers together cannot exceed the pod-level limits"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The 56Mi is 256Mi minus 200Mi."
+  - id: c22
+    where: codeComments.6
+    claim: "The numbers under spec.resources are for the whole Pod."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "Pod-level resources can be configured using the following fields in spec.resources:"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c23
+    where: codeComments.7
+    claim: "The Pod-level request is what the scheduler uses to find a node."
+    source: pod-level-blog
+    url: https://kubernetes.io/blog/2025/09/22/kubernetes-v1-34-pod-level-resources/
+    passage: "if a pod-level request is explicitly defined, the scheduler uses that specific value to find a suitable node"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c24
+    where: codeComments.8
+    claim: "The Pod-level limit holds both containers together."
+    source: pod-level
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/assign-pod-level-resources/
+    passage: "both containers together cannot exceed the pod-level limits"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c25
+    where: code
+    claim: "shop.yaml sets requests and limits for CPU and memory in spec.resources of the Pod."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "Pod-level resources can be configured using the following fields in spec.resources:"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c26
+    where: exam
+    claim: "CKAD, Application Environment, Configuration and Security, 25%, covers defining resource requirements."
+    source: ckad-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKAD_Curriculum.pdf
+    passage: "Define resource requirements"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c27
+    where: examDetails.1.answer
+    claim: "A Pod with Pod-level numbers is Guaranteed if request and limit are equal for CPU and memory; otherwise Burstable."
+    source: qos
+    url: https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/
+    passage: "The Pod must have a Pod-level memory limit and memory request, both greater than zero, and their values must be equal."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page lists the same rule for CPU, and Burstable when the Pod has a Pod-level request or limit and is not Guaranteed. shop.yaml (requests below limits) was Burstable on the test clusters."

@@ -1,0 +1,50 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: cka-mock-01, question: q24, title: "Rescue the retained PV", domain: Storage }
+    - { bank: ckad-mock-01, question: q10, title: "Persistent and ephemeral storage", domain: Application Design and Build }
+    - { bank: kcna-mock, question: q19, title: "PV and PVC relationship", domain: Kubernetes Fundamentals }
+    - { bank: kcna-mock, question: q63, title: "PVC naming a StorageClass that does not exist", domain: Container Orchestration }
+  reason: "CKAD q10 asks for a disk, a claim and a Pod that uses it. CKA q24 starts from a disk that is Released. KCNA q19 asks how a disk and a claim belong together, and KCNA q63 is a claim that waits."
+ownCluster:
+  kubeadm: |
+    # Save the manifest from the lesson as orders.yaml, then apply it.
+    kubectl apply -f orders.yaml
+    kubectl get pv,pvc
+    # A Pod that names the claim.
+    printf 'apiVersion: v1\nkind: Pod\nmetadata: { name: db }\nspec:\n  containers:\n  - name: db\n    image: busybox:1.36\n    command: ["sleep", "infinity"]\n    volumeMounts: [{ name: data, mountPath: /data }]\n  volumes:\n  - name: data\n    persistentVolumeClaim: { claimName: orders }\n' > db.yaml
+    kubectl apply -f db.yaml
+    kubectl wait --for=condition=Ready pod/db
+    kubectl exec db -- sh -c 'echo order-1 > /data/orders'
+    # Delete the Pod and make it again. The order is still there.
+    kubectl delete pod db
+    kubectl apply -f db.yaml
+    kubectl wait --for=condition=Ready pod/db
+    kubectl exec db -- cat /data/orders
+    # Delete the claim. The disk stays, with the status Released.
+    kubectl delete pod db
+    kubectl delete pvc orders
+    kubectl get pv disk-1
+    # Clean up.
+    kubectl delete pv disk-1
+  k3s: |
+    # Save the manifest from the lesson as orders.yaml, then apply it.
+    kubectl apply -f orders.yaml
+    kubectl get pv,pvc
+    # A Pod that names the claim.
+    printf 'apiVersion: v1\nkind: Pod\nmetadata: { name: db }\nspec:\n  containers:\n  - name: db\n    image: busybox:1.36\n    command: ["sleep", "infinity"]\n    volumeMounts: [{ name: data, mountPath: /data }]\n  volumes:\n  - name: data\n    persistentVolumeClaim: { claimName: orders }\n' > db.yaml
+    kubectl apply -f db.yaml
+    kubectl wait --for=condition=Ready pod/db
+    kubectl exec db -- sh -c 'echo order-1 > /data/orders'
+    # Delete the Pod and make it again. The order is still there.
+    kubectl delete pod db
+    kubectl apply -f db.yaml
+    kubectl wait --for=condition=Ready pod/db
+    kubectl exec db -- cat /data/orders
+    # Delete the claim. The disk stays, with the status Released.
+    kubectl delete pod db
+    kubectl delete pvc orders
+    kubectl get pv disk-1
+    # Clean up.
+    kubectl delete pv disk-1
+  differences: "The disk is a folder of one node. On a cluster with more nodes, the new Pod can start on another node, where the folder is empty. A real disk does not have this problem."

@@ -15,7 +15,7 @@ export default defineLesson<ReleaseState>({
     { id: "glossary-bg", title: "Blue Green Deployment", url: "https://glossary.cncf.io/blue-green-deployment/", publisher: "CNCF Glossary" },
     { id: "glossary-canary", title: "Canary Deployment", url: "https://glossary.cncf.io/canary-deployment/", publisher: "CNCF Glossary" },
     { id: "gw-split", title: "HTTP traffic splitting", url: "https://gateway-api.sigs.k8s.io/guides/user-guides/traffic-splitting/", publisher: "Gateway API" },
-    { id: "ckad-curriculum", title: "Certified Kubernetes Application Developer (CKAD) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum.pdf", publisher: "CNCF" },
+    { id: "ckad-curriculum", title: "Certified Kubernetes Application Developer (CKAD) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/main/CKAD_Curriculum.pdf", publisher: "CNCF" },
   ],
   code: {
     file: "service.yaml",

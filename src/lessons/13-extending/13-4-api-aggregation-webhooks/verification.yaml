@@ -1,0 +1,404 @@
+lesson: "13.4"
+claims:
+  - id: c1
+    where: "summary"
+    claim: "kubectl top shows the CPU of this moment."
+    source: msreadme
+    url: https://raw.githubusercontent.com/kubernetes-sigs/metrics-server/master/README.md
+    passage: "Fast autoscaling, collecting metrics every 15 seconds."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Metrics are collected every 15 seconds, and CPU is an average over a short window (the page's sample shows a 30s window). 'This moment' is close, not exact."
+  - id: c2
+    where: "summary"
+    claim: "etcd does not know the CPU use."
+    source: msreadme
+    url: https://raw.githubusercontent.com/kubernetes-sigs/metrics-server/master/README.md
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Kubernetes v1.37 with metrics-server: a list of all keys in etcd shows the setup of metrics-server, and no NodeMetrics or PodMetrics object."
+  - id: c3
+    where: "steps.live.body.1"
+    claim: "kubectl top shows how much CPU each node uses right now."
+    source: metrics
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/
+    passage: "You can also view the resource metrics using the kubectl top command."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "See the summary note: a value from the last collection (every 15 seconds), averaged over a short window."
+  - id: c4
+    where: "steps.live.body.1"
+    claim: "Nobody stores this in etcd."
+    source: metrics
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Kubernetes v1.37 with metrics-server: a list of all keys in etcd shows the setup of metrics-server, and no NodeMetrics or PodMetrics object."
+  - id: c5
+    where: "steps.live.body.2"
+    claim: "You ask the same API server as always, and it gets the answer from another server."
+    source: agg
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/apiserver-aggregation/
+    passage: "the aggregation layer will proxy anything sent to that API path"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c6
+    where: "steps.aggregation.body.1"
+    claim: "An APIService says: for this API group and version, ask that Service."
+    source: apisvc
+    url: https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/api-service-v1/
+    passage: "Service is a reference to the service for this API server."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Close. An APIService is for one group and version (name is version.group), and its service can be empty: then the API server handles that group-version itself (the 'Local' APIServices). The Service must use port 443."
+  - id: c7
+    where: "steps.aggregation.body.1"
+    claim: "The group metrics.k8s.io belongs to metrics-server."
+    source: metrics
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/
+    passage: "The API server serves Metrics API for use by HPA, VPA, and by the kubectl top command."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says metrics-server implements the Metrics API."
+  - id: c8
+    where: "steps.aggregation.body.2"
+    claim: "The API server passes the call on and brings back the answer; this is API aggregation."
+    source: agg
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/apiserver-aggregation/
+    passage: "At that point, the aggregation layer will proxy anything sent to that API path"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c9
+    where: "steps.down.body.1"
+    claim: "With metrics-server down, kubectl top gives an error."
+    source: metrics
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/
+    passage: "To make this work in your cluster, you need an API extension server that provides the Metrics API."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. With metrics-server scaled to 0 its APIService is AVAILABLE False (MissingEndpoints) and kubectl top gives ServiceUnavailable."
+  - id: c10
+    where: "steps.down.body.1"
+    claim: "With metrics-server down, Pods and Deployments still work."
+    source: agg
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/apiserver-aggregation/
+    passage: "Until an extension resource is registered, the aggregation layer will do nothing."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. With metrics-server at 0, kubectl get pods works."
+  - id: c11
+    where: "steps.down.body.2"
+    claim: "A namespace that you delete stays in Terminating when an APIService does not answer."
+    source: agg
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/apiserver-aggregation/
+    passage: "Discovery requests are required to round-trip from the kube-apiserver in five seconds or less."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. With metrics-server at 0, deleting an unrelated namespace hangs in Terminating (NamespaceDeletionDiscoveryFailure) until metrics-server is back. No Kubernetes page I read states this; the passage is only context. Empty namespaces too."
+  - id: c12
+    where: "steps.down.body.2"
+    claim: "Kubernetes must look into every API group first before it deletes a namespace."
+    source: agg
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/apiserver-aggregation/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Kubernetes v1.37, metrics-server stopped: the condition NamespaceDeletionDiscoveryFailure of the namespace says that the discovery of some API groups failed. With metrics-server back, the namespace was deleted."
+  - id: c13
+    where: "steps.admission.body.1"
+    claim: "Before the API server stores a change, it can ask an admission webhook."
+    source: hooks
+    url: https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/
+    passage: "Admission webhooks are HTTP callbacks that receive admission requests and do something with them."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Mutating webhooks run first and may change the object; validating webhooks run after and may reject it."
+  - id: c14
+    where: "steps.admission.body.2"
+    claim: "failurePolicy decides what happens when the webhook is down."
+    source: hooks
+    url: https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/
+    passage: "failurePolicy defines how errors encountered while calling the admission webhook are handled."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c15
+    where: "steps.admission.body.2"
+    claim: "With Fail, the normal value, the change is refused."
+    source: hooks
+    url: https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/
+    passage: "The default failurePolicy for an admission webhooks is Fail."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. A validating webhook with failurePolicy Fail whose server is down: creating an Issuer fails with 'failed calling webhook'; creating a ConfigMap still works (the webhook does not match it). Fail is the default in admissionregistration.k8s.io/v1 (it was Ignore in v1beta1)."
+  - id: c16
+    where: "steps.admission.body.2"
+    claim: "With Ignore, the change goes in without a check."
+    source: hooks
+    url: https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/
+    passage: "Ignore means that an error calling the webhook is ignored and the API request is allowed to continue."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Only for errors in calling the webhook. An explicit rejection by a working webhook always denies the request."
+  - id: c17
+    where: "steps.conversion.body.1"
+    claim: "The object is stored once, as v1, but some ask for v2."
+    source: versions
+    url: https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definition-versioning/
+    passage: "they will sometimes be served in a different version than the one stored."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c18
+    where: "steps.conversion.body.1"
+    claim: "A conversion webhook translates between versions."
+    source: versions
+    url: https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definition-versioning/
+    passage: "a conversion webhook should be used."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "A webhook is needed only when the schemas differ. If they do not, the default strategy None is enough. The lesson does not say None is the default."
+  - id: c19
+    where: "steps.conversion.body.2"
+    claim: "Without a conversion webhook, only the version name changes."
+    source: versions
+    url: https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definition-versioning/
+    passage: "the default None conversion strategy may be used and only the apiVersion field will be modified when serving different versions."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. A CRD with v1 and v2 and conversion strategy None: v1 shows {keep: 7}, v2 shows {}. Fields that v2 does not know are not shown (pruned by the v2 schema)."
+  - id: c20
+    where: "steps.choose.body.1"
+    claim: "For a new kind, a CRD is enough, and you run no extra API server for it."
+    source: cr
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/
+    passage: "No additional service to run; CRDs are handled by API server."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "True for the kind itself: the API server serves and stores it. It is not enough for behavior: a controller (a program you run) must read the objects, as lesson 13.2 and 13.3 say. A conversion webhook (if the schemas differ) is also a server."
+  - id: c21
+    where: "steps.choose.body.2"
+    claim: "A helper is one more server that must run, day and night."
+    source: cr
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/
+    passage: "An additional service to create and that could fail."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Right for aggregation and webhooks. Admission does not always need a server: a ValidatingAdmissionPolicy runs in the API server (CEL), and CRDs can have validation rules in the schema."
+  - id: c22
+    where: "steps.choose.body.2"
+    claim: "Take a helper only for what a CRD cannot do."
+    source: cr
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/
+    passage: "CRDs are easier to use. Aggregated APIs are more flexible."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c23
+    where: "steps.recap.body.1"
+    claim: "Aggregation: another server answers for a group."
+    source: agg
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/apiserver-aggregation/
+    passage: "At that point, the aggregation layer will proxy anything sent to that API path"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c24
+    where: "steps.recap.body.2"
+    claim: "Admission checks or changes, conversion translates."
+    source: hooks
+    url: https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/
+    passage: "Mutating admission webhooks are invoked first, and can modify objects sent to the API server to enforce custom defaults."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Admission both changes (mutating) and checks (validating). 'Admission checks' leaves out mutating."
+  - id: c25
+    where: "steps.recap.body.3"
+    claim: "If a helper is down, look at the APIServices and webhooks."
+    source: hooks
+    url: https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/
+    passage: "failurePolicy defines how errors encountered while calling the admission webhook are handled."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. A down metrics-server shows as AVAILABLE False in kubectl get apiservices; a down webhook with failurePolicy Fail refuses matching requests."
+  - id: c26
+    where: "steps.recap.check.question"
+    claim: "A namespace stays in Terminating and it is empty."
+    source: agg
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/apiserver-aggregation/
+    passage: "Discovery requests are required to round-trip from the kube-apiserver in five seconds or less."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. Deleting an unrelated namespace hangs in Terminating while an APIService is unavailable. Other causes exist too (finalizers on objects, a webhook)."
+  - id: c27
+    where: "steps.recap.check.answer"
+    claim: "If an APIService is not available, Kubernetes cannot look into its group."
+    source: agg
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/apiserver-aggregation/
+    passage: "Discovery requests are required to round-trip from the kube-apiserver in five seconds or less."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. NamespaceDeletionDiscoveryFailure with metrics-server at 0; the namespace deleted after it was back."
+  - id: c28
+    where: "sceneLabels.msSub"
+    claim: "metrics-server measures now."
+    source: msreadme
+    url: https://raw.githubusercontent.com/kubernetes-sigs/metrics-server/master/README.md
+    passage: "Fast autoscaling, collecting metrics every 15 seconds."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Every 15 seconds, not at the instant of the call."
+  - id: c29
+    where: "sceneLabels.past"
+    claim: "etcd knows no CPU use."
+    source: msreadme
+    url: https://raw.githubusercontent.com/kubernetes-sigs/metrics-server/master/README.md
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Kubernetes v1.37 with metrics-server: a list of all keys in etcd shows the setup of metrics-server, and no NodeMetrics or PodMetrics object."
+  - id: c30
+    where: "sceneLabels.otherSub"
+    claim: "All other APIs still work when metrics-server is down."
+    source: agg
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/apiserver-aggregation/
+    passage: "Until an extension resource is registered, the aggregation layer will do nothing."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. kubectl get pods works with metrics-server at 0."
+  - id: c31
+    where: "sceneLabels.nsSub"
+    claim: "The namespace stays Terminating."
+    source: agg
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/apiserver-aggregation/
+    passage: "Discovery requests are required to round-trip from the kube-apiserver in five seconds or less."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. Hangs in Terminating until metrics-server is back."
+  - id: c32
+    where: "sceneLabels.hookSub"
+    claim: "A webhook may refuse."
+    source: hooks
+    url: https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/
+    passage: "validating admission webhooks are invoked and can reject requests to enforce custom policies."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c33
+    where: "sceneLabels.convSub"
+    claim: "The conversion webhook translates v1 to v2."
+    source: versions
+    url: https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definition-versioning/
+    passage: "a conversion webhook should be used."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c34
+    where: "sceneLabels.v1"
+    claim: "The object is stored as v1."
+    source: versions
+    url: https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definition-versioning/
+    passage: "One and only one version must be marked as the storage version."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c35
+    where: "sceneLabels.v2"
+    claim: "You get v2 when you ask for v2."
+    source: versions
+    url: https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definition-versioning/
+    passage: "they will sometimes be served in a different version than the one stored."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c36
+    where: "codeComments.2"
+    claim: "The APIService (line 2, kind) says who answers for a group."
+    source: agg
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/apiserver-aggregation/
+    passage: "To register an API, you add an APIService object, which \"claims\" the URL path in the Kubernetes API."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c37
+    where: "codeComments.6"
+    claim: "The group line says calls for this group."
+    source: apisvc
+    url: https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/api-service-v1/
+    passage: "APIService represents a server for a particular GroupVersion. Name must be \"version.group\"."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c38
+    where: "codeComments.9"
+    claim: "The service name goes to this Service."
+    source: aggcfg
+    url: https://kubernetes.io/docs/tasks/extend-kubernetes/configure-aggregation-layer/
+    passage: "The service stanza is a reference to the service for an extension apiserver."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Line 9 is name: metrics-server under service."

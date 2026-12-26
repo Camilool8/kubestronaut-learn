@@ -1,0 +1,126 @@
+title: Volumes
+summary: >-
+  The database in a Pod crashes and starts again. All the orders are gone. Where can a container keep its files?
+
+facts: {}
+
+sceneLabels:
+  pod: "Pod db"
+  first: "first container"
+  had: "wrote the orders"
+  second: "new container"
+  empty: "no orders"
+  db: "Container db"
+  sees: "still has the orders"
+  volume: "Volume orders"
+  kind: "emptyDir"
+  image: "Image"
+  files: "Volume files"
+  filesSub: "from the image"
+  node: "node-1"
+  folder: "Folder of node-1"
+  danger: "hostPath"
+  deleted: "deleted"
+  volGone: "Volume orders"
+  with_: "gone with the Pod"
+
+codeComments:
+  "11": the container sees the volume orders at /data
+  "15": starts empty, lives as long as the Pod
+  "17": the files of this image, only to read
+
+steps:
+  lost:
+    short: Files are lost
+    label: "A new container has no old files"
+    kind: Concept
+    body:
+      - >-
+        The Pod is open here. Its database writes the orders into a file, <b>inside the container</b>. Then it crashes.
+      - >-
+        Kubernetes starts a new container from the image. The image has no orders, so <b>the file is gone</b>.
+    sceneAlt: >-
+      In the Pod db, the first container is gone, with the orders it wrote. An arrow goes to the new container, which has no orders.
+
+  emptydir:
+    short: emptyDir
+    label: "A volume belongs to the Pod"
+    kind: Action
+    body:
+      - >-
+        A <b>volume</b> is a folder that the Pod gives to its containers. An <b>emptyDir</b> starts empty.
+      - >-
+        You write it in two places. <code>volumes</code> makes it, and <code>volumeMounts</code> says where the container sees it. After a crash, the files are there.
+    cmd: "kubectl exec db -- ls /data"
+    sceneAlt: >-
+      In the Pod db, the volume orders is mounted into the container db. The container has the orders again.
+
+  image:
+    short: From an image
+    label: "A volume can come with files"
+    kind: Concept
+    body:
+      - >-
+        Some volumes come full. You saw that with a ConfigMap and a Secret. An <b>image volume</b> brings the files of an image.
+      - >-
+        So big files can have an image of their own, apart from your program. The container <b>can only read</b> them.
+    note:
+      title: "Your container runtime must support it"
+      text: "Image volumes are stable since Kubernetes 1.36. Not every container runtime can mount them."
+    cmd: "kubectl exec db -- ls /files"
+    sceneAlt: >-
+      An arrow goes from an image into the volume files, in the Pod db. The volume is mounted into the container.
+
+  hostpath:
+    short: hostPath
+    label: "A folder of the node"
+    kind: Rule
+    body:
+      - >-
+        A <b>hostPath</b> gives the Pod a folder of the node itself. The files stay when the Pod goes.
+      - >-
+        But on another node, that folder has other files. And a Pod that writes there <b>can harm the node</b>. So avoid it for your apps.
+    sceneAlt: >-
+      On node-1, the Pod db has a folder of the node mounted into its container.
+
+  gone:
+    short: The Pod goes
+    label: "An emptyDir goes with its Pod"
+    kind: Rule
+    body:
+      - >-
+        An emptyDir helps when a container starts again. But when you delete the Pod, <b>the volume goes too</b>.
+      - >-
+        For a cache that is fine. For the orders of your shop it is not.
+    cmd: "kubectl delete pod db"
+    sceneAlt: >-
+      The Pod db is deleted. Its container and its volume are gone too.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        A <b>volume</b>: a folder that the Pod gives to its containers.
+      - >-
+        An <b>emptyDir</b> outlives the container, but not the Pod.
+      - >-
+        <b>hostPath</b>: a folder of the node. Avoid it.
+    leadsTo: "The orders must stay when the Pod goes. Where does such a disk live, and how does a Pod get it?"
+    check:
+      question: "Two containers in one Pod need the same files. What do you do?"
+      answer: "Put one emptyDir in the Pod, and mount it into both containers."
+    sceneAlt: >-
+      The Pod db with its volume orders, which is mounted into the container db.
+
+examDetails:
+  - question: "How do you keep an emptyDir in memory?"
+    answer: "Set <code>medium: Memory</code>. The files then count as memory of the container that writes them."
+    source: { title: "Volume Types", url: "https://kubernetes.io/docs/reference/storage/volume-types/" }
+  - question: "How do you mount only one file of a volume?"
+    answer: "With <code>subPath</code> in <code>volumeMounts</code>. Such a file does not get later changes of a ConfigMap."
+    source: { title: "Volume Types", url: "https://kubernetes.io/docs/reference/storage/volume-types/" }
+  - question: "How do you make a mount that can only be read?"
+    answer: "Set <code>readOnly: true</code> in <code>volumeMounts</code>."
+    source: { title: "Volumes", url: "https://kubernetes.io/docs/concepts/storage/volumes/" }

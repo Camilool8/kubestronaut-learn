@@ -1,0 +1,41 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: kcna-mock, question: q47, title: "What belongs to continuous integration", domain: Cloud Native Application Delivery }
+    - { bank: kcna-mock, question: q48, title: "Where a built image goes", domain: Cloud Native Application Delivery }
+    - { bank: kcna-mock, question: q81, title: "Continuous delivery or continuous deployment", domain: Cloud Native Application Delivery }
+  reason: "The questions ask what CI is, where the image goes, and how the two kinds of CD are different."
+ownCluster:
+  kubeadm: |
+    # This is the last part of a pipeline: change the image, then wait for the Pods.
+    kubectl create deployment web --image=nginx:1.27
+    kubectl rollout status deployment/web --timeout=60s
+    kubectl set image deployment/web nginx=nginx:1.28
+    kubectl rollout status deployment/web --timeout=60s
+    # An image that does not exist: the change is accepted at once.
+    kubectl set image deployment/web nginx=nginx:nope
+    # But this command waits, and then fails. A pipeline turns red here.
+    kubectl rollout status deployment/web --timeout=10s || echo "the pipeline stops here"
+    # The old Pod still runs. Go back.
+    kubectl get pods
+    kubectl rollout undo deployment/web
+    kubectl rollout status deployment/web --timeout=60s
+    # Clean up.
+    kubectl delete deployment web
+  k3s: |
+    # This is the last part of a pipeline: change the image, then wait for the Pods.
+    kubectl create deployment web --image=nginx:1.27
+    kubectl rollout status deployment/web --timeout=60s
+    kubectl set image deployment/web nginx=nginx:1.28
+    kubectl rollout status deployment/web --timeout=60s
+    # An image that does not exist: the change is accepted at once.
+    kubectl set image deployment/web nginx=nginx:nope
+    # But this command waits, and then fails. A pipeline turns red here.
+    kubectl rollout status deployment/web --timeout=10s || echo "the pipeline stops here"
+    # The old Pod still runs. Go back.
+    kubectl get pods
+    kubectl rollout undo deployment/web
+    kubectl rollout status deployment/web --timeout=60s
+    # Clean up.
+    kubectl delete deployment web
+  differences: "none"

@@ -1,0 +1,355 @@
+lesson: "14.3"
+claims:
+  - id: c1
+    where: sceneLabels.runs
+    claim: "etcd keeps running while the snapshot is taken."
+    source: etcd
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "not affect the performance of the member."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: etcdctl snapshot save worked while the cluster ran. Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker."
+  - id: c2
+    where: sceneLabels.threeSub
+    claim: "etcd can run with three members."
+    source: etcd
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "You should run etcd as a cluster with an odd number of members."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The Kubernetes page recommends five members for production; three tolerate one failed member."
+  - id: c3
+    where: sceneLabels.copy
+    claim: "A delete is applied in all members."
+    source: whyetcd
+    url: https://etcd.io/docs/v3.6/learning/why/
+    passage: "etcd replicates all data within a single consistent replication group."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c4
+    where: steps.all.body.1
+    claim: "Every Deployment, Service and Secret of the cluster is stored in etcd."
+    source: etcd
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "All Kubernetes objects are stored in etcd. Periodically backing up the etcd"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Only when the cluster uses etcd. K3s with one server stores everything in SQLite (see the k3s records)."
+  - id: c5
+    where: steps.all.body.1
+    claim: "Nowhere else are the cluster objects stored (etcd is the backing store for all cluster data)."
+    source: etcd
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "etcd is a consistent and highly-available key value store used as Kubernetes' backing store for all cluster data."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c6
+    where: steps.all.body.2
+    claim: "If etcd is lost the machines still run."
+    source: etcd
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "current state. Although the scheduled pods might continue to run, no new pods"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says this for a failed etcd cluster (majority of members lost): Pods may keep running, but no change can be made. Pods that need the control plane to restart can still fail."
+  - id: c7
+    where: steps.all.body.2
+    claim: "Without etcd, the cluster can change nothing any more."
+    source: etcd
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "a cluster cannot make any changes to its current state,"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Loose. The page says Kubernetes cannot change its state and that a restore recovers the data. It does not say the cluster forgets everything; the data is still on the disk if the disk is whole. Proposed: 'the cluster cannot change anything'."
+  - id: c8
+    where: steps.save.body.1
+    claim: "A snapshot is one file with all the Kubernetes state."
+    source: etcd
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "scenarios, such as losing all control plane nodes. The snapshot file contains"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c9
+    where: steps.save.body.1
+    claim: "A snapshot can be taken from a live member and does not stop anything."
+    source: etcd
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "etcd supports built-in snapshot. A snapshot may either be created from a live"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: etcdctl snapshot save worked while the cluster ran. Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker."
+  - id: c10
+    where: steps.save.body.2
+    claim: "A backup should be taken before each upgrade."
+    source: upgrade
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/
+    passage: "kubeadm upgrade does not touch your workloads, only components internal to Kubernetes, but backups are always a best practice."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The kubeadm page says backups are a best practice. The etcd page says to back up before an etcd upgrade."
+  - id: c11
+    where: steps.save.body.2
+    claim: "The etcd data should be backed up regularly."
+    source: etcd
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "All Kubernetes objects are stored in etcd. Periodically backing up the etcd"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says 'periodically'. 'Every day' is the lesson's own advice."
+  - id: c12
+    where: steps.save.note.text
+    claim: "A kubeadm etcd answers only clients with valid certificates, so snapshot save needs --cacert, --cert and --key."
+    source: etcd
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "Once etcd is configured correctly, only clients with valid certificates can"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: without the certificate flags the command did not return in more than 5 minutes. Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker."
+  - id: c13
+    where: steps.save.note.text
+    claim: "The certificate files are in /etc/kubernetes/pki/etcd."
+    source: etcd
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "--cert=/etc/kubernetes/pki/etcd/server.crt \\"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page shows server.crt, server.key and ca.crt in that folder."
+  - id: c14
+    where: steps.save.note.text
+    claim: "Without the certificate flags, the command waits and does not end."
+    source: etcd
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    check: cluster
+    status: confirmed
+    verifiedBy: "cluster run"
+    date: 2026-12-26
+    note: "etcdctl 3.7 without the certificate flags did not return in more than 5 minutes."
+  - id: c15
+    where: steps.away.body.1
+    claim: "A snapshot can be checked with etcdutl snapshot status."
+    source: recovery
+    url: https://etcd.io/docs/v3.6/op-guide/recovery/
+    passage: "To understand which revision and hash a given snapshot contains, you can use the"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c16
+    where: steps.away.body.2
+    claim: "The snapshot has the Secrets, usually as plain text, because the API server stores resources without encryption by default."
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: "By default, the API server stores plain-text representations of resources into etcd, with"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "True by default. If encryption at rest is set up, Secrets in etcd are encrypted. The snapshot file also holds all the Kubernetes state, so the whole file is sensitive."
+  - id: c17
+    where: steps.away.body.2
+    claim: "The snapshot file should be encrypted."
+    source: etcd
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "sensitive Kubernetes data safe, encrypt the snapshot files."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c18
+    where: steps.after.body.2
+    claim: "A snapshot holds only the data up to the moment it was taken."
+    source: recovery
+    url: https://etcd.io/docs/v3.6/op-guide/recovery/
+    passage: "a given snapshot only contains the data lineage up until the point of when it was taken"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Measured: after a restore, the Deployment created after the snapshot was gone. Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker."
+  - id: c19
+    where: steps.restore.body.1
+    claim: "Stop the API server before the restore."
+    source: etcd
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "If any API servers are running in your cluster, you should not attempt to"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says to stop all API servers, restore, then restart them. It also advises restarting the scheduler, controller manager and kubelet."
+  - id: c20
+    where: steps.restore.note.text
+    claim: "kubeadm needs the new folder in the ConfigMap kubeadm-config too."
+    source: etcd
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "On a cluster that kubeadm manages, also set etcd.local.dataDir to <data-dir-location> in the kubeadm-config ConfigMap"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c21
+    where: steps.restore.body.1
+    claim: "The restore writes the snapshot into a new folder."
+    source: recovery
+    url: https://etcd.io/docs/v3.6/op-guide/recovery/
+    passage: "creates new etcd data directories"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "The page also allows the old folder if you delete it first. Measured: etcdutl snapshot restore into a new folder worked; into the same folder a second time it failed. Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker."
+  - id: c22
+    where: steps.restore.body.2
+    claim: "etcd is pointed to the new folder in its file etcd.yaml, then the Pods are started again."
+    source: etcd
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "first change /etc/kubernetes/manifests/etcd.yaml's volumes.hostPath.path for name: etcd-data to <data-dir-location>,"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Missing condition: on a kubeadm cluster the page also says to set etcd.local.dataDir in the kubeadm-config ConfigMap. Otherwise the next kubeadm upgrade writes an etcd manifest for the old folder. Measured: after the change the cluster had the snapshot state and its Pods ran again. Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker."
+  - id: c23
+    where: steps.back.body.1
+    claim: "After the restore the deleted Deployment is back and the kubelets start its Pods again."
+    source: recovery
+    url: https://etcd.io/docs/v3.6/op-guide/recovery/
+    passage: "a given snapshot only contains the data lineage up until the point of when it was taken"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: the cluster had the state of the snapshot, its Pods ran again, and the newer Deployment was gone. Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker."
+  - id: c24
+    where: steps.back.body.2
+    claim: "A restore is for a lost cluster."
+    source: etcd
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "employed to recover the data of a failed cluster."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c25
+    where: steps.members.body.1
+    claim: "Three members survive the loss of one machine."
+    source: recovery
+    url: https://etcd.io/docs/v3.6/op-guide/recovery/
+    passage: "etcd is designed to withstand machine failures. An etcd cluster automatically recovers from temporary failures"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "For N members etcd tolerates (N-1)/2 permanent failures, so three tolerate one."
+  - id: c26
+    where: steps.members.body.1
+    claim: "Members do not help when a person deletes something."
+    source: whyetcd
+    url: https://etcd.io/docs/v3.6/learning/why/
+    passage: "etcd replicates all data within a single consistent replication group."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Inferred: every change, including a delete, is replicated. No page says this in these words."
+  - id: c27
+    where: steps.members.body.2
+    claim: "Every member stores every change."
+    source: faq
+    url: https://etcd.io/docs/v3.6/faq/
+    passage: "After a majority of etcd members agree to commit a request, each etcd server applies the request to its data store"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c28
+    where: steps.members.body.2
+    claim: "A deleted object is deleted in all three members."
+    source: faq
+    url: https://etcd.io/docs/v3.6/faq/
+    passage: "After a majority of etcd members agree to commit a request, each etcd server applies the request to its data store"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Every member stores every change, and a deletion is a change like any other."
+  - id: c29
+    where: steps.recap.body.2
+    claim: "A restore goes into a new folder, with the API server stopped."
+    source: etcd
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "stop all API server instances"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured. Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker."
+  - id: c30
+    where: steps.recap.body.3
+    claim: "What came after the backup is lost."
+    source: recovery
+    url: https://etcd.io/docs/v3.6/op-guide/recovery/
+    passage: "a given snapshot only contains the data lineage up until the point of when it was taken"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: the Deployment created after the snapshot was gone after the restore. Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker."
+  - id: c31
+    where: steps.recap.check.answer
+    claim: "Other members also lose a deleted namespace, because every change goes to every member; only a backup still has it."
+    source: whyetcd
+    url: https://etcd.io/docs/v3.6/learning/why/
+    passage: "etcd replicates all data within a single consistent replication group."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "'Only a backup' is right in practice. A Git copy of the manifests also has the objects, but not the Secrets or live state."
+  - id: c32
+    where: practice.differences
+    claim: "K3s with one server has no etcd; it stores everything in SQLite."
+    source: k3sds
+    url: https://docs.k3s.io/datastore
+    passage: "SQLite is the default datastore, and will be used if no other datastore configuration is present"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: the data is in /var/lib/rancher/k3s/server/db, and 'k3s etcd-snapshot ls' says 'etcd datastore disabled'. This is for a default install with one server and no embedded etcd. Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker."
+  - id: c33
+    where: practice.ownCluster.k3s
+    claim: "With etcd inside, k3s saves snapshots by itself twice a day."
+    source: k3ssnap
+    url: https://docs.k3s.io/cli/etcd-snapshot
+    passage: "Scheduled snapshots are enabled by default, at 00:00 and 12:00 system time, with 5 snapshots retained per server node on local disk."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26

@@ -1,0 +1,35 @@
+simulator:
+  testable: false
+  reason: "No question of the simulator is about cost."
+ownCluster:
+  kubeadm: |
+    # You need metrics-server. This command must show numbers.
+    kubectl top nodes
+    # What the Pods on each node ask for, all together.
+    kubectl describe nodes | grep -A 8 "Allocated resources"
+    # Three Pods that ask for much and do nothing.
+    kubectl create deployment web --image=nginx:1.27 --replicas=3
+    kubectl set resources deployment web --requests=cpu=200m,memory=256Mi
+    kubectl rollout status deployment/web --timeout=120s
+    kubectl describe nodes | grep -A 8 "Allocated resources"
+    # After about a minute: what do they really use?
+    sleep 75
+    kubectl top pods -l app=web
+    # Clean up.
+    kubectl delete deployment web
+  k3s: |
+    # You need metrics-server. This command must show numbers.
+    kubectl top nodes
+    # What the Pods on each node ask for, all together.
+    kubectl describe nodes | grep -A 8 "Allocated resources"
+    # Three Pods that ask for much and do nothing.
+    kubectl create deployment web --image=nginx:1.27 --replicas=3
+    kubectl set resources deployment web --requests=cpu=200m,memory=256Mi
+    kubectl rollout status deployment/web --timeout=120s
+    kubectl describe nodes | grep -A 8 "Allocated resources"
+    # After about a minute: what do they really use?
+    sleep 75
+    kubectl top pods -l app=web
+    # Clean up.
+    kubectl delete deployment web
+  differences: "k3s has metrics-server from the start. On a kubeadm cluster you install it first."

@@ -1,0 +1,135 @@
+title: Admission control
+summary: >-
+  Your team may create Deployments. Then somebody creates one with 600 replicas by mistake.
+
+facts: {}
+
+sceneLabels:
+  kubectl: "kubectl"
+  api: "API server"
+  etcd: "etcd"
+  sheet: "Deployment"
+  six: "replicas: 6"
+  three: "replicas: 3"
+  may: "may: yes"
+  change: "first: change"
+  changeSub: "add a default"
+  check: "then: check"
+  checkSub: "yes or no"
+  policy: "Policy"
+  rule: "at most 5"
+  noEffect: "does nothing yet"
+  binding: "Binding"
+  where: "where, and what then"
+  refused: "refused"
+  stored: "stored"
+  hook: "Webhook"
+  hookSub: "your own program"
+  asks: "asks"
+
+codeComments:
+  "2": the rule
+  "10": when a Deployment is made or changed
+  "13": must be true
+  "17": where it counts
+  "22": refuse
+  "26": only in namespaces with this label
+
+steps:
+  why:
+    short: What is inside
+    label: "Allowed, but still not good"
+    kind: Concept
+    body:
+      - >-
+        RBAC only sees <b>who does what</b>: create a Deployment, yes or no. It never looks inside the object.
+      - >-
+        <b>Admission control</b> does. It comes next, before the API server stores a change. It does not look at reads.
+    sceneAlt: >-
+      Kubectl sends a Deployment with 6 replicas. The API server says that the caller may do this.
+
+  two:
+    short: Two halves
+    label: "First change, then check"
+    kind: Process
+    body:
+      - >-
+        The first half may <b>change the object</b>, for example to add a default. The second half may only <b>say yes or no</b>.
+      - >-
+        This order is important. The check sees the object as it will be stored. One no stops it all.
+    sceneAlt: >-
+      The Deployment is at the first station of the API server, which changes. The second one checks.
+
+  policy:
+    short: Your rule
+    label: "Write a rule in one line"
+    kind: Concept
+    body:
+      - >-
+        A <b>ValidatingAdmissionPolicy</b> is a rule of your own. This one says: a Deployment has <b>at most 5 replicas</b>.
+      - >-
+        The rule is one line, in a small language named CEL. <code>object</code> is what the caller sent.
+    cmd: "kubectl get validatingadmissionpolicies"
+    sceneAlt: >-
+      A Policy, at most 5, stands behind the API server. It does nothing yet.
+
+  binding:
+    short: Binding
+    label: "Say where the rule counts"
+    kind: Rule
+    body:
+      - >-
+        A policy alone does nothing. A <b>binding</b> says where it counts: here, in namespaces with the label <code>environment: test</code>.
+      - >-
+        It also says what to do. <b>Deny</b> refuses. <code>Warn</code> only tells the caller. <code>Audit</code> only writes it down.
+    cmd: "kubectl label namespace shop environment=test"
+    sceneAlt: >-
+      A binding is joined to the Policy. It says where the rule counts, and what then.
+
+  refused:
+    short: Refused
+    label: "Six is too many"
+    kind: Process
+    body:
+      - >-
+        Somebody sends a Deployment with 6 replicas. The rule asks: is 6 at most 5? No. So the API server <b>refuses it</b>.
+      - >-
+        Nothing is stored. The caller sees <b>your message</b>, and can fix the file.
+    cmd: "kubectl create deployment web -n shop --image=nginx:1.27 --replicas=6"
+    sceneAlt: >-
+      The Deployment with 6 replicas is at the second station. The Policy says at most 5. A stamp says: refused.
+
+  webhook:
+    short: Webhook
+    label: "Ask a program of your own"
+    kind: Concept
+    body:
+      - >-
+        Some rules need their own program. With a <b>webhook</b>, the API server asks a program that you run. Kyverno and Gatekeeper work this way.
+      - >-
+        If the program is down, <code>failurePolicy</code> decides: <b>refuse, or let in</b>.
+    sceneAlt: >-
+      The API server asks a webhook, your own program.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Admission control</b> looks inside the object.
+      - >-
+        First change, then <b>check</b>.
+      - >-
+        A rule needs <b>a policy and a binding</b>.
+    leadsTo: "Some rules for Pods are always the same. Has somebody already written them?"
+    check:
+      question: "Your rule is about <code>deployments</code>. Then <code>kubectl scale</code> sets 8 replicas, and it works. Why?"
+      answer: "It changes <code>deployments/scale</code>, another resource. Add it to the rule."
+    sceneAlt: >-
+      A Deployment with 3 replicas passed the Policy and its binding, and is stored in etcd.
+
+examDetails:
+  - question: "How do you see which admission controllers are on?"
+    answer: "Read the flags of the API server. <code>--enable-admission-plugins</code> adds to the default ones, <code>--disable-admission-plugins</code> takes away."
+    source: { title: "Admission Control in Kubernetes", url: "https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/" }

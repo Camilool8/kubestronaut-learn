@@ -1,0 +1,122 @@
+title: eBPF and seeing the network
+summary: >-
+  Each node has many rules for its calls. Can it be faster, and can you see what happens to a call?
+
+facts: {}
+
+sceneLabels:
+  web: "Pod web"
+  api: "Pod api"
+  kernel: "Kernel of the node"
+  rules: "Rules"
+  one: "one by one"
+  program: "eBPF program"
+  runs: "runs for each call"
+  map: "Map"
+  mapSub: "Service → Pod"
+  agent: "Cilium agent"
+  server: "API server"
+  label: "app: web"
+  number: "number 4321"
+  policy: "Policy"
+  policySub: "4321 may call api"
+  db: "Pod db"
+  hubble: "Hubble"
+  flow1: "web → api  forwarded"
+  flow2: "web → db   dropped"
+  dropped: "dropped"
+
+codeComments: {}
+
+steps:
+  path:
+    short: The long way
+    label: "A call goes past many rules"
+    kind: Concept
+    body:
+      - >-
+        Each call of a Pod goes through <b>the kernel</b>, the core of Linux on the node. There, rules say where it goes.
+      - >-
+        More Services mean more rules. With iptables, the kernel checks a new call against them <b>one by one</b>.
+    sceneAlt: >-
+      The call from the Pod web goes through the kernel of the node, past a pile of rules, to the Pod api.
+
+  ebpf:
+    short: eBPF
+    label: "A small program in the kernel"
+    kind: Concept
+    body:
+      - >-
+        <b>eBPF</b> puts a small program into the kernel. The kernel runs it at a certain point, for example for each call.
+      - >-
+        Is that dangerous? The kernel <b>checks the program first</b>, and takes only a safe one.
+    sceneAlt: >-
+      In the kernel, an eBPF program stands on the way of the call from the Pod web to the Pod api.
+
+  agent:
+    short: Cilium
+    label: "Cilium loads the programs"
+    kind: Process
+    body:
+      - >-
+        You do not write them. <b>Cilium</b> is a network plugin that uses eBPF. Its agent runs on each node.
+      - >-
+        The agent hears from Kubernetes when things change. When a Pod or a policy changes, it <b>updates the kernel</b>.
+    cmd: "kubectl get pods -n kube-system -l k8s-app=cilium"
+    sceneAlt: >-
+      The Cilium agent on the node reads from the API server and loads the eBPF program into the kernel.
+
+  lookup:
+    short: The short way
+    label: "It looks in a map"
+    kind: Process
+    body:
+      - >-
+        The program finds the Service in <b>a map</b>, a table in the kernel. It does not read a long list.
+      - >-
+        So Cilium can do the work of kube-proxy, and you can <b>leave kube-proxy out</b>.
+    sceneAlt: >-
+      The eBPF program looks in a map from Service to Pod. The call goes on to the Pod api.
+
+  identity:
+    short: Not by address
+    label: "Rules use labels, not addresses"
+    kind: Rule
+    body:
+      - >-
+        Pods come and go, and their addresses change. Cilium gives Pods with the same labels <b>one number</b>, their identity.
+      - >-
+        The rules use this number. A new Pod with these labels has <b>the same number</b>, so the rules stay as they are.
+    sceneAlt: >-
+      Two Pods web with the label app: web share the number 4321. The policy says that 4321 may call api.
+
+  hubble:
+    short: Hubble
+    label: "See each call"
+    kind: Action
+    body:
+      - >-
+        The programs see each call. <b>Hubble</b> makes a list from that: who called whom, and what happened.
+      - >-
+        Does a call get no answer? Look for <code>DROPPED</code>. It means that Cilium <b>stopped the call</b>, and the line says why.
+    cmd: "hubble observe --verdict DROPPED"
+    sceneAlt: >-
+      The call from web to api goes through. The call from web to db stops, with the stamp dropped. Hubble lists both.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>eBPF</b>: small, checked programs in the kernel.
+      - >-
+        <b>Cilium</b>: a network plugin that uses them, with rules for labels.
+      - >-
+        <b>Hubble</b>: the list of calls, and what happened to each.
+    leadsTo: "Your Pods can talk now. But when a Pod goes, its files go too. Where do you keep your data?"
+    check:
+      question: "A call from web to db gets no answer. How do you find out if a policy stopped it?"
+      answer: "Ask Hubble for the calls that were dropped. It shows who called whom."
+    sceneAlt: >-
+      The eBPF program in the kernel looks in a map, and the call from web goes on to the Pod api.

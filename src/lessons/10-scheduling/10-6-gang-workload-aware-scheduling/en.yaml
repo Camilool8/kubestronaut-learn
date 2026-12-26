@@ -1,0 +1,121 @@
+title: Gang scheduling
+summary: >-
+  Two big Jobs start at the same time. Each one gets some of its Pods. And nothing happens.
+
+facts: {}
+
+sceneLabels:
+  n1: "node-1"
+  n2: "node-2"
+  free: "3 free places"
+  ja: "Job red"
+  jb: "Job blue"
+  needs: "needs all 4 Pods"
+  has3: "3 of 4 run"
+  wait: "both wait"
+  group: "4 or none"
+  wl: "Workload"
+  wlSub: "the plan"
+  pg: "PodGroup"
+  pgSub: "one for each Job"
+  runs: "all 4 run"
+  waits: "waits, holds nothing"
+  off: "off by default"
+  g4: "group of 4"
+
+codeComments: {}
+
+steps:
+  need:
+    short: All at once
+    label: "This Job needs all four"
+    kind: Concept
+    body:
+      - >-
+        Some Jobs, such as training a model, split the work. They can only begin when <b>all Pods run</b>, here four.
+      - >-
+        With three Pods, such a Job does nothing. It only <b>takes up places</b>.
+    sceneAlt: >-
+      Two nodes have three free places each. Job red needs all of its 4 Pods.
+
+  stuck:
+    short: Stuck
+    label: "One by one, both get stuck"
+    kind: Process
+    body:
+      - >-
+        The scheduler places <b>one Pod at a time</b>. Two Jobs come together, and each gets three of the six places.
+      - >-
+        The fourth Pod of each finds no room. Both Jobs <b>wait for each other</b>, and all six places are wasted.
+    sceneAlt: >-
+      Three Pods of Job red run on node-1, and three of Job blue on node-2. One Pod of each has no place. A stamp says: both wait.
+
+  gang:
+    short: All or none
+    label: "Place the group together"
+    kind: Concept
+    body:
+      - >-
+        <b>Gang scheduling</b> looks at the group, not at the single Pod. It places <b>all four or none</b>.
+      - >-
+        You can also say how many are enough, with <code>minCount</code>.
+    sceneAlt: >-
+      The Pods of each Job have a line around them. The group gets 4 places or none.
+
+  objects:
+    short: Two objects
+    label: "How you describe a group"
+    kind: Concept
+    body:
+      - >-
+        A <b>Workload</b> is the plan: which groups there are, and how many Pods each one needs at least.
+      - >-
+        A <b>PodGroup</b> is one real group, made from that plan. Its Pods belong together.
+    sceneAlt: >-
+      The Workload is the plan. A PodGroup is made from it, for the four Pods of Job red.
+
+  together:
+    short: It works
+    label: "One runs, one waits"
+    kind: Process
+    body:
+      - >-
+        The scheduler finds four places for Job red, and <b>places all of its Pods</b>.
+      - >-
+        For Job blue, only two places are left. So it gets none, and <b>holds nothing</b>. Those two places are free for smaller Pods.
+    sceneAlt: >-
+      All four Pods of Job red run on the two nodes. Job blue waits as a group, and holds no place.
+
+  today:
+    short: Today
+    label: "New, and off by default"
+    kind: Rule
+    body:
+      - >-
+        Gang scheduling in Kubernetes is <b>Beta since 1.37</b>, and it is off by default. To use it, someone must turn on a feature gate and its API.
+      - >-
+        An <b>extra tool</b>, such as Volcano or Kueue, can also start a whole group at once.
+    note:
+      title: "Only when they are placed"
+      text: "If a Pod of the group fails later, the others are not removed for it."
+    cmd: "kubectl api-resources --api-group=scheduling.k8s.io"
+    sceneAlt: >-
+      The Workload, the PodGroup and the four Pods of Job red, with a stamp: off by default.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>One by one</b>, big Jobs can block each other.
+      - >-
+        <b>Gang scheduling</b>: all Pods of a group, or none.
+      - >-
+        <b>Workload</b> is the plan, and PodGroup is one group.
+    leadsTo: "Your Pods have their places. But tomorrow twice as many customers come. Who adds Pods?"
+    check:
+      question: "A web shop has four Pods. Does it need gang scheduling?"
+      answer: "No. Each Pod can serve customers alone, so three are better than none."
+    sceneAlt: >-
+      All four Pods of Job red run on the two nodes. Job blue waits as a group, and holds no place.

@@ -17,7 +17,7 @@ export default defineLesson<State>({
     { id: "kubeadm-overview", title: "Kubeadm", url: "https://kubernetes.io/docs/reference/setup-tools/kubeadm/", publisher: "Kubernetes Documentation" },
     { id: "kubeadm-config", title: "kubeadm Configuration (v1beta4)", url: "https://kubernetes.io/docs/reference/config-api/kubeadm-config.v1beta4/", publisher: "Kubernetes Documentation" },
     { id: "etcd-faq", title: "Frequently Asked Questions (FAQ)", url: "https://etcd.io/docs/v3.6/faq/", publisher: "etcd" },
-    { id: "cka-curriculum", title: "Certified Kubernetes Administrator (CKA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/master/CKA_Curriculum.pdf", publisher: "CNCF" },
+    { id: "cka-curriculum", title: "Certified Kubernetes Administrator (CKA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/main/CKA_Curriculum.pdf", publisher: "CNCF" },
   ],
   code: {
     file: "kubeadm-config.yaml",

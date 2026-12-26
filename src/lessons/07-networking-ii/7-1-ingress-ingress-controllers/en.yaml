@@ -1,0 +1,135 @@
+title: Ingress and Ingress controllers
+summary: >-
+  Your shop has two Services, and you want one address for both. Who sends each call to the right one?
+
+factsTitle: From outside
+
+facts:
+  addresses:
+    short: "address for the outside|addresses for the outside"
+    label: Addresses for the outside
+
+sceneLabels:
+  laptop: "Your laptop"
+  https: "HTTPS"
+  http: "HTTP"
+  lb1: "Load balancer"
+  lb1Ip: "203.0.113.10"
+  lb2: "Load balancer"
+  lb2Ip: "203.0.113.11"
+  web: "Service web"
+  api: "Service api"
+  gone: "nobody here"
+  ing: "Ingress shop"
+  rootRule: "/ → web"
+  apiRule: "/api → api"
+  door: "Ingress controller"
+  doorIp: "203.0.113.10"
+  secret: "Secret shop-tls"
+  secretSub: "certificate and key"
+  frozen: "frozen"
+
+codeComments:
+  "6": which controller reads it
+  "9": the Secret with the certificate
+  "11": the name in the address
+  "14": all paths, to web
+  "18": paths under /api, to api
+
+steps:
+  doors:
+    short: Two doors
+    label: "A door for each Service"
+    kind: Concept
+    body:
+      - >-
+        Your shop has two parts, <code>web</code> and <code>api</code>. With a load balancer for each, you have <b>two addresses</b>.
+      - >-
+        You want <b>one address</b> for the shop. The path says where the call goes: <code>/api</code> to <code>api</code>, the rest to <code>web</code>.
+    cmd: "kubectl get services"
+    sceneAlt: >-
+      Your laptop calls two load balancers with two addresses. One leads to the Service web, the other to the Service api.
+
+  rules:
+    short: The rules
+    label: "An Ingress is a list of rules"
+    kind: Rule
+    body:
+      - >-
+        An <b>Ingress</b> has these rules: a host name, a path, and the Service for it.
+      - >-
+        But rules do nothing alone. Nobody reads them yet, so the call <b>reaches no Service</b>.
+    cmd: "kubectl apply -f shop-ingress.yaml"
+    sceneAlt: >-
+      The Ingress shop has two rules: / to web, and /api to api. Above it is an empty outline, and the call from your laptop stops there.
+
+  controller:
+    short: The controller
+    label: "Somebody reads the rules"
+    kind: Process
+    body:
+      - >-
+        An <b>Ingress controller</b> reads the rules. All calls come to it, and it sends each one to the right Service.
+      - >-
+        You <b>install it yourself</b>; k3s brings one, Traefik. Line 6 has the name of its class, so it knows this Ingress is its own.
+    cmd: "kubectl get ingress shop"
+    sceneAlt: >-
+      The Ingress controller, a Pod, stands where the outline was. It reads the Ingress, and has an arrow to web and one to api.
+
+  https:
+    short: HTTPS
+    label: "HTTPS ends at the controller"
+    kind: Concept
+    body:
+      - >-
+        For HTTPS, the controller needs a certificate and its key. They are in a <b>Secret</b>, and line 9 has its name.
+      - >-
+        Your laptop talks HTTPS with the controller. From there to the Pods, the call is usually <b>plain HTTP</b>.
+    cmd: "kubectl get secret shop-tls"
+    sceneAlt: >-
+      The way from your laptop to the Ingress controller is HTTPS, and from there to the Service web it is HTTP. The Secret shop-tls
+      gives its certificate and key to the controller.
+
+  frozen:
+    short: Frozen
+    label: "It works, but it does not grow"
+    kind: Rule
+    body:
+      - >-
+        The Ingress API is <b>frozen</b>. It stays in Kubernetes, but it gets nothing new.
+      - >-
+        For new work, the project recommends the <b>Gateway API</b>.
+    note:
+      title: "Do I still learn Ingress?"
+      text: "Yes. It is in the CKA exam, and it stays in Kubernetes."
+    sceneAlt: >-
+      The way from your laptop to the two Services is the same. A stamp next to the Ingress says frozen.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>Ingress</b>: rules that send a host and path to a Service.
+      - >-
+        <b>Ingress controller</b>: reads the rules and passes the calls on.
+      - >-
+        Without a controller, <b>nothing happens</b>.
+    leadsTo: "Ingress gets nothing new. What does the Gateway API do better?"
+    check:
+      question: "You make an Ingress, but it never gets an address. What do you check?"
+      answer: "Is there an Ingress controller? And does the class in the Ingress belong to it?"
+    sceneAlt: >-
+      Your laptop calls the Ingress controller. It reads the rules in the Ingress, and sends the calls to web or api.
+
+examDetails:
+  - question: "What does <code>pathType: Exact</code> do?"
+    answer: "Only that whole path matches. With <code>Prefix</code>, <code>/api</code> also matches <code>/api/users</code>, but not <code>/apis</code>."
+    source: { title: "Ingress", url: "https://kubernetes.io/docs/concepts/services-networking/ingress/" }
+  - question: "What if an Ingress has no <code>ingressClassName</code>?"
+    answer: "It gets the default class, if the cluster has one. An IngressClass is the default when it has the annotation <code>ingressclass.kubernetes.io/is-default-class</code>."
+    source: { title: "Ingress", url: "https://kubernetes.io/docs/concepts/services-networking/ingress/" }
+  - question: "How do you make an Ingress without a file?"
+    answer: "<code>kubectl create ingress shop --class=traefik --rule=\"shop.example.com/*=web:80\"</code>. The <code>*</code> makes the path a prefix."
+    source: { title: "kubectl create ingress", url: "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_ingress/" }

@@ -1,0 +1,147 @@
+title: TLS with cert-manager
+summary: >-
+  A certificate is good for some weeks. Then browsers show a warning instead of your shop. Who renews it in time?
+
+factsTitle: The certificate
+
+facts:
+  days:
+    short: "day left on the certificate|days left on the certificate"
+    label: Days left
+
+sceneLabels:
+  laptop: "Your laptop"
+  door: "Ingress controller"
+  secret: "Secret shop-tls"
+  old: "0 days left"
+  fresh: "90 days left"
+  expired: "expired"
+  renewed: "in time"
+  ctrl: "cert-manager"
+  issuer: "Issuer"
+  issuerSub: "who signs"
+  issuerCa: "Let's Encrypt signs"
+  cert: "Certificate"
+  certSub: "what you want"
+  certHost: "shop.example.com"
+  certSecret: "into shop-tls"
+  made: "made for you"
+  ca: "Let's Encrypt"
+  caSub: "signs certificates"
+  ing: "Ingress shop"
+  ingSub: "one more line"
+
+codeComments:
+  "7": who signs
+  "10": how you prove the name is yours
+  "17": where the certificate goes
+  "18": the name of your site
+  "19": the Issuer above
+
+steps:
+  expires:
+    short: It expires
+    label: "A certificate has an end"
+    kind: Concept
+    body:
+      - >-
+        The certificate of your shop is in the Secret <code>shop-tls</code>. It is good <b>for a limited time</b>.
+      - >-
+        Nobody renewed it. Now browsers show <b>a warning</b> instead of your shop.
+    cmd: "kubectl get secret shop-tls -o jsonpath='{.data.tls\\.crt}' | base64 -d | openssl x509 -noout -enddate"
+    sceneAlt: >-
+      Your laptop calls the Ingress controller. The Secret shop-tls has 0 days left, and a stamp says expired.
+
+  manager:
+    short: cert-manager
+    label: "A controller for certificates"
+    kind: Concept
+    body:
+      - >-
+        <b>cert-manager</b> is a controller that you install. It gets certificates, and renews them.
+      - >-
+        You write two things for it. The Issuer says who signs. The Certificate says <b>what you want</b>.
+    cmd: "kubectl get pods -n cert-manager"
+    sceneAlt: >-
+      cert-manager reads two sheets: the Issuer, who signs, and the Certificate, what you want.
+
+  issuer:
+    short: Who signs
+    label: "Let's Encrypt signs it"
+    kind: Process
+    body:
+      - >-
+        Browsers trust a certificate only if somebody they know <b>signed it</b>. Let's Encrypt does that for free.
+      - >-
+        First you prove that <b>the name is yours</b>. Here, Let's Encrypt calls your site, and cert-manager gives the right answer.
+    cmd: "kubectl get issuer"
+    sceneAlt: >-
+      The Issuer names Let's Encrypt. cert-manager sends a request to it, and the signed certificate comes back.
+
+  certificate:
+    short: What you want
+    label: "You ask for a certificate"
+    kind: Process
+    body:
+      - >-
+        The Certificate has <b>the name</b> of your site, and the Secret to put it in.
+      - >-
+        cert-manager does the rest. It writes the certificate and its key in <code>shop-tls</code>, where the Ingress <b>looks for them</b>.
+    cmd: "kubectl get certificate shop"
+    sceneAlt: >-
+      cert-manager reads the Certificate for shop.example.com, and writes the Secret shop-tls. It has 90 days left.
+
+  renews:
+    short: It renews
+    label: "It does it again, in time"
+    kind: Process
+    body:
+      - >-
+        When a third of the time is left, cert-manager <b>asks for a new one</b>. For 90 days, that is 30 days before the end.
+      - >-
+        It writes it in the same Secret. <b>Nobody has to remember</b>.
+    cmd: "kubectl describe certificate shop"
+    sceneAlt: >-
+      cert-manager asks Let's Encrypt again, and writes the new certificate in the Secret. A stamp says in time.
+
+  ingress:
+    short: One line
+    label: "One line is enough"
+    kind: Action
+    body:
+      - >-
+        You can leave out the Certificate. The <code>tls</code> lines of your Ingress have the name and the Secret. Add <b>one annotation</b> with the Issuer.
+      - >-
+        cert-manager sees it, and <b>makes the Certificate</b> for you.
+    cmd: "kubectl annotate ingress shop cert-manager.io/issuer=lets-encrypt"
+    sceneAlt: >-
+      The Ingress shop has one more line. From it comes a Certificate, made for you, and cert-manager writes the Secret.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>Issuer</b>: who signs.
+      - >-
+        <b>Certificate</b>: the name you want, and the Secret for it.
+      - >-
+        cert-manager <b>renews it</b> before the end.
+    leadsTo: "The way in is safe now. But inside the cluster, every Pod can call every Pod. Do you want that?"
+    check:
+      question: "Your Certificate is not ready after ten minutes. Where do you look?"
+      answer: "Describe the Certificate, then its CertificateRequest, Order and Challenge. The Challenge says why the proof fails."
+    sceneAlt: >-
+      cert-manager writes the Secret shop-tls, with 90 days left. The Ingress controller uses it for the calls from your laptop.
+
+examDetails:
+  - question: "How do you make a TLS Secret by hand?"
+    answer: "<code>kubectl create secret tls shop-tls --cert=tls.crt --key=tls.key</code>. Its type is <code>kubernetes.io/tls</code>."
+    source: { title: "kubectl create secret tls", url: "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_secret_tls/" }
+  - question: "What is a ClusterIssuer?"
+    answer: "An Issuer for the whole cluster. An Issuer works only in its own namespace."
+    source: { title: "Issuer", url: "https://cert-manager.io/docs/concepts/issuer/" }
+  - question: "Do you need a public site to try cert-manager?"
+    answer: "No. An Issuer with <code>selfSigned: {}</code> works in any cluster. Browsers do not trust its certificates."
+    source: { title: "SelfSigned", url: "https://cert-manager.io/docs/configuration/selfsigned/" }

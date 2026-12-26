@@ -1,0 +1,136 @@
+title: The Kubernetes network model and CNI
+summary: >-
+  Your Pods are on different nodes. How does one Pod reach another one?
+
+factsTitle: In the cluster
+
+facts:
+  addresses:
+    short: "Pod address|Pod addresses"
+    label: Pod addresses
+
+sceneLabels:
+  node1: node-1
+  node2: node-2
+  podA: Pod a
+  podB: Pod b
+  podC: Pod c
+  podNew: Pod b, new
+  podGone: nobody here
+  ipA: 10.1.1.4
+  ipB: 10.1.1.5
+  ipC: 10.1.2.4
+  ipNew: 10.1.1.9
+  plugin: Network plugin
+  wires: gives addresses
+  waits: not ready
+
+codeComments: {}
+
+steps:
+  addresses:
+    short: Addresses
+    label: "Each Pod has its own address"
+    kind: Rule
+    body:
+      - >-
+        The Pods are closed again: one block is one Pod. Each gets <b>its own IP address</b>, and no other Pod has the same one.
+      - >-
+        It does not matter which node the Pod is on. The addresses here are examples.
+    cmd: kubectl get pods -o wide
+    sceneAlt: >-
+      Two nodes. Pod a, 10.1.1.4, and Pod b, 10.1.1.5, are on node-1. Pod c, 10.1.2.4, is on node-2.
+
+  near:
+    short: Same node
+    label: "To a Pod next door"
+    kind: Process
+    body:
+      - >-
+        Pod a sends a request to <b>the address of Pod b</b>. Both are on the same node, so the request stays there.
+      - >-
+        Pod a needs no port on the node, and no other setting. The <b>address is enough</b>.
+    cmd: kubectl exec a -- ping -c 1 10.1.1.5
+    sceneAlt: >-
+      An arrow goes from Pod a to Pod b on the same node.
+
+  far:
+    short: Other node
+    label: "To another node, the same way"
+    kind: Process
+    body:
+      - >-
+        Pod c is on another node. Pod a does <b>the same thing</b>, and uses the address of Pod c.
+      - >-
+        Pod c also sees <b>the real address</b> of Pod a. Nothing on the way changes it.
+    cmd: kubectl exec a -- ping -c 1 10.1.2.4
+    note:
+      title: "Can every Pod reach every Pod?"
+      text: "Yes, at first. A <b>NetworkPolicy</b> can close some of these ways."
+    sceneAlt: >-
+      An arrow goes from Pod a on node-1 to Pod c on node-2.
+
+  plugin:
+    short: The plugin
+    label: "A plugin makes the network"
+    kind: Concept
+    body:
+      - >-
+        Kubernetes says how the network must work, but it does not make it. A <b>network plugin</b> does, such as Calico or Cilium.
+      - >-
+        For each new Pod, the container runtime calls the plugin through <b>CNI</b>. The plugin connects the Pod and gives it an address.
+    cmd: kubectl get pods -n kube-system -o wide
+    sceneAlt: >-
+      On each of the two nodes stands a program, the network plugin, next to the Pods.
+
+  without:
+    short: Without it
+    label: "No plugin, no Pod network"
+    kind: Rule
+    body:
+      - >-
+        A new cluster made with <code>kubeadm</code> has <b>no network plugin</b>. You choose one and add it.
+      - >-
+        Until then the nodes are <b>NotReady</b>, and Pods that need an address have to wait.
+    cmd: kubectl get nodes
+    sceneAlt: >-
+      The two nodes are empty. A stamp on each one says not ready.
+
+  changes:
+    short: It changes
+    label: "A new Pod, a new address"
+    kind: Rule
+    body:
+      - >-
+        Pod b is deleted, and a new one takes its place. The new Pod gets <b>another address</b>.
+      - >-
+        Pod a still calls the old address, and <b>nobody answers</b>. So do not write the address of a Pod in your app.
+    cmd: kubectl get pods -o wide --watch
+    sceneAlt: >-
+      Pod a calls 10.1.1.5, where there is only a dashed outline. The new Pod b stands beside it with the address 10.1.1.9.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>Each Pod</b> has its own IP address, and can reach all the others.
+      - >-
+        <b>Network plugin</b>: connects each Pod and gives it its address. CNI is how it is called.
+      - >-
+        A new Pod gets <b>a new address</b>.
+    leadsTo: "The addresses change all the time. What address do you give to your app?"
+    check:
+      question: "You made a cluster with <code>kubeadm</code>, and its nodes stay <code>NotReady</code>. What is probably missing?"
+      answer: "The network plugin. Without one, the nodes stay <code>NotReady</code>."
+    sceneAlt: >-
+      Pod a on node-1 reaches Pod c on node-2 by its address.
+
+examDetails:
+  - question: "Where does the container runtime look for the network plugin?"
+    answer: "By default, the settings are in <code>/etc/cni/net.d</code>, and the programs are in <code>/opt/cni/bin</code>."
+    source: { title: "containerd CRI plugin config guide", url: "https://github.com/containerd/containerd/blob/main/docs/cri/config.md" }
+  - question: "Which Pods share the IP address of their node?"
+    answer: "Pods with <code>hostNetwork: true</code>. They use the network of the node, so their calls come from its address."
+    source: { title: "Pod v1", url: "https://kubernetes.io/docs/reference/kubernetes-api/core/pod-v1/" }

@@ -20,7 +20,7 @@ export default defineLesson<State>({
     { id: "architecture", title: "Cluster Architecture", url: "https://kubernetes.io/docs/concepts/architecture/", publisher: "Kubernetes Documentation" },
     { id: "ccm", title: "Cloud Controller Manager", url: "https://kubernetes.io/docs/concepts/architecture/cloud-controller/", publisher: "Kubernetes Documentation" },
     { id: "leases", title: "Leases", url: "https://kubernetes.io/docs/concepts/architecture/leases/", publisher: "Kubernetes Documentation" },
-    { id: "kcna-curriculum", title: "Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/master/KCNA_Curriculum.pdf", publisher: "CNCF" },
+    { id: "kcna-curriculum", title: "Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf", publisher: "CNCF" },
   ],
   code: {
     file: "big.yaml",

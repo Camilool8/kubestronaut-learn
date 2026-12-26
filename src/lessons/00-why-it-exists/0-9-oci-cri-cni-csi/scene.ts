@@ -87,8 +87,8 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
     const s = SLOTS[i]!;
     const b = PARTS[i]!;
     actors.set(`socket-${i}`, socket(root, { at: s, facing: "y" }));
-    const offset = ([[-70, -20], [-60, 50], [10, 64]] as const satisfies readonly Offset[])[i]!;
-    const g = app(root, { at: b, size: FRONT, plug: "y", sticker: { title: label(title), sub: [label(sub)], offset, anchor: [b.x + 0.2, b.y + b.d, b.h * 0.6] } });
+    const offset = ([[-70, -20], [-60, 50], [40, 44]] as const satisfies readonly Offset[])[i]!;
+    const g = app(root, { at: b, size: FRONT, plug: "y", sticker: { title: label(title), sub: [label(sub)], offset, anchor: [i === 2 ? b.x + b.w - 0.1 : b.x + 0.2, b.y + b.d, i === 2 ? 0 : b.h * 0.6] } });
     plugged(g, true);
     actors.set(`part-${i}`, g);
   });

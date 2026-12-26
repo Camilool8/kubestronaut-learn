@@ -1,0 +1,142 @@
+title: Cost and sustainability
+summary: >-
+  Your cloud bill has doubled. Which Pod did it?
+
+facts: {}
+
+sceneLabels:
+  nodes: "Three nodes"
+  nodesSub: "you pay for all"
+  cap: "The node is full"
+  capSub: "no more to ask for"
+  asks: "Asks for 500m"
+  uses: "Uses 100m"
+  ta: "Team a"
+  tb: "Team b"
+  idle: "Nobody"
+  small: "Smaller requests"
+  smallSub: "more fit on a node"
+  less: "One node less"
+  lessSub: "now you save"
+  spot: "Spot machine"
+  spotSub: "cheap, can go"
+  batch: "A nightly job"
+  batchSub: "can start again"
+  safe: "Normal"
+  web: "Your shop"
+  eve: "Evening"
+  eveSub: "dirtier power"
+  noon: "Noon"
+  noonSub: "cleaner power"
+  job: "Big job"
+  jobSub: "can wait"
+
+codeComments: {}
+
+steps:
+  bill:
+    short: The bill
+    label: "You pay for nodes, not for Pods"
+    kind: Concept
+    body:
+      - >-
+        The cloud sends a bill for <b>your nodes</b>, for the time they run. It does not matter what they do.
+      - >-
+        A node with nothing on it costs <b>the same</b> as a full one. So the question is: why do you have so many?
+    sceneAlt: >-
+      Three nodes, and you pay for all of them. The third one is empty.
+
+  full:
+    short: Full
+    label: "A node is full on paper"
+    kind: Concept
+    body:
+      - >-
+        The scheduler adds up <b>the requests</b>. When they fill the node, no more Pods can go there.
+      - >-
+        It does not look at <b>what they use</b>. So a node can be full and do almost nothing.
+    cmd: "kubectl describe nodes"
+    sceneAlt: >-
+      One node with four big requests on it. The node is full: no more to ask for.
+
+  gap:
+    short: The gap
+    label: "Asked for a lot, used a little"
+    kind: Concept
+    body:
+      - >-
+        This Pod asks for 500m of CPU and uses 100m. You <b>pay for the rest</b>, and nobody has it.
+      - >-
+        Somebody was careful once, and <b>never looked again</b>. So compare the two numbers for each app.
+    cmd: "kubectl top pods"
+    sceneAlt: >-
+      Four small Pods stand on big requests. One asks for 500m and uses 100m.
+
+  who:
+    short: Who?
+    label: "Whose money is it?"
+    kind: Process
+    body:
+      - >-
+        Give each app a label with its team. <b>OpenCost</b> then shows what each team costs, and what <b>nobody asked for</b>.
+      - >-
+        Show the numbers to the teams. The ones who set the requests are the ones who can change them.
+    sceneAlt: >-
+      Three bars: team a, team b, and nobody, the part that was not asked for.
+
+  save:
+    short: Save
+    label: "You save when a node goes"
+    kind: Rule
+    body:
+      - >-
+        Make the requests smaller first. That alone <b>saves nothing</b>: the bill is still for the same nodes.
+      - >-
+        Then a <b>node autoscaler</b> moves the Pods together and removes a node. Now you pay less.
+    note:
+      title: "Keep a little free"
+      text: "A Pod that dies needs a place to start again. Some free room is not waste, if you know why you have it."
+    sceneAlt: >-
+      Smaller requests: four Pods fit on one node. The other node is gone, and now you save.
+
+  spot:
+    short: Spot
+    label: "Cheap machines that can go"
+    kind: Concept
+    body:
+      - >-
+        Clouds sell machines that they do not need now, for <b>much less</b>. But they can take them back after <b>a short warning</b>.
+      - >-
+        Use them for work that can start again, like a nightly job. Keep your database away from them.
+    sceneAlt: >-
+      Your shop is on a normal machine. A nightly job, which can start again, is on a cheap spot machine.
+
+  energy:
+    short: Energy
+    label: "The same question for energy"
+    kind: Concept
+    body:
+      - >-
+        A server that does little still needs a lot of power. Fewer nodes also help <b>the climate</b>.
+      - >-
+        And the hour matters: at noon there can be more power from the sun. Work that can wait can move there. <b>Kepler</b> estimates the energy of each Pod.
+    sceneAlt: >-
+      A day with two points. In the evening the power is dirtier, at noon it is cleaner. The big job can wait for noon.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        You pay for <b>nodes</b>, and requests fill them.
+      - >-
+        <b>Smaller requests</b> first, then fewer nodes.
+      - >-
+        <b>Spot</b>: only for work that can start again.
+    leadsTo: "One kind of work needs the most expensive nodes of all. What does AI change?"
+    check:
+      question: "You cut all requests by half. The next bill is the same. Why?"
+      answer: "You still have the same nodes. You save only when the Pods move together, and nodes go away."
+    sceneAlt: >-
+      Smaller requests: four Pods fit on one node. The other node is gone, and now you save.

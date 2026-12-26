@@ -1,0 +1,375 @@
+lesson: "9.1"
+claims:
+  - id: c1
+    where: summary
+    claim: "A Pod with no limits can try to use any amount of node resources, which hurts the other Pods on the node."
+    source: qos
+    url: https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/
+    passage: "a Pod that is Burstable can try to use any amount of node resources."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c2
+    where: steps.numbers.body.1
+    claim: "The request is what a container needs and the node keeps it free for it."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "The kubelet also reserves at least the request amount of that system resource specifically for that Pod or container to use."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c3
+    where: steps.numbers.body.1
+    claim: "The limit is the most a container may use."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "the kubelet enforces those limits so that the running workload is not allowed to use more of that resource than the limit you set."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c4
+    where: steps.numbers.body.2
+    claim: "Requests and limits are set for CPU and for memory; 250m is a quarter of a CPU; Mi is the power-of-two suffix, so 64Mi is 64 mebibytes."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "a request for 0.25 CPU and 64MiB"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page's own example uses 0.25 CPU and 64MiB; the suffix Mi is listed with the power-of-two suffixes Ei, Pi, Ti, Gi, Mi, Ki."
+  - id: c5
+    where: steps.scheduler.body.1
+    claim: "The scheduler adds up the requests of the Pods that are already on a node."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "the sum of the resource requests of the scheduled Pods is less than the capacity of the node"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c6
+    where: steps.scheduler.body.2
+    claim: "The scheduler does not look at how much the Pods use now, so a node can be full of idle Pods."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "although actual memory or CPU resource usage on nodes is very low, the scheduler still refuses to place a Pod"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c7
+    where: steps.scheduler.cmd
+    claim: "kubectl describe nodes | grep -A8 'Allocated resources' shows the requests and limits already counted on a node."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "Allocated resources:"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page prints this heading in its kubectl describe node output. The docs verifier did not run the command."
+  - id: c8
+    where: steps.full.body.1
+    claim: "A Pod whose request does not fit on any node stays Pending, and the scheduler keeps trying until a place is found."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "the Pod remains unscheduled until a place can be found."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c9
+    where: steps.full.body.1
+    claim: "A Pod asking for 500 CPUs stayed Pending with a FailedScheduling event that says Insufficient cpu."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "Warning FailedScheduling 23s default-scheduler 0/42 nodes available: insufficient cpu"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker. Measured: the Pod big with a request of 500 CPUs stayed Pending, with FailedScheduling and Insufficient cpu in its events."
+  - id: c10
+    where: steps.full.body.2
+    claim: "The events can say Insufficient memory, and the fixes are to ask for less or to add a node."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "Similar error messages can also suggest failure due to insufficient memory (PodExceedsFreeMemory)."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The same page lists 'Add more nodes to the cluster.' as the first fix. The page prints the message in lower case."
+  - id: c11
+    where: steps.full.cmd
+    claim: "kubectl describe pod big shows the FailedScheduling event of the Pod that does not fit."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "kubectl describe pod frontend | grep -A 9999999999 Events"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker. Measured with the Pod big (500 CPUs): the events show FailedScheduling and Insufficient cpu."
+  - id: c12
+    where: steps.cpu.body.1
+    claim: "Over its CPU limit a container is throttled: the kernel makes it wait."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "the kernel waits before allowing that cgroup to resume execution."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c13
+    where: steps.cpu.body.2
+    claim: "Throttling does not kill the container, but it can slow the whole Pod down."
+    source: pod-level-blog
+    url: https://kubernetes.io/blog/2025/09/22/kubernetes-v1-34-pod-level-resources/
+    passage: "a sidecar (e.g., a logging agent or service mesh proxy) hitting its individual CPU limit could be throttled and slow down the entire Pod"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The cited resources page contrasts throttling for cpu with OOM kills for memory, so nothing is killed for cpu."
+  - id: c14
+    where: steps.memory.body.1
+    claim: "A memory limit is enforced by the kernel with out of memory kills, so a container over its limit can be killed."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "When a container uses more than its memory limit, the kernel may terminate it."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c15
+    where: steps.memory.body.2
+    claim: "A killed container starts again, but only if the killed process is the container's main process and the container may restart."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "If that process is the container's PID 1, and the container is marked as restartable, Kubernetes restarts the container."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The lesson says 'Then the container starts again' without these two conditions."
+  - id: c16
+    where: steps.memory.body.2
+    claim: "The last state of the container says OOMKilled, because it tried to use more memory than its limit."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "The OOMKilled reason shows that the container tried to use more memory than its limit."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c17
+    where: steps.memory.body.2
+    claim: "If it happens often, find the memory leak or raise the limit."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "consider setting a higher memory limit (and possibly request) for that container."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c18
+    where: steps.memory.cmd
+    claim: "A container over its 50Mi memory limit showed Last State Terminated, reason OOMKilled, exit code 137."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "Last State: Terminated Reason: OOMKilled Exit Code: 137"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker. Measured with the Pod hog (50Mi limit, tail /dev/zero): kubectl describe pod hog | grep -A3 'Last State' showed Terminated, OOMKilled, exit code 137."
+  - id: c19
+    where: steps.qos.body.1
+    claim: "When a node runs out of resources, BestEffort Pods go first, then Burstable."
+    source: qos
+    url: https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/
+    passage: "Kubernetes will first evict BestEffort Pods running on that Node, followed by Burstable and finally Guaranteed Pods."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c20
+    where: steps.qos.body.1
+    claim: "BestEffort means no container has a CPU or memory request or limit."
+    source: qos
+    url: https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/
+    passage: "none of the Containers in the Pod have a memory limit or a memory request"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c21
+    where: steps.qos.body.2
+    claim: "Guaranteed means every container has CPU and memory limits and each request equals its limit."
+    source: qos
+    url: https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/
+    passage: "For every Container in the Pod, the memory limit must equal the memory request."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page lists the same rule for CPU. With Pod-level resources the numbers can instead sit on the Pod; see lesson 9.4."
+  - id: c22
+    where: steps.qos.note.text
+    claim: "A Pod that uses less than its request is not the first to go; under resource pressure only Pods over their request are candidates."
+    source: qos
+    url: https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/
+    passage: "only Pods exceeding resource requests are candidates for eviction."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c23
+    where: steps.qos.cmd
+    claim: "web.yaml (requests 250m/64Mi, limits 500m/128Mi) got the class Burstable."
+    source: qos
+    url: https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/
+    passage: "At least one Container in the Pod has a memory or CPU request or limit"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker. Measured: kubectl get pod web -o jsonpath='{.status.qosClass}' printed Burstable."
+  - id: c24
+    where: steps.recap.body.1
+    claim: "The scheduler counts the request."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "the sum of the resource requests of the scheduled Pods is less than the capacity of the node"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c25
+    where: steps.recap.body.2
+    claim: "The limit is the most a container may use."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "the kubelet enforces those limits so that the running workload is not allowed to use more of that resource than the limit you set."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c26
+    where: steps.recap.body.3
+    claim: "Over the CPU limit a container is slower; over the memory limit it can be killed."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "cpu limits are enforced by CPU throttling."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The memory half is in the claim for steps.memory.body.1."
+  - id: c27
+    where: steps.recap.check.question
+    claim: "A node with low CPU use can still make a new Pod Pending with Insufficient cpu."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "although actual memory or CPU resource usage on nodes is very low, the scheduler still refuses to place a Pod"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c28
+    where: steps.recap.check.answer
+    claim: "The requests of the other Pods fill the node, and the scheduler counts requests, not use."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "This protects against a resource shortage on a node when resource usage later increases"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c29
+    where: codeComments.11
+    claim: "The CPU request 250m is a quarter of a CPU kept for the container."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "The kubelet also reserves at least the request amount of that system resource specifically for that Pod or container to use."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c30
+    where: codeComments.12
+    claim: "The memory request is kept for the container."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "The kubelet also reserves at least the request amount of that system resource specifically for that Pod or container to use."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c31
+    where: codeComments.14
+    claim: "Above its CPU limit a container has to wait (throttling)."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "the kernel waits before allowing that cgroup to resume execution."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c32
+    where: codeComments.15
+    claim: "Above its memory limit a container can be killed."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "When a container uses more than its memory limit, the kernel may terminate it."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c33
+    where: code
+    claim: "web.yaml sets requests and limits under spec.containers[].resources."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "include the resource name as a key in the spec.containers[].resources.limits map"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page's example manifests use the same requests and limits layout; web.yaml was applied on the test clusters."
+  - id: c34
+    where: exam
+    claim: "CKAD, Application Environment, Configuration and Security, 25%, covers requests, limits and quotas."
+    source: ckad-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKAD_Curriculum.pdf
+    passage: "Understand requests, limits, quotas"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c35
+    where: examDetails.1.answer
+    claim: "A limit with no request makes the request equal to the limit, unless an admission-time mechanism sets a default request."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "then Kubernetes copies the limit you specified and uses it as the requested value for the resource."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c36
+    where: examDetails.2.answer
+    claim: "A Pod keeps its QoS class; a resize that would change the class is refused."
+    source: resize-task
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
+    passage: "cannot be changed by a resize."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The QoS page says the same: the class stays for the lifetime of the Pod and such a resize is rejected by admission."

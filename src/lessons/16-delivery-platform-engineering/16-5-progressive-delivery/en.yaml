@@ -1,0 +1,137 @@
+title: Progressive delivery
+summary: >-
+  The new version starts well, but one request of five fails. Who sees it first?
+
+facts: {}
+
+sceneLabels:
+  dep: "Deployment web"
+  depSub: "looks only at probes"
+  err: "Errors"
+  errSub: "1 of 5 fails"
+  ro: "Rollout web"
+  roSub: "with steps"
+  few: "20 of 100"
+  fewSub: "then wait"
+  more: "60 of 100"
+  moreSub: "then wait"
+  ana: "Analysis"
+  anaSub: "reads the errors"
+  stop: "aborted"
+  gw: "Gateway"
+  gwSub: "1 of 100"
+  act: "Service web"
+  actSub: "all users"
+  pre: "Preview"
+  preSub: "only you"
+
+codeComments:
+  "2": used instead of a Deployment
+  "12": one Pod of five
+  "13": then wait
+  "16": stop if the errors are too high
+  "17": then three of five
+
+steps:
+  all:
+    short: All at once
+    label: "A rolling update does not see errors"
+    kind: Concept
+    body:
+      - >-
+        A Deployment looks only at the <b>probes</b>. They are fine, so it goes on to the last Pod.
+      - >-
+        But one request of five fails. Now <b>every user</b> has the bad version.
+    sceneAlt: >-
+      The Deployment web looks only at probes. All five Pods are new, and the chart shows errors: 1 of 5 fails.
+
+  rollout:
+    short: Rollout
+    label: "A Deployment with steps"
+    kind: Concept
+    body:
+      - >-
+        Kubernetes has no object for this, so teams add a controller. <b>Argo Rollouts</b> and Flagger are two.
+      - >-
+        Its <code>Rollout</code> looks like a Deployment. The new part is <b>the steps</b>.
+    cmd: "kubectl get rollout web"
+    sceneAlt: >-
+      The Rollout web, with steps, has five old Pods.
+
+  few:
+    short: A few
+    label: "First a small part"
+    kind: Process
+    body:
+      - >-
+        You bring a new image. The first step is 20 of 100, so <b>one Pod of five</b> is new. Then it waits.
+      - >-
+        This small group is <b>the canary</b>. If the version is bad, only some requests meet it.
+    sceneAlt: >-
+      Four old Pods and one new Pod: 20 of 100, then wait.
+
+  more:
+    short: More
+    label: "Then more and more"
+    kind: Process
+    body:
+      - >-
+        All good? Then <b>the next step</b>: 60 of 100, and wait again. At the end, all Pods are new.
+      - >-
+        A <code>pause</code> without a time waits for <b>a person</b>.
+    sceneAlt: >-
+      Two old Pods and three new Pods: 60 of 100, then wait.
+
+  judge:
+    short: Judge
+    label: "The numbers decide"
+    kind: Process
+    body:
+      - >-
+        Nobody wants to look at a chart for an hour. An <b>analysis</b> asks Prometheus: how many requests fail?
+      - >-
+        Too many? Then the controller <b>goes back</b> to the old version by itself. The rollout stays Degraded until you repair it.
+    sceneAlt: >-
+      The analysis reads the errors. The rollout is aborted: the new Pod is gone, and all five old Pods are back.
+
+  share:
+    short: Share
+    label: "One Pod is a big part"
+    kind: Rule
+    body:
+      - >-
+        With five Pods, the smallest part is 20 of 100. Do you want <b>only 1 of 100</b>?
+      - >-
+        Then the Pods cannot decide it. Something in front must split the requests: <b>a gateway</b>, an ingress controller or a service mesh.
+    sceneAlt: >-
+      A gateway sends 1 of 100 requests to the new Pod.
+
+  both:
+    short: Blue/green
+    label: "Or all at once, but tested"
+    kind: Process
+    body:
+      - >-
+        In <b>blue/green</b>, the new version runs next to the old one. You see it through a second Service.
+      - >-
+        Then <b>all users</b> move at once: when you say yes, or as soon as the Pods are ready. It needs twice the Pods for a while.
+    sceneAlt: >-
+      Four old Pods get all users from the Service web. Four new Pods get only you, from the Preview.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Canary</b>: a few first, then more.
+      - >-
+        <b>Analysis</b>: the numbers decide.
+      - >-
+        A <b>gateway</b> for very small parts.
+    leadsTo: "Charts, pipelines, GitOps, canaries: must every developer learn all of this?"
+    check:
+      question: "Your canary has 1 Pod of 10. How many requests does it get, without a gateway?"
+      answer: "About 10 of 100. The Service sends requests to all ready Pods, so the part follows the number of Pods."
+    sceneAlt: >-
+      The Rollout web has four old Pods and one new Pod: 20 of 100, then wait.

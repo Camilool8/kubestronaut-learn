@@ -1,0 +1,332 @@
+lesson: "19.3"
+claims:
+  - id: c1
+    where: steps.say.body.1
+    claim: "DRA lets you say what you need, such as a GPU with 40Gi or more."
+    source: dra
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/
+    passage: "use common expression language (CEL) to perform fine-grained filtering for specific device attributes"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Measured: the claim in the lesson YAML (memory of 40Gi or more) was allocated a GPU of 80Gi from the example driver."
+  - id: c2
+    where: steps.say.body.2
+    claim: "With a claim, you do not need to know which node has such a GPU."
+    source: dra
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/
+    passage: "Kubernetes allocates matching devices to specific claims and places the corresponding Pods on nodes that can access the allocated devices."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c3
+    where: steps.driver.body.1
+    claim: "The driver is mostly from the maker of the GPU."
+    source: dra
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/
+    passage: "Device owners might be commercial vendors, the cluster operator, or another entity."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c4
+    where: steps.driver.body.1
+    claim: "The driver runs on the nodes with a GPU."
+    source: dra-features
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/dra-features/
+    passage: "the kubelet coordinates with a node-local driver via gRPC to prepare allocated devices before container start"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c5
+    where: steps.driver.body.2
+    claim: "The driver writes each GPU and its memory into a ResourceSlice, and you can read these objects."
+    source: dra
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: kubectl get resourceslices listed one slice per worker node. Each slice had 8 devices (gpu-0 to gpu-7) with capacity.memory 80Gi and capacity.compute 100. Drivers write the slices; people can read them."
+  - id: c6
+    where: steps.template.body.1
+    claim: "Each Pod that names a ResourceClaimTemplate gets a claim of its own."
+    source: dra-api
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/dra-api/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: Pod train got claim train-gpu-xxxxx (state allocated,reserved), owned by that Pod. Only one claim comes from the template, because only train names it."
+  - id: c7
+    where: steps.template.body.2
+    claim: "Line 14 is what you need, written in CEL, a small language for such checks."
+    source: dra
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/
+    passage: "use common expression language (CEL) to perform fine-grained filtering for specific device attributes"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c8
+    where: steps.found.body.1
+    claim: "The scheduler reads the claim and the ResourceSlices to find a device."
+    source: dra-api
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/dra-api/
+    passage: "Kubernetes uses ResourceSlices to find nodes that have access to the claimed resources."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The sizes 24Gi and 80Gi are an example. The example driver has 80Gi GPUs only."
+  - id: c9
+    where: steps.found.body.2
+    claim: "The scheduler writes its choice into the claim and puts the Pod on that node."
+    source: how
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/how-dra-works/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: the choice is in status.allocation of the claim: devices.results with device gpu-0, driver gpu.example.com, pool = node name, and a nodeSelector for that node. status.reservedFor names the Pod."
+  - id: c10
+    where: steps.found.body.2
+    claim: "Then the driver gives the GPU to the container."
+    source: dra-features
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/dra-features/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: kubectl logs train printed GPU_DEVICE_0=gpu-0 and the claim id, set by the driver."
+  - id: c11
+    where: steps.or.body.1
+    claim: "A claim can hold a list of choices, such as one big GPU or two smaller ones."
+    source: dra-api
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/dra-api/
+    passage: "You can provide a prioritized list of subrequests for requests in a ResourceClaim or ResourceClaimTemplate."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says Stable since v1.36 and on by default, so also stable in 1.37. Spelled firstAvailable in the YAML."
+  - id: c12
+    where: steps.or.body.2
+    claim: "The scheduler goes from the top and takes the first choice it can get."
+    source: dra-api
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/dra-api/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: with a 400Gi first choice (not possible) and a 40Gi second choice, the claim got request gpu/big (the second). With two choices that both fit, it got the first one (gpu/first)."
+  - id: c13
+    where: steps.old.body.1
+    claim: "A Pod can still ask for a number, and a DeviceClass answers for that name."
+    source: dra-api
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/dra-api/
+    passage: "The scheduler will then select the devices matching the class for the extended resource requests."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says Stable since v1.37 and enabled by default. The class needs extendedResourceName, or the Pod uses the deviceclass.resource.kubernetes.io/ prefix."
+  - id: c14
+    where: steps.old.body.2
+    claim: "Kubernetes writes the claim for you when a Pod asks with a number."
+    source: dra-api
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/dra-api/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: Pod legacy got a claim legacy-extended-resources-xxxxx with the annotation resource.kubernetes.io/extended-resource-claim: true, owned by the Pod, and it was allocated gpu-0. Nobody wrote it."
+  - id: c15
+    where: steps.old.body.2
+    claim: "Every class has a name of the form deviceclass.resource.kubernetes.io/<class>."
+    source: dra-api
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/dra-api/
+    passage: "This works for any DeviceClass, even if it does not specify an extended resource name."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page names the prefix deviceclass.resource.kubernetes.io/ followed by the DeviceClass name. Measured: it worked for gpu.example.com, which has no extendedResourceName."
+  - id: c16
+    where: steps.limits.body.1
+    claim: "DRA itself is stable."
+    source: dra
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/
+    passage: "This is a stable feature in Kubernetes, and has been since version v1.35."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The feature page says stable since v1.35; the resource.k8s.io/v1 APIs became stable in v1.34 (see maturity). Both are true; see the report."
+  - id: c17
+    where: steps.limits.body.1
+    claim: "Not every driver is ready."
+    source: nvidia-dra
+    url: https://github.com/kubernetes-sigs/dra-driver-nvidia-gpu
+    passage: "While some GPU allocation features can be tried out, they are not yet officially supported."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "For the NVIDIA DRA driver the README says GPU allocation is not yet officially supported and the GPU plugin is off by default in the Helm chart. ComputeDomains are officially supported."
+  - id: c18
+    where: steps.limits.body.2
+    claim: "By default, an important Pod cannot push another Pod out to get its GPU, so it waits."
+    source: dra
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/
+    passage: "By default, the Kubernetes scheduler doesn't support preemption for DRA resources."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Missing condition: Kubernetes 1.38 adds alpha DRA preemption behind the DRAPreemption gate, off by default. In 1.37 it is not available. Not measured: no priority test was run."
+  - id: c19
+    where: steps.recap.body.1
+    claim: "A ResourceSlice says what a node has, and the driver writes it."
+    source: dra-api
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/dra-api/
+    passage: "Drivers create and manage ResourceSlices in the cluster."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c20
+    where: steps.recap.body.2
+    claim: "A ResourceClaim says what your Pod needs."
+    source: dra-api
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/dra-api/
+    passage: "Describes a request for access to attached resources, such as devices, in the cluster."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c21
+    where: steps.recap.body.3
+    claim: "The scheduler brings the claim and the slices together."
+    source: how
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/how-dra-works/
+    passage: "the Kubernetes scheduler updates the ResourceClaim with the allocation details"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c22
+    where: steps.recap.check.answer
+    claim: "The driver writes the ResourceSlices, so without it the scheduler knows no GPU."
+    source: how
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/how-dra-works/
+    passage: "drivers in the cluster create ResourceSlices that represent one or more devices in a managed pool of similar devices"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c23
+    where: steps.template.sceneAlt
+    claim: "Two Pods that name one template each get their own claim (measured)."
+    source: dra-api
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/dra-api/
+    check: cluster
+    status: confirmed
+    verifiedBy: "cluster run"
+    date: 2026-12-26
+    note: "Pods a and b both named the template one-gpu. The claims a-gpu-7v4fs and b-gpu-lbcws came, both allocated and reserved."
+  - id: c24
+    where: sceneLabels.eachSub
+    claim: "Two Pods that name one template get two claims, one for each Pod (measured)."
+    source: dra-api
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/dra-api/
+    check: cluster
+    status: confirmed
+    verifiedBy: "cluster run"
+    date: 2026-12-26
+    note: "Pods a and b both named the template one-gpu. The claims a-gpu-7v4fs and b-gpu-lbcws came, both allocated and reserved."
+  - id: c25
+    where: sceneLabels.drvSub
+    claim: "The driver runs one on each node."
+    source: dra-features
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/dra-features/
+    passage: "the kubelet coordinates with a node-local driver via gRPC to prepare allocated devices before container start"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Weaker, see the driver step claim."
+  - id: c26
+    where: sceneLabels.clsSub
+    claim: "A DeviceClass knows the old name."
+    source: dra-api
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/dra-api/
+    passage: "The scheduler will then select the devices matching the class for the extended resource requests."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c27
+    where: sceneLabels.madeSub
+    claim: "A ResourceClaim is made for you."
+    source: dra-api
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/dra-api/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: see the old-files step claim."
+  - id: c28
+    where: sceneLabels.moreSub
+    claim: "A more important Pod waits too."
+    source: dra
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/
+    passage: "the higher-priority Pod remains pending until the device becomes available"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "True by default and in 1.37; 1.38 adds alpha preemption behind a gate."
+  - id: c29
+    where: codeComments.11
+    claim: "The deviceClassName line names the kind of device."
+    source: dra-api
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/dra-api/
+    passage: "A DeviceClass lets cluster admins or device drivers define categories of devices in the cluster."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c30
+    where: codeComments.24
+    claim: "The Pod gets a claim from the template."
+    source: dra-api
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/dra-api/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: see the template step claim."
+  - id: c31
+    where: codeComments.45
+    claim: "A limit with the deviceclass.resource.kubernetes.io/ name is the old way to ask, by number."
+    source: dra-api
+    url: https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/dra-api/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: Pod legacy became Ready with GPU_DEVICE_0=gpu-0."
+  - id: c32
+    where: maturity.0
+    claim: "resource.k8s.io/v1 (DeviceClass, ResourceClaim, ResourceClaimTemplate, ResourceSlice) is GA since 1.34."
+    source: k8s-134
+    url: https://kubernetes.io/blog/2025/08/27/kubernetes-v1-34-release/
+    passage: "The resource.k8s.io/v1 APIs have graduated to stable and are now available by default."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26

@@ -1,0 +1,119 @@
+title: Dynamic Resource Allocation
+summary: >-
+  The Pod train needs a graphics card with a lot of memory. Your nodes have small ones and big ones.
+
+facts: {}
+
+sceneLabels:
+  train: "Pod train"
+  one: "wants 1 GPU"
+  node1: "node-1"
+  node2: "node-2"
+  small: "GPU"
+  smallSub: "8Gi"
+  big: "GPU"
+  bigSub: "24Gi"
+  which: "which one?"
+  api: "API server"
+  slice: "ResourceSlice"
+  sliceSub: "one for each node"
+  claim: "ResourceClaim"
+  claimSub: "16Gi or more"
+  cls: "DeviceClass"
+  clsSub: "GPUs of this kind"
+  sched: "Scheduler"
+  runs: "Pod train"
+  other: "Pod test"
+  same: "same claim"
+
+codeComments:
+  "2": makes a claim for each Pod
+  "11": the kind of device
+  "14": 16Gi of memory or more
+  "23": the claim of this Pod
+  "29": this container uses it
+
+steps:
+  count:
+    short: Only a number
+    label: "The old way: one GPU, please"
+    kind: Concept
+    body:
+      - >-
+        A graphics card, a <b>GPU</b>, is a device of the node. In the older way, a <b>device plugin</b> tells Kubernetes how many there are.
+      - >-
+        Your Pod then asks for a number: 1. It cannot say how big the card must be.
+    sceneAlt: >-
+      node-1 has a GPU with 8Gi, and node-2 one with 24Gi. The Pod train wants 1 GPU. A stamp asks: which one?
+
+  slices:
+    short: What is there
+    label: "Each node describes its devices"
+    kind: Process
+    body:
+      - >-
+        The newer way is <b>Dynamic Resource Allocation</b>, or DRA. It needs a driver from the vendor.
+      - >-
+        The driver writes down each device and what it can do, in a <b>ResourceSlice</b>. So Kubernetes knows which node has what.
+    cmd: "kubectl get resourceslices"
+    sceneAlt: >-
+      A ResourceSlice for each node goes to the API server. It describes the GPU of that node: 8Gi or 24Gi.
+
+  claim:
+    short: A claim
+    label: "Say what you need"
+    kind: Concept
+    body:
+      - >-
+        You write a <b>ResourceClaim</b>: a GPU with 16Gi of memory or more. It names a <b>DeviceClass</b>, the kind of device.
+      - >-
+        Does that look like storage? It works in the same way: a class, a claim, and a Pod that uses the claim.
+    cmd: "kubectl get deviceclasses"
+    sceneAlt: >-
+      The ResourceClaim asks for 16Gi or more. It points to a DeviceClass, and to the GPU of node-2, which fits.
+
+  fits:
+    short: The right one
+    label: "The scheduler finds it"
+    kind: Process
+    body:
+      - >-
+        The scheduler looks for a free device that fits the claim. It keeps it <b>for your claim</b> and puts the Pod on that node.
+      - >-
+        In the Pod, you name the claim twice: once for the Pod, and once for <b>each container</b> that uses it.
+    cmd: "kubectl get resourceclaims"
+    sceneAlt: >-
+      The scheduler has found the GPU with 24Gi on node-2. The Pod train runs there.
+
+  share:
+    short: Share it
+    label: "Two Pods, one device"
+    kind: Rule
+    body:
+      - >-
+        Two Pods can <b>use the same claim</b>, and so the same GPU. Then you make the ResourceClaim yourself, and both Pods name it.
+      - >-
+        A <b>ResourceClaimTemplate</b>, as in the code, does the opposite: it makes a new claim for each Pod.
+    note:
+      title: "What must be there?"
+      text: "DRA is stable since Kubernetes 1.34. But you must install a DRA driver for your devices. Without it, the Pod stays Pending."
+    sceneAlt: >-
+      The Pods train and test run on node-2 with the same claim, and so with the same GPU.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>ResourceSlice</b>: the devices that a node has.
+      - >-
+        <b>ResourceClaim</b>: the device that you need.
+      - >-
+        The scheduler <b>finds a node</b> with a device that fits.
+    leadsTo: "The scheduler chose a node again. How does it choose, when many nodes have room?"
+    check:
+      question: "Two Pods must use the same GPU. Do you give them a ResourceClaimTemplate?"
+      answer: "No. A template makes one claim for each Pod. Make one ResourceClaim, and name it in both Pods."
+    sceneAlt: >-
+      The scheduler has found the GPU with 24Gi on node-2. The Pod train runs there.

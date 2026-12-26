@@ -1,0 +1,127 @@
+title: Vertical scaling
+summary: >-
+  You once wrote a CPU request for your app. It was a guess, and nobody looked at it again.
+
+facts: {}
+
+sceneLabels:
+  pod: "Pod api"
+  uses: "uses 100m"
+  asks: "asks for 500m"
+  asks2: "asks for 120m"
+  sub: "its CPU request"
+  vpa: "VPA"
+  watch: "watches the Pods"
+  advice: "Advice"
+  target: "target: 120m"
+  range: "from 50m to 300m"
+  old: "old Pod"
+  new: "new Pod"
+  same: "same Pod"
+  sameSub: "still runs"
+  hpa: "HPA"
+  cpu: "both use CPU"
+  stop: "not together"
+
+codeComments:
+  "2": not part of Kubernetes, you install it
+  "9": whose Pods it watches
+  "11": advice only
+  "15": never go lower
+  "16": never go higher
+
+steps:
+  guess:
+    short: A guess
+    label: "The ground is too big"
+    kind: Concept
+    body:
+      - >-
+        The Pod api asks for 500m of CPU, but it uses 100m. The rest is <b>kept free for it</b>, and no other Pod can ask for it.
+      - >-
+        With more Pods, you only repeat the mistake. Each Pod needs <b>the right size</b>.
+    cmd: "kubectl top pods -l app=api"
+    sceneAlt: >-
+      The Pod api uses 100m of CPU. The ground of its request is much bigger: 500m.
+
+  vpa:
+    short: The VPA
+    label: "A tool that watches the size"
+    kind: Concept
+    body:
+      - >-
+        The HPA changes how many Pods you have. <b>Vertical scaling</b> changes how big each Pod is.
+      - >-
+        The <b>VerticalPodAutoscaler</b>, or VPA, does this. It is an extra tool that you install, and it needs metrics-server. It watches what your Pods really use.
+    sceneAlt: >-
+      The VPA watches the Pod api, which uses 100m and asks for 500m.
+
+  advice:
+    short: Advice
+    label: "First, only read"
+    kind: Process
+    body:
+      - >-
+        With <code>updateMode: Off</code>, the VPA changes nothing. It only <b>gives you advice</b>.
+      - >-
+        The <b>target</b> is the request that it would choose, here 120m. You also see the lowest and highest number that make sense.
+    note:
+      title: "Your own limits"
+      text: "With minAllowed and maxAllowed, you say how low and how high the target may go."
+    cmd: "kubectl describe vpa api"
+    sceneAlt: >-
+      The VPA writes its advice: a target of 120m, from 50m to 300m. The Pod still asks for 500m.
+
+  replace:
+    short: A new Pod
+    label: "The size comes with a new Pod"
+    kind: Process
+    body:
+      - >-
+        With <code>Recreate</code>, the VPA removes a Pod when its request is very different from the target. The new Pod <b>gets the new request</b>.
+      - >-
+        With <code>Initial</code>, it never removes a Pod. Only Pods that start later get the new size.
+    sceneAlt: >-
+      The old Pod, with 500m, is gone. The VPA gives the new Pod a request of 120m.
+
+  inplace:
+    short: The same Pod
+    label: "It tries not to replace"
+    kind: Process
+    body:
+      - >-
+        With <code>InPlaceOrRecreate</code>, the VPA first tries to change <b>the running Pod</b>, without a new one. This needs a recent VPA.
+      - >-
+        If that does not work, the VPA <b>replaces the Pod</b> after all.
+    sceneAlt: >-
+      The same Pod still runs, and now it asks for 120m.
+
+  two:
+    short: With an HPA
+    label: "Not both on the same number"
+    kind: Rule
+    body:
+      - >-
+        The HPA counts CPU as a part of the request. When the VPA changes the request, that part changes too, and <b>they disturb each other</b>.
+      - >-
+        So never use both <b>on one number</b>. You can give CPU to the HPA and memory to the VPA.
+    sceneAlt: >-
+      The VPA and the HPA both work on the CPU of the Pod api. A stamp says: not together.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Vertical scaling</b>: bigger or smaller Pods, not more.
+      - >-
+        The VPA watches first, and <b>gives you a target</b>.
+      - >-
+        Start with <b>Off</b>, and read its advice.
+    leadsTo: "Your Pods have the right size, but all nodes are full. Who brings a new node?"
+    check:
+      question: "The VPA is on Recreate, but your only Pod keeps its old size. Why?"
+      answer: "It is the only one. By default, the VPA changes a Pod only when at least two run."
+    sceneAlt: >-
+      The Pod api uses 100m and asks for 120m. The VPA still watches it.

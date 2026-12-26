@@ -1,0 +1,111 @@
+title: Windows nodes
+summary: >-
+  Your company has an old Windows app. Can it run in the same cluster?
+
+facts: {}
+
+sceneLabels:
+  cp: "Control plane"
+  cpSub: "always Linux"
+  lin: "node-1"
+  linSub: "Linux"
+  win: "node-2"
+  winSub: "Windows"
+  tagL: "os: linux"
+  tagW: "os: windows"
+  pod: "Pod web"
+  podSub: "Linux image"
+  bad: "cannot start"
+  iis: "Pod iis"
+  iisSub: "Windows image"
+  taint: "Taint"
+  taintSub: "keeps others away"
+  no: "Pod iis"
+  noSub: "cannot be privileged"
+
+codeComments:
+  "7": what this Pod is
+  "9": where it must go
+  "11": it may pass the taint
+  "14": must fit the Windows version of the node
+
+steps:
+  mixed:
+    short: Two systems
+    label: "Linux and Windows, side by side"
+    kind: Concept
+    body:
+      - >-
+        Yes. A cluster can have <b>Windows nodes</b> next to its Linux nodes. The kubelet is there for both.
+      - >-
+        But the <b>control plane</b> always runs on Linux. So you cannot build a cluster with Windows only.
+    sceneAlt: >-
+      The control plane is always Linux. node-1 runs Linux, and node-2 runs Windows.
+
+  wrong:
+    short: Wrong node
+    label: "A container needs its own system"
+    kind: Rule
+    body:
+      - >-
+        A Linux container cannot run on a Windows node. The scheduler <b>does not check this</b>, so it may choose the wrong node.
+      - >-
+        Then the Pod has a node, but <b>it cannot start</b>.
+    sceneAlt: >-
+      The Pod web, with a Linux image, is on the Windows node and cannot start.
+
+  select:
+    short: Say it
+    label: "Say which one you need"
+    kind: Process
+    body:
+      - >-
+        Every node has a label with its system: <code>kubernetes.io/os</code>. Use it in <b>nodeSelector</b>.
+      - >-
+        The field <code>os</code> also says that this is a Windows Pod. But it <b>does not choose the node</b>. So set both.
+    cmd: "kubectl get nodes -L kubernetes.io/os"
+    sceneAlt: >-
+      The Linux node and the Windows node each have a label for their system, and each has the right Pod.
+
+  taint:
+    short: Taint
+    label: "Protect the Windows nodes"
+    kind: Rule
+    body:
+      - >-
+        You have many Linux manifests without a selector. Must you <b>change them all</b>? No.
+      - >-
+        Put <b>a taint</b> on the Windows nodes. Now only Pods with the right toleration can go there.
+    cmd: "kubectl taint node node-2 os=windows:NoSchedule"
+    sceneAlt: >-
+      A taint keeps other Pods away from the Windows node.
+
+  limits:
+    short: Limits
+    label: "Some things do not exist there"
+    kind: Rule
+    body:
+      - >-
+        Windows works in another way. There are no privileged containers, no capabilities, and <b>no SELinux</b>. The API server refuses such fields for an <code>os: windows</code> Pod.
+      - >-
+        And the version matters: the image must <b>fit the Windows version</b> of the node.
+    sceneAlt: >-
+      The Pod iis runs on the Windows node. It cannot be privileged.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Control plane</b>: always Linux.
+      - >-
+        <b>nodeSelector</b>: on every Windows Pod.
+      - >-
+        <b>Taint</b>: keeps Linux Pods away.
+    leadsTo: "You can build, upgrade and repair a cluster. How do you see trouble before your users do?"
+    check:
+      question: "You set only os: windows in a Pod. It lands on a Linux node and fails. Why?"
+      answer: "The field does not choose a node. The Pod also needs a nodeSelector."
+    sceneAlt: >-
+      The Linux node and the Windows node each have a label, and each has the right Pod.

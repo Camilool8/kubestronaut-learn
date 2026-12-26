@@ -1,0 +1,364 @@
+lesson: "11.3"
+claims:
+  - id: c1
+    where: steps.fails.body.1
+    claim: "Knative can scale an app down to zero Pods when it is idle."
+    source: knative-autoscaling
+    url: https://knative.dev/docs/serving/autoscaling/
+    passage: "Knative Serving automatically scales application pods to match incoming demand, including scaling down to zero when idle."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c2
+    where: steps.fails.body.2
+    claim: "A plain Service with no Pod behind it gives the visitor an error."
+    source: k8s-service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "The controller for that Service continuously scans for Pods that match its selector, and then makes any necessary updates to the set of EndpointSlices"
+    check: cluster
+    status: confirmed
+    verifiedBy: "cluster verifier"
+    date: 2026-12-26
+    note: "Measured on kind: with zero Pods behind the Service, curl could not connect."
+  - id: c3
+    where: steps.knative.body.1
+    claim: "Knative Serving is an extra tool that extends Kubernetes."
+    source: knative-home
+    url: https://knative.dev/docs/
+    passage: "Knative extends Kubernetes to build, deploy, and manage serverless workloads."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c4
+    where: steps.knative.body.1
+    claim: "One Knative Service object manages the whole workload: route, configuration and revision."
+    source: serving
+    url: https://knative.dev/docs/serving/
+    passage: "ensure that your app has a route, a configuration, and a new revision for each update of the service."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page lists route, configuration and revision. It does not list a Deployment."
+  - id: c5
+    where: steps.knative.body.1
+    claim: "Knative makes a Kubernetes Deployment from the Service object."
+    source: serving
+    url: https://knative.dev/docs/serving/
+    passage: "The service.serving.knative.dev resource automatically manages the whole lifecycle of your workload."
+    check: cluster
+    status: confirmed
+    verifiedBy: "cluster verifier"
+    date: 2026-12-26
+    note: "Measured on kind: after the apply, the Deployment hello-00001-deployment was there."
+  - id: c6
+    where: steps.knative.body.2
+    claim: "Knative is a way to run serverless workloads."
+    source: knative-home
+    url: https://knative.dev/docs/
+    passage: "Knative extends Kubernetes to build, deploy, and manage serverless workloads."
+    check: docs
+    status: confirmed
+    verifiedBy: "docs verifier"
+    date: 2026-12-26
+  - id: c7
+    where: steps.knative.note.text
+    claim: "The Knative object is also called Service, and its apiVersion shows it is the Knative one."
+    source: serving
+    url: https://knative.dev/docs/serving/
+    passage: "The service.serving.knative.dev resource automatically manages the whole lifecycle of your workload."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The pages show apiVersion serving.knative.dev/v1 with kind Service."
+  - id: c8
+    where: steps.knative.cmd
+    claim: "kubectl get ksvc hello shows the Knative Service."
+    source: serving
+    url: https://knative.dev/docs/serving/
+    passage: "The service.serving.knative.dev resource automatically manages the whole lifecycle of your workload."
+    check: cluster
+    status: confirmed
+    verifiedBy: "cluster verifier"
+    date: 2026-12-26
+    note: "Measured on kind: the command listed the Service with its address."
+  - id: c9
+    where: steps.hold.body.1
+    claim: "With zero or low traffic, requests go to the activator."
+    source: flow
+    url: https://knative.dev/docs/serving/request-flow/
+    passage: "at low or zero traffic, incoming requests are routed to the activator"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Condition: this is at low or zero traffic only; at high traffic the activator is removed from the path."
+  - id: c10
+    where: steps.hold.body.1
+    claim: "The activator holds the request and asks for a Pod."
+    source: flow
+    url: https://knative.dev/docs/serving/request-flow/
+    passage: "The activator serves as a buffer or queue for incoming requests"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says the activator delays the request and signals to the autoscaler that more capacity is needed."
+  - id: c11
+    where: steps.hold.body.2
+    claim: "When the Pod is ready, the activator forwards the held request to it."
+    source: flow
+    url: https://knative.dev/docs/serving/request-flow/
+    passage: "the activator will forward the delayed request to a ready pod"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c12
+    where: steps.many.body.1
+    claim: "Knative counts how many requests each Pod has at the same time (concurrency)."
+    source: concurrency
+    url: https://knative.dev/docs/serving/autoscaling/concurrency/
+    passage: "Concurrency determines the number of simultaneous requests that can be processed by each replica of an application at any given time."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The queue-proxy measures concurrent requests for the autoscaler (request flow page)."
+  - id: c13
+    where: steps.many.body.2
+    claim: "autoscaling.knative.dev/target: 10 is the number of concurrent requests a Pod should have."
+    source: concurrency
+    url: https://knative.dev/docs/serving/autoscaling/concurrency/
+    passage: "Per-revision annotation key: autoscaling.knative.dev/target"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page calls it a soft limit: a targeted limit rather than a strictly enforced bound, which can be exceeded in a burst."
+  - id: c14
+    where: steps.many.body.2
+    claim: "The overview page says to set a soft autoscaling.knative.dev/target to tune scaling on concurrency."
+    source: knative-autoscaling
+    url: https://knative.dev/docs/serving/autoscaling/
+    passage: "set a soft autoscaling.knative.dev/target value in Concurrency"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The concurrency page says both autoscaling.knative.dev/metric and target must be set for a soft limit. The lesson sets only target; the concurrency metric is the default, so this works, but the pages are not in line."
+  - id: c15
+    where: steps.many.body.2
+    claim: "target: 10 means that a Pod should have not more than about ten requests at the same time. By default Knative aims at 70 percent of it."
+    source: concurrency
+    url: https://knative.dev/docs/serving/autoscaling/concurrency/
+    passage: "This value specifies what percentage of the previously specified target should actually be targeted by the Autoscaler."
+    check: docs
+    status: confirmed
+    verifiedBy: "docs verifier"
+    date: 2026-12-26
+  - id: c16
+    where: steps.many.body.2
+    claim: "The target utilization default is 70."
+    source: concurrency
+    url: https://knative.dev/docs/serving/autoscaling/concurrency/
+    passage: "Per-revision annotation key: autoscaling.knative.dev/target-utilization-percentage Possible values: float Default: 70"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c17
+    where: steps.many.body.2
+    claim: "When there are more Pods and spare capacity, requests go to the Pods directly and not through the activator."
+    source: flow
+    url: https://knative.dev/docs/serving/request-flow/
+    passage: "at high traffic levels ( spare capacity greater than target-burst-capacity ) traffic is routed directly to the application pods"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Condition: spare capacity above target-burst-capacity. The page adds that the queue-proxy stays in the path in all cases."
+  - id: c18
+    where: steps.many.cmd
+    claim: "kubectl get pods -l serving.knative.dev/service=hello lists the Pods of the Service."
+    source: serving
+    url: https://knative.dev/docs/serving/
+    passage: "Knative Serving Revisions can be automatically scaled up and down according to incoming traffic."
+    check: cluster
+    status: confirmed
+    verifiedBy: "cluster verifier"
+    date: 2026-12-26
+    note: "Measured on kind: the label selected the Pods of the Service."
+  - id: c19
+    where: steps.zero.body.1
+    claim: "Knative removes the last Pod after no traffic for the stable window, which is 60 seconds by default."
+    source: kpa
+    url: https://knative.dev/docs/serving/autoscaling/kpa-specific/
+    passage: "Global key: stable-window Per-revision annotation key: autoscaling.knative.dev/window Possible values: Duration, 6s <= value <= 1h Default: 60s"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says the last replica is removed only after no traffic for the whole stable window. The scale-to-zero page adds a grace period (default 30s) for internal network setup, so it can take longer than a minute; practice.yaml itself waits about 90 seconds. The cited page 'zero' does not give the 60 seconds."
+  - id: c20
+    where: steps.zero.body.1
+    claim: "Knative scales the Revision down to zero Pods."
+    source: knative-autoscaling
+    url: https://knative.dev/docs/serving/autoscaling/
+    passage: "Knative Serving automatically scales application pods to match incoming demand, including scaling down to zero when idle."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c21
+    where: steps.zero.body.2
+    claim: "After scale to zero, the activator is in front again."
+    source: flow
+    url: https://knative.dev/docs/serving/request-flow/
+    passage: "at low or zero traffic, incoming requests are routed to the activator"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c22
+    where: steps.versions.body.1
+    claim: "Each change to the template makes a Revision, a saved version of the app."
+    source: serving
+    url: https://knative.dev/docs/serving/
+    passage: "The revision.serving.knative.dev resource is a point-in-time snapshot of the code and configuration for each modification made to the workload."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Too general in the lesson: the page says a new revision for each update of the service and that modifying a configuration creates one. In Knative a change of spec.template makes a Revision; a change only to the traffic block does not."
+  - id: c23
+    where: steps.versions.body.2
+    claim: "You can send a share of the visitors to the new Revision, for example 10 percent."
+    source: traffic
+    url: https://knative.dev/docs/serving/traffic-management/
+    passage: "you can split traffic over any number of fixed Revisions"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page also says a new Knative Service has no traffic spec by default (all traffic goes to the latest Revision), so the split must be set in spec.traffic with percent per revisionName."
+  - id: c24
+    where: steps.versions.cmd
+    claim: "kubectl get revisions lists the Revisions."
+    source: serving
+    url: https://knative.dev/docs/serving/
+    passage: "Revisions are immutable objects and can be retained for as long as useful."
+    check: cluster
+    status: confirmed
+    verifiedBy: "cluster verifier"
+    date: 2026-12-26
+    note: "Measured on kind: after a change of the template, hello-00001 and hello-00002 were there."
+  - id: c25
+    where: steps.recap.body.1
+    claim: "Serverless: one object, and no Pods when it is quiet."
+    source: serving
+    url: https://knative.dev/docs/serving/
+    passage: "Knative Serving Revisions can be automatically scaled up and down according to incoming traffic."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c26
+    where: steps.recap.body.2
+    claim: "The activator holds a request until a Pod is ready."
+    source: flow
+    url: https://knative.dev/docs/serving/request-flow/
+    passage: "the activator will forward the delayed request to a ready pod"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c27
+    where: steps.recap.body.3
+    claim: "A Revision is a saved version of the app."
+    source: serving
+    url: https://knative.dev/docs/serving/
+    passage: "The revision.serving.knative.dev resource is a point-in-time snapshot of the code and configuration for each modification made to the workload."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c28
+    where: steps.recap.check.question
+    claim: "An app that needs 30 seconds to start makes scale to zero costly, because the first request waits for a new Pod."
+    source: flow
+    url: https://knative.dev/docs/serving/request-flow/
+    passage: "If a new pod needs to be started to handle a request, this is called a cold-start ."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page does not give a time. First visitor waits 30 seconds is reasoning from the start time."
+  - id: c29
+    where: steps.recap.check.answer
+    claim: "Keep one Pod: set the annotation autoscaling.knative.dev/min-scale to 1."
+    source: scale-bounds
+    url: https://knative.dev/docs/serving/autoscaling/scale-bounds/
+    passage: "Per-revision annotation key: autoscaling.knative.dev/min-scale"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The exact name is autoscaling.knative.dev/min-scale and its value should be 1. The lesson says only min-scale, which is the global key. The page says Knative will attempt to never have less than this number of replicas."
+  - id: c30
+    where: steps.recap.check.answer
+    claim: "Setting min-scale avoids cold starts."
+    source: knative-autoscaling
+    url: https://knative.dev/docs/serving/autoscaling/
+    passage: "Avoid cold starts or cap maximum cost: set min-scale and max-scale in Scale bounds ."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c31
+    where: codeComments.1
+    claim: "apiVersion serving.knative.dev/v1 is from Knative, not from Kubernetes."
+    source: serving
+    url: https://knative.dev/docs/serving/
+    passage: "The service.serving.knative.dev resource automatically manages the whole lifecycle of your workload."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Knative adds it as a Custom Resource Definition: Knative Serving defines a set of objects as Kubernetes Custom Resource Definitions."
+  - id: c32
+    where: codeComments.9
+    claim: "autoscaling.knative.dev/target is the number of requests at the same time for each Pod."
+    source: concurrency
+    url: https://knative.dev/docs/serving/autoscaling/concurrency/
+    passage: "Per-revision annotation key: autoscaling.knative.dev/target"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "It is a soft target and the real aim is 70 percent of it by default."
+  - id: c33
+    where: codeComments.15
+    claim: "Changing the env value in spec.template makes a new Revision."
+    source: serving
+    url: https://knative.dev/docs/serving/
+    passage: "Modifying a configuration creates a new revision."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says a Revision is a snapshot of code and configuration. Env is part of the template."
+  - id: c34
+    where: code
+    claim: "The manifest uses the Knative helloworld-go image."
+    source: scale-bounds
+    url: https://knative.dev/docs/serving/autoscaling/scale-bounds/
+    passage: "image : ghcr.io/knative/helloworld-go:latest"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page examples use this image. The TARGET env variable is read by that sample app; no page I opened says so."

@@ -1,0 +1,120 @@
+title: CI/CD pipelines
+summary: >-
+  You build, push and apply by hand. What happens when you are in a hurry?
+
+facts: {}
+
+sceneLabels:
+  you: "You"
+  youSub: "build, push, apply"
+  ci: "Pipeline"
+  ciSub: "builds and tests"
+  reg: "Registry"
+  img: "shop:a1b2c3d"
+  imgSub: "one image for all"
+  clu: "Cluster"
+  ok: "tests pass"
+  left: "CI"
+  leftSub: "until the image"
+  right: "CD"
+  rightSub: "into the cluster"
+  gate: "yes?"
+  file: "deployment.yaml"
+  fileSub: "the new tag"
+  wait: "Pipeline"
+  waitSub: "waits for the Pods"
+
+codeComments: {}
+
+steps:
+  hand:
+    short: By hand
+    label: "Many small steps"
+    kind: Concept
+    body:
+      - >-
+        Build the image, push it, change the file, apply it, look if it runs. You must <b>remember each step</b>.
+      - >-
+        And it works only on your computer. On holiday, <b>nobody else</b> can do it.
+    sceneAlt: >-
+      From your computer, you push to the registry and apply to the cluster by hand.
+
+  test:
+    short: Test
+    label: "Every change is tested"
+    kind: Process
+    body:
+      - >-
+        Now you only push your code. A server builds it and <b>runs the tests</b>, for every change. This is <b>CI</b>, continuous integration.
+      - >-
+        If a test fails, the change stops here. You know it after a few minutes, and not after a week.
+    sceneAlt: >-
+      You send the code to the pipeline. It builds and tests, and the tests pass.
+
+  image:
+    short: Image
+    label: "Build it one time"
+    kind: Rule
+    body:
+      - >-
+        The pipeline pushes one image, and its tag is <b>the ID of the commit</b>. Never use a tag twice, and you know which code runs.
+      - >-
+        Use <b>the same image</b> for test and for production. If you build again, you ship something that nobody tested.
+    sceneAlt: >-
+      The pipeline pushes one image for all into the registry: shop:a1b2c3d.
+
+  line:
+    short: Two halves
+    label: "Ready, or already live?"
+    kind: Concept
+    body:
+      - >-
+        The second half, <b>CD</b>, brings the image into the cluster. There are two kinds.
+      - >-
+        Continuous delivery: it is always ready, and <b>you say when</b>. Continuous deployment: every good change goes live by itself.
+    sceneAlt: >-
+      CI goes until the image. CD goes into the cluster, and between them is a question: yes?
+
+  change:
+    short: Change
+    label: "Only one line changes"
+    kind: Process
+    body:
+      - >-
+        What does the pipeline change? <b>The image tag</b> in your files, in a Helm value or in an overlay.
+      - >-
+        Then it applies the files. Kubernetes does the <b>rolling update</b>, not the pipeline.
+    cmd: "kubectl set image deployment/web web=shop:a1b2c3d"
+    sceneAlt: >-
+      The file deployment.yaml has the new tag, and it goes to the cluster.
+
+  check:
+    short: Check
+    label: "Applied is not the same as running"
+    kind: Rule
+    body:
+      - >-
+        <code>kubectl apply</code> says yes at once, before any Pod starts. So the pipeline must <b>wait for the Pods</b>.
+      - >-
+        If they are not ready in time, this command ends with <b>an error</b>, and the pipeline turns red.
+    cmd: "kubectl rollout status deployment/web --timeout=120s"
+    sceneAlt: >-
+      The new Pods run in purple. The pipeline waits for the Pods.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>CI</b>: build and test every change.
+      - >-
+        <b>One image</b>, with the ID of the commit.
+      - >-
+        <b>CD</b>: into the cluster, and wait.
+    leadsTo: "For this, the pipeline needs a key to your cluster. Is there a way without a key outside?"
+    check:
+      question: "The pipeline is green, but the new Pods never started. What is missing?"
+      answer: "It did not wait. kubectl rollout status waits for the Pods, and fails when they are not ready in time."
+    sceneAlt: >-
+      CI goes from your computer to the image. CD goes into the cluster.

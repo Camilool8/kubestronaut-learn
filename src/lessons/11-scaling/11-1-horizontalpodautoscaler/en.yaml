@@ -1,0 +1,136 @@
+title: HorizontalPodAutoscaler
+summary: >-
+  At noon, your shop is full of customers. At night, it is empty. How many Pods do you need?
+
+facts: {}
+
+sceneLabels:
+  web: "Deployment web"
+  r2: "replicas: 2"
+  r6: "replicas: 6"
+  hpa: "HPA"
+  hpaSub: "2 to 6 Pods"
+  pods2: "2 Pods"
+  pods6: "6 Pods"
+  busy: "CPU: 150%"
+  half: "CPU: 50%"
+  idle: "CPU: 10%"
+  ms: "metrics-server"
+  asks: "asks for 200m"
+  askSub: "its CPU request"
+  uses: "uses 100m"
+  useSub: "that is 50%"
+  sum: "2 x 150 / 50 = 6"
+  wait: "5 minutes"
+
+codeComments:
+  "9": whose number it changes
+  "10": never fewer
+  "11": never more
+  "18": half of the CPU request
+
+steps:
+  hand:
+    short: By hand
+    label: "You change the number"
+    kind: Concept
+    body:
+      - >-
+        More customers came, and your two Pods have <b>too much work</b>. You can raise <code>replicas</code> by hand.
+      - >-
+        But the customers go home again, and come back tomorrow. You do not want to <b>watch this all day</b>.
+    sceneAlt: >-
+      Deployment web has replicas: 2. Its 2 Pods use 150% of the CPU they ask for.
+
+  hpa:
+    short: The HPA
+    label: "Somebody watches for you"
+    kind: Concept
+    body:
+      - >-
+        A <b>HorizontalPodAutoscaler</b>, or HPA, changes <code>replicas</code> for you. More work brings more Pods, and less work brings fewer.
+      - >-
+        You give it a <b>lowest and highest number</b>. It never goes past them.
+    cmd: "kubectl get hpa web"
+    sceneAlt: >-
+      The HPA, with 2 to 6 Pods, sets the number of the Deployment web.
+
+  metrics:
+    short: The number
+    label: "It needs something to count"
+    kind: Process
+    body:
+      - >-
+        The HPA must know how busy the Pods are. <b>metrics-server</b> collects how much CPU and memory they use.
+      - >-
+        The HPA looks <b>every 15 seconds</b>. metrics-server is an add-on, and in some clusters you install it first.
+    cmd: "kubectl top pods -l app=web"
+    sceneAlt: >-
+      metrics-server measures the 2 Pods and gives the number to the HPA.
+
+  target:
+    short: The target
+    label: "How busy should a Pod be?"
+    kind: Rule
+    body:
+      - >-
+        <code>averageUtilization: 50</code> says: on average, a Pod should use <b>half of its request</b>. This Pod asks for 200m and uses 100m.
+      - >-
+        A Pod <b>without a CPU request</b> has no percentage. Then the HPA does nothing for it.
+    cmd: "kubectl set resources deployment web --requests=cpu=200m"
+    sceneAlt: >-
+      Two Pods stand on the ground of their request. Each asks for 200m of CPU and uses 100m, which is 50%.
+
+  up:
+    short: More Pods
+    label: "It does one sum"
+    kind: Process
+    body:
+      - >-
+        2 Pods are at 150%, and the target is 50%. So the HPA counts: 2 x 150 / 50 = <b>6 Pods</b>.
+      - >-
+        Now six Pods share the same work, and each is at 50%. If the sum said 9, it would <b>stop at 6</b>, your highest number.
+    cmd: "kubectl describe hpa web"
+    sceneAlt: >-
+      The HPA sets replicas: 6. Six Pods now use 50% each. A stamp shows the sum.
+
+  down:
+    short: Fewer Pods
+    label: "It waits before it removes"
+    kind: Rule
+    body:
+      - >-
+        The customers leave, and the Pods are at 10%. The HPA <b>waits 5 minutes</b>, because they may come back.
+      - >-
+        Then it removes Pods, but it always keeps two, <b>your lowest number</b>.
+    note:
+      title: "Leave replicas out of your file"
+      text: "If your Deployment file says replicas: 2, each apply sets it back to 2. You and the HPA would work against each other."
+    sceneAlt: >-
+      Six Pods use only 10% each. The HPA waits, with the stamp: 5 minutes.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>HPA</b>: it changes the number of Pods for you.
+      - >-
+        <b>The target</b> is a part of the CPU request.
+      - >-
+        Up <b>without a wait</b>, and down after 5 minutes.
+    leadsTo: "At night no one comes at all. Why pay for two Pods then?"
+    check:
+      question: "Your HPA shows unknown and no percentage. What do you check?"
+      answer: "Is metrics-server there? And do the Pods have a CPU request? A new Pod also needs a short moment."
+    sceneAlt: >-
+      The HPA sets replicas: 2. The 2 Pods use 50% each.
+
+examDetails:
+  - question: "How do you make this HPA with one command?"
+    answer: "kubectl autoscale deployment web --cpu=50% --min=2 --max=6. Add --dry-run=client -o yaml to get the file."
+    source: { title: "kubectl autoscale", url: "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_autoscale/" }
+  - question: "How do you make it remove Pods sooner?"
+    answer: "Set spec.behavior.scaleDown.stabilizationWindowSeconds, for example to 60. The default is 300 seconds."
+    source: { title: "Horizontal Pod Autoscaling", url: "https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/" }

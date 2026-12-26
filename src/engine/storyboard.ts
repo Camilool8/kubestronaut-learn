@@ -9,7 +9,7 @@
  * A beat's `set` travels on its phase (timeline.ts Phase.set) and `reduce` applies it, so the state after every beat
  * is known and the counts and captions follow the beats.
  */
-import { ACTION_MS, BEAT_GAP_MS } from "./motion";
+import { ACTION_MS, BEAT_GAP_MS, DIM_OPACITY } from "./motion";
 import { DIFF_GAP, DIFF_MS } from "./plan";
 import type { ActorView, SceneScript } from "./scene";
 import type { Phase, PhaseAction, Timeline } from "./timeline";
@@ -77,12 +77,14 @@ const HIDDEN: ActorView = { o: 0 };
 const sameView = (a: ActorView, b: ActorView) => stable({ sub: [], ...a, at: { ...ORIGIN, ...a.at } }) === stable({ sub: [], ...b, at: { ...ORIGIN, ...b.at } });
 
 /** The beat an actor plays when its view goes from `a` to `b`. */
-function beatFor(a: ActorView, b: ActorView): Pick<Phase, "action" | "to"> {
+function beatFor(a: ActorView, b: ActorView): Pick<Phase, "action" | "to" | "o"> {
   if (!(a.o > 0)) return { action: "show" };
   if (!(b.o > 0)) return { action: "hide" };
   const [p, q] = [{ ...ORIGIN, ...a.at }, { ...ORIGIN, ...b.at }];
-  if (p.x !== q.x || p.y !== q.y || p.z !== q.z) return { action: "move", to: q };
-  return { action: b.o < a.o ? "dim" : b.o > a.o ? "undim" : "pulse" };
+  if (p.x !== q.x || p.y !== q.y || p.z !== q.z) return { action: "move", to: q, ...(a.o === b.o ? {} : { o: b.o }) };
+  if (b.o < a.o) return { action: "dim", ...(b.o === DIM_OPACITY ? {} : { o: b.o }) };
+  if (b.o > a.o) return { action: "undim", ...(b.o === 1 ? {} : { o: b.o }) };
+  return { action: "pulse" };
 }
 
 /**

@@ -25,7 +25,7 @@ export default defineLesson<State>({
     { id: "multi-tenancy", title: "Multi-tenancy", url: "https://kubernetes.io/docs/concepts/security/multi-tenancy/", publisher: "Kubernetes Documentation" },
     { id: "runtime-class", title: "Runtime Class", url: "https://kubernetes.io/docs/concepts/containers/runtime-class/", publisher: "Kubernetes Documentation" },
     { id: "gvisor", title: "What is gVisor?", url: "https://gvisor.dev/docs/", publisher: "gVisor" },
-    { id: "kcna-curriculum", title: "Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/master/KCNA_Curriculum.pdf", publisher: "CNCF" },
+    { id: "kcna-curriculum", title: "Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf", publisher: "CNCF" },
   ],
   code: {
     file: "sandboxed.yaml",

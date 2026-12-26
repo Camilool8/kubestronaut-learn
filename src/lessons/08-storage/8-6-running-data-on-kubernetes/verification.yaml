@@ -1,0 +1,353 @@
+lesson: "8.6"
+claims:
+  - id: c1
+    where: summary
+    claim: "Someone must copy the data to other instances and help when the database stops; an operator can do this."
+    source: "operator"
+    url: "https://kubernetes.io/docs/concepts/extend-kubernetes/operator/"
+    passage: "taking and restoring backups of that application's state"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c2
+    where: steps.chores.body.1
+    claim: "A StatefulSet gives Pods stable identities and storage; it does not manage a database."
+    source: "statefulset"
+    url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    passage: "Stable, persistent storage."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page lists what a StatefulSet offers (stable names, stable storage, ordered rollout). 'It does not know databases' is the lesson's conclusion from that list: replication and backup are not on it."
+  - id: c3
+    where: steps.chores.body.2
+    claim: "A PostgreSQL cluster has a single primary for writes and replicas for high availability and reading."
+    source: "cnpg"
+    url: "https://cloudnative-pg.io/docs/1.31/"
+    passage: "A single primary instance for write operations."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c4
+    where: steps.chores.body.2
+    claim: "The replicas copy the writes of the primary, and backups and replication are work that somebody must do or automate."
+    source: "operator"
+    url: "https://kubernetes.io/docs/concepts/extend-kubernetes/operator/"
+    passage: "taking and restoring backups of that application's state"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c5
+    where: steps.operator.body.1
+    claim: "An operator is software that uses custom resources to manage an application; you write what you want and its controller does the work."
+    source: "operator"
+    url: "https://kubernetes.io/docs/concepts/extend-kubernetes/operator/"
+    passage: "Operators are software extensions to Kubernetes that make use of custom resources to manage applications and their components."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c6
+    where: steps.operator.body.2
+    claim: "CloudNativePG is an operator for PostgreSQL."
+    source: "cnpg"
+    url: "https://cloudnative-pg.io/docs/1.31/"
+    passage: "CloudNativePG (CNPG) is an open-source operator designed to manage PostgreSQL workloads on any supported Kubernetes cluster."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c7
+    where: steps.operator.body.2
+    claim: "Its resource has the kind Cluster."
+    source: "cnpg"
+    url: "https://cloudnative-pg.io/docs/1.31/"
+    passage: "CloudNativePG introduces a custom Kubernetes resource called Cluster"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c8
+    where: steps.operator.body.2
+    claim: "Eight lines (apiVersion, kind, name, instances, storage.size) give a primary and two replicas."
+    source: "cnpg-api"
+    url: "https://cloudnative-pg.io/docs/1.31/cloudnative-pg.v1/"
+    passage: "Number of instances required in the cluster"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "instances: 3 means one primary and two replicas: one primary plus optional replicas (cnpg page)."
+  - id: c9
+    where: steps.operator.cmd
+    claim: "kubectl get cluster and the name show one Cluster of CloudNativePG."
+    source: cnpg-troubleshooting
+    url: https://cloudnative-pg.io/docs/1.31/troubleshooting/
+    passage: "kubectl get cluster -n <NAMESPACE> <CLUSTER>"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c10
+    where: steps.failover.body.1
+    claim: "The operator picks a replica and promotes it to primary by itself."
+    source: "cnpg"
+    url: "https://cloudnative-pg.io/docs/1.31/"
+    passage: "Automated failover, promoting the replica with the most up-to-date data"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c11
+    where: steps.failover.body.1
+    claim: "Failovers occur without manual intervention."
+    source: "cnpg"
+    url: "https://cloudnative-pg.io/docs/1.31/"
+    passage: "Failovers and switchovers occur transparently, eliminating the need for manual intervention."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c12
+    where: steps.failover.body.2
+    claim: "The -rw service connects only to the primary."
+    source: "cnpg-arch"
+    url: "https://cloudnative-pg.io/docs/1.31/architecture/"
+    passage: "-rw : applications connect only to the primary instance of the cluster"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c13
+    where: steps.failover.body.2
+    claim: "The operator updates the -rw service after a failover, so the app keeps its address."
+    source: "cnpg-arch"
+    url: "https://cloudnative-pg.io/docs/1.31/architecture/"
+    passage: "in case of failover, it automatically updates the -rw service to point to the promoted primary"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "'Always goes to the primary' is a little strong: the operator moves the service after the failover. The page also says failover across Kubernetes clusters is not automatic."
+  - id: c14
+    where: steps.failover.body.2
+    claim: "The service is named after the cluster, so the Cluster shop-db has the service shop-db-rw."
+    source: "cnpg-services"
+    url: "https://cloudnative-pg.io/docs/1.31/service_management/"
+    passage: "The name of the service follows this format: <CLUSTER_NAME>-<SERVICE_NAME>."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c15
+    where: steps.backup.body.1
+    claim: "The replicas copy every change of the primary, so they copy a mistake too."
+    source: cnpg-replication
+    url: https://cloudnative-pg.io/docs/1.31/replication/
+    passage: "the operator automatically sets up streaming replication within the cluster"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "That a wrong change is copied like any other follows from replication; it is the lesson's reasoning."
+  - id: c16
+    where: steps.backup.body.2
+    claim: "The operator can make backups on a schedule."
+    source: "cnpg-backup"
+    url: "https://cloudnative-pg.io/docs/1.31/backup/"
+    passage: "Scheduled backups are the recommended way to implement a reliable backup strategy in CloudNativePG."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c17
+    where: steps.backup.body.2
+    claim: "Object-store backups use the Barman Cloud plugin (CNPG-I), a separate component. The native object-store support is deprecated and is removed from 1.32."
+    source: "cnpg-backup"
+    url: "https://cloudnative-pg.io/docs/1.31/backup/"
+    passage: "the CloudNativePG Community officially supports the Barman Cloud Plugin for integration with object storage services"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The lesson says 'with a plugin' and does not name it."
+  - id: c18
+    where: steps.backup.body.2
+    claim: "A plugin can store the backups in object storage, which can be outside the cluster."
+    source: cnpg-backup
+    url: https://cloudnative-pg.io/docs/1.31/backup/
+    passage: "officially supports the Barman Cloud Plugin for integration with object storage services"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "To keep them outside the cluster is the lesson's advice."
+  - id: c19
+    where: steps.backup.body.2
+    claim: "Test making a new database from a backup."
+    source: "cnpg-backup"
+    url: "https://cloudnative-pg.io/docs/1.31/backup/"
+    passage: "Regularly test restoring from your backups."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c20
+    where: steps.storage.body.1
+    claim: "Rook is an operator that runs the storage system Ceph."
+    source: "rook"
+    url: "https://rook.io/docs/rook/latest-release/Getting-Started/intro/"
+    passage: "Rook is an open source cloud-native storage orchestrator"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c21
+    where: steps.storage.body.1
+    claim: "Ceph is a distributed storage system."
+    source: "rook"
+    url: "https://rook.io/docs/rook/latest-release/Getting-Started/intro/"
+    passage: "Ceph is a distributed storage system that provides file, block and object storage"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c22
+    where: steps.storage.body.2
+    claim: "Ceph can keep copies of the data on other nodes."
+    source: "rook-pool"
+    url: "https://rook.io/docs/rook/latest-release/CRDs/Block-Storage/ceph-block-pool-crd/"
+    passage: "a Ceph RBD pool with three full copies of user data, each on three different nodes"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The cited Rook intro page does not say this. The block pool page does, for a pool set to three replicas with failureDomain host."
+  - id: c23
+    where: steps.storage.body.2
+    claim: "Ceph makes its storage from the disks of the nodes."
+    source: rook-host
+    url: https://rook.io/docs/rook/latest-release/CRDs/Cluster/host-cluster/
+    passage: "the OSDs will consume raw devices or partitions"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page describes a cluster on the disks of its hosts; Rook can also use disks from a cloud."
+  - id: c24
+    where: steps.choose.body.1
+    claim: "An operator takes much of the work but not all of it; you still plan updates, watch it and test backups."
+    source: "operator"
+    url: "https://kubernetes.io/docs/concepts/extend-kubernetes/operator/"
+    passage: "handling upgrades of the application code alongside related changes such as database schemas or extra configuration settings"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page lists what an operator can automate. That you still have work is the lesson's reasoning."
+  - id: c25
+    where: steps.choose.body.2
+    claim: "With a managed database, the cloud does most of the management."
+    source: aws-rds
+    url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html
+    passage: "Amazon RDS is a managed database service. It's responsible for most management tasks."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "One example of such a service."
+  - id: c26
+    where: steps.recap.body.1
+    claim: "An operator is a controller that knows one app."
+    source: "operator"
+    url: "https://kubernetes.io/docs/concepts/extend-kubernetes/operator/"
+    passage: "Operators are software extensions to Kubernetes that make use of custom resources to manage applications and their components."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c27
+    where: steps.recap.body.2
+    claim: "Failover: a replica becomes the primary."
+    source: "cnpg"
+    url: "https://cloudnative-pg.io/docs/1.31/"
+    passage: "Automated failover, promoting the replica with the most up-to-date data"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c28
+    where: steps.recap.body.3
+    claim: "Backups should be outside the cluster and tested."
+    source: "cnpg-backup"
+    url: "https://cloudnative-pg.io/docs/1.31/backup/"
+    passage: "Regularly test restoring from your backups."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "To keep them outside the cluster is the lesson's advice."
+  - id: c29
+    where: steps.recap.check.answer
+    claim: "Three replicas do not replace backups: a mistake is copied to all of them."
+    source: "cnpg-backup"
+    url: "https://cloudnative-pg.io/docs/1.31/backup/"
+    passage: "Scheduled backups are the recommended way to implement a reliable backup strategy in CloudNativePG."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c30
+    where: codeComments.2
+    claim: "Cluster is a kind that the CloudNativePG operator brings."
+    source: "cnpg"
+    url: "https://cloudnative-pg.io/docs/1.31/"
+    passage: "CloudNativePG introduces a custom Kubernetes resource called Cluster"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c31
+    where: codeComments.6
+    claim: "instances: 3 means one primary and two replicas."
+    source: "cnpg-api"
+    url: "https://cloudnative-pg.io/docs/1.31/cloudnative-pg.v1/"
+    passage: "Number of instances required in the cluster"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c32
+    where: codeComments.8
+    claim: "storage.size sets the size of the disk of each instance."
+    source: "cnpg-api"
+    url: "https://cloudnative-pg.io/docs/1.31/cloudnative-pg.v1/"
+    passage: "Size of the storage. Required if not already specified in the PVC template."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c33
+    where: code
+    claim: "The manifest is valid: apiVersion postgresql.cnpg.io/v1, kind Cluster, spec.instances and spec.storage.size."
+    source: "cnpg-quickstart"
+    url: "https://cloudnative-pg.io/docs/1.31/quickstart/"
+    passage: "apiVersion: postgresql.cnpg.io/v1 kind: Cluster metadata: name: cluster-with-metrics spec: instances: 3 storage: size: 1Gi"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c35
+    where: practice.notApplicable
+    claim: "The CloudNativePG quickstart creates a 3-node PostgreSQL cluster."
+    source: "cnpg-quickstart"
+    url: "https://cloudnative-pg.io/docs/1.31/quickstart/"
+    passage: "In order to create the 3-node PostgreSQL cluster, you need to run the following command"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26

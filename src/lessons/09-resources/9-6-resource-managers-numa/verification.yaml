@@ -1,0 +1,423 @@
+lesson: "9.6"
+claims:
+  - id: c1
+    where: summary
+    claim: "Workloads where scheduling latency matters can be hurt by CPU sharing, and the kubelet has CPU policies for them."
+    source: managers
+    url: https://kubernetes.io/docs/concepts/policy/node-resource-managers/
+    passage: "in workloads where CPU cache affinity and scheduling latency significantly affect workload performance, the kubelet allows alternative CPU management policies"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c2
+    where: steps.shared.body.1
+    claim: "By default Pods share the CPUs of a node and the work can move between CPU cores."
+    source: managers
+    url: https://kubernetes.io/docs/concepts/policy/node-resource-managers/
+    passage: "the workload can move to different CPU cores depending on whether the pod is throttled and which CPU cores are available at scheduling time."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c4
+    where: steps.shared.body.1
+    claim: "The default CPU Manager policy is none, with no affinity beyond what the OS scheduler does."
+    source: managers
+    url: https://kubernetes.io/docs/concepts/policy/node-resource-managers/
+    passage: "providing no affinity beyond what the OS scheduler does automatically."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c5
+    where: steps.shared.body.2
+    claim: "Many workloads do not mind this and need no policy; latency-sensitive ones can be hurt."
+    source: managers
+    url: https://kubernetes.io/docs/concepts/policy/node-resource-managers/
+    passage: "Many workloads are not sensitive to this migration and thus work fine without any intervention."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c6
+    where: steps.own.body.1
+    claim: "The static policy gives containers in Guaranteed Pods with integer CPU requests exclusive CPUs on the node."
+    source: managers
+    url: https://kubernetes.io/docs/concepts/policy/node-resource-managers/
+    passage: "the static policy allows containers in Guaranteed pods with integer CPU requests access to exclusive CPUs on the node."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c7
+    where: steps.own.body.1
+    claim: "The policy is set with the cpuManagerPolicy field in the kubelet configuration."
+    source: cpu-task
+    url: https://kubernetes.io/docs/tasks/administer-cluster/cpu-management-policies/
+    passage: "The CPU Manager policy is set with the --cpu-manager-policy kubelet flag or the cpuManagerPolicy field in KubeletConfiguration ."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Missing condition: changing none to static on a node with Pods needs a drain, a kubelet stop and removal of /var/lib/kubelet/cpu_manager_state, or the kubelet crash-loops."
+  - id: c8
+    where: steps.own.body.1
+    claim: "The static policy needs a CPU reservation greater than zero."
+    source: managers
+    url: https://kubernetes.io/docs/concepts/policy/node-resource-managers/
+    passage: "The kubelet requires a CPU reservation greater than zero when the static policy is enabled."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c9
+    where: steps.own.body.2
+    claim: "Only containers in Guaranteed Pods with integer CPU requests get exclusive CPUs."
+    source: managers
+    url: https://kubernetes.io/docs/concepts/policy/node-resource-managers/
+    passage: "Only containers that are part of a Guaranteed pod and have integer CPU requests are assigned exclusive CPUs."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c10
+    where: steps.own.body.2
+    claim: "Other Pods run on the shared pool of CPUs."
+    source: managers
+    url: https://kubernetes.io/docs/concepts/policy/node-resource-managers/
+    passage: "This shared pool is the set of CPUs on which any containers in BestEffort and Burstable pods run."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c11
+    where: steps.halves.body.1
+    claim: "The Topology Manager page calls these groups NUMA nodes and says a (Kubernetes) node can have several, so a NUMA node is not a Kubernetes node."
+    source: topo-task
+    url: https://kubernetes.io/docs/tasks/administer-cluster/topology-manager/
+    passage: "any (Kubernetes) node where more than 8 NUMA nodes are detected"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c12
+    where: steps.halves.body.1
+    claim: "In a NUMA machine, each group of CPUs has its own, near memory."
+    source: kernel-numa
+    url: https://docs.kernel.org/mm/numa.html
+    passage: "access to memory by CPUs attached to the same cell will experience faster access times"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c13
+    where: steps.halves.body.2
+    claim: "A CPU can use the memory of another group too, but that is slower."
+    source: kernel-numa
+    url: https://docs.kernel.org/mm/numa.html
+    passage: "faster access times and higher bandwidths than accesses to memory on other, remote cells."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c14
+    where: steps.halves.body.2
+    claim: "Taking CPUs and devices from different NUMA nodes adds latency."
+    source: topo-task
+    url: https://kubernetes.io/docs/tasks/administer-cluster/topology-manager/
+    passage: "CPUs and devices being allocated from different NUMA Nodes, thus incurring additional latency."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c15
+    where: steps.near.body.1
+    claim: "The Topology Manager is a kubelet component that coordinates the components that make the optimizations."
+    source: topo-task
+    url: https://kubernetes.io/docs/tasks/administer-cluster/topology-manager/
+    passage: "which acts as a source of truth so that other kubelet components can make topology aligned resource allocation choices."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "It lines up what the hint providers (CPU, Memory and Device Managers) can offer; it does not allocate by itself."
+  - id: c16
+    where: steps.near.body.2
+    claim: "The Topology Manager has four policies: none (default), best-effort, restricted and single-numa-node."
+    source: topo-task
+    url: https://kubernetes.io/docs/tasks/administer-cluster/topology-manager/
+    passage: "There are four supported policies: none (default) best-effort restricted single-numa-node"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c17
+    where: steps.near.body.2
+    claim: "With single-numa-node, the Pod is rejected if a single NUMA node affinity is not possible."
+    source: topo-task
+    url: https://kubernetes.io/docs/tasks/administer-cluster/topology-manager/
+    passage: "If, however, this is not possible then the Topology Manager will reject the pod from the node."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c18
+    where: steps.near.note.text
+    claim: "To align memory with other resources, the Memory Manager must be enabled with a proper policy."
+    source: topo-task
+    url: https://kubernetes.io/docs/tasks/administer-cluster/topology-manager/
+    passage: "the Memory Manager should be enabled and proper Memory Manager policy should be configured on a Node."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c19
+    where: steps.near.note.text
+    claim: "The Memory Manager policy is None by default, and the Static policy is the one that allocates memory."
+    source: memory-task
+    url: https://kubernetes.io/docs/tasks/administer-cluster/memory-manager/
+    passage: "None (default) Static (Linux only) BestEffort (Windows only)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c20
+    where: steps.near.note.text
+    claim: "With policy None the Memory Manager gives a hint with no NUMA preference, so memory is not aligned."
+    source: memory-task
+    url: https://kubernetes.io/docs/tasks/administer-cluster/memory-manager/
+    passage: "has no preference for NUMA affinity with any resource."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c21
+    where: steps.near.note.text
+    claim: "The Static policy requires reserved memory on the node, for example reservedMemory."
+    source: memory-task
+    url: https://kubernetes.io/docs/tasks/administer-cluster/memory-manager/
+    passage: "When the Static policy is configured, you must configure reserved memory for the node"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The code block of the lesson does not set memoryManagerPolicy or reservedMemory, so it aligns CPUs only, not memory."
+  - id: c22
+    where: steps.refused.body.1
+    claim: "With single-numa-node the kubelet rejects a Pod when one NUMA node cannot satisfy it."
+    source: topo-task
+    url: https://kubernetes.io/docs/tasks/administer-cluster/topology-manager/
+    passage: "Topology Manager determines if a single NUMA Node affinity is possible."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c23
+    where: steps.refused.body.2
+    claim: "A rejected Pod ends in a Terminated state with an admission failure, and the scheduler does not try it again."
+    source: topo-task
+    url: https://kubernetes.io/docs/tasks/administer-cluster/topology-manager/
+    passage: "Once the pod is in a Terminated state, the Kubernetes scheduler will not attempt to reschedule the pod."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c24
+    where: steps.refused.body.2
+    claim: "A Deployment is recommended to trigger a redeployment of the rejected Pod."
+    source: topo-task
+    url: https://kubernetes.io/docs/tasks/administer-cluster/topology-manager/
+    passage: "It is recommended to use a Deployment with replicas to trigger a redeployment of the Pod."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c25
+    where: steps.refused.body.2
+    claim: "A Pod refused at kubelet admission goes to the Failed state."
+    source: managers
+    url: https://kubernetes.io/docs/concepts/policy/node-resource-managers/
+    passage: "it will be put in Failed state with the message SMTAlignmentError"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The Failed wording is on the CPU page for an SMT admission error. The topology page says \"Terminated state\" with a pod admission failure for the topology error itself."
+  - id: c26
+    where: steps.refused.cmd
+    claim: "Refused Pods are in the phase Failed, so status.phase=Failed lists them."
+    source: managers
+    url: https://kubernetes.io/docs/concepts/policy/node-resource-managers/
+    passage: "it will be put in Failed state with the message SMTAlignmentError"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "See the note on the claim for steps.refused.body.2."
+  - id: c27
+    where: steps.recap.body.1
+    claim: "CPU Manager gives exclusive CPUs only to containers in Guaranteed Pods with integer CPU requests."
+    source: managers
+    url: https://kubernetes.io/docs/concepts/policy/node-resource-managers/
+    passage: "Only containers that are part of a Guaranteed pod and have integer CPU requests are assigned exclusive CPUs."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c28
+    where: steps.recap.body.2
+    claim: "A NUMA node groups CPUs and memory that are close; CPUs and devices from different NUMA nodes add latency."
+    source: topo-task
+    url: https://kubernetes.io/docs/tasks/administer-cluster/topology-manager/
+    passage: "CPUs and devices being allocated from different NUMA Nodes, thus incurring additional latency."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c29
+    where: steps.recap.body.3
+    claim: "The Topology Manager keeps the allocations of CPU, devices and memory aligned."
+    source: topo-task
+    url: https://kubernetes.io/docs/tasks/administer-cluster/topology-manager/
+    passage: "which acts as a source of truth so that other kubelet components can make topology aligned resource allocation choices."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c30
+    where: steps.recap.leadsTo
+    claim: "Devices are allocated by the Device Manager through the device plugin API."
+    source: managers
+    url: https://kubernetes.io/docs/concepts/policy/node-resource-managers/
+    passage: "Device Manager is a kubelet component that allocates hardware devices to pods using the device plugin API."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Course pointer to lesson 9.7."
+  - id: c31
+    where: steps.recap.check.question
+    claim: "A Guaranteed container with a fractional CPU request does not get exclusive CPUs."
+    source: managers
+    url: https://kubernetes.io/docs/concepts/policy/node-resource-managers/
+    passage: "Containers in Guaranteed pods with fractional CPU requests also run on CPUs in the shared pool."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c32
+    where: steps.recap.check.answer
+    claim: "Only an integer CPU request gets exclusive CPUs under the static policy."
+    source: managers
+    url: https://kubernetes.io/docs/concepts/policy/node-resource-managers/
+    passage: "Only containers that are part of a Guaranteed pod and have integer CPU requests are assigned exclusive CPUs."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page example with cpu 1.5 for requests and limits runs in the shared pool."
+  - id: c33
+    where: codeComments.3
+    claim: "cpuManagerPolicy: static gives whole CPUs to the Pods that qualify."
+    source: managers
+    url: https://kubernetes.io/docs/concepts/policy/node-resource-managers/
+    passage: "the static policy allows containers in Guaranteed pods with integer CPU requests access to exclusive CPUs on the node."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c34
+    where: codeComments.4
+    claim: "reservedSystemCPUs sets the CPU list reserved for system and Kubernetes threads."
+    source: kubelet-config
+    url: https://kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/
+    passage: "The reservedSystemCPUs option specifies the CPU list reserved for the host level system threads and kubernetes related threads."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c35
+    where: codeComments.4
+    claim: "The reserved CPUs are never given to one container only. Other Pods may still use them."
+    source: managers
+    url: https://kubernetes.io/docs/concepts/policy/node-resource-managers/
+    passage: "By default, this isolation is implemented only for guaranteed pods with integer CPU requests not for burstable and best-effort pods"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c36
+    where: codeComments.5
+    claim: "single-numa-node allocates from one NUMA node or the Pod is refused."
+    source: topo-task
+    url: https://kubernetes.io/docs/tasks/administer-cluster/topology-manager/
+    passage: "If, however, this is not possible then the Topology Manager will reject the pod from the node."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c37
+    where: codeComments.16
+    claim: "The CPU request must be a whole number, and requests equal limits for Guaranteed."
+    source: managers
+    url: https://kubernetes.io/docs/concepts/policy/node-resource-managers/
+    passage: "Only containers that are part of a Guaranteed pod and have integer CPU requests are assigned exclusive CPUs."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c38
+    where: code
+    claim: "The kubelet fields cpuManagerPolicy, reservedSystemCPUs and topologyManagerPolicy exist, and the Pod is Guaranteed with integer CPUs."
+    source: kubelet-config
+    url: https://kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/
+    passage: "topologyManagerPolicy is the name of the topology manager policy to use."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Not run on a cluster. The manifest does not set memoryManagerPolicy: Static or reservedMemory, so it aligns CPUs (and devices) only; the text on memory alignment is covered by the note, not by the manifest. reservedSystemCPUs: \"0\" is a string, as the field type requires."
+  - id: c39
+    where: practice.differences
+    claim: "Every kubelet on both test clusters reported cpuManagerPolicy none."
+    source: cpu-task
+    url: https://kubernetes.io/docs/tasks/administer-cluster/cpu-management-policies/
+    passage: "none : the default policy."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker."
+  - id: c40
+    where: practice.differences
+    claim: "Every kubelet on both test clusters reported memoryManagerPolicy None."
+    source: memory-task
+    url: https://kubernetes.io/docs/tasks/administer-cluster/memory-manager/
+    passage: "None (default) Static (Linux only) BestEffort (Windows only)"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker."
+  - id: c41
+    where: practice.differences
+    claim: "Every kubelet on both test clusters reported topologyManagerPolicy none."
+    source: topo-task
+    url: https://kubernetes.io/docs/tasks/administer-cluster/topology-manager/
+    passage: "none (default) best-effort restricted single-numa-node"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker."
+  - id: c42
+    where: steps.own.note.text
+    claim: "To change the policy, move the Pods away and delete the state file, or the kubelet does not start."
+    source: cpu-task
+    url: https://kubernetes.io/docs/tasks/administer-cluster/cpu-management-policies/
+    passage: "Skipping this process will result in kubelet crashlooping with the following error"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26

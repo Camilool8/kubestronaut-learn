@@ -1,0 +1,33 @@
+simulator:
+  testable: false
+  reason: "No bank question is about calls to the outside, many clusters or many networks. Two questions use a policy for the way out or an ExternalName, but only inside the cluster."
+ownCluster:
+  kubeadm: |
+    # A Pod with the label app=api that stays running.
+    kubectl run api --image=busybox:1.36 -l app=api -- sleep infinity
+    kubectl wait --for=condition=Ready pod/api
+    # An address outside. This works if the cluster can reach the internet.
+    kubectl exec api -- wget -qO- -T 3 http://example.com
+    # Save the manifest from the lesson as api-out.yaml, then apply it.
+    kubectl apply -f api-out.yaml
+    # The same call fails now, but a name still gets an answer.
+    kubectl exec api -- wget -qO- -T 3 http://example.com
+    kubectl exec api -- nslookup example.com
+    # Clean up.
+    kubectl delete networkpolicy api-out
+    kubectl delete pod api
+  k3s: |
+    # A Pod with the label app=api that stays running.
+    kubectl run api --image=busybox:1.36 -l app=api -- sleep infinity
+    kubectl wait --for=condition=Ready pod/api
+    # An address outside. This works if the cluster can reach the internet.
+    kubectl exec api -- wget -qO- -T 3 http://example.com
+    # Save the manifest from the lesson as api-out.yaml, then apply it.
+    kubectl apply -f api-out.yaml
+    # The same call fails now, but a name still gets an answer.
+    kubectl exec api -- wget -qO- -T 3 http://example.com
+    kubectl exec api -- nslookup example.com
+    # Clean up.
+    kubectl delete networkpolicy api-out
+    kubectl delete pod api
+  differences: "The network plugin must support policies for the way out. On kind the closed call gets no answer until its time is up. On k3s it is refused at once."

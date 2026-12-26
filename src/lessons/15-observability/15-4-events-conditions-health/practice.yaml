@@ -1,0 +1,66 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: ckad-mock-01, question: q43, title: "A container that keeps failing its liveness probe", domain: Application Observability and Maintenance }
+    - { bank: ckad-mock-01, question: q41, title: "Read the events behind a Pending Pod", domain: Application Observability and Maintenance }
+  reason: "In both questions, the events say what is wrong."
+ownCluster:
+  kubeadm: |
+    kubectl create deployment web --image=nginx:1.27
+    # Wait for a condition. No sleep is needed.
+    kubectl wait deployment/web --for=condition=Available --timeout=60s
+    # A Pod that runs, but is never ready.
+    kubectl create -f - <<'EOF'
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      name: slow
+    spec:
+      containers:
+      - name: app
+        image: nginx:1.27
+        readinessProbe:
+          httpGet:
+            path: /nope
+            port: 80
+          periodSeconds: 2
+    EOF
+    sleep 15
+    kubectl get pod slow
+    # What happened, and how it is now.
+    kubectl events --for pod/slow
+    kubectl events --types=Warning
+    kubectl get pod slow -o jsonpath='{range .status.conditions[*]}{.type}={.status}{"\n"}{end}'
+    # Clean up.
+    kubectl delete pod slow --now
+    kubectl delete deployment web
+  k3s: |
+    kubectl create deployment web --image=nginx:1.27
+    # Wait for a condition. No sleep is needed.
+    kubectl wait deployment/web --for=condition=Available --timeout=60s
+    # A Pod that runs, but is never ready.
+    kubectl create -f - <<'EOF'
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      name: slow
+    spec:
+      containers:
+      - name: app
+        image: nginx:1.27
+        readinessProbe:
+          httpGet:
+            path: /nope
+            port: 80
+          periodSeconds: 2
+    EOF
+    sleep 15
+    kubectl get pod slow
+    # What happened, and how it is now.
+    kubectl events --for pod/slow
+    kubectl events --types=Warning
+    kubectl get pod slow -o jsonpath='{range .status.conditions[*]}{.type}={.status}{"\n"}{end}'
+    # Clean up.
+    kubectl delete pod slow --now
+    kubectl delete deployment web
+  differences: "none"

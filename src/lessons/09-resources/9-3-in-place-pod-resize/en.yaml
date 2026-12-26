@@ -1,0 +1,121 @@
+title: In-place Pod resize
+summary: >-
+  The shop has a sale, and the Pod api needs more CPU. It runs now, and it must not stop.
+
+facts: {}
+
+sceneLabels:
+  old: "Old Pod"
+  oldSub: "deleted"
+  new: "New Pod"
+  newSub: "bigger"
+  spec: "spec"
+  asked: "what you ask for"
+  kubelet: "kubelet"
+  kubeletSub: "makes it so"
+  api: "Pod api"
+  apiCpu: "CPU: 500m"
+  status: "status"
+  has: "what it has"
+  count: "restarts: 0"
+  one: "restarts: 1"
+  again: "starts again"
+  node: "node-1"
+  later: "Deferred"
+  wants: "wants more"
+  same: "same class"
+  cls: "Guaranteed"
+
+codeComments:
+  "10": more CPU without a restart
+  "11": new memory restarts the container
+
+steps:
+  before:
+    short: Before
+    label: "More CPU meant a new Pod"
+    kind: Concept
+    body:
+      - >-
+        For a long time, the numbers of a running Pod <b>could not change</b>. You had to delete it and make a bigger one.
+      - >-
+        A database lost its connections. A long job <b>started from zero</b>. Since Kubernetes 1.35 there is a stable way without that.
+    sceneAlt: >-
+      The old Pod is deleted. An arrow goes to a new Pod, which stands on a bigger ground.
+
+  ask:
+    short: Ask for more
+    label: "Change the Pod that runs"
+    kind: Action
+    body:
+      - >-
+        You change the numbers of <b>the same Pod</b>, with <code>--subresource resize</code>. That changes its spec: what you ask for.
+      - >-
+        The kubelet sees it and gives the container more. The container <b>runs on</b>.
+    cmd: "kubectl patch pod api --subresource resize -p '{\"spec\":{\"containers\":[{\"name\":\"api\",\"resources\":{\"requests\":{\"cpu\":\"500m\"},\"limits\":{\"cpu\":\"500m\"}}}]}}'"
+    sceneAlt: >-
+      The spec says what you ask for. The kubelet makes it so: the ground under the running Pod api gets bigger, now 500m of CPU.
+
+  status:
+    short: Did it work?
+    label: "Read the status, not the spec"
+    kind: Process
+    body:
+      - >-
+        The <b>spec</b> says what you want. The <b>status</b> says what the container has now. Only the status tells you that it is done.
+      - >-
+        It also counts the restarts. Here it is still 0.
+    cmd: "kubectl get pod api -o jsonpath='{.status.containerStatuses[0].resources}'"
+    sceneAlt: >-
+      The Pod api has restarts: 0. An arrow goes from it to the status, which says what it has.
+
+  memory:
+    short: Memory
+    label: "Some programs must restart"
+    kind: Rule
+    body:
+      - >-
+        Many programs read the size of their memory only when they start. With <code>RestartContainer</code>, a change of memory <b>restarts the container</b>.
+      - >-
+        The Pod itself stays. You choose this in <code>resizePolicy</code>, for CPU and for memory. The default is <b>no restart</b>.
+    sceneAlt: >-
+      The container of the Pod api starts again for more memory. The Pod stays, and now has restarts: 1.
+
+  room:
+    short: No room
+    label: "The node is full"
+    kind: Rule
+    body:
+      - >-
+        The node has no room now? Then the resize waits, with the reason <b>Deferred</b>. The kubelet tries again later.
+      - >-
+        Is it more than the node can ever give? Then the API server refuses it. The Pod <b>stays where it is</b>.
+    note:
+      title: "The QoS class stays"
+      text: "A resize must not change the class of the Pod. In a Guaranteed Pod, change the request and the limit together."
+    cmd: "kubectl describe pod api"
+    sceneAlt: >-
+      All three places of node-1 are taken. The Pod api wants more ground, into the place of its neighbour. A stamp says: Deferred.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Resize</b>: new CPU or memory for a Pod that runs.
+      - >-
+        <b>Status</b>: says what the container has now.
+      - >-
+        <b>resizePolicy</b>: says if the container must restart.
+    leadsTo: "Each container has its own numbers. Must you guess them for every little helper too?"
+    check:
+      question: "You asked for more CPU, and the spec shows it. But the app is as slow as before. What do you check?"
+      answer: "The status of the container. If it has the old number, the resize is not done yet: read the conditions of the Pod."
+    sceneAlt: >-
+      The spec says what you ask for. The kubelet makes it so: the ground under the running Pod api gets bigger, now 500m of CPU.
+
+examDetails:
+  - question: "What can you resize?"
+    answer: "Only CPU and memory of a container."
+    source: { title: "Resize CPU and Memory Resources assigned to Containers", url: "https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/" }

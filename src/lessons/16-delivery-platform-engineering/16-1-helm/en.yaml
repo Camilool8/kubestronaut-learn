@@ -1,0 +1,126 @@
+title: Helm
+summary: >-
+  An app needs ten files, and you run it in three places. Do you copy all the files?
+
+facts: {}
+
+sceneLabels:
+  test: "Files for test"
+  prod: "Files for prod"
+  prodSub: "almost the same"
+  chart: "Chart shop"
+  vals: "values.yaml"
+  valsSub: "the defaults"
+  tmpl: "templates"
+  tmplSub: "with blanks"
+  rel: "Release shop"
+  one: "Revision 1"
+  oneSub: "install"
+  two: "Revision 2"
+  twoSub: "upgrade"
+  three: "Revision 3"
+  threeSub: "rollback to 1"
+
+codeComments:
+  "4": the name of the release
+  "6": from values.yaml, or from you
+  "17": the image tag is a blank too
+
+steps:
+  copies:
+    short: Copies
+    label: "The same files, again and again"
+    kind: Concept
+    body:
+      - >-
+        Your app needs a Deployment, a Service and more. For test and for production, the files are <b>almost the same</b>.
+      - >-
+        So people copy them. After a few changes, nobody knows any more <b>what is different</b>, and why.
+    sceneAlt: >-
+      Two folders with three files each: files for test, and files for prod, almost the same.
+
+  chart:
+    short: Chart
+    label: "One package, with blanks"
+    kind: Concept
+    body:
+      - >-
+        <b>Helm</b> is a package manager for Kubernetes. A <b>chart</b> is one package: a folder with files that have blanks.
+      - >-
+        The defaults for the blanks are in <code>values.yaml</code>. You give only what is different.
+    note:
+      title: "Look inside first"
+      text: "A chart from the internet creates objects in your cluster. helm show values lists its settings, and helm template prints what it creates."
+    cmd: "helm template shop ./shop"
+    sceneAlt: >-
+      The chart shop is a folder with three files. values.yaml has the defaults, and templates are files with blanks.
+
+  install:
+    short: Install
+    label: "The chart becomes a release"
+    kind: Process
+    body:
+      - >-
+        Helm fills the blanks and creates the objects. Together they are <b>a release</b>, with a name: here <code>shop</code>.
+      - >-
+        You can install the same chart again with another name. That is <b>a second release</b>.
+    cmd: "helm install shop ./shop -f prod.yaml"
+    sceneAlt: >-
+      Helm made the release shop from the chart: a Deployment and two Pods.
+
+  record:
+    short: Record
+    label: "Helm writes down each change"
+    kind: Concept
+    body:
+      - >-
+        Every change to a release has a number: <b>the revision</b>. The first one is 1.
+      - >-
+        Helm keeps it in the cluster, normally in <b>a Secret</b> next to your app. Colleagues who may read it see the same list.
+    cmd: "helm list"
+    sceneAlt: >-
+      Below the release is a Secret: revision 1, install.
+
+  upgrade:
+    short: Upgrade
+    label: "A new value, a new revision"
+    kind: Process
+    body:
+      - >-
+        You change a value, for example the image tag. Helm changes <b>only what is different</b> and writes down revision 2.
+      - >-
+        Give <b>your values file</b> each time. An old <code>--set</code> can stay, until you add <code>--reset-values</code>.
+    cmd: "helm upgrade shop ./shop -f prod.yaml --set image.tag=1.28"
+    sceneAlt: >-
+      The release has two new Pods in purple. There are two Secrets: 1, install, and 2, upgrade.
+
+  rollback:
+    short: Rollback
+    label: "Back, but as a new number"
+    kind: Process
+    body:
+      - >-
+        The new version is bad? Helm puts <b>all objects</b> of the release back, not only the Deployment.
+      - >-
+        The number does not go back. The rollback is <b>revision 3</b>, with the content of 1.
+    cmd: "helm rollback shop 1"
+    sceneAlt: >-
+      The two old Pods in blue are back. There are three Secrets: install, upgrade, and rollback to 1.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Chart</b>: files with blanks, and defaults.
+      - >-
+        <b>Release</b>: a chart, installed with a name.
+      - >-
+        Each change is a new <b>revision</b>.
+    leadsTo: "Blanks in every file make a chart hard to read. Can you change plain files without blanks?"
+    check:
+      question: "You are at revision 4 and roll back to 2. Which revision do you have then?"
+      answer: "Revision 5. It has the content of revision 2, but each change gets a new number."
+    sceneAlt: >-
+      The release shop has three revisions: install, upgrade, and rollback to 1.

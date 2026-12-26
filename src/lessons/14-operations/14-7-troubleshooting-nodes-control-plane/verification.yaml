@@ -1,0 +1,429 @@
+lesson: "14.7"
+claims:
+  - id: c1
+    where: sceneLabels.silentSub
+    claim: "A node whose kubelet stopped shows nothing new (no status updates)."
+    source: status
+    url: https://kubernetes.io/docs/reference/node/node-status/
+    passage: "the node controller has not heard from the node in the last node-monitor-grace-period"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c2
+    where: sceneLabels.podsSub
+    claim: "Pods on a node with a silent kubelet may still run."
+    source: cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "kubelet stopped on a node: node NotReady after 54 s, Pods still Running, containers still ran, node Ready again seconds after the kubelet started."
+  - id: c3
+    where: sceneLabels.svcSub
+    claim: "The kubelet is a system service of the machine."
+    source: kubelet-integration
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/kubelet-integration/
+    passage: "Since the kubelet is a daemon, it needs to be maintained by some kind of an init system or service manager."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Default for kubeadm installs from packages (systemd). Other setups can use another service manager."
+  - id: c4
+    where: sceneLabels.rtSub
+    claim: "You can ask the container runtime with crictl."
+    source: crictl
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/
+    passage: "You can use it to inspect and debug container runtimes and applications on a Kubernetes node."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c5
+    where: sceneLabels.refused
+    claim: "kubectl gets 'refused' when the API server is down."
+    source: cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "API server with a wrong etcd address: kubectl said 'The connection to the server ... was refused'."
+  - id: c6
+    where: sceneLabels.file
+    claim: "The API server manifest file is kube-apiserver.yaml."
+    source: kubeadm-details
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/
+    passage: "Names of static Pod manifests are: etcd.yaml kube-apiserver.yaml kube-controller-manager.yaml kube-scheduler.yaml"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Name and folder are those of kubeadm clusters."
+  - id: c7
+    where: sceneLabels.schedSub
+    claim: "With the scheduler down, new Pods wait."
+    source: cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "scheduler's manifest file broken: a new Pod stayed Pending, kubectl events --for showed no events, the Pod ran after the file was repaired."
+  - id: c8
+    where: sceneLabels.cmSub
+    claim: "With the controller manager down, there are no new Pods."
+    source: cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "controller manager's manifest taken away: a new Deployment stayed 0/1, UP-TO-DATE 0, with no ReplicaSet and no Pod."
+  - id: c9
+    where: steps.look.body.1
+    claim: "If kubectl get nodes answers, the API server works and the list shows the sick node."
+    source: cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    passage: "verify that all of the nodes you expect to see are present and that they are all in the Ready state"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The API server answers, but the scheduler or controller manager can still be down (the 'others' step)."
+  - id: c10
+    where: steps.look.body.2
+    claim: "Node conditions can name a network, disk or memory problem."
+    source: status
+    url: https://kubernetes.io/docs/reference/node/node-status/
+    passage: "NetworkUnavailable True if the network for the node is not correctly configured, otherwise False"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Status page also lists DiskPressure, MemoryPressure and PIDPressure. When the kubelet is silent, all conditions are Unknown and say nothing (measured on a cluster)."
+  - id: c11
+    where: steps.look.cmd
+    claim: "kubectl describe node shows detailed information about a node."
+    source: cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    passage: "you can use kubectl describe node and kubectl get node -o yaml to retrieve detailed information about nodes."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c12
+    where: steps.silent.body.1
+    claim: "Each kubelet reports to the API server (node heartbeats)."
+    source: nodes
+    url: https://kubernetes.io/docs/concepts/architecture/nodes/
+    passage: "Heartbeats, sent by Kubernetes nodes, help your cluster determine the availability of each node"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c13
+    where: steps.silent.body.1
+    claim: "After about 50 seconds without news, the node's Ready condition is Unknown and kubectl shows NotReady."
+    source: status
+    url: https://kubernetes.io/docs/reference/node/node-status/
+    passage: "the node controller has not heard from the node in the last node-monitor-grace-period (default is 50 seconds)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Measured on a cluster too: kubelet stopped, node NotReady after 54 seconds (not run again by the checker). 50 s is the default of node-monitor-grace-period."
+  - id: c14
+    where: steps.silent.body.1
+    claim: "With the kubelet stopped, the node conditions were Unknown (reason NodeStatusUnknown) and taints unreachable NoSchedule and NoExecute were added."
+    source: cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "kubelet stopped: conditions Unknown, reason NodeStatusUnknown; taints node.kubernetes.io/unreachable NoSchedule and NoExecute."
+  - id: c15
+    where: steps.silent.body.2
+    claim: "The Pods on a node with a stopped kubelet may still run; the Pod list shows old news."
+    source: cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "kubelet stopped: the Pods still showed Running and the containers still ran on the node."
+  - id: c16
+    where: steps.silent.body.2
+    claim: "About five minutes after the problem is found, the Pods are evicted (default)."
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: "These automatically-added tolerations mean that Pods remain bound to Nodes for 5 minutes after one of these problems is detected."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The 5 minutes come from tolerationSeconds=300 on the not-ready and unreachable taints. Default only; a Pod can set another value. Not measured on the cluster."
+  - id: c17
+    where: steps.silent.body.2
+    claim: "After five more minutes, a Deployment gets new Pods on other nodes."
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: "Kubernetes automatically adds a toleration for node.kubernetes.io/not-ready and node.kubernetes.io/unreachable with tolerationSeconds=300"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The five minutes are the default toleration. Pods of a DaemonSet stay, and Pods of a StatefulSet are not replaced by themselves."
+  - id: c18
+    where: steps.silent.body.2
+    claim: "DaemonSet Pods on a node that is not ready or unreachable are not evicted."
+    source: daemonset
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/
+    passage: "Any DaemonSet Pods running on such nodes will not be evicted."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "DaemonSet Pods are not moved to other nodes."
+  - id: c19
+    where: steps.silent.body.2
+    claim: "A StatefulSet Pod on an unreachable node is not deleted and replaced automatically."
+    source: sts-force-delete
+    url: https://kubernetes.io/docs/tasks/run-application/force-delete-stateful-set-pod/
+    passage: "A Pod is not deleted automatically when a node is unreachable."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The Pod goes to Terminating or Unknown. It is removed when the node object is deleted, the kubelet answers again, or you force-delete it."
+  - id: c20
+    where: steps.kubelet.body.1
+    claim: "The kubelet is not a Pod; it runs as a service of the machine."
+    source: kubelet-integration
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/kubelet-integration/
+    passage: "When the kubelet is installed using DEBs or RPMs, systemd is configured to manage the kubelet."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Setup page also says the kubelet cannot be run as a container image managed by Kubernetes."
+  - id: c21
+    where: steps.kubelet.body.1
+    claim: "kubectl logs cannot show the kubelet log; you must log in to the node."
+    source: cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    passage: "For now, digging deeper into the cluster requires logging into the relevant machines."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Page lists /var/log/kubelet.log and says to use journalctl on systemd systems. 'kubectl logs cannot show it' follows from kubectl logs reading Pod containers; not stated word for word."
+  - id: c22
+    where: steps.kubelet.body.2
+    claim: "On systemd systems the kubelet log is read with journalctl."
+    source: cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    passage: "On systemd-based systems, you may need to use journalctl instead of examining log files."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c23
+    where: steps.kubelet.cmd
+    claim: "journalctl -u kubelet -n 50 reads the last 50 lines of the kubelet log."
+    source: cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    passage: "On systemd-based systems, you may need to use journalctl instead of examining log files."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The -u and -n flags are not on the page. They are standard journalctl options, not checked on a page here."
+  - id: c24
+    where: steps.runtime.body.1
+    claim: "crictl asks the container runtime directly on the node."
+    source: crictl
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/
+    passage: "crictl is a command-line interface for CRI-compatible container runtimes."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c25
+    where: steps.runtime.body.1
+    claim: "crictl works without the API server."
+    source: cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "API server down (wrong etcd address): crictl ps -a and crictl logs worked on the node."
+  - id: c26
+    where: steps.runtime.body.2
+    claim: "The runtime is a service of the machine, for example containerd."
+    source: crictl
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/
+    check: cluster
+    status: confirmed
+    verifiedBy: "cluster run"
+    date: 2026-12-26
+    note: "On the kubeadm nodes, containerd is a systemd service. With it stopped, crictl and kubeadm got no answer from the runtime."
+  - id: c27
+    where: steps.runtime.cmd
+    claim: "crictl ps -a lists all containers on the node."
+    source: crictl
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/
+    passage: "List all containers: crictl ps -a"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c28
+    where: steps.api.body.1
+    claim: "Connection refused most likely means that the API server is down."
+    source: cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    check: cluster
+    status: confirmed
+    verifiedBy: "cluster run"
+    date: 2026-12-26
+    note: "With a wrong etcd address the API server stopped, and kubectl said that the connection was refused. A wrong address in the kubeconfig can give the same message, so the lesson says most likely."
+  - id: c29
+    where: steps.api.body.1
+    claim: "On the control plane node, find the API server container with crictl and read its log."
+    source: cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "API server down: crictl ps -a showed the container and crictl logs CONTAINER worked on the node."
+  - id: c30
+    where: steps.api.body.2
+    claim: "The kubelet starts the API server again after you repair its file in /etc/kubernetes/manifests."
+    source: static
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/
+    passage: "The running kubelet periodically scans the configured directory"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "kubeadm writes the control plane manifests there (kubeadm-details page). Measured: after repairing the file, the API server was back in about 21 seconds."
+  - id: c31
+    where: steps.api.body.2
+    claim: "After the file was repaired the API server was back in about 21 seconds."
+    source: cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "API server file repaired: API server back after about 21 seconds."
+  - id: c32
+    where: steps.api.cmd
+    claim: "crictl logs CONTAINER prints the logs of a container."
+    source: crictl
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/
+    passage: "Get all container logs: crictl logs"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c33
+    where: steps.others.body.1
+    claim: "New Pods that stay Pending with no events mean the scheduler is down."
+    source: cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "scheduler's file broken: new Pod Pending, kubectl events --for showed no events; it ran after the repair."
+  - id: c34
+    where: steps.others.body.1
+    claim: "The scheduler writes the messages (events) about why a Pod cannot be scheduled."
+    source: debugpods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "There should be messages from the scheduler about why it can not schedule your pod."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c35
+    where: steps.others.body.2
+    claim: "A new Deployment with no Pods at all points to the controller manager."
+    source: cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "controller manager's file taken away: new Deployment 0/1, UP-TO-DATE 0, no ReplicaSet and no Pod."
+  - id: c36
+    where: steps.others.body.2
+    claim: "The scheduler and the controller manager are static Pods in a kubeadm cluster, so you repair them the same way."
+    source: kubeadm-details
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/
+    passage: "Kubeadm writes static Pod manifest files for control plane components to /etc/kubernetes/manifests ."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Only for kubeadm-style clusters. k3s has no static Pods for them, and a managed cluster hides them (see practice.yaml)."
+  - id: c37
+    where: steps.recap.body.1
+    claim: "If kubectl answers, look at the node and then its kubelet."
+    source: cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    passage: "verify that all of the nodes you expect to see are present and that they are all in the Ready state"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Same limit as steps.look.body.1."
+  - id: c38
+    where: steps.recap.body.2
+    claim: "With no answer from kubectl, use crictl on the control plane node."
+    source: crictl
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/
+    passage: "You can use it to inspect and debug container runtimes and applications on a Kubernetes node."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c39
+    where: steps.recap.body.3
+    claim: "When nothing moves, suspect the scheduler or the controller manager."
+    source: cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "scheduler's file broken: Pod Pending; controller manager's file taken away: Deployment 0/1, no ReplicaSet."
+  - id: c40
+    where: steps.recap.check.question
+    claim: "A new Pod is Pending and describe shows no events."
+    source: debugpods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "If a Pod is stuck in Pending it means that it can not be scheduled onto a node."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Pending can also be image download time, but then there are events."
+  - id: c41
+    where: steps.recap.check.answer
+    claim: "The scheduler does not run; if it did, it would write an event."
+    source: debugpods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "There should be messages from the scheduler about why it can not schedule your pod."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Measured on a cluster with the scheduler's file broken: Pending and no events (not run again by the checker). 'Most likely' would be safer: a Pod naming a missing scheduler looks the same."

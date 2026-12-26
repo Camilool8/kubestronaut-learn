@@ -1,0 +1,354 @@
+lesson: "7.1"
+claims:
+  - id: c1
+    where: summary
+    claim: "An Ingress sends calls from outside the cluster to Services, so one address can serve more than one Service."
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: "Ingress exposes HTTP and HTTPS routes from outside the cluster to services within the cluster."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The Service page adds that an Ingress lets you expose several components behind a single listener."
+  - id: c2
+    where: steps.doors.body.1
+    claim: "A Service of type LoadBalancer gets a load balancer of its own, so two such Services give two addresses."
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "On cloud providers which support external load balancers, setting the type field to LoadBalancer provisions a load balancer for your Service."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page says one load balancer is provisioned for the Service. That each one has a different address is not written; it follows from there being one balancer for each Service. The page also says Kubernetes has no load balancer of its own: you must provide one or use a cloud provider."
+  - id: c3
+    where: steps.doors.body.2
+    claim: "An Ingress lets one address serve several Services, and the path decides which Service gets the call."
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "An Ingress lets you consolidate your routing rules into a single resource"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c4
+    where: steps.doors.body.2
+    claim: "With the lesson's rules, / went to web and /api/ went to api."
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: "Traffic routing is controlled by rules defined on the Ingress resource."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway k3s cluster (Traefik) and reported to the checker; not run again by the checker. With class traefik the Ingress got an address, / went to web and /api/ went to api."
+  - id: c5
+    where: steps.rules.body.1
+    claim: "An Ingress has rules with an optional host, a path and a backend Service."
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: "An optional host. In this example, no host is specified"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The lesson says an Ingress has a host name, a path and a Service. The host is optional: a rule without a host applies to all inbound HTTP traffic. The lesson's own manifest has a host."
+  - id: c6
+    where: steps.rules.body.2
+    claim: "Without an Ingress controller, an Ingress has no effect."
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: "You must have an Ingress controller to satisfy an Ingress. Only creating an Ingress resource has no effect."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c7
+    where: steps.rules.body.2
+    claim: "With an ingressClassName that no controller owns, the Ingress got no address."
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: "a reference to an IngressClass resource that contains additional configuration including the name of the controller that should implement the class"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway k3s cluster (Traefik) and reported to the checker; not run again by the checker. The Ingress had no address, and a call got 404 from Traefik. A 404 comes from a controller that was running but did not own the Ingress; with no controller at all, nothing answers."
+  - id: c8
+    where: steps.controller.body.1
+    claim: "An Ingress controller must be running for an Ingress to work, and it sends the calls to the Services."
+    source: controllers
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress-controllers/
+    passage: "In order for an Ingress to work in your cluster, there must be an ingress controller running."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page does not describe the routing itself in the text read. That calls go to the Services was measured: with class traefik, / went to web and /api/ to api, and the path was not stripped."
+  - id: c9
+    where: steps.controller.body.1
+    claim: "With class traefik the Ingress got an address, / went to web, /api/ went to api, /apis did not go to api, and the path was not stripped."
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: "Matching is case sensitive and done on a path element by element basis."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway k3s cluster (Traefik) and reported to the checker; not run again by the checker. pathType Prefix: /api/ went to api and /apis did not. The path /api/... reached the api Pod as sent."
+  - id: c10
+    where: steps.controller.body.2
+    claim: "You install an Ingress controller yourself."
+    source: controllers
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress-controllers/
+    passage: "You need to select at least one ingress controller and make sure it is set up in your cluster."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c11
+    where: steps.controller.body.2
+    claim: "k3s brings Traefik as its Ingress controller."
+    source: k3s-net
+    url: https://docs.k3s.io/networking/networking-services
+    passage: "Traefik is deployed by default when starting the server."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The k3s page names no class. That the class is traefik was measured (see the cluster claim). The page also says Traefik can be removed with the flag --disable=traefik, so k3s has it only by default."
+  - id: c12
+    where: steps.controller.body.2
+    claim: "Line 6 (ingressClassName) names the class, so the controller knows the Ingress is its own."
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: "a reference to an IngressClass resource that contains additional configuration including the name of the controller that should implement the class"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway k3s cluster (Traefik) and reported to the checker; not run again by the checker. Class traefik gave an address; a class no controller owns gave none."
+  - id: c13
+    where: steps.https.body.1
+    claim: "For HTTPS the certificate and key are in a Secret that the Ingress names."
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: "The TLS secret must contain keys named tls.crt and tls.key that contain the certificate and private key to use for TLS."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The Ingress names it with secretName in the tls section (line 9 of the manifest). The page also says the hosts in the tls section must match the host in the rules. kubectl create secret tls gives type kubernetes.io/tls (measured on a throwaway k3s cluster). HTTPS calls were not tested on a cluster."
+  - id: c14
+    where: steps.https.body.2
+    claim: "HTTPS ends at the Ingress point, and the traffic to the Service and its Pods is usually plain HTTP."
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: "assumes TLS termination at the ingress point (traffic to the Service and its Pods is in plaintext)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "This is the page's statement about the Ingress resource. The page tells readers to check their controller's documentation for details. HTTPS calls were not tested on a cluster."
+  - id: c15
+    where: steps.frozen.body.1
+    claim: "The Ingress API is frozen: it stays in Kubernetes and gets no changes."
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: "The Ingress API is no longer being developed, and will have no further changes or updates made to it."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Same page: The Kubernetes project has no plans to remove Ingress from Kubernetes."
+  - id: c16
+    where: steps.frozen.body.2
+    claim: "The Kubernetes project recommends the Gateway API instead of Ingress."
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: "The Kubernetes project recommends using Gateway instead of Ingress."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c17
+    where: steps.frozen.note.text
+    claim: "Ingress is in the CKA exam."
+    source: cka-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum.pdf
+    passage: "Know how to use Ingress controllers and Ingress resources"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Listed under Servicing and Networking (the PDF's spelling) at 20%."
+  - id: c19
+    where: steps.recap.body.1
+    claim: "An Ingress is rules that send a host and path to a Service."
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: "If a host is provided (for example, foo.bar.com), the rules apply to that host."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c20
+    where: steps.recap.body.2
+    claim: "An Ingress controller reads the rules and passes the calls on."
+    source: controllers
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress-controllers/
+    passage: "In order for an Ingress to work in your cluster, there must be an ingress controller running."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "That calls reach the right Service was measured with Traefik; see the cluster claim in step controller."
+  - id: c21
+    where: steps.recap.body.3
+    claim: "Without a controller nothing happens."
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: "You must have an Ingress controller to satisfy an Ingress. Only creating an Ingress resource has no effect."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c22
+    where: steps.recap.check.answer
+    claim: "An Ingress with no address: check that a controller exists and that the class in the Ingress belongs to it."
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: "a reference to an IngressClass resource that contains additional configuration including the name of the controller that should implement the class"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway k3s cluster (Traefik) and reported to the checker; not run again by the checker. A class no controller owns gave no address. The page also says the address can show as pending for a minute or two while the controller allocates it, so a missing address right after apply is not always an error."
+  - id: c23
+    where: exam
+    claim: "CKA domain Services and Networking has a weight of 20%."
+    source: cka-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum.pdf
+    passage: "20% - Servicing and Networking"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The PDF spells the domain 'Servicing and Networking'. The lesson says 'Services and Networking'. The PDF names no version."
+  - id: c24
+    where: exam
+    claim: "The CKA curriculum lists Ingress controllers and Ingress resources."
+    source: cka-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum.pdf
+    passage: "Know how to use Ingress controllers and Ingress resources"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c25
+    where: code
+    claim: "The manifest is a valid Ingress: apiVersion networking.k8s.io/v1, ingressClassName, tls with secretName, and rules with host, path, pathType and a backend Service."
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: "An Ingress needs apiVersion, kind, metadata and spec fields."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "With this manifest on k3s (class traefik) the Ingress got an address and routed / and /api/ as expected (measured on a throwaway k3s cluster). The tls part was not exercised: HTTPS calls were not tested."
+  - id: c26
+    where: codeComments.6
+    claim: "ingressClassName says which controller reads the Ingress."
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: "a reference to an IngressClass resource that contains additional configuration including the name of the controller that should implement the class"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c27
+    where: codeComments.9
+    claim: "secretName is the Secret with the certificate."
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: "You can secure an Ingress by specifying a Secret that contains a TLS private key and certificate."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c28
+    where: codeComments.11
+    claim: "host is the name in the address."
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: "If a host is provided (for example, foo.bar.com), the rules apply to that host."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c29
+    where: codeComments.14
+    claim: "Path / with pathType Prefix matches all paths and goes to web."
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: "Matches based on a URL path prefix split by /."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway k3s cluster (Traefik) and reported to the checker; not run again by the checker. / went to web."
+  - id: c30
+    where: codeComments.18
+    claim: "Path /api with Prefix covers the paths under /api and goes to api."
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: "Matches based on a URL path prefix split by /."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway k3s cluster (Traefik) and reported to the checker; not run again by the checker. /api/ went to api; /apis did not."
+  - id: c31
+    where: examDetails.1.answer
+    claim: "pathType Exact matches only the whole path."
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: "Matches the URL path exactly and with case sensitivity."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c32
+    where: examDetails.1.answer
+    claim: "With Prefix, /api matches /api/users but not /apis."
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: "If the last element of the path is a substring of the last element in request path, it is not a match"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page's example is /foo/bar, which matches /foo/bar/baz but not /foo/barbaz. /apis not going to api was also measured on a throwaway k3s cluster (Traefik)."
+  - id: c33
+    where: examDetails.2.answer
+    claim: "An Ingress with no ingressClassName gets the default class if the cluster has one."
+    source: ingress
+    url: https://kubernetes.io/docs/concepts/services-networking/ingress/
+    passage: "new Ingresses without an ingressClassName field specified will be assigned this default IngressClass"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page also says some controllers work without a default class, and that with more than one default the admission controller refuses new Ingresses that name no class."
+  - id: c34
+    where: examDetails.3.answer
+    claim: "kubectl create ingress takes --class and --rule host/path=service:port, and a path with * is a prefix."
+    source: kubectl-create-ingress
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_ingress/
+    passage: "Paths containing the leading character '*' are considered pathType=Prefix."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page's --rule format is host/path=service:port[,tls=secretname]. The lesson's rule shop.example.com/*=web:80 gives path / with pathType Prefix: measured on a throwaway k3s cluster and reported to the checker; not run again by the checker."

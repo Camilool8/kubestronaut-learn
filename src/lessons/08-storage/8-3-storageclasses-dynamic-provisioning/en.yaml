@@ -1,0 +1,148 @@
+title: StorageClasses
+summary: >-
+  Each claim needs a disk, and somebody makes each disk by hand. What if the cluster makes them?
+
+facts: {}
+
+sceneLabels:
+  claims: "Three claims"
+  wait: "wait for a disk"
+  you: "You"
+  hand: "make each disk"
+  one: "One disk"
+  ready: "ready"
+  claim: "Claim orders"
+  names: "class: keep"
+  klass: "StorageClass"
+  keep: "keep"
+  maker: "Provisioner"
+  makes: "makes disks"
+  pending: "Pending"
+  noDisk: "no disk yet"
+  pod: "Pod db"
+  disk: "New disk"
+  own: "made for it"
+  noName: "no class"
+  empty: "class: \"\""
+  std: "standard"
+  deflt: "the default"
+  none: "no new disk"
+  delClass: "Delete"
+  delSub: "the disk goes"
+  retClass: "Retain"
+  retSub: "the disk stays"
+  lostClaim: "Claim"
+  lost: "deleted"
+  kept: "Disk"
+  released: "Released"
+
+codeComments:
+  "5": the program that makes the disks
+  "6": keep the disk when the claim goes
+  "7": wait for the first Pod
+  "14": the class this claim wants
+
+steps:
+  hand:
+    short: By hand
+    label: "One disk for each claim"
+    kind: Concept
+    body:
+      - >-
+        Each team writes a claim. For each claim, you must <b>make a disk</b> and write its PersistentVolume.
+      - >-
+        With three claims that works. With a hundred, <b>everybody waits for you</b>.
+    sceneAlt: >-
+      Three claims wait. You have made one disk, and it goes to one of the claims.
+
+  klass:
+    short: StorageClass
+    label: "A class makes disks"
+    kind: Concept
+    body:
+      - >-
+        A <b>StorageClass</b> is a kind of disk that your cluster offers. It names a <b>provisioner</b>: a program that makes the disks.
+      - >-
+        The claim names the class, here <code>keep</code>. Nobody makes a disk by hand any more.
+    cmd: "kubectl get storageclass"
+    sceneAlt: >-
+      The claim orders names the class keep. The class names the provisioner, a program that makes disks.
+
+  waits:
+    short: It waits
+    label: "Pending can be right"
+    kind: Process
+    body:
+      - >-
+        You apply the claim, and it is <b>Pending</b>. Is it broken? No. This class waits until <b>a Pod uses the claim</b>.
+      - >-
+        It does not know yet on which node the Pod will run. Some disks can be used on one node only.
+    cmd: "kubectl get pvc orders"
+    sceneAlt: >-
+      The claim orders is Pending. The provisioner has made no disk yet.
+
+  made:
+    short: A Pod comes
+    label: "Now the disk is made"
+    kind: Process
+    body:
+      - >-
+        A Pod names the claim. The scheduler chooses its node, and the provisioner makes a disk <b>that this node can use</b>.
+      - >-
+        It writes the PersistentVolume too. The claim is <b>Bound</b>, and the Pod starts.
+    cmd: "kubectl get pvc,pv"
+    sceneAlt: >-
+      The Pod db uses the claim orders. The provisioner of the class has made a new disk for it.
+
+  default:
+    short: The default
+    label: "A claim that names no class"
+    kind: Rule
+    body:
+      - >-
+        One class can be <b>the default</b>. A claim that names no class gets this one.
+      - >-
+        But <code>storageClassName: ""</code> is not the same. It says: <b>no class</b>. Such a claim gets only a disk that somebody made by hand.
+    sceneAlt: >-
+      A claim with no class goes to the class standard, the default. A claim with an empty class name gets no new disk.
+
+  reclaim:
+    short: Delete or keep
+    label: "Look at this before you need it"
+    kind: Rule
+    body:
+      - >-
+        If a class does not say it, its reclaim policy is <code>Delete</code>. Delete the claim, and the disk goes with <b>all the orders</b>.
+      - >-
+        Our class says <code>Retain</code>. For data that you must not lose, <b>check this first</b>.
+    sceneAlt: >-
+      With Delete, the claim and its disk are gone. With Retain, the claim is gone and the disk stays.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>StorageClass</b>: a kind of disk, and the program that makes it.
+      - >-
+        <b>WaitForFirstConsumer</b>: the disk comes with the first Pod.
+      - >-
+        If a class says nothing, the reclaim policy is <b>Delete</b>.
+    leadsTo: "Each cloud has its own disks. How does Kubernetes talk to all of them?"
+    check:
+      question: "Your claim is Pending, and no Pod uses it. Is that a fault?"
+      answer: "Maybe not. Look at the class. With WaitForFirstConsumer it waits for a Pod."
+    sceneAlt: >-
+      The Pod db uses the claim orders, and the provisioner of the class has made a disk for it.
+
+examDetails:
+  - question: "How do you make a class the default?"
+    answer: "Set the annotation <code>storageclass.kubernetes.io/is-default-class</code> to <code>\"true\"</code> on it."
+    source: { title: "Change the default StorageClass", url: "https://kubernetes.io/docs/tasks/administer-cluster/change-default-storage-class/" }
+  - question: "Can you change the provisioner or the reclaim policy of a class?"
+    answer: "No. Delete the class and make it again. You can change <code>allowVolumeExpansion</code>."
+    source: { title: "Storage Classes", url: "https://kubernetes.io/docs/concepts/storage/storage-classes/" }
+  - question: "How do you keep a disk that a class made with Delete?"
+    answer: "Change <code>persistentVolumeReclaimPolicy</code> of its PersistentVolume to <code>Retain</code>."
+    source: { title: "Change the Reclaim Policy of a PersistentVolume", url: "https://kubernetes.io/docs/tasks/administer-cluster/change-pv-reclaim-policy/" }

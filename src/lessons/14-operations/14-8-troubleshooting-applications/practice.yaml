@@ -1,0 +1,85 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: cka-mock-01, question: q02, title: "CrashLoopBackOff triage", domain: Troubleshooting }
+    - { bank: ckad-mock-01, question: q17, title: "Find out why two workloads are broken", domain: Application Observability and Maintenance }
+    - { bank: ckad-mock-01, question: q41, title: "Read the events behind a Pending Pod", domain: Application Observability and Maintenance }
+    - { bank: cka-mock-01, question: q03, title: "Service with no endpoints", domain: Troubleshooting }
+    - { bank: kcna-mock, question: q66, title: "Which command shows why a container keeps crashing", domain: Container Orchestration }
+  reason: "Each question is one of the stops in this lesson."
+ownCluster:
+  kubeadm: |
+    # Three sick Pods.
+    kubectl run typo --image=nginx:1.27-typo
+    kubectl run crash --image=busybox:1.36 -- sh -c 'echo no database; exit 1'
+    kubectl create -f - <<'EOF'
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      name: big
+    spec:
+      containers:
+      - name: app
+        image: nginx:1.27
+        resources:
+          requests:
+            cpu: "500"
+    EOF
+    sleep 40
+    # Read STATUS first.
+    kubectl get pods
+    # Then the reason of each one.
+    kubectl events --for pod/big
+    kubectl events --for pod/typo
+    # Wait for CrashLoopBackOff: while it says Error, the older log may be gone.
+    kubectl wait pod/crash --for=jsonpath='{.status.containerStatuses[0].state.waiting.reason}'=CrashLoopBackOff --timeout=90s
+    kubectl logs crash --previous
+    # A Service that finds no Pod: the label is wrong.
+    kubectl run web --image=nginx:1.27 --labels=app=web
+    kubectl expose pod web --port=80 --selector=app=wbe
+    sleep 5
+    kubectl get endpointslices -l kubernetes.io/service-name=web
+    kubectl set selector service web app=web
+    sleep 5
+    kubectl get endpointslices -l kubernetes.io/service-name=web
+    # Clean up.
+    kubectl delete service web
+    kubectl delete pod web typo crash big --now
+  k3s: |
+    # Three sick Pods.
+    kubectl run typo --image=nginx:1.27-typo
+    kubectl run crash --image=busybox:1.36 -- sh -c 'echo no database; exit 1'
+    kubectl create -f - <<'EOF'
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      name: big
+    spec:
+      containers:
+      - name: app
+        image: nginx:1.27
+        resources:
+          requests:
+            cpu: "500"
+    EOF
+    sleep 40
+    # Read STATUS first.
+    kubectl get pods
+    # Then the reason of each one.
+    kubectl events --for pod/big
+    kubectl events --for pod/typo
+    # Wait for CrashLoopBackOff: while it says Error, the older log may be gone.
+    kubectl wait pod/crash --for=jsonpath='{.status.containerStatuses[0].state.waiting.reason}'=CrashLoopBackOff --timeout=90s
+    kubectl logs crash --previous
+    # A Service that finds no Pod: the label is wrong.
+    kubectl run web --image=nginx:1.27 --labels=app=web
+    kubectl expose pod web --port=80 --selector=app=wbe
+    sleep 5
+    kubectl get endpointslices -l kubernetes.io/service-name=web
+    kubectl set selector service web app=web
+    sleep 5
+    kubectl get endpointslices -l kubernetes.io/service-name=web
+    # Clean up.
+    kubectl delete service web
+    kubectl delete pod web typo crash big --now
+  differences: "none"

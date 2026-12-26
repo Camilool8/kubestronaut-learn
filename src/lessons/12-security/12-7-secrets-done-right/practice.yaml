@@ -1,0 +1,35 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: kcna-mock, question: q18, title: "Is base64 protection?", domain: Kubernetes Fundamentals }
+  reason: "The question asks what base64 does for a Secret."
+ownCluster:
+  kubeadm: |
+    # A Secret with a harmless word in it. Turn the base64 back into text.
+    kubectl create secret generic db --from-literal=FLOWER=sunflower
+    kubectl get secret db -o yaml
+    kubectl get secret db -o jsonpath='{.data.FLOWER}' | base64 -d
+    # A Pod can show it, also to somebody who may only create Pods and read their logs.
+    kubectl create deployment peek --image=busybox:1.36 --replicas=0 -- sh -c 'echo $FLOWER; sleep infinity'
+    kubectl set env deployment/peek --from=secret/db
+    kubectl scale deployment peek --replicas=1
+    kubectl rollout status deployment/peek --timeout=60s
+    kubectl logs deployment/peek
+    # Clean up. Encryption at rest needs a change of the API server, so try it only on a cluster that you can lose.
+    kubectl delete deployment peek
+    kubectl delete secret db
+  k3s: |
+    # A Secret with a harmless word in it. Turn the base64 back into text.
+    kubectl create secret generic db --from-literal=FLOWER=sunflower
+    kubectl get secret db -o yaml
+    kubectl get secret db -o jsonpath='{.data.FLOWER}' | base64 -d
+    # A Pod can show it, also to somebody who may only create Pods and read their logs.
+    kubectl create deployment peek --image=busybox:1.36 --replicas=0 -- sh -c 'echo $FLOWER; sleep infinity'
+    kubectl set env deployment/peek --from=secret/db
+    kubectl scale deployment peek --replicas=1
+    kubectl rollout status deployment/peek --timeout=60s
+    kubectl logs deployment/peek
+    # Clean up. Encryption at rest needs a change of the API server, so try it only on a cluster that you can lose.
+    kubectl delete deployment peek
+    kubectl delete secret db
+  differences: "none"

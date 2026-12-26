@@ -22,7 +22,7 @@ export default defineLesson<State>({
     { id: "oci-runtime-config", title: "OCI Runtime Specification: Configuration", url: "https://github.com/opencontainers/runtime-spec/blob/main/config.md", publisher: "Open Container Initiative" },
     { id: "oci-runtime-lifecycle", title: "OCI Runtime Specification: Runtime and Lifecycle", url: "https://github.com/opencontainers/runtime-spec/blob/main/runtime.md", publisher: "Open Container Initiative" },
     { id: "oci-runtime-linux", title: "OCI Runtime Specification: Linux Container Configuration", url: "https://github.com/opencontainers/runtime-spec/blob/main/config-linux.md", publisher: "Open Container Initiative" },
-    { id: "kcna-curriculum", title: "Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/master/KCNA_Curriculum.pdf", publisher: "CNCF" },
+    { id: "kcna-curriculum", title: "Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf", publisher: "CNCF" },
   ],
   code: null,
   steps: [

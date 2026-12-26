@@ -1,0 +1,31 @@
+simulator:
+  testable: false
+  reason: "No practice question covers this."
+ownCluster:
+  kubeadm: |
+    # A cluster without a device plugin offers no GPU.
+    kubectl get nodes -o 'custom-columns=NAME:.metadata.name,GPU:.status.allocatable.nvidia\.com/gpu'
+    # Save the manifest from the lesson as infer.yaml, then apply it.
+    kubectl apply -f infer.yaml
+    sleep 3
+    # The Pod stays Pending, and the last event says why.
+    kubectl get pod infer
+    kubectl events --for pod/infer
+    # Half a GPU: the API server says no.
+    sed -e 's/gpu: 1/gpu: 0.5/' -e 's/name: infer/name: half/' infer.yaml | kubectl apply -f -
+    # Clean up.
+    kubectl delete pod infer
+  k3s: |
+    # A cluster without a device plugin offers no GPU.
+    kubectl get nodes -o 'custom-columns=NAME:.metadata.name,GPU:.status.allocatable.nvidia\.com/gpu'
+    # Save the manifest from the lesson as infer.yaml, then apply it.
+    kubectl apply -f infer.yaml
+    sleep 3
+    # The Pod stays Pending, and the last event says why.
+    kubectl get pod infer
+    kubectl events --for pod/infer
+    # Half a GPU: the API server says no.
+    sed -e 's/gpu: 1/gpu: 0.5/' -e 's/name: infer/name: half/' infer.yaml | kubectl apply -f -
+    # Clean up.
+    kubectl delete pod infer
+  differences: "The event counts the nodes of your cluster. A kubeadm cluster also names the taint of the control plane."

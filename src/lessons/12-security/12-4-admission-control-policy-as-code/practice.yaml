@@ -1,0 +1,35 @@
+simulator:
+  testable: false
+  reason: "No question of the simulator asks for an admission policy."
+ownCluster:
+  kubeadm: |
+    kubectl create namespace shop
+    kubectl label namespace shop environment=test
+    # Save the manifest from the lesson as policy.yaml, then apply it. Give the rule a few seconds.
+    kubectl apply -f policy.yaml
+    sleep 5
+    # Three replicas are allowed. Six are refused, with your message.
+    kubectl create deployment web -n shop --image=nginx:1.27 --replicas=3
+    kubectl create deployment big -n shop --image=nginx:1.27 --replicas=6
+    # This one works, because it changes deployments/scale, and the rule only names deployments.
+    kubectl scale deployment web -n shop --replicas=8
+    kubectl get deployment web -n shop
+    # Clean up.
+    kubectl delete -f policy.yaml
+    kubectl delete namespace shop
+  k3s: |
+    kubectl create namespace shop
+    kubectl label namespace shop environment=test
+    # Save the manifest from the lesson as policy.yaml, then apply it. Give the rule a few seconds.
+    kubectl apply -f policy.yaml
+    sleep 5
+    # Three replicas are allowed. Six are refused, with your message.
+    kubectl create deployment web -n shop --image=nginx:1.27 --replicas=3
+    kubectl create deployment big -n shop --image=nginx:1.27 --replicas=6
+    # This one works, because it changes deployments/scale, and the rule only names deployments.
+    kubectl scale deployment web -n shop --replicas=8
+    kubectl get deployment web -n shop
+    # Clean up.
+    kubectl delete -f policy.yaml
+    kubectl delete namespace shop
+  differences: "none"

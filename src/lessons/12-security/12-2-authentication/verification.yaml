@@ -1,0 +1,354 @@
+lesson: "12.2"
+claims:
+  - id: c1
+    where: summary
+    claim: "Kubernetes has no command or object that adds a person."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "Kubernetes does not have objects which represent normal user accounts. Normal users cannot be added to a cluster through an API call."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c2
+    where: steps.people.body.1
+    claim: "A ServiceAccount is an object in the cluster."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "service accounts are users managed by the Kubernetes API."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c3
+    where: steps.people.body.1
+    claim: "For a person there is no such object."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "Kubernetes does not have objects which represent normal user accounts."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c4
+    where: steps.people.body.2
+    claim: "A person brings a proof; the API server checks it and takes the name from it."
+    source: hardening
+    url: https://kubernetes.io/docs/concepts/security/hardening-guide/authentication-mechanisms/
+    passage: "it takes user information from the configured authentication system and uses that to make authorization decisions."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c5
+    where: steps.cert.body.1
+    claim: "A kubeconfig can hold a client certificate, signed by the cluster's certificate authority."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "any user that presents a valid certificate signed by the cluster's certificate authority (CA) is considered authenticated."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c6
+    where: steps.cert.body.1
+    claim: "In a client certificate, CN is the user name."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "If a client certificate is presented and verified, the common name of the subject is used as the user name for the request."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c7
+    where: steps.cert.body.1
+    claim: "In a client certificate, O gives the groups."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "Client certificates can also indicate a user's group memberships using the certificate's organization fields."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c8
+    where: steps.cert.body.2
+    claim: "A certificate with CN=ana and O=dev gave the name ana and the groups dev and system:authenticated."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "which would place her into the groups \"Programmers\", \"Staff\", \"system:authenticated\", and \"Users\"."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "The step names only dev; system:authenticated is added for every caller. Measured on a throwaway kind cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c9
+    where: steps.stolen.body.1
+    claim: "One certificate cannot be cancelled; it works until it ends."
+    source: hardening
+    url: https://kubernetes.io/docs/concepts/security/hardening-guide/authentication-mechanisms/
+    passage: "Client certificates cannot be individually revoked. Once compromised, a certificate can be used by an attacker until it expires."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says that the certificate authority must be re-keyed to make one invalid, and that this is a risk for the cluster."
+  - id: c10
+    where: steps.stolen.body.1
+    claim: "After its CertificateSigningRequest was deleted, the certificate still worked."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "Any certificate that is issued remains valid until it expires."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "The authentication page now says 'Kubernetes 1.38 does not support certificate revocation'. Measured on a throwaway kind cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c11
+    where: steps.stolen.body.2
+    claim: "The group is in the certificate and cannot change until it ends."
+    source: hardening
+    url: https://kubernetes.io/docs/concepts/security/hardening-guide/authentication-mechanisms/
+    passage: "the user's group memberships cannot be changed for the lifetime of the certificate."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c12
+    where: steps.stolen.body.2
+    claim: "Do not use certificates for people."
+    source: hardening
+    url: https://kubernetes.io/docs/concepts/security/hardening-guide/authentication-mechanisms/
+    passage: "For production clusters with multiple users directly accessing the Kubernetes API, it is recommended to use external authentication sources such as OIDC."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says 'not suitable for production use' for certificates, so for production clusters."
+  - id: c13
+    where: steps.login.body.1
+    claim: "People should use a login service, connected to the cluster with OpenID Connect."
+    source: hardening
+    url: https://kubernetes.io/docs/concepts/security/hardening-guide/authentication-mechanisms/
+    passage: "it is recommended to use external authentication sources such as OIDC."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c14
+    where: steps.login.body.1
+    claim: "Kubernetes supports OpenID Connect natively."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "Kubernetes has native support for JWT and for OpenID Connect (OIDC)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c15
+    where: steps.login.body.2
+    claim: "Ana logs in at the login service and gets a token."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "Provide access_token, id_token, and refresh_token"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c16
+    where: steps.login.body.2
+    claim: "The token carries a name, and often groups."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "JWT claim to use as the user's group. If the claim is present it must be an array of strings."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Name and groups are claims that the API server is set to read."
+  - id: c17
+    where: steps.login.body.2
+    claim: "The API server trusts tokens from the login service."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "To identify the user, the authenticator uses the id_token (not the access_token) from the OAuth2 token response as a bearer token."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The API server trusts only the issuer set in its configuration; the passage shows the id_token is used as the bearer token."
+  - id: c18
+    where: steps.leave.body.1
+    claim: "The login service is what gives the tokens. With a closed account it gives no new one."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "Provide access_token, id_token, and refresh_token"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page shows that the tokens come from the login service. That a closed account gets none is how a login service works, and not a claim of the page."
+  - id: c19
+    where: steps.leave.body.2
+    claim: "The last token still works until it ends, so tokens should have a short life."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "The id_token can't be revoked, it's like a certificate so it should be short-lived"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Same advice in the hardening guide: OIDC tokens should have a short lifespan."
+  - id: c20
+    where: steps.nobody.body.1
+    claim: "A call with no proof becomes system:anonymous if the cluster allows it."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "requests that are not rejected by other configured authentication methods are treated as anonymous requests, and given a username of system:anonymous"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says anonymous access is on by default when the authorization mode is not AlwaysAllow."
+  - id: c21
+    where: steps.nobody.body.1
+    claim: "A call without a proof got 403 with the name system:anonymous."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "A request providing no bearer token would be treated as an anonymous request."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c22
+    where: steps.nobody.body.1
+    claim: "By default, system:anonymous has almost no rights."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "The built-in ABAC and RBAC authorizers require explicit authorization of the system:anonymous user or the system:unauthenticated group"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Default RBAC also lets unauthenticated callers read non-sensitive cluster information (the system:public-info-viewer role), so 'almost' is right. Only true by default."
+  - id: c23
+    where: steps.nobody.body.2
+    claim: "A wrong token gets 401 Unauthorized."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "a request providing an invalid bearer token would receive a 401 Unauthorized error."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c24
+    where: steps.nobody.body.2
+    claim: "A call with a wrong token got 401."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "a request providing an invalid bearer token would receive a 401 Unauthorized error."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c25
+    where: steps.nobody.body.2
+    claim: "A request that cannot be authenticated is rejected there, and goes no further."
+    source: access
+    url: https://kubernetes.io/docs/concepts/security/controlling-access/
+    passage: "If the request cannot be authenticated, it is rejected with HTTP status code 401."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c26
+    where: steps.recap.body.1
+    claim: "Authentication is the step where the API server finds out who the caller is."
+    source: access
+    url: https://kubernetes.io/docs/concepts/security/controlling-access/
+    passage: "Once TLS is established, the HTTP request moves to the Authentication step."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c27
+    where: steps.recap.body.2
+    claim: "Programs use a ServiceAccount."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "All Kubernetes clusters have two categories of users: service accounts managed by Kubernetes, and normal users."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c28
+    where: steps.recap.body.3
+    claim: "People use a login service, with short tokens."
+    source: hardening
+    url: https://kubernetes.io/docs/concepts/security/hardening-guide/authentication-mechanisms/
+    passage: "OIDC tokens should have a short lifespan to reduce the impact of compromised tokens."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c29
+    where: steps.recap.check.question
+    claim: "A 403 Forbidden answer is different from 401."
+    source: access
+    url: https://kubernetes.io/docs/concepts/security/controlling-access/
+    passage: "If all of the modules deny the request, then the request is denied (HTTP status code 403)."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c30
+    where: steps.recap.check.answer
+    claim: "401 means the request could not be authenticated."
+    source: access
+    url: https://kubernetes.io/docs/concepts/security/controlling-access/
+    passage: "If the request cannot be authenticated, it is rejected with HTTP status code 401."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c31
+    where: steps.recap.check.answer
+    claim: "403 means the caller is not allowed to do this."
+    source: authz
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authorization/
+    passage: "An overall deny verdict means that the API server rejects the request and responds with an HTTP 403 (Forbidden) status."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c32
+    where: examDetails.0.answer
+    claim: "For a new user, make a key and a CertificateSigningRequest, apply it, approve it with kubectl certificate approve, and read the certificate from its status."
+    source: csr-task
+    url: https://kubernetes.io/docs/tasks/tls/certificate-issue-client-csr/
+    passage: "kubectl certificate approve myuser"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c33
+    where: examDetails.1.answer
+    claim: "Every caller that authenticates is in the group system:authenticated."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "If you attempt to authenticate and it succeeds, the API server automatically marks that you are a member of the special group system:authenticated."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c34
+    where: examDetails.1.answer
+    claim: "A call without a proof is in the group system:unauthenticated."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "given a username of system:anonymous and a group of system:unauthenticated."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26

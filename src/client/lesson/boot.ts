@@ -8,9 +8,7 @@
  * (aria-current="step" and tabindex 0 on the current one, tabindex -1 on the others); #lesson-live; [data-code]
  * li[data-line].is-hl; [data-captions] (an actor's caption is listed while the actor lacks data-hidden, which the
  * scene's render sets through setOpacity). [data-facts-summary] (one or more one-line summaries); [data-facts]
- * [data-fact-id][data-changed] while a changed value pops; [data-sources] li#source-<id> (a step's source link expands
- * the card, [data-open] and the [data-sources-toggle] button's aria-expanded, and focuses the entry: [data-highlight]
- * while focused); [data-stage]; [data-ready] is set once the scene runs and [data-busy] while a step is still playing
+ * [data-fact-id][data-changed] while a changed value pops; [data-stage]; [data-ready] is set once the scene runs and [data-busy] while a step is still playing
  * (stage/director.ts). Layout regions: [data-region="head|stage|tracker|bar|rail"].
  *
  * Start-up order: FirstPaint.astro has already painted the requested step's chrome; this module wires the controls
@@ -38,49 +36,12 @@ const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matche
 export function startLesson(): void {
   const root = document.querySelector<LessonRoot>("[data-lesson]");
   if (!root) return;
-  wireSourceLinks(root);
   wireStepCommands(root);
   // The build-time whole-scene fit, which the no-JavaScript reading (and so the fallback) shows.
   const viewBox = root.querySelector("svg[data-scene]")?.getAttribute("viewBox") ?? null;
   init(root).catch((err) => {
     reportError(err);
     fallBack(root, viewBox);
-  });
-}
-
-/**
- * A step's "Sources for this step" link opens the Sources card at its entry: the card expands if it is collapsed, the
- * entry scrolls into view within its scroll container (the rail, or the page below 900px, clear of the pinned stage
- * and the phone bar by its scroll margins) and takes the focus, marked [data-highlight] while it holds it. The URL is
- * left alone, so it keeps #step-N and a reload opens the same step. Wired before the lesson loads: it needs nothing
- * from it. Without JavaScript the links are plain anchors and the card is expanded. Its listeners live as long as the
- * page (no lesson signal exists yet, and they serve the fallback reading too), so they take no signal on purpose.
- */
-function wireSourceLinks(root: HTMLElement): void {
-  root.addEventListener("click", (e) => {
-    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#source-"]');
-    const entry = a && document.getElementById(a.getAttribute("href")!.slice(1));
-    if (!entry || !root.contains(entry)) return;
-    e.preventDefault();
-    // Expanded (publishers shown); a card that is already expanded stays so.
-    const card = entry.closest<HTMLElement>("[data-sources]");
-    if (card) {
-      card.setAttribute("data-open", "");
-      const toggle = card.querySelector<HTMLButtonElement>("[data-sources-toggle]");
-      if (toggle) {
-        toggle.setAttribute("aria-pressed", "true");
-        toggle.textContent = toggle.dataset.hide ?? toggle.textContent;
-      }
-    }
-    for (const el of all(root, "[data-highlight]")) el.removeAttribute("data-highlight");
-    entry.setAttribute("data-highlight", "");
-    entry.focus({ preventScroll: true });
-    entry.scrollIntoView({ block: "center", behavior: reduceMotion() ? "auto" : "smooth" });
-  });
-  root.addEventListener("focusout", (e) => {
-    const entry = (e.target as Element).closest("[data-highlight]");
-    if (entry && !entry.contains(e.relatedTarget as Node | null)) entry.removeAttribute("data-highlight");
   });
 }
 

@@ -1,0 +1,19 @@
+simulator:
+  testable: false
+  reason: "The certificates of the simulator are not a task."
+ownCluster:
+  kubeadm: |
+    # Run this on the control plane node, as root. It changes nothing.
+    # When do they end?
+    kubeadm certs check-expiration
+    # Who signed the certificate of the API server, and for which names?
+    openssl x509 -in /etc/kubernetes/pki/apiserver.crt -noout -issuer -enddate -ext subjectAltName
+    # And the one of etcd? Another CA.
+    openssl x509 -in /etc/kubernetes/pki/etcd/server.crt -noout -issuer
+    # The kubelet renews its own. The file has the date in its name.
+    ls /var/lib/kubelet/pki
+  k3s: |
+    # Run this on the machine with k3s, as root. It changes nothing.
+    k3s certificate check --output table
+    ls /var/lib/rancher/k3s/server/tls
+  differences: "K3s makes its own certificates, in another folder, and renews them when it starts."

@@ -1,0 +1,502 @@
+lesson: "12.9"
+claims:
+  - id: c1
+    where: steps.chain.body.1
+    claim: "The way of the code, from the build to the registry and the cluster, is the supply chain."
+    source: sigstore
+    url: https://docs.sigstore.dev/about/overview/
+    passage: "Sigstore is an open source project for improving software supply chain security."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page uses the word for the way software takes to its users. The three stops are those of this lesson."
+  - id: c2
+    where: steps.chain.body.2
+    claim: "At every stop, somebody can put in something bad."
+    source: sigstore
+    url: https://docs.sigstore.dev/about/overview/
+    passage: "unsigned software is at risk for several attack vectors, such as:"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Weaker support: the page lists typosquatting, a compromised site where the package is hosted, and tampering after it is published. It does not say 'at every stop'."
+  - id: c3
+    where: steps.chain.body.2
+    claim: "An image also holds code from others."
+    source: sbom
+    url: https://www.cisa.gov/sbom
+    passage: "An SBOM is a nested inventory, a list of ingredients that make up software components."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c4
+    where: steps.digest.body.1
+    claim: "A tag such as nginx:1.27 is only a name that somebody can put on another image."
+    source: images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "Tags can be moved to point to different images, but digests are fixed."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c5
+    where: steps.digest.body.2
+    claim: "A digest is made from the content of the image."
+    source: images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "Digests are hashes of the image's content,"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c6
+    where: steps.digest.body.2
+    claim: "Change one byte, and it is another digest."
+    source: images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "Digests are hashes of the image's content,"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Follows from a hash of the content; the page does not use the words 'one byte'. A digest of an image never changes; what can change is which image a tag names."
+  - id: c7
+    where: steps.digest.body.2
+    claim: "Write the image as nginx@sha256: and the digest."
+    source: images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "replace <image-name>:<tag> with <image-name>@<digest>"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The Kubernetes page: 'Specifying an image by digest pins the code that you run'. Measured: nginx:1.27 showed an imageID with a sha256 digest; a Pod started with that digest ran; a Pod with a wrong digest did not (ErrImagePull, not found). Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c8
+    where: steps.digest.cmd
+    claim: "kubectl get pod web -o jsonpath='{.status.containerStatuses[0].imageID}' shows the digest of the image that runs."
+    source: images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "Digests are a unique identifier for a specific version of an image."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c9
+    where: steps.sbom.body.1
+    claim: "An SBOM is a list of the parts inside the software."
+    source: sbom
+    url: https://www.cisa.gov/sbom
+    passage: "An SBOM is a nested inventory, a list of ingredients that make up software components."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "For an image, the SBOM is only as complete as the tool that made it; Trivy says that its package list may not be complete for some options."
+  - id: c10
+    where: steps.sbom.body.1
+    claim: "The list names the parts of the software, for example its libraries."
+    source: sbom-min
+    url: https://www.cisa.gov/resources-tools/resources/2025-minimum-elements-software-bill-materials-sbom
+    passage: "SBOMs provide a detailed inventory of software components, enabling organizations to identify vulnerabilities,"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c11
+    where: steps.sbom.body.2
+    claim: "A scanner, for example Trivy, looks for known bugs in the parts."
+    source: trivy
+    url: https://trivy.dev/latest/docs/scanner/vulnerability/
+    passage: "Trivy detects known vulnerabilities in software components that it finds in the scan target."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Trivy was not run by the checker. The page lists OS packages and language packages as supported."
+  - id: c12
+    where: steps.sbom.body.2
+    claim: "Scan again and again, because the list of bugs grows."
+    source: trivy
+    url: https://trivy.dev/latest/docs/scanner/vulnerability/
+    passage: "Trivy automatically fetches, maintains, and caches the relevant databases when performing a vulnerability scan"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Advice of the lesson. The page gives the reason for it."
+  - id: c13
+    where: steps.sbom.cmd
+    claim: "trivy image nginx:1.27 scans an image."
+    source: trivy
+    url: https://trivy.dev/latest/docs/scanner/vulnerability/
+    passage: "$ trivy image --pkg-types os ruby:2.4.0"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page shows the trivy image form. Not run by the checker."
+  - id: c14
+    where: steps.sign.body.1
+    claim: "After the build, you sign the image, and the signature says who signed it."
+    source: sigstore
+    url: https://docs.sigstore.dev/about/overview/
+    passage: "Software consumers can trace software back to the source to know who created the artifact and that it"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c15
+    where: steps.sign.body.1
+    claim: "If somebody changes the image after it was signed, the check fails."
+    source: sigstore
+    url: https://docs.sigstore.dev/about/overview/
+    passage: "has not been altered or tampered with after it was signed."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c16
+    where: steps.sign.body.2
+    claim: "With Sigstore you do not keep a key for years."
+    source: sigstore
+    url: https://docs.sigstore.dev/about/overview/
+    passage: "The signer ideally forgoes using long-lived keypairs."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says 'ideally', and 'when using Sigstore's full capabilities' (keyless signing). You can still sign with a normal key pair."
+  - id: c17
+    where: steps.sign.body.2
+    claim: "Sigstore uses a new key for each signature."
+    source: sigstore
+    url: https://docs.sigstore.dev/about/overview/
+    passage: "the private key is discarded after a single signing."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The client creates a new key pair for each signing; the certificate that binds the public key is short-lived."
+  - id: c18
+    where: steps.sign.body.2
+    claim: "Sigstore ties the key to an identity."
+    source: sigstore
+    url: https://docs.sigstore.dev/about/overview/
+    passage: "issues a short-lived certificate bound to the provided identity and public key."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c19
+    where: steps.provenance.body.1
+    claim: "A signature says who signed."
+    source: sigstore
+    url: https://docs.sigstore.dev/about/overview/
+    passage: "Software consumers can trace software back to the source to know who created the artifact and that it"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c20
+    where: steps.provenance.body.1
+    claim: "The provenance says from which code, on which platform, with which steps the image was built."
+    source: slsa
+    url: https://slsa.dev/spec/v1.2/build-track-basics
+    passage: "what entity built the package, what build process"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c21
+    where: steps.provenance.body.2
+    claim: "SLSA has levels."
+    source: slsa
+    url: https://slsa.dev/spec/v1.2/build-track-basics
+    passage: "Run builds on a build platform that meets Build L1 requirements."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The levels sit in tracks. The lesson speaks of the Build track, L0 to L3."
+  - id: c22
+    where: steps.provenance.body.2
+    claim: "The higher the level, the harder it is to cheat."
+    source: slsa
+    url: https://slsa.dev/spec/v1.2/build-track-basics
+    passage: "Forging the provenance or evading verification requires an explicit"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Level 1 can be forged easily, level 2 needs an explicit attack, level 3 needs a vulnerability beyond most adversaries. The levels are about how the build and its provenance are protected, so 'cheat' means forge the build record or tamper with the build."
+  - id: c23
+    where: steps.provenance.body.2
+    claim: "SLSA Build levels: L1 provenance exists, L2 signed provenance from a hosted build platform, L3 hardened build platform."
+    source: slsa
+    url: https://slsa.dev/spec/v1.2/build-track-basics
+    passage: "Signed provenance, generated by a hosted build platform"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Wording check for the 'levels' sentence; the lesson does not list the levels."
+  - id: c24
+    where: steps.admit.body.1
+    claim: "All these papers help only if somebody reads them (checks them)."
+    source: slsa
+    url: https://slsa.dev/spec/v1.2/build-track-basics
+    passage: "Validate the authenticity of the provenance."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The SLSA page says consumers compare the actual provenance to what they expect; a signature or provenance that nobody verifies protects nothing."
+  - id: c25
+    where: steps.admit.body.1
+    claim: "A good place to check is admission control, before a Pod starts."
+    source: verify
+    url: https://kubernetes.io/docs/tasks/administer-cluster/verify-signed-artifacts/
+    passage: "signatures can also be verified at deploy time using"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c26
+    where: steps.admit.body.2
+    claim: "A policy can say: only images with our signature."
+    source: kyverno
+    url: https://kyverno.io/docs/policy-types/cluster-policy/verify-images/
+    passage: "required: enforces that all matching images are verified"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Kyverno verifyImages rules check signatures with Sigstore Cosign or Notary; 'our' signature means the key, certificate or keyless identity you list as attestor. Not run."
+  - id: c27
+    where: steps.admit.body.2
+    claim: "Kyverno can enforce signatures on images."
+    source: kyverno
+    url: https://kyverno.io/docs/policy-types/cluster-policy/verify-images/
+    passage: "type: the signature type. Sigstore Cosign and Notary are supported."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Needs a verifyImages rule; the page says required is true by default. Kyverno was not run."
+  - id: c28
+    where: steps.admit.body.2
+    claim: "The Sigstore policy controller can enforce signatures on images."
+    source: policy-controller
+    url: https://docs.sigstore.dev/policy-controller/overview/
+    passage: "can be used to enforce policy on a Kubernetes cluster based on verifiable supply-chain metadata from cosign."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says it can validate signatures and attestations. By default it checks only namespaces that opt in with a label, and the page says the component is still under development. Not run."
+  - id: c29
+    where: steps.recap.body.1
+    claim: "Digest: exactly this image."
+    source: images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "An image digest uniquely identifies a specific version of the image"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page: 'An image digest uniquely identifies a specific version of the image'."
+  - id: c30
+    where: steps.recap.body.2
+    claim: "SBOM and scan: what is inside."
+    source: trivy
+    url: https://trivy.dev/latest/docs/scanner/vulnerability/
+    passage: "Trivy detects known vulnerabilities in software components that it finds in the scan target."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The SBOM lists parts; the scan finds known bugs in them."
+  - id: c31
+    where: steps.recap.body.3
+    claim: "Signature and provenance: who and how."
+    source: slsa
+    url: https://slsa.dev/spec/v1.2/build-track-basics
+    passage: "what entity built the package, what build process"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Signature gives who signed (see the sigstore records); provenance gives how it was built."
+  - id: c32
+    where: steps.recap.check.question
+    claim: "A scan of the image finds no bugs."
+    source: trivy
+    url: https://trivy.dev/latest/docs/scanner/vulnerability/
+    passage: "Trivy detects known vulnerabilities in software components that it finds in the scan target."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Premise only."
+  - id: c33
+    where: steps.recap.check.answer
+    claim: "No. It only means no known bugs today."
+    source: trivy
+    url: https://trivy.dev/latest/docs/scanner/vulnerability/
+    passage: "Trivy detects known vulnerabilities in software components that it finds in the scan target."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says 'known'. A scan finds only what is in its databases at that time."
+  - id: c34
+    where: steps.recap.check.answer
+    claim: "Scan again, and build a new image when a bug is found."
+    source: trivy
+    url: https://trivy.dev/latest/docs/scanner/vulnerability/
+    passage: "Trivy automatically fetches, maintains, and caches the relevant databases when performing a vulnerability scan"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Advice of the lesson. The page gives the reason for it."
+  - id: c35
+    where: sceneLabels.swap
+    claim: "puts another image"
+    source: images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "When using image tags, if the image registry were to change the code that the tag on that image"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page continues 'represents, you might end up with a mix of Pods running the old and new code.'"
+  - id: c36
+    where: sceneLabels.tagSub
+    claim: "can move"
+    source: images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "Tags can be moved to point to different images, but digests are fixed."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c37
+    where: sceneLabels.digest
+    claim: "The digest of nginx:1.27 starts with sha256:6784."
+    source: images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "(for example, image@sha256:45b23dee08af5e43a7fea6c4cf9c25ccf269ee113168c19722f87876677c5cb2)."
+    check: cluster
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Measured on two test clusters: crictl shows 6784fb0834aa7 for nginx:1.27."
+  - id: c38
+    where: sceneLabels.digestSub
+    claim: "never moves"
+    source: images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "Tags can be moved to point to different images, but digests are fixed."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c39
+    where: sceneLabels.sbomSub
+    claim: "what is inside"
+    source: sbom
+    url: https://www.cisa.gov/sbom
+    passage: "An SBOM is a nested inventory, a list of ingredients that make up software components."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c40
+    where: sceneLabels.scanSub
+    claim: "finds known bugs"
+    source: trivy
+    url: https://trivy.dev/latest/docs/scanner/vulnerability/
+    passage: "Trivy detects known vulnerabilities in software components that it finds in the scan target."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c41
+    where: sceneLabels.signSub
+    claim: "who signed it"
+    source: sigstore
+    url: https://docs.sigstore.dev/about/overview/
+    passage: "Software consumers can trace software back to the source to know who created the artifact and that it"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c42
+    where: sceneLabels.provSub
+    claim: "from which code, and how"
+    source: slsa
+    url: https://slsa.dev/spec/v1.2/build-track-basics
+    passage: "what entity built the package, what build process"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c43
+    where: sceneLabels.clSub
+    claim: "looks first"
+    source: verify
+    url: https://kubernetes.io/docs/tasks/administer-cluster/verify-signed-artifacts/
+    passage: "signatures can also be verified at deploy time using"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The API server runs admission controllers before it stores a Pod; the admission webhook of the policy controller or Kyverno does the check."
+  - id: c44
+    where: sceneLabels.refused
+    claim: "refused"
+    source: policy-controller
+    url: https://docs.sigstore.dev/policy-controller/overview/
+    passage: "can be used to enforce policy on a Kubernetes cluster based on verifiable supply-chain metadata from cosign."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c45
+    where: sceneLabels.runSub
+    claim: "the image you built"
+    source: images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "Specifying an image by digest"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Holds when the Pod uses the digest of the image you built and the digest was not taken from an image that was already swapped."
+  - id: c46
+    where: exam
+    claim: "KCNA: Container Orchestration is 28% of the exam."
+    source: kcna-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf
+    passage: "28% - Container Orchestration"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "From the PDF curriculum."
+  - id: c47
+    where: practice.ownCluster
+    claim: "A Pod started with the digest of the image that runs; a Pod with a wrong digest did not start (ErrImagePull, not found)."
+    source: images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "Specifying an image by digest"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."

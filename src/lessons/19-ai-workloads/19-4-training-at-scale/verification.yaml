@@ -1,0 +1,379 @@
+lesson: "19.4"
+claims:
+  - id: c1
+    where: steps.roles.body.1
+    claim: "A leader and its workers train a big model together."
+    source: jobset
+    url: https://jobset.sigs.k8s.io/docs/overview/
+    passage: "JobSet models a distributed training workload as a group of K8s Jobs."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page names leader, workers and parameter servers as example groups."
+  - id: c2
+    where: steps.roles.body.1
+    claim: "Training a big model can need many GPUs."
+    source: trainer
+    url: https://trainer.kubeflow.org/en/latest/overview/
+    passage: "orchestrating multi-node, multi-GPU distributed jobs efficiently"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c3
+    where: steps.roles.body.2
+    claim: "The training Pods need each other, and the workers start when the leader runs."
+    source: jobset
+    url: https://jobset.sigs.k8s.io/docs/overview/
+    passage: "where the leader must be running before the workers should start up and connect to it"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c4
+    where: steps.jobset.body.1
+    claim: "A JobSet holds several Jobs as one thing."
+    source: jobset
+    url: https://jobset.sigs.k8s.io/docs/overview/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured with train.yaml: one JobSet made a leader Job with 1 Pod and a workers Job with 2 Pods, 3 Pods in all."
+  - id: c5
+    where: steps.jobset.body.2
+    claim: "The Pods of a JobSet find each other by name."
+    source: jobset-concepts
+    url: https://jobset.sigs.k8s.io/docs/concepts/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: the Pod name is <jobset>-<replicatedJob>-<jobIndex>-<podIndex>.<jobset>, for example train-abcde-workers-0-1.train-abcde, with the headless Service named like the JobSet. A Pod in the leader Job resolved and pinged the worker by that name, and by the full name ending .svc.cluster.local. The short name with busybox nslookup gave NXDOMAIN; ping with the short name worked."
+  - id: c6
+    where: steps.jobset.body.2
+    claim: "If you set how often, the JobSet starts all of its Jobs again when one fails (measured)."
+    source: jobset
+    url: https://jobset.sigs.k8s.io/docs/overview/
+    check: cluster
+    status: confirmed
+    verifiedBy: "cluster run"
+    date: 2026-12-26
+    note: "A JobSet with maxRestarts 2 and a worker that fails after 12 seconds: the leader and the worker both got new Pods, and the status said 1 restart. With no failurePolicy, the JobSet failed and did not restart."
+  - id: c7
+    where: steps.scarce.body.2
+    claim: "Kueue is a queue for Jobs."
+    source: kueue
+    url: https://kueue.sigs.k8s.io/docs/overview/
+    passage: "Kueue is a kubernetes-native system that manages quotas and how jobs consume them."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c8
+    where: steps.scarce.body.2
+    claim: "Without a rule, each team can get a part of the GPUs, and both wait for the rest."
+    source: kueue-wait
+    url: https://kueue.sigs.k8s.io/docs/tasks/manage/setup_wait_for_pods_ready/
+    passage: "a pair of such jobs may deadlock if the physical availability of resources do not match the configured quotas"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c9
+    where: steps.queue.body.1
+    claim: "A LocalQueue is the door in your namespace, and line 6 names it."
+    source: kueue-lq
+    url: https://kueue.sigs.k8s.io/docs/concepts/local_queue/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: the label kueue.x-k8s.io/queue-name: team on the JobSet put its Workload into LocalQueue team of that namespace."
+  - id: c10
+    where: steps.queue.body.2
+    claim: "A LocalQueue leads to a ClusterQueue."
+    source: kueue-lq
+    url: https://kueue.sigs.k8s.io/docs/concepts/local_queue/
+    passage: "A LocalQueue points to one ClusterQueue from which resources are allocated to run its Workloads."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c11
+    where: steps.queue.body.2
+    claim: "A ClusterQueue is cluster-wide and says how much all together may use, here 1 CPU."
+    source: kueue-cq
+    url: https://kueue.sigs.k8s.io/docs/concepts/cluster_queue/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured with a ClusterQueue of cpu 1 and memory 1Gi: it admitted 600m, and the next Workload was told 'insufficient unused quota for cpu in flavor ..., 200m more needed'. In practice.yaml the quota also covers 1Gi of memory."
+  - id: c12
+    where: steps.admit.body.1
+    claim: "The first training needs 600m, which fits, so all three Pods start."
+    source: kueue
+    url: https://kueue.sigs.k8s.io/docs/overview/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: the first JobSet was admitted at once, the ClusterQueue showed cpu 600m reserved, and 3 Pods ran."
+  - id: c13
+    where: steps.admit.body.2
+    claim: "The second training waits, without a Pod, until the first is done."
+    source: kueue
+    url: https://kueue.sigs.k8s.io/docs/overview/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: the second JobSet was created suspended, its Workload showed ADMITTED False (WaitingForQuota), and it had 0 Pods. kubectl get workloads.kueue.x-k8s.io shows the first as admitted. When the first finished (about 60 seconds) the second was admitted and its 3 Pods started. The same happened when the first JobSet was deleted."
+  - id: c14
+    where: steps.place.body.1
+    claim: "After Kueue admits a job, the scheduler looks for nodes."
+    source: kueue
+    url: https://kueue.sigs.k8s.io/docs/overview/
+    passage: "Autoscaling, pod-to-node scheduling and job lifecycle management are the responsibility of cluster-autoscaler, kube-scheduler and kube-controller-manager, respectively."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "So Kueue decides when, the scheduler decides where."
+  - id: c15
+    where: steps.place.body.1
+    claim: "The scheduler normally places Pods one at a time."
+    source: workload-api
+    url: https://kubernetes.io/docs/concepts/workloads/workload-api/
+    passage: "which preserves standard pod-by-pod scheduling"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c16
+    where: steps.place.body.2
+    claim: "Gang scheduling places the whole group or none."
+    source: gang
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/gang-scheduling/
+    passage: "none of the Pods are bound to a node"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "It can also use a minimum count (minCount) below the full group."
+  - id: c17
+    where: steps.place.body.2
+    claim: "In Kubernetes 1.37 gang scheduling is Beta and off by default."
+    source: gang
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/gang-scheduling/
+    passage: "Beta since Kubernetes v1.37; disabled by default"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "It needs the GenericWorkload feature gate and the scheduling.k8s.io/v1beta1 API group. The current docs for 1.38 still say Beta, disabled by default."
+  - id: c18
+    where: steps.trainer.body.1
+    claim: "With Kubeflow Trainer, the platform team writes a runtime once."
+    source: runtime-guide
+    url: https://trainer.kubeflow.org/en/latest/operator-guides/runtime.html
+    passage: "Runtimes are template configurations or blueprints that are managed by platform administrators and used by TrainJob to launch the desired training job."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c19
+    where: steps.trainer.body.2
+    claim: "A short TrainJob names the runtime."
+    source: runtime-guide
+    url: https://trainer.kubeflow.org/en/latest/operator-guides/runtime.html
+    passage: "A TrainJob references this runtime via the RuntimeRef API"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c20
+    where: steps.trainer.body.2
+    claim: "The Trainer makes the JobSet for you."
+    source: trainer-template
+    url: https://trainer.kubeflow.org/en/latest/operator-guides/job-template.html
+    passage: "Kubeflow Trainer controller manager creates the appropriate JobSet based on the TrainJob specification"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The Trainer API is v1alpha1 on the runtime pages."
+  - id: c21
+    where: steps.recap.body.1
+    claim: "A JobSet is many Pods for one training."
+    source: jobset
+    url: https://jobset.sigs.k8s.io/docs/overview/
+    passage: "JobSet is a Kubernetes-native API for managing a group of k8s Jobs as a unit."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c22
+    where: steps.recap.body.2
+    claim: "Kueue decides who may start and who waits."
+    source: kueue
+    url: https://kueue.sigs.k8s.io/docs/overview/
+    passage: "Kueue decides when a job should wait, when a job should be admitted to start (as in pods can be created)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c23
+    where: steps.recap.body.3
+    claim: "Gang scheduling gives nodes to all Pods or to none."
+    source: gang
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/gang-scheduling/
+    passage: "none of the Pods are bound to a node"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Beta and off by default in 1.37."
+  - id: c24
+    where: steps.recap.check.answer
+    claim: "While a training waits in Kueue, none of its Pods exist, so none hold a GPU."
+    source: kueue
+    url: https://kueue.sigs.k8s.io/docs/overview/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: the waiting JobSet was suspended and had 0 Pods."
+  - id: c25
+    where: sceneLabels.cqSub
+    claim: "A ClusterQueue gives 1 CPU for all teams."
+    source: kueue-cq
+    url: https://kueue.sigs.k8s.io/docs/concepts/cluster_queue/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured with nominalQuota cpu 1."
+  - id: c26
+    where: sceneLabels.lqSub
+    claim: "The LocalQueue is the door."
+    source: kueue-lq
+    url: https://kueue.sigs.k8s.io/docs/concepts/local_queue/
+    passage: "Users submit jobs to a LocalQueue, instead of to a ClusterQueue directly."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c27
+    where: sceneLabels.kueueSub
+    claim: "Kueue says you may start."
+    source: kueue
+    url: https://kueue.sigs.k8s.io/docs/overview/
+    passage: "Kueue decides when a job should wait, when a job should be admitted to start (as in pods can be created)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c28
+    where: sceneLabels.schedSub
+    claim: "With gang scheduling, the scheduler places all Pods of a group or none."
+    source: gang
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/gang-scheduling/
+    passage: "Beta since Kubernetes v1.37; disabled by default"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The step says that this is Beta and off by default in 1.37."
+  - id: c29
+    where: sceneLabels.oneSub
+    claim: "The first training takes 600m of 1 CPU."
+    source: kueue-cq
+    url: https://kueue.sigs.k8s.io/docs/concepts/cluster_queue/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: ClusterQueue flavorsReservation cpu 600m (and memory 192Mi)."
+  - id: c30
+    where: sceneLabels.twoSub
+    claim: "The second training waits and has no Pods."
+    source: kueue
+    url: https://kueue.sigs.k8s.io/docs/overview/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: see the admit step claim."
+  - id: c31
+    where: sceneLabels.rtSub
+    claim: "The runtime comes from the platform team."
+    source: runtime-guide
+    url: https://trainer.kubeflow.org/en/latest/operator-guides/runtime.html
+    passage: "Runtimes are template configurations or blueprints that are managed by platform administrators and used by TrainJob to launch the desired training job."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c32
+    where: sceneLabels.userSub
+    claim: "You write a TrainJob."
+    source: runtime-guide
+    url: https://trainer.kubeflow.org/en/latest/operator-guides/runtime.html
+    passage: "A TrainJob references this runtime via the RuntimeRef API"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c33
+    where: codeComments.4
+    claim: "generateName gives a new name each time."
+    source: jobset
+    url: https://jobset.sigs.k8s.io/docs/overview/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: kubectl create of the same file twice made two JobSets with different names (train-xxxxx)."
+  - id: c34
+    where: codeComments.6
+    claim: "The queue-name label names the LocalQueue."
+    source: kueue-lq
+    url: https://kueue.sigs.k8s.io/docs/concepts/local_queue/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: see the queue step claim."
+  - id: c35
+    where: codeComments.9
+    claim: "The first replicatedJob is the leader."
+    source: jobset
+    url: https://jobset.sigs.k8s.io/docs/overview/
+    passage: "JobSet models a distributed training workload as a group of K8s Jobs."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c36
+    where: codeComments.22
+    claim: "The second replicatedJob is the workers."
+    source: jobset
+    url: https://jobset.sigs.k8s.io/docs/overview/
+    passage: "JobSet models a distributed training workload as a group of K8s Jobs."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c37
+    where: codeComments.26
+    claim: "parallelism: 2 makes two workers."
+    source: jobset-concepts
+    url: https://jobset.sigs.k8s.io/docs/concepts/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: the workers Job ran 2 Pods (workers-0-0 and workers-0-1)."

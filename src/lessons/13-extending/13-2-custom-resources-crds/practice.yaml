@@ -1,0 +1,52 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: ckad-mock-01, question: q29, title: "Discover and use a custom resource", domain: "Application Environment, Configuration and Security" }
+    - { bank: cka-mock-01, question: q11, title: "CRDs and a custom resource", domain: "Cluster Architecture, Installation and Configuration" }
+  reason: "Both questions work with a CRD and an object of its kind."
+ownCluster:
+  kubeadm: |
+    # Save the manifest from the lesson as backup-crd.yaml, then apply it.
+    kubectl apply -f backup-crd.yaml
+    kubectl wait --for=condition=Established crd/backups.shop.example.com
+    # The schema needs a moment before you can read it.
+    sleep 5
+    kubectl explain backup.spec
+    # One Backup that is good, and one that is refused.
+    kubectl apply -f - <<'EOF'
+    apiVersion: shop.example.com/v1
+    kind: Backup
+    metadata:
+      name: nightly
+    spec:
+      schedule: "0 2 * * *"
+      keep: 7
+    EOF
+    kubectl get backups
+    kubectl patch backup nightly --type=merge -p '{"spec":{"keep":0}}'
+    # Delete the CRD. The Backup is gone too.
+    kubectl delete crd backups.shop.example.com
+    kubectl get backups
+  k3s: |
+    # Save the manifest from the lesson as backup-crd.yaml, then apply it.
+    kubectl apply -f backup-crd.yaml
+    kubectl wait --for=condition=Established crd/backups.shop.example.com
+    # The schema needs a moment before you can read it.
+    sleep 5
+    kubectl explain backup.spec
+    # One Backup that is good, and one that is refused.
+    kubectl apply -f - <<'EOF'
+    apiVersion: shop.example.com/v1
+    kind: Backup
+    metadata:
+      name: nightly
+    spec:
+      schedule: "0 2 * * *"
+      keep: 7
+    EOF
+    kubectl get backups
+    kubectl patch backup nightly --type=merge -p '{"spec":{"keep":0}}'
+    # Delete the CRD. The Backup is gone too.
+    kubectl delete crd backups.shop.example.com
+    kubectl get backups
+  differences: "none"

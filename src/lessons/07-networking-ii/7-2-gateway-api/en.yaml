@@ -1,0 +1,131 @@
+title: Gateway API
+summary: >-
+  Two teams need to change the same Ingress. The Gateway API gives each team a sheet of its own.
+
+factsTitle: At the Gateway
+
+facts:
+  routes:
+    short: "route at this Gateway|routes at this Gateway"
+    label: Routes at this Gateway
+
+sceneLabels:
+  laptop: "Your laptop"
+  platform: "Platform team"
+  apps: "App team"
+  gw: "Gateway shop"
+  gwSub: "port 80"
+  route: "HTTPRoute web"
+  routeSub: "/ → web"
+  cls: "GatewayClass eg"
+  clsSub: "names the controller"
+  ctrl: "Gateway controller"
+  door: "The way in"
+  doorIp: "203.0.113.10"
+  web: "Service web"
+  v1: "Service web"
+  v1Share: "90 of 100"
+  v2: "Service web-v2"
+  v2Share: "10 of 100"
+  shares: "90 and 10"
+
+codeComments:
+  "6": which controller makes it
+  "10": the port that is open
+  "18": the Gateway it belongs to
+  "23": the Service, and its share
+  "24": a second Service
+
+steps:
+  split:
+    short: Two sheets
+    label: "One job for each team"
+    kind: Concept
+    body:
+      - >-
+        The Gateway API has a sheet for each team. The platform team writes the <b>Gateway</b>: the way in, and its port.
+      - >-
+        The app team writes the <b>HTTPRoute</b>: which path goes to which Service. They change it without touching the Gateway.
+    sceneAlt: >-
+      The platform team writes the Gateway shop. The app team writes the HTTPRoute web, which has an arrow to the Gateway.
+
+  install:
+    short: Install it
+    label: "It does not come with Kubernetes"
+    kind: Rule
+    body:
+      - >-
+        You <b>install</b> the Gateway API, and a controller for it. There are many, for example Envoy Gateway.
+      - >-
+        The <b>GatewayClass</b> has the name of the controller. It is what the class was for an Ingress.
+    cmd: "kubectl get gatewayclass"
+    sceneAlt: >-
+      The sheet GatewayClass eg has an arrow to the Gateway controller.
+
+  gateway:
+    short: The Gateway
+    label: "A Gateway makes the way in"
+    kind: Process
+    body:
+      - >-
+        You apply the Gateway. The controller reads it, and <b>makes the way in</b>: here, a Pod, and an address for it.
+      - >-
+        Port 80 is open now. But there is no route yet, so <b>no call goes further</b>.
+    cmd: "kubectl get gateway shop"
+    sceneAlt: >-
+      The controller reads the Gateway shop and makes the way in, a Pod with the address 203.0.113.10. The call from your laptop ends there.
+
+  route:
+    short: The route
+    label: "A route joins the Gateway"
+    kind: Process
+    body:
+      - >-
+        The HTTPRoute says which Gateway it <b>belongs to</b>, in line 18. The calls now go on to the Service <code>web</code>.
+      - >-
+        By default, a Gateway takes only routes from <b>its own namespace</b>.
+    cmd: "kubectl describe httproute web"
+    sceneAlt: >-
+      The HTTPRoute web has an arrow to the Gateway shop. The call goes from your laptop, through the way in, to the Service web.
+
+  weights:
+    short: Shares
+    label: "A small share for the new version"
+    kind: Action
+    body:
+      - >-
+        A route can send calls to two Services. Each gets <b>a share</b>, its weight.
+      - >-
+        Here about 10 of 100 calls go to the new version. Is it good? Then <b>raise its share</b>, step by step.
+    cmd: "kubectl apply -f shop-gateway.yaml"
+    sceneAlt: >-
+      The way in has two arrows. The Service web gets 90 of 100 calls, and web-v2 gets 10.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>Gateway</b>: the way in, from the platform team.
+      - >-
+        <b>HTTPRoute</b>: where the calls go, from the app team.
+      - >-
+        You <b>install it</b>, with a controller.
+    leadsTo: "The way in is plain HTTP. Where does a certificate come from, and who renews it?"
+    check:
+      question: "Your HTTPRoute is right, but no call gets to the Service. Where do you look?"
+      answer: "In the status of the route. It says if the Gateway accepted it, and if it found the Service."
+    sceneAlt: >-
+      The HTTPRoute web belongs to the Gateway shop. The call from your laptop goes through the way in to the Service web.
+
+examDetails:
+  - question: "How does a Gateway take routes from other namespaces?"
+    answer: "With <code>allowedRoutes</code> in its listener: <code>from: All</code>, or <code>from: Selector</code> with labels of namespaces."
+    source: { title: "API Overview", url: "https://gateway-api.sigs.k8s.io/docs/concepts/api-overview/" }
+  - question: "How does an HTTPRoute send calls to a Service in another namespace?"
+    answer: "With a <b>ReferenceGrant</b> in the namespace of the Service. It allows the route to use it."
+    source: { title: "ReferenceGrant", url: "https://gateway-api.sigs.k8s.io/reference/api-types/referencegrant/" }
+  - question: "Can Kubernetes turn an Ingress into a Gateway by itself?"
+    answer: "No. You convert it once. The Gateway API has no Ingress kind."
+    source: { title: "Gateway API", url: "https://kubernetes.io/docs/concepts/services-networking/gateway/" }

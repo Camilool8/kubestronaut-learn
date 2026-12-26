@@ -1,0 +1,268 @@
+lesson: "19.5"
+claims:
+  - id: c1
+    where: steps.server.body.1
+    claim: "A model server loads the model files into the GPU and answers over HTTP; vLLM is a well-known one."
+    source: vllm-metrics
+    url: https://docs.vllm.ai/en/latest/usage/metrics/
+    passage: "These metrics are exposed via the /metrics endpoint on the vLLM OpenAI compatible API server."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Supports vLLM as a server with an OpenAI-compatible HTTP API. The page does not say in words that it loads files into the GPU."
+  - id: c2
+    where: steps.server.body.1
+    claim: "vLLM serves an OpenAI-compatible API."
+    source: vllm
+    url: https://docs.vllm.ai/en/latest/
+    passage: "OpenAI-compatible API server, plus Anthropic Messages API and gRPC support"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c3
+    where: steps.server.body.2
+    claim: "A Deployment runs the model server and a Service stands in front."
+    source: vllm-k8s
+    url: https://docs.vllm.ai/en/latest/deployment/k8s/
+    passage: "start the vLLM server as a Kubernetes Deployment and Service."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c4
+    where: steps.kserve.body.1
+    claim: "KServe brings new versions, a way in and scaling in one object, the InferenceService."
+    source: kserve-res
+    url: https://kserve.github.io/website/docs/concepts/resources
+    passage: "The main abstraction for deploying models with automatic scaling, versioning, and traffic management"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c5
+    where: steps.kserve.body.2
+    claim: "KServe makes the other objects for you."
+    source: kserve-cp
+    url: https://kserve.github.io/website/docs/concepts/architecture/control-plane
+    passage: "Creates and manages underlying Kubernetes resources (Deployments, Services, networking)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c6
+    where: sceneLabels.auto
+    claim: "An InferenceService makes an autoscaler."
+    source: kserve-cp
+    url: https://kserve.github.io/website/docs/concepts/architecture/control-plane
+    passage: "Sets up HPA and optionally KEDA for custom metrics scaling"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Default autoscaler is the HPA; KEDA is optional; in Knative mode the Knative autoscaler (KPA) is used. The lesson says only an autoscaler, which is right."
+  - id: c7
+    where: steps.big.body.1
+    claim: "Some models do not fit the GPUs of one node, so several Pods on several nodes share one model."
+    source: lws
+    url: https://lws.sigs.k8s.io/docs/overview/
+    passage: "especially multi-host inference workloads where the LLM will be sharded and run across multiple devices on multiple nodes"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c8
+    where: steps.big.body.2
+    claim: "One copy of such a model is a group of Pods. To a Deployment, all Pods are alike."
+    source: workloads
+    url: https://kubernetes.io/docs/concepts/workloads/
+    passage: "any Pod in the Deployment is interchangeable and can be replaced if needed"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c9
+    where: steps.group.body.1
+    claim: "A LeaderWorkerSet makes copies of a group; replicas gives the copies and size gives the Pods in each (measured)."
+    source: lws
+    url: https://lws.sigs.k8s.io/docs/overview/
+    check: cluster
+    status: confirmed
+    verifiedBy: "cluster run"
+    date: 2026-12-26
+    note: "serve.yaml with replicas 2 and size 3 gave six Pods: llm-0, llm-0-1, llm-0-2 and llm-1, llm-1-1, llm-1-2."
+  - id: c10
+    where: steps.group.body.2
+    claim: "A group is one leader and its workers."
+    source: lws
+    url: https://lws.sigs.k8s.io/docs/overview/
+    passage: "A replica is a group of a single leader and a set of workers"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c11
+    where: steps.group.body.1
+    claim: "replicas 2 and size 3 give six Pods in two groups."
+    source: lws
+    url: https://lws.sigs.k8s.io/docs/overview/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. llm.yaml from the lesson, applied in a new namespace: six Pods in two groups, ready in about 45 seconds: llm-0, llm-0-1, llm-0-2 (group 0) and llm-1, llm-1-1, llm-1-2 (group 1). The size counts the leader. LeaderWorkerSet get shows READY 2, DESIRED 2."
+  - id: c12
+    where: steps.group.body.2
+    claim: "One Pod in each group is the leader; you can see it from the name and the labels."
+    source: lws
+    url: https://lws.sigs.k8s.io/docs/overview/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. The leader is llm-0 and llm-1 (no suffix). Label leaderworkerset.sigs.k8s.io/worker-index is 0 on the leader and 1, 2 on the workers. The leader is owned by StatefulSet llm, the workers of group 0 by StatefulSet llm-0. The leader also has annotations leaderworkerset.sigs.k8s.io/size and worker-uids."
+  - id: c13
+    where: steps.group.cmd
+    claim: "kubectl get pods -l leaderworkerset.sigs.k8s.io/name=llm works."
+    source: lws
+    url: https://lws.sigs.k8s.io/docs/overview/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. Every Pod carries the label leaderworkerset.sigs.k8s.io/name=llm. The selector returned all Pods of the set (9 after scaling to 3 groups, none from other namespaces)."
+  - id: c14
+    where: steps.together.body.1
+    claim: "When one Pod of a group dies, all Pods of the group start again."
+    source: lws-fail
+    url: https://lws.sigs.k8s.io/docs/concepts/failure-handling/
+    passage: "the entire replica group (leader + all workers) is deleted and recreated."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Needs restartPolicy RecreateGroupOnPodRestart, which the failure-handling page and the CRD name as the default. The overview page of LeaderWorkerSet calls the all-or-nothing restart opt-in, which is out of date. With restartPolicy None only the failed Pod is replaced."
+  - id: c15
+    where: steps.together.body.1
+    claim: "Deleting a worker Pod gives three new Pods in its group and does not touch the other group."
+    source: lws-fail
+    url: https://lws.sigs.k8s.io/docs/concepts/failure-handling/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. Deleted llm-0-1. After 40 seconds llm-0, llm-0-1 and llm-0-2 all had new uids and age 39 seconds; llm-1, llm-1-1 and llm-1-2 kept their uids and age. restartPolicy was not set in llm.yaml; the live object shows RecreateGroupOnPodRestart (CRD default). kubectl explain lists Default, RecreateGroupOnPodRestart, RecreateGroupAfterStart, None, and says the old Default name is deprecated and replaced by None."
+  - id: c16
+    where: steps.together.body.2
+    claim: "More copies come as whole groups, never as a single Pod."
+    source: lws
+    url: https://lws.sigs.k8s.io/docs/overview/
+    passage: "A scale endpoint is exposed for HPA to dynamically scale the number of replicas (aka number of groups)."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Also the page says a group is the unit for scaling."
+  - id: c17
+    where: steps.together.body.2
+    claim: "Scaling to 3 gives a whole new group of three Pods."
+    source: lws
+    url: https://lws.sigs.k8s.io/docs/overview/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. kubectl scale lws llm --replicas=3 added llm-2, llm-2-1 and llm-2-2 together, about 30 seconds old; the other six Pods were unchanged. Nine Pods in total."
+  - id: c18
+    where: steps.signal.body.1
+    claim: "The GPU does the work, so the CPU tells an autoscaler very little."
+    source: gke-inference
+    url: https://docs.cloud.google.com/kubernetes-engine/docs/best-practices/machine-learning/inference/autoscaling
+    passage: "using CPU metrics alone for autoscaling can lead to suboptimal performance and costs."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c19
+    where: steps.signal.body.2
+    claim: "vLLM reports how many requests wait."
+    source: vllm-metrics
+    url: https://docs.vllm.ai/en/latest/usage/metrics/
+    passage: "Number of requests waiting to be processed."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Metric name is vllm:num_requests_waiting (gauge)."
+  - id: c20
+    where: steps.signal.body.2
+    claim: "An autoscaler can scale on such a number."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: "you can configure a HorizontalPodAutoscaler to scale based on a custom metric"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Stable since Kubernetes v1.23. It needs a metrics adapter that serves the custom metrics API."
+  - id: c21
+    where: steps.zero.body.1
+    claim: "In its Knative mode, KServe can stop the last copy, and then the GPU is free."
+    source: kserve-cp
+    url: https://kserve.github.io/website/docs/concepts/architecture/control-plane
+    passage: "Knative Autoscaler (KPA) : Provides scale-to-zero capabilities"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c22
+    where: steps.zero.body.2
+    claim: "The first question after zero copies waits until a server is ready again."
+    source: kserve-cp
+    url: https://kserve.github.io/website/docs/concepts/architecture/control-plane
+    passage: "Minimizes latency when scaling from zero"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c23
+    where: steps.recap.body.1
+    claim: "A model server is a container that answers questions."
+    source: vllm
+    url: https://docs.vllm.ai/en/latest/
+    passage: "OpenAI-compatible API server, plus Anthropic Messages API and gRPC support"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c24
+    where: steps.recap.body.2
+    claim: "KServe is one object for all the rest."
+    source: kserve-res
+    url: https://kserve.github.io/website/docs/concepts/resources
+    passage: "The main abstraction for deploying models with automatic scaling, versioning, and traffic management"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c25
+    where: steps.recap.body.3
+    claim: "A LeaderWorkerSet is for when one copy is many Pods."
+    source: lws
+    url: https://lws.sigs.k8s.io/docs/overview/
+    passage: "An API for deploying a group of pods as a unit of replication."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c26
+    where: steps.recap.check.answer
+    claim: "With replicas 4 and size 3 you get twelve Pods."
+    source: lws
+    url: https://lws.sigs.k8s.io/docs/overview/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. replicas 2 with size 3 gave six Pods and replicas 3 gave nine, so Pods = replicas x size. The size includes the leader."

@@ -1,0 +1,375 @@
+lesson: "15.1"
+claims:
+  - id: c1
+    where: steps.out.body.1
+    claim: "A container can print to stdout and stderr, and needs no log file."
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: "The easiest and most adopted logging method for containerized applications is writing to standard output and standard error streams."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c2
+    where: steps.out.body.2
+    claim: "The runtime takes each line the container prints and writes it into a file on the node."
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: "the runtime writes the container logs to the given location"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says the kubelet tells the runtime (through CRI) where to write, and that by default this is a directory under /var/log/pods. The runtime writes the file, not the kubelet."
+  - id: c3
+    where: steps.out.body.2
+    claim: "The file on the node holds each line with the time."
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on throwaway kind and k3s clusters, Kubernetes v1.37.0: a line on stdout and one on stderr were in /var/log/pods/<namespace>_<pod>_<uid>/<container>/0.log, each with time, stream and text. Reported to the checker, not run again by the checker."
+  - id: c4
+    where: steps.read.body.1
+    claim: "The kubelet reads the log file when kubectl logs is run."
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: "the kubelet on the node handles the request and reads directly from the log file"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c5
+    where: steps.read.body.1
+    claim: "kubectl logs gets the logs from the kubelet, through the API of Kubernetes."
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: "The kubelet makes logs available to clients via a special feature of the Kubernetes API."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c6
+    where: steps.read.body.2
+    claim: "The flag -l selects Pods by label, so you do not need the name of each Pod."
+    source: klogs
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/
+    passage: "Selector (label query) to filter on"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c7
+    where: steps.read.body.2
+    claim: "The flag --since=10m returns the last ten minutes."
+    source: klogs
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/
+    passage: "Only return logs newer than a relative duration like 5s, 2m, or 3h."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c8
+    where: steps.read.note.text
+    claim: "With a label, only the last 10 lines of each container come, and --tail=-1 shows all."
+    source: klogs
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/
+    passage: "showing all log lines otherwise 10, if a selector is provided"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page gives the --tail default as -1 without a selector and 10 with a selector. The page does not say 'of each container' in words; the limit applies to each log request, which is one container."
+  - id: c9
+    where: steps.before.body.1
+    claim: "After a restart the container gets a new log file and the old one stays."
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on throwaway kind and k3s clusters, Kubernetes v1.37.0: after the container restarted there was a 1.log next to 0.log, and 0.log stayed. Reported to the checker, not run again by the checker."
+  - id: c10
+    where: steps.before.body.1
+    claim: "kubectl logs --previous shows the log of the container before the restart, where the reason for the crash is."
+    source: klogs
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/
+    passage: "print the logs for the previous instance of the container in a pod if it exists"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Measured too: kubectl logs --previous --timestamps showed the old lines after the restart (kind and k3s, v1.37.0). The 'if it exists' condition matters: the old instance must still be kept by the kubelet, which by default keeps one terminated container."
+  - id: c11
+    where: steps.before.body.2
+    claim: "A log file is full at 10 MiB, and the node keeps at most five files for each container."
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: "containerLogMaxSize (default 10Mi) and containerLogMaxFiles (default 5)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The limit is 10 MiB (10Mi), about 10.5 MB, and both numbers are defaults that the kubelet configuration can change. The page says containerLogMaxFiles is the maximum number of files for each container. The page also says kubectl logs can return only the latest file. Proposed text: 'A file is full at 10 MiB by default.'"
+  - id: c12
+    where: steps.before.body.2
+    claim: "The kubelet settings containerLogMaxSize and containerLogMaxFiles are 10Mi and 5."
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on throwaway kind and k3s clusters, Kubernetes v1.37.0: the kubelet configuration showed containerLogMaxSize 10Mi and containerLogMaxFiles 5. Reported to the checker, not run again by the checker."
+  - id: c13
+    where: steps.sidecar.body.1
+    claim: "An app that writes only into its own file shows nothing in kubectl logs."
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on throwaway kind and k3s clusters, Kubernetes v1.37.0: for an app that wrote only to its file, kubectl logs for the app container returned 0 lines. Reported to the checker, not run again by the checker."
+  - id: c14
+    where: steps.sidecar.body.1
+    claim: "Some apps write logs into their own files and not to stdout."
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: "some of which can lack support for writing to stdout or stderr"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says 'some of which' about parts of an application. 'Old apps' is the lesson's own wording."
+  - id: c15
+    where: steps.sidecar.body.2
+    claim: "A sidecar that shares a volume with the app can print what the app writes."
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: "Each sidecar container could tail a particular log file from a shared volume and then redirect the logs to its own stdout stream."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c16
+    where: steps.sidecar.body.2
+    claim: "The log of the sidecar container had the lines that the app wrote into its file."
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on throwaway kind and k3s clusters, Kubernetes v1.37.0: kubectl logs for the sidecar container showed the lines from app.log. Reported to the checker, not run again by the checker."
+  - id: c17
+    where: steps.gone.body.1
+    claim: "After the Pod is deleted, its logs can no longer be read with kubectl logs."
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on throwaway kind and k3s clusters, Kubernetes v1.37.0: after the Pod was deleted, kubectl logs said NotFound. This shows that the logs cannot be read; it does not show whether the files were removed from the node at the same moment. Reported to the checker, not run again by the checker."
+  - id: c18
+    where: steps.gone.body.1
+    claim: "When the node of a Pod breaks, you cannot read the logs of that Pod any more."
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: "In a cluster, logs should have a separate storage and lifecycle independent of nodes, pods, or containers."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page names a dead node as a reason to keep the logs outside the nodes."
+  - id: c19
+    where: steps.gone.body.2
+    claim: "Logs should have storage and a lifecycle that do not depend on nodes, Pods or containers, so they must leave the node."
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: "In a cluster, logs should have a separate storage and lifecycle independent of nodes, pods, or containers."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c20
+    where: steps.collect.body.1
+    claim: "Kubernetes has no log store of its own."
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: "Kubernetes does not provide a native storage solution for log data."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c21
+    where: steps.collect.body.1
+    claim: "Loki can be used as a log store."
+    source: loki
+    url: https://grafana.com/docs/loki/latest/get-started/overview/
+    passage: "Loki is a horizontally-scalable, highly-available, multi-tenant log aggregation system"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c22
+    where: steps.collect.body.1
+    claim: "OpenSearch can be used as a log store."
+    source: opensearch
+    url: https://opensearch.org/docs/latest/about/
+    passage: "OpenSearch is a scalable, open-source search and analytics suite for full-text search, application monitoring, log analytics, and vector search."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Weaker claim: the page calls OpenSearch a search and analytics suite that does log analytics. It does not call it a 'log store'. Accepted as a simple way to say it; the logs are stored in its indexes."
+  - id: c23
+    where: steps.collect.body.2
+    claim: "An agent on each node sends the logs to the store."
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: "You can implement cluster-level logging by including a node-level logging agent on each node."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c24
+    where: steps.collect.body.2
+    claim: "The agent reads the log files of the containers on its node."
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: "a container that has access to a directory with log files from all of the application containers on that node."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says 'commonly'. Other ways exist: a sidecar with an agent, or an app that sends logs by itself."
+  - id: c25
+    where: steps.collect.body.2
+    claim: "The agent is usually a DaemonSet."
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: "Because the logging agent must run on every node, it is recommended to run the agent as a DaemonSet"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says 'recommended', not required. Proposed text: 'It is usually a DaemonSet.'"
+  - id: c26
+    where: steps.collect.body.2
+    claim: "With a DaemonSet, every new node gets an agent."
+    source: daemonset
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/
+    passage: "As nodes are added to the cluster, Pods are added to them."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c27
+    where: steps.recap.body.1
+    claim: "Print to stdout, and the node keeps a file."
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: "the runtime writes the container logs to the given location"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Same support as steps.out.body.2."
+  - id: c28
+    where: steps.recap.body.2
+    claim: "Use --previous after a crash."
+    source: klogs
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/
+    passage: "print the logs for the previous instance of the container in a pod if it exists"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c29
+    where: steps.recap.body.3
+    claim: "With an agent and a store, the logs outlive the Pod."
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: "In a cluster, logs should have a separate storage and lifecycle independent of nodes, pods, or containers."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c30
+    where: steps.recap.check.answer
+    claim: "If kubectl logs is empty while the app runs, the most likely reason is that the app writes into its own file and not to stdout, and a sidecar can print that file."
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: "The sidecar containers read logs from a file, a socket, or journald."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "'Most likely' is the lesson's own judgement. Other reasons exist, for example the container has not printed anything yet, or the wrong container was chosen. The measured case: an app that writes only to its file gives 0 lines in kubectl logs, and the sidecar shows them."
+  - id: c31
+    where: sceneLabels.fileSub
+    claim: "The log file is on the node."
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: "the runtime writes the container logs to the given location"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Same support as steps.out.body.2."
+  - id: c32
+    where: sceneLabels.youSub
+    claim: "kubectl logs reads the file."
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: "the kubelet on the node handles the request and reads directly from the log file"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The kubelet reads the file; kubectl reaches it through the API server. See the record for steps.read.body.1."
+  - id: c33
+    where: sceneLabels.oneSub
+    claim: "0.log is the file of the container before, and 1.log is the file of now."
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on throwaway kind and k3s clusters, Kubernetes v1.37.0: after the restart there was a 1.log and the 0.log stayed. Reported to the checker, not run again by the checker."
+  - id: c34
+    where: sceneLabels.sideSub
+    claim: "The sidecar prints the file."
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: "Each sidecar container could tail a particular log file from a shared volume and then redirect the logs to its own stdout stream."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c35
+    where: sceneLabels.agentSub
+    claim: "There is one agent on each node."
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: "Node-level logging creates only one agent per node and doesn't require any changes to the applications running on the node."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c36
+    where: sceneLabels.storeSub
+    claim: "The log store keeps all logs."
+    source: logging
+    url: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+    passage: "Cluster-level logging architectures require a separate backend to store, analyze, and query logs."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26

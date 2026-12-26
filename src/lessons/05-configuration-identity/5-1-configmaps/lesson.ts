@@ -11,7 +11,7 @@ export default defineLesson<ConfigState>({
   sources: [
     { id: "configmap", title: "ConfigMaps", url: "https://kubernetes.io/docs/concepts/configuration/configmap/", publisher: "Kubernetes Documentation" },
     { id: "configure", title: "Configure a Pod to Use a ConfigMap", url: "https://kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/", publisher: "Kubernetes Documentation" },
-    { id: "ckad-curriculum", title: "Certified Kubernetes Application Developer (CKAD) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum.pdf", publisher: "CNCF" },
+    { id: "ckad-curriculum", title: "Certified Kubernetes Application Developer (CKAD) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/main/CKAD_Curriculum.pdf", publisher: "CNCF" },
   ],
   code: {
     file: "web.yaml",

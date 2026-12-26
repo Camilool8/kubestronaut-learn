@@ -311,9 +311,9 @@ function planRewind(from: DeployState, to: DeployState): Timeline {
   const out: Phase[] = [];
   let s = from;
   let t = 0;
-  const push = (actor: string, action: PhaseAction) => {
+  const push = (actor: string, action: PhaseAction, set?: Partial<DeployState>) => {
     const before = s;
-    const p = { at: t, actor, action, duration: REWIND_MS };
+    const p: Phase = { at: t, actor, action, duration: REWIND_MS, ...(set ? { set } : {}) };
     out.push(p);
     s = reduce(s, p);
     for (const rs of RS) {
@@ -371,7 +371,11 @@ function planRewind(from: DeployState, to: DeployState): Timeline {
   for (const x of slots().filter((y) => y.cur !== y.tgt)) pod(x);
   // The template goes back last, once the Pods have moved: a Pod's address comes from its ReplicaSet's revision
   // (podIp), so restoring the revision earlier would relabel Pods that are still on screen.
-  if (!sameTemplate(s, to)) push("deploy", "show");
+  // A jump over whole rollouts can end on the same template with later revisions: the beat then carries them itself.
+  if (!sameTemplate(s, to)) {
+    if (s.current === to.current) push("deploy", "pulse", { image: to.image, rev: to.rev });
+    else push("deploy", "show");
+  }
   return out;
 }
 

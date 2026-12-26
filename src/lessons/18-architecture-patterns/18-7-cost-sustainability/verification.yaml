@@ -1,0 +1,316 @@
+lesson: "18.7"
+claims:
+  - id: c1
+    where: steps.bill.body.1
+    claim: "The cloud bills for your nodes, for the time they run, whatever they do."
+    source: opencost
+    url: https://opencost.io/docs/specification/
+    passage: "Resource Allocation Costs are expenses that accumulate based on the amount of time provisioned irrespective of usage"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c2
+    where: steps.bill.body.2
+    claim: "A node with nothing on it costs the same as a full one."
+    source: opencost
+    url: https://opencost.io/docs/specification/
+    passage: "Resource Allocation Costs are expenses that accumulate based on the amount of time provisioned irrespective of usage"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c3
+    where: steps.full.body.1
+    claim: "The scheduler adds up the requests, and when they fill the node, no more Pods can go there."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "the sum of the resource requests of the scheduled Pods is less than the capacity of the node."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says capacity. In practice the scheduler uses the allocatable amount of the node, which is a little less than capacity."
+  - id: c4
+    where: steps.full.body.2
+    claim: "The scheduler does not look at what Pods use, so a node can be full and do almost nothing."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "the scheduler still refuses to place a Pod on a node if the capacity check fails."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says this holds although actual memory or CPU use on nodes is very low."
+  - id: c5
+    where: steps.full.cmd
+    claim: "A Pod that asks for more CPU than is free stays Pending with a message about CPU, although kubectl top nodes shows low use (measured)."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "On kind (3 nodes of 10 CPU each, the two workers had 9.6 and 8.7 CPU free) a Pod asking 9800m stayed Pending: 0/3 nodes are available: 1 node(s) had untolerated taint, 2 Insufficient cpu. On k3s (1 node, 10 CPU, 9.8 free) a Pod asking 9900m stayed Pending: 0/1 nodes are available: 1 Insufficient cpu. At that time kubectl top nodes showed 84 to 176m of CPU used (1 to 2 percent) on every node. Kubernetes v1.37. Reported to the checker, not run again by the checker."
+  - id: c6
+    where: steps.full.cmd
+    claim: "Smaller requests change the sum in kubectl describe nodes, and the nodes do not get smaller (measured)."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Three Pods of busybox that sleep, with a request of 1000m each: the Allocated resources of CPU went from 950m, 400m, 1300m to 950m, 1400m, 3300m on kind, and from 200m to 3200m on k3s. After set resources to 100m each, the sums fell to 950m, 600m, 1400m (kind) and 500m (k3s). Before this, a first reading was wrong because Pods that were being stopped still counted for up to 30 seconds. Kubernetes v1.37. Reported to the checker, not run again by the checker."
+  - id: c7
+    where: steps.gap.body.1
+    claim: "You pay for what a Pod asks for, not only for what it uses."
+    source: opencost
+    url: https://opencost.io/docs/specification/
+    passage: "Workload Costs should be understood as max(request, usage) when Assets have Resource Allocation Costs, e.g. CPU or GPU."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page charges the greater of request and usage. The lesson example of 500m asked and 100m used is made up."
+  - id: c8
+    where: steps.who.body.1
+    claim: "OpenCost shows what each team costs when each app has a label with its team."
+    source: opencost
+    url: https://opencost.io/docs/specification/
+    passage: "The following workload cost aggregations are supported in a complete implementation in the OpenCost Spec:"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The list on the page includes label, annotation, namespace and others. OpenCost is a tool you must install and set up; the page is its specification."
+  - id: c9
+    where: steps.who.body.1
+    claim: "OpenCost shows what nobody asked for, the idle cost."
+    source: opencost
+    url: https://opencost.io/docs/specification/
+    passage: "Cluster Idle Costs are the portion of Resource Allocation Costs that are not allocated to any workload"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Idle cost is capacity that no workload has been charged for. Requested but unused resources are shown separately as workload idle cost."
+  - id: c10
+    where: steps.save.body.1
+    claim: "Smaller requests alone save nothing, because the bill is still for the same nodes."
+    source: opencost
+    url: https://opencost.io/docs/specification/
+    passage: "Resource Allocation Costs are expenses that accumulate based on the amount of time provisioned irrespective of usage"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Measured: smaller requests changed the Allocated resources of nodes, and the number of nodes stayed the same."
+  - id: c11
+    where: steps.save.body.2
+    claim: "A node autoscaler removes underused nodes."
+    source: autoscaling
+    url: https://kubernetes.io/docs/concepts/cluster-administration/node-autoscaling/
+    passage: "Consolidation happens through removing a set of underutilized Nodes from the cluster."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page calls this consolidation, formerly scale-down. It needs an autoscaler to be installed and set up for your cloud. It decides by requests, not by real use."
+  - id: c12
+    where: steps.save.body.2
+    claim: "The node autoscaler moves the Pods together, so a node can go."
+    source: autoscaling
+    url: https://kubernetes.io/docs/concepts/cluster-administration/node-autoscaling/
+    passage: "Consolidation, like provisioning, only considers Pod resource requests and not real resource usage when making decisions."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Removing a node that has Pods is disruptive: the Pods are stopped and recreated elsewhere. This is why smaller requests come first."
+  - id: c13
+    where: steps.save.note.text
+    claim: "A Pod that dies needs a place to start again, so some free room is not waste."
+    source: overprovisioning
+    url: https://kubernetes.io/docs/tasks/administer-cluster/node-overprovisioning/
+    passage: "resources are immediately available when new pods are created, preventing them from entering a pending state"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c14
+    where: steps.spot.body.1
+    claim: "Clouds sell machines they do not need now for much less."
+    source: spot
+    url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-instances.html
+    passage: "A Spot Instance is an instance that uses spare EC2 capacity that is available for less than the On-Demand price."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page is about AWS. It speaks of steep discounts. How much cheaper varies with the instance type and time."
+  - id: c15
+    where: steps.spot.body.1
+    claim: "The cloud can take the machine back after a short warning."
+    source: spot
+    url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-instances.html
+    passage: "Amazon EC2 provides a Spot Instance interruption notice, which gives the instance a two-minute warning before it is interrupted."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Two minutes on AWS. Other clouds give other times, for example about 30 seconds, which was not checked here."
+  - id: c16
+    where: steps.spot.body.2
+    claim: "Use spot machines for work that can start again, like a nightly job."
+    source: spot
+    url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-instances.html
+    passage: "Spot Instances are well-suited for data analysis, batch jobs, background processing, and optional tasks."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c17
+    where: steps.energy.body.1
+    claim: "A server that does little still needs a lot of power."
+    source: energy-prop
+    url: https://research.google/pubs/the-case-for-energy-proportional-computing/
+    passage: "In current servers, the lowest energy-efficiency region corresponds to their most common operating mode."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c18
+    where: steps.energy.body.1
+    claim: "Fewer nodes also help the climate."
+    source: green
+    url: https://greensoftware.foundation/articles/what-is-green-software
+    passage: "Using less physical resources"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page names using less physical resources as one of three actions that reduce the carbon emissions of software."
+  - id: c19
+    where: steps.energy.body.2
+    claim: "At noon there can be more power from the sun, and work that can wait can move there."
+    source: green
+    url: https://greensoftware.foundation/articles/what-is-green-software
+    passage: "Using energy more intelligently means either consuming lower-carbon sources of energy"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page supports moving work to times with lower-carbon energy. That noon has more sun and the evening more gas depends on the grid of your region. It is not a general rule."
+  - id: c20
+    where: steps.energy.body.2
+    claim: "Kepler estimates the energy of each Pod."
+    source: kepler
+    url: https://sustainable-computing.io/
+    passage: "Kepler is a Prometheus exporter that reads hardware power sensors and attributes energy to containers, pods, VMs, and processes."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Kepler reads power sensors of the node and attributes the energy to Pods, so the Pod value is an attribution, not a direct measurement. It reads Intel RAPL, and support for other sensors is experimental. Cloud virtual machines often do not expose such sensors. You must install it."
+  - id: c21
+    where: steps.recap.body.1
+    claim: "You pay for nodes, and requests fill them."
+    source: opencost
+    url: https://opencost.io/docs/specification/
+    passage: "Resource Allocation Costs are expenses that accumulate based on the amount of time provisioned irrespective of usage"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c22
+    where: steps.recap.body.2
+    claim: "Make requests smaller first, then have fewer nodes."
+    source: autoscaling
+    url: https://kubernetes.io/docs/concepts/cluster-administration/node-autoscaling/
+    passage: "Consolidation, like provisioning, only considers Pod resource requests and not real resource usage when making decisions."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c23
+    where: steps.recap.body.3
+    claim: "Spot is only for work that can start again."
+    source: spot
+    url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-instances.html
+    passage: "Spot Instances are a cost-effective choice if you can be flexible about when your applications run and if your applications can be interrupted."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c24
+    where: steps.recap.check.answer
+    claim: "After cutting requests by half you have the same nodes. You save only when the Pods move together and nodes go away."
+    source: autoscaling
+    url: https://kubernetes.io/docs/concepts/cluster-administration/node-autoscaling/
+    passage: "Consolidation happens through removing a set of underutilized Nodes from the cluster."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Measured: smaller requests changed the sum in describe nodes and not the number of nodes."
+  - id: c25
+    where: sceneLabels.nodesSub
+    claim: "You pay for all three nodes."
+    source: opencost
+    url: https://opencost.io/docs/specification/
+    passage: "Resource Allocation Costs are expenses that accumulate based on the amount of time provisioned irrespective of usage"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c26
+    where: sceneLabels.capSub
+    claim: "A node that is full has no more to ask for."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "the sum of the resource requests of the scheduled Pods is less than the capacity of the node."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c27
+    where: sceneLabels.spotSub
+    claim: "A spot machine is cheap and can go."
+    source: spot
+    url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-instances.html
+    passage: "Amazon EC2 terminates, stops, or hibernates your Spot Instance when Amazon EC2 needs the capacity back."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c28
+    where: sceneLabels.batchSub
+    claim: "A nightly job can start again."
+    source: spot
+    url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-instances.html
+    passage: "Spot Instances are well-suited for data analysis, batch jobs, background processing, and optional tasks."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c29
+    where: sceneLabels.eveSub
+    claim: "At some hours the power is dirtier."
+    source: green
+    url: https://greensoftware.foundation/articles/what-is-green-software
+    passage: "Using energy more intelligently means either consuming lower-carbon sources of energy"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c30
+    where: sceneLabels.noonSub
+    claim: "At some hours the power is cleaner."
+    source: green
+    url: https://greensoftware.foundation/articles/what-is-green-software
+    passage: "Using energy more intelligently means either consuming lower-carbon sources of energy"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26

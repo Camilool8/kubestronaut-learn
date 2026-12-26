@@ -1,0 +1,133 @@
+title: Operators
+summary: >-
+  Your own kind is only stored. Who does the work behind it?
+
+facts: {}
+
+sceneLabels:
+  api: "API server"
+  cert: "Certificate web"
+  certSub: "what you want"
+  stored: "only stored"
+  ctrl: "Controller"
+  loop: "look, compare, act"
+  cm: "cert-manager"
+  cmSub: "a Deployment"
+  kinds: "CRDs"
+  kindsSub: "the new kinds"
+  secret: "Secret web-tls"
+  secretSub: "key and certificate"
+  again: "made again"
+  stop: "cert-manager"
+  stopSub: "stopped"
+  says: "still says Ready"
+  gone: "Secret web-tls"
+  goneSub: "does not come back"
+  dbop: "Database operator"
+  dbopSub: "knows the steps"
+  admin: "You"
+  adminSub: "write the wish"
+
+codeComments:
+  "2": who signs, here nobody but itself
+  "9": the wish
+  "13": where to put the result
+
+steps:
+  missing:
+    short: Somebody acts
+    label: "Somebody has to act"
+    kind: Concept
+    body:
+      - >-
+        A custom resource is only a stored wish. A <b>controller</b> makes it real.
+      - >-
+        It does what every controller does, again and again. It looks at the wish and at what is there, and <b>closes the gap</b>.
+    sceneAlt: >-
+      The Certificate web is only stored on the API server. A controller reads it: look, compare, act.
+
+  operator:
+    short: Operator
+    label: "New kinds and their controller"
+    kind: Concept
+    body:
+      - >-
+        An <b>operator</b> is both together: CRDs for the new kinds, and a controller that works on them. cert-manager works this way.
+      - >-
+        The controller is a program in a <b>normal Deployment</b>. You could write your own.
+    cmd: "kubectl get deployment -n cert-manager"
+    sceneAlt: >-
+      cert-manager, a Deployment, brings CRDs, the new kinds, to the API server.
+
+  declare:
+    short: Wish
+    label: "You write only the wish"
+    kind: Process
+    body:
+      - >-
+        You ask for a <b>Certificate</b> for <code>web.example.com</code>. You make no key, and you copy no file.
+      - >-
+        cert-manager sees it. It makes the key and the certificate, and writes both in <b>the Secret</b> <code>web-tls</code>.
+    cmd: "kubectl get certificate web"
+    sceneAlt: >-
+      cert-manager reads the Certificate web, what you want, and writes the Secret web-tls with key and certificate.
+
+  heals:
+    short: Repair
+    label: "Delete it, and it comes back"
+    kind: Process
+    body:
+      - >-
+        Somebody deletes the Secret. The wish is still there, so cert-manager sees a gap, and <b>makes a new Secret</b>.
+      - >-
+        A script runs once. An operator <b>keeps watching</b>, and also renews the certificate before it ends.
+    cmd: "kubectl delete secret web-tls"
+    sceneAlt: >-
+      The Secret web-tls was deleted. cert-manager made it again.
+
+  stopped:
+    short: Stopped
+    label: "What if the operator stops?"
+    kind: Rule
+    body:
+      - >-
+        The Certificate stays, and what was made stays too. But <b>nobody repairs</b>.
+      - >-
+        Delete the Secret now, and it does not come back. And the Certificate <b>still says Ready</b>, because nobody writes its status.
+    sceneAlt: >-
+      cert-manager is stopped. The Secret web-tls does not come back, and the Certificate web still says Ready.
+
+  knows:
+    short: Knowledge
+    label: "It knows what an admin knows"
+    kind: Concept
+    body:
+      - >-
+        A database needs more care: backups, upgrades in the right order, a new primary. A good operator has <b>these steps in its code</b>.
+      - >-
+        But it may have rights in <b>the whole cluster</b>. Read them before you install it.
+    sceneAlt: >-
+      You write the wish. The database operator knows the steps, and takes care of the three Pods of the database.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        Operator = <b>CRDs + controller</b>.
+      - >-
+        You write the wish, it <b>keeps it true</b>.
+      - >-
+        Watch it too: <b>stopped, it repairs nothing</b>.
+    leadsTo: "Most new kinds are stored in etcd. But who answers kubectl top, where nothing is stored?"
+    check:
+      question: "A Certificate says Ready, but its Secret is gone and does not come back. What do you check?"
+      answer: "If cert-manager runs. Without it, nobody makes the Secret or changes the status."
+    sceneAlt: >-
+      cert-manager reads the Certificate web, what you want, and writes the Secret web-tls.
+
+examDetails:
+  - question: "What is the difference between an operator and any controller?"
+    answer: "An operator is a controller for custom resources, with the knowledge of one application in it."
+    source: { title: "Operator pattern", url: "https://kubernetes.io/docs/concepts/extend-kubernetes/operator/" }

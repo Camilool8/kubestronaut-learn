@@ -1,0 +1,288 @@
+lesson: "14.1"
+claims:
+  - id: c1
+    where: steps.bare.body.1
+    claim: "kubeadm builds a cluster but does not prepare the machine; you do that."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "kubeadm init first runs a series of prechecks to ensure that the machine"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page tells you to install the runtime and kubeadm on all hosts before you start. Measured: with ip_forward at 0 preflight stops, it does not fix the setting."
+  - id: c2
+    where: steps.bare.body.2
+    claim: "On every machine you install the three programs kubelet, kubeadm and kubectl."
+    source: install
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/
+    passage: "You will install these packages on all of your machines:"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c3
+    where: steps.runtime.body.1
+    claim: "Kubernetes uses a container runtime to run containers in Pods; the kubelet makes none itself."
+    source: install
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/
+    passage: "To run containers in Pods, Kubernetes uses a"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page does not say the runtime must be installed before the other steps. It only needs to be there and running when kubeadm init starts."
+  - id: c4
+    where: steps.runtime.body.1
+    claim: "containerd and CRI-O are runtimes that work with Kubernetes."
+    source: runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: "This section outlines the necessary steps to use containerd as CRI runtime."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c5
+    where: steps.runtime.body.2
+    claim: "If no runtime is found, kubeadm gives an error."
+    source: install
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/
+    passage: "If multiple or no container runtimes are detected kubeadm will throw an error"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c6
+    where: steps.runtime.body.2
+    claim: "With containerd stopped, kubeadm preflight stops at once with an error about the CRI."
+    source: install
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/
+    passage: "If multiple or no container runtimes are detected kubeadm will throw an error"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "The error was: [ERROR CRI]: could not connect to the container runtime. Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker."
+  - id: c7
+    where: steps.cgroups.body.1
+    claim: "The kubelet and the container runtime both use cgroups to set the limits of containers."
+    source: runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: "and set resources such as cpu/memory requests and limits. To interface with control"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c8
+    where: steps.cgroups.body.1
+    claim: "The kubelet and the runtime must use the same cgroup driver."
+    source: runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: "It's critical that the kubelet and the container runtime use the same cgroup"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page also says a kubelet with a runtime that supports the RuntimeConfig CRI call finds the driver by itself. So in a new setup the two usually agree without your action."
+  - id: c9
+    where: steps.cgroups.body.2
+    claim: "When systemd is the init system, use the systemd cgroup driver for both the kubelet and the runtime."
+    source: runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: "The approach to mitigate this instability is to use systemd as the cgroup driver for"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c10
+    where: steps.cgroups.body.2
+    claim: "With systemd as init and another cgroup driver, the node can become unstable under load."
+    source: runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: "unstable under resource pressure."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page speaks of systems that run systemd while the kubelet and the runtime use cgroupfs."
+  - id: c11
+    where: steps.cgroups.note.text
+    claim: "The command stat -fc %T /sys/fs/cgroup prints cgroup2fs on cgroup v2."
+    source: cgroups
+    url: https://kubernetes.io/docs/concepts/architecture/cgroups/
+    passage: "For cgroup v2, the output is cgroup2fs."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c12
+    where: steps.cgroups.note.text
+    claim: "New versions of Kubernetes want cgroup v2."
+    source: cgroups
+    url: https://kubernetes.io/docs/concepts/architecture/cgroups/
+    passage: "Kubelet will no longer start on a cgroup v1 node by default."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page is stronger than the lesson: cgroup v1 is deprecated since v1.35 and the kubelet does not start on it unless failCgroupV1 is set to false."
+  - id: c13
+    where: steps.forward.body.1
+    claim: "By default the Linux kernel does not pass IPv4 packets between interfaces."
+    source: runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: "By default, the Linux kernel does not allow IPv4 packets to be routed"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page adds that most network plugins change this setting themselves, but some expect the administrator to do it. The lesson says the machine must pass packets on; kubeadm preflight checks this too."
+  - id: c14
+    where: steps.forward.body.1
+    claim: "With ip_forward at 0, kubeadm preflight stops with an error, so the machine must forward packets."
+    source: runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: "By default, the Linux kernel does not allow IPv4 packets to be routed"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "The error was: [ERROR FileContent--proc-sys-net-ipv4-ip_forward]. Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker."
+  - id: c15
+    where: steps.forward.body.2
+    claim: "A sysctl.d file with net.ipv4.ip_forward = 1 keeps the setting after a restart."
+    source: runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: "# sysctl params required by setup, params persist across reboots"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c16
+    where: steps.swap.body.1
+    claim: "By default the kubelet does not start on a Linux node that has swap on."
+    source: install
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/
+    passage: "The default behavior of a kubelet is to fail to start if swap memory is detected on a node."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Measured: the kubelet exits with 'running with swap on is not supported, please disable swap or set --fail-swap-on flag to false'. Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker."
+  - id: c17
+    where: steps.swap.body.2
+    claim: "With swap on, kubeadm preflight gives only a warning and init goes on; then init waits for a kubelet that does not run."
+    source: init
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-init/
+    passage: "Some checks only trigger warnings, others are"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: preflight gave only '[WARNING Swap]', the kubelet exited with the swap error, and init waited. The page does not state this for swap; it only says some checks are warnings. Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker."
+  - id: c18
+    where: steps.swap.note.text
+    claim: "With failSwapOn: false in the kubelet configuration, the kubelet tolerates swap."
+    source: install
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/
+    passage: "To tolerate swap, add failSwapOn: false to kubelet configuration or as a command line argument."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Measured: with failSwapOn: false, kubeadm init worked with swap on. Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker."
+  - id: c19
+    where: steps.tools.body.1
+    claim: "The kubelet, kubeadm and kubectl should be of the same version."
+    source: install
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/
+    passage: "need to ensure they match the version of the Kubernetes control plane you want"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says to make them match the control plane version you install, but supports one minor version of skew for the kubelet. As an install rule the lesson is right; 14.4 covers the skew."
+  - id: c20
+    where: steps.tools.body.1
+    claim: "The Kubernetes packages are held back from system upgrades."
+    source: install
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/
+    passage: "sudo apt-mark hold kubelet kubeadm kubectl"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c21
+    where: steps.tools.body.2
+    claim: "After the install and before kubeadm init, the kubelet restarts every few seconds and that is normal; it waits for kubeadm."
+    source: install
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/
+    passage: "The kubelet is now restarting every few seconds, as it waits in a crashloop for"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "True only until kubeadm init or join runs. With swap on, the kubelet restarts for another reason (the swap error), so that restart is not normal."
+  - id: c22
+    where: sceneLabels.toolSub
+    claim: "kubeadm checks the machine before it starts."
+    source: init
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-init/
+    check: cluster
+    status: confirmed
+    verifiedBy: "cluster run"
+    date: 2026-12-26
+    note: "kubeadm v1.37 preflight on a real node stopped for ip_forward and for a missing runtime, and warned about swap."
+  - id: c23
+    where: steps.recap.body.1
+    claim: "Install the runtime first, with the systemd cgroup driver."
+    source: runtimes
+    url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+    passage: "The systemd cgroup driver is recommended if you use cgroup v2."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page recommends the systemd driver with cgroup v2 and when systemd is the init system."
+  - id: c24
+    where: steps.recap.body.2
+    claim: "Forwarding must be on and swap off."
+    source: install
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/
+    passage: "This means that swap should either be disabled or tolerated by kubelet."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Swap can also be tolerated with failSwapOn: false."
+  - id: c25
+    where: steps.recap.body.3
+    claim: "The three tools should be one version and on hold."
+    source: install
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/
+    passage: "These instructions exclude all Kubernetes packages from any system upgrades."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c26
+    where: steps.recap.check.answer
+    claim: "If swap is on, kubeadm init waits for the kubelet and then fails because the kubelet does not start."
+    source: swap
+    url: https://kubernetes.io/docs/concepts/cluster-administration/swap-memory-management/
+    passage: "By default, the kubelet will not start on a Linux node that has swap enabled."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: init waits while the kubelet exits with the swap error. Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker."
+  - id: c27
+    where: steps.recap.check.answer
+    claim: "The kubelet log is read with journalctl -u kubelet."
+    source: install
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/
+    check: cluster
+    status: confirmed
+    verifiedBy: "cluster run"
+    date: 2026-12-26
+    note: "On the node, journalctl -u kubelet showed the reason: running with swap on is not supported."

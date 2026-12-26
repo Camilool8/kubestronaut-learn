@@ -1,0 +1,388 @@
+lesson: "18.6"
+claims:
+  - id: c1
+    where: steps.chain.body.1
+    claim: "When one service calls another and waits, each one waits for the answer."
+    source: microservices
+    url: https://martinfowler.com/articles/microservices.html
+    passage: "Any time you have a number of synchronous calls between services"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c2
+    where: steps.chain.body.2
+    claim: "If mail is slow, the callers are slow, and if mail is down, nobody can buy."
+    source: microservices
+    url: https://martinfowler.com/articles/microservices.html
+    passage: "you will encounter the multiplicative effect of downtime."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c3
+    where: steps.event.body.1
+    claim: "Orders writes down what happened, an event, and does not call mail."
+    source: events
+    url: https://martinfowler.com/articles/201701-event-driven.html
+    passage: "This happens when a system sends event messages to notify other systems of a change in its domain."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c4
+    where: steps.event.body.2
+    claim: "Orders does not wait for the answer, and does not need to know who reads the event."
+    source: events
+    url: https://martinfowler.com/articles/201701-event-driven.html
+    passage: "A key element of event notification is that the source system doesn't really care much about the response."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says the source often does not expect any answer at all."
+  - id: c5
+    where: steps.event.body.2
+    claim: "A broker keeps the event, and mail reads it from the broker."
+    source: knative-brokers
+    url: https://knative.dev/docs/eventing/brokers/
+    passage: "Brokers are Kubernetes custom resources that define an event mesh for collecting a pool of events."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Whether the broker keeps events for a long time depends on the broker class, see the record of step later."
+  - id: c6
+    where: steps.later.body.1
+    claim: "If mail is down for an hour, the events wait in the broker, if the broker stores them."
+    source: knative-brokers
+    url: https://knative.dev/docs/eventing/brokers/
+    passage: "Event delivery mechanics are an implementation detail that depend on the configured Broker class."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The lesson hedges with if it stores them, which is right: storage depends on the broker. Knative also stops after a set number of retries, and the event is then passed to a dead-letter sink or dropped. So an hour of downtime can lose events unless retries, the dead-letter sink or the broker storage cover it."
+  - id: c7
+    where: steps.later.body.1
+    claim: "The shop goes on selling while mail is down."
+    source: events
+    url: https://martinfowler.com/articles/201701-event-driven.html
+    passage: "A key element of event notification is that the source system doesn't really care much about the response."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "This holds for the sender, which does not wait for the reader."
+  - id: c8
+    where: steps.later.body.2
+    claim: "When mail is back, it reads the events that the broker kept."
+    source: dapr
+    url: https://docs.dapr.io/developing-applications/building-blocks/pubsub/pubsub-overview/
+    passage: "Dapr guarantees at-least-once semantics for message delivery."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c9
+    where: steps.more.body.1
+    claim: "A new service can read the same events."
+    source: eventing
+    url: https://knative.dev/docs/eventing/
+    passage: "Any event consumer can express interest in a class of events before there are producers that are creating those events."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c10
+    where: steps.more.body.2
+    claim: "You do not touch orders and do not deploy it again when you add a reader."
+    source: events
+    url: https://martinfowler.com/articles/201701-event-driven.html
+    passage: "Event notification is nice because it implies a low level of coupling, and is pretty simple to set up."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page also warns that the flow across event notifications can be hard to see."
+  - id: c11
+    where: steps.twice.body.1
+    claim: "An event can come two times."
+    source: dapr
+    url: https://docs.dapr.io/developing-applications/building-blocks/pubsub/pubsub-overview/
+    passage: "Dapr guarantees at-least-once semantics for message delivery."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "At-least-once means one or more times, so a second copy is possible."
+  - id: c12
+    where: steps.twice.body.1
+    claim: "An event can come after a newer one (another order)."
+    source: knative-kafka
+    url: https://knative.dev/docs/eventing/brokers/broker-types/kafka-broker/
+    passage: "The unordered delivery is the default ordering guarantee."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c13
+    where: steps.twice.body.2
+    claim: "Each event has an ID, the reader remembers it, and skips the second."
+    source: cloudevents
+    url: https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md
+    passage: "Consumers MAY assume that Events with identical source and id are duplicates."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "A duplicate is an event with the same source and id together, not the id alone. The spec says consumers may assume this."
+  - id: c14
+    where: steps.twice.body.2
+    claim: "If you need the answer now, use a normal call."
+    source: events
+    url: https://martinfowler.com/articles/201701-event-driven.html
+    passage: "A key element of event notification is that the source system doesn't really care much about the response."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says event notification fits when the sender does not need the reply."
+  - id: c15
+    where: steps.envelope.body.1
+    claim: "Every team writes events in its own way."
+    source: cloudevents
+    url: https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md
+    passage: "However, event producers tend to describe events differently."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c16
+    where: steps.envelope.body.1
+    claim: "CloudEvents is a CNCF project that describes one envelope for events."
+    source: cncf-cloudevents
+    url: https://www.cncf.io/projects/cloudevents/
+    passage: "CloudEvents was accepted to CNCF on May 15, 2018, moved to the Incubating maturity level on October 24, 2019"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c17
+    where: steps.envelope.body.2
+    claim: "Four fields must be there: id, source, type and specversion."
+    source: cloudevents
+    url: https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md
+    passage: "The following attributes are REQUIRED to be present in all CloudEvents:"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The REQUIRED attributes in the spec are id, source, specversion and type. datacontenttype and data are optional."
+  - id: c18
+    where: steps.envelope.body.2
+    claim: "What is in data is up to you."
+    source: cloudevents
+    url: https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md
+    passage: "This specification does not place any restriction on the type of this information."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c19
+    where: steps.knative.body.1
+    claim: "Knative Eventing has a Broker as an object."
+    source: knative-brokers
+    url: https://knative.dev/docs/eventing/brokers/
+    passage: "Brokers are Kubernetes custom resources that define an event mesh for collecting a pool of events."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c20
+    where: steps.knative.body.1
+    claim: "A Trigger says which reader wants which type of event."
+    source: triggers
+    url: https://knative.dev/docs/eventing/triggers/
+    passage: "Various forms of filtering based on any number of CloudEvents attributes and extensions are supported."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The type is one of the CloudEvents attributes. The page says filtering on the data field is not supported, and that the newer filters are supported only by some brokers."
+  - id: c21
+    where: steps.knative.body.2
+    claim: "The reader gets each event as a normal HTTP request."
+    source: eventing
+    url: https://knative.dev/docs/eventing/
+    passage: "Knative Eventing uses standard HTTP POST requests to send and receive events between event producers and sinks."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c22
+    where: steps.knative.body.2
+    claim: "So the reader needs no special library."
+    source: eventing
+    url: https://knative.dev/docs/eventing/
+    passage: "which enables creating, parsing, sending, and receiving events in any programming language."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The events follow CloudEvents, so a reader has to parse the CloudEvents headers or body. Plain HTTP handling is enough, and an SDK is optional."
+  - id: c23
+    where: steps.knative.note.text
+    claim: "With Dapr the app talks to a sidecar, and the sidecar talks to the broker."
+    source: dapr
+    url: https://docs.dapr.io/developing-applications/building-blocks/pubsub/pubsub-overview/
+    passage: "Dapr subscribes to the pub/sub component on behalf of your service with a topic"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page shows a Dapr sidecar next to each service."
+  - id: c24
+    where: steps.knative.note.text
+    claim: "You can change the broker without changing the code."
+    source: dapr
+    url: https://docs.dapr.io/developing-applications/building-blocks/pubsub/pubsub-overview/
+    passage: "The specific message broker used by your service is pluggable and configured as a Dapr pub/sub component at runtime."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says this removes the dependency on the broker from your service. Brokers differ in features, for example not all components support the competing consumers pattern, so a change may need testing."
+  - id: c25
+    where: steps.recap.body.1
+    claim: "An event says what happened, and not what to do."
+    source: events
+    url: https://martinfowler.com/articles/201701-event-driven.html
+    passage: "A simple example of this trap is when an event is used as a passive-aggressive command."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page calls an event that expects an action a passive-aggressive command, and says a command message should be used for that."
+  - id: c26
+    where: steps.recap.body.2
+    claim: "The broker keeps the event for the readers."
+    source: knative-kafka
+    url: https://knative.dev/docs/eventing/brokers/broker-types/kafka-broker/
+    passage: "The Knative Kafka Broker stores incoming CloudEvents as Kafka records"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c27
+    where: steps.recap.body.3
+    claim: "An event can come twice, so look at the ID."
+    source: cloudevents
+    url: https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md
+    passage: "Consumers MAY assume that Events with identical source and id are duplicates."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Look at source and id together."
+  - id: c28
+    where: steps.recap.check.answer
+    claim: "A login needs the answer now, so use a normal call, not an event."
+    source: events
+    url: https://martinfowler.com/articles/201701-event-driven.html
+    passage: "A key element of event notification is that the source system doesn't really care much about the response."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c29
+    where: sceneLabels.broSub
+    claim: "A broker keeps the events."
+    source: knative-kafka
+    url: https://knative.dev/docs/eventing/brokers/broker-types/kafka-broker/
+    passage: "The Knative Kafka Broker stores incoming CloudEvents as Kafka records"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c30
+    where: sceneLabels.threeSub
+    claim: "Three events wait in the broker for later."
+    source: knative-kafka
+    url: https://knative.dev/docs/eventing/brokers/broker-types/kafka-broker/
+    passage: "The Knative Kafka Broker stores incoming CloudEvents as Kafka records"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c31
+    where: sceneLabels.envSub
+    claim: "A CloudEvent has four required fields."
+    source: cloudevents
+    url: https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md
+    passage: "The following attributes are REQUIRED to be present in all CloudEvents:"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c32
+    where: sceneLabels.trigSub
+    claim: "A Trigger lets only order.placed through."
+    source: triggers
+    url: https://knative.dev/docs/eventing/triggers/
+    passage: "Various forms of filtering based on any number of CloudEvents attributes and extensions are supported."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c33
+    where: sceneLabels.ready
+    claim: "The reader gets the event by HTTP."
+    source: eventing
+    url: https://knative.dev/docs/eventing/
+    passage: "Knative Eventing uses standard HTTP POST requests to send and receive events between event producers and sinks."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c34
+    where: codeComments.3
+    claim: "The id helps to find a second copy of an event."
+    source: cloudevents
+    url: https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md
+    passage: "Consumers MAY assume that Events with identical source and id are duplicates."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Together with source."
+  - id: c35
+    where: codeComments.4
+    claim: "The source says who says it."
+    source: cloudevents
+    url: https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md
+    passage: "Identifies the context in which an event happened."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c36
+    where: codeComments.5
+    claim: "The type says what happened."
+    source: cloudevents
+    url: https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md
+    passage: "This attribute contains a value describing the type of event related to the originating occurrence."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c37
+    where: codeComments.7
+    claim: "The data is your own part."
+    source: cloudevents
+    url: https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md
+    passage: "This specification does not place any restriction on the type of this information."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26

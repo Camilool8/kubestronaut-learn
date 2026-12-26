@@ -1,0 +1,121 @@
+title: The 4Cs of security
+summary: >-
+  Your cluster works, and it is on the internet. Where can an attacker come in?
+
+facts: {}
+
+sceneLabels:
+  cloud: "Cloud"
+  cluster: "Cluster"
+  ctr: "Container"
+  code: "Code"
+  att: "Attacker"
+  outside: "from outside"
+  api: "API server"
+  who: "who are you?"
+  shop: "Pod shop"
+  open: "open to visitors"
+  inside: "attacker inside"
+  token: "its token"
+  db: "Pod db"
+  key: "Stolen key"
+  isAna: "you are: ana"
+  node: "node-1"
+  onNode: "attacker inside"
+  reach: "in reach"
+  reg: "Registry"
+  bad: "image with bad code"
+  starts: "you start it"
+
+codeComments: {}
+
+steps:
+  layers:
+    short: Four layers
+    label: "Security has four layers"
+    kind: Concept
+    body:
+      - >-
+        Your code runs in a container, the container in a cluster, and the cluster in a cloud. These are the <b>4Cs</b>.
+      - >-
+        Each layer <b>stands on the one below</b>. If the cloud is open, good code cannot save you.
+    sceneAlt: >-
+      Four plates on top of each other: Cloud, Cluster, Container, and Code on top.
+
+  outside:
+    short: From outside
+    label: "An attacker looks for a door"
+    kind: Concept
+    body:
+      - >-
+        Think of an attacker <b>outside</b>. They can only reach what you opened: your app, and often the API server.
+      - >-
+        The API server asks each caller <b>who are you?</b> Your app is open to every visitor.
+    sceneAlt: >-
+      An attacker from outside calls the API server, which asks who they are, and the Pod shop, which is open to visitors.
+
+  pod:
+    short: In a Pod
+    label: "A bug in your app lets them in"
+    kind: Process
+    body:
+      - >-
+        A bug can let the attacker run commands <b>inside your container</b>. Then they have what your app has.
+      - >-
+        By default, that includes its <b>ServiceAccount token</b>. And without a NetworkPolicy, they can call every other Pod.
+    sceneAlt: >-
+      The attacker is inside the Pod shop. From there they reach the API server with its token, and the Pod db.
+
+  key:
+    short: With your key
+    label: "A stolen kubeconfig"
+    kind: Rule
+    body:
+      - >-
+        Some attackers break nothing. They find a <b>kubeconfig</b>, on a laptop or in a public Git repository.
+      - >-
+        For the API server, they <b>are now you</b>. They can do all that you can do, and no more.
+    sceneAlt: >-
+      The attacker has a stolen key. The API server thinks that they are ana.
+
+  node:
+    short: On the node
+    label: "Out of the container"
+    kind: Process
+    body:
+      - >-
+        A container is not a wall. If the attacker gets out of it, they are <b>on the node</b>.
+      - >-
+        There they can get to the containers of <b>all Pods on it</b>. This goes around the API server, so many of its checks do not help.
+    sceneAlt: >-
+      The attacker is inside node-1. Both Pods on it, shop and db, are in reach.
+
+  image:
+    short: In an image
+    label: "You let them in yourself"
+    kind: Concept
+    body:
+      - >-
+        The last attacker does not come to you. They put bad code in <b>an image</b>, or in a library that you use.
+      - >-
+        Then <b>you start it yourself</b>, with your own Deployment.
+    sceneAlt: >-
+      An image with bad code is in the registry. The Pod shop starts from it.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>4Cs</b>: Cloud, Cluster, Container, Code.
+      - >-
+        An attacker needs only <b>one open door</b>.
+      - >-
+        So protect <b>every layer</b>, not one.
+    leadsTo: "The API server asks: who are you? How do you prove it?"
+    check:
+      question: "Your code has no bugs. Is your cluster safe?"
+      answer: "No. A stolen kubeconfig or an open cloud account needs no bug in your code."
+    sceneAlt: >-
+      The four layers again: Cloud, Cluster, Container, and Code on top.

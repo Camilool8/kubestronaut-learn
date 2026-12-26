@@ -1,0 +1,393 @@
+lesson: "13.2"
+claims:
+  - id: c1
+    where: "summary"
+    claim: "Kubernetes knows Pods and Deployments; a Backup kind can be taught to it."
+    source: cr
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/
+    passage: "Custom resources can appear and disappear in a running cluster through dynamic registration,"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c2
+    where: "steps.unknown.body.1"
+    claim: "The cluster knows kinds like Pod, Service and Deployment."
+    source: apigroups
+    url: https://kubernetes.io/docs/reference/using-api/
+    passage: "The core (also called legacy) group is found at REST path /api/v1."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Pod and Service are in the core group; Deployment is in the named group apps."
+  - id: c3
+    where: "steps.unknown.body.2"
+    claim: "Sending an unknown kind gives the error 'no matches for kind'."
+    source: cr
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/
+    passage: "A custom resource is an extension of the Kubernetes API that is not necessarily available in a default Kubernetes installation."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. An unknown kind gives: no matches for kind \"Backup\" in version \"shop.example.com/v1\". The kubectl client prints it, because it finds no such kind in discovery."
+  - id: c4
+    where: "steps.crd.body.1"
+    claim: "A CRD describes the new kind: its group, its name and how it looks."
+    source: crd
+    url: https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/
+    passage: "When you create a new CustomResourceDefinition (CRD), the Kubernetes API Server creates a new RESTful resource path for each version you specify."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The CRD holds the group, the names (plural, kind), the scope and the schema per version."
+  - id: c5
+    where: "steps.crd.body.2"
+    claim: "After applying a CRD, the API server knows the kind in a few seconds."
+    source: crd
+    url: https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/
+    passage: "It might take a few seconds for the endpoint to be created."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The CRD says Established when it is ready."
+  - id: c6
+    where: "steps.crd.body.2"
+    claim: "You restart nothing after applying a CRD."
+    source: cr
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/
+    passage: "Custom resources can appear and disappear in a running cluster through dynamic registration,"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "No restart of the API server is needed."
+  - id: c7
+    where: "steps.object.body.1"
+    claim: "An object of your own kind is a custom resource."
+    source: cr
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/
+    passage: "Custom resources are instances of resource types added to Kubernetes through API extensions."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c8
+    where: "steps.object.body.2"
+    claim: "get, describe and delete work for custom resources."
+    source: cr
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/
+    passage: "users can create and access its objects using kubectl, just as they do for built-in resources like Pods."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c9
+    where: "steps.object.body.2"
+    claim: "RBAC decides who may use custom resources."
+    source: cr
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/
+    passage: "CRDs always use the same authentication, authorization, and audit logging as the built-in resources of your API server."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "True, but most roles give no access to a new kind at first; access must be granted for it. Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. Without RBAC a user gets Forbidden."
+  - id: c10
+    where: "steps.object.body.2"
+    claim: "A custom resource is stored in etcd, next to the others."
+    source: crd
+    url: https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/
+    passage: "CustomResourceDefinitions store validated resource data in the cluster's persistence store, etcd."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Holds where etcd is the backing store. Some distributions use another store (k3s with one server uses SQLite by default); the API behaves the same."
+  - id: c11
+    where: "steps.schema.body.1"
+    claim: "The CRD has a schema: which fields there are and what may be in them."
+    source: crd
+    url: https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/
+    passage: "With apiextensions.k8s.io/v1 the definition of a structural schema is mandatory for CustomResourceDefinitions."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Unknown fields are not refused by the API server: by default they are pruned (removed). kubectl itself rejects unknown fields before it sends the object."
+  - id: c12
+    where: "steps.schema.body.1"
+    claim: "In the example, keep must be 1 or more."
+    source: crd
+    url: https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/
+    passage: "spec.replicas must be an integer and must have a minimum value of 1 and a maximum value of 10."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Same kind of rule (minimum) as the lesson's 'minimum: 1' on keep."
+  - id: c13
+    where: "steps.schema.body.2"
+    claim: "Sending keep 0 makes the API server refuse it and name the field."
+    source: crd
+    url: https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/
+    passage: "The kubectl command-line tool consumes the published schema to perform client-side validation (kubectl create and kubectl apply),"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. keep: 0 is refused: 'spec.keep in body should be greater than or equal to 1'. The passage is about validation by schema only."
+  - id: c14
+    where: "steps.nothing.body.1"
+    claim: "No backup is made: no Pod and no Job starts."
+    source: cr
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/
+    passage: "On their own, custom resources let you store and retrieve structured data."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. No Pods or Jobs appear after creating a Backup."
+  - id: c15
+    where: "steps.nothing.body.2"
+    claim: "A CRD brings only the word and a place to store it; somebody must read it and act."
+    source: cr
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/
+    passage: "When you combine a custom resource with a custom controller, custom resources provide a true declarative API."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c16
+    where: "steps.delete.body.1"
+    claim: "Deleting the CRD deletes every object of this kind, in all namespaces."
+    source: crd
+    url: https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/
+    passage: "When you delete a CustomResourceDefinition, the server will uninstall the RESTful API endpoint and delete all custom objects stored in it."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. Deleting the CRD deletes all its objects. The page also says deleting a namespace deletes the custom objects in it."
+  - id: c17
+    where: "steps.delete.body.2"
+    claim: "Creating the CRD again gives an empty list."
+    source: crd
+    url: https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/
+    passage: "If you later recreate the same CustomResourceDefinition, it will start out empty."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. The recreated CRD has an empty list."
+  - id: c18
+    where: "steps.delete.body.2"
+    claim: "Make a copy first, also when you remove a tool that brought CRDs."
+    source: crd
+    url: https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/
+    passage: "When you delete a CustomResourceDefinition, the server will uninstall the RESTful API endpoint and delete all custom objects stored in it."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Advice. It follows from the passage. Whether removing a tool deletes its CRDs depends on the tool (Helm does not delete CRDs from its crds folder on uninstall)."
+  - id: c19
+    where: "steps.recap.body.1"
+    claim: "A CRD adds a kind to the API."
+    source: cr
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/
+    passage: "Custom resources are instances of resource types added to Kubernetes through API extensions."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c20
+    where: "steps.recap.body.2"
+    claim: "The schema says what is allowed."
+    source: crd
+    url: https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/
+    passage: "With apiextensions.k8s.io/v1 the definition of a structural schema is mandatory for CustomResourceDefinitions."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c21
+    where: "steps.recap.body.3"
+    claim: "Alone, a CRD only stores."
+    source: cr
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/
+    passage: "On their own, custom resources let you store and retrieve structured data."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c22
+    where: "steps.recap.check.question"
+    claim: "Removing a tool and deleting its CRDs."
+    source: crd
+    url: https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/
+    passage: "When you delete a CustomResourceDefinition, the server will uninstall the RESTful API endpoint and delete all custom objects stored in it."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c23
+    where: "steps.recap.check.answer"
+    claim: "All objects of these kinds are gone, in every namespace."
+    source: crd
+    url: https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/
+    passage: "When you delete a CustomResourceDefinition, the server will uninstall the RESTful API endpoint and delete all custom objects stored in it."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. Deleting the CRD deletes all its objects."
+  - id: c24
+    where: "codeComments.2"
+    claim: "Line 2 (kind: CustomResourceDefinition) describes a new kind."
+    source: crd
+    url: https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/
+    passage: "When you create a new CustomResourceDefinition (CRD), the Kubernetes API Server creates a new RESTful resource path for each version you specify."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c25
+    where: "codeComments.4"
+    claim: "The CRD name is plural, dot, group."
+    source: cr
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/
+    passage: "The name of the CRD object itself must be a valid DNS subdomain name derived from the defined resource name and its API group"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c26
+    where: "codeComments.10"
+    claim: "The kind is the word you write in manifests."
+    source: crd
+    url: https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/
+    passage: "The kind of these objects will be CronTab from the spec of the CustomResourceDefinition object you created above."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c27
+    where: "codeComments.21"
+    claim: "Without schedule (required), the object is refused."
+    source: crd
+    url: https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Kubernetes v1.37: a Backup without schedule is refused with \"spec.schedule: Required value\"."
+  - id: c28
+    where: "codeComments.24"
+    claim: "keep: 0 is refused."
+    source: crd
+    url: https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/
+    passage: "spec.replicas must be an integer and must have a minimum value of 1 and a maximum value of 10."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. keep: 0 is refused ('spec.keep in body should be greater than or equal to 1')."
+  - id: c29
+    where: "sceneLabels.coreSub"
+    claim: "Pod and Service are in the core group."
+    source: apigroups
+    url: https://kubernetes.io/docs/reference/using-api/
+    passage: "The core (also called legacy) group is found at REST path /api/v1."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c30
+    where: "sceneLabels.appsSub"
+    claim: "Deployment is in the group apps."
+    source: apigroups
+    url: https://kubernetes.io/docs/reference/using-api/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Kubernetes v1.37: kubectl api-resources --api-group=apps lists deployments."
+  - id: c31
+    where: "sceneLabels.unknownSub"
+    claim: "There is no such kind Backup before the CRD."
+    source: cr
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/
+    passage: "A custom resource is an extension of the Kubernetes API that is not necessarily available in a default Kubernetes installation."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. no matches for kind \"Backup\"."
+  - id: c32
+    where: "sceneLabels.checks"
+    claim: "The API server checks the schema."
+    source: crd
+    url: https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/
+    passage: "CustomResourceDefinitions store validated resource data in the cluster's persistence store, etcd."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c33
+    where: "sceneLabels.badSub"
+    claim: "keep must be 1 or more."
+    source: crd
+    url: https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/
+    passage: "spec.replicas must be an integer and must have a minimum value of 1 and a maximum value of 10."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. keep: 0 is refused."
+  - id: c34
+    where: "sceneLabels.etcd"
+    claim: "The object is stored in etcd."
+    source: crd
+    url: https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/
+    passage: "CustomResourceDefinitions store validated resource data in the cluster's persistence store, etcd."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c35
+    where: "sceneLabels.only"
+    claim: "The Backup is only stored."
+    source: cr
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/
+    passage: "On their own, custom resources let you store and retrieve structured data."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. No Pods or Jobs appear."
+  - id: c36
+    where: "sceneLabels.goneSub"
+    claim: "The Backup is deleted too, with the CRD."
+    source: crd
+    url: https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/
+    passage: "When you delete a CustomResourceDefinition, the server will uninstall the RESTful API endpoint and delete all custom objects stored in it."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. Deleting the CRD deletes all its objects."
+  - id: c37
+    where: "examDetails.0.answer"
+    claim: "kubectl explain shows the fields of a custom resource, as for every kind; it reads the schema of the CRD."
+    source: crd
+    url: https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/
+    passage: "schema explanation (kubectl explain) on custom resources."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says kubectl uses the published schema for explain on custom resources."

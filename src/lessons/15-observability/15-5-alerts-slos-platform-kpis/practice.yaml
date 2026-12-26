@@ -1,0 +1,119 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: kcna-mock, question: q56, title: "A measured success rate over a rolling window", domain: Cloud Native Architecture }
+  reason: "The question describes a goal for a number over some time, and asks for its name."
+ownCluster:
+  kubeadm: |
+    # A small Prometheus with one rule: does the shop answer?
+    kubectl create -f - <<'EOF'
+    apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: prom
+    data:
+      prometheus.yml: |
+        global:
+          scrape_interval: 5s
+          evaluation_interval: 5s
+        rule_files: [/etc/prometheus/rules.yml]
+        scrape_configs:
+        - job_name: shop
+          static_configs:
+          - targets: ["shop:9090"]
+      rules.yml: |
+        groups:
+        - name: shop
+          rules:
+          - alert: ShopDown
+            expr: up{job="shop"} == 0
+            for: 20s
+    ---
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      name: prom
+    spec:
+      volumes:
+      - name: config
+        configMap:
+          name: prom
+      containers:
+      - name: prom
+        image: prom/prometheus:v3.5.0
+        volumeMounts:
+        - { name: config, mountPath: /etc/prometheus }
+    EOF
+    # The shop is a second Prometheus, because it has a page /metrics.
+    kubectl run shop --image=prom/prometheus:v3.5.0 --port=9090 --expose
+    kubectl wait pod/prom pod/shop --for=condition=Ready --timeout=120s
+    sleep 40
+    # No alert.
+    kubectl exec prom -- wget -qO- 'http://localhost:9090/api/v1/alerts'; echo
+    # Stop the shop. First the alert is pending, and after 20 seconds it is firing.
+    kubectl delete pod shop --now
+    sleep 14
+    kubectl exec prom -- wget -qO- 'http://localhost:9090/api/v1/alerts'; echo
+    sleep 30
+    kubectl exec prom -- wget -qO- 'http://localhost:9090/api/v1/alerts'; echo
+    # Clean up.
+    kubectl delete service shop
+    kubectl delete pod prom shop --now --ignore-not-found
+    kubectl delete configmap prom
+  k3s: |
+    # A small Prometheus with one rule: does the shop answer?
+    kubectl create -f - <<'EOF'
+    apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: prom
+    data:
+      prometheus.yml: |
+        global:
+          scrape_interval: 5s
+          evaluation_interval: 5s
+        rule_files: [/etc/prometheus/rules.yml]
+        scrape_configs:
+        - job_name: shop
+          static_configs:
+          - targets: ["shop:9090"]
+      rules.yml: |
+        groups:
+        - name: shop
+          rules:
+          - alert: ShopDown
+            expr: up{job="shop"} == 0
+            for: 20s
+    ---
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      name: prom
+    spec:
+      volumes:
+      - name: config
+        configMap:
+          name: prom
+      containers:
+      - name: prom
+        image: prom/prometheus:v3.5.0
+        volumeMounts:
+        - { name: config, mountPath: /etc/prometheus }
+    EOF
+    # The shop is a second Prometheus, because it has a page /metrics.
+    kubectl run shop --image=prom/prometheus:v3.5.0 --port=9090 --expose
+    kubectl wait pod/prom pod/shop --for=condition=Ready --timeout=120s
+    sleep 40
+    # No alert.
+    kubectl exec prom -- wget -qO- 'http://localhost:9090/api/v1/alerts'; echo
+    # Stop the shop. First the alert is pending, and after 20 seconds it is firing.
+    kubectl delete pod shop --now
+    sleep 14
+    kubectl exec prom -- wget -qO- 'http://localhost:9090/api/v1/alerts'; echo
+    sleep 30
+    kubectl exec prom -- wget -qO- 'http://localhost:9090/api/v1/alerts'; echo
+    # Clean up.
+    kubectl delete service shop
+    kubectl delete pod prom shop --now --ignore-not-found
+    kubectl delete configmap prom
+  differences: "none"

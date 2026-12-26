@@ -1,0 +1,31 @@
+simulator:
+  testable: false
+  reason: "No question of the simulator asks how to divide a cluster between teams."
+ownCluster:
+  kubeadm: |
+    # A place for a team: a namespace, a limit, and rights only there.
+    kubectl create namespace team-a
+    kubectl create quota team-a -n team-a --hard=requests.cpu=4,requests.memory=8Gi,pods=20
+    kubectl create rolebinding team-a -n team-a --clusterrole=edit --group=team-a
+    # What a member of the team may do.
+    kubectl auth can-i create deployments -n team-a --as=sam --as-group=team-a
+    kubectl auth can-i create deployments -n default --as=sam --as-group=team-a
+    kubectl auth can-i create customresourcedefinitions --as=sam --as-group=team-a
+    # What no namespace can split.
+    kubectl api-resources --namespaced=false
+    # Clean up.
+    kubectl delete namespace team-a
+  k3s: |
+    # A place for a team: a namespace, a limit, and rights only there.
+    kubectl create namespace team-a
+    kubectl create quota team-a -n team-a --hard=requests.cpu=4,requests.memory=8Gi,pods=20
+    kubectl create rolebinding team-a -n team-a --clusterrole=edit --group=team-a
+    # What a member of the team may do.
+    kubectl auth can-i create deployments -n team-a --as=sam --as-group=team-a
+    kubectl auth can-i create deployments -n default --as=sam --as-group=team-a
+    kubectl auth can-i create customresourcedefinitions --as=sam --as-group=team-a
+    # What no namespace can split.
+    kubectl api-resources --namespaced=false
+    # Clean up.
+    kubectl delete namespace team-a
+  differences: "none"

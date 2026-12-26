@@ -1,0 +1,29 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: cka-mock-01, question: q13, title: "kubeadm upgrade on the aux cluster", domain: "Cluster Architecture, Installation and Configuration" }
+    - { bank: cka-mock-01, question: q06, title: "Drain a worker for maintenance", domain: Troubleshooting }
+  reason: "One question is this lesson as a task. The other is its step with drain."
+ownCluster:
+  kubeadm: |
+    # Run this on the control plane node, as root. It upgrades nothing.
+    export KUBECONFIG=/etc/kubernetes/admin.conf
+    # Which versions do you have?
+    kubectl get nodes
+    # What would an upgrade change?
+    kubeadm upgrade plan
+    # Empty a node, look at it, and open it again. You need two nodes.
+    N=$(kubectl get nodes -l '!node-role.kubernetes.io/control-plane' -o jsonpath='{.items[0].metadata.name}')
+    kubectl drain $N --ignore-daemonsets --delete-emptydir-data
+    kubectl get nodes
+    kubectl uncordon $N
+  k3s: |
+    # Which version do you have? The number after the plus sign is the version of k3s.
+    kubectl get nodes
+    k3s --version
+    # Close the node for new Pods, look at it, and open it again.
+    N=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')
+    kubectl cordon $N
+    kubectl get nodes
+    kubectl uncordon $N
+  differences: "K3s has no kubeadm. You upgrade it when you replace its one program, first on the server, then on the agents."

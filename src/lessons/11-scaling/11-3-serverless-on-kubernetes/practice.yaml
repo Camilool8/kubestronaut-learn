@@ -1,0 +1,47 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: kcna-mock, question: q58, title: "An HTTP service that is idle most of the day", domain: Cloud Native Architecture }
+  reason: "KCNA q58 asks which kind of platform goes down to zero between two requests."
+ownCluster:
+  kubeadm: |
+    # Install Knative Serving and a network layer first, as its documentation says. The test cluster had version 1.24 with Kourier.
+    # Save the manifest from the lesson as hello.yaml, then apply it.
+    kubectl apply -f hello.yaml
+    kubectl wait ksvc hello --for=condition=Ready --timeout=120s
+    # One object made all of these.
+    kubectl get ksvc,revisions,deployments
+    # Wait about 90 seconds. No Pod is left.
+    sleep 100
+    kubectl get pods -l serving.knative.dev/service=hello
+    # Call it. The first answer needs a moment, because a Pod must start.
+    NS=$(kubectl config view --minify -o jsonpath='{..namespace}')
+    kubectl run curl --image=curlimages/curl --rm -i --restart=Never -- curl -s http://hello.${NS:-default}.svc.cluster.local
+    kubectl get pods -l serving.knative.dev/service=hello
+    # A change makes a new Revision.
+    kubectl patch ksvc hello --type json -p '[{"op":"replace","path":"/spec/template/spec/containers/0/env/0/value","value":"v2"}]'
+    sleep 20
+    kubectl get revisions
+    # Clean up.
+    kubectl delete -f hello.yaml
+  k3s: |
+    # Install Knative Serving and a network layer first, as its documentation says. The test cluster had version 1.24 with Kourier.
+    # Save the manifest from the lesson as hello.yaml, then apply it.
+    kubectl apply -f hello.yaml
+    kubectl wait ksvc hello --for=condition=Ready --timeout=120s
+    # One object made all of these.
+    kubectl get ksvc,revisions,deployments
+    # Wait about 90 seconds. No Pod is left.
+    sleep 100
+    kubectl get pods -l serving.knative.dev/service=hello
+    # Call it. The first answer needs a moment, because a Pod must start.
+    NS=$(kubectl config view --minify -o jsonpath='{..namespace}')
+    kubectl run curl --image=curlimages/curl --rm -i --restart=Never -- curl -s http://hello.${NS:-default}.svc.cluster.local
+    kubectl get pods -l serving.knative.dev/service=hello
+    # A change makes a new Revision.
+    kubectl patch ksvc hello --type json -p '[{"op":"replace","path":"/spec/template/spec/containers/0/env/0/value","value":"v2"}]'
+    sleep 20
+    kubectl get revisions
+    # Clean up.
+    kubectl delete -f hello.yaml
+  differences: "The commands ran on a kubeadm cluster. Knative was not installed on the k3s test cluster, so they were not run there."

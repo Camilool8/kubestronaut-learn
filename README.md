@@ -20,7 +20,7 @@ pnpm i
 pnpm dev
 ```
 
-Open <http://localhost:4321/kubestronaut-learn/>. The home page shows a small cluster you can break; **Start lesson 4.4** opens the one lesson that is written so far.
+Open <http://localhost:4321/kubestronaut-learn/>. The home page shows a small cluster you can break; **Start lesson 0.1** opens the first lesson. All 21 chapters are in the list below it.
 
 To run everything the project checks before a change is merged:
 
@@ -40,7 +40,7 @@ pnpm check                              # types, unit tests, then browser tests 
 | [Configuration](docs/CONFIGURATION.md) | Course settings, build settings, test variables, browser storage keys |
 | [Troubleshooting](docs/TROUBLESHOOTING.md) | Failures by their message, and the fix |
 | [Contributing](CONTRIBUTING.md) | Branches, commits, pull requests, what must pass |
-| [Lesson notes](docs/lesson-notes.md) | Planning notes for lessons that are not written yet |
+| [Lesson notes](docs/lesson-notes.md) | Early planning notes for eight lessons, kept for reference |
 
 ## Where things are
 

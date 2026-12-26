@@ -1,0 +1,145 @@
+title: Serving models
+summary: >-
+  The model is trained, and it is a pile of files. How does it answer a question?
+
+facts: {}
+
+sceneLabels:
+  ask: "Questions"
+  askSub: "over HTTP"
+  srv: "Model server"
+  srvSub: "with its GPU"
+  svc: "Service"
+  isvc: "InferenceService"
+  isvcSub: "you write this"
+  dep: "Deployment"
+  auto: "Autoscaler"
+  three: "Three nodes"
+  threeSub: "one model"
+  lws: "LeaderWorkerSet"
+  lwsSub: "two copies"
+  lead: "Leader"
+  grp: "One copy"
+  grpSub: "is three Pods"
+  again: "Group 1"
+  againSub: "starts again"
+  keep: "Group 2"
+  keepSub: "goes on"
+  cpu: "CPU"
+  cpuSub: "says little"
+  line: "Waiting"
+  lineSub: "more and more"
+  none: "No copy"
+  noneSub: "the GPU is free"
+  first: "First question"
+  firstSub: "has to wait"
+
+codeComments:
+  "6": two copies
+  "8": three Pods in each
+  "13": a stand-in for a model server
+
+steps:
+  server:
+    short: A server
+    label: "A model behind an address"
+    kind: Concept
+    body:
+      - >-
+        <b>A model server</b> loads the files into the GPU and answers over HTTP. A well known one is vLLM.
+      - >-
+        For Kubernetes, that is a container like all others. <b>A Deployment</b> runs it, and a Service stands in front.
+    sceneAlt: >-
+      Questions go over HTTP to a Service, and to a model server with its GPU.
+
+  kserve:
+    short: KServe
+    label: "One object for the rest"
+    kind: Process
+    body:
+      - >-
+        You also want new versions, a way in, and scaling. <b>KServe</b> brings all this in one object, the <code>InferenceService</code>.
+      - >-
+        You say <b>which model</b> it is. KServe makes the other objects for you.
+    sceneAlt: >-
+      You write one InferenceService. It makes a Deployment, a Service and an autoscaler.
+
+  big:
+    short: Too big
+    label: "One model, three nodes"
+    kind: Concept
+    body:
+      - >-
+        Some models do not fit into the GPUs of one node. Then <b>several Pods share one model</b>, and answer together.
+      - >-
+        So one copy is not one Pod any more. It is a group, and <b>a Deployment knows no groups</b>.
+    sceneAlt: >-
+      Three nodes, each with a Pod and a GPU. Together they hold one model.
+
+  group:
+    short: Groups
+    label: "Copies of a group"
+    kind: Process
+    body:
+      - >-
+        <b>A LeaderWorkerSet</b> makes copies of a group. Line 6 wants two copies, and line 8 gives each one three Pods.
+      - >-
+        That makes six Pods. One in each group is <b>the leader</b>, and the others are its workers.
+    cmd: "kubectl get pods -l leaderworkerset.sigs.k8s.io/name=llm"
+    sceneAlt: >-
+      A LeaderWorkerSet has two copies. Each copy is three Pods, one of them the leader.
+
+  together:
+    short: Together
+    label: "The group is one thing"
+    kind: Rule
+    body:
+      - >-
+        One Pod of the group dies. The others cannot answer without it, so <b>all three start again</b>.
+      - >-
+        It is the same when you want more. You get <b>a whole new group</b>, and never a single Pod.
+    cmd: "kubectl get leaderworkersets"
+    sceneAlt: >-
+      Group 1 starts again with all three Pods. Group 2 goes on.
+
+  signal:
+    short: The signal
+    label: "Count who is waiting"
+    kind: Rule
+    body:
+      - >-
+        The GPU does the work here. So the CPU tells an autoscaler <b>very little</b>.
+      - >-
+        vLLM also tells you how many questions wait. <b>Scale on that number</b>.
+    sceneAlt: >-
+      The autoscaler looks at the bar for waiting, which is high. The bar for the CPU is almost flat.
+
+  zero:
+    short: Zero
+    label: "Down to nothing"
+    kind: Concept
+    body:
+      - >-
+        Nobody asks at night. With Knative, KServe can stop the last copy too, and then <b>the GPU is free</b> for other work.
+      - >-
+        But the first question in the morning must wait until a server is <b>ready again</b>. Try how long that takes.
+    sceneAlt: >-
+      No copy runs, and the GPU is free. The first question has to wait.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Model server</b>: a container that answers questions.
+      - >-
+        <b>KServe</b>: one object for all the rest.
+      - >-
+        <b>LeaderWorkerSet</b>: when one copy is many Pods.
+    leadsTo: "You have several copies now. Which one should get the next question?"
+    check:
+      question: "Line 6 says 4, and line 8 says 3. How many Pods do you get?"
+      answer: "Twelve. Four copies, and each one is a group of three Pods."
+    sceneAlt: >-
+      A LeaderWorkerSet has two copies. Each copy is three Pods, one of them the leader.

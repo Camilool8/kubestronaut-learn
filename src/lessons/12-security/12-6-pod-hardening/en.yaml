@@ -1,0 +1,144 @@
+title: Hardening a Pod
+summary: >-
+  An attacker runs commands in your container. How much can they do there? You decide that before.
+
+facts: {}
+
+sceneLabels:
+  ctr: "Container"
+  root: "user: root"
+  user: "user: 10001"
+  kernel: "Kernel"
+  shared: "all Pods share it"
+  rights: "Rights of root"
+  some: "some of them"
+  none: "no rights left"
+  files: "Files"
+  ro: "read only"
+  vol: "emptyDir"
+  volSub: "may write here"
+  filter: "seccomp"
+  filterSub: "blocks rare calls"
+  inside: "In the Pod"
+  outside: "On the node"
+  rootWord: "root"
+  nobody: "a normal user"
+  att: "Attacker inside"
+  less: "little to use"
+
+codeComments:
+  "6": root inside, a normal user on the node
+  "8": refuse an image that runs as root
+  "11": the filter for system calls
+  "17": no way to get more rights
+  "20": no rights of root
+  "26": the one place to write
+
+steps:
+  plain:
+    short: A plain Pod
+    label: "This container runs as root"
+    kind: Concept
+    body:
+      - >-
+        Open the Pod: some images run their program as <b>root</b>, the user who may do almost all.
+      - >-
+        All containers of a node share <b>one kernel</b>. Most apps need few of these rights, and an attacker can use the rest.
+    cmd: "kubectl exec app -- id"
+    sceneAlt: >-
+      The container of the Pod app runs as root, with some rights of root. All Pods share the kernel below.
+
+  user:
+    short: Not root
+    label: "Run as a normal user"
+    kind: Process
+    body:
+      - >-
+        <code>runAsUser</code> sets another user, here 10001. This app does not need root to <b>do its work</b>.
+      - >-
+        <code>runAsNonRoot</code> is the lock. If the image wants to run as root, the kubelet <b>does not start it</b>.
+    sceneAlt: >-
+      The container now runs as user 10001. The rights of root are still there to take.
+
+  caps:
+    short: No rights
+    label: "Give up the rights of root"
+    kind: Process
+    body:
+      - >-
+        Linux cuts the power of root into pieces, named <b>capabilities</b>. With <code>drop: ALL</code>, the container has none.
+      - >-
+        <code>allowPrivilegeEscalation: false</code> closes the way back. No program in the container can <b>get more rights</b> later.
+    cmd: "kubectl exec app -- grep Cap /proc/1/status"
+    sceneAlt: >-
+      The container runs as user 10001, and has no rights of root left.
+
+  files:
+    short: Read only
+    label: "Nobody changes the files"
+    kind: Process
+    body:
+      - >-
+        An attacker wants to <b>save their own tools</b>. With <code>readOnlyRootFilesystem</code>, the files of the container are read only.
+      - >-
+        Does your app need to write? Give it <b>an emptyDir</b> for that one folder, here <code>/tmp</code>.
+    cmd: "kubectl exec app -- touch /bin/tool"
+    sceneAlt: >-
+      The files of the container are read only. It may write only in the emptyDir.
+
+  calls:
+    short: seccomp
+    label: "Fewer calls to the kernel"
+    kind: Concept
+    body:
+      - >-
+        A program asks the kernel for all it needs, with <b>system calls</b>. There are many, and most apps use only some.
+      - >-
+        <b>seccomp</b> is a filter for them. <code>RuntimeDefault</code> is the ready list of your container runtime.
+    note:
+      title: "AppArmor and SELinux"
+      text: "They are other guards in Linux. They limit which files and actions a program may use. Many nodes have one, it depends on the system."
+    sceneAlt: >-
+      The calls of the container go through seccomp, which blocks rare calls, before they reach the kernel.
+
+  userns:
+    short: Two names
+    label: "Root inside, a normal user outside"
+    kind: Concept
+    body:
+      - >-
+        Some apps must be root. With <code>hostUsers: false</code>, they are root <b>only inside the Pod</b>.
+      - >-
+        For the node, the same program is a normal user. If it breaks out, <b>it can do little there</b>.
+    cmd: "kubectl exec app -- cat /proc/self/uid_map"
+    sceneAlt: >-
+      The same user has two cards: root in the Pod, and a normal user on the node.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        Not root, <b>no capabilities</b>, no way back.
+      - >-
+        Add seccomp, and you pass <b>Restricted</b>.
+      - >-
+        Files read only: <b>one more wall</b>.
+    leadsTo: "An attacker can do much less now. But who can read the passwords of your apps?"
+    check:
+      question: "Your Pod says <code>runAsNonRoot: true</code>, and does not start. What do you look at?"
+      answer: "The user of the image. If it is root, set <code>runAsUser</code>, or build the image with another user."
+    sceneAlt: >-
+      An attacker inside the container has little to use: files are read only, and seccomp blocks rare calls.
+
+examDetails:
+  - question: "The Pod and the container both have a securityContext. Which one counts?"
+    answer: "The one of the container, for the fields that both have."
+    source: { title: "Configure a Security Context for a Pod or Container", url: "https://kubernetes.io/docs/tasks/configure-pod-container/security-context/" }
+  - question: "How do you give back one capability?"
+    answer: "<code>add: [\"NET_BIND_SERVICE\"]</code> next to <code>drop: [\"ALL\"]</code>. Restricted allows only this one."
+    source: { title: "Pod Security Standards", url: "https://kubernetes.io/docs/concepts/security/pod-security-standards/" }
+  - question: "What does <code>fsGroup</code> do?"
+    answer: "Volumes that support it get this group, so a user who is not root can use the files."
+    source: { title: "Configure a Security Context for a Pod or Container", url: "https://kubernetes.io/docs/tasks/configure-pod-container/security-context/" }

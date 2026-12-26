@@ -12,7 +12,7 @@ export default defineLesson<SetState>({
     { id: "sts", title: "StatefulSets", url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/", publisher: "Kubernetes Documentation" },
     { id: "headless", title: "Service", url: "https://kubernetes.io/docs/concepts/services-networking/service/", publisher: "Kubernetes Documentation" },
     { id: "sts-basics", title: "StatefulSet Basics", url: "https://kubernetes.io/docs/tutorials/stateful-application/basic-stateful-set/", publisher: "Kubernetes Documentation" },
-    { id: "ckad-curriculum", title: "Certified Kubernetes Application Developer (CKAD) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum.pdf", publisher: "CNCF" },
+    { id: "ckad-curriculum", title: "Certified Kubernetes Application Developer (CKAD) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/main/CKAD_Curriculum.pdf", publisher: "CNCF" },
   ],
   code: {
     file: "db.yaml",

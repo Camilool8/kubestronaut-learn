@@ -1,0 +1,129 @@
+title: Scale to zero
+summary: >-
+  Your shop sends a bill for each order. At night no one orders, but the Pod that writes the bills still runs.
+
+facts: {}
+
+sceneLabels:
+  queue: "Queue"
+  empty: "empty"
+  t3: "3 tasks wait"
+  t5: "15 tasks wait"
+  d1: "1 Pod"
+  work: "worker"
+  w0: "worker: 0 Pods"
+  w1: "worker: 1 Pod"
+  w3: "worker: 3 Pods"
+  waits: "waits for work"
+  keda: "KEDA"
+  so: "ScaledObject"
+  hpa: "HPA"
+  starts: "starts now"
+  minute: "60 seconds"
+  none: "no CPU"
+
+codeComments:
+  "7": the Deployment to change
+  "8": zero Pods when there is no work
+  "9": never more
+  "10": seconds to wait before zero
+  "12": what to watch
+  "16": one Pod for every 5 tasks
+
+steps:
+  idle:
+    short: At night
+    label: "A Pod with nothing to do"
+    kind: Concept
+    body:
+      - >-
+        Each order puts a task in a <b>queue</b>, a line of work that waits. A worker Pod takes the tasks, one by one.
+      - >-
+        At night the queue is empty. The Pod still <b>holds its place</b> on the node, and no other Pod can have it.
+    sceneAlt: >-
+      The queue is empty. The Deployment worker has 1 Pod, and it waits for work.
+
+  count:
+    short: What to count
+    label: "Count the work, not the CPU"
+    kind: Concept
+    body:
+      - >-
+        Can an HPA with CPU go to zero? No. Without a Pod, there is <b>no CPU to measure</b>, so it could never come back.
+      - >-
+        But the queue is there without any Pod. So count <b>the tasks that wait</b>.
+    sceneAlt: >-
+      3 tasks wait in the queue. The worker has 0 Pods. A stamp says: no CPU.
+
+  keda:
+    short: KEDA
+    label: "A tool that looks outside"
+    kind: Concept
+    body:
+      - >-
+        <b>KEDA</b> is an extra tool that you install. It can look at many things: queues, databases, or a clock.
+      - >-
+        In a <b>ScaledObject</b> you write what it should watch, and which Deployment it should change.
+    note:
+      title: "Can the HPA do this alone?"
+      text: "Since Kubernetes 1.37 an HPA may go to zero too. That is Beta. It needs a number from outside, such as the length of a queue, and not CPU."
+    cmd: "kubectl get scaledobject worker"
+    sceneAlt: >-
+      KEDA reads a ScaledObject and watches the queue, where 3 tasks wait. No worker runs yet.
+
+  wake:
+    short: From 0 to 1
+    label: "The first task wakes it"
+    kind: Process
+    body:
+      - >-
+        A task comes in. KEDA sees it and starts <b>the first Pod</b>.
+      - >-
+        The task has to wait until that Pod is ready. This wait is called a <b>cold start</b>.
+    cmd: "kubectl get deployment worker"
+    sceneAlt: >-
+      3 tasks wait in the queue. KEDA sets the worker to 1 Pod, and it starts now.
+
+  many:
+    short: More Pods
+    label: "An HPA does the rest"
+    kind: Process
+    body:
+      - >-
+        From one Pod on, a normal <b>HPA</b> works. KEDA made it, and tells it how many tasks wait.
+      - >-
+        <code>listLength: 5</code> asks for one Pod for every 5 tasks. So 15 tasks bring <b>three Pods</b>.
+    cmd: "kubectl get hpa"
+    sceneAlt: >-
+      15 tasks wait. KEDA tells the HPA, and the HPA sets the worker to 3 Pods.
+
+  sleep:
+    short: Back to 0
+    label: "No work, no Pod"
+    kind: Process
+    body:
+      - >-
+        The queue is empty again. KEDA waits about <b>60 seconds</b> after the last work, in case more comes.
+      - >-
+        Then the <b>last Pod goes</b> too. The Deployment stays, with zero Pods.
+    cmd: "kubectl get pods -l app=worker"
+    sceneAlt: >-
+      The queue is empty. After 60 seconds, KEDA sets the worker to 0 Pods.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        To reach zero, <b>count the work</b> and not the CPU.
+      - >-
+        <b>KEDA</b>: from 0 to 1, and back to 0.
+      - >-
+        <b>An HPA</b>: everything above 1.
+    leadsTo: "A task can wait in a queue. But who holds the visitor of a web page until a Pod is ready?"
+    check:
+      question: "A task takes an hour. The queue gets short, and Pods are removed. What can go wrong?"
+      answer: "A Pod may be stopped in the middle of its task. Give Pods more time to stop, or let KEDA start a Job for each task."
+    sceneAlt: >-
+      The queue is empty, and the worker has 0 Pods. KEDA keeps watching.

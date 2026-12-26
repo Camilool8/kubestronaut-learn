@@ -1,0 +1,146 @@
+title: Designing for failure
+summary: >-
+  Everything breaks one day. Will your visitors notice?
+
+facts: {}
+
+sceneLabels:
+  you: "Visitors"
+  youSub: "get errors"
+  only: "The only Pod"
+  onlySub: "is gone"
+  three: "Three copies"
+  oneNode: "One node"
+  oneNodeSub: "all three on it"
+  each: "One on each node"
+  lost: "Lost node"
+  lostSub: "two copies left"
+  svc: "Service"
+  svcSub: "only ready Pods"
+  nr: "Not ready"
+  nrSub: "gets nothing"
+  fix: "Node in repair"
+  pdb: "PDB"
+  pdbSub: "2 must stay"
+  old: "Old Pods"
+  oldSub: "still work"
+  new: "New Pod"
+  newSub: "cannot start"
+  stop: "the rollout waits"
+  test: "You"
+  testSub: "delete a Pod"
+  back: "New Pod"
+  backSub: "after seconds"
+
+codeComments:
+  "6": two can break
+  "12": no old Pod goes first
+  "18": not all on one node
+  "28": only then it gets visitors
+  "38": for planned work
+
+steps:
+  one:
+    short: One Pod
+    label: "It will break"
+    kind: Concept
+    body:
+      - >-
+        Your app is one Pod on one node. The node dies, and your visitors <b>get errors</b> until a new Pod runs.
+      - >-
+        You cannot stop machines from breaking. But you can plan for it, <b>one line at a time</b>.
+    sceneAlt: >-
+      The visitors get errors. The only Pod is gone, together with its node.
+
+  copies:
+    short: Copies
+    label: "Three copies, but where?"
+    kind: Concept
+    body:
+      - >-
+        Take <code>replicas: 3</code>. The Pods are closed again: we look from outside. One dies, and <b>two others</b> still answer.
+      - >-
+        But look where they are. All three can be on <b>the same node</b>, and then you win little.
+    sceneAlt: >-
+      Three copies stand on one node.
+
+  spread:
+    short: Spread
+    label: "One on each node"
+    kind: Rule
+    body:
+      - >-
+        So spread them over the nodes, or better, <b>over the zones</b>. Now a node dies, and only one copy goes.
+      - >-
+        <code>ScheduleAnyway</code> makes it a wish. With too few nodes, your Pods <b>run all the same</b>.
+    sceneAlt: >-
+      One Pod on each node. One node is lost, and two copies are left.
+
+  ready:
+    short: Ready
+    label: "No visitor for a sick Pod"
+    kind: Rule
+    body:
+      - >-
+        A Pod runs, but it cannot answer yet. Without a check, <b>visitors go there</b> and get errors.
+      - >-
+        <b>The readiness probe</b> asks it every few seconds. If the answer is no a few times, the Service sends nothing to it.
+    sceneAlt: >-
+      The Service sends only to ready Pods. The third Pod is not ready and gets nothing.
+
+  planned:
+    short: Repairs
+    label: "When you break it yourself"
+    kind: Rule
+    body:
+      - >-
+        You empty a node to repair it. Then another one. Without a rule, <b>too many copies</b> can go at once.
+      - >-
+        <b>The PodDisruptionBudget</b> says that two must stay. So <code>kubectl drain</code> waits until a new Pod is ready.
+    cmd: "kubectl get poddisruptionbudget web"
+    sceneAlt: >-
+      A node is in repair, and its Pod is gone. The PDB says: 2 must stay.
+
+  version:
+    short: Bad version
+    label: "A new version that does not start"
+    kind: Process
+    body:
+      - >-
+        Most often, <b>you change something</b>, and it breaks. Here the new image does not exist.
+      - >-
+        With <code>maxUnavailable: 0</code>, no old Pod goes before a new one is ready. So the rollout waits, and <b>your visitors notice nothing</b>.
+    cmd: "kubectl set image deployment/web web=nginx:no-such-tag"
+    sceneAlt: >-
+      Three old Pods still work. The new Pod cannot start, and the rollout waits.
+
+  test:
+    short: Test it
+    label: "Break it on purpose"
+    kind: Rule
+    body:
+      - >-
+        Do you believe all this? <b>Try it</b>. Delete a Pod, empty a node, and look if your visitors feel it.
+      - >-
+        Start in a test cluster. To do this as an experiment is called <b>chaos engineering</b>.
+    cmd: "kubectl delete $(kubectl get pods -l app=web --field-selector status.phase=Running -o name | head -n 1)"
+    sceneAlt: >-
+      You delete a Pod. After seconds, a new Pod stands in its place.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Copies</b>, spread over nodes and zones.
+      - >-
+        <b>Readiness</b>: only healthy Pods get visitors.
+      - >-
+        <b>PDB and maxUnavailable</b>: enough copies always stay.
+    leadsTo: "One app is safe now. What if ten teams want to use your cluster?"
+    check:
+      question: "You have three copies and a PDB with minAvailable: 3. Why does kubectl drain never end?"
+      answer: "No Pod may go, so the node never gets empty. Use 2, or add a copy."
+    sceneAlt: >-
+      One Pod on each node. One node is lost, and two copies are left.

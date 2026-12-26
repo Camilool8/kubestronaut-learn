@@ -1,0 +1,131 @@
+title: Priority and preemption
+summary: >-
+  Your node is full of reports that can wait. Then a new Pod for the checkout comes, and it cannot wait.
+
+facts: {}
+
+sceneLabels:
+  node: "node-1"
+  full: "full"
+  co: "Pod checkout"
+  waits: "has to wait"
+  num: "priority: 1000000"
+  batch: "batch Pods"
+  batch1: "batch Pod"
+  zero: "priority: 0"
+  pc: "PriorityClass"
+  pcSub: "critical"
+  first: "goes first"
+  other: "Pod report"
+  second: "goes second"
+  pending: "Pending"
+  out: "must go"
+  preempted: "Preempted"
+  runs: "runs now"
+  pdb: "asked, not promised"
+  never: "Never"
+  neverSub: "waits, removes no one"
+  sched: "Scheduler"
+  kubelet: "kubelet"
+  api: "API server"
+
+codeComments:
+  "5": higher is more important
+  "6": may remove less important Pods
+  "14": the class of this Pod
+
+steps:
+  full:
+    short: No room
+    label: "The important Pod waits"
+    kind: Concept
+    body:
+      - >-
+        Four batch Pods fill the node. The Pod checkout finds no room, so it stays <b>Pending</b>.
+      - >-
+        For Kubernetes, all these Pods are <b>equally important</b>. You have not told it anything else.
+    sceneAlt: >-
+      Node-1 is full with four batch Pods. The Pod checkout has to wait, with the stamp Pending.
+
+  number:
+    short: A number
+    label: "Say what is important"
+    kind: Concept
+    body:
+      - >-
+        A <b>PriorityClass</b> is a name for a number. The higher the number, the more important the Pod.
+      - >-
+        The Pod names the class. A Pod without a class has <b>priority 0</b>, unless your cluster has another default.
+    cmd: "kubectl get priorityclasses"
+    sceneAlt: >-
+      The PriorityClass critical gives the Pod checkout the priority 1000000. The batch Pods have priority 0.
+
+  line:
+    short: The line
+    label: "Important Pods go first"
+    kind: Process
+    body:
+      - >-
+        Pods that wait for a node <b>stand in line</b>. The scheduler puts the one with the highest priority in front.
+      - >-
+        So checkout is tried <b>before the report</b>, also when the report came first.
+    sceneAlt: >-
+      Two Pods wait. The Pod checkout goes first, and the Pod report goes second.
+
+  room:
+    short: Make room
+    label: "A less important Pod must go"
+    kind: Process
+    body:
+      - >-
+        Is there still no room? Then the scheduler <b>removes Pods</b> with a lower priority. This is called <b>preemption</b>.
+      - >-
+        It does so only if that makes enough room. The Pod that must go gets its normal time to stop.
+    cmd: "kubectl get events --field-selector reason=Preempted"
+    sceneAlt: >-
+      One batch Pod must go, with the stamp Preempted. The Pod checkout waits for the place.
+
+  runs:
+    short: It runs
+    label: "The new Pod takes the place"
+    kind: Rule
+    body:
+      - >-
+        The place is free, and checkout <b>can run</b>. The Deployment of the batch Pod makes a new one, and that one <b>waits for room</b>.
+      - >-
+        Should a class go first in line, but never remove others? Set <code>preemptionPolicy: Never</code>.
+    note:
+      title: "What about a PodDisruptionBudget?"
+      text: "The scheduler tries to respect it here. But if there is no other way, it removes the Pod anyway."
+    sceneAlt: >-
+      The Pod checkout runs on node-1 in the free place, next to three batch Pods.
+
+  ways:
+    short: Who removes
+    label: "Who can remove a Pod?"
+    kind: Rule
+    body:
+      - >-
+        The <b>scheduler</b> makes room for an important Pod. The <b>kubelet</b> does it when a node runs short of memory or disk.
+      - >-
+        You can ask the API server, as <code>kubectl drain</code> does. This way respects a PodDisruptionBudget. The kubelet does not, and the scheduler only tries.
+    sceneAlt: >-
+      Arrows from the scheduler, the kubelet and the API server go to the place of a Pod that is gone.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>PriorityClass</b>: a name for a number.
+      - >-
+        A higher number goes <b>first in line</b>.
+      - >-
+        <b>Preemption</b>: a less important Pod makes room.
+    leadsTo: "Some jobs need all their Pods at once. What if only half of them find room?"
+    check:
+      question: "You give every app the highest priority. What do you win?"
+      answer: "Nothing. A Pod can only take the place of one with a lower number, and there is none."
+    sceneAlt: >-
+      The Pod checkout runs on node-1 in the free place, next to three batch Pods.

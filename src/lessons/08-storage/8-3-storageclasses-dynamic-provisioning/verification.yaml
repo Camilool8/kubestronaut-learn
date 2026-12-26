@@ -1,0 +1,405 @@
+lesson: "8.3"
+claims:
+  - id: c1
+    where: summary
+    claim: "Without dynamic provisioning an administrator makes each volume by hand; with it, volumes are made on demand."
+    source: dynamic
+    url: https://kubernetes.io/docs/concepts/storage/dynamic-provisioning/
+    passage: "Dynamic volume provisioning allows storage volumes to be created on-demand."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c2
+    where: steps.hand.body.1
+    claim: "Without a class, someone must make a disk for each claim and write its PersistentVolume."
+    source: dynamic
+    url: https://kubernetes.io/docs/concepts/storage/dynamic-provisioning/
+    passage: "Without dynamic provisioning, cluster administrators have to manually make calls to their cloud or storage provider to create new storage volumes"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c3
+    where: steps.hand.body.2
+    claim: "With a hundred claims everybody waits for the administrator."
+    source: pv
+    url: https://kubernetes.io/docs/concepts/storage/persistent-volumes/
+    passage: "Claims will remain unbound indefinitely if a matching volume does not exist."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page states that a claim waits for a matching volume. The 'hundred claims' picture is the lesson's own reasoning."
+  - id: c4
+    where: steps.klass.body.1
+    claim: "A StorageClass is a kind of disk the cluster offers."
+    source: sc
+    url: https://kubernetes.io/docs/concepts/storage/storage-classes/
+    passage: "A StorageClass provides a way for administrators to describe the classes of storage they offer."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c5
+    where: steps.klass.body.1
+    claim: "A class names a provisioner."
+    source: sc
+    url: https://kubernetes.io/docs/concepts/storage/storage-classes/
+    passage: "Each StorageClass has a provisioner that determines what volume plugin is used for provisioning PVs."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page calls it a volume plugin. 'A program that makes the disks' is the lesson's plain wording."
+  - id: c6
+    where: steps.klass.body.2
+    claim: "A claim asks for dynamically provisioned storage by naming a class."
+    source: dynamic
+    url: https://kubernetes.io/docs/concepts/storage/dynamic-provisioning/
+    passage: "Users request dynamically provisioned storage by including a storage class in their PersistentVolumeClaim."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c7
+    where: steps.waits.body.1
+    claim: "With WaitForFirstConsumer the claim waits until a Pod uses it."
+    source: sc
+    url: https://kubernetes.io/docs/concepts/storage/storage-classes/
+    passage: "delay the binding and provisioning of a PersistentVolume until a Pod using the PersistentVolumeClaim is created."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c8
+    where: steps.waits.body.1
+    claim: "With WaitForFirstConsumer the claim was Pending until a Pod used it."
+    source: sc
+    url: https://kubernetes.io/docs/concepts/storage/storage-classes/
+    passage: "delay the binding and provisioning of a PersistentVolume until a Pod using the PersistentVolumeClaim is created."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker."
+  - id: c9
+    where: steps.waits.body.2
+    claim: "The class waits because it does not yet know the node of the Pod; volumes follow the Pod's scheduling constraints."
+    source: sc
+    url: https://kubernetes.io/docs/concepts/storage/storage-classes/
+    passage: "PersistentVolumes will be selected or provisioned conforming to the topology that is specified by the Pod's scheduling constraints."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page gives topology (zones, nodes) as the reason: with Immediate binding 'This may result in unschedulable Pods.'"
+  - id: c10
+    where: steps.waits.body.2
+    claim: "Some disks can be used on one node only."
+    source: sc
+    url: https://kubernetes.io/docs/concepts/storage/storage-classes/
+    passage: "Local volumes do not support dynamic provisioning in Kubernetes 1.38"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The same page shows a class for local volumes that uses WaitForFirstConsumer because a local disk belongs to one node. The text says 1.38 on the live page."
+  - id: c11
+    where: steps.waits.cmd
+    claim: "kubectl get pvc orders showed the claim Pending while no Pod used it."
+    source: sc
+    url: https://kubernetes.io/docs/concepts/storage/storage-classes/
+    passage: "delay the binding and provisioning of a PersistentVolume until a Pod using the PersistentVolumeClaim is created."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker."
+  - id: c12
+    where: steps.made.body.1
+    claim: "A Pod names the claim, the scheduler chooses its node, and the disk is made so that this node can use it."
+    source: sc
+    url: https://kubernetes.io/docs/concepts/storage/storage-classes/
+    passage: "PersistentVolumes will be selected or provisioned conforming to the topology that is specified by the Pod's scheduling constraints."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c13
+    where: steps.made.body.2
+    claim: "The provisioner makes the PersistentVolume and the claim is Bound."
+    source: pv
+    url: https://kubernetes.io/docs/concepts/storage/persistent-volumes/
+    passage: "If a PV was dynamically provisioned for a new PVC, the loop will always bind that PV to the PVC."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c14
+    where: steps.made.body.2
+    claim: "After a Pod used the claim a PersistentVolume was made and the claim was Bound."
+    source: pv
+    url: https://kubernetes.io/docs/concepts/storage/persistent-volumes/
+    passage: "If a PV was dynamically provisioned for a new PVC, the loop will always bind that PV to the PVC."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker."
+  - id: c15
+    where: steps.made.cmd
+    claim: "kubectl get pvc,pv showed the made PersistentVolume and the claim Bound."
+    source: pv
+    url: https://kubernetes.io/docs/concepts/storage/persistent-volumes/
+    passage: "the cluster may try to dynamically provision a volume specially for the PVC."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker."
+  - id: c16
+    where: steps.default.body.1
+    claim: "A claim that names no class gets the default class."
+    source: dynamic
+    url: https://kubernetes.io/docs/concepts/storage/dynamic-provisioning/
+    passage: "the DefaultStorageClass admission controller automatically adds the storageClassName field pointing to the default storage class."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Conditions: the admission controller must be on, and a default must exist. The page also allows more than one default: the most recently created is used."
+  - id: c17
+    where: steps.default.body.2
+    claim: "storageClassName \"\" means no class."
+    source: pv
+    url: https://kubernetes.io/docs/concepts/storage/persistent-volumes/
+    passage: "A PVC with its storageClassName set equal to \"\" is always interpreted to be requesting a PV with no class,"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c18
+    where: steps.default.body.2
+    claim: "A claim with class \"\" gets no new disk, so only a disk that was made by hand."
+    source: pv
+    url: https://kubernetes.io/docs/concepts/storage/persistent-volumes/
+    passage: "Claims that request the class \"\" effectively disable dynamic provisioning for themselves."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c19
+    where: steps.reclaim.body.1
+    claim: "If a class does not say it, the reclaim policy is Delete."
+    source: sc
+    url: https://kubernetes.io/docs/concepts/storage/storage-classes/
+    passage: "If no reclaimPolicy is specified when a StorageClass object is created, it will default to Delete."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c20
+    where: steps.reclaim.body.1
+    claim: "Deleting the claim then deletes the disk."
+    source: pv
+    url: https://kubernetes.io/docs/concepts/storage/persistent-volumes/
+    passage: "deletion removes both the PersistentVolume object from Kubernetes, as well as the associated storage asset in the external infrastructure."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c21
+    where: steps.reclaim.body.2
+    claim: "A class with reclaimPolicy Retain gives its dynamically made disks that policy."
+    source: sc
+    url: https://kubernetes.io/docs/concepts/storage/storage-classes/
+    passage: "PersistentVolumes that are dynamically created by a StorageClass will have the reclaim policy specified in the reclaimPolicy field of the class."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c22
+    where: steps.recap.body.1
+    claim: "A StorageClass describes a kind of storage and names the provisioner that makes it."
+    source: sc
+    url: https://kubernetes.io/docs/concepts/storage/storage-classes/
+    passage: "Each StorageClass has a provisioner that determines what volume plugin is used for provisioning PVs."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c23
+    where: steps.recap.body.2
+    claim: "WaitForFirstConsumer: the disk comes with the first Pod."
+    source: sc
+    url: https://kubernetes.io/docs/concepts/storage/storage-classes/
+    passage: "delay the binding and provisioning of a PersistentVolume until a Pod using the PersistentVolumeClaim is created."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c24
+    where: steps.recap.body.3
+    claim: "If a class says nothing, the reclaim policy of its disks is Delete."
+    source: pv
+    url: https://kubernetes.io/docs/concepts/storage/persistent-volumes/
+    passage: "Volumes that were dynamically provisioned inherit the reclaim policy of their StorageClass, which defaults to Delete."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c25
+    where: steps.recap.check.answer
+    claim: "A claim with no Pod can be Pending when its class uses WaitForFirstConsumer."
+    source: sc
+    url: https://kubernetes.io/docs/concepts/storage/storage-classes/
+    passage: "delay the binding and provisioning of a PersistentVolume until a Pod using the PersistentVolumeClaim is created."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c26
+    where: steps.recap.check.answer
+    claim: "With WaitForFirstConsumer the claim was Pending until a Pod used it, then it was Bound."
+    source: sc
+    url: https://kubernetes.io/docs/concepts/storage/storage-classes/
+    passage: "delay the binding and provisioning of a PersistentVolume until a Pod using the PersistentVolumeClaim is created."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker."
+  - id: c27
+    where: codeComments.5
+    claim: "provisioner is the program that makes the disks."
+    source: sc
+    url: https://kubernetes.io/docs/concepts/storage/storage-classes/
+    passage: "Each StorageClass has a provisioner that determines what volume plugin is used for provisioning PVs."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c28
+    where: codeComments.6
+    claim: "reclaimPolicy Retain keeps the disk when the claim goes."
+    source: sc
+    url: https://kubernetes.io/docs/concepts/storage/storage-classes/
+    passage: "PersistentVolumes that are dynamically created by a StorageClass will have the reclaim policy specified in the reclaimPolicy field of the class."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c29
+    where: codeComments.7
+    claim: "volumeBindingMode WaitForFirstConsumer waits for the first Pod."
+    source: sc
+    url: https://kubernetes.io/docs/concepts/storage/storage-classes/
+    passage: "delay the binding and provisioning of a PersistentVolume until a Pod using the PersistentVolumeClaim is created."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c30
+    where: codeComments.14
+    claim: "storageClassName is the class this claim wants."
+    source: dynamic
+    url: https://kubernetes.io/docs/concepts/storage/dynamic-provisioning/
+    passage: "Users request dynamically provisioned storage by including a storage class in their PersistentVolumeClaim."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c31
+    where: code
+    claim: "The manifest (class keep, provisioner rancher.io/local-path, Retain, WaitForFirstConsumer, claim orders) is valid and works."
+    source: sc
+    url: https://kubernetes.io/docs/concepts/storage/storage-classes/
+    passage: "volumeBindingMode: WaitForFirstConsumer"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "The class and claim applied, the claim was Pending, then Bound once a Pod used it. Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker."
+  - id: c32
+    where: practice.differences
+    claim: "kind and k3s have the provisioner rancher.io/local-path."
+    source: sc
+    url: https://kubernetes.io/docs/concepts/storage/storage-classes/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "The list of classes on throwaway kind and k3s clusters, Kubernetes v1.37."
+  - id: c33
+    where: exam
+    claim: "CKA domain Storage has a weight of 10%."
+    source: cka-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum.pdf
+    passage: "10% - Storage"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The curriculum file is a PDF, read as page images; the heading is on page 2."
+  - id: c34
+    where: exam
+    claim: "The CKA curriculum lists storage classes and dynamic volume provisioning under Storage."
+    source: cka-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum.pdf
+    passage: "Implement storage classes and dynamic volume provisioning"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c35
+    where: examDetails.1.answer
+    claim: "Set the annotation storageclass.kubernetes.io/is-default-class to \"true\" to make a class the default."
+    source: change-default
+    url: https://kubernetes.io/docs/tasks/administer-cluster/change-default-storage-class/
+    passage: "you need to add/set the annotation storageclass.kubernetes.io/is-default-class=true."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c36
+    where: examDetails.2.answer
+    claim: "The provisioner and the reclaim policy of a class cannot be changed."
+    source: sc
+    url: https://kubernetes.io/docs/concepts/storage/storage-classes/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "A patch of each was refused with: field is immutable. Seen on a throwaway kind cluster, Kubernetes v1.37."
+  - id: c37
+    where: examDetails.2.answer
+    claim: "allowVolumeExpansion of a class can be changed."
+    source: sc
+    url: https://kubernetes.io/docs/concepts/storage/storage-classes/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "A patch of it was accepted. Seen on a throwaway kind cluster, Kubernetes v1.37."
+  - id: c38
+    where: examDetails.3.answer
+    claim: "The default reclaim policy of dynamically provisioned PersistentVolumes is Delete."
+    source: change-reclaim
+    url: https://kubernetes.io/docs/tasks/administer-cluster/change-pv-reclaim-policy/
+    passage: "For dynamically provisioned PersistentVolumes, the default reclaim policy is \"Delete\"."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c39
+    where: examDetails.3.answer
+    claim: "Patching persistentVolumeReclaimPolicy of the PersistentVolume to Retain keeps the disk."
+    source: change-reclaim
+    url: https://kubernetes.io/docs/tasks/administer-cluster/change-pv-reclaim-policy/
+    passage: "it is more appropriate to use the \"Retain\" policy"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page's command is kubectl patch pv with spec.persistentVolumeReclaimPolicy set to Retain."

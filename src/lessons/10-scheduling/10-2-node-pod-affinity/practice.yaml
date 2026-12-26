@@ -1,0 +1,34 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: cka-mock-01, question: q21, title: "Dedicated batch node", domain: Workloads and Scheduling }
+  reason: "CKA q21 wants Pods that must run on a node with a given label. It also needs a taint, which the next lesson shows."
+ownCluster:
+  kubeadm: |
+    # You need two nodes that take Pods. Give both the label.
+    kubectl label nodes -l '!node-role.kubernetes.io/control-plane' disk=ssd
+    # Save the manifest from the lesson as cache.yaml, then apply it.
+    kubectl apply -f cache.yaml
+    kubectl rollout status deployment cache
+    kubectl get pods -l app=cache -o wide
+    # Now nine. Each one without a node of its own stays Pending.
+    kubectl scale deployment cache --replicas=9
+    sleep 5
+    kubectl get pods -l app=cache --field-selector status.phase=Pending
+    kubectl get events --field-selector reason=FailedScheduling | tail -1
+    # Clean up.
+    kubectl delete deployment cache
+    kubectl label nodes --all disk-
+  k3s: |
+    # Give your node the label.
+    kubectl label nodes --all disk=ssd
+    # Save the manifest from the lesson as cache.yaml, then apply it.
+    kubectl apply -f cache.yaml
+    sleep 10
+    # With one node, the second Pod stays Pending.
+    kubectl get pods -l app=cache -o wide
+    kubectl get events --field-selector reason=FailedScheduling | tail -1
+    # Clean up.
+    kubectl delete deployment cache
+    kubectl label nodes --all disk-
+  differences: "k3s with one node has room for one cache Pod only, so the second one is Pending from the start."

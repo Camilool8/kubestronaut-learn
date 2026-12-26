@@ -1,0 +1,33 @@
+simulator:
+  testable: false
+  reason: "The simulator has no DRA driver, so it has no question about devices."
+ownCluster:
+  kubeadm: |
+    # The kinds of DRA. They are there without a driver.
+    kubectl api-resources --api-group=resource.k8s.io
+    kubectl get resourceslices
+    # Save the manifest from the lesson as gpu.yaml, then apply it.
+    kubectl apply -f gpu.yaml
+    sleep 3
+    # Without a driver there is no such class, so the Pod stays Pending.
+    kubectl get pod train
+    kubectl get resourceclaims
+    kubectl describe pod train | tail -2
+    # Clean up.
+    kubectl delete pod train
+    kubectl delete resourceclaimtemplate big-gpu
+  k3s: |
+    # The kinds of DRA. They are there without a driver.
+    kubectl api-resources --api-group=resource.k8s.io
+    kubectl get resourceslices
+    # Save the manifest from the lesson as gpu.yaml, then apply it.
+    kubectl apply -f gpu.yaml
+    sleep 3
+    # Without a driver there is no such class, so the Pod stays Pending.
+    kubectl get pod train
+    kubectl get resourceclaims
+    kubectl describe pod train | tail -2
+    # Clean up.
+    kubectl delete pod train
+    kubectl delete resourceclaimtemplate big-gpu
+  differences: "None, if no DRA driver is installed. With a driver for GPUs, use the name of its DeviceClass."

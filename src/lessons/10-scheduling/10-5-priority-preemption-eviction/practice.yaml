@@ -1,0 +1,31 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: cka-mock-01, question: q22, title: "PriorityClass rollout", domain: Workloads and Scheduling }
+  reason: "CKA q22 wants a PriorityClass and a Deployment that uses it. It also asks about a rolling update."
+ownCluster:
+  kubeadm: |
+    # Two classes are there from the start.
+    kubectl get priorityclasses
+    # Save the manifest from the lesson as priority.yaml, then apply it.
+    kubectl apply -f priority.yaml
+    sleep 5
+    # The Pod has the number of its class. A Pod without a class has 0.
+    kubectl run report --image=nginx:1.27
+    kubectl get pods -o custom-columns=NAME:.metadata.name,CLASS:.spec.priorityClassName,PRIORITY:.spec.priority
+    # Clean up.
+    kubectl delete pod checkout report
+    kubectl delete priorityclass critical
+  k3s: |
+    # Two classes are there from the start.
+    kubectl get priorityclasses
+    # Save the manifest from the lesson as priority.yaml, then apply it.
+    kubectl apply -f priority.yaml
+    sleep 5
+    # The Pod has the number of its class. A Pod without a class has 0.
+    kubectl run report --image=nginx:1.27
+    kubectl get pods -o custom-columns=NAME:.metadata.name,CLASS:.spec.priorityClassName,PRIORITY:.spec.priority
+    # Clean up.
+    kubectl delete pod checkout report
+    kubectl delete priorityclass critical
+  differences: "Both clusters give the same answers. To see a preemption, you need a full node."

@@ -1,0 +1,141 @@
+title: Authorization with RBAC
+summary: >-
+  Your build tool, ci, wants to list the Pods. The API server knows its name, and still says no.
+
+facts: {}
+
+sceneLabels:
+  dev: "dev"
+  prod: "prod"
+  ns: "namespace"
+  ci: "ServiceAccount ci"
+  ciShort: "ci"
+  pods: "Pods"
+  ask: "may I list them?"
+  denied: "denied"
+  allowed: "allowed"
+  role: "Role pod-reader"
+  roleSub: "list Pods"
+  rb: "RoleBinding"
+  rbSub: "ci gets the Role"
+  cr: "ClusterRole view"
+  crSub: "read almost all"
+  rb2: "RoleBinding ci-view"
+
+codeComments:
+  "2": what is allowed
+  "5": only in this namespace
+  "9": read, but not change
+  "12": who gets it
+  "18": this caller
+  "23": this Role
+
+steps:
+  denied:
+    short: Denied
+    label: "Known, but nothing is allowed"
+    kind: Rule
+    body:
+      - >-
+        The next question is <b>authorization</b>: what may this caller do? A new ServiceAccount may do almost nothing.
+      - >-
+        You do not write what is forbidden. <b>All is forbidden</b>, until something allows it.
+    cmd: "kubectl auth can-i list pods -n dev --as=system:serviceaccount:dev:ci"
+    sceneAlt: >-
+      In the namespace dev, the ServiceAccount ci asks to list the Pods. A stamp says: denied.
+
+  role:
+    short: Role
+    label: "A list of what is allowed"
+    kind: Concept
+    body:
+      - >-
+        A <b>Role</b> is a list of rights in one namespace. This one says: <b>get, list and watch Pods</b>.
+      - >-
+        It does not say who gets them. So the answer for ci is still no.
+    note:
+      title: "What are the verbs?"
+      text: "<code>get</code> reads one, <code>list</code> reads all, and <code>watch</code> follows changes. Others are <code>create</code>, <code>update</code>, <code>patch</code> and <code>delete</code>."
+    sceneAlt: >-
+      There is now a Role, pod-reader, that allows to list Pods. The answer for ci is still denied.
+
+  binding:
+    short: RoleBinding
+    label: "Give the Role to someone"
+    kind: Concept
+    body:
+      - >-
+        A <b>RoleBinding</b> joins two things: who, and which Role. Here ci gets pod-reader.
+      - >-
+        Now the answer is yes. This way to give rights is called <b>RBAC</b>.
+    cmd: "kubectl apply -f rbac.yaml"
+    sceneAlt: >-
+      A RoleBinding joins the ServiceAccount ci and the Role pod-reader. A stamp says: allowed.
+
+  other:
+    short: Other namespace
+    label: "The right ends at the border"
+    kind: Rule
+    body:
+      - >-
+        Now ci asks for the Pods in <code>prod</code>. The answer is no. The Role and the RoleBinding are <b>in dev</b>, and count only there.
+      - >-
+        That is good. A stolen token of ci gives these rights <b>only in dev</b>.
+    cmd: "kubectl auth can-i list pods -n prod --as=system:serviceaccount:dev:ci"
+    sceneAlt: >-
+      The ServiceAccount ci in dev asks for the Pods in prod. A stamp says: denied.
+
+  cluster:
+    short: ClusterRole
+    label: "A list for every namespace"
+    kind: Concept
+    body:
+      - >-
+        A <b>ClusterRole</b> is also a list of rights, but it is in no namespace. Kubernetes brings some, such as <code>view</code>.
+      - >-
+        With view you can read almost all, but not Secrets. A <b>ClusterRoleBinding</b> would give it in every namespace.
+    cmd: "kubectl describe clusterrole view"
+    sceneAlt: >-
+      The ClusterRole view stands behind the namespaces dev and prod, and is in none of them.
+
+  reuse:
+    short: Use it once
+    label: "One list, one namespace"
+    kind: Process
+    body:
+      - >-
+        You do not want to write the same Role again and again. So a <b>RoleBinding</b> can also use a ClusterRole.
+      - >-
+        The rights then count only <b>in its own namespace</b>. Now ci can read in prod, and nowhere else new.
+    cmd: "kubectl create rolebinding ci-view -n prod --clusterrole=view --serviceaccount=dev:ci"
+    sceneAlt: >-
+      In prod, the RoleBinding ci-view joins ci and the ClusterRole view. Now ci reaches the Pods in prod.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Role</b>: what is allowed.
+      - >-
+        <b>RoleBinding</b>: who gets it, in one namespace.
+      - >-
+        Give <b>as little as you can</b>. All else is forbidden.
+    leadsTo: "Now ci may create Pods in dev. But may it create any Pod, even a dangerous one?"
+    check:
+      question: "You want ci to never delete Pods. Which rule do you write?"
+      answer: "None. RBAC has no rule that forbids. Leave <code>delete</code> out of every role that ci gets."
+    sceneAlt: >-
+      The RoleBinding joins ci and the Role pod-reader. A stamp says: allowed.
+
+examDetails:
+  - question: "How do you make a Role without a file?"
+    answer: "<code>kubectl create role pod-reader --verb=get,list,watch --resource=pods -n dev</code>"
+    source: { title: "Using RBAC Authorization", url: "https://kubernetes.io/docs/reference/access-authn-authz/rbac/" }
+  - question: "Can you change the Role of a RoleBinding?"
+    answer: "No. You cannot change <code>roleRef</code>. Delete the RoleBinding and create a new one."
+    source: { title: "Using RBAC Authorization", url: "https://kubernetes.io/docs/reference/access-authn-authz/rbac/" }
+  - question: "How do you see all that a ServiceAccount may do?"
+    answer: "<code>kubectl auth can-i --list -n dev --as=system:serviceaccount:dev:ci</code>"
+    source: { title: "kubectl auth can-i", url: "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_auth/kubectl_auth_can-i/" }

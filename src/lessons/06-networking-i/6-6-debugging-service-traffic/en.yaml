@@ -1,0 +1,136 @@
+title: Debugging Service traffic
+summary: >-
+  You call a Service, and it does not answer. In which order do you look?
+
+factsTitle: In the manifest
+
+facts:
+  left:
+    short: "mistake left|mistakes left"
+    label: Mistakes left
+
+sceneLabels:
+  podA: Pod a
+  svc: Service web
+  web: Pod web
+  dns: CoreDNS
+  dnsSays: "web: 10.96.0.20"
+  slice: EndpointSlice
+  empty: "empty"
+  ips: 10.1.0.12
+  looksFor: "looks for:"
+  wrong: app=wbe
+  has: app=web
+  sendsTo: sends to 8080
+  listens: listens on 80
+  fails: it fails
+  works: it works
+
+codeComments:
+  "7": the label to look for
+  "10": the port of the container
+
+steps:
+  fails:
+    short: It fails
+    label: "The call fails"
+    kind: Concept
+    body:
+      - >-
+        Pod a calls the Service <code>web</code> and gets an error. The error <b>does not say where</b> it went wrong.
+      - >-
+        Do not guess. Follow the call <b>one part at a time</b>, from the name to the Pod.
+    cmd: kubectl exec a -- wget -qO- -T 3 web
+    sceneAlt: >-
+      An arrow goes from Pod a to the Service web. No arrow goes on to the web Pod, and a stamp says it fails.
+
+  name:
+    short: The name
+    label: "One: does the name work?"
+    kind: Action
+    body:
+      - >-
+        Ask for the name <b>from a Pod</b>, not from your laptop. Here an address comes back, so the name is good.
+      - >-
+        No answer? Then look at the namespace, and at <b>the CoreDNS Pods</b>.
+    cmd: kubectl exec a -- nslookup web.default.svc.cluster.local
+    sceneAlt: >-
+      Pod a asks CoreDNS for web, and the address 10.96.0.20 comes back.
+
+  list:
+    short: The list
+    label: "Two: is there a Pod in the list?"
+    kind: Action
+    body:
+      - >-
+        Look at the <b>EndpointSlice</b>. Here it is empty, so the Service has <b>no Pod to send to</b>.
+      - >-
+        But the web Pods are running. So the Service does not find them.
+    cmd: kubectl get endpointslices -l kubernetes.io/service-name=web
+    sceneAlt: >-
+      The sheet below the Service, the EndpointSlice, is empty. No arrow goes from the Service to the web Pod.
+
+  labels:
+    short: The labels
+    label: "Three: do the labels match?"
+    kind: Action
+    body:
+      - >-
+        The Service looks for <code>app=wbe</code>. The Pods have <code>app=web</code>. <b>Two letters</b> changed places.
+      - >-
+        Line 7 is now right, and the list has the Pods. A Pod that is <b>not ready</b> is in the list too, but it gets no calls.
+    cmd: kubectl get pods --show-labels
+    sceneAlt: >-
+      The Service web looks for the label app=wbe. The web Pod has a label tag, app=web.
+
+  direct:
+    short: The port
+    label: "Four: does the Pod answer?"
+    kind: Action
+    body:
+      - >-
+        It still fails. So go <b>past the Service</b>, and call the Pod at its own address and port. It answers.
+      - >-
+        Then the app is good, and the port is wrong. The Service sends to 8080, but the container <b>listens on 80</b>.
+    cmd: kubectl exec a -- wget -qO- -T 3 10.1.0.12:80
+    sceneAlt: >-
+      An arrow goes from Pod a around the Service straight to the web Pod. The Service sends to 8080, and the Pod listens on 80.
+
+  works:
+    short: It works
+    label: "Both lines are right"
+    kind: Process
+    body:
+      - >-
+        Line 10 is now right too. The call goes <b>all the way</b>, and the page comes back.
+      - >-
+        Does it still fail one day? Look at <b>kube-proxy</b> on the node, and at a NetworkPolicy that closes the way.
+    cmd: kubectl exec a -- wget -qO- -T 3 web
+    sceneAlt: >-
+      The arrows go from Pod a to the Service and on to the web Pod. A stamp says it works.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>The name</b>: ask for it from a Pod.
+      - >-
+        <b>The list</b>: if it is empty, compare the labels.
+      - >-
+        <b>The Pod</b>: call it directly, then compare the ports.
+    leadsTo: "A Service gives one address to one app. How do many apps share one address, each with its own name?"
+    check:
+      question: "The EndpointSlice has three addresses, but calls to the Service fail. What do you test next?"
+      answer: "Call one Pod at its own address and port. If it answers, compare that port with <code>targetPort</code>."
+    sceneAlt: >-
+      The call goes from Pod a to the Service and on to the web Pod, and a stamp says it works.
+
+examDetails:
+  - question: "The Pods are in the list, but they are not ready. Does the Service send to them?"
+    answer: "No. Look at their readiness probe with <code>kubectl describe pod</code>."
+    source: { title: "EndpointSlices", url: "https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/" }
+  - question: "How do you start a Pod for a quick test?"
+    answer: "<code>kubectl run -it --rm test --image=busybox:1.36 -- sh</code>. It is deleted when you leave it."
+    source: { title: "Debug Services", url: "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/" }

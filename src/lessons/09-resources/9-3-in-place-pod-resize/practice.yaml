@@ -1,0 +1,37 @@
+simulator:
+  testable: false
+  reason: "No bank question asks for a resize."
+ownCluster:
+  kubeadm: |
+    # Save the manifest from the lesson as api.yaml, then apply it.
+    kubectl apply -f api.yaml
+    kubectl wait --for=condition=Ready pod/api
+    # More CPU. The restarts stay at 0.
+    kubectl patch pod api --subresource resize -p '{"spec":{"containers":[{"name":"api","resources":{"requests":{"cpu":"500m"},"limits":{"cpu":"500m"}}}]}}'
+    sleep 5
+    kubectl get pod api -o jsonpath='{.status.containerStatuses[0].restartCount} {.status.containerStatuses[0].resources}'
+    # More memory. The container starts again.
+    kubectl patch pod api --subresource resize -p '{"spec":{"containers":[{"name":"api","resources":{"requests":{"memory":"128Mi"},"limits":{"memory":"128Mi"}}}]}}'
+    sleep 10
+    kubectl get pod api
+    # Far too much for this node.
+    kubectl patch pod api --subresource resize -p '{"spec":{"containers":[{"name":"api","resources":{"requests":{"cpu":"500"},"limits":{"cpu":"500"}}}]}}'
+    # Clean up.
+    kubectl delete pod api
+  k3s: |
+    # Save the manifest from the lesson as api.yaml, then apply it.
+    kubectl apply -f api.yaml
+    kubectl wait --for=condition=Ready pod/api
+    # More CPU. The restarts stay at 0.
+    kubectl patch pod api --subresource resize -p '{"spec":{"containers":[{"name":"api","resources":{"requests":{"cpu":"500m"},"limits":{"cpu":"500m"}}}]}}'
+    sleep 5
+    kubectl get pod api -o jsonpath='{.status.containerStatuses[0].restartCount} {.status.containerStatuses[0].resources}'
+    # More memory. The container starts again.
+    kubectl patch pod api --subresource resize -p '{"spec":{"containers":[{"name":"api","resources":{"requests":{"memory":"128Mi"},"limits":{"memory":"128Mi"}}}]}}'
+    sleep 10
+    kubectl get pod api
+    # Far too much for this node.
+    kubectl patch pod api --subresource resize -p '{"spec":{"containers":[{"name":"api","resources":{"requests":{"cpu":"500"},"limits":{"cpu":"500"}}}]}}'
+    # Clean up.
+    kubectl delete pod api
+  differences: "None. Both clusters give the same answers."

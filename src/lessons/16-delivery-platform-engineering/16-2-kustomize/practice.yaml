@@ -1,0 +1,94 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: cka-mock-01, question: q10, title: "Kustomize overlay", domain: "Cluster Architecture, Installation and Configuration" }
+    - { bank: ckad-mock-01, question: q13, title: "Kustomize overlay", domain: Application Deployment }
+    - { bank: ckad-mock-01, question: q35, title: "Patch a Kustomize base", domain: Application Deployment }
+    - { bank: kcna-mock, question: q50, title: "Shared base, per-environment overlays", domain: Cloud Native Application Delivery }
+  reason: "You write an overlay, and you patch a base without changing it."
+ownCluster:
+  kubeadm: |
+    # The base: plain files, and a list of them.
+    mkdir -p base overlays/prod
+    kubectl create deployment web --image=nginx:1.27 --dry-run=client -o yaml > base/deployment.yaml
+    kubectl create service clusterip web --tcp=80 --dry-run=client -o yaml > base/service.yaml
+    cat > base/kustomization.yaml <<'EOF'
+    resources:
+    - deployment.yaml
+    - service.yaml
+    EOF
+    # The overlay: save the file from the lesson as overlays/prod/kustomization.yaml. This is the patch.
+    cat > overlays/prod/memory.yaml <<'EOF'
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: web
+    spec:
+      template:
+        spec:
+          containers:
+          - name: nginx
+            envFrom:
+            - configMapRef:
+                name: settings
+            resources:
+              limits:
+                memory: 128Mi
+    EOF
+    # See the result first.
+    kubectl kustomize overlays/prod
+    # Apply it. The namespace must exist.
+    kubectl create namespace shop-prod
+    kubectl apply -k overlays/prod
+    kubectl -n shop-prod rollout status deployment prod-web
+    kubectl -n shop-prod get configmaps
+    # New content in the ConfigMap: a new name, and new Pods.
+    sed 's/color=green/color=blue/' overlays/prod/kustomization.yaml > new.yaml
+    mv new.yaml overlays/prod/kustomization.yaml
+    kubectl apply -k overlays/prod
+    kubectl -n shop-prod get configmaps,replicasets
+    # Clean up.
+    kubectl delete namespace shop-prod
+  k3s: |
+    # The base: plain files, and a list of them.
+    mkdir -p base overlays/prod
+    kubectl create deployment web --image=nginx:1.27 --dry-run=client -o yaml > base/deployment.yaml
+    kubectl create service clusterip web --tcp=80 --dry-run=client -o yaml > base/service.yaml
+    cat > base/kustomization.yaml <<'EOF'
+    resources:
+    - deployment.yaml
+    - service.yaml
+    EOF
+    # The overlay: save the file from the lesson as overlays/prod/kustomization.yaml. This is the patch.
+    cat > overlays/prod/memory.yaml <<'EOF'
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: web
+    spec:
+      template:
+        spec:
+          containers:
+          - name: nginx
+            envFrom:
+            - configMapRef:
+                name: settings
+            resources:
+              limits:
+                memory: 128Mi
+    EOF
+    # See the result first.
+    kubectl kustomize overlays/prod
+    # Apply it. The namespace must exist.
+    kubectl create namespace shop-prod
+    kubectl apply -k overlays/prod
+    kubectl -n shop-prod rollout status deployment prod-web
+    kubectl -n shop-prod get configmaps
+    # New content in the ConfigMap: a new name, and new Pods.
+    sed 's/color=green/color=blue/' overlays/prod/kustomization.yaml > new.yaml
+    mv new.yaml overlays/prod/kustomization.yaml
+    kubectl apply -k overlays/prod
+    kubectl -n shop-prod get configmaps,replicasets
+    # Clean up.
+    kubectl delete namespace shop-prod
+  differences: "none"

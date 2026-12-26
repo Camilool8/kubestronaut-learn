@@ -1,0 +1,41 @@
+simulator:
+  testable: false
+  reason: "No practice question covers this."
+ownCluster:
+  kubeadm: |
+    # This installs LeaderWorkerSet. Use a test cluster.
+    kubectl apply --server-side -f https://github.com/kubernetes-sigs/lws/releases/download/v1.1.0/manifests.yaml
+    kubectl -n lws-system rollout status deployment --timeout=180s
+    sleep 10
+    # Save the manifest from the lesson as llm.yaml, then apply it.
+    kubectl apply -f llm.yaml
+    sleep 30
+    # Six Pods, but two copies.
+    kubectl get pods -l leaderworkerset.sigs.k8s.io/name=llm
+    kubectl get leaderworkersets
+    # Delete one Pod, and its whole group starts again. Look at the ages.
+    kubectl delete pod llm-0-1
+    sleep 20
+    kubectl get pods -l leaderworkerset.sigs.k8s.io/name=llm
+    # Clean up.
+    kubectl delete -f llm.yaml
+    kubectl delete -f https://github.com/kubernetes-sigs/lws/releases/download/v1.1.0/manifests.yaml
+  k3s: |
+    # This installs LeaderWorkerSet. Use a test cluster.
+    kubectl apply --server-side -f https://github.com/kubernetes-sigs/lws/releases/download/v1.1.0/manifests.yaml
+    kubectl -n lws-system rollout status deployment --timeout=180s
+    sleep 10
+    # Save the manifest from the lesson as llm.yaml, then apply it.
+    kubectl apply -f llm.yaml
+    sleep 30
+    # Six Pods, but two copies.
+    kubectl get pods -l leaderworkerset.sigs.k8s.io/name=llm
+    kubectl get leaderworkersets
+    # Delete one Pod, and its whole group starts again. Look at the ages.
+    kubectl delete pod llm-0-1
+    sleep 20
+    kubectl get pods -l leaderworkerset.sigs.k8s.io/name=llm
+    # Clean up.
+    kubectl delete -f llm.yaml
+    kubectl delete -f https://github.com/kubernetes-sigs/lws/releases/download/v1.1.0/manifests.yaml
+  differences: "none"

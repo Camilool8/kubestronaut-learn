@@ -18,7 +18,7 @@ export default defineLesson<State>({
     { id: "etcd-faq", title: "Frequently Asked Questions (FAQ)", url: "https://etcd.io/docs/v3.6/faq/", publisher: "etcd" },
     { id: "etcd-failures", title: "Failure modes", url: "https://etcd.io/docs/v3.6/op-guide/failures/", publisher: "etcd" },
     { id: "debug-cluster", title: "Troubleshooting Clusters", url: "https://kubernetes.io/docs/tasks/debug/debug-cluster/", publisher: "Kubernetes Documentation" },
-    { id: "kcna-curriculum", title: "Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/master/KCNA_Curriculum.pdf", publisher: "CNCF" },
+    { id: "kcna-curriculum", title: "Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf", publisher: "CNCF" },
   ],
   code: null,
   steps: [

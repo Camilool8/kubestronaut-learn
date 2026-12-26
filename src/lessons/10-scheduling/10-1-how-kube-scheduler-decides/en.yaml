@@ -1,0 +1,111 @@
+title: How the scheduler decides
+summary: >-
+  You make a Pod, and seconds later it runs on node-3. Why there, and not on another node?
+
+facts: {}
+
+sceneLabels:
+  web: "Pod web"
+  nowhere: "has no node"
+  sched: "Scheduler"
+  watches: "watches for new Pods"
+  n1: "node-1"
+  n2: "node-2"
+  n3: "node-3"
+  noRoom: "no room"
+  ok: "has room"
+  s62: "score: 62"
+  s87: "score: 87"
+  best: "the best"
+  writes: "writes the node name"
+  big: "Pod web-big"
+  pending: "Pending"
+
+codeComments:
+  "10": the scheduler looks for a node with this much free
+
+steps:
+  waiting:
+    short: A new Pod
+    label: "A Pod with no node"
+    kind: Concept
+    body:
+      - >-
+        You make the Pod web, drawn closed here. It is saved, but it has <b>no node yet</b>, so it cannot run.
+      - >-
+        The scheduler watches for such Pods. For each one it asks two questions: <b>where can it run</b>, and where is it best?
+    sceneAlt: >-
+      The Pod web has no node. The scheduler watches for such Pods. Below are three nodes.
+
+  filter:
+    short: Filter
+    label: "Where can it run?"
+    kind: Process
+    body:
+      - >-
+        First, the scheduler <b>filters</b>: it leaves out each node where the Pod cannot run.
+      - >-
+        Here node-1 has no room for the request of the Pod. A node can fail other checks too, such as <b>rules that you write</b>.
+    sceneAlt: >-
+      Node-1 is full of Pods and is left out, with the stamp no room. Node-2 and node-3 have room.
+
+  score:
+    short: Score
+    label: "Where is it best?"
+    kind: Process
+    body:
+      - >-
+        Then it <b>scores</b> the nodes that are left. Many small rules give points.
+      - >-
+        One rule likes a node that <b>already has the image</b>. Another likes a node with fewer Pods of the same Deployment.
+    sceneAlt: >-
+      Arrows go from the Pod web to node-2, with a score of 62, and to node-3, with a score of 87.
+
+  bind:
+    short: Bind
+    label: "The node name is written down"
+    kind: Process
+    body:
+      - >-
+        The highest score wins. The scheduler tells the API server the name of the node. This is called <b>binding</b>.
+      - >-
+        The kubelet of that node sees it and <b>starts the containers</b>. The scheduler itself starts nothing.
+    cmd: "kubectl get pod web -o wide"
+    sceneAlt: >-
+      The scheduler writes the node name. The Pod web now stands on node-3, the best one.
+
+  nobody:
+    short: No node
+    label: "What if no node is left?"
+    kind: Rule
+    body:
+      - >-
+        The Pod web-big asks for more than any node has free. It stays <b>Pending</b>, and the scheduler tries again when something changes.
+      - >-
+        The events say <b>why each node failed</b>, for example: 3 Insufficient cpu.
+    cmd: "kubectl describe pod web-big"
+    sceneAlt: >-
+      All three nodes have no room. The Pod web-big waits, with the stamp Pending.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Filter</b>: leave out the nodes where the Pod cannot run.
+      - >-
+        <b>Score</b>: find the best of the others.
+      - >-
+        <b>Bind</b>: write the name of the node into the Pod.
+    leadsTo: "The scheduler chose for you. How do you tell it what you want?"
+    check:
+      question: "A Pod is Pending, and it has no node. Is the image wrong?"
+      answer: "No. Without a node, no kubelet has tried to pull the image. Read the events of the Pod."
+    sceneAlt: >-
+      The scheduler writes the node name. The Pod web now stands on node-3, the best one.
+
+examDetails:
+  - question: "Two nodes have the same score. Which one wins?"
+    answer: "The scheduler picks one of them at random."
+    source: { title: "Kubernetes Scheduler", url: "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/" }

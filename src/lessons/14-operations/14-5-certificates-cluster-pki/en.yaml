@@ -1,0 +1,146 @@
+title: Cluster certificates
+summary: >-
+  A cluster ran well for a year. One morning, kubectl says: certificate has expired. Why?
+
+facts: {}
+
+sceneLabels:
+  kubelet: "kubelet"
+  api: "API server"
+  hisCard: "Certificate"
+  hisSub: "node-1"
+  herCard: "Certificate"
+  herSub: "API server"
+  ca: "Cluster CA"
+  caSub: "signs all of them"
+  signed: "signed"
+  adminCard: "admin.conf"
+  key: "ca.key"
+  keySub: "never give it away"
+  main: "Cluster CA"
+  etcdCa: "etcd CA"
+  proxyCa: "Front proxy CA"
+  three: "for etcd only"
+  proxySub: "for aggregation"
+  year: "Certificates"
+  yearSub: "1 year"
+  ten: "Three CAs"
+  tenSub: "10 years"
+  late: "Certificate"
+  lateSub: "too old"
+  refused: "refused"
+  renew: "kubeadm"
+  renewSub: "certs renew all"
+  fresh: "Certificates"
+  freshSub: "new, 1 year"
+
+codeComments: {}
+
+steps:
+  both:
+    short: Two cards
+    label: "Both sides show a card"
+    kind: Concept
+    body:
+      - >-
+        The kubelet calls the API server. Is it the real one? And the API server asks: is this really node-1?
+      - >-
+        So each shows <b>a certificate</b>: a card with a name, an end date and a signature. <b>No good card</b>, no answer.
+    sceneAlt: >-
+      The kubelet shows its certificate, node-1. The API server shows its own certificate.
+
+  ca:
+    short: CA
+    label: "One signs for all"
+    kind: Concept
+    body:
+      - >-
+        Both trust the same <b>certificate authority</b>, or CA. It signed both cards, and so both believe them.
+      - >-
+        <code>kubeadm init</code> made this CA. It also signed the cards of the scheduler, the controller manager, and <b>your admin.conf</b>.
+    cmd: "ls /etc/kubernetes/pki"
+    sceneAlt: >-
+      The cluster CA signs the certificate of the kubelet and the one of the API server.
+
+  key:
+    short: The key
+    label: "The file nobody may have"
+    kind: Rule
+    body:
+      - >-
+        The CA signs with one file: <code>ca.key</code>. Who has it can write a card with <b>any name</b>, also one with all rights.
+      - >-
+        It is on each control plane node. Keep a copy <b>in a safe place</b>, and give it to nobody.
+    sceneAlt: >-
+      The file ca.key belongs to the cluster CA. Never give it away.
+
+  three:
+    short: Three CAs
+    label: "Three circles, not one"
+    kind: Concept
+    body:
+      - >-
+        There are <b>three CAs</b>. etcd has its own. So a normal card of the cluster opens <b>no door at etcd</b>.
+      - >-
+        The third is for the front proxy: with it, the API server proves itself to servers behind it, like metrics-server.
+    sceneAlt: >-
+      Three CAs: the cluster CA, the etcd CA for etcd only, and the front proxy CA for aggregation.
+
+  year:
+    short: One year
+    label: "They have an end date"
+    kind: Rule
+    body:
+      - >-
+        The certificates from kubeadm are good for <b>one year</b>. The three CAs are good for ten.
+      - >-
+        Each <code>kubeadm upgrade</code> renews them. Upgrade <b>at least once a year</b>, and they never get too old.
+    cmd: "sudo kubeadm certs check-expiration"
+    sceneAlt: >-
+      The three CAs are good for 10 years. The certificates that they signed are good for 1 year.
+
+  late:
+    short: Too old
+    label: "And then, one morning"
+    kind: Rule
+    body:
+      - >-
+        Nobody upgraded for a year. The cards are too old, and <b>each call is refused</b>. <code>kubectl</code> does not work any more.
+      - >-
+        The Pods should still run. But the cluster can <b>change nothing</b>.
+    note:
+      title: "The kubelet helps itself"
+      text: "The kubelet asks for a new certificate before its own ends. You do nothing for it."
+    sceneAlt: >-
+      The certificate is too old, and the API server refuses the call.
+
+  renew:
+    short: Renew
+    label: "New cards, then a restart"
+    kind: Process
+    body:
+      - >-
+        On each control plane node, one command makes <b>new certificates</b>, good for one more year.
+      - >-
+        Then restart <b>the four static Pods</b>, because not every program reads the new files by itself. Your copy of <code>admin.conf</code> is old too: copy it again.
+    cmd: "sudo kubeadm certs renew all"
+    sceneAlt: >-
+      kubeadm certs renew all makes new certificates, good for 1 year.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        A <b>CA</b> signs, and both sides check.
+      - >-
+        <b>One year</b>, then renew or upgrade.
+      - >-
+        <b>ca.key</b> opens everything. Guard it.
+    leadsTo: "That is a lot of work for one cluster. Can somebody else do it for you?"
+    check:
+      question: "You renewed all certificates, but kubectl still says expired. What did you forget?"
+      answer: "Your computer has the old admin.conf. Copy the new one. Or the control plane Pods did not restart yet."
+    sceneAlt: >-
+      The cluster CA signs the certificate of the kubelet and the one of the API server.

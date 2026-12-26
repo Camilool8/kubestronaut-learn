@@ -1,0 +1,133 @@
+title: Taints and tolerations
+summary: >-
+  You bought one strong node for the night reports. But every other Pod wants to run there too.
+
+facts: {}
+
+sceneLabels:
+  n1: "node-1"
+  n2: "node-2"
+  n3: "node-3"
+  taint: "Taint"
+  taintSub: "keeps Pods away"
+  web: "Pod web"
+  noTol: "no toleration"
+  batch: "Pod batch"
+  tol: "has a toleration"
+  may: "may go in"
+  also: "or here"
+  label: "has a label"
+  old: "Pod web"
+  oldSub: "must go"
+  effect: "NoExecute"
+  lost: "not ready"
+  wait: "5 minutes"
+  refused: "refused"
+  wants: "node selector"
+
+codeComments:
+  "7": fits the taint of the node
+  "9": and only a node with this label
+
+steps:
+  taint:
+    short: A taint
+    label: "The node says no"
+    kind: Concept
+    body:
+      - >-
+        Affinity brings Pods to a node. A <b>taint</b> does the opposite: it <b>keeps them away</b>.
+      - >-
+        It has a key, a value and an effect. The effect NoSchedule means: no new Pods here.
+    cmd: "kubectl taint nodes node-2 workload=batch:NoSchedule"
+    sceneAlt: >-
+      Three nodes. A line goes around node-2: its taint, which keeps Pods away.
+
+  refused:
+    short: Kept away
+    label: "A normal Pod goes elsewhere"
+    kind: Process
+    body:
+      - >-
+        The Pod web says nothing about the taint. So the scheduler <b>leaves out node-2</b> for it.
+      - >-
+        A Pod that already ran there <b>may stay</b>: NoSchedule is only for new Pods.
+    note:
+      title: "You have seen this before"
+      text: "kubeadm puts a taint on the control plane node. That is why your Pods do not run there."
+    cmd: "kubectl describe nodes | grep Taints"
+    sceneAlt: >-
+      The Pod web has no toleration. Node-2 refuses it, and it goes to node-1.
+
+  toleration:
+    short: A toleration
+    label: "This Pod may go in"
+    kind: Concept
+    body:
+      - >-
+        The Pod batch has a <b>toleration</b> that fits the taint. Now node-2 is <b>allowed</b> for it.
+      - >-
+        But it is only allowed. The Pod can still go to any other node, such as node-3.
+    sceneAlt: >-
+      The Pod batch has a toleration. It may go to node-2, or to node-3.
+
+  both:
+    short: Both together
+    label: "A node only for these Pods"
+    kind: Rule
+    body:
+      - >-
+        Do you want the Pod on node-2, and only there? Then you need two things.
+      - >-
+        The <b>taint</b> keeps all others out. A <b>label</b> on the node, with a <code>nodeSelector</code> in the Pod, brings this one in.
+    cmd: "kubectl label node node-2 workload=batch"
+    sceneAlt: >-
+      Node-2 has a taint and a label. The Pod batch, with a node selector, runs on it. The Pod web runs on node-1.
+
+  execute:
+    short: NoExecute
+    label: "Out, now"
+    kind: Rule
+    body:
+      - >-
+        The effect <b>NoExecute</b> is stronger. It also sends away Pods that <b>already run</b> there and do not tolerate it.
+      - >-
+        There is a soft effect too: PreferNoSchedule. The scheduler then tries not to use the node.
+    sceneAlt: >-
+      The taint of node-2 is now NoExecute. The Pod web, which ran there, must go.
+
+  sick:
+    short: A sick node
+    label: "The cluster sets taints too"
+    kind: Process
+    body:
+      - >-
+        Does a node stop answering? Then Kubernetes gives it a <b>taint</b> with NoExecute by itself.
+      - >-
+        Each normal Pod gets a toleration for that, for <b>5 minutes</b>, unless you set your own. So a short problem moves nothing.
+    cmd: "kubectl get pod web -o jsonpath='{.spec.tolerations}'"
+    sceneAlt: >-
+      Node-2 is not ready and has a taint. The Pod web may stay there for 5 minutes.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Taint</b>: the node keeps Pods away.
+      - >-
+        <b>Toleration</b>: this Pod is allowed, but not sent there.
+      - >-
+        For a node of its own, a Pod needs a <b>label too</b>.
+    leadsTo: "Your shop has six Pods. How do you keep them even over two data centers?"
+    check:
+      question: "Your Pod has the right toleration, but it runs on a normal node. Is something broken?"
+      answer: "No. A toleration only allows the node. Add a label to the node and a nodeSelector to the Pod."
+    sceneAlt: >-
+      Node-2 has a label and a taint. The Pod batch, with a node selector, runs on it. The Pod web runs on node-1.
+
+examDetails:
+  - question: "How do you remove a taint?"
+    answer: "With the same command and a minus at the end: <code>kubectl taint nodes node-2 workload=batch:NoSchedule-</code>."
+    source: { title: "Taints and Tolerations", url: "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/" }

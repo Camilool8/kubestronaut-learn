@@ -1,0 +1,416 @@
+lesson: "12.3"
+claims:
+  - id: c1
+    where: steps.denied.body.1
+    claim: "Authorization is the step that decides what an authenticated caller may do."
+    source: access
+    url: https://kubernetes.io/docs/concepts/security/controlling-access/
+    passage: "After the request is authenticated as coming from a specific user, the request must be authorized."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c2
+    where: steps.denied.body.1
+    claim: "A new ServiceAccount may do almost nothing."
+    source: sa
+    url: https://kubernetes.io/docs/concepts/security/service-accounts/
+    passage: "get no permissions by default other than the default API discovery permissions that Kubernetes grants to all authenticated principals"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says this of the default ServiceAccount; a new ServiceAccount has no binding either."
+  - id: c3
+    where: steps.denied.body.1
+    claim: "A new ServiceAccount could not list Pods."
+    source: sa
+    url: https://kubernetes.io/docs/concepts/security/service-accounts/
+    passage: "get no permissions by default other than the default API discovery permissions that Kubernetes grants to all authenticated principals"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c4
+    where: steps.denied.body.2
+    claim: "All is forbidden until something allows it."
+    source: authz
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authorization/
+    passage: "In other words: access is denied by default."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c5
+    where: steps.denied.body.2
+    claim: "RBAC has no rule that forbids."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "Permissions are purely additive (there are no \"deny\" rules)."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "True of RBAC. Other authorizers, such as a webhook, can deny."
+  - id: c6
+    where: steps.role.body.1
+    claim: "A Role is a list of rights in one namespace."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "A Role always sets permissions within a particular namespace"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c7
+    where: steps.role.body.1
+    claim: "A Role can allow get, list and watch on Pods."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "Create a Role named \"pod-reader\" that allows users to perform get, watch and list on pods:"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c8
+    where: steps.role.body.2
+    claim: "A Role does not say who gets the rights; a binding does."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "A role binding grants the permissions defined in a role to a user or set of users."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c9
+    where: steps.role.body.2
+    claim: "With only the Role, the answer for ci was still no."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "A role binding grants the permissions defined in a role to a user or set of users."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c10
+    where: steps.role.note.text
+    claim: "get reads one object, list reads a collection, watch follows changes."
+    source: authz
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authorization/
+    passage: "list (for collections, including full object content), watch (for watching an individual resource or collection of resources)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The same table maps POST to create, PUT to update, PATCH to patch and DELETE to delete. It adds that get, list and watch can all return the full details of an object."
+  - id: c11
+    where: steps.binding.body.1
+    claim: "A RoleBinding joins who (subjects) and which Role."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "It holds a list of subjects (users, groups, or service accounts), and a reference to the role being granted."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c12
+    where: steps.binding.body.2
+    claim: "With the RoleBinding the answer was yes for list and no for delete."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "A RoleBinding grants permissions within a specific namespace"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c13
+    where: steps.binding.body.2
+    claim: "This way of giving rights is RBAC."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "Role-based access control (RBAC) is a method of regulating access to computer or network resources based on the roles of individual users"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c14
+    where: steps.other.body.1
+    claim: "The Role and the RoleBinding count only in their own namespace."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "A RoleBinding grants permissions within a specific namespace whereas a ClusterRoleBinding grants that access cluster-wide."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c15
+    where: steps.other.body.1
+    claim: "With the RoleBinding in dev, the answer in the other namespace was no."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "A Role always sets permissions within a particular namespace"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c16
+    where: steps.other.body.2
+    claim: "A stolen token of ci gives rights only in dev."
+    source: good
+    url: https://kubernetes.io/docs/concepts/security/rbac-good-practices/
+    passage: "Use RoleBindings as opposed to ClusterRoleBindings to give users rights only within a specific namespace."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Rights that were granted. Every authenticated caller also gets the default discovery rights everywhere."
+  - id: c17
+    where: steps.cluster.body.1
+    claim: "A ClusterRole is not in a namespace."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "ClusterRole, by contrast, is a non-namespaced resource."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c18
+    where: steps.cluster.body.1
+    claim: "Kubernetes brings default ClusterRoles, such as view."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "create a set of default ClusterRole and ClusterRoleBinding objects."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c19
+    where: steps.cluster.body.2
+    claim: "The ClusterRole view reads most objects in a namespace."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "Allows read-only access to see most objects in a namespace."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c20
+    where: steps.cluster.body.2
+    claim: "The ClusterRole view does not show Secrets."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "This role does not allow viewing Secrets"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page also says view does not show roles or role bindings, so 'almost all' is right."
+  - id: c21
+    where: steps.cluster.body.2
+    claim: "A ClusterRoleBinding would give the rights in every namespace."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "A RoleBinding grants permissions within a specific namespace whereas a ClusterRoleBinding grants that access cluster-wide."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c22
+    where: steps.reuse.body.1
+    claim: "A RoleBinding can use a ClusterRole."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "a RoleBinding can reference a ClusterRole and bind that ClusterRole to the namespace of the RoleBinding."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c23
+    where: steps.reuse.body.2
+    claim: "The rights of a ClusterRole in a RoleBinding count only in the namespace of that RoleBinding."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "bind that ClusterRole to the namespace of the RoleBinding."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c24
+    where: steps.reuse.body.2
+    claim: "With a RoleBinding to the ClusterRole view in prod, ci could list Pods there but not read Secrets."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "This role does not allow viewing Secrets"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c25
+    where: steps.recap.body.1
+    claim: "A Role holds what is allowed."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "An RBAC Role or ClusterRole contains rules that represent a set of permissions."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c26
+    where: steps.recap.body.2
+    claim: "A RoleBinding says who gets the Role, in one namespace."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "A RoleBinding grants permissions within a specific namespace"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c27
+    where: steps.recap.body.3
+    claim: "Give as little as you can."
+    source: sa
+    url: https://kubernetes.io/docs/concepts/security/service-accounts/
+    passage: "grant the minimum permissions required by each service account."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c28
+    where: steps.recap.body.3
+    claim: "All else is forbidden."
+    source: authz
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authorization/
+    passage: "In other words: access is denied by default."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c29
+    where: steps.recap.check.answer
+    claim: "RBAC has no rule that forbids; leave delete out of every role that ci gets."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "Permissions are purely additive (there are no \"deny\" rules)."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c30
+    where: codeComments.2
+    claim: "kind: Role holds what is allowed (rules)."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "An RBAC Role or ClusterRole contains rules that represent a set of permissions."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c31
+    where: codeComments.5
+    claim: "The namespace field limits the Role to this namespace."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "A Role always sets permissions within a particular namespace"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c32
+    where: codeComments.9
+    claim: "The verbs get, list and watch read but do not change."
+    source: authz
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authorization/
+    passage: "get (for individual resources), list (for collections, including full object content), watch"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Reads only; the page cautions that list and watch return full object contents too."
+  - id: c33
+    where: codeComments.12
+    claim: "The RoleBinding says who gets the Role."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "It holds a list of subjects (users, groups, or service accounts), and a reference to the role being granted."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c34
+    where: codeComments.18
+    claim: "The subject is one caller, a ServiceAccount."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "Subjects can be groups, users or ServiceAccounts."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c35
+    where: codeComments.23
+    claim: "roleRef names the Role that is granted."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "a reference to the role being granted."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c36
+    where: code
+    claim: "Applying rbac.yaml let the ServiceAccount ci list Pods in dev, but not delete them."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "Create a Role named \"pod-reader\" that allows users to perform get, watch and list on pods:"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c37
+    where: examDetails.0.answer
+    claim: "kubectl create role makes a Role with --verb and --resource."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "kubectl create role foo --verb=get,list,watch --resource=replicasets.apps"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page shows --verb repeated for pod-reader, and the comma form for foo."
+  - id: c38
+    where: examDetails.1.answer
+    claim: "The roleRef of a binding cannot be changed; delete the binding and create a new one."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "If you do want to change the roleRef for a binding, you need to remove the binding object and create a replacement."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c39
+    where: examDetails.1.answer
+    claim: "A change of roleRef was refused, because the field is immutable."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "After you create a binding, you cannot change the Role or ClusterRole that it refers to."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c40
+    where: examDetails.2.answer
+    claim: "kubectl auth can-i --list prints all that is allowed; --as can name a ServiceAccount."
+    source: can-i
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_auth/kubectl_auth_can-i/
+    passage: "List all allowed actions in namespace \"foo\" kubectl auth can-i --list --namespace=foo"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26

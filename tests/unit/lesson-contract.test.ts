@@ -83,6 +83,13 @@ describe.each(lessons.map((l) => [l.def.id, l] as const))("lesson %s", (_id, { d
     }
   });
 
+  // An object that `view` never names is not hidden by anything, so it would stand in every step.
+  test("everything that is drawn is in at least one step", () => {
+    const { actors } = mount();
+    const shown = new Set(def.steps.flatMap((step) => Object.entries(scene.view(step.state)).filter(([, v]) => v.o > 0).map(([id]) => id)));
+    expect([...actors.keys()].filter((id) => !shown.has(id))).toEqual([]);
+  });
+
   test(`a step's motion is over within ${MAX_MOVE_MS}ms, unless the lesson simulates a controller`, () => {
     if (SIMULATIONS[def.id]) return;
     for (const m of moves()) expect(timelineEnd(scene.plan(m.from, m.to)), m.name).toBeLessThanOrEqual(MAX_MOVE_MS);

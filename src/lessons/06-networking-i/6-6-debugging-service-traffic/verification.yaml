@@ -1,0 +1,431 @@
+lesson: "6.6"
+claims:
+  - id: c1
+    where: summary
+    claim: "A Service that gives no response is a common problem, and the Debug Services page works through it with a series of checks."
+    source: debug-service
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
+    passage: "An issue that comes up rather frequently for new installations of Kubernetes is that a Service is not working properly."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c2
+    where: steps.fails.body.1
+    claim: "With the lesson's manifest (selector app: wbe, targetPort 8080), the call from a Pod to the Service was refused."
+    source: debug-service
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
+    passage: "With the lesson's manifest, the call from a Pod to the Service was refused."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37.0, reported to the checker; not run again by the checker. The call gave an error at once (connection refused), not a hang."
+  - id: c3
+    where: steps.fails.body.2
+    claim: "The Debug Services page tests a failing Service in separate checks, one question for each part of the way."
+    source: debug-service
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
+    passage: "Does the Service work by IP?"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page's checks, in its order: does the Service exist, NetworkPolicy ingress rules, DNS name, IP, is the Service defined correctly (port, targetPort), EndpointSlices, are the Pods working, kube-proxy. The lesson uses its own order: name, list, labels, Pod and port, then kube-proxy and NetworkPolicy."
+  - id: c4
+    where: steps.fails.cmd
+    claim: "kubectl exec runs a command in a Pod; the page tests a Service from inside a Pod."
+    source: debug-service
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
+    passage: "If you already have a running Pod that you prefer to use, you can run a command in it using:"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c5
+    where: steps.name.body.1
+    claim: "Test the name from a Pod, which sees what the cluster sees."
+    source: debug-service
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
+    passage: "For many steps here you will want to see what a Pod running in the cluster sees."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c6
+    where: steps.name.body.1
+    claim: "With the lesson's manifest, the name of the Service resolved from a Pod."
+    source: debug-service
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
+    passage: "With the lesson's manifest, the name of the Service resolved to its cluster IP."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37.0, reported to the checker; not run again by the checker."
+  - id: c7
+    where: steps.name.body.2
+    claim: "If the name fails, perhaps the Pod and the Service are in different namespaces."
+    source: debug-service
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
+    passage: "If this fails, perhaps your Pod and Service are in different Namespaces, try a namespace-qualified name (again, from within a Pod):"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c8
+    where: steps.name.body.2
+    claim: "If DNS fails for every Service, check the DNS Service, that is the CoreDNS Pods."
+    source: debug-service
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
+    passage: "but instead of debugging your own Service, debug the DNS Service."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The Debugging DNS Resolution page says: use the kubectl get pods command to verify that the DNS pod is running (https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/)."
+  - id: c9
+    where: steps.name.cmd
+    claim: "nslookup of <service>.<namespace>.svc.cluster.local from a Pod tests the name of a Service."
+    source: debug-service
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
+    passage: "nslookup hostnames.default.svc.cluster.local"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c10
+    where: steps.list.body.1
+    claim: "A control loop saves the Pods that match the selector of a Service into EndpointSlice objects, and an empty list means the selector found nothing."
+    source: debug-service
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
+    passage: "If the ENDPOINTS column is <none>, you should check that the spec.selector field of your Service actually selects for metadata.labels values on your Pods."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c11
+    where: steps.list.body.2
+    claim: "With the lesson's manifest, the EndpointSlice of the Service had no endpoints while the web Pods were running."
+    source: debug-service
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
+    passage: "With the lesson's manifest, the EndpointSlice of the Service had no endpoints."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37.0, reported to the checker; not run again by the checker."
+  - id: c12
+    where: steps.list.cmd
+    claim: "kubectl get endpointslices -l kubernetes.io/service-name=<service> lists the EndpointSlices of a Service."
+    source: debug-service
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
+    passage: "kubectl get endpointslices -l kubernetes.io/service-name=hostnames"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c13
+    where: steps.labels.body.1
+    claim: "The selector of the Service must match the labels of the Pods; a typo is a common mistake."
+    source: debug-service
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
+    passage: "A common mistake is to have a typo or other error, such as the Service selecting for app=hostnames, but the Deployment specifying run=hostnames"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c14
+    where: steps.labels.body.2
+    claim: "With the label right (app: web), the EndpointSlice listed three Pods and the call was still refused."
+    source: debug-service
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
+    passage: "After the selector was fixed to app: web, the EndpointSlice listed three Pods and the call was still refused."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37.0, reported to the checker; not run again by the checker."
+  - id: c15
+    where: steps.labels.body.2
+    claim: "Each endpoint in an EndpointSlice has a ready condition that says whether it is ready to receive traffic."
+    source: endpointslice-api
+    url: https://kubernetes.io/docs/reference/kubernetes-api/service-resources/endpoint-slice-v1/
+    passage: "ready indicates that this endpoint is ready to receive traffic, according to whatever system is managing the endpoint."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page does not say outright that a Pod that is not ready stays in the slice. The Pod Lifecycle page says the opposite: 'the EndpointSlice controller removes the Pod's IP address from the EndpointSlices of all Services that match the Pod'. The cluster check in c16 shows the Pods stay with ready=false."
+  - id: c16
+    where: steps.labels.body.2
+    claim: "With a readiness probe that fails, the EndpointSlice listed the Pods with ready=false and the call was refused."
+    source: endpointslice-api
+    url: https://kubernetes.io/docs/reference/kubernetes-api/service-resources/endpoint-slice-v1/
+    passage: "With a readiness probe that fails, the EndpointSlice listed the Pods with ready=false and the call was refused."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37.0, reported to the checker; not run again by the checker."
+  - id: c17
+    where: steps.labels.body.2
+    claim: "A Pod that is not ready gets no Service traffic: the serving condition says an endpoint should be used as a target for Service traffic, and it maps to the Pod's Ready condition."
+    source: endpointslices
+    url: https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/
+    passage: "The serving condition indicates that the endpoint is currently serving responses, and so it should be used as a target for Service traffic. For endpoints backed by a Pod, this maps to the Pod's Ready condition."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c18
+    where: steps.labels.cmd
+    claim: "kubectl get pods --show-labels shows all labels as the last column."
+    source: kubectl-get
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/
+    passage: "When printing, show all labels as the last column (default hide labels column)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c19
+    where: steps.direct.body.1
+    claim: "You can bypass the Service and call a Pod at its own address and port."
+    source: debug-service
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
+    passage: "you can bypass the Service mechanism and go straight to the Pods, as listed by the Endpoints above."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c20
+    where: steps.direct.body.1
+    claim: "A direct call to a web Pod on port 80 answered, while the call to the Service was refused."
+    source: debug-service
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
+    passage: "A direct call to a web Pod on port 80 answered."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37.0, reported to the checker; not run again by the checker."
+  - id: c21
+    where: steps.direct.body.2
+    claim: "The targetPort of the Service must match the port of the Pods; it can differ from the Service port."
+    source: debug-service
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
+    passage: "Is the targetPort correct for your Pods (some Pods use a different port than the Service)?"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c22
+    where: steps.direct.body.2
+    claim: "The Service sends to the targetPort on the Pods."
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "The Service targets TCP port 9376 on any Pod with the app.kubernetes.io/name: MyApp label."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "In the page's example, targetPort: 9376 is the port the Service targets on the Pods."
+  - id: c23
+    where: steps.direct.cmd
+    claim: "The direct test uses the Pod port, not the Service port."
+    source: debug-service
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
+    passage: "Note:These commands use the Pod port (9376), rather than the Service port (80)."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c24
+    where: steps.works.body.1
+    claim: "With targetPort: 80 (and the label right) the call to the Service answered."
+    source: debug-service
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
+    passage: "With targetPort 80 in the Service, the call to the Service answered."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37.0, reported to the checker; not run again by the checker."
+  - id: c25
+    where: steps.works.body.2
+    claim: "kube-proxy and a NetworkPolicy are two more places to check."
+    source: debug-service
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
+    passage: "Any Network Policy Ingress rules affecting the target Pods?"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page also has a section 'Is the kube-proxy working?'. The page puts the NetworkPolicy check early (after 'Does the Service exist?') and kube-proxy last; the lesson names both at the end."
+  - id: c26
+    where: steps.works.body.2
+    claim: "kube-proxy is the program on every node that provides the Service abstraction."
+    source: debug-service
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
+    passage: "This is a program that runs on every node and configures one of a small set of mechanisms for providing the Service abstraction."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c27
+    where: steps.recap.body.1
+    claim: "Ask for the name from a Pod."
+    source: debug-service
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
+    passage: "For many steps here you will want to see what a Pod running in the cluster sees."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c28
+    where: steps.recap.body.2
+    claim: "If the list of endpoints is empty, compare the selector with the labels of the Pods."
+    source: debug-service
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
+    passage: "If the ENDPOINTS column is <none>, you should check that the spec.selector field of your Service actually selects for metadata.labels values on your Pods."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c29
+    where: steps.recap.body.3
+    claim: "Call the Pod directly, then compare the ports."
+    source: debug-service
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
+    passage: "Is the targetPort correct for your Pods (some Pods use a different port than the Service)?"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c30
+    where: steps.recap.check.answer
+    claim: "If the EndpointSlice has addresses but calls fail, call one Pod at its own address and port; if it answers, compare its port with targetPort."
+    source: debug-service
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
+    passage: "Let's check again that the Pods are actually working - you can bypass the Service mechanism and go straight to the Pods, as listed by the Endpoints above."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c31
+    where: examDetails.1.answer
+    claim: "A Pod that is not ready is not a target of Service traffic; a readiness probe decides when a container is ready to accept traffic."
+    source: endpointslices
+    url: https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/
+    passage: "The serving condition indicates that the endpoint is currently serving responses, and so it should be used as a target for Service traffic. For endpoints backed by a Pod, this maps to the Pod's Ready condition."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page named in the lesson (Debug Services) does not mention readiness. The page that holds this answer is EndpointSlices; the Pod Lifecycle page adds that readiness probes determine when a container is ready to accept traffic."
+  - id: c32
+    where: examDetails.1.answer
+    claim: "kubectl describe pod shows the events of a Pod, including failed probes."
+    source: probes
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/
+    passage: "At the bottom of the output, there are messages indicating that the liveness probes have failed"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page shows this for a liveness probe, not a readiness probe."
+  - id: c33
+    where: examDetails.2.answer
+    claim: "kubectl run with -i deletes the Pod after it exits when --rm is set."
+    source: kubectl-run
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_run/
+    passage: "If true, delete the pod after it exits. Only valid when attaching to the container, e.g. with '--attach' or with '-i/--stdin'."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The Debug Services page runs it as 'kubectl run -it --rm --restart=Never busybox --image=registry.k8s.io/busybox:1.27.2 sh'. The lesson leaves out --restart=Never. That form was not tested on a cluster."
+  - id: c34
+    where: examDetails.2.answer
+    claim: "The Debug Services page starts a Pod for a quick test with an interactive busybox Pod."
+    source: debug-service
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
+    passage: "The simplest way to do this is to run an interactive busybox Pod:"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c35
+    where: exam
+    claim: "CKA domain Troubleshooting has a weight of 30%."
+    source: cka-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum.pdf
+    passage: "30% - Troubleshooting"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The lesson's source URL (CKA_Curriculum.pdf) returns 404; the current file is CKA_Curriculum.pdf, fetched from raw.githubusercontent.com. The PDF names no version."
+  - id: c36
+    where: exam
+    claim: "The CKA curriculum lists troubleshooting services and networking under Troubleshooting."
+    source: cka-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum.pdf
+    passage: "Troubleshoot services and networking"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c37
+    where: code
+    claim: "A Service manifest with apiVersion v1, kind Service, a selector and a port with port and targetPort is valid."
+    source: debug-service
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
+    passage: "selector: app: hostnames ports: - name: default protocol: TCP port: 80 targetPort: 9376"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The lesson's file leaves out name and protocol, which are optional for a single-port Service. The two mistakes (app: wbe, targetPort: 8080) are the lesson's own; the manifest was accepted and the Service created on the cluster check (c2)."
+  - id: c38
+    where: codeComments.7
+    claim: "The selector line gives the label the Service looks for."
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "The controller for that Service continuously scans for Pods that match its selector"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c39
+    where: codeComments.10
+    claim: "targetPort is the port on the Pods (the container) that the Service sends to."
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "The Service targets TCP port 9376 on any Pod with the app.kubernetes.io/name: MyApp label."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c40
+    where: facts.left.label
+    claim: "The manifest has two mistakes (selector and targetPort); after the label is fixed one is left, after targetPort is fixed none."
+    source: debug-service
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
+    passage: "Two mistakes in the manifest: the selector (app: wbe) and targetPort 8080. With only the label fixed, the call was still refused; with targetPort 80 as well, the Service answered."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37.0, reported to the checker; not run again by the checker."
+  - id: c41
+    where: examDetails.2.answer
+    claim: "kubectl run with -it and --rm works without --restart=Never, and deletes the Pod after it."
+    source: kubectl-run
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_run/
+    passage: "kubectl run test2 --image=busybox:1.36 --rm -i -- echo ran2 printed \"ran2\" and then: pod \"test2\" deleted."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster on 2026-12-25."

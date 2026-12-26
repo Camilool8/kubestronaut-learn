@@ -1,0 +1,133 @@
+title: Building a cluster with kubeadm
+summary: >-
+  Two prepared machines, and no cluster. Which commands connect them?
+
+facts: {}
+
+sceneLabels:
+  first: "First machine"
+  firstSub: "prepared"
+  tool: "kubeadm init"
+  toolSub: "you run it once"
+  files: "Four files"
+  filesSub: "static Pods"
+  kubelet: "kubelet"
+  reads: "starts them"
+  cp: "Control plane"
+  four: "four Pods"
+  admin: "admin.conf"
+  adminSub: "full rights"
+  you: "kubectl"
+  yours: "your computer"
+  nr: "NotReady"
+  nrSub: "no network yet"
+  net: "Network plugin"
+  netSub: "you choose it"
+  worker: "Worker"
+  join: "kubeadm join"
+  token: "Token"
+  tokenSub: "24 hours"
+  ready: "Worker"
+  readySub: "Ready"
+
+codeComments:
+  "3": the version of the control plane
+  "4": later, more control planes can stand behind this name
+  "6": must fit your network plugin
+
+steps:
+  init:
+    short: init
+    label: "One command, once"
+    kind: Process
+    body:
+      - >-
+        On the first machine, run <code>kubeadm init</code>. This machine becomes <b>the control plane</b>.
+      - >-
+        Your choices are in a file: the version, one address for the API server, and the <b>addresses for the Pods</b>.
+    cmd: "sudo kubeadm init --config kubeadm.yaml"
+    sceneAlt: >-
+      You run kubeadm init once, on the first machine, which is prepared.
+
+  files:
+    short: Files
+    label: "It writes files, the kubelet starts them"
+    kind: Process
+    body:
+      - >-
+        kubeadm makes the certificates. Then it writes four files: for the API server, etcd, the scheduler and the controller manager.
+      - >-
+        The kubelet reads this folder, and starts each file as a Pod. These are <b>static Pods</b>.
+    cmd: "sudo ls /etc/kubernetes/manifests"
+    sceneAlt: >-
+      Four files are on the machine, for static Pods. The kubelet reads and starts them.
+
+  admin:
+    short: Your file
+    label: "Your way in"
+    kind: Rule
+    body:
+      - >-
+        The four parts run. kubeadm also wrote <code>admin.conf</code>, with <b>full rights</b> in the cluster. Copy it to your computer, and <code>kubectl</code> works.
+      - >-
+        Do not share it. Give other people <b>their own user</b>.
+    cmd: "kubectl get nodes"
+    sceneAlt: >-
+      The control plane has its four Pods. The file admin.conf, with full rights, goes to kubectl on your computer.
+
+  network:
+    short: Network
+    label: "Why is it NotReady?"
+    kind: Process
+    body:
+      - >-
+        Your node says <b>NotReady</b>. That is no error: kubeadm installs <b>no network plugin</b>, because you choose it.
+      - >-
+        Apply one, for example Calico or Cilium. Seconds later, the node is Ready, and the DNS Pods start too.
+    cmd: "kubectl get pods -n kube-system"
+    sceneAlt: >-
+      The first machine is NotReady, because it has no network yet. You choose a network plugin and add it.
+
+  join:
+    short: join
+    label: "The second machine"
+    kind: Process
+    body:
+      - >-
+        At its end, <code>kubeadm init</code> showed a <b>join command</b>. Run it on the next machine, as root.
+      - >-
+        The kubelet there asks the API server for a certificate, and gets it. The machine is now <b>a worker node</b>.
+    cmd: "kubectl get nodes"
+    sceneAlt: >-
+      A worker with its kubelet joins the control plane, with kubeadm join.
+
+  token:
+    short: Token
+    label: "A token for one day"
+    kind: Rule
+    body:
+      - >-
+        The join command has a <b>token</b>. It proves that this machine may come in, and it ends <b>after 24 hours</b>.
+      - >-
+        Do you add a machine next month? Make a new one. This command shows the whole join line.
+    cmd: "sudo kubeadm token create --print-join-command"
+    sceneAlt: >-
+      The worker shows a token to join. It is good for 24 hours.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>init</b> once, on the first machine.
+      - >-
+        <b>A network plugin</b>, or the nodes stay NotReady.
+      - >-
+        <b>join</b> on each other machine, with a token.
+    leadsTo: "The cluster runs. What do you lose if the disk of the first machine breaks?"
+    check:
+      question: "All nodes are NotReady after kubeadm init and join. What is missing?"
+      answer: "The network plugin. kubeadm does not install one."
+    sceneAlt: >-
+      The control plane with its four Pods, and a worker that is Ready and runs a Pod.

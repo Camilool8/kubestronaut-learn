@@ -1,0 +1,103 @@
+title: Pod-level resources
+summary: >-
+  The app has too little memory, and its small helper has too much. Can they share?
+
+facts: {}
+
+sceneLabels:
+  app: "app"
+  appSub: "at its limit"
+  logs: "logs"
+  logsSub: "uses little"
+  pod: "Pod shop"
+  podSub: "256Mi for both"
+  appMore: "app"
+  appMoreSub: "takes what is free"
+  node: "node-1"
+  nodeSub: "keeps 128Mi"
+  one: "one number"
+  own: "its own limit"
+  refused: "refused"
+  tooBig: "512Mi"
+
+codeComments:
+  "6": for the whole Pod, not for one container
+  "7": the node keeps this
+  "8": both containers together
+
+steps:
+  each:
+    short: One each
+    label: "Each container has its own limit"
+    kind: Concept
+    body:
+      - >-
+        The Pod is open. Each container has a limit of 128Mi. The app needs more and <b>stands at its limit</b>.
+      - >-
+        The helper <code>logs</code> uses only a little. But the app <b>cannot take the rest</b>.
+    sceneAlt: >-
+      The open Pod shop with two containers. Each has a dashed line around it. app is at its limit, and logs uses little.
+
+  shared:
+    short: One for all
+    label: "Write the numbers on the Pod"
+    kind: Concept
+    body:
+      - >-
+        You can write the numbers once, <b>for the whole Pod</b>. Here both containers together may use 256Mi.
+      - >-
+        Now the app can take what the helper does not need. You do not guess a number <b>for each helper</b>.
+    note:
+      title: "This is Beta"
+      text: "It is on from the start since Kubernetes 1.34. The control plane and all nodes need that version."
+    cmd: "kubectl get pod shop -o jsonpath='{.spec.resources}'"
+    sceneAlt: >-
+      One dashed line goes around both containers of the Pod shop: 256Mi for both. app takes what is free.
+
+  reserved:
+    short: What is kept
+    label: "The scheduler counts one number"
+    kind: Process
+    body:
+      - >-
+        The scheduler takes <b>the request of the Pod</b>, 128Mi, and looks for a node with that much room.
+      - >-
+        It does not add up the containers any more. So you see <b>one number</b> for the whole Pod.
+    cmd: "kubectl describe nodes | grep -A8 'Allocated resources'"
+    sceneAlt: >-
+      The Pod shop stands on node-1. The node keeps one ground of 128Mi for the whole Pod.
+
+  both:
+    short: Both levels
+    label: "A limit for one container too"
+    kind: Rule
+    body:
+      - >-
+        You can use both. Give <code>logs</code> its <b>own small limit</b>, so that it can never take everything.
+      - >-
+        It must fit into the limit of the Pod. If you write 512Mi for <code>logs</code>, the API server <b>refuses the Pod</b>.
+    sceneAlt: >-
+      One dashed line goes around both containers. logs has a second, smaller line of its own.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Pod-level resources</b>: one request and one limit for all containers.
+      - >-
+        The containers <b>share</b> what is there.
+      - >-
+        One container can have its own <b>smaller limit</b> too.
+    leadsTo: "Every Pod has its numbers. What does a node do when its memory runs out all the same?"
+    check:
+      question: "Your Pod has a limit of 256Mi for all. The app uses 200Mi. How much can the helper use now?"
+      answer: "At most 56Mi. Both share the limit of the Pod."
+    sceneAlt: >-
+      One dashed line goes around both containers of the Pod shop: 256Mi for both. app takes what is free.
+
+examDetails:
+  - question: "Which QoS class does a Pod with Pod-level numbers get?"
+    answer: "Guaranteed, if request and limit are the same for CPU and for memory. If not, Burstable."
+    source: { title: "Pod Quality of Service Classes", url: "https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/" }

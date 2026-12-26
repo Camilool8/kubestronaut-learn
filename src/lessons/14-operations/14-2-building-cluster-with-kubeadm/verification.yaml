@@ -1,0 +1,312 @@
+lesson: "14.2"
+claims:
+  - id: c1
+    where: codeComments.3
+    claim: "kubernetesVersion in the kubeadm file sets the version of the control plane."
+    source: init
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-init/
+    passage: "To provide kubernetesVersion which affects the version of the images."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c2
+    where: codeComments.4
+    claim: "controlPlaneEndpoint is a name behind which more control planes can stand later."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "kubeadm join. Later you can modify cluster-endpoint to point to the address of your load-balancer in a"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page also says that a single control plane created without --control-plane-endpoint cannot be turned into a highly available one by kubeadm. So it must be set at init."
+  - id: c3
+    where: codeComments.6
+    claim: "podSubnet must fit the network plugin."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "third-party provider you choose, you might need to set the --pod-network-cidr to"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says 'might need': some plugins need a specific value, and the range must not overlap the host networks."
+  - id: c4
+    where: sceneLabels.tokenSub
+    claim: "The join token is good for 24 hours."
+    source: token
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-token/
+    passage: "kubeadm init creates an initial token with a 24-hour TTL."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "The token has a TTL of 24 h by default; with --ttl 0 it never ends. Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker."
+  - id: c5
+    where: sceneLabels.adminSub
+    claim: "admin.conf gives full rights."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "The admin.conf file gives the user superuser privileges over the cluster."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c6
+    where: sceneLabels.nrSub
+    claim: "The node is NotReady because there is no network yet."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "(CNI) based Pod network add-on so that your Pods can communicate with each other."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: the node was NotReady with 'cni plugin not initialized' until a network plugin was applied. Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker."
+  - id: c7
+    where: steps.init.body.1
+    claim: "kubeadm init, run on the first machine, makes it the control plane node."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "The control-plane node is the machine where the control plane components run, including"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c8
+    where: steps.init.body.2
+    claim: "kubeadm init can take its choices from a configuration file."
+    source: init
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-init/
+    passage: "It's possible to configure kubeadm init with a configuration file instead of command"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page also marks the configuration file as beta."
+  - id: c9
+    where: steps.files.body.1
+    claim: "kubeadm init generates the certificates of the cluster."
+    source: init
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-init/
+    passage: "Generates a self-signed CA to set up identities for each component in the cluster. The user can provide their"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Measured: init generated the certificates. Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker."
+  - id: c10
+    where: steps.files.body.1
+    claim: "kubeadm writes static Pod files for the API server, controller manager, scheduler and etcd."
+    source: init
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-init/
+    passage: "controller-manager and scheduler. In case an external etcd is not provided,"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Four files only when etcd is local. With an external etcd kubeadm writes three. Measured: four manifests (etcd, kube-apiserver, kube-controller-manager, kube-scheduler). Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker."
+  - id: c11
+    where: steps.files.body.2
+    claim: "The kubelet reads the manifests folder and starts each file as a static Pod."
+    source: init
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-init/
+    passage: "Static Pod manifests are written to /etc/kubernetes/manifests; the kubelet"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: the kubelet started the four manifests. Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker."
+  - id: c12
+    where: steps.admin.body.1
+    claim: "admin.conf has full rights in the cluster."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "The admin.conf file gives the user superuser privileges over the cluster."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: admin.conf has the group kubeadm:cluster-admins, which is bound to cluster-admin. super-admin.conf has system:masters. Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker."
+  - id: c13
+    where: steps.admin.body.1
+    claim: "Copying admin.conf to your computer makes kubectl work there."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "you need to copy the administrator kubeconfig file from your control-plane node"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c14
+    where: steps.admin.body.2
+    claim: "Do not share admin.conf."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "Do not share the admin.conf file with anyone."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c15
+    where: steps.admin.body.2
+    claim: "Other people should get their own user, not admin.conf."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "generate a unique credential to which you grant privileges. You can do"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says to create the credential with kubeadm kubeconfig user and to grant rights with a (cluster)rolebinding."
+  - id: c16
+    where: steps.network.body.1
+    claim: "A NotReady node after init is no error; kubeadm installs no network plugin."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "(CNI) based Pod network add-on so that your Pods can communicate with each other."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: the node was NotReady ('cni plugin not initialized') until a network plugin was applied. Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker."
+  - id: c17
+    where: steps.network.body.1
+    claim: "kubeadm leaves the choice of network plugin to you."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "Kubeadm should be CNI agnostic and the validation of CNI providers is out of the scope"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c18
+    where: steps.network.body.2
+    claim: "Calico and Cilium are network plugins you can apply."
+    source: addons
+    url: https://kubernetes.io/docs/concepts/cluster-administration/addons/
+    passage: "Calico is a networking and network"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page lists both under networking add-ons. Calico and Cilium are third-party projects."
+  - id: c19
+    where: steps.network.body.2
+    claim: "After a network plugin is applied, the node becomes Ready and the DNS Pods start, in seconds."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "Cluster DNS (CoreDNS) will not start up before a network is installed."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: both nodes were Ready 14 seconds after the plugin was applied and CoreDNS ran. The time depends on the plugin and on image pulls. Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker."
+  - id: c20
+    where: steps.join.body.1
+    claim: "kubeadm init prints a kubeadm join command at its end."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "You can now join any number of machines by running the following on each node"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "The page adds 'as root'. Measured: join worked with a token; the join line is printed by init. Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker."
+  - id: c21
+    where: steps.join.body.2
+    claim: "During join, the kubelet asks the API server for a certificate and the control plane signs it automatically."
+    source: join
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-join/
+    passage: "default the control plane signs this CSR request automatically."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says 'by default'."
+  - id: c22
+    where: steps.join.body.2
+    claim: "After join the machine is a worker node."
+    source: join
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-join/
+    passage: "kubeadm join bootstraps a Kubernetes worker node or a control-plane node and adds it to the cluster."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "The same command also makes a control plane node, with an added flag. Measured: the second node joined and was Ready. Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker."
+  - id: c23
+    where: steps.token.body.1
+    claim: "The token in the join command proves the machine may join."
+    source: token
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-token/
+    passage: "Bootstrap tokens are used for establishing bidirectional trust between a node joining"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c24
+    where: steps.token.body.1
+    claim: "The token ends after 24 hours."
+    source: token
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-token/
+    passage: "kubeadm init creates an initial token with a 24-hour TTL."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "This is the default TTL. It can be changed with --ttl, and 0 means never. Measured: the token had a TTL of 24 h. Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker."
+  - id: c25
+    where: steps.token.body.2
+    claim: "kubeadm token create --print-join-command shows the whole join line."
+    source: token
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-token/
+    passage: "Instead of printing only the token, print the full 'kubeadm join' flag needed to join the cluster using the token."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: the command printed a complete join line. Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker."
+  - id: c26
+    where: steps.recap.body.1
+    claim: "kubeadm init runs once, on the first machine."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "To run kubeadm init again, you must first tear down the cluster."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c27
+    where: steps.recap.body.2
+    claim: "Without a network plugin the nodes stay NotReady."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "(CNI) based Pod network add-on so that your Pods can communicate with each other."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: NotReady until a network plugin was applied. Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker."
+  - id: c28
+    where: steps.recap.body.3
+    claim: "Run join on each other machine, with a token."
+    source: join
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-join/
+    passage: "kubeadm join bootstraps a Kubernetes worker node or a control-plane node and adds it to the cluster."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c29
+    where: steps.recap.check.answer
+    claim: "If all nodes are NotReady after init and join, the network plugin is missing; kubeadm does not install one."
+    source: create
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+    passage: "Kubeadm should be CNI agnostic and the validation of CNI providers is out of the scope"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Right as the first thing to check. A node can also be NotReady for other reasons, for example a stopped kubelet. Measured on a throwaway two-node cluster built with kubeadm v1.37.0; reported to the checker, not run again by the checker."

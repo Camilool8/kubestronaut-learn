@@ -1,0 +1,32 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: cka-mock-01, question: q07, title: "Fix the NotReady node", domain: Troubleshooting }
+    - { bank: cka-mock-01, question: q05, title: "Repair the aux cluster's scheduler", domain: Troubleshooting }
+  reason: "One question is a sick node, and the other is a cluster that places no Pods."
+ownCluster:
+  kubeadm: |
+    # Do this only on a cluster for tests. Run it on the control plane node, as root.
+    export KUBECONFIG=/etc/kubernetes/admin.conf
+    kubectl get nodes
+    journalctl -u kubelet -n 5 --no-pager
+    # Take the scheduler away: move its file out of the folder.
+    mv /etc/kubernetes/manifests/kube-scheduler.yaml /root/
+    sleep 15
+    kubectl run late --image=nginx:1.27
+    sleep 5
+    # Pending, and no events.
+    kubectl get pod late
+    kubectl events --for pod/late
+    # Put the file back. The Pod gets its node.
+    mv /root/kube-scheduler.yaml /etc/kubernetes/manifests/
+    sleep 25
+    kubectl get pod late
+    kubectl delete pod late
+  k3s: |
+    # Run this on the machine with k3s, as root. It changes nothing.
+    kubectl get nodes
+    kubectl get --raw '/readyz?verbose' | head -5
+    # The containers, without the API server.
+    crictl ps
+  differences: "K3s has no static Pods: the scheduler is inside of k3s, so you cannot take it away alone. Its log has all parts together."

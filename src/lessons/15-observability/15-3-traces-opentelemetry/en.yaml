@@ -1,0 +1,127 @@
+title: Traces
+summary: >-
+  A click goes through three services, and one of them is slow. Which one?
+
+facts: {}
+
+sceneLabels:
+  shop: "shop"
+  orders: "orders"
+  pay: "payments"
+  slow: "900 ms"
+  s1: "shop"
+  t1: "900 ms"
+  s2: "orders"
+  t2: "650 ms"
+  s3: "payments"
+  t3: "560 ms"
+  head: "traceparent"
+  headSub: "the ID of the trace"
+  sdk: "Library"
+  sdkSub: "in each app"
+  col: "Collector"
+  colSub: "takes and sends on"
+  store: "A store"
+  storeSub: "you can change it"
+  metric: "Metric"
+  metricSub: "that it is slow"
+  trace: "Trace"
+  traceSub: "where it is slow"
+  log: "Log"
+  logSub: "why it is slow"
+
+codeComments: {}
+
+steps:
+  slow:
+    short: Slow
+    label: "One click, three services"
+    kind: Concept
+    body:
+      - >-
+        A person buys something. The shop calls orders, and orders calls payments. All together: 900 ms.
+      - >-
+        Each service has its own logs. But they do not say <b>which lines belong</b> to this one click.
+    sceneAlt: >-
+      One request goes from shop to orders to payments. It takes 900 ms.
+
+  span:
+    short: Span
+    label: "One piece of work"
+    kind: Concept
+    body:
+      - >-
+        Follow only this request. Each piece of its work is <b>a span</b>: a name, a start and an end.
+      - >-
+        The first span covers the whole request. It is the time that <b>the person waits</b>.
+    sceneAlt: >-
+      Below the three Pods lies one bar: shop, 900 ms.
+
+  trace:
+    short: Trace
+    label: "All pieces together"
+    kind: Concept
+    body:
+      - >-
+        Each service adds its own span, inside the span of <b>the one that called</b>. All of them are <b>a trace</b>.
+      - >-
+        Now you see it: payments needs 560 of the 900 ms. Look there first.
+    sceneAlt: >-
+      Three bars: shop with 900 ms, orders with 650 ms, and payments with 560 ms.
+
+  header:
+    short: Header
+    label: "How do they know each other?"
+    kind: Process
+    body:
+      - >-
+        Every call takes a small header with it: <code>traceparent</code>. In it is <b>the ID of the trace</b>.
+      - >-
+        Each service must send it on. If one does not, <b>a new trace</b> starts, and the two are not connected.
+    sceneAlt: >-
+      The header traceparent, with the ID of the trace, goes with each call.
+
+  otel:
+    short: OpenTelemetry
+    label: "One standard for all"
+    kind: Concept
+    body:
+      - >-
+        <b>OpenTelemetry</b> gives you the libraries for your apps, and one format for traces, metrics and logs.
+      - >-
+        Usually the apps send all to <b>a Collector</b>, and it sends the data on to a store, for example Jaeger. Change the store, and your apps stay the same.
+    note:
+      title: "You do not keep every trace"
+      text: "Many requests are the same, and all fine. So many teams keep only a part of them, and those that are slow or have errors. This is sampling."
+    sceneAlt: >-
+      Each app has a library. All send to the Collector, and it sends on to a store.
+
+  together:
+    short: Together
+    label: "Three signals, three questions"
+    kind: Rule
+    body:
+      - >-
+        A metric shows <b>that</b> something is wrong. A trace helps you find where. A log often says <b>why</b>.
+      - >-
+        Write the trace ID into each log line. Then you can go from the slow span to its log.
+    sceneAlt: >-
+      Three signals: a metric shows that it is slow, a trace shows where, and a log shows why.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Span</b>: one piece of work. Trace: all of them.
+      - >-
+        <b>traceparent</b> connects the services.
+      - >-
+        <b>OpenTelemetry</b>: one standard, many stores.
+    leadsTo: "Your app can now tell its story. What does Kubernetes itself say about your Pods?"
+    check:
+      question: "The trace ends at orders, but orders calls payments. What is wrong?"
+      answer: "Probably the header. If orders does not send traceparent to payments, a new trace starts there."
+    sceneAlt: >-
+      Three bars: shop with 900 ms, orders with 650 ms, and payments with 560 ms.

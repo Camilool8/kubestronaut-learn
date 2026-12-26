@@ -14,7 +14,7 @@ export default defineLesson<DaemonState>({
     { id: "static", title: "Create static Pods", url: "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/", publisher: "Kubernetes Documentation" },
     { id: "static-concept", title: "Static Pods", url: "https://kubernetes.io/docs/concepts/workloads/pods/static-pods/", publisher: "Kubernetes Documentation" },
     { id: "kubeadm", title: "Implementation details", url: "https://kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/", publisher: "Kubernetes Documentation" },
-    { id: "ckad-curriculum", title: "Certified Kubernetes Application Developer (CKAD) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum.pdf", publisher: "CNCF" },
+    { id: "ckad-curriculum", title: "Certified Kubernetes Application Developer (CKAD) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/main/CKAD_Curriculum.pdf", publisher: "CNCF" },
   ],
   code: {
     file: "agent.yaml",

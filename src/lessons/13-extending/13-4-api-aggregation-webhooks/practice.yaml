@@ -1,0 +1,23 @@
+simulator:
+  testable: false
+  reason: "No question of the simulator asks for the aggregation layer."
+ownCluster:
+  kubeadm: |
+    # Which API groups does another server answer? Local means the API server itself.
+    kubectl get apiservices | grep -v Local
+    # Ask metrics-server through the API server, as kubectl top does.
+    kubectl get --raw /apis/metrics.k8s.io/v1beta1/nodes
+    kubectl top nodes
+    # Which webhooks are asked before a change, and what if they do not answer?
+    kubectl get validatingwebhookconfigurations,mutatingwebhookconfigurations
+    kubectl get validatingwebhookconfigurations -o jsonpath='{range .items[*].webhooks[*]}{.name}{" "}{.failurePolicy}{"\n"}{end}'
+  k3s: |
+    # Which API groups does another server answer? Local means the API server itself.
+    kubectl get apiservices | grep -v Local
+    # Ask metrics-server through the API server, as kubectl top does.
+    kubectl get --raw /apis/metrics.k8s.io/v1beta1/nodes
+    kubectl top nodes
+    # Which webhooks are asked before a change, and what if they do not answer?
+    kubectl get validatingwebhookconfigurations,mutatingwebhookconfigurations
+    kubectl get validatingwebhookconfigurations -o jsonpath='{range .items[*].webhooks[*]}{.name}{" "}{.failurePolicy}{"\n"}{end}'
+  differences: "K3s brings metrics-server. On a kind cluster, you install it first. A new cluster has no webhooks, so the last two commands find nothing."

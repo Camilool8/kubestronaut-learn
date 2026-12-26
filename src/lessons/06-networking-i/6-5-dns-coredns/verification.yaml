@@ -1,0 +1,451 @@
+lesson: "6.5"
+claims:
+  - id: c1
+    where: summary
+    claim: "An app can reach a Service by a DNS name instead of its IP address."
+    source: dns
+    url: https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/
+    passage: "You can contact Services with consistent DNS names instead of IP addresses."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c2
+    where: steps.asks.body.1
+    claim: "Each Service gets a DNS name."
+    source: dns
+    url: https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/
+    passage: "Services defined in the cluster are assigned DNS names."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Only the first sentence is backed. The full name of the lesson's Service is web.shop.svc.cluster.local; web is its short form inside the namespace (see c13)."
+  - id: c3
+    where: steps.asks.body.2
+    claim: "CoreDNS is the DNS server of the cluster."
+    source: dns-custom
+    url: https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/
+    passage: "CoreDNS is a general-purpose authoritative DNS server that can serve as cluster DNS, complying with the DNS specifications."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c4
+    where: steps.asks.body.2
+    claim: "The DNS name of a normal Service resolves to the cluster IP of the Service."
+    source: dns
+    url: https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/
+    passage: "This resolves to the cluster IP of the Service."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c5
+    where: steps.asks.cmd
+    claim: "In a Pod, nslookup of web.<namespace>.svc.cluster.local answered with the cluster IP of the Service."
+    source: dns
+    url: https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/
+    passage: "nslookup of web.<namespace>.svc.cluster.local from a Pod gave the cluster IP of the Service."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37.0, reported to the checker; not run again by the checker."
+  - id: c6
+    where: steps.asks.cmd
+    claim: "kubectl exec runs a command in a container."
+    source: kubectl-exec
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_exec/
+    passage: "Execute a command in a container."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c7
+    where: steps.file.body.1
+    claim: "The kubelet configures /etc/resolv.conf for each Pod."
+    source: dns
+    url: https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/
+    passage: "DNS queries may be expanded using the Pod's /etc/resolv.conf. kubelet configures this file for each Pod."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c8
+    where: steps.file.body.1
+    claim: "The kubelet passes the address of the cluster DNS Service to each container (flag --cluster-dns)."
+    source: dns-custom
+    url: https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/
+    passage: "The kubelet passes DNS resolver information to each container with the --cluster-dns=<dns-service-ip> flag."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The nameserver is the IP of the Service named kube-dns, which is the CoreDNS Service; the page says so in a note. CoreDNS Pods stand behind that address."
+  - id: c9
+    where: steps.file.body.2
+    claim: "The search list of /etc/resolv.conf expands a short name: a query for web becomes web.shop.svc.cluster.local."
+    source: dns
+    url: https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/
+    passage: "For example, a query for just data may be expanded to data.test.svc.cluster.local. The values of the search option are used to expand queries."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c10
+    where: steps.file.cmd
+    claim: "The resolv.conf of a Pod has a nameserver line, a search line with <namespace>.svc.cluster.local svc.cluster.local cluster.local, and options ndots:5."
+    source: dns
+    url: https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/
+    passage: "search <namespace>.svc.cluster.local svc.cluster.local cluster.local options ndots:5"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c11
+    where: steps.file.cmd
+    claim: "In a Pod, /etc/resolv.conf had the search list <namespace>.svc.cluster.local svc.cluster.local cluster.local, the nameserver 10.96.0.10 and options ndots:5. The Service kube-dns had the cluster IP 10.96.0.10, and two CoreDNS Pods ran."
+    source: dns
+    url: https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/
+    passage: "resolv.conf in a Pod: search <namespace>.svc.cluster.local svc.cluster.local cluster.local, nameserver 10.96.0.10, options ndots:5; kube-dns had the cluster IP 10.96.0.10; two CoreDNS Pods ran."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37.0, reported to the checker; not run again by the checker. On k3s the Service address differs (see practice.yaml)."
+  - id: c12
+    where: steps.spaces.body.1
+    claim: "A DNS query with no namespace is limited to the namespace of the Pod."
+    source: dns
+    url: https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/
+    passage: "DNS queries that don't specify a namespace are limited to the Pod's namespace."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c13
+    where: steps.spaces.body.1
+    claim: "A Service called my-service in namespace my-ns is found as my-service from Pods in my-ns."
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "Pods in the my-ns namespace should be able to find the service by doing a name lookup for my-service (my-service.my-ns would also work)."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c14
+    where: steps.spaces.body.2
+    claim: "Pods in other namespaces must add the namespace to the name, such as my-service.my-ns."
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "Pods in other namespaces must qualify the name as my-service.my-ns."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c15
+    where: steps.spaces.cmd
+    claim: "wget http://web worked in the Service's namespace and gave bad address 'web' in another namespace; web.<namespace> worked from there."
+    source: dns
+    url: https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/
+    passage: "wget http://web worked in the namespace of the Service and gave bad address 'web' in another one; wget web.<namespace> worked from the other namespace."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37.0, reported to the checker; not run again by the checker."
+  - id: c16
+    where: steps.outside.body.1
+    claim: "CoreDNS answers names in the cluster domain and forwards the other queries."
+    source: dns-custom
+    url: https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/
+    passage: "forward: Any queries that are not within the Kubernetes cluster domain are forwarded to predefined resolvers (/etc/resolv.conf)."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "'Only' follows from the forward rule. The cluster domain is cluster.local in the default setup, but the debug page says it could be different in another cluster."
+  - id: c17
+    where: steps.outside.body.1
+    claim: "The cluster domain of the default CoreDNS configuration is cluster.local."
+    source: dns-custom
+    url: https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/
+    passage: "kubernetes cluster.local in-addr.arpa ip6.arpa {"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c18
+    where: steps.outside.body.2
+    claim: "CoreDNS forwards other names to the resolvers listed in /etc/resolv.conf, which for the CoreDNS Pods is the file of the node (default dnsPolicy)."
+    source: coredns-loop
+    url: https://coredns.io/plugins/loop/
+    passage: "CoreDNS uses this /etc/resolv.conf as a list of upstreams to forward requests to."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page says kubelet passes the node's /etc/resolv.conf to all Pods with the default dnsPolicy, and that this includes CoreDNS Pods. The Kubernetes DNS page says: with dnsPolicy Default, the Pod inherits the name resolution configuration from the node."
+  - id: c19
+    where: steps.outside.body.2
+    claim: "CoreDNS keeps answers in a cache for a short time (cache 30)."
+    source: coredns-cache
+    url: https://coredns.io/plugins/cache/
+    passage: "Setting a TTL of 300: cache 300 would cache records up to 300 seconds."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "cache 30 caches records for up to 30 seconds. The Kubernetes page says: cache enables a frontend cache."
+  - id: c20
+    where: steps.outside.cmd
+    claim: "In a Pod, nslookup example.com resolved. The Corefile of the cluster has forward . /etc/resolv.conf and cache 30."
+    source: dns-custom
+    url: https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/
+    passage: "nslookup example.com from a Pod resolved; the Corefile has forward . /etc/resolv.conf and cache 30."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37.0, reported to the checker; not run again by the checker."
+  - id: c21
+    where: steps.settings.body.1
+    claim: "The CoreDNS configuration file is the Corefile, kept in the ConfigMap coredns in kube-system."
+    source: dns-custom
+    url: https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/
+    passage: "you can modify the ConfigMap for the CoreDNS Corefile to change how DNS service discovery behaves for that cluster."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The default ConfigMap on the page has name: coredns and namespace: kube-system."
+  - id: c22
+    where: steps.settings.body.2
+    claim: "A stub domain with its own DNS server is set up by a part for that domain in the Corefile, using the forward plugin."
+    source: dns-custom
+    url: https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/
+    passage: "CoreDNS has the ability to configure stub-domains and upstream nameservers using the forward plugin."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c23
+    where: steps.settings.body.2
+    claim: "CoreDNS reloads a changed Corefile by itself."
+    source: dns-custom
+    url: https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/
+    passage: "reload: Allows automatic reload of a changed Corefile."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page adds: after you edit the ConfigMap, allow two minutes for the change to take effect. The reload plugin checks every 30 seconds, plus or minus 15 seconds."
+  - id: c24
+    where: steps.settings.cmd
+    claim: "kubectl edit changes a resource in the default editor."
+    source: kubectl-edit
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_edit/
+    passage: "Edit a resource from the default editor."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c25
+    where: codeComments.5
+    claim: "The kubernetes plugin answers names in the cluster, from the Services and Pods."
+    source: dns-custom
+    url: https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/
+    passage: "kubernetes: CoreDNS will reply to DNS queries based on IP of the Services and Pods."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c26
+    where: codeComments.9
+    claim: "The forward line handles all other names."
+    source: dns-custom
+    url: https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/
+    passage: "forward: Any queries that are not within the Kubernetes cluster domain are forwarded to predefined resolvers (/etc/resolv.conf)."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c27
+    where: codeComments.12
+    claim: "The reload plugin reloads the Corefile when it changes."
+    source: coredns-reload
+    url: https://coredns.io/plugins/reload/
+    passage: "This plugin allows automatic reload of a changed Corefile."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c28
+    where: code
+    claim: "The Corefile of the lesson is valid: a server block .:53 with errors, health, ready, a kubernetes block for cluster.local in-addr.arpa ip6.arpa with pods insecure and fallthrough, forward, cache, loop, reload and loadbalance."
+    source: dns-custom
+    url: https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/
+    passage: "errors health kubernetes cluster.local in-addr.arpa ip6.arpa { pods insecure fallthrough in-addr.arpa ip6.arpa }"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "This is the head of the second Corefile on the page. The lesson's file is the default Corefile of the page without three details: the lameduck option of health, ttl 30 in the kubernetes block and the prometheus line. All three are optional."
+  - id: c29
+    where: code
+    claim: "forward . /etc/resolv.conf, cache 30, loop, reload and loadbalance follow the kubernetes block, as in the default Corefile."
+    source: dns-custom
+    url: https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/
+    passage: "forward . /etc/resolv.conf cache 30 loop reload loadbalance }"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c30
+    where: code
+    claim: "ready is a CoreDNS plugin that serves an HTTP readiness endpoint, and it is part of the default Corefile."
+    source: dns-custom
+    url: https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/
+    passage: "ready: An HTTP endpoint on port 8181 will return 200 OK, when all plugins that are able to signal readiness have done so."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c31
+    where: code
+    claim: "The Corefile of the cluster has the plugins errors, health, ready, kubernetes, prometheus, forward . /etc/resolv.conf, cache 30, loop, reload and loadbalance."
+    source: dns-custom
+    url: https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/
+    passage: "The Corefile of the cluster has errors, health, ready, kubernetes, prometheus, forward . /etc/resolv.conf, cache 30, loop, reload, loadbalance."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37.0, reported to the checker; not run again by the checker. The lesson's Corefile is this one without the prometheus line."
+  - id: c32
+    where: sceneLabels.search
+    claim: "The search line of a Pod in namespace shop starts with shop.svc.cluster.local."
+    source: dns
+    url: https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/
+    passage: "search <namespace>.svc.cluster.local svc.cluster.local cluster.local"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c33
+    where: sceneLabels.dnsIp
+    claim: "In the example cluster, the nameserver line and CoreDNS are at 10.96.0.10."
+    source: dns-custom
+    url: https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/
+    passage: "nameserver 10.96.0.10 in the resolv.conf of a Pod; the Service kube-dns had the cluster IP 10.96.0.10."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37.0, reported to the checker; not run again by the checker. The address is that of the Service kube-dns, in front of the CoreDNS Pods. It differs between clusters."
+  - id: c34
+    where: steps.recap.body.1
+    claim: "CoreDNS turns the name of a Service into its address."
+    source: dns
+    url: https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/
+    passage: "This resolves to the cluster IP of the Service."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c35
+    where: steps.recap.body.2
+    claim: "Inside the namespace use the short name; from another namespace add the namespace, such as data.prod."
+    source: dns
+    url: https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/
+    passage: "A query for data returns no results, because it uses the Pod's test namespace. A query for data.prod returns the intended result, because it specifies the namespace."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c36
+    where: steps.recap.body.3
+    claim: "CoreDNS asks another DNS server for names outside the cluster."
+    source: dns-custom
+    url: https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/
+    passage: "forward: Any queries that are not within the Kubernetes cluster domain are forwarded to predefined resolvers (/etc/resolv.conf)."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c37
+    where: steps.recap.check.answer
+    claim: "A Service in another namespace is reached with the namespace added to the name."
+    source: dns
+    url: https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/
+    passage: "Access Services in other namespaces by specifying it in the DNS query."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c38
+    where: examDetails.1.answer
+    claim: "The full DNS name of a Service has the form service.namespace.svc.cluster-domain."
+    source: dns
+    url: https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/
+    passage: "with a name of the form my-svc.my-namespace.svc.cluster-domain.example."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page uses cluster-domain.example as the placeholder; the lesson uses the default domain cluster.local."
+  - id: c39
+    where: examDetails.2.answer
+    claim: "A headless Service (without a cluster IP) gets DNS records that resolve to the set of IPs of the Pods it selects."
+    source: dns
+    url: https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/
+    passage: "Unlike normal Services, this resolves to the set of IPs of all of the Pods selected by the Service."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page names it a Service 'without a cluster IP' just before this line."
+  - id: c40
+    where: examDetails.2.answer
+    claim: "Only ready Pods are in the records of a headless Service."
+    source: dns
+    url: https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/
+    passage: "Also, the Pod needs to be ready in order to have a record unless publishNotReadyAddresses=True is set on the Service."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page says this in a note about a headless Service and the Pods it selects. The Service page says the same for a headless Service without selectors: records for the ready endpoints."
+  - id: c41
+    where: examDetails.3.answer
+    claim: "A block for one domain, with forward and the address of another DNS server, sends that domain to that server."
+    source: dns-custom
+    url: https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/
+    passage: "consul.local:53 { errors cache 30 forward . 10.150.0.1 }"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page shows this stanza for the suffix .consul.local and says the administrator creates it in the CoreDNS ConfigMap. The lesson's corp.example and 10.0.0.53 are its own example values."
+  - id: c42
+    where: exam
+    claim: "CKA domain Services and Networking has a weight of 20%."
+    source: cka-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum.pdf
+    passage: "20% - Servicing and Networking"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The PDF prints 'Servicing and Networking'; the course keeps 'Services and Networking'. The lesson's source URL (CKA_Curriculum.pdf) returns 404; the current file is CKA_Curriculum.pdf, fetched from raw.githubusercontent.com. The PDF names no version."
+  - id: c43
+    where: exam
+    claim: "The CKA curriculum lists understanding and using CoreDNS."
+    source: cka-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum.pdf
+    passage: "Understand and use CoreDNS"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25

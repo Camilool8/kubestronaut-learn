@@ -1,4 +1,4 @@
-import { createTweenAnimator, pivotOf, REDUCED_MS, REDUCED_STEP_MS } from "./motion";
+import { createTweenAnimator, pivotOf, REDUCED_MS, REDUCED_STEP_MS, UNSEEN } from "./motion";
 import { report } from "./report";
 import { MAX_STEP_MS, sortTimeline, timelineEnd, type Phase, type Timeline } from "./timeline";
 import { createLoop, REST, restingOf, setResting, type Loop, type Props } from "./tween";
@@ -190,6 +190,9 @@ interface Run {
   resolve: () => void;
 }
 
+/** How an actor that appears comes to rest: its place, when the view gives one, and its opacity. */
+type Landing = { at?: { x: number; y: number; z: number }; o: number };
+
 const PROPS = ["x", "y", "z", "o", "s", "sx", "sy"] as const;
 
 const sameProps = (a: Props, b: Props) =>
@@ -318,6 +321,30 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
     }
   };
 
+  /**
+   * How each actor that appears during a plan comes to rest: its place and opacity once the phase that shows it has
+   * been reduced. The state a phase carries is painted when it ends, so without this an actor that starts to appear
+   * before then fades in at its old place, at full opacity, and jumps to the right ones at its end.
+   */
+  function landings(from: S, timeline: Timeline): Map<Phase, Landing> {
+    const out = new Map<Phase, Landing>();
+    const start = script.view(from);
+    const hidden = new Map<string, boolean>();
+    let state = from;
+    for (const phase of timeline) {
+      state = script.reduce(state, phase);
+      const { actor, action } = phase;
+      const away = hidden.get(actor) ?? !((start[actor]?.o ?? 0) > 0);
+      const leaves = action === "hide" || action === "remove";
+      if (away && !leaves && action !== "move") {
+        const want = script.view(state)[actor];
+        if (want && want.o > 0) out.set(phase, { o: want.o, ...(want.at ? { at: { x: want.at.x, y: want.at.y, z: want.at.z } } : {}) });
+      }
+      hidden.set(actor, leaves);
+    }
+    return out;
+  }
+
   /** Ends the run in progress (no more timers or events; its actors stay where they are); true if there was one. */
   function stop(): boolean {
     gen++;
@@ -353,6 +380,7 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
         const el = actors.get(phase.actor);
         if (el) r.owes.set(el, (r.owes.get(el) ?? 0) + 1);
       }
+      const landing = guard(() => landings(from, timeline)) ?? new Map<Phase, Landing>();
       haltAll();
       paint(from);
       // Ease from what is on screen to `from`: after an interrupt, or when the page plays from a step the scene never
@@ -360,8 +388,14 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
       // actor is at its resting values and this does nothing. Only an actor this starts a tween on is easing.
       r.reduced = reduced;
       for (const el of actors.values()) {
-        if (offRest(el, reduced)) r.easing.set(el, restingOf(el));
+        const target = restingOf(el);
+        if (offRest(el, reduced)) r.easing.set(el, target);
+        // One that had only begun to appear fades out where it is, instead of sliding back to where it was hidden.
+        const { x, y, z, o } = loop.props(el);
+        const leaving = target.o === 0 && o > UNSEEN;
+        if (leaving) place(el, { x, y, z });
         const p = rest(el, REST_MS, reduced);
+        if (leaving) place(el, target);
         if (p) r.rests.push(p);
       }
       if (interrupted) {
@@ -379,7 +413,18 @@ export function createScene<S>(svg: SVGSVGElement, script: SceneScript<S>, opts:
           if (!el) return done(); // unknown actor: skip the motion, keep the state clock
           r.easing.delete(el); // the phase takes the actor over from where it is
           measureLate(el);
-          const motion = guard(() => animator.play(el, phase, reduced));
+          const land = landing.get(phase);
+          if (land?.at) {
+            // It appears where it belongs, not where it last was. One still fading out from there travels instead.
+            place(el, land.at);
+            if (loop.props(el).o <= UNSEEN) loop.snap(el, land.at);
+          }
+          // One that leaves in the middle of its way (after an interrupt) fades where it is.
+          if (phase.action === "hide" || phase.action === "remove") {
+            const { x, y, z } = loop.props(el);
+            place(el, { x, y, z });
+          }
+          const motion = guard(() => animator.play(el, land && land.o < 1 ? { ...phase, o: land.o } : phase, reduced));
           if (motion) motion.then(done, done);
           else done();
         };

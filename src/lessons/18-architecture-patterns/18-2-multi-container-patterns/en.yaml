@@ -1,0 +1,130 @@
+title: Multi-container patterns
+summary: >-
+  Your app cannot do something. Do you have to change the app?
+
+facts: {}
+
+sceneLabels:
+  app: "Your app"
+  appSub: "do not touch"
+  free: "A place beside it"
+  git: "Git"
+  side: "Sidecar"
+  sideSub: "brings new pages"
+  show: "nginx"
+  showSub: "shows them"
+  raw: "app"
+  rawSub: "rows: 42"
+  ada: "Adapter"
+  adaSub: "report_rows 42"
+  prom: "Prometheus"
+  loc: "app"
+  locSub: "calls localhost"
+  amb: "Ambassador"
+  ambSub: "knows the way"
+  dbs: "Databases"
+  node: "One node"
+  nodeSub: "always together"
+  both: "Two containers"
+  bothSub: "one address"
+  bad: "Web and database"
+  badSub: "in one Pod"
+  data: "which one?"
+
+codeComments:
+  "7": the helper
+  "9": makes it a sidecar
+  "14": one form in, the other out
+  "21": the app stays as it is
+
+steps:
+  why:
+    short: Why
+    label: "Help an app without changing it"
+    kind: Concept
+    body:
+      - >-
+        You have a finished app, perhaps from another company. It needs <b>one more thing</b>, and you cannot change it.
+      - >-
+        Open its Pod: beside the app is room for <b>a helper container</b>. There are three well known jobs for it.
+    sceneAlt: >-
+      A Pod seen from the inside, with your app in it. Beside the app, a place is free.
+
+  sidecar:
+    short: Sidecar
+    label: "A sidecar adds something"
+    kind: Concept
+    body:
+      - >-
+        <code>nginx</code> can show pages, but it cannot get them. <b>The sidecar</b> asks Git for new pages and writes them into a shared folder.
+      - >-
+        So nginx always has the newest pages, and <b>knows nothing</b> about Git.
+    sceneAlt: >-
+      The sidecar brings new pages from Git into the Pod. nginx shows them.
+
+  adapter:
+    short: Adapter
+    label: "An adapter translates"
+    kind: Concept
+    body:
+      - >-
+        Your app writes <code>rows: 42</code>. Prometheus wants <code>report_rows 42</code>, and does not understand your app.
+      - >-
+        <b>The adapter</b> reads one form and writes the other. From outside, all your apps then <b>look the same</b>.
+    cmd: "kubectl exec report -c adapter -- cat /work/metrics.txt"
+    sceneAlt: >-
+      The app says rows: 42. The adapter makes report_rows 42 of it, and Prometheus reads that.
+
+  ambassador:
+    short: Ambassador
+    label: "An ambassador knows the way"
+    kind: Concept
+    body:
+      - >-
+        There are many databases, but the app knows only <b>one address</b>: <code>localhost</code>.
+      - >-
+        There <b>the ambassador</b> listens. It chooses the right database and passes the call on. The app stays simple.
+    sceneAlt: >-
+      The app calls localhost. The ambassador knows the way to two databases.
+
+  together:
+    short: Together
+    label: "Why this works"
+    kind: Rule
+    body:
+      - >-
+        The containers of a Pod are always on <b>one node</b>. They have one address, so they reach each other at localhost.
+      - >-
+        And they can share <b>a volume</b>. That is how a helper gets the files of the app.
+    sceneAlt: >-
+      A Pod with two containers stands on one node. They are always together, and have one address.
+
+  apart:
+    short: Apart
+    label: "What does not belong together"
+    kind: Rule
+    body:
+      - >-
+        A web server and its database in one Pod? You want two web servers, and you get <b>two databases</b> with different data.
+      - >-
+        Ask: do you want to <b>scale them apart</b>? Then use two Pods.
+    sceneAlt: >-
+      Two Pods, each with a web server and a database. A stamp asks: which one?
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Sidecar</b>: adds something.
+      - >-
+        <b>Adapter</b>: translates what comes out.
+      - >-
+        <b>Ambassador</b>: knows the way out.
+    leadsTo: "One Pod is well built now. But what happens to your visitors when it dies?"
+    check:
+      question: "Your app writes its logs in a strange format, and your log store wants JSON. Which helper do you need?"
+      answer: "An adapter. It reads the logs of the app and writes them as JSON."
+    sceneAlt: >-
+      The app calls localhost. The ambassador knows the way to two databases.

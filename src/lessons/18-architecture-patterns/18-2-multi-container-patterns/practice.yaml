@@ -1,0 +1,30 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: ckad-mock-01, question: q21, title: "The adapter pattern", domain: Application Design and Build }
+    - { bank: ckad-mock-01, question: q22, title: "The ambassador pattern", domain: Application Design and Build }
+    - { bank: ckad-mock-01, question: q05, title: "Init container and native sidecar", domain: Application Design and Build }
+    - { bank: kcna-mock, question: q05, title: "A second container that ships logs", domain: Kubernetes Fundamentals }
+  reason: "The questions want a Pod with an adapter, one with an ambassador, and one with a sidecar."
+ownCluster:
+  kubeadm: |
+    # Save the manifest from the lesson as report.yaml, then apply it.
+    kubectl apply -f report.yaml
+    kubectl wait --for=condition=Ready pod/report --timeout=60s
+    sleep 3
+    # What the app writes, and what the adapter makes of it.
+    kubectl exec report -c app -- cat /work/out.txt
+    kubectl exec report -c adapter -- cat /work/metrics.txt
+    # Clean up.
+    kubectl delete pod report --grace-period=1
+  k3s: |
+    # Save the manifest from the lesson as report.yaml, then apply it.
+    kubectl apply -f report.yaml
+    kubectl wait --for=condition=Ready pod/report --timeout=60s
+    sleep 3
+    # What the app writes, and what the adapter makes of it.
+    kubectl exec report -c app -- cat /work/out.txt
+    kubectl exec report -c adapter -- cat /work/metrics.txt
+    # Clean up.
+    kubectl delete pod report --grace-period=1
+  differences: "none"

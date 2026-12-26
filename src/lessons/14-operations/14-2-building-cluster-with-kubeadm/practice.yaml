@@ -1,0 +1,25 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: cka-mock-01, question: q12, title: "Install a CNI on the aux cluster", domain: "Cluster Architecture, Installation and Configuration" }
+  reason: "The question gives you a cluster without a network plugin, and its node is NotReady."
+ownCluster:
+  kubeadm: |
+    # Run this on the control plane node, as root. It changes nothing but one token.
+    export KUBECONFIG=/etc/kubernetes/admin.conf
+    # The four files, and the Pods that they became.
+    ls /etc/kubernetes/manifests
+    kubectl get pods -n kube-system -o wide
+    # Your choices from the start are still in the cluster.
+    kubectl get configmap kubeadm-config -n kube-system -o yaml
+    # Make a join command, and look at how long its token is good.
+    kubeadm token create --print-join-command
+    kubeadm token list
+  k3s: |
+    # Run this on the machine with k3s, as root.
+    kubectl get nodes
+    # The API server, the scheduler and the controller manager are inside of k3s. You see no Pods for them.
+    kubectl get pods -n kube-system
+    # An agent joins with this token. Look only at the file, and do not copy its text.
+    ls -l /var/lib/rancher/k3s/server/node-token
+  differences: "K3s has no kubeadm. Its server and its agents share one token in a file."

@@ -1,0 +1,330 @@
+lesson: "15.3"
+claims:
+  - id: c1
+    where: steps.slow.body.2
+    claim: "The logs of each service do not say which lines belong to one request."
+    source: primer
+    url: https://opentelemetry.io/docs/concepts/observability-primer/
+    passage: "they usually lack contextual information, such as where they were called from"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "True only while the log lines carry no trace ID. The page says logs become far more useful when they are correlated with a trace and a span, which is what steps.together shows."
+  - id: c2
+    where: steps.span.body.1
+    claim: "Each piece of the work of a request is a span."
+    source: traces
+    url: https://opentelemetry.io/docs/concepts/signals/traces/
+    passage: "A span represents a unit of work or operation."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c3
+    where: steps.span.body.1
+    claim: "A span has a name, a start and an end."
+    source: primer
+    url: https://opentelemetry.io/docs/concepts/observability-primer/
+    passage: "A span contains name, time-related data, structured log messages"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page lists name, start and end timestamps, parent span ID, attributes and more. 'Time-related data' is the start and the end."
+  - id: c4
+    where: steps.span.body.2
+    claim: "The first span covers the whole request."
+    source: primer
+    url: https://opentelemetry.io/docs/concepts/observability-primer/
+    passage: "Each root span represents a request from start to finish."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c5
+    where: steps.trace.body.1
+    claim: "Each service adds a span inside the span of the service that called it."
+    source: context
+    url: https://opentelemetry.io/docs/concepts/context-propagation/
+    passage: "setting the span from Service A as its parent"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "A service can add more than one span. The lesson shows one span for each service."
+  - id: c6
+    where: steps.trace.body.1
+    claim: "All the spans of a request together are a trace."
+    source: primer
+    url: https://opentelemetry.io/docs/concepts/observability-primer/
+    passage: "A trace is made of one or more spans."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page defines a trace as the path of one request through several services. Measured too: one trace sent to Jaeger 2.10 in the OpenTelemetry format had three spans with the same traceID, and two of them had a CHILD_OF reference to the first. Measured on a throwaway cluster, Kubernetes v1.37.0, kind and k3s. Reported to the checker, not run again by the checker."
+  - id: c7
+    where: steps.trace.body.1
+    claim: "A trace of three spans in Jaeger had one traceID, and two spans were children of the first."
+    source: jaeger
+    url: https://www.jaegertracing.io/docs/latest/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: a test program sent one trace to Jaeger 2.10 in the OpenTelemetry format. Jaeger showed three spans with the same traceID, two of them with a CHILD_OF reference to the first. Measured on a throwaway cluster, Kubernetes v1.37.0, kind and k3s. Reported to the checker, not run again by the checker."
+  - id: c8
+    where: steps.header.body.1
+    claim: "Every call carries a small header called traceparent."
+    source: context
+    url: https://opentelemetry.io/docs/concepts/context-propagation/
+    passage: "The default propagator uses the headers specified by the W3C TraceContext specification."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "This is the default for HTTP and for the OpenTelemetry libraries. Other protocols or other propagators can use other headers. Proposed text: 'Each call takes a small header with it: traceparent.'"
+  - id: c9
+    where: steps.header.body.1
+    claim: "The header holds the ID of the trace."
+    source: w3c
+    url: https://www.w3.org/TR/trace-context/
+    passage: "This is the ID of the whole trace forest and is used to uniquely identify a distributed trace through a system."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The header also holds the ID of the calling span (parent-id) and trace flags."
+  - id: c10
+    where: steps.header.body.2
+    claim: "Each service must send the header on."
+    source: context
+    url: https://opentelemetry.io/docs/concepts/context-propagation/
+    passage: "Propagation is usually handled by instrumentation libraries and is transparent to the user."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "In practice the instrumentation library does this. The service needs code only when it has no such library."
+  - id: c11
+    where: steps.header.body.2
+    claim: "If one service does not send the header on, a new trace starts at the next one."
+    source: w3c
+    url: https://www.w3.org/TR/trace-context/
+    passage: "Because the traceparent header is not received, the vendor creates a new trace-id and parent-id that represents the current request."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c12
+    where: steps.otel.body.1
+    claim: "OpenTelemetry gives you libraries for your apps."
+    source: what
+    url: https://opentelemetry.io/docs/what-is-opentelemetry/
+    passage: "Language SDKs that implement the specification, APIs, and export of telemetry data"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c13
+    where: steps.otel.body.1
+    claim: "OpenTelemetry has one format for traces, metrics and logs."
+    source: what
+    url: https://opentelemetry.io/docs/what-is-opentelemetry/
+    passage: "A standard protocol that defines the shape of telemetry data"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says one standard protocol (OTLP) for the shape of the data. The Collector also reads other formats, such as Jaeger and Prometheus. OpenTelemetry is not a backend itself."
+  - id: c14
+    where: steps.otel.body.2
+    claim: "Usually the apps send their data to a Collector."
+    source: collector
+    url: https://opentelemetry.io/docs/collector/
+    passage: "Also, in a development or small-scale environment you can get decent results without a collector."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page recommends a collector, and says that a small setup can work without one."
+  - id: c15
+    where: steps.otel.body.2
+    claim: "The Collector receives the data and sends it on to a store."
+    source: collector
+    url: https://opentelemetry.io/docs/collector/
+    passage: "The OpenTelemetry Collector offers a vendor-agnostic implementation of how to receive, process and export telemetry data."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c16
+    where: steps.otel.body.2
+    claim: "Jaeger is a store for traces."
+    source: jaeger
+    url: https://www.jaegertracing.io/docs/latest/
+    passage: "Jaeger is such a backend: it receives tracing telemetry and provides processing, aggregation, data mining and visualization of that data."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Measured too: a test program sent one trace to Jaeger 2.10 in the OpenTelemetry format and Jaeger showed it. Measured on a throwaway cluster, Kubernetes v1.37.0, kind and k3s. Reported to the checker, not run again by the checker."
+  - id: c17
+    where: steps.otel.body.2
+    claim: "If you change the store, your apps stay the same."
+    source: jaeger
+    url: https://www.jaegertracing.io/docs/latest/
+    passage: "OpenTelemetry provides APIs and SDKs in many languages that let applications export telemetry to any number of metrics and tracing backends."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The change is made in the Collector or exporter settings. The new store must have a way to receive data from them."
+  - id: c18
+    where: steps.otel.note.text
+    claim: "Many requests are the same and all fine, so you do not need to keep every trace."
+    source: sampling
+    url: https://opentelemetry.io/docs/concepts/sampling/
+    passage: "if the large majority of your requests are successful and finish with acceptable latency and no errors"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c19
+    where: steps.otel.note.text
+    claim: "Many teams keep only a part of the traces."
+    source: sampling
+    url: https://opentelemetry.io/docs/concepts/sampling/
+    passage: "you do not need 100% of your traces to meaningfully observe your applications and systems"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says when to keep only a part, and when not to. It gives no number of teams."
+  - id: c20
+    where: steps.otel.note.text
+    claim: "Teams keep the traces that are slow or have errors."
+    source: sampling
+    url: https://opentelemetry.io/docs/concepts/sampling/
+    passage: "Tail Sampling gives you the option to sample your traces based on specific criteria derived from different parts of a trace"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "This needs tail sampling. The page says head sampling alone cannot make sure that every trace with an error is kept."
+  - id: c21
+    where: steps.otel.note.text
+    claim: "Keeping only a part of the traces is called sampling."
+    source: sampling
+    url: https://opentelemetry.io/docs/concepts/sampling/
+    passage: "Sampling is one of the most effective ways to reduce the costs of observability without losing visibility."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page calls the part that is kept 'sampled'."
+  - id: c22
+    where: steps.together.body.1
+    claim: "A trace helps you find where a request is slow."
+    source: traces
+    url: https://opentelemetry.io/docs/concepts/signals/traces/
+    passage: "give us the big picture of what happens when a request is made to an application"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c23
+    where: steps.together.body.2
+    claim: "You can write the trace ID into each log line."
+    source: context
+    url: https://opentelemetry.io/docs/concepts/context-propagation/
+    passage: "OpenTelemetry SDKs are able to automatically correlate logs with traces."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says the SDKs can inject the trace ID and span ID into a log record."
+  - id: c24
+    where: steps.recap.body.1
+    claim: "A span is one piece of work, and a trace is all of them."
+    source: traces
+    url: https://opentelemetry.io/docs/concepts/signals/traces/
+    passage: "A span represents a unit of work or operation."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Same support as steps.span.body.1 and steps.trace.body.1."
+  - id: c25
+    where: steps.recap.body.2
+    claim: "traceparent connects the services."
+    source: context
+    url: https://opentelemetry.io/docs/concepts/context-propagation/
+    passage: "The default propagator uses the headers specified by the W3C TraceContext specification."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c26
+    where: steps.recap.body.3
+    claim: "OpenTelemetry is one standard and works with many stores."
+    source: jaeger
+    url: https://www.jaegertracing.io/docs/latest/
+    passage: "OpenTelemetry provides APIs and SDKs in many languages that let applications export telemetry to any number of metrics and tracing backends."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "'Any store' is too wide: the store must accept data from an OpenTelemetry exporter. Proposed text: 'one standard, many stores'."
+  - id: c27
+    where: steps.recap.check.answer
+    claim: "If orders does not send traceparent to payments, a new trace starts there."
+    source: w3c
+    url: https://www.w3.org/TR/trace-context/
+    passage: "Because the traceparent header is not received, the vendor creates a new trace-id and parent-id that represents the current request."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c28
+    where: sceneLabels.headSub
+    claim: "traceparent holds the ID of the trace."
+    source: w3c
+    url: https://www.w3.org/TR/trace-context/
+    passage: "This is the ID of the whole trace forest and is used to uniquely identify a distributed trace through a system."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c29
+    where: sceneLabels.colSub
+    claim: "The Collector takes the data and sends it on."
+    source: collector
+    url: https://opentelemetry.io/docs/collector/
+    passage: "The OpenTelemetry Collector offers a vendor-agnostic implementation of how to receive, process and export telemetry data."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c30
+    where: sceneLabels.storeSub
+    claim: "You can change the store."
+    source: jaeger
+    url: https://www.jaegertracing.io/docs/latest/
+    passage: "OpenTelemetry provides APIs and SDKs in many languages that let applications export telemetry to any number of metrics and tracing backends."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "See steps.recap.body.3: the store must accept data from an exporter."
+  - id: c31
+    where: sceneLabels.sdkSub
+    claim: "A library is in each app."
+    source: what
+    url: https://opentelemetry.io/docs/what-is-opentelemetry/
+    passage: "Language SDKs that implement the specification, APIs, and export of telemetry data"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26

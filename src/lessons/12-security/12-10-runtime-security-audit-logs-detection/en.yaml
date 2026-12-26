@@ -1,0 +1,127 @@
+title: Audit logs and runtime security
+summary: >-
+  An attacker got in last night. How do you find out, and what did they do?
+
+facts: {}
+
+sceneLabels:
+  att: "Attacker"
+  stole: "stolen token"
+  api: "API server"
+  silent: "writes nothing"
+  log: "Audit log"
+  who: "who, what, when"
+  meta: "Metadata"
+  metaSub: "who and what"
+  req: "Request"
+  reqSub: "also what was sent"
+  res: "RequestResponse"
+  resSub: "also the answer"
+  execSub: "pods/exec: yes"
+  shop: "Pod shop"
+  shell: "open shell"
+  blind: "typed there: no record"
+  falco: "Falco"
+  falcoSub: "sees system calls"
+  alert: "Alert"
+  alertSub: "a shell in shop"
+  cut: "cut off"
+  cutSub: "no new calls"
+
+codeComments:
+  "5": write nothing for this noise
+  "8": who and when, never the value
+  "12": also what was sent
+  "16": all the rest
+
+steps:
+  assume:
+    short: Nobody saw it
+    label: "One day, a wall fails"
+    kind: Concept
+    body:
+      - >-
+        Somebody stole a token. They read your Secrets, and then opened a shell in the Pod shop.
+      - >-
+        Nothing is broken, so <b>nobody sees it</b>. By default, the API server does not write down <b>who did what</b>.
+    sceneAlt: >-
+      An attacker with a stolen token uses the API server, which writes nothing, and is inside the Pod shop.
+
+  audit:
+    short: Audit log
+    label: "The API server writes it down"
+    kind: Process
+    body:
+      - >-
+        The <b>audit log</b> is the diary of the API server: who asked, for what, when, and with which result.
+      - >-
+        You switch it on with <b>a policy file</b> and a path for the log. Both are flags of the API server.
+    cmd: "grep audit /etc/kubernetes/manifests/kube-apiserver.yaml"
+    sceneAlt: >-
+      The API server now writes an audit log: who, what, when.
+
+  levels:
+    short: Levels
+    label: "How much to write"
+    kind: Rule
+    body:
+      - >-
+        <b>Metadata</b> writes who and what. <code>Request</code> adds what was sent, and <code>RequestResponse</code> also the answer. <code>None</code> writes nothing.
+      - >-
+        The first rule that fits counts. For Secrets, use Metadata or None. With Request, <b>the log has the passwords</b>.
+    sceneAlt: >-
+      Three sheets, each thicker: Metadata, Request, and RequestResponse, which also has the answer.
+
+  blind:
+    short: Blind inside
+    label: "What the audit log cannot see"
+    kind: Concept
+    body:
+      - >-
+        The attacker opens a shell with <code>kubectl exec</code>. This is a call to the API server, so it <b>is in the log</b>.
+      - >-
+        But what they type <b>in that shell</b> goes to the container. The API server does not look into it.
+    sceneAlt: >-
+      The audit log has the call pods/exec. For what the attacker types inside the Pod shop, there is no record.
+
+  runtime:
+    short: On the node
+    label: "A guard on every node"
+    kind: Process
+    body:
+      - >-
+        What a program does ends in <b>system calls</b> to the kernel. A tool on the node can watch them. Falco is one.
+      - >-
+        It has rules, such as: a shell starts in a container. When one fits, it sends <b>an alert</b>.
+    sceneAlt: >-
+      Falco on the node sees the system calls of the Pod shop, and writes an alert: a shell in shop.
+
+  respond:
+    short: Act
+    label: "And now?"
+    kind: Process
+    body:
+      - >-
+        First <b>cut the Pod off</b>. A NetworkPolicy that allows nothing stops new calls, if your network plugin supports it. A deleted Pod can tell you less.
+      - >-
+        Then change what was stolen. And keep the logs <b>outside the cluster</b>, where the attacker cannot delete them.
+    sceneAlt: >-
+      The Pod shop is cut off: no new calls in or out.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Audit log</b>: what went through the API server.
+      - >-
+        <b>Falco</b>: what happens in the containers.
+      - >-
+        Keep both <b>outside the cluster</b>.
+    leadsTo: "You can see much of an attack now. But are the doors of the cluster itself closed?"
+    check:
+      question: "You find <code>pods/exec</code> in the audit log. Do you know what the person did in the shell?"
+      answer: "No. You know who opened it and when. A tool on the node can tell you more."
+    sceneAlt: >-
+      The audit log says who, what and when. Falco sees system calls, and writes the alert.

@@ -12,7 +12,7 @@ export default defineLesson<ConfigFileState>({
     { id: "kubeconfig", title: "Organizing Cluster Access Using kubeconfig Files", url: "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/", publisher: "Kubernetes Documentation" },
     { id: "multi", title: "Configure Access to Multiple Clusters", url: "https://kubernetes.io/docs/tasks/access-application-cluster/configure-access-multiple-clusters/", publisher: "Kubernetes Documentation" },
     { id: "kuberc", title: "Kubectl user preferences (kuberc)", url: "https://kubernetes.io/docs/reference/kubectl/kuberc/", publisher: "Kubernetes Documentation" },
-    { id: "kcna-curriculum", title: "Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/master/KCNA_Curriculum.pdf", publisher: "CNCF" },
+    { id: "kcna-curriculum", title: "Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf", publisher: "CNCF" },
   ],
   code: {
     file: "config",

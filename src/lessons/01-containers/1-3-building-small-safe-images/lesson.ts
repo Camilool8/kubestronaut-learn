@@ -33,7 +33,7 @@ export default defineLesson<BuildState>({
     { id: "paketo-tiny", title: "Paketo Jammy Tiny Builder", url: "https://github.com/paketo-buildpacks/builder-jammy-tiny", publisher: "Paketo Buildpacks" },
     { id: "buildpacks-docs", title: "Cloud Native Buildpacks", url: "https://buildpacks.io/docs/", publisher: "Cloud Native Buildpacks" },
     { id: "pack-build", title: "pack build", url: "https://buildpacks.io/docs/for-platform-operators/how-to/integrate-ci/pack/cli/pack_build/", publisher: "Cloud Native Buildpacks" },
-    { id: "ckad-curriculum", title: "Certified Kubernetes Application Developer (CKAD) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum.pdf", publisher: "CNCF" },
+    { id: "ckad-curriculum", title: "Certified Kubernetes Application Developer (CKAD) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/main/CKAD_Curriculum.pdf", publisher: "CNCF" },
   ],
   code: {
     file: "Dockerfile",

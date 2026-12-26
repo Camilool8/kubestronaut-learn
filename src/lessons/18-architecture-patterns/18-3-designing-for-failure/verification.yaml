@@ -1,0 +1,347 @@
+lesson: "18.3"
+claims:
+  - id: c1
+    where: steps.one.body.1
+    claim: "If the node of a single Pod dies, visitors get errors until a new Pod runs."
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: "These automatically-added tolerations mean that Pods remain bound to Nodes for 5 minutes after one of these problems is detected."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "A new Pod comes only if a controller such as a Deployment owns the Pod. By default the Pod stays bound to a failed node for 5 minutes before it is evicted, so the errors can last that long."
+  - id: c2
+    where: steps.one.body.2
+    claim: "You cannot stop machines from breaking, but you can plan for it."
+    source: disruptions
+    url: https://kubernetes.io/docs/concepts/workloads/pods/disruptions/
+    passage: "Pods do not disappear until someone (a person or a controller) destroys them, or there is an unavoidable hardware or system software error."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page calls such cases involuntary disruptions and lists node and VM failures among them."
+  - id: c3
+    where: steps.copies.body.1
+    claim: "With three replicas, if one Pod dies, the other two still answer."
+    source: disruptions
+    url: https://kubernetes.io/docs/concepts/workloads/pods/disruptions/
+    passage: "Replicate your application if you need higher availability."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c4
+    where: steps.copies.body.2
+    claim: "All three Pods can be on the same node, and then a node failure takes all of them."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "you would run the risk that a single node failure takes your workload offline."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page example uses two Pods. The same risk holds for three. By default the scheduler already prefers to spread Pods, with a soft limit of maxSkew 3 across nodes, so three Pods on one node is allowed by that default."
+  - id: c5
+    where: steps.spread.body.1
+    claim: "Pods can be spread over nodes, or better over zones, so that a node failure loses one copy."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "among failure-domains such as regions, zones, nodes, and other user-defined topology domains."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page lists nodes and zones as failure domains. One copy per node needs at least as many nodes as copies. The lesson YAML spreads over nodes only."
+  - id: c6
+    where: steps.spread.body.2
+    claim: "whenUnsatisfiable ScheduleAnyway makes spreading a wish, and with too few nodes the Pods run all the same."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "ScheduleAnyway tells the scheduler to still schedule it while prioritizing nodes that minimize the skew."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "DoNotSchedule is the default value. ScheduleAnyway only changes the scoring, so Pods can also pile up on one node when other nodes lack room."
+  - id: c7
+    where: steps.spread.body.2
+    claim: "With ScheduleAnyway and more replicas than nodes, all Pods run (measured)."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Deployment web.yaml of the lesson, scaled to 6 replicas. On kind (two workers) all 6 Pods ran, 3 on each worker. On k3s (one node) all 3 and then all 6 Pods ran on the one node. Kubernetes v1.37. Reported to the checker, not run again by the checker."
+  - id: c8
+    where: steps.ready.body.1
+    claim: "Without a readiness check, visitors can be sent to a Pod that cannot answer yet."
+    source: probes
+    url: https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/
+    passage: "the Pod will start without receiving any traffic and only start receiving traffic after the probe starts succeeding."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page implies that a Pod without the probe receives traffic as soon as it runs. It does not say it in these words."
+  - id: c9
+    where: steps.ready.body.2
+    claim: "The readiness probe asks the Pod every few seconds."
+    source: probes
+    url: https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/
+    passage: "The default for periodSeconds is 10s."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The default is every 10 seconds, so every few seconds holds only if periodSeconds is set lower."
+  - id: c10
+    where: steps.ready.body.2
+    claim: "If the readiness probe answers no a few times, the Service sends nothing to the Pod."
+    source: probes
+    url: https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/
+    passage: "the EndpointSlice controller removes the Pod's IP address from the EndpointSlices of all Services that match the Pod."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "A probe must fail failureThreshold times in a row (default 3) before the Pod is not ready. In the measurement the address stayed in the EndpointSlice with ready=false, and was not in the endpoints that the Service uses. So the page word removes is loose: the traffic effect is the same."
+  - id: c11
+    where: steps.ready.body.2
+    claim: "A Pod whose readiness probe fails is not ready in the EndpointSlice and gets no traffic (measured)."
+    source: probes
+    url: https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "A Deployment of nginx with a probe on a missing path. The Pod was Running with READY 0/1. Its address was in the EndpointSlice with conditions.ready=false, and was not in the Endpoints list of the Service. The same on kind and k3s, v1.37. Reported to the checker, not run again by the checker."
+  - id: c12
+    where: steps.planned.body.1
+    claim: "Without a rule, too many copies can go at once during planned work such as draining nodes."
+    source: disruptions
+    url: https://kubernetes.io/docs/concepts/workloads/pods/disruptions/
+    passage: "A PDB limits the number of Pods of a replicated application that are down simultaneously from voluntary disruptions."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c13
+    where: steps.planned.body.2
+    claim: "A PodDisruptionBudget with minAvailable 2 means two must stay."
+    source: disruptions
+    url: https://kubernetes.io/docs/concepts/workloads/pods/disruptions/
+    passage: "A PDB specifies the number of replicas that an application can tolerate having, relative to how many it is intended to have."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page example has 3 replicas and a PDB that requires at least 2 available."
+  - id: c14
+    where: steps.planned.body.2
+    claim: "kubectl drain waits until a new Pod is ready, because of the PDB."
+    source: disruptions
+    url: https://kubernetes.io/docs/concepts/workloads/pods/disruptions/
+    passage: "the drain command will block, because there are only 2 available pods for the deployment, and its PDB requires at least 2."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says drain retries refused evictions until the Pods are gone or a configurable timeout is reached. It then proceeds after the replacement Pod becomes available. A PDB only limits evictions. Deleting a Pod directly bypasses it."
+  - id: c15
+    where: steps.planned.body.2
+    claim: "Drain keeps trying when an eviction is refused."
+    source: disruptions
+    url: https://kubernetes.io/docs/concepts/workloads/pods/disruptions/
+    passage: "periodically retries all failed requests until all Pods on the target node are terminated"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c16
+    where: steps.planned.body.2
+    claim: "With a PDB of minAvailable 2 and 3 replicas an eviction is allowed, and with minAvailable 3 it is refused (measured)."
+    source: disruptions
+    url: https://kubernetes.io/docs/concepts/workloads/pods/disruptions/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Eviction created through the API for one Pod of a throwaway namespace. With minAvailable 3 and 3 Ready replicas: Error from server (TooManyRequests) Cannot evict pod as it would violate the pod disruption budget, and ALLOWED DISRUPTIONS was 0. With minAvailable 2: status Success 201, ALLOWED DISRUPTIONS was 1, and a new Pod came about 2 seconds later. The same on kind and k3s, v1.37. No node was drained. Reported to the checker, not run again by the checker."
+  - id: c17
+    where: steps.version.body.1
+    claim: "Most often the change you make is what breaks a service."
+    source: sre
+    url: https://sre.google/sre-book/introduction/
+    passage: "roughly 70% of outages are due to changes in a live system."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c18
+    where: steps.version.body.2
+    claim: "With maxUnavailable 0, no old Pod goes before a new one is ready."
+    source: deployment
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+    passage: "ensuring that the total number of Pods available at all times during the update is at least 70% of the desired Pods."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "This is the page rule for 30%. At 0 the same rule keeps 100% of the desired Pods available. The value cannot be 0 if maxSurge is 0, and the default maxSurge is 25%."
+  - id: c19
+    where: steps.version.body.2
+    claim: "A rollout with a bad image stops, and the Deployment controller stops scaling up the new ReplicaSet."
+    source: deployment
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+    passage: "The Deployment controller stops the bad rollout automatically, and stops scaling up the new ReplicaSet."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The rollout is stuck, not undone. After the progress deadline (default 600 seconds) the Deployment gets the condition ProgressDeadlineExceeded, and the controller keeps retrying."
+  - id: c20
+    where: steps.version.body.2
+    claim: "With maxUnavailable 0 and a missing image, all old Pods stay running and the rollout does not finish (measured)."
+    source: deployment
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Deployment web.yaml with 3 replicas, then kubectl set image to nginx:no-such-tag. The 3 old Pods stayed Running and Ready, one new Pod stayed in ErrImagePull, and kubectl rollout status timed out with exit code 1. The Deployment showed 3/3 ready and 1 up to date. The same on kind and k3s, v1.37. Reported to the checker, not run again by the checker."
+  - id: c21
+    where: steps.version.body.2
+    claim: "The rollout waits, and visitors notice nothing, because the old Pods still answer (measured)."
+    source: deployment
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+    check: cluster
+    status: confirmed
+    verifiedBy: "cluster run"
+    date: 2026-12-26
+    note: "web.yaml with 3 replicas, then an image that does not exist: 3 old Pods stayed Ready, 1 new Pod was in ErrImagePull, and rollout status timed out."
+  - id: c22
+    where: steps.test.body.1
+    claim: "Deleting a Pod is a way to test that your visitors do not feel a failure."
+    source: disruptions
+    url: https://kubernetes.io/docs/concepts/workloads/pods/disruptions/
+    passage: "deleting deployments or pods bypasses Pod Disruption Budgets."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "A direct delete is a voluntary disruption that a PDB does not limit. It is a fair test of replacement, not of the PDB."
+  - id: c23
+    where: steps.test.body.2
+    claim: "To do this as an experiment is called chaos engineering."
+    source: chaos
+    url: https://principlesofchaos.org/
+    passage: "Chaos Engineering is the discipline of experimenting on a system in order to build confidence"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c24
+    where: steps.test.cmd
+    claim: "After one Pod is deleted, a new Pod comes within seconds (measured)."
+    source: deployment
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Deleted one Pod of web.yaml and timed until 3 other Pods were Ready. kind: 10.6, 1.0 and 1.2 seconds. k3s: 0.7, 0.8 and 1.2 seconds. Image already on the node, except the first kind run. Kubernetes v1.37. Reported to the checker, not run again by the checker."
+  - id: c25
+    where: steps.recap.body.1
+    claim: "Keep copies, spread over nodes and zones."
+    source: spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "This can help to achieve high availability as well as efficient resource utilization."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c26
+    where: steps.recap.body.2
+    claim: "Readiness means only healthy Pods get visitors."
+    source: probes
+    url: https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/
+    passage: "Readiness probes determine when a container is ready to accept traffic."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c27
+    where: steps.recap.body.3
+    claim: "A PDB and maxUnavailable both keep enough copies running (measured)."
+    source: disruptions
+    url: https://kubernetes.io/docs/concepts/workloads/pods/disruptions/
+    check: cluster
+    status: confirmed
+    verifiedBy: "cluster run"
+    date: 2026-12-26
+    note: "maxUnavailable 0 with a broken image kept all 3 old Pods Ready. A PDB with minAvailable 3 refused an eviction with code 429."
+  - id: c28
+    where: steps.recap.check.answer
+    claim: "With three copies and minAvailable 3, no Pod may go, so a drain of a node that holds one never ends. Use 2, or add a copy."
+    source: disruptions
+    url: https://kubernetes.io/docs/concepts/workloads/pods/disruptions/
+    passage: "the drain command will block, because there are only 2 available pods for the deployment, and its PDB requires at least 2."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Measured: the eviction was refused with minAvailable 3 and 3 replicas, and allowed with minAvailable 2. Drain retries until its timeout, which is off by default. The page example shows a drain that blocks until a replacement is available."
+  - id: c29
+    where: sceneLabels.svcSub
+    claim: "A Service sends only to ready Pods."
+    source: probes
+    url: https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/
+    passage: "the EndpointSlice controller removes the Pod's IP address from the EndpointSlices of all Services that match the Pod."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c30
+    where: sceneLabels.pdbSub
+    claim: "The PDB says that 2 must stay."
+    source: disruptions
+    url: https://kubernetes.io/docs/concepts/workloads/pods/disruptions/
+    passage: "A PDB limits the number of Pods of a replicated application that are down simultaneously from voluntary disruptions."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c31
+    where: sceneLabels.stop
+    claim: "The rollout waits when the new Pod cannot start."
+    source: deployment
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+    passage: "The Deployment controller stops the bad rollout automatically, and stops scaling up the new ReplicaSet."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c32
+    where: codeComments.12
+    claim: "maxUnavailable 0 means no old Pod goes first."
+    source: deployment
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+    passage: "The value cannot be 0 if .spec.strategy.rollingUpdate.maxSurge is 0."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "It needs a surge above 0 to start a new Pod first. The default maxSurge is 25%, so 3 replicas allow 1 extra Pod."
+  - id: c33
+    where: codeComments.28
+    claim: "A Pod gets visitors only after the readiness probe succeeds."
+    source: probes
+    url: https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/
+    passage: "Readiness probes determine when a container is ready to accept traffic."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26

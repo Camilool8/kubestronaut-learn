@@ -15,7 +15,7 @@ export default defineLesson<State>({
     { id: "deprecation-guide", title: "Deprecated API Migration Guide", url: "https://kubernetes.io/docs/reference/using-api/deprecation-guide/", publisher: "Kubernetes Documentation" },
     { id: "cron-jobs", title: "CronJob", url: "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/", publisher: "Kubernetes Documentation" },
     { id: "warnings", title: "Warning: Helpful Warnings Ahead", url: "https://kubernetes.io/blog/2020/09/03/warnings/", publisher: "Kubernetes Blog" },
-    { id: "ckad-curriculum", title: "Certified Kubernetes Application Developer (CKAD) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum.pdf", publisher: "CNCF" },
+    { id: "ckad-curriculum", title: "Certified Kubernetes Application Developer (CKAD) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/main/CKAD_Curriculum.pdf", publisher: "CNCF" },
   ],
   code: {
     file: "legacy.yaml",

@@ -1,0 +1,35 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: kcna-mock, question: q54, title: "The three pillars of observability", domain: Cloud Native Architecture }
+  reason: "The question asks for the three signals: metrics, logs and traces."
+ownCluster:
+  kubeadm: |
+    # Jaeger is a store for traces. It takes the OpenTelemetry format on port 4317.
+    kubectl run jaeger --image=jaegertracing/jaeger:2.10.0 --port=4317 --expose
+    kubectl wait pod/jaeger --for=condition=Ready --timeout=120s
+    # A test program sends one trace: one span with two spans inside.
+    kubectl run gen --restart=Never --image=ghcr.io/open-telemetry/opentelemetry-collector-contrib/telemetrygen:v0.135.0 -- traces --otlp-insecure --otlp-endpoint=jaeger:4317 --traces=1 --child-spans=2 --service=shop
+    sleep 15
+    kubectl get pod gen
+    # Look at it: three spans with the same traceID. Two of them say CHILD_OF.
+    NS=$(kubectl get pod jaeger -o jsonpath='{.metadata.namespace}')
+    kubectl get --raw "/api/v1/namespaces/$NS/pods/jaeger:16686/proxy/api/traces?service=shop" | head -c 900; echo
+    # Clean up.
+    kubectl delete service jaeger
+    kubectl delete pod jaeger gen --now
+  k3s: |
+    # Jaeger is a store for traces. It takes the OpenTelemetry format on port 4317.
+    kubectl run jaeger --image=jaegertracing/jaeger:2.10.0 --port=4317 --expose
+    kubectl wait pod/jaeger --for=condition=Ready --timeout=120s
+    # A test program sends one trace: one span with two spans inside.
+    kubectl run gen --restart=Never --image=ghcr.io/open-telemetry/opentelemetry-collector-contrib/telemetrygen:v0.135.0 -- traces --otlp-insecure --otlp-endpoint=jaeger:4317 --traces=1 --child-spans=2 --service=shop
+    sleep 15
+    kubectl get pod gen
+    # Look at it: three spans with the same traceID. Two of them say CHILD_OF.
+    NS=$(kubectl get pod jaeger -o jsonpath='{.metadata.namespace}')
+    kubectl get --raw "/api/v1/namespaces/$NS/pods/jaeger:16686/proxy/api/traces?service=shop" | head -c 900; echo
+    # Clean up.
+    kubectl delete service jaeger
+    kubectl delete pod jaeger gen --now
+  differences: "none"

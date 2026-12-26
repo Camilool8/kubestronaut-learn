@@ -1,0 +1,335 @@
+lesson: "9.3"
+claims:
+  - id: c1
+    where: summary
+    claim: "Before in-place resize, more CPU for a running Pod meant deleting it; now a resize avoids that."
+    source: resize
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
+    passage: "Traditionally, changing a Pod's resource requirements necessitated deleting the existing Pod and creating a replacement"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c2
+    where: maturity.Pod resize subresource (in-place resize of CPU and memory)
+    claim: "In-place Pod resize is stable (GA) since Kubernetes 1.35."
+    source: blog
+    url: https://kubernetes.io/blog/2025/12/19/kubernetes-v1-35-in-place-pod-resize-ga/
+    passage: "is now stable (GA) in Kubernetes 1.35!"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The task page says it is generally available and enabled by default; the version comes from the release blog."
+  - id: c3
+    where: steps.before.body.1
+    claim: "For a long time the numbers of a running Pod could not be changed, so you had to delete it and make a bigger one."
+    source: blog
+    url: https://kubernetes.io/blog/2025/12/19/kubernetes-v1-35-in-place-pod-resize-ga/
+    passage: "the CPU and memory resources allocated to a container in a Pod were immutable."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c4
+    where: steps.before.body.2
+    claim: "Recreating a Pod is disruptive for stateful services and batch jobs."
+    source: blog
+    url: https://kubernetes.io/blog/2025/12/19/kubernetes-v1-35-in-place-pod-resize-ga/
+    passage: "For stateful services, batch jobs, or latency-sensitive workloads, this was an incredibly disruptive operation."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The examples of a lost database connection and a job starting from zero are the lesson's own illustration of 'disruptive'."
+  - id: c5
+    where: steps.before.body.2
+    claim: "Since Kubernetes 1.35 there is a stable way to change CPU and memory in place."
+    source: blog
+    url: https://kubernetes.io/blog/2025/12/19/kubernetes-v1-35-in-place-pod-resize-ga/
+    passage: "is now stable (GA) in Kubernetes 1.35!"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c6
+    where: steps.ask.body.1
+    claim: "You resize the same Pod through the resize subresource, which changes its spec (the desired resources)."
+    source: resize
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
+    passage: "A container's spec.containers[*].resources represent the desired resources for the container, and are mutable for CPU and memory."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says the update is done by 'targeting the Pod's resize subresource'."
+  - id: c7
+    where: steps.ask.body.2
+    claim: "The kubelet applies the change; with resizePolicy NotRequired the container keeps running."
+    source: resize
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
+    passage: "When the desired resources don't match the allocated resources, the Kubelet will attempt to resize the container."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c8
+    where: steps.ask.cmd
+    claim: "kubectl patch pod api --subresource resize changes the CPU of the running Pod; kubectl 1.32 or newer is needed for --subresource."
+    source: resize
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
+    passage: "The kubectl client version must be at least v1.32 to use the --subresource=resize flag."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The lesson does not name the kubectl version."
+  - id: c9
+    where: steps.ask.cmd
+    claim: "After a CPU resize of api the restart count was 0 and the status showed 500m."
+    source: resize
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
+    passage: "status.containerStatuses[0].restartCount remains 0, because the CPU resizePolicy was NotRequired."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker. Measured with api.yaml: the patch to 500m left restartCount at 0 and status.containerStatuses[0].resources showed 500m."
+  - id: c10
+    where: steps.status.body.1
+    claim: "The spec says what you want; the status says what the container has now."
+    source: resize
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
+    passage: "The status.containerStatuses[*].resources field reflects the resources currently configured for a running container."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c11
+    where: steps.status.body.2
+    claim: "The status also counts restarts, and after a CPU resize with NotRequired it is still 0."
+    source: resize
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
+    passage: "status.containerStatuses[0].restartCount remains 0, because the CPU resizePolicy was NotRequired."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c12
+    where: steps.status.cmd
+    claim: "kubectl get pod api -o jsonpath='{.status.containerStatuses[0].resources}' shows what the container has now (500m after the resize)."
+    source: resize
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
+    passage: "status.containerStatuses[0].resources also shows cpu: 800m, indicating the resize was successful on the node."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker. Measured: after the CPU resize the status showed 500m and the restart count was 0."
+  - id: c13
+    where: steps.memory.body.1
+    claim: "Many programs cannot change their memory size while running, so a memory change can restart the container with RestartContainer."
+    source: resize
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
+    passage: "many applications and runtimes cannot adjust their memory allocation dynamically."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c14
+    where: steps.memory.body.1
+    claim: "After a memory resize with RestartContainer the restart count was 1."
+    source: resize
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
+    passage: "status.containerStatuses[0].restartCount has increased to 1"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker. Measured with api.yaml: after the memory patch the restart count was 1."
+  - id: c15
+    where: steps.memory.body.2
+    claim: "resizePolicy sets restart or not per resource, for CPU and for memory, and the default is NotRequired (no restart)."
+    source: resize
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
+    passage: "If resizePolicy[*].restartPolicy is not specified for a resource, it defaults to NotRequired."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c16
+    where: steps.memory.body.2
+    claim: "The Pod itself stays when its container restarts for a resize."
+    source: resize
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37. The Pod had the same name and node, and its restart count went from 0 to 1."
+  - id: c17
+    where: steps.room.body.1
+    claim: "If the node has no free room now, the resize waits with the reason Deferred and the kubelet retries."
+    source: resize
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
+    passage: "reason: Deferred: The requested resize is currently not possible, but might become feasible later"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page adds: The Kubelet will retry the resize."
+  - id: c18
+    where: steps.room.body.2
+    claim: "A resize that exceeds what the node can allocate at all is refused by the API server."
+    source: resize
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
+    passage: "the API server rejects the resize request during admission"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "A resize to 500 CPUs was refused with Forbidden, not enough allocatable resources (see the cluster record on steps.room.body.2). The reason Infeasible is for a resize that cannot be done on the node for other causes, such as swap or the static CPU manager policy."
+  - id: c19
+    where: steps.room.body.2
+    claim: "A resize to 500 CPUs was refused with Forbidden: node didn't have enough allocatable resources."
+    source: resize
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
+    passage: "Error from server (Forbidden): pods \"resize-demo\" is forbidden: node didn't have enough allocatable resources"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker. Measured: the patch to 500 CPUs was refused with Forbidden and a message about not enough allocatable resources."
+  - id: c20
+    where: steps.room.body.2
+    claim: "The Pod stays on its node when a resize waits or is refused."
+    source: resize
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37. The Pod kept running on its node in both cases."
+  - id: c21
+    where: steps.room.note.text
+    claim: "A resize must not change the QoS class; a Guaranteed Pod needs request equal to limit after the resize."
+    source: resize
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
+    passage: "Guaranteed: Requests must continue to equal limits for both CPU and memory after resizing."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c22
+    where: steps.room.cmd
+    claim: "kubectl describe pod api shows why a resize waits: the event ResizeDeferred."
+    source: resize
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37. A request of 9 CPUs on a node with 10, of which 2.4 were taken, gave the condition PodResizePending with the reason Deferred, and the event ResizeDeferred."
+  - id: c23
+    where: steps.recap.body.1
+    claim: "Resize gives a running Pod new CPU or memory."
+    source: resize
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
+    passage: "In-place Pod Resize allows changing the CPU/memory allocation of container(s) within a running Pod"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c24
+    where: steps.recap.body.2
+    claim: "The status says what the container has now."
+    source: resize
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
+    passage: "The status.containerStatuses[*].resources field reflects the resources currently configured for a running container."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c25
+    where: steps.recap.body.3
+    claim: "resizePolicy says whether the container must restart."
+    source: resize
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
+    passage: "You can control whether a container should be restarted when resizing by setting resizePolicy"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c26
+    where: steps.recap.check.question
+    claim: "The spec shows the new CPU, but the status may still have the old number."
+    source: resize
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
+    passage: "Crucially, status.containerStatuses[0].resources still shows the previous values"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c27
+    where: steps.recap.check.answer
+    claim: "If the status has the old number the resize waits; read the conditions of the Pod."
+    source: resize
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
+    passage: "You can monitor resize progress using the Pod's PodResizePending and PodResizeInProgress conditions"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "A resize can also be in progress (PodResizeInProgress) or refused as Infeasible; the lesson names only the waiting case."
+  - id: c28
+    where: codeComments.10
+    claim: "CPU resizePolicy NotRequired changes CPU without a restart."
+    source: resize
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
+    passage: "NotRequired: (Default) Apply the resource change to the running container without restarting it."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c29
+    where: codeComments.11
+    claim: "A memory resizePolicy of RestartContainer restarts the container."
+    source: resize
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
+    passage: "RestartContainer: Restart the container to apply the new resource values."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c30
+    where: code
+    claim: "api.yaml sets resizePolicy per resource and requests and limits for a container."
+    source: resize
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
+    passage: "by setting resizePolicy in the container specification."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c31
+    where: exam
+    claim: "CKA, Workloads and Scheduling, 15%, covers Pod admission and scheduling with limits."
+    source: cka-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum.pdf
+    passage: "Configure Pod admission and scheduling"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The curriculum lists '(limits, node affinity, etc.)' on the next line; it does not name in-place resize."
+  - id: c32
+    where: examDetails.1.answer
+    claim: "Only CPU and memory can be resized."
+    source: resize
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/
+    passage: "Resource Types: Only CPU and memory resources can be resized."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page for Kubernetes 1.38 adds swap limits behind the WorkloadControlledSwap gate; that does not change the lesson for 1.37."

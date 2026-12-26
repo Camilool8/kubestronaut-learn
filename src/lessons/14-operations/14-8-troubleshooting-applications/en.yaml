@@ -1,0 +1,139 @@
+title: Fixing apps
+summary: >-
+  Your app does not work, and kubectl shows a strange word. What does it tell you?
+
+facts: {}
+
+sceneLabels:
+  node: "Node"
+  image: "Image"
+  run: "Running"
+  traffic: "Traffic"
+  svc: "Service"
+  pend: "Pod big"
+  pendSub: "Pending"
+  typo: "Pod typo"
+  typoSub: "ImagePullBackOff"
+  crash: "Pod crash"
+  crashSub: "CrashLoopBackOff"
+  slow: "Pod slow"
+  slowSub: "0/1 Running"
+  none: "Service web"
+  noneSub: "finds no Pod"
+  one: "1: status"
+  two: "2: events"
+  three: "3: logs"
+  good: "Pod web"
+  goodSub: "gets traffic"
+
+codeComments: {}
+
+steps:
+  road:
+    short: The way
+    label: "Every Pod goes the same way"
+    kind: Concept
+    body:
+      - >-
+        First a Pod gets a node. Then its image is pulled, its container starts, and at last <b>traffic comes</b>.
+      - >-
+        A sick Pod is stopped <b>at one of these points</b>. The word under STATUS tells you which.
+    cmd: "kubectl get pods"
+    sceneAlt: >-
+      The way of a Pod: a node, an image, a running container, and traffic. The Pod web is at the end and gets traffic.
+
+  pending:
+    short: Pending
+    label: "No node"
+    kind: Process
+    body:
+      - >-
+        <code>Pending</code>: most of the time, the Pod has <b>no node yet</b>. So there is no container, and no log.
+      - >-
+        Read the events at the end of <code>describe</code>. Often they say <code>Insufficient cpu</code>. Ask for less, or <b>add a node</b>.
+    cmd: "kubectl describe pod big"
+    sceneAlt: >-
+      The Pod big is Pending, before the first station: it has no node.
+
+  image:
+    short: Image
+    label: "No image"
+    kind: Process
+    body:
+      - >-
+        <code>ImagePullBackOff</code>: the node cannot get <b>the image</b>. It tries again, with longer and longer pauses.
+      - >-
+        Is the name right, and the tag? Is the registry private? Then the Pod often needs <b>a pull secret</b>.
+    cmd: "kubectl describe pod typo"
+    sceneAlt: >-
+      The Pod typo is stopped at the image, with ImagePullBackOff.
+
+  crash:
+    short: Crash
+    label: "It starts, and stops"
+    kind: Process
+    body:
+      - >-
+        <code>CrashLoopBackOff</code>: the container starts, ends, and starts again. Look at <b>the program</b> and its settings.
+      - >-
+        The reason is in the log of <b>the one before</b>, with <code>--previous</code>.
+    cmd: "kubectl logs crash --previous"
+    sceneAlt: >-
+      The Pod crash is stopped at the running container, with CrashLoopBackOff.
+
+  ready:
+    short: 0/1
+    label: "Running, but not ready"
+    kind: Process
+    body:
+      - >-
+        <code>Running</code>, and still <code>0/1</code>? Look at READY, not only at STATUS. The <b>readiness probe</b> fails, so no traffic comes.
+      - >-
+        Is the port of the probe right? Or does the app wait for <b>its database</b>?
+    cmd: "kubectl describe pod slow"
+    sceneAlt: >-
+      The Pod slow is Running, but 0/1. The last arrow, to the traffic, is missing.
+
+  service:
+    short: Service
+    label: "All is green, and nobody gets in"
+    kind: Process
+    body:
+      - >-
+        The Pod is ready, but the Service does not answer. Does it <b>find the Pod</b>?
+      - >-
+        No endpoints: the <b>selector and the labels</b> differ. Endpoints, but no answer: look at <code>targetPort</code>.
+    cmd: "kubectl get endpointslices -l kubernetes.io/service-name=web"
+    sceneAlt: >-
+      The Service web finds no Pod, but the Pod in front of it is ready.
+
+  order:
+    short: Order
+    label: "Three commands, one order"
+    kind: Rule
+    body:
+      - >-
+        Do not guess. First <b>the status</b>, with <code>get</code>. Then the events, with <code>describe</code>. Then the logs.
+      - >-
+        Is there no shell in the image? <code>kubectl debug</code> puts <b>a second container</b> with tools next to yours.
+    cmd: "kubectl debug -it web --image=busybox:1.36 --target=web"
+    sceneAlt: >-
+      Status first, events second, logs third.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Pending</b>: the node. ImagePull: the image.
+      - >-
+        <b>CrashLoop</b>: read the last log.
+      - >-
+        <b>0/1</b>: the probe. No endpoints: the labels.
+    leadsTo: "One more reason why a Pod cannot start: the node runs Windows. How do both live in one cluster?"
+    check:
+      question: "A Pod is in CrashLoopBackOff, and kubectl logs is empty. What do you try?"
+      answer: "kubectl logs with --previous, and describe: it shows the exit code and the reason."
+    sceneAlt: >-
+      The way of a Pod: a node, an image, a running container, and traffic.

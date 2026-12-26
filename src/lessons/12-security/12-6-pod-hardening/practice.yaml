@@ -1,0 +1,46 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: ckad-mock-01, question: q07, title: "Lock down a Pod", domain: "Application Environment, Configuration and Security" }
+    - { bank: ckad-mock-01, question: q24, title: "Replace a bare Pod with a hardened Deployment", domain: "Application Environment, Configuration and Security" }
+    - { bank: kcna-mock, question: q36, title: "Which setting refuses root containers", domain: Container Orchestration }
+    - { bank: kcna-mock, question: q65, title: "runAsNonRoot with an image that runs as root", domain: Container Orchestration }
+  reason: "All four are about the securityContext of a Pod."
+ownCluster:
+  kubeadm: |
+    # A plain Pod runs as root.
+    kubectl run plain --image=busybox:1.36 -- sleep infinity
+    kubectl wait --for=condition=Ready pod/plain --timeout=60s
+    kubectl exec plain -- id
+    kubectl exec plain -- grep CapEff /proc/1/status
+    # Save the manifest from the lesson as app.yaml, then apply it.
+    kubectl apply -f app.yaml
+    kubectl wait --for=condition=Ready pod/app --timeout=60s
+    kubectl exec app -- id
+    kubectl exec app -- grep CapEff /proc/1/status
+    # The files are read only, but /tmp is not.
+    kubectl exec app -- touch /bin/tool
+    kubectl exec app -- touch /tmp/note
+    # The user 0 in the Pod is a high number on the node.
+    kubectl exec app -- cat /proc/self/uid_map
+    # Clean up.
+    kubectl delete pod plain app --now
+  k3s: |
+    # A plain Pod runs as root.
+    kubectl run plain --image=busybox:1.36 -- sleep infinity
+    kubectl wait --for=condition=Ready pod/plain --timeout=60s
+    kubectl exec plain -- id
+    kubectl exec plain -- grep CapEff /proc/1/status
+    # Save the manifest from the lesson as app.yaml, then apply it.
+    kubectl apply -f app.yaml
+    kubectl wait --for=condition=Ready pod/app --timeout=60s
+    kubectl exec app -- id
+    kubectl exec app -- grep CapEff /proc/1/status
+    # The files are read only, but /tmp is not.
+    kubectl exec app -- touch /bin/tool
+    kubectl exec app -- touch /tmp/note
+    # The user 0 in the Pod is a high number on the node.
+    kubectl exec app -- cat /proc/self/uid_map
+    # Clean up.
+    kubectl delete pod plain app --now
+  differences: "none"

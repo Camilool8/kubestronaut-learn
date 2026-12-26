@@ -1,0 +1,128 @@
+title: GitOps
+summary: >-
+  What runs in your cluster right now? Could you say it without looking?
+
+facts: {}
+
+sceneLabels:
+  ci: "Pipeline"
+  ciSub: "with a key"
+  you: "Somebody"
+  youSub: "by hand"
+  git: "Git"
+  gitSub: "how it should be"
+  clu: "Cluster"
+  argo: "Argo CD"
+  argoSub: "asks Git"
+  com: "New commit"
+  comSub: "image 1.28"
+  hand: "kubectl scale"
+  handSub: "4 replicas"
+  undo: "put back"
+  rev: "Git"
+  revSub: "review each change"
+  sec: "Secret"
+  secSub: "not in Git"
+
+codeComments:
+  "9": where the files are
+  "11": the folder with them
+  "14": where they should run
+  "17": delete what is not in Git any more
+  "18": put changes by hand back
+
+steps:
+  push:
+    short: From outside
+    label: "Many hands in one cluster"
+    kind: Concept
+    body:
+      - >-
+        This pipeline has <b>a key</b> to the cluster. A colleague has one too, and changes something by hand at night.
+      - >-
+        Now the cluster and your files are different, and <b>nobody knows it</b>.
+    sceneAlt: >-
+      A pipeline with a key and somebody by hand reach into the cluster from outside.
+
+  git:
+    short: Git
+    label: "Git says how it should be"
+    kind: Concept
+    body:
+      - >-
+        The idea of <b>GitOps</b>: files in Git say how the cluster should be. Git also keeps who changed what, and when.
+      - >-
+        So Git is the <b>only place</b> where you make a change. The cluster follows.
+    sceneAlt: >-
+      Git, on the left, says how the cluster on the right should be.
+
+  agent:
+    short: Agent
+    label: "The cluster asks Git"
+    kind: Process
+    body:
+      - >-
+        A controller in the cluster <b>reads Git</b>, again and again, and compares. <b>Argo CD</b> and Flux do this.
+      - >-
+        So no key goes outside. The cluster needs only to read your files.
+    cmd: "kubectl get applications -n argocd"
+    sceneAlt: >-
+      Argo CD is in the cluster. It asks Git, and it changes the Deployment.
+
+  sync:
+    short: Sync
+    label: "A commit is a deployment"
+    kind: Process
+    body:
+      - >-
+        You change the image tag in Git. The controller sees <b>a difference</b> and applies it.
+      - >-
+        To go back, you <b>revert the commit</b>. The history of Git is the history of your cluster.
+    note:
+      title: "It is not at once"
+      text: "Argo CD looks at Git about every 3 minutes. A webhook from your Git server can tell it sooner."
+    sceneAlt: >-
+      Git has a new commit with image 1.28. Argo CD asks Git, and two new Pods run in purple.
+
+  heal:
+    short: Heal
+    label: "A change by hand is put back"
+    kind: Process
+    body:
+      - >-
+        Somebody scales to 4 replicas by hand. Git says 2, so the controller <b>puts it back</b> after seconds.
+      - >-
+        In Argo CD, you turn this on with <code>selfHeal</code>. Without it, you only see <b>OutOfSync</b>.
+    cmd: "kubectl scale deployment web --replicas=4"
+    sceneAlt: >-
+      Somebody uses kubectl scale for 4 replicas. The two extra Pods are gone: put back.
+
+  rules:
+    short: Rules
+    label: "Who can merge, can deploy"
+    kind: Rule
+    body:
+      - >-
+        Now Git is the door to production. So protect the branch, and let a second person <b>review each change</b>.
+      - >-
+        Never put <b>a plain Secret</b> into Git. Keep it in a secret store, or encrypt it first.
+    sceneAlt: >-
+      In Git, review each change. The Secret is outside: not in Git.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Git</b> says how it should be.
+      - >-
+        <b>A controller</b> in the cluster follows it.
+      - >-
+        With <b>selfHeal</b>, it puts back changes by hand.
+    leadsTo: "A bad commit now reaches all users in minutes. Can only a few users get it first?"
+    check:
+      question: "You fix a problem with kubectl edit. A minute later, the problem is back. Why?"
+      answer: "A controller with selfHeal follows Git, and put your change back. Make the change in Git."
+    sceneAlt: >-
+      Argo CD asks Git, and it changes the Deployment in the cluster.

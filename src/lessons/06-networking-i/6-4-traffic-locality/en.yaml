@@ -1,0 +1,101 @@
+title: Traffic locality
+summary: >-
+  A Service can send your call to a Pod far away, when there is one next door. How do you keep it near?
+
+factsTitle: Who may answer
+
+facts:
+  may:
+    short: "Pod may answer|Pods may answer"
+    label: Pods that may answer
+
+sceneLabels:
+  client: Pod a
+  web: Pod web
+  gone: no web Pod here
+  zoneA: Zone a
+  zoneB: Zone b
+
+codeComments: {}
+
+steps:
+  any:
+    short: Any Pod
+    label: "Near or far, it is all the same"
+    kind: Concept
+    body:
+      - >-
+        By default, a Service picks <b>any Pod that is ready</b>. It does not look at where the Pod is.
+      - >-
+        Here the nodes are in two <b>zones</b>, separate parts of a cloud. A call to the other zone takes longer, and can cost money.
+    cmd: kubectl get nodes -L topology.kubernetes.io/zone
+    sceneAlt: >-
+      Zone a has two nodes and zone b has one, each with a web Pod. From Pod a in zone a, an arrow goes to each of the three web Pods.
+
+  zone:
+    short: Same zone
+    label: "Stay in the zone"
+    kind: Action
+    body:
+      - >-
+        One line in the Service changes this. With <code>PreferSameZone</code>, a call goes to a Pod <b>in the same zone</b>.
+      - >-
+        If the zone has no ready Pod, the call <b>still goes</b> to another zone. It is a wish, not a rule.
+    cmd: kubectl apply -f web-svc.yaml
+    note:
+      title: "Is this always better?"
+      text: "No. If most callers are in one zone, the few Pods there do all the work."
+    sceneAlt: >-
+      Zone a is lit. The arrows from Pod a go to the two web Pods in zone a only.
+
+  node:
+    short: Same node
+    label: "Stay on the node"
+    kind: Action
+    body:
+      - >-
+        <code>PreferSameNode</code> goes one step further. It picks the Pod <b>on the same node</b> first.
+      - >-
+        No Pod there? Then it tries the zone, and <b>then all the others</b>.
+    cmd: kubectl apply -f web-svc.yaml
+    sceneAlt: >-
+      One arrow goes from Pod a to the web Pod on its own node.
+
+  strict:
+    short: Strict
+    label: "This node or nothing"
+    kind: Rule
+    body:
+      - >-
+        <code>internalTrafficPolicy: Local</code> is <b>a rule, not a wish</b>. A call never leaves the node.
+      - >-
+        So if the node has no web Pod, <b>the call fails</b>, even when other nodes have one. Use it when each node has its Pod, as with a DaemonSet.
+    cmd: kubectl get service web -o yaml
+    sceneAlt: >-
+      The node of Pod a has no web Pod, only a dashed outline. The arrow from Pod a ends there, and the other web Pods get no call.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        By default, a Service picks <b>any ready Pod</b>.
+      - >-
+        <b>PreferSameZone</b> and <b>PreferSameNode</b> pick a near one first.
+      - >-
+        <code>internalTrafficPolicy: Local</code> never leaves the node, and can fail.
+    leadsTo: "Nobody wants to type 10.96.0.20. How does an app find a Service by its name?"
+    check:
+      question: "You set <code>internalTrafficPolicy: Local</code>, and now some Pods cannot reach the Service. Why only some?"
+      answer: "Their nodes have no Pod of the Service. On those nodes, each call fails."
+    sceneAlt: >-
+      The arrows from Pod a go to the two web Pods in its own zone.
+
+examDetails:
+  - question: "How does your app see the real address of a caller from outside?"
+    answer: "Set <code>externalTrafficPolicy: Local</code> on the Service. A node then sends calls only to its own Pods, and keeps the address."
+    source: { title: "Using Source IP", url: "https://kubernetes.io/docs/tutorials/services/source-ip/" }
+  - question: "How does Kubernetes know the zone of a node?"
+    answer: "From the label <code>topology.kubernetes.io/zone</code> on the node. In a cloud, it is there by itself."
+    source: { title: "Well-Known Labels, Annotations and Taints", url: "https://kubernetes.io/docs/reference/labels-annotations-taints/" }

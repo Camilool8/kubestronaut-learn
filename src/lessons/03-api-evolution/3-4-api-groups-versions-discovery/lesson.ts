@@ -16,7 +16,7 @@ export default defineLesson<State>({
     { id: "api-concepts", title: "Kubernetes API Concepts", url: "https://kubernetes.io/docs/reference/using-api/api-concepts/", publisher: "Kubernetes Documentation" },
     { id: "api-resources", title: "kubectl api-resources", url: "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_api-resources/", publisher: "Kubernetes Documentation" },
     { id: "explain", title: "kubectl explain", url: "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_explain/", publisher: "Kubernetes Documentation" },
-    { id: "kcna-curriculum", title: "Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/master/KCNA_Curriculum.pdf", publisher: "CNCF" },
+    { id: "kcna-curriculum", title: "Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf", publisher: "CNCF" },
   ],
   code: {
     file: "two-objects.yaml",

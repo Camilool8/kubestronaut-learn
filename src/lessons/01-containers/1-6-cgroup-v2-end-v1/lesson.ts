@@ -18,7 +18,7 @@ export default defineLesson<State>({
     { id: "runtimes-docs", title: "Container Runtimes", url: "https://kubernetes.io/docs/setup/production-environment/container-runtimes/", publisher: "Kubernetes Documentation" },
     { id: "v135-release", title: "Kubernetes v1.35: Timbernetes (The World Tree Release)", url: "https://kubernetes.io/blog/2025/12/17/kubernetes-v1-35-release/", publisher: "Kubernetes Blog" },
     { id: "kubelet-config", title: "Kubelet Configuration (v1beta1)", url: "https://kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/", publisher: "Kubernetes Documentation" },
-    { id: "cka-curriculum", title: "Certified Kubernetes Administrator (CKA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/master/CKA_Curriculum.pdf", publisher: "CNCF" },
+    { id: "cka-curriculum", title: "Certified Kubernetes Administrator (CKA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/main/CKA_Curriculum.pdf", publisher: "CNCF" },
   ],
   code: {
     file: "kubelet-config.yaml",

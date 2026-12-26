@@ -1,0 +1,124 @@
+title: Multi-tenancy
+summary: >-
+  Two teams, or two customers, use one cluster. How much do they have to trust each other?
+
+facts: {}
+
+sceneLabels:
+  a: "Pod of team-a"
+  b: "Pod of team-b"
+  api: "API server"
+  both: "one for both"
+  node: "Node"
+  kernel: "one kernel for both"
+  nsa: "team-a"
+  nsb: "team-b"
+  ns: "own namespace"
+  rules: "RBAC and quota"
+  blocked: "blocked"
+  sand: "Sandbox"
+  sandSub: "a kernel of its own"
+  na: "node-1"
+  nb: "node-2"
+  onlyA: "only team-a"
+  onlyB: "only team-b"
+  ca: "Cluster 1"
+  cb: "Cluster 2"
+  more: "more work for you"
+
+codeComments:
+  "4": the name that Pods use
+  "5": "what the node must have: runsc is gVisor"
+  "12": run this Pod in the sandbox
+
+steps:
+  shared:
+    short: One cluster
+    label: "Two teams share a lot"
+    kind: Concept
+    body:
+      - >-
+        One cluster for many teams costs less. This is <b>multi-tenancy</b>, and each team is a tenant.
+      - >-
+        But they share the API server, the network, the node and <b>its kernel</b>. If one team is attacked, how far is it to the other?
+    sceneAlt: >-
+      The Pods of team-a and team-b are on one node, with one kernel. They also share the API server.
+
+  namespaces:
+    short: Namespaces
+    label: "First, a namespace each"
+    kind: Process
+    body:
+      - >-
+        Give each team <b>its own namespace</b>. RBAC says what each team may do there.
+      - >-
+        A <b>ResourceQuota</b> limits how much CPU a team can ask for. And Pod Security labels keep out dangerous Pods.
+    sceneAlt: >-
+      team-a and team-b each have their own namespace. The API server uses RBAC and quota.
+
+  network:
+    short: Network
+    label: "Then close the way between them"
+    kind: Process
+    body:
+      - >-
+        A namespace <b>does not stop calls</b>. By default, a Pod of team-a can call every Pod of team-b.
+      - >-
+        So start with a <b>NetworkPolicy</b> that blocks all, in each namespace. Your network plugin must support it. Then open only what is needed.
+    sceneAlt: >-
+      The Pod of team-a tries to call the Pod of team-b. A stamp says: blocked.
+
+  sandbox:
+    short: Sandbox
+    label: "A kernel of its own"
+    kind: Process
+    body:
+      - >-
+        Do you run code that you do not trust? A <b>sandbox</b> puts something between the container and the kernel. gVisor is one.
+      - >-
+        A <b>RuntimeClass</b> gives this way to run a name, and the Pod asks for it. The node must have it installed.
+    cmd: "kubectl get runtimeclass"
+    sceneAlt: >-
+      The Pod of team-b has a sandbox, a kernel of its own, on the shared node.
+
+  nodes:
+    short: Nodes
+    label: "A node for each team"
+    kind: Process
+    body:
+      - >-
+        You can give each team <b>its own nodes</b>, with taints and labels. An attacker who gets out of a container is then on a node with only one team.
+      - >-
+        The kubelet has limits too. It can read only the Secrets for <b>Pods on its node</b>.
+    sceneAlt: >-
+      node-1 is only for team-a, node-2 only for team-b. The API server is still one for both.
+
+  clusters:
+    short: Clusters
+    label: "At the end, two clusters"
+    kind: Rule
+    body:
+      - >-
+        The safest way is <b>a cluster for each</b>. Then they share nothing in Kubernetes.
+      - >-
+        But you also run, pay and upgrade two. So choose <b>how much you need</b>: your own teams need less than strangers.
+    sceneAlt: >-
+      Cluster 1 is only for team-a. Cluster 2 is for team-b, and it is more work for you.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>A namespace alone</b> is not a wall.
+      - >-
+        Add RBAC, quota and <b>NetworkPolicy</b>.
+      - >-
+        For strangers: <b>sandbox, own nodes, own cluster</b>.
+    leadsTo: "Now the teams are apart. But do you know what is inside the images that they run?"
+    check:
+      question: "A Pod asks for the RuntimeClass <code>sandboxed</code>, but the node does not have gVisor. What happens?"
+      answer: "The Pod does not start. Its events say why."
+    sceneAlt: >-
+      Two clusters, one for each team: they share nothing.

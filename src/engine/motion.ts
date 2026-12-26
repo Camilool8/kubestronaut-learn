@@ -57,7 +57,7 @@ export const REDUCED_STEP_MS = 1200;
 /** Opacity is full by this fraction of a pop-in or a reveal, so the eye has the object before it settles. */
 const OPAQUE_BY = 0.4;
 /** Below this an actor counts as not on screen: an entrance may place it before it starts. */
-const UNSEEN = 0.01;
+export const UNSEEN = 0.01;
 
 /** How far above its place a new object starts, in tiles: it settles down onto it, without a bounce. */
 const ENTER_DROP = 0.4;
@@ -74,19 +74,19 @@ const span = (p: Phase) => Math.min(Math.max(p.duration, 0), MAX_STEP_MS);
 export const PRESETS: Record<PhaseAction, (phase: Phase) => Segment[]> = {
   enter: (p) => [
     { to: { z: ENTER_DROP, o: 0 }, ms: 0 },
-    { to: { z: 0, o: 1 }, ms: span(p), ease: EASE.out, opaqueBy: OPAQUE_BY },
+    { to: { z: 0, o: p.o ?? 1 }, ms: span(p), ease: EASE.out, opaqueBy: OPAQUE_BY },
   ],
   stamp: (p) => [
     { to: { s: 0.3, o: 0 }, ms: 0 },
-    { to: { s: 1, o: 1 }, ms: span(p), ease: EASE.overshoot, opaqueBy: OPAQUE_BY },
+    { to: { s: 1, o: p.o ?? 1 }, ms: span(p), ease: EASE.overshoot, opaqueBy: OPAQUE_BY },
   ],
   show: (p) => [
     { to: { z: -SHOW_RISE, o: 0 }, ms: 0 },
-    { to: { z: 0, o: 1 }, ms: span(p), ease: EASE.inOut, opaqueBy: OPAQUE_BY },
+    { to: { z: 0, o: p.o ?? 1 }, ms: span(p), ease: EASE.inOut, opaqueBy: OPAQUE_BY },
   ],
   hide: (p) => [{ to: { o: 0 }, ms: span(p), ease: EASE.inOut }],
-  dim: (p) => [{ to: { o: DIM_OPACITY }, ms: span(p), ease: EASE.inOut }],
-  undim: (p) => [{ to: { o: 1 }, ms: span(p), ease: EASE.inOut }],
+  dim: (p) => [{ to: { o: p.o ?? DIM_OPACITY }, ms: span(p), ease: EASE.inOut }],
+  undim: (p) => [{ to: { o: p.o ?? 1 }, ms: span(p), ease: EASE.inOut }],
   terminate: (p) => [{ to: { o: TERMINATING_OPACITY }, ms: span(p), ease: EASE.inOut }],
   remove: (p) => [{ to: { o: 0, z: REMOVE_LIFT }, ms: span(p), ease: EASE.inOut }],
   pulse: (p) => [
@@ -98,7 +98,7 @@ export const PRESETS: Record<PhaseAction, (phase: Phase) => Segment[]> = {
     { to: { s: 1.45 }, ms: 0.4 * span(p), ease: EASE.out },
     { to: { s: 1 }, ms: 0.6 * span(p), ease: EASE.out },
   ],
-  move: (p) => [{ to: { ...p.to }, ms: span(p), ease: EASE.inOut, path: p.path, arc: p.arc }],
+  move: (p) => [{ to: { ...p.to, ...(p.o === undefined ? {} : { o: p.o }) }, ms: span(p), ease: EASE.inOut, path: p.path, arc: p.arc }],
   shake(p) {
     const ms = span(p) / 6;
     return [1, 2, 3, 4, 5, 6].map((i): Segment => {
@@ -115,25 +115,25 @@ export const PRESETS: Record<PhaseAction, (phase: Phase) => Segment[]> = {
  * shake, a hop) end at its resting opacity `rest.o`, not where an interrupt left it, so the runner never snaps it after.
  */
 const REDUCED: Record<PhaseAction, (p: Phase, now: Props, rest: Props) => Segment[]> = {
-  enter: () => [{ to: { o: 0 }, ms: 0 }, { to: { o: 1 }, ms: REDUCED_MS, ease: EASE.linear }],
-  stamp: () => [{ to: { o: 0 }, ms: 0 }, { to: { o: 1 }, ms: REDUCED_MS, ease: EASE.linear }],
+  enter: (p) => [{ to: { o: 0 }, ms: 0 }, { to: { o: p.o ?? 1 }, ms: REDUCED_MS, ease: EASE.linear }],
+  stamp: (p) => [{ to: { o: 0 }, ms: 0 }, { to: { o: p.o ?? 1 }, ms: REDUCED_MS, ease: EASE.linear }],
   ready: () => [
     { to: { o: 0.35 }, ms: REDUCED_MS / 3, ease: EASE.linear },
     { to: { o: 1 }, ms: (2 * REDUCED_MS) / 3, ease: EASE.linear },
   ],
   terminate: () => [{ to: { o: TERMINATING_OPACITY }, ms: REDUCED_MS, ease: EASE.linear }],
   remove: () => [{ to: { o: 0 }, ms: REDUCED_MS, ease: EASE.linear }],
-  show: () => [{ to: { o: 1 }, ms: REDUCED_MS, ease: EASE.linear }],
+  show: (p) => [{ to: { o: p.o ?? 1 }, ms: REDUCED_MS, ease: EASE.linear }],
   hide: () => [{ to: { o: 0 }, ms: REDUCED_MS, ease: EASE.linear }],
-  dim: () => [{ to: { o: DIM_OPACITY }, ms: REDUCED_MS, ease: EASE.linear }],
-  undim: () => [{ to: { o: 1 }, ms: REDUCED_MS, ease: EASE.linear }],
+  dim: (p) => [{ to: { o: p.o ?? DIM_OPACITY }, ms: REDUCED_MS, ease: EASE.linear }],
+  undim: (p) => [{ to: { o: p.o ?? 1 }, ms: REDUCED_MS, ease: EASE.linear }],
   pulse: (_p, now, rest) => dip(now, rest),
   shake: (_p, now, rest) => dip(now, rest),
   hop: (_p, now, rest) => dip(now, rest),
   move: (p, _now, rest) => [
     { to: { o: 0 }, ms: REDUCED_MS / 2, ease: EASE.linear },
     { to: { ...p.to }, ms: 0 },
-    { to: { o: rest.o }, ms: REDUCED_MS / 2, ease: EASE.linear },
+    { to: { o: p.o ?? rest.o }, ms: REDUCED_MS / 2, ease: EASE.linear },
   ],
 };
 
@@ -276,6 +276,7 @@ export function createTweenAnimator(loop: Loop = createLoop()): Animator & { loo
     },
     halt(el) {
       ends.delete(el);
+      plays.delete(el); // stopped on the way, however near its end: nothing to check
       loop.halt(el);
       const l = light(el);
       if (l) loop.halt(l);

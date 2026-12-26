@@ -1,0 +1,431 @@
+lesson: "16.4"
+claims:
+  - id: c1
+    where: sceneLabels.gitSub
+    claim: "Git holds the desired state."
+    source: argocd
+    url: https://argo-cd.readthedocs.io/en/stable/
+    passage: "Argo CD follows the GitOps pattern of using Git repositories as the source of truth for defining the desired application state."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c2
+    where: sceneLabels.argoSub
+    claim: "Argo CD asks Git; it polls the repository on an interval."
+    source: argocd-webhook
+    url: https://argo-cd.readthedocs.io/en/stable/operator-manual/webhook/
+    passage: "Argo CD polls Git/OCI/Helm repositories every three minutes to detect changes to the manifests."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "\"Asks Git\" is polling. The default period is about three minutes; a webhook makes it faster."
+  - id: c3
+    where: sceneLabels.undo
+    claim: "A change by hand is put back by Argo CD when selfHeal is on."
+    source: autosync
+    url: https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/
+    passage: "If the selfHeal flag is set to true, then the sync will be attempted again after self-heal timeout (5 seconds by default)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c4
+    where: sceneLabels.secSub
+    claim: "A plain Secret does not belong in Git."
+    source: secrets-good-practices
+    url: https://kubernetes.io/docs/concepts/security/secrets-good-practices/
+    passage: "Secret values are encoded as base64 strings and are stored unencrypted by default"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Secret values in a manifest are only base64 encoded, so anyone who can read the repository can read them."
+  - id: c5
+    where: codeComments.9
+    claim: "repoURL is where the files are."
+    source: argocd-declarative
+    url: https://argo-cd.readthedocs.io/en/stable/operator-manual/declarative-setup/
+    passage: "source reference to the desired state in Git (repository, revision, path, environment)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c6
+    where: codeComments.11
+    claim: "path is the folder with the files."
+    source: argocd-declarative
+    url: https://argo-cd.readthedocs.io/en/stable/operator-manual/declarative-setup/
+    passage: "source reference to the desired state in Git (repository, revision, path, environment)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c7
+    where: codeComments.14
+    claim: "destination namespace is where the objects should run."
+    source: argocd-declarative
+    url: https://argo-cd.readthedocs.io/en/stable/operator-manual/declarative-setup/
+    passage: "destination reference to the target cluster and namespace."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c8
+    where: codeComments.17
+    claim: "prune: true deletes what is no longer in Git; this is off by default."
+    source: autosync
+    url: https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/
+    passage: "automated sync will not delete resources when Argo CD detects the resource is no longer defined in Git"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c9
+    where: codeComments.18
+    claim: "selfHeal: true puts changes made by hand back; this is off by default."
+    source: autosync
+    url: https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/
+    passage: "By default, changes that are made to the live cluster will not trigger automated sync."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c10
+    where: code
+    claim: "The manifest is a valid Argo CD Application with project, source (repoURL, targetRevision, path), destination (server, namespace) and syncPolicy.automated with prune and selfHeal."
+    source: argocd-declarative
+    url: https://argo-cd.readthedocs.io/en/stable/operator-manual/declarative-setup/
+    passage: "A minimal Application spec is as follows:"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The same fields are in the minimal Application of the page. The in-cluster server address https://kubernetes.default.svc is in the page example. The repoURL git.example.com is a made-up address. automated, prune and selfHeal are on the Automated Sync Policy page."
+  - id: c11
+    where: steps.push.body.2
+    claim: "Changes made by hand make the live state differ from the files, which is called drift."
+    source: argocd
+    url: https://argo-cd.readthedocs.io/en/stable/
+    passage: "A deployed application whose live state deviates from the target state is considered OutOfSync."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "\"Nobody knows it\" describes the situation without GitOps. Argo CD reports the difference as OutOfSync."
+  - id: c12
+    where: steps.git.body.1
+    claim: "In GitOps the system is described declaratively and version controlled, and an automated process makes the cluster match the state in Git."
+    source: flux
+    url: https://fluxcd.io/flux/concepts/
+    passage: "having an automated process that ensures that the deployed environment matches the state specified in one or more Git repositories."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The OpenGitOps principles say the desired state is in a versioned and immutable store. Git is the usual store; Flux can also use an OCI registry."
+  - id: c13
+    where: steps.git.body.1
+    claim: "The desired state is kept with a complete version history, so it is known who changed what and when."
+    source: principles
+    url: https://opengitops.dev/
+    passage: "Desired state is stored in a way that enforces immutability, versioning and retains a complete version history."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Who and when come from the Git commits; the page says \"complete version history\"."
+  - id: c14
+    where: steps.git.body.2
+    claim: "Software agents continuously observe the actual state and try to apply the desired state."
+    source: principles
+    url: https://opengitops.dev/
+    passage: "Software agents continuously observe actual system state and attempt to apply the desired state."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "\"Git is the only place where you make a change\" is the lesson's rule. The principle says the cluster follows the declared state. With selfHeal off, Argo CD does not undo a change by hand."
+  - id: c15
+    where: steps.agent.body.1
+    claim: "Argo CD is a controller in the cluster that continuously compares the live state with the desired state."
+    source: argocd
+    url: https://argo-cd.readthedocs.io/en/stable/
+    passage: "Argo CD is implemented as a Kubernetes controller which continuously monitors running applications and compares the current, live state against the desired target state"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "It reads Git on an interval (about three minutes by default), or when a webhook arrives."
+  - id: c16
+    where: steps.agent.body.1
+    claim: "Flux checks the source for changes on an interval."
+    source: flux
+    url: https://fluxcd.io/flux/concepts/
+    passage: "The origin of the source is checked for changes on a defined interval"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c17
+    where: steps.agent.body.1
+    claim: "Argo CD and Flux are GitOps tools and CNCF projects."
+    source: cncf-flux
+    url: https://www.cncf.io/projects/flux/
+    passage: "moved to the Graduated maturity level on November 30, 2022."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c18
+    where: steps.agent.body.2
+    claim: "The pipeline does not need direct access to the Argo CD API server; the commit goes to Git."
+    source: autosync
+    url: https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/
+    passage: "CI/CD pipelines no longer need direct access to the Argo CD API server to perform the deployment."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Argo CD still needs read access to a private repository, and the pipeline needs write access to Git. \"No key goes outside\" is true for the cluster key."
+  - id: c19
+    where: steps.agent.cmd
+    claim: "kubectl get applications -n argocd lists the Argo CD Applications."
+    source: argocd
+    url: https://argo-cd.readthedocs.io/en/stable/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37.0, Argo CD, kind only; reported to the checker, not run again by the checker. The Application guestbook in namespace argocd was listed as Synced and Healthy after about 5 seconds."
+  - id: c20
+    where: steps.sync.body.1
+    claim: "Argo CD syncs an application automatically when it finds a difference between Git and the live state."
+    source: autosync
+    url: https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/
+    passage: "automatically sync an application when it detects differences between the desired manifests in Git, and the live state in the cluster."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "This needs syncPolicy.automated; with manual sync Argo CD only shows OutOfSync."
+  - id: c21
+    where: steps.sync.body.2
+    claim: "To go back, make the change in Git; a rollback with the Argo CD command is not possible while automated sync is on."
+    source: autosync
+    url: https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/
+    passage: "Rollback cannot be performed against an application with automated sync enabled."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "This supports \"revert the commit\". \"The history of Git is the history of your cluster\" is true only if all changes go through Git."
+  - id: c22
+    where: steps.sync.note.text
+    claim: "Argo CD looks at Git about every three minutes."
+    source: argocd-webhook
+    url: https://argo-cd.readthedocs.io/en/stable/operator-manual/webhook/
+    passage: "Argo CD polls Git/OCI/Helm repositories every three minutes to detect changes to the manifests."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The Automated Sync Policy page gives the exact default: timeout.reconciliation is 120s with a jitter of up to 60s, so up to 3 minutes. The value can be changed."
+  - id: c23
+    where: steps.sync.note.text
+    claim: "A webhook from the Git server can tell Argo CD sooner."
+    source: argocd-webhook
+    url: https://argo-cd.readthedocs.io/en/stable/operator-manual/webhook/
+    passage: "To eliminate this delay from polling, the API server can be configured to receive webhook events."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c24
+    where: steps.heal.body.1
+    claim: "With selfHeal on, a change by hand is put back after a few seconds."
+    source: autosync
+    url: https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/
+    passage: "If the selfHeal flag is set to true, then the sync will be attempted again after self-heal timeout (5 seconds by default)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The lesson text says it is put back \"after seconds\"; the default timeout is 5 seconds. The step does not say that selfHeal must be on; the next sentence does."
+  - id: c25
+    where: steps.heal.body.1
+    claim: "A scale to 3 by hand was back to 1 after about 2 seconds, and a deleted Service was created again."
+    source: autosync
+    url: https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37.0, Argo CD, kind only; reported to the checker, not run again by the checker. With selfHeal on, kubectl scale to 3 was back to 1 after about 2 seconds. A deleted Service was created again."
+  - id: c26
+    where: steps.heal.body.2
+    claim: "selfHeal is off by default; changes made to the live cluster do not trigger an automated sync."
+    source: autosync
+    url: https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/
+    passage: "By default, changes that are made to the live cluster will not trigger automated sync."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c27
+    where: steps.heal.body.2
+    claim: "With selfHeal off, the replicas stayed at 3 and the application showed OutOfSync."
+    source: autosync
+    url: https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37.0, Argo CD, kind only; reported to the checker, not run again by the checker. With selfHeal off it stayed 3 and the app showed OutOfSync."
+  - id: c28
+    where: steps.heal.cmd
+    claim: "kubectl scale deployment web --replicas=4 changes the live Deployment, and Argo CD puts it back when selfHeal is on."
+    source: autosync
+    url: https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37.0, Argo CD, kind only; reported to the checker, not run again by the checker. A scale by hand (to 3 in the check) was back to 1 after about 2 seconds with selfHeal on."
+  - id: c29
+    where: steps.rules.body.1
+    claim: "A protected branch can require pull request reviews before merging."
+    source: github-protected-branches
+    url: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches
+    passage: "collaborators can only push changes to a protected branch via a pull request that is approved by the required number of reviewers"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "With automated sync, a merge to the tracked branch is a deployment; this is the lesson's reasoning. The page is about GitHub; other Git hosts have the same feature under other names."
+  - id: c30
+    where: steps.rules.body.2
+    claim: "A plain Secret in Git is only base64 encoded, which gives no useful confidentiality."
+    source: secrets-good-practices
+    url: https://kubernetes.io/docs/concepts/security/secrets-good-practices/
+    passage: "Secret values are encoded as base64 strings and are stored unencrypted by default"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c31
+    where: steps.rules.body.2
+    claim: "Secrets can come from a secret store in the cluster, or be stored in Git encrypted."
+    source: secrets
+    url: https://argo-cd.readthedocs.io/en/stable/operator-manual/secret-management/
+    passage: "secrets are populated on the destination cluster, and Argo CD does not need to directly manage them."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page lists Sealed Secrets, External Secrets Operator and the Secrets Store CSI Driver. With Sealed Secrets the Git repository holds an encrypted Secret, not only a name. \"Only its name\" fits an external store such as External Secrets Operator."
+  - id: c32
+    where: steps.recap.body.1
+    claim: "Git holds the desired state."
+    source: argocd
+    url: https://argo-cd.readthedocs.io/en/stable/
+    passage: "Argo CD follows the GitOps pattern of using Git repositories as the source of truth for defining the desired application state."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c33
+    where: steps.recap.body.2
+    claim: "A controller in the cluster follows Git."
+    source: argocd
+    url: https://argo-cd.readthedocs.io/en/stable/
+    passage: "Argo CD is implemented as a Kubernetes controller which continuously monitors running applications and compares the current, live state against the desired target state"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "This holds for Argo CD; Flux works the same way with its controllers."
+  - id: c34
+    where: steps.recap.body.3
+    claim: "Argo CD puts changes by hand back only with selfHeal."
+    source: autosync
+    url: https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/
+    passage: "If the selfHeal flag is set to true, then the sync will be attempted again after self-heal timeout (5 seconds by default)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c35
+    where: steps.recap.leadsTo
+    claim: "A bad commit reaches the cluster in minutes."
+    source: argocd-webhook
+    url: https://argo-cd.readthedocs.io/en/stable/operator-manual/webhook/
+    passage: "Argo CD polls Git/OCI/Helm repositories every three minutes to detect changes to the manifests."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "With automated sync on, a commit is applied after the next poll (about 3 minutes) or at once with a webhook."
+  - id: c36
+    where: steps.recap.check.answer
+    claim: "A controller with selfHeal puts a change by hand back, so make the change in Git."
+    source: autosync
+    url: https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/
+    passage: "If the selfHeal flag is set to true, then the sync will be attempted again after self-heal timeout (5 seconds by default)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "True only with selfHeal on. Measured: with selfHeal on a change by hand was back after about 2 seconds."
+  - id: c37
+    where: practice.kubeadm
+    claim: "The guestbook app is a public example of Argo CD; the Application was Synced and Healthy after about 5 seconds."
+    source: argocd-declarative
+    url: https://argo-cd.readthedocs.io/en/stable/operator-manual/declarative-setup/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37.0, Argo CD, kind only; reported to the checker, not run again by the checker. The public guestbook example of Argo CD was Synced and Healthy after about 5 seconds."
+  - id: c38
+    where: practice.kubeadm
+    claim: "\"A change by hand. After a few seconds, one replica is left again.\""
+    source: autosync
+    url: https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37.0, Argo CD, kind only; reported to the checker, not run again by the checker. A scale to 3 by hand was back to 1 after about 2 seconds."
+  - id: c39
+    where: practice.kubeadm
+    claim: "\"Without a finalizer, Argo CD leaves the app in the cluster, so delete its namespace too.\""
+    source: argocd-app-deletion
+    url: https://argo-cd.readthedocs.io/en/stable/user-guide/app_deletion/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37.0, Argo CD, kind only; reported to the checker, not run again by the checker. Deleting the Application (no finalizer) left the Deployment in the cluster."
+  - id: c40
+    where: practice.kubeadm
+    claim: "A finalizer on the Application makes the delete a cascade delete; without it only the app is deleted."
+    source: argocd-app-deletion
+    url: https://argo-cd.readthedocs.io/en/stable/user-guide/app_deletion/
+    passage: "A cascade delete, deletes both the app and its resources, rather than only the app."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c41
+    where: exam
+    claim: "The KCNA domain Cloud Native Application Delivery has weight 16."
+    source: kcna-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf
+    passage: "16% - Cloud Native Application Delivery"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The PDF prints the heading over two lines. Read as text from the PDF."

@@ -1,0 +1,130 @@
+title: Model-aware routing
+summary: >-
+  Three Pods hold the same model. Why do you wait, while one of them has nothing to do?
+
+facts: {}
+
+sceneLabels:
+  svc: "Service"
+  svcSub: "does not look"
+  short: "Short"
+  long: "Long"
+  stuck: "Three wait"
+  stuckSub: "behind a long one"
+  idle: "Nothing to do"
+  wait: "Who waits?"
+  know: "What do you know?"
+  knowSub: "it saves work"
+  route: "HTTPRoute"
+  routeSub: "lines 25 to 27"
+  pool: "InferencePool"
+  poolSub: "Pods with one model"
+  door: "Gateway"
+  doorSub: "asks first"
+  pick: "Endpoint picker"
+  pickSub: "knows all three"
+  q: "A question"
+  qSub: "for chat-v2"
+  p1: "Pool chat-v2"
+  p2: "Pool small"
+
+codeComments:
+  "2": in place of a Service
+  "8": the Pods with the model
+  "12": who chooses the Pod
+  "26": the route sends to the pool
+
+steps:
+  turns:
+    short: No look
+    label: "The Service does not look"
+    kind: Concept
+    body:
+      - >-
+        <b>A Service</b> sends each new connection to one of its Pods. It does not ask <b>what the Pod is doing</b>.
+      - >-
+        For a shop, that is fine. But a question to a model can be short, or very long.
+    sceneAlt: >-
+      A short and a long question come to the Service. It sends them to three Pods and does not look.
+
+  uneven:
+    short: One line
+    label: "One line grows"
+    kind: Concept
+    body:
+      - >-
+        One Pod gets a very long question. Three more come to the same Pod, and <b>wait behind it</b>.
+      - >-
+        Another Pod has nothing to do. The Service <b>cannot know that</b>.
+    sceneAlt: >-
+      Three questions wait in front of the first Pod. The third Pod has nothing to do.
+
+  look:
+    short: Look
+    label: "What is there to see?"
+    kind: Concept
+    body:
+      - >-
+        First: <b>who has a long line</b>, and whose memory is full? The model servers say this in their metrics.
+      - >-
+        Then: who has read this text before? That Pod still has it <b>in its cache</b>, and saves a lot of work.
+    note:
+      title: "Small additions: LoRA"
+      text: "A LoRA adapter is a small addition to a model, for one special job. A router can choose a Pod that has loaded the right one."
+    sceneAlt: >-
+      Three questions wait at one Pod. Another Pod has a cache, which saves work.
+
+  pool:
+    short: The pool
+    label: "A pool, not a Service"
+    kind: Process
+    body:
+      - >-
+        The Gateway API has an extension for models. Its <b>InferencePool</b> names the Pods that serve one model.
+      - >-
+        Your HTTPRoute sends to <b>the pool</b>, in lines 25 to 27. Before, a Service stood there.
+    cmd: "kubectl get inferencepools"
+    sceneAlt: >-
+      The HTTPRoute belongs to the gateway. It sends to an InferencePool, the Pods with one model.
+
+  picker:
+    short: The picker
+    label: "Ask first, then send"
+    kind: Process
+    body:
+      - >-
+        Line 12 names <b>the endpoint picker</b>. It watches all Pods of the pool.
+      - >-
+        For each question, the gateway asks it: which Pod? The picker <b>names the best one</b>, and the gateway sends the question there.
+    sceneAlt: >-
+      The gateway asks the endpoint picker, which knows all three Pods. Then it sends to the one with no line.
+
+  model:
+    short: The model
+    label: "Many models, one address"
+    kind: Concept
+    body:
+      - >-
+        A question also says <b>which model</b> it wants. A gateway for models can read that, and find the right pool.
+      - >-
+        So all your models have <b>one address</b>. Not every gateway can do this, so look at the list of the project.
+    sceneAlt: >-
+      A question for chat-v2 comes to the gateway. It goes to the pool chat-v2, and not to the pool small.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Questions differ</b>, so an equal share is not fair.
+      - >-
+        <b>InferencePool</b>: the Pods with one model.
+      - >-
+        <b>Endpoint picker</b>: finds the best Pod each time.
+    leadsTo: "Each of these Pods needs the model, and that is many gigabytes. Where do they get it?"
+    check:
+      question: "You ask a second question about the same long text. Why is the same Pod a good choice?"
+      answer: "It still has the text in its cache, so it does not have to read it again."
+    sceneAlt: >-
+      The gateway asks the endpoint picker, which knows all three Pods. Then it sends to the one with no line.
