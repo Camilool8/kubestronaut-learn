@@ -1,34 +1,52 @@
 ---
+import { Image } from "astro:assets";
 import Base from "../layouts/Base.astro";
-import ChapterList from "../components/ChapterList.astro";
-import DoneMark from "../components/DoneMark.astro";
+import ChapterCard from "../components/ChapterCard.astro";
 import { t, tn, template } from "../i18n/t";
 import { c } from "../curriculum/text";
 import { chapters } from "../curriculum/chapters";
-import { lessonPath } from "../curriculum/urls";
+import { chapterPath, lessonPath } from "../curriculum/urls";
 import { readyLessons } from "../curriculum/progress";
 import { groupChaptersByTrack } from "../curriculum/tracks";
 import { loadLesson } from "../lessons/registry";
 import { course } from "../../course.config";
+import simDark from "../assets/sim/exam-dark.webp";
+import simLight from "../assets/sim/exam-light.webp";
 import "../styles/scene.css";
 
 /*
- * The home page. Its hero is its own drawing, not a lesson's scene and not the lesson engine: a small cluster on a
- * canvas that keeps the Pods it was asked for (src/client/home-hero.ts). It is the course's first idea, running, and
- * the reader can break it: a tap on a Pod, or the button under it, deletes one and the cluster brings it back. The
- * canvas is decoration for assistive technology; the button and the live count beside it say what it shows.
+ * The home page, top to bottom: what the course is and the one way in (or "Continue", for a reader who was here before:
+ * src/client/continue.ts); three places to start; the whole course, four parts and their chapters, each with a picture
+ * from its own lessons; and the simulator. It names no Kubernetes version: the course teaches the core.
+ *
+ * The hero is its own drawing, not a lesson's scene: a small cluster on a canvas that keeps the Pods it was asked for
+ * (src/client/home-hero.ts). The reader can break it, and stop it. The canvas is decoration for assistive technology;
+ * the buttons and the live count beside it say what it shows.
  */
 const base = import.meta.env.BASE_URL;
 const ready = readyLessons(chapters);
-const featured = ready[0]!;
-const loaded = await loadLesson(featured.lesson.id);
-const featuredTitle = c(`lessons.${featured.lesson.id}.title`);
-const featuredHref = `${base}${lessonPath(featured.chapter, featured.lesson)}`;
-const stepCount = loaded.def.steps.length;
-const tracks = groupChaptersByTrack(chapters);
+const first = ready[0]!;
+const loaded = await loadLesson(first.lesson.id);
+const firstTitle = c(`lessons.${first.lesson.id}.title`);
+const firstHref = `${base}${lessonPath(first.chapter, first.lesson)}`;
+const cluster = chapters.find((ch) => ch.id === "02")!;
+const parts = groupChaptersByTrack(chapters);
+const setup = `${base}practice/`;
+const paths = [
+  { id: "new", href: firstHref, link: t("home.paths.new.link", { id: first.lesson.id, title: firstTitle }) },
+  { id: "containers", href: `${base}${chapterPath(cluster)}`, link: t("home.paths.containers.link", { number: Number(cluster.id), title: c(`chapters.${cluster.id}.title`) }) },
+  { id: "exam", href: setup, link: t("home.paths.exam.link") },
+] as const;
+const exams = [
+  { id: "CKA", kind: t("home.simHandsOn"), minutes: 120 },
+  { id: "CKAD", kind: t("home.simHandsOn"), minutes: 120 },
+  { id: "KCNA", kind: t("home.simChoice"), minutes: 90 },
+];
 ---
 
 <Base title={t("home.title")} description={t("home.description")}>
+  {/* A reader who was here before gets "Continue": the start block waits, unseen, for the few milliseconds until it says so. */}
+  <script is:inline slot="head">try{if(localStorage.getItem("ks-progress")||localStorage.getItem("ks-resume"))document.documentElement.dataset.returning=""}catch(e){}</script>
   <section class="hero k8s-palette" aria-labelledby="hero-heading" data-home-hero data-base={base}>
     <div class="hero-art">
       <canvas aria-hidden="true"></canvas>
@@ -36,22 +54,24 @@ const tracks = groupChaptersByTrack(chapters);
     <div class="hero-inner">
       <div class="hero-copy">
         <h1 id="hero-heading">{t("home.heading")}</h1>
-        <p class="lead">{t("home.heroSummary", { version: course.kubernetes })}</p>
-        <div class="hero-start" data-ready-lesson={featured.lesson.id} data-progress-id={featured.lesson.id}>
-          {/* The page's one way in: the lesson is fetched as soon as this is on screen, so the tap finds it loaded
-              (Astro skips this on Save-Data and slow connections). */}
-          <a class="hero-cta" href={featuredHref} data-astro-prefetch="viewport">
-            <span>{t("home.startLesson", { id: featured.lesson.id })}</span>
-            <svg class="hero-cta-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
-          </a>
-          <p class="hero-note">
-            <span>{t("home.startLessonNote", { title: featuredTitle, steps: tn("home.stepsCount", stepCount) })}</span>
-            <DoneMark />
+        <p class="lead">{t("home.lead", { lessons: ready.length })}</p>
+        <div class="hero-start" data-start data-t-continue={template("home.continueLesson", "id")} data-t-all={t("home.allDone")}>
+          <p class="hero-actions">
+            <a class="hero-cta" href={firstHref} data-start-link data-astro-prefetch="viewport">
+              <span data-start-label>{t("home.startLesson", { id: first.lesson.id })}</span>
+              <svg class="hero-cta-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
+            </a>
+            <a class="hero-more" href="#course">{t("home.seeCourse")}</a>
           </p>
+          <p class="hero-note" data-start-note>{t("home.startLessonNote", { title: firstTitle, steps: tn("home.stepsCount", loaded.def.steps.length) })}</p>
+          <div class="hero-progress" data-start-progress data-t-count={template("home.progress", "done", "total")} hidden>
+            <span class="hero-meter" aria-hidden="true"></span>
+            <span data-start-count></span>
+          </div>
         </div>
       </div>
       {/* The scene in words: what is happening now (announced), the count as a manifest would put it, the way to
-          break it without a pointer, and what the three lights mean. Shown once the script runs. */}
+          break it without a pointer, the way to stop it, and what the three lights mean. Shown once the script runs. */}
       <div class="hero-live" data-hero-live hidden>
         <p
           class="hero-story"
@@ -65,7 +85,11 @@ const tracks = groupChaptersByTrack(chapters);
         >
         </p>
         <p class="hero-count" data-hero-count data-template={template("home.heroCount", "want", "ready")}></p>
-        <button type="button" class="hero-kill" data-hero-kill>{t("home.heroKill")}</button>
+        <button type="button" class="hero-button" data-hero-kill>{t("home.heroKill")}</button>
+        <button type="button" class="hero-button hero-pause" data-hero-pause data-state="playing" data-pause={t("home.heroPause")} data-play={t("home.heroPlay")}>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path class="when-playing" d="M5.5 3.5v9M10.5 3.5v9" /><path class="when-paused" d="M5 3l8 5-8 5z" /></svg>
+          <span data-hero-pause-label>{t("home.heroPause")}</span>
+        </button>
         <ul class="hero-key">
           <li><span class="light light-ok"></span>{t("home.heroKeyReady")}</li>
           <li><span class="light light-wait"></span>{t("home.heroKeyStarting")}</li>
@@ -75,67 +99,106 @@ const tracks = groupChaptersByTrack(chapters);
     </div>
   </section>
 
-  <div class="page">
-    <section class="course" aria-labelledby="course-heading">
-      <h2 id="course-heading">{t("home.courseHeading")}</h2>
-      <nav aria-label={t("home.tracksNav")}>
-        <ol class="track-rows">
+  <div class="home">
+    <section class="paths" aria-labelledby="paths-heading">
+      <h2 id="paths-heading">{t("home.pathsHeading")}</h2>
+      <ul>
+        {
+          paths.map((p) => (
+            <li data-path={p.id}>
+              <h3>{t(`home.paths.${p.id}.title`)}</h3>
+              <p>{t(`home.paths.${p.id}.body`)}</p>
+              <a href={p.href}>
+                <span>{p.link}</span>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section class="course" id="course" aria-labelledby="course-heading">
+      <header class="course-head">
+        <h2 id="course-heading">{t("home.courseHeading")}</h2>
+        <p>{t("home.courseLead", { chapters: chapters.length })}</p>
+        <nav aria-label={t("home.tracksNav")}>
+          <ol>
+            {
+              parts.map((part, i) => (
+                <li>
+                  <a href={`#track-${part.id}`} data-part-link>
+                    <span class="part-n" aria-hidden="true">{i + 1}</span>
+                    {t(`tracks.${part.id}.title`)}
+                  </a>
+                </li>
+              ))
+            }
+          </ol>
+        </nav>
+      </header>
+
+      {
+        parts.map((part, i) => (
+          <section class="part" id={`track-${part.id}`} data-track={part.id} aria-labelledby={`part-${part.id}`}>
+            <header class="part-head">
+              <p class="part-label">{t("home.partLabel", { number: i + 1 })}</p>
+              <h3 id={`part-${part.id}`}>{t(`tracks.${part.id}.title`)}</h3>
+              <p class="part-summary">{t(`tracks.${part.id}.summary`)}</p>
+              <p class="part-count">
+                {t("tracks.range", { first: Number(part.firstChapterId), last: Number(part.lastChapterId) })} · {tn("tracks.lessonsCount", part.lessonCount)}
+              </p>
+            </header>
+            <ol class="cards">
+              {part.chapters.map((ch) => (
+                <ChapterCard chapter={ch} />
+              ))}
+            </ol>
+          </section>
+        ))
+      }
+    </section>
+
+    <section class="sim" aria-labelledby="sim-heading">
+      <div class="sim-words">
+        <h2 id="sim-heading">{t("home.simHeading")}</h2>
+        <p>{t("home.simBody")}</p>
+        <ul class="exams" aria-label={t("home.simExams")}>
           {
-            tracks.map((track) => (
+            exams.map((e) => (
               <li>
-                <a href={`#track-${track.id}`} data-track-link>
-                  <span class="range">
-                    {track.firstChapterId}–{track.lastChapterId}
-                  </span>
-                  <span class="track-row-title">{t(`tracks.${track.id}.title`)}</span>
-                  <span class="track-row-count">
-                    {track.readyCount > 0 && <span class="track-row-ready">{t("tracks.readyCount", { count: track.readyCount })}</span>}
-                    {tn("tracks.lessonsCount", track.lessonCount)}
-                  </span>
-                </a>
+                <strong>{e.id}</strong>
+                <span>{e.kind}</span>
+                <span class="exam-time">{t("home.simMinutes", { count: e.minutes })}</span>
               </li>
             ))
           }
-        </ol>
-      </nav>
-
-      {/* The whole roadmap, a click away. Open without JavaScript is not needed: <details> works on its own, and a
-          track link above opens it (the script below; browsers that expand a closed <details> for a fragment do it
-          themselves). */}
-      <details class="roadmap" data-roadmap>
-        <summary>
-          <span>{t("home.roadmap", { chapters: chapters.length })}</span>
-          <svg class="roadmap-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
-        </summary>
-        <div class="roadmap-body">
-          <ChapterList chapters={chapters} />
-        </div>
-      </details>
-      <p class="course-foot"><a href={`${base}practice/`}>{t("home.setupSim")}</a></p>
-      <p class="course-credit">
-        {t("lesson.iconCredit")}{" "}
-        <a href="https://github.com/kubernetes/community/tree/master/icons">{t("lesson.iconSource")}</a>.
-      </p>
+        </ul>
+        <p class="sim-links">
+          <a class="sim-cta" href={setup}>{t("home.setupSim")}</a>
+          <a href={course.landing + course.landingAnchors.grading}>{t("home.simGrading")}</a>
+        </p>
+      </div>
+      <div class="sim-shot">
+        <Image class="shot-light" src={simLight} alt={t("home.simShotAlt")} widths={[640, 960, 1600]} sizes="(min-width: 900px) 40rem, 100vw" />
+        <Image class="shot-dark" src={simDark} alt={t("home.simShotAlt")} widths={[640, 960, 1600]} sizes="(min-width: 900px) 40rem, 100vw" />
+      </div>
     </section>
+
+    <p class="credit">
+      {t("lesson.iconCredit")}{" "}
+      <a href="https://github.com/kubernetes/community/tree/master/icons">{t("lesson.iconSource")}</a>.
+    </p>
   </div>
 </Base>
 
 <script>
   import { startHomeHero } from "../client/home-hero";
-
-  // A track link opens the roadmap before the browser goes to its heading; so does arriving with such a fragment.
-  const roadmap = document.querySelector<HTMLDetailsElement>("[data-roadmap]");
-  const open = (hash: string) => {
-    if (!roadmap || !/^#(track|ch)-/.test(hash)) return;
-    roadmap.open = true;
-    document.getElementById(hash.slice(1))?.scrollIntoView();
-  };
-  for (const a of document.querySelectorAll<HTMLAnchorElement>("[data-track-link]")) a.addEventListener("click", () => (roadmap!.open = true));
-  addEventListener("hashchange", () => open(location.hash));
-  open(location.hash);
+  import { startContinue } from "../client/continue";
 
   const hero = document.querySelector<HTMLElement>("[data-home-hero]");
   if (hero) {
+    startContinue(hero);
     hero.querySelector<HTMLElement>("[data-hero-live]")!.hidden = false;
     startHomeHero(hero);
   }
@@ -249,11 +312,59 @@ const tracks = groupChaptersByTrack(chapters);
     text-wrap: pretty;
   }
   .hero-start {
+    display: grid;
+    gap: var(--sp-12);
+    margin-block-start: var(--sp-24);
+  }
+  /* Kept unseen only while the script works out where the reader was; if it never runs, the block shows anyway. */
+  :global(:root[data-returning]) .hero-start {
+    animation: start-waits var(--dur-4) step-end backwards;
+  }
+  @keyframes start-waits {
+    from {
+      visibility: hidden;
+    }
+  }
+  .hero-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--sp-12) var(--sp-16);
-    margin-block-start: var(--sp-24);
+    gap: var(--sp-8) var(--sp-20);
+    margin: 0;
+  }
+  .hero-more {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--control-h);
+    color: var(--accent-strong);
+    font: var(--font-label);
+  }
+  .hero-progress {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-12);
+    font: var(--font-caption);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+  }
+  .hero-progress[hidden] {
+    display: none;
+  }
+  .hero-meter {
+    position: relative;
+    inline-size: var(--hero-meter-w);
+    block-size: var(--sp-6);
+    overflow: clip;
+    border-radius: var(--r-pill);
+    background: var(--border);
+  }
+  .hero-meter::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    inline-size: max(var(--sp-6), calc(var(--done, 0) * 100%));
+    border-radius: inherit;
+    background: var(--success);
   }
   .hero-cta {
     display: inline-flex;
@@ -286,9 +397,6 @@ const tracks = groupChaptersByTrack(chapters);
     translate: var(--sp-2) 0;
   }
   .hero-note {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-8);
     margin: 0;
     font: var(--font-small-body);
     color: var(--text-secondary);
@@ -304,12 +412,13 @@ const tracks = groupChaptersByTrack(chapters);
     display: none;
   }
   .hero-count {
+    flex-basis: 100%;
     margin: 0;
     font: var(--font-code-meta);
     font-variant-numeric: tabular-nums;
     color: var(--text);
   }
-  .hero-kill {
+  .hero-button {
     min-block-size: var(--pill-h);
     padding: 0 var(--sp-12);
     border: var(--border-w) solid var(--border-strong);
@@ -320,11 +429,36 @@ const tracks = groupChaptersByTrack(chapters);
     cursor: pointer;
     transition: background-color var(--dur-1) ease-out;
   }
-  .hero-kill:hover {
+  .hero-button:hover {
     background: var(--surface-hover);
+  }
+  .hero-pause {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-6);
+  }
+  .hero-pause svg {
+    inline-size: var(--icon-s);
+    block-size: var(--icon-s);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--icon-stroke);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .hero-pause[data-state="playing"] .when-paused,
+  .hero-pause[data-state="paused"] .when-playing {
+    display: none;
+  }
+  /* Nothing moves by itself then, so there is nothing to stop. */
+  @media (prefers-reduced-motion: reduce) {
+    .hero-pause {
+      display: none;
+    }
   }
   .hero-story {
     flex-basis: 100%;
+    max-inline-size: var(--hero-measure);
     min-block-size: 2lh;
     margin: 0;
     font: var(--font-small-body);
@@ -363,90 +497,72 @@ const tracks = groupChaptersByTrack(chapters);
     background: var(--h-bad);
   }
 
-  /* ---------------------------------------------------------------- the course */
+  /* ---------------------------------------------------------------- below the hero */
 
-  .course h2 {
-    margin: 0 0 var(--sp-16);
-    font: var(--font-section-title);
-    letter-spacing: var(--ls-section-title);
-    color: var(--text);
+  .home {
+    inline-size: 100%;
+    max-inline-size: var(--hero-w);
+    margin-inline: auto;
+    padding: var(--sp-48) var(--sp-16) var(--sp-48);
   }
-  .track-rows {
+  .home h2 {
+    margin: 0;
+    font: var(--font-page-title);
+    letter-spacing: var(--ls-page-title);
+    color: var(--text);
+    text-wrap: balance;
+  }
+  .home h3 {
+    margin: 0;
+    color: var(--text);
+    text-wrap: balance;
+  }
+  .home p {
+    text-wrap: pretty;
+  }
+  :where(.home ul, .home ol) {
     list-style: none;
     margin: 0;
     padding: 0;
-    border-block-start: var(--border-w) solid var(--border);
-  }
-  .track-rows a {
-    display: grid;
-    grid-template-columns: 4rem minmax(0, 1fr) auto;
-    align-items: baseline;
-    gap: var(--sp-4) var(--sp-16);
-    padding: var(--sp-12) var(--sp-8);
-    border-block-end: var(--border-w) solid var(--border);
-    color: var(--text);
-    text-decoration: none;
-    transition: background-color var(--dur-1) ease-out;
-  }
-  .track-rows a:hover {
-    background: var(--surface-hover);
-  }
-  .track-rows .range {
-    font: var(--font-counter);
-    font-variant-numeric: tabular-nums;
-    color: var(--text-secondary);
-  }
-  .track-row-title {
-    font: var(--font-body-strong);
-    text-wrap: balance;
-  }
-  .track-row-count {
-    display: inline-flex;
-    align-items: baseline;
-    gap: var(--sp-12);
-    font: var(--font-caption);
-    font-variant-numeric: tabular-nums;
-    color: var(--text-secondary);
-    white-space: nowrap;
-  }
-  .track-row-ready {
-    color: var(--success-strong);
-    font-weight: var(--fw-caption-strong);
-  }
-  @media (max-width: 639.98px) {
-    .track-rows a {
-      grid-template-columns: 3.5rem minmax(0, 1fr);
-    }
-    .track-row-count {
-      grid-column: 2;
-    }
   }
 
-  .roadmap {
-    margin-block-start: var(--sp-24);
+  /* ------------------------------------------------------------ three places to start */
+
+  .paths ul {
+    display: grid;
+    margin-block-start: var(--sp-20);
+    border-block: var(--border-w) solid var(--border);
   }
-  .roadmap > summary {
+  .paths li {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: var(--sp-4);
+    padding: var(--sp-20) 0 var(--sp-12);
+  }
+  .paths li + li {
+    border-block-start: var(--border-w) solid var(--border);
+  }
+  .paths h3 {
+    font: var(--font-card-title);
+    letter-spacing: var(--ls-card-title);
+  }
+  .paths p {
+    margin: 0;
+    font: var(--font-body);
+    color: var(--text-body);
+  }
+  .paths a {
     display: inline-flex;
     align-items: center;
+    justify-self: start;
     gap: var(--sp-8);
     min-block-size: var(--control-h);
-    padding: var(--sp-4) var(--sp-16);
-    border: var(--border-w) solid var(--border-strong);
-    border-radius: var(--r-ctl);
-    background: var(--surface);
-    color: var(--text);
+    color: var(--accent-strong);
     font: var(--font-label);
-    cursor: pointer;
-    list-style: none;
-    transition: background-color var(--dur-1) ease-out;
   }
-  .roadmap > summary::-webkit-details-marker {
-    display: none;
-  }
-  .roadmap > summary:hover {
-    background: var(--surface-hover);
-  }
-  .roadmap-chevron {
+  .paths svg {
+    flex: none;
     inline-size: var(--icon-s);
     block-size: var(--icon-s);
     fill: none;
@@ -454,42 +570,232 @@ const tracks = groupChaptersByTrack(chapters);
     stroke-width: var(--icon-stroke);
     stroke-linecap: round;
     stroke-linejoin: round;
-    transition: rotate var(--dur-2) var(--ease-settle);
+    transition: translate var(--dur-2) var(--ease-out-quart);
   }
-  .roadmap[open] .roadmap-chevron {
-    rotate: 180deg;
+  .paths a:hover svg {
+    translate: var(--sp-2) 0;
   }
-  .roadmap-body {
-    margin-block-start: var(--sp-32);
+
+  /* ------------------------------------------------------------ the course */
+
+  .course {
+    margin-block-start: var(--sp-64);
+    scroll-margin-block-start: calc(var(--bar-block-size) + var(--sp-24));
   }
-  .course-foot {
-    margin: var(--sp-24) 0 0;
-    font: var(--font-small-body);
-  }
-  .course-credit {
+  .course-head > p {
+    max-inline-size: 60ch;
     margin: var(--sp-8) 0 0;
+    font: var(--font-lead);
+    color: var(--text-secondary);
+  }
+  .course-head ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-8);
+    margin-block-start: var(--sp-20);
+  }
+  .course-head a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-8);
+    min-block-size: var(--control-h);
+    padding-inline: var(--sp-8) var(--sp-16);
+    border: var(--border-w) solid var(--border-strong);
+    border-radius: var(--r-pill);
+    background: var(--surface);
+    color: var(--text);
+    font: var(--font-label);
+    text-decoration: none;
+    transition: background-color var(--dur-1) ease-out;
+  }
+  .course-head a:hover {
+    background: var(--surface-hover);
+  }
+  .part-n {
+    display: inline-grid;
+    place-items: center;
+    inline-size: var(--sp-24);
+    block-size: var(--sp-24);
+    border-radius: var(--r-pill);
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    font: var(--font-caption-strong);
+  }
+  .part {
+    display: grid;
+    gap: var(--sp-20);
+    margin-block-start: var(--sp-48);
+    scroll-margin-block-start: calc(var(--bar-block-size) + var(--sp-24));
+  }
+  .part-label {
+    margin: 0 0 var(--sp-4);
+    font: var(--font-caption-strong);
+    color: var(--accent-strong);
+  }
+  .part h3 {
+    font: var(--font-section-title);
+    letter-spacing: var(--ls-section-title);
+  }
+  .part-summary {
+    max-inline-size: 60ch;
+    margin: var(--sp-8) 0 0;
+    font: var(--font-body);
+    color: var(--text-body);
+  }
+  .part-count {
+    margin: var(--sp-8) 0 0;
+    font: var(--font-caption);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+  }
+  .cards {
+    display: grid;
+    gap: var(--sp-12);
+  }
+
+  /* ------------------------------------------------------------ the simulator */
+
+  .sim {
+    display: grid;
+    gap: var(--sp-32);
+    margin-block-start: var(--sp-64);
+    padding: var(--sp-24) var(--sp-20);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--r-card);
+    background: var(--surface);
+  }
+  .sim-words > p:not(.sim-links) {
+    margin: var(--sp-12) 0 0;
+    font: var(--font-body);
+    color: var(--text-body);
+  }
+  .exams {
+    margin-block-start: var(--sp-20);
+    border-block-start: var(--border-w) solid var(--border);
+  }
+  .exams li {
+    display: grid;
+    grid-template-columns: 4rem minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: var(--sp-12);
+    padding-block: var(--sp-12);
+    border-block-end: var(--border-w) solid var(--border);
+    font: var(--font-small-body);
+    color: var(--text-body);
+  }
+  .exams strong {
+    color: var(--text);
+  }
+  .exam-time {
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .sim-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-8) var(--sp-20);
+    margin: var(--sp-20) 0 0;
+  }
+  .sim-links a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--control-h);
+    color: var(--accent-strong);
+    font: var(--font-label);
+  }
+  .sim-links .sim-cta {
+    padding-inline: var(--sp-20);
+    border: var(--border-w) solid var(--border-strong);
+    border-radius: var(--r-ctl);
+    background: var(--surface-raised);
+    color: var(--text);
+    text-decoration: none;
+    transition: background-color var(--dur-1) ease-out;
+  }
+  .sim-links .sim-cta:hover {
+    background: var(--surface-hover);
+  }
+  .sim-shot {
+    align-self: center;
+    overflow: clip;
+    border: var(--border-w) solid var(--border-strong);
+    border-radius: var(--r-card);
+  }
+  .sim-shot :global(img) {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+  }
+  .sim-shot :global(.shot-dark) {
+    display: none;
+  }
+  :global(:root[data-theme="dark"]) .sim-shot :global(.shot-dark) {
+    display: block;
+  }
+  :global(:root[data-theme="dark"]) .sim-shot :global(.shot-light) {
+    display: none;
+  }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .sim-shot :global(.shot-dark) {
+      display: block;
+    }
+    :global(:root:not([data-theme="light"])) .sim-shot :global(.shot-light) {
+      display: none;
+    }
+  }
+
+  .credit {
+    margin: var(--sp-48) 0 0;
     font: var(--font-caption);
     color: var(--text-secondary);
   }
-  .course-credit a {
-    display: inline-block;
+  .credit a {
     padding-block: var(--sp-4);
-    color: var(--accent-strong);
-  }
-  .course-foot a {
-    display: inline-block;
-    padding-block: var(--sp-4);
-    color: var(--accent-strong);
+    color: inherit;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .hero-cta,
-    .hero-kill,
-    .hero-cta-arrow,
-    .track-rows a,
-    .roadmap > summary,
-    .roadmap-chevron {
-      transition: none;
+  @media (min-width: 640px) {
+    .cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--sp-16);
+    }
+  }
+  @media (min-width: 900px) {
+    .home {
+      padding: var(--sp-64) var(--sp-32);
+    }
+    .paths ul {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .paths li {
+      grid-template-rows: auto 1fr auto;
+      padding: var(--sp-24) var(--sp-24) var(--sp-16);
+    }
+    .paths li:first-child {
+      padding-inline-start: 0;
+    }
+    .paths li + li {
+      border-block-start: 0;
+      border-inline-start: var(--border-w) solid var(--border);
+    }
+    /* The part's name stays beside its chapters while they pass. */
+    .part {
+      grid-template-columns: var(--part-head-w) minmax(0, 1fr);
+      gap: var(--sp-40);
+      margin-block-start: var(--sp-64);
+    }
+    .part-head {
+      position: sticky;
+      inset-block-start: calc(var(--bar-block-size) + var(--sp-32));
+      align-self: start;
+    }
+    .sim {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      align-items: center;
+      gap: var(--sp-48);
+      padding: var(--sp-40);
     }
   }
 </style>

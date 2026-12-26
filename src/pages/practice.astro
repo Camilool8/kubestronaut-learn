@@ -1,21 +1,37 @@
 ---
 import Base from "../layouts/Base.astro";
+import Command from "../components/Command.astro";
 import CourseNav from "../components/CourseNav.astro";
 import { t } from "../i18n/t";
 import { course } from "../../course.config";
 
+/*
+ * The simulator guide: can this computer run it, the steps for the reader's own system, and what to do once it runs.
+ * Every fact comes from the simulator's own docs (course.install). The system switch is three radio buttons: CSS shows
+ * the marked parts (data-os), so it works without JavaScript, and a step hidden for a system is not counted.
+ */
 const dir = course.repo.split("/").pop()!;
-const commands = [`git clone ${course.repo}.git`, `cd ${dir}`, "./sim doctor", "./sim up"];
-const certs = ["CKAD", "CKA", "KCNA"] as const;
+const troubleshooting = course.install.replace("install.md", "TROUBLESHOOTING.md");
+const exams = [
+  { id: "CKAD", kind: t("practice.handsOn") },
+  { id: "CKA", kind: t("practice.handsOn") },
+  { id: "KCNA", kind: t("practice.choice") },
+];
+const systems = ["mac", "win", "linux"] as const;
 const modes = [
-  { id: "training", clock: t("practice.untimed"), help: t("practice.answerYes"), score: t("practice.answerYes"), recommended: true },
-  { id: "mastery", clock: t("practice.masteryClock"), help: t("practice.answerNo"), score: t("practice.answerNo"), recommended: false },
-  { id: "exam", clock: t("practice.examClock"), help: t("practice.answerNo"), score: t("practice.answerNo"), recommended: false },
-] as const;
+  { id: "training", name: t("practice.training"), body: t("practice.trainingBody"), best: true },
+  { id: "mastery", name: t("practice.mastery"), body: t("practice.masteryBody"), best: false },
+  { id: "exam", name: t("practice.examMode"), body: t("practice.examBody"), best: false },
+];
+const later = [
+  { id: "stop", unix: ["./sim down"], win: [".\\sim.ps1 down"] },
+  { id: "update", unix: ["git pull", "./sim up"], win: ["git pull", ".\\sim.ps1 up"] },
+  { id: "purge", unix: ["./sim purge"], win: [".\\sim.ps1 purge"] },
+];
 ---
 
 <Base title={`${t("practice.title")} | ${t("site.name")}`} description={t("practice.description")} sidebar>
-  <CourseNav slot="sidebar" />
+  <CourseNav slot="sidebar" practice />
   <div class="page" data-practice>
     <h1>{t("practice.title")}</h1>
     <p class="lead">{t("practice.lead")}</p>
@@ -23,91 +39,174 @@ const modes = [
     <section aria-labelledby="needs">
       <h2 id="needs">{t("practice.needsHeading")}</h2>
       <p>{t("practice.needsLead")}</p>
-      <ul class="reqs">
-        {
-          certs.map((cert) => (
-            <li data-req-cert={cert}>
-              <strong>{cert}</strong>
-              <span>{t(`practice.req.${cert}`)}</span>
-            </li>
-          ))
-        }
-      </ul>
-      <p><a href={course.install}>{t("practice.installGuide")}</a></p>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{t("practice.exam")}</th>
+            <th scope="col">{t("practice.examKind")}</th>
+            <th scope="col">{t("practice.examMemory")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            exams.map((e) => (
+              <tr data-req-cert={e.id}>
+                <th scope="row">{e.id}</th>
+                <td>{e.kind}</td>
+                <td>{t(`practice.memory.${e.id}`)}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+      <p>{t("practice.alsoNeeds")}</p>
     </section>
 
-    <section aria-labelledby="commands-title">
-      <h2 id="commands-title">{t("practice.commandsHeading")}</h2>
-      <p>{t("practice.commandsLead")}</p>
-      <div class="code">
-        <p class="code-head">
-          <span id="commands-label">{t("practice.commands")}</span>
-          <button type="button" data-copy hidden data-t-copy={t("practice.copy")} data-t-copied={t("practice.copied")} data-t-failed={t("practice.copyFailed")} data-t-announce-copied={t("practice.announceCopied")} data-t-announce-failed={t("practice.announceFailed")}>
-            <svg class="copy-icon copy-icon-copy" viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="8" y="8" width="12" height="12" rx="2"></rect>
-              <path d="M4 16V6a2 2 0 0 1 2-2h10"></path>
-            </svg>
-            <svg class="copy-icon copy-icon-check" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M5 12l5 5L20 7"></path>
-            </svg>
-            <span data-copy-label>{t("practice.copy")}</span>
-          </button>
-        </p>
-        <pre tabindex="0" role="region" aria-labelledby="commands-label" data-commands data-copy-text={commands.join("\n")}><code>{commands.map((cmd) => <span class="line" data-command>{cmd}</span>)}</code></pre>
-        <p class="visually-hidden" role="status" data-copy-status></p>
-      </div>
-      <p>{t("practice.doctor")}</p>
-      <p>{t("practice.afterUp")}</p>
-      <p>{t("practice.inAdvance", { bank: course.banks.CKAD })}</p>
-      <p>{t("practice.windows")}</p>
+    <section class="install" aria-labelledby="install">
+      <h2 id="install">{t("practice.osHeading")}</h2>
+      <fieldset class="systems">
+        <legend class="visually-hidden">{t("practice.osLegend")}</legend>
+        {
+          systems.map((os, i) => (
+            <label>
+              <input type="radio" name="os" value={os} checked={i === 0} />
+              <span>{t(`practice.os.${os}`)}</span>
+            </label>
+          ))
+        }
+      </fieldset>
+
+      <ol class="steps">
+        <li data-step="docker">
+          <h3>{t("practice.steps.docker.title")}</h3>
+          <div data-os="mac">
+            <p>{t("practice.steps.docker.mac")}</p>
+            <p class="out"><a href="https://docs.docker.com/desktop/setup/install/mac-install/">{t("practice.steps.docker.macLink")}</a></p>
+          </div>
+          <div data-os="win">
+            <p set:html={t("practice.steps.docker.win")} />
+            <Command name="WSL 2" kind="powershell" lines={["wsl --install"]} />
+            <p>{t("practice.steps.docker.winAfter")}</p>
+            <p class="out"><a href="https://docs.docker.com/desktop/setup/install/windows-install/">{t("practice.steps.docker.winLink")}</a></p>
+          </div>
+          <div data-os="linux">
+            <p>{t("practice.steps.docker.linux")}</p>
+            <p class="out"><a href="https://docs.docker.com/engine/install/">{t("practice.steps.docker.linuxLink")}</a></p>
+            <p>{t("practice.steps.docker.linuxAfter")}</p>
+            <Command name={t("practice.steps.docker.title")} lines={['sudo usermod -aG docker "$USER"']} />
+            <p class="aside">{t("practice.steps.docker.linuxNote")}</p>
+          </div>
+        </li>
+        <li data-step="memory">
+          <h3>{t("practice.steps.memory.title")}</h3>
+          <div data-os="mac">
+            <p>{t("practice.steps.memory.mac")}</p>
+          </div>
+          <div data-os="win">
+            <p set:html={t("practice.steps.memory.win")} />
+            <Command name=".wslconfig" kind="file" lines={["[wsl2]", "memory=10GB"]} />
+            <p>{t("practice.steps.memory.winAfter")}</p>
+            <Command name={t("practice.steps.memory.title")} kind="powershell" lines={["wsl --shutdown"]} />
+          </div>
+          <div data-os="linux">
+            <p>{t("practice.steps.memory.linux")}</p>
+            <Command name={t("practice.steps.memory.title")} lines={["free -h"]} />
+          </div>
+        </li>
+        <li data-step="tools" data-os="mac linux">
+          <h3>{t("practice.steps.tools.title")}</h3>
+          <div data-os="mac">
+            <p>{t("practice.steps.tools.mac")}</p>
+            <Command name={t("practice.steps.tools.title")} lines={["xcode-select --install"]} />
+          </div>
+          <div data-os="linux">
+            <p set:html={t("practice.steps.tools.linux")} />
+            <p>{t("practice.steps.tools.linuxNote")}</p>
+            <Command name={t("practice.steps.tools.title")} lines={["sudo apt install python3 curl"]} />
+          </div>
+        </li>
+        <li data-step="get">
+          <h3>{t("practice.steps.get.title")}</h3>
+          <p>{t("practice.steps.get.body")}</p>
+          <div data-os="mac linux"><Command name={t("practice.steps.get.title")} lines={[`git clone ${course.repo}`, `cd ${dir}`]} /></div>
+          <div data-os="win"><Command name={t("practice.steps.get.title")} kind="powershell" lines={[`git clone ${course.repo}`, `cd ${dir}`]} /></div>
+        </li>
+        <li data-step="check">
+          <h3>{t("practice.steps.check.title")}</h3>
+          <p>{t("practice.steps.check.body")}</p>
+          <div data-os="mac linux"><Command name={t("practice.steps.check.title")} lines={["./sim doctor"]} /></div>
+          <div data-os="win"><Command name={t("practice.steps.check.title")} kind="powershell" lines={[".\\sim.ps1 doctor"]} /></div>
+          <p>{t("practice.steps.check.expect")}</p>
+          <div class="fix" data-os="win">
+            <p><strong>{t("practice.steps.check.fixTitle")}</strong> {t("practice.steps.check.fixBody")}</p>
+            <Command name={t("practice.steps.check.fixTitle")} kind="powershell" lines={["Set-ExecutionPolicy -Scope CurrentUser RemoteSigned"]} />
+          </div>
+        </li>
+        <li data-step="start">
+          <h3>{t("practice.steps.start.title")}</h3>
+          <p>{t("practice.steps.start.body")}</p>
+          <div data-os="mac linux"><Command name={t("practice.steps.start.title")} lines={["./sim up"]} /></div>
+          <div data-os="win"><Command name={t("practice.steps.start.title")} kind="powershell" lines={[".\\sim.ps1 up"]} /></div>
+          <p class="works" set:html={t("practice.steps.start.expect")} />
+          <p class="aside">
+            <strong>{t("practice.steps.start.fixTitle")}</strong> {t("practice.steps.start.fixBody")}{" "}
+            <a href={troubleshooting}>{t("practice.steps.start.fixLink")}</a>
+          </p>
+        </li>
+      </ol>
     </section>
 
     <section aria-labelledby="modes-title">
       <h2 id="modes-title">{t("practice.modesHeading")}</h2>
       <p>{t("practice.modesLead")}</p>
-      <div class="table-scroll" tabindex="0" role="group" aria-labelledby="modes-title">
-        <table data-modes>
-          <caption class="visually-hidden">{t("practice.modesCaption")}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{t("practice.mode")}</th>
-              <th scope="col">{t("practice.clock")}</th>
-              <th scope="col">{t("practice.help")}</th>
-              <th scope="col">{t("practice.score")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {
-              modes.map((m) => (
-                <tr data-recommended={m.recommended ? "" : undefined}>
-                  <th scope="row">
-                    {t(`practice.${m.id}`)}
-                    {m.recommended && <span class="badge">{t("practice.recommended")}</span>}
-                  </th>
-                  <td>{m.clock}</td>
-                  <td>{m.help}</td>
-                  <td>{m.score}</td>
-                </tr>
-              ))
-            }
-          </tbody>
-        </table>
-      </div>
+      <dl class="rows" data-modes>
+        {
+          modes.map((m) => (
+            <div data-mode={m.id}>
+              <dt>
+                {m.name}
+                {m.best && <span class="best">{t("practice.recommended")}</span>}
+              </dt>
+              <dd>{m.body}</dd>
+            </div>
+          ))
+        }
+      </dl>
     </section>
 
     <section aria-labelledby="links-title">
       <h2 id="links-title">{t("practice.linksHeading")}</h2>
-      <p>{t("practice.linksBody")}</p>
+      <p set:html={t("practice.linksBody")} />
       <p>{t("practice.linksLocal")}</p>
+    </section>
+
+    <section aria-labelledby="later-title">
+      <h2 id="later-title">{t("practice.laterHeading")}</h2>
+      <div class="rows">
+        {
+          later.map((l) => (
+            <div data-later={l.id}>
+              <div>
+                <h3>{t(`practice.${l.id}.title`)}</h3>
+                <p>{t(`practice.${l.id}.body`)}</p>
+              </div>
+              <div data-os="mac linux"><Command name={t(`practice.${l.id}.title`)} lines={l.unix} /></div>
+              <div data-os="win"><Command name={t(`practice.${l.id}.title`)} kind="powershell" lines={l.win} /></div>
+            </div>
+          ))
+        }
+      </div>
     </section>
 
     <section aria-labelledby="more-title">
       <h2 id="more-title">{t("practice.moreHeading")}</h2>
       <ul class="more">
+        <li><a href={course.install}>{t("practice.installGuide")}</a></li>
         <li><a href={course.landing + course.landingAnchors.grading}>{t("practice.grading")}</a></li>
         <li><a href={course.landing}>{t("practice.landing")}</a></li>
       </ul>
     </section>
+    <p class="visually-hidden" role="status" data-copy-status data-copied={t("practice.announceCopied")} data-failed={t("practice.announceFailed")}></p>
   </div>
 </Base>
 
@@ -118,7 +217,7 @@ const modes = [
 
 <style>
   section {
-    margin-block-start: var(--sp-32);
+    margin-block-start: var(--sp-48);
   }
   h2 {
     margin: 0 0 var(--sp-12);
@@ -126,175 +225,223 @@ const modes = [
     letter-spacing: var(--ls-section-title);
     color: var(--text);
   }
+  h3 {
+    margin: 0;
+    font: var(--font-card-title);
+    letter-spacing: var(--ls-card-title);
+    color: var(--text);
+  }
   p {
     margin: 0 0 var(--sp-12);
     max-inline-size: 65ch;
-  }
-  ul {
-    list-style: none;
-    margin: 0 0 var(--sp-12);
-    padding: 0;
-  }
-  /* One measure for the reading column: the requirements and the commands block end where the paragraphs do. */
-  .reqs {
-    display: grid;
-    gap: var(--sp-12);
-    max-inline-size: 65ch;
-  }
-  .reqs li {
-    display: grid;
-    gap: var(--sp-4);
-  }
-  .reqs span {
-    color: var(--text-secondary);
-  }
-  .more {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 var(--sp-24);
+    text-wrap: pretty;
   }
   a {
     font-weight: var(--fw-body-strong);
   }
-  .more a,
-  section > p > a {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: var(--control-h);
-  }
-  .code {
-    max-inline-size: 65ch;
-    margin-block-end: var(--sp-12);
-  }
-  /* Spans the commands block it heads (its own smaller text would make a 65ch cap narrower), so Copy aligns with it. */
-  .code-head {
-    max-inline-size: none;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--sp-12);
-    margin-block-end: var(--sp-8);
-    font: var(--font-caption);
-    color: var(--text-secondary);
-  }
-  pre {
-    margin: 0;
-    padding: var(--sp-12);
-    overflow-x: auto;
-    background: var(--surface-raised);
-    border: var(--border-w) solid var(--border);
-    border-radius: var(--r-ctl);
-    color: var(--text);
-    font: var(--font-code);
-  }
-  /* The browser's own `code { font-family: monospace }` would replace Plex Mono with the system monospace. */
-  pre code {
-    font: inherit;
-  }
-  .line {
-    display: block;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    padding-inline-start: 2ch;
-    text-indent: -2ch;
-  }
-  .line::before {
-    content: "$ " / "";
-    color: var(--text-secondary);
-    user-select: none;
-  }
-  /* Hidden until the script that makes it work has run: its own display must not undo the attribute. */
-  button[hidden] {
-    display: none;
-  }
-  button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--sp-4);
-    min-block-size: var(--control-h);
-    min-inline-size: 7.5rem;
-    padding: 0 var(--sp-12);
-    border: var(--border-w) solid var(--border-strong);
+  p :global(code) {
+    padding: var(--sp-2) var(--sp-4);
     border-radius: var(--r-chip);
-    background: var(--surface);
+    background: var(--surface-raised);
+    font: var(--font-code-inline);
     color: var(--text);
-    font: var(--font-label);
-    cursor: pointer;
+    overflow-wrap: anywhere;
   }
-  .copy-icon {
-    inline-size: var(--icon-m);
-    block-size: var(--icon-m);
-    fill: none;
-    stroke: currentColor;
-    stroke-width: var(--icon-stroke);
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  .copy-icon-check {
-    display: none;
-  }
-  button[data-state="copied"] .copy-icon-copy {
-    display: none;
-  }
-  button[data-state="copied"] .copy-icon-check {
-    display: block;
-  }
-  button:hover {
-    background: var(--surface-hover);
-  }
-  button[data-state="copied"] {
-    border-color: var(--accent-strong);
-    color: var(--accent-strong);
-  }
-  button[data-state="failed"] {
-    border-color: var(--warn-strong);
-    color: var(--warn-strong);
-  }
-  pre:focus-visible,
-  button:focus-visible {
-    outline: var(--focus-w) solid var(--focus-ring);
-    outline-offset: var(--focus-offset);
-  }
-  /* The table scrolls sideways inside its own box where it does not fit (large text on a phone), never the page. */
-  .table-scroll {
-    overflow-x: auto;
-  }
-  .table-scroll:focus-visible {
-    outline: var(--focus-w) solid var(--focus-ring);
-    outline-offset: var(--focus-offset);
-  }
+
   table {
-    border-collapse: collapse;
     inline-size: 100%;
-    background: var(--surface);
-    border: var(--border-w) solid var(--border);
+    margin-block: var(--sp-16);
+    border-collapse: collapse;
   }
   th,
   td {
-    padding: var(--sp-8) var(--sp-6);
-    text-align: start;
-    vertical-align: top;
+    padding: var(--sp-12) var(--sp-12) var(--sp-12) 0;
     border-block-end: var(--border-w) solid var(--border);
+    text-align: start;
+    vertical-align: baseline;
   }
   thead th {
-    background: var(--surface-raised);
-    color: var(--text);
-  }
-  th {
+    padding-block-start: 0;
     font: var(--font-caption);
+    color: var(--text-secondary);
   }
   tbody th {
+    font: var(--font-body-strong);
     color: var(--text);
-    font-weight: var(--fw-caption-strong);
   }
-  tr[data-recommended] {
+
+  /* ------------------------------------------------------------ the system switch */
+
+  .systems {
+    display: inline-flex;
+    max-inline-size: 100%;
+    margin: 0 0 var(--sp-24);
+    padding: var(--sp-4);
+    border: var(--border-w) solid var(--border-strong);
+    border-radius: var(--r-ctl);
+    background: var(--surface);
+  }
+  .systems label {
+    position: relative;
+    display: grid;
+    cursor: pointer;
+  }
+  .systems input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
+  .systems span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: var(--control-h);
+    padding-inline: var(--sp-20);
+    border-radius: var(--r-chip);
+    color: var(--text-body);
+    font: var(--font-label);
+    transition: background-color var(--dur-1) ease-out;
+  }
+  .systems label:hover span {
+    background: var(--surface-hover);
+  }
+  .systems input:checked + span {
+    background: var(--accent);
+    color: var(--accent-contrast);
+  }
+  .systems input:focus-visible + span {
+    outline: var(--focus-w) solid var(--focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+  [data-practice]:has(input[value="mac"]:checked) [data-os]:not([data-os~="mac"]),
+  [data-practice]:has(input[value="win"]:checked) [data-os]:not([data-os~="win"]),
+  [data-practice]:has(input[value="linux"]:checked) [data-os]:not([data-os~="linux"]) {
+    display: none;
+  }
+
+  /* ------------------------------------------------------------ the steps */
+
+  .steps {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+  }
+  .steps > li {
+    position: relative;
+    counter-increment: step;
+    padding: 0 0 var(--sp-32) var(--sp-48);
+  }
+  .steps > li:last-child {
+    padding-block-end: 0;
+  }
+  .steps > li::before {
+    content: counter(step);
+    position: absolute;
+    inset-block-start: calc((1lh - var(--sp-32)) / 2);
+    inset-inline-start: 0;
+    display: grid;
+    place-items: center;
+    inline-size: var(--sp-32);
+    block-size: var(--sp-32);
+    border-radius: var(--r-pill);
     background: var(--accent-soft);
+    color: var(--accent-strong);
+    font: var(--font-label);
   }
-  .badge {
-    display: block;
-    margin-block-start: var(--sp-4);
+  /* The line that joins the steps. */
+  .steps > li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    inset-block: var(--sp-40) var(--sp-8);
+    inset-inline-start: var(--sp-16);
+    border-inline-start: var(--border-w) solid var(--border);
+  }
+  .steps h3 {
+    margin-block-end: var(--sp-8);
+  }
+  .steps :global([data-cmd]) {
+    margin-block-end: var(--sp-12);
+  }
+  .out a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--control-h);
+  }
+  .out {
+    margin: calc(-1 * var(--sp-8)) 0 0;
+  }
+  .aside {
+    font: var(--font-small-body);
+    color: var(--text-secondary);
+  }
+  .works {
+    padding-inline-start: var(--sp-12);
+    border-inline-start: var(--border-w-mark) solid var(--success);
+    color: var(--text);
+  }
+  .fix {
+    margin-block-start: var(--sp-16);
+  }
+
+  /* ------------------------------------------------------------ rows: modes, and what comes later */
+
+  .rows {
+    margin: 0;
+    border-block-start: var(--border-w) solid var(--border);
+  }
+  .rows > div {
+    display: grid;
+    gap: var(--sp-4) var(--sp-24);
+    padding-block: var(--sp-16);
+    border-block-end: var(--border-w) solid var(--border);
+  }
+  .rows p {
+    margin: var(--sp-4) 0 0;
+    font: var(--font-small-body);
+  }
+  dt {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--sp-4) var(--sp-8);
+    font: var(--font-body-strong);
+    color: var(--text);
+  }
+  dd {
+    margin: 0;
+    max-inline-size: 65ch;
+  }
+  .best {
     color: var(--accent-strong);
     font: var(--font-caption-strong);
+  }
+  [data-later] > [data-os] {
+    margin-block-start: var(--sp-8);
+  }
+  @media (min-width: 640px) {
+    .rows > [data-mode] {
+      grid-template-columns: 10rem minmax(0, 1fr);
+    }
+    .rows > [data-later] {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
+    }
+    [data-later] > [data-os] {
+      margin: 0;
+    }
+  }
+  .more {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .more a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--control-h);
   }
 </style>

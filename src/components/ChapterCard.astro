@@ -1,0 +1,206 @@
+---
+import { c } from "../curriculum/text";
+import { t, tn, template } from "../i18n/t";
+import { chapterPath } from "../curriculum/urls";
+import { chapterArtPath } from "../curriculum/art";
+import type { ChapterDef } from "../curriculum/chapters";
+
+/*
+ * One chapter on the home page: its picture, taken from one of its own lessons (src/curriculum/art.ts), its name, what
+ * it is for, and how much of it the reader has done (src/client/continue.ts). The whole card is the link's target; the
+ * link itself is only the title, so a screen reader hears a short name.
+ */
+interface Props {
+  chapter: ChapterDef;
+}
+const { chapter } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const count = tn("home.chapterLessons", chapter.lessons.length);
+---
+
+<li class="card" id={`ch-${chapter.id}`} data-chapter-card={chapter.id} data-chapter-lessons={chapter.lessons.map((l) => l.id).join(" ")}>
+  <div class="art" aria-hidden="true">
+    {(["light", "dark"] as const).map((theme) => <img class={`art-${theme}`} src={`${base}${chapterArtPath(chapter.id, theme)}`} alt="" loading="lazy" decoding="async" />)}
+  </div>
+  <div class="words">
+    <p class="number">{t("home.chapterLabel", { number: Number(chapter.id) })}</p>
+    <h4><a href={`${base}${chapterPath(chapter)}`}>{c(`chapters.${chapter.id}.title`)}</a></h4>
+    <p class="purpose">{c(`chapters.${chapter.id}.purpose`)}</p>
+    <p class="count">
+      <span data-chapter-progress data-none={count} data-some={template("home.chapterSome", "done", "total")} data-all={t("home.chapterAll")}>{count}</span>
+    </p>
+  </div>
+  <span class="meter" aria-hidden="true"></span>
+</li>
+
+<style>
+  .card {
+    position: relative;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    min-inline-size: 0;
+    overflow: clip;
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    scroll-margin-block-start: calc(var(--bar-block-size) + var(--sp-24));
+    transition:
+      border-color var(--dur-1) ease-out,
+      background-color var(--dur-1) ease-out;
+  }
+  .card:has(a:hover) {
+    border-color: var(--accent);
+  }
+  .card:has(a:focus-visible) {
+    outline: var(--focus-w) solid var(--focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+  .art {
+    display: grid;
+    place-items: center;
+    block-size: var(--card-art-h);
+    padding: var(--sp-16) var(--sp-20);
+    background: var(--card-art-bg);
+  }
+  .art img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    min-block-size: 0;
+    object-fit: contain;
+    transition: scale var(--dur-3) var(--ease-out-quart);
+  }
+  .card:has(a:hover) .art img {
+    scale: 1.04;
+  }
+  /* One file per theme: the one not shown is never fetched (lazy, and display: none). */
+  .art .art-dark {
+    display: none;
+  }
+  :global(:root[data-theme="dark"]) .art .art-dark {
+    display: block;
+  }
+  :global(:root[data-theme="dark"]) .art .art-light {
+    display: none;
+  }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .art .art-dark {
+      display: block;
+    }
+    :global(:root:not([data-theme="light"])) .art .art-light {
+      display: none;
+    }
+  }
+  .words {
+    display: grid;
+    grid-template-rows: auto auto 1fr auto;
+    gap: var(--sp-4);
+    padding: var(--sp-16) var(--sp-20) var(--sp-20);
+  }
+  .number,
+  .count {
+    margin: 0;
+    font: var(--font-caption);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+  }
+  h4 {
+    margin: 0;
+    font: var(--font-card-title);
+    letter-spacing: var(--ls-card-title);
+    text-wrap: balance;
+  }
+  h4 a {
+    color: var(--text);
+    text-decoration: none;
+  }
+  h4 a:hover {
+    text-decoration: underline;
+  }
+  h4 a:focus-visible {
+    outline: none;
+  }
+  /* The link covers its card. */
+  h4 a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .purpose {
+    margin: 0;
+    font: var(--font-small-body);
+    color: var(--text-body);
+    text-wrap: pretty;
+  }
+  .count {
+    padding-block-start: var(--sp-8);
+  }
+  .card[data-started] .count {
+    color: var(--success-strong);
+    font: var(--font-caption-strong);
+  }
+  /* How much of the chapter is done, along the card's foot. */
+  .meter {
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-end: 0;
+    inline-size: calc(var(--done, 0) * 100%);
+    border-block-end: var(--border-w-mark) solid var(--success);
+  }
+  .card:not([data-started]) .meter {
+    display: none;
+  }
+
+  /* An odd chapter at the end of a part takes the whole row, picture beside words, instead of leaving a hole. */
+  @media (min-width: 640px) {
+    .card:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+      grid-template-rows: none;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .card:last-child:nth-child(odd) .words {
+      align-content: center;
+      grid-template-rows: none;
+    }
+  }
+
+  /* A phone: one row per chapter, the picture beside the name, so a part is one screen and not five. */
+  @media (max-width: 639.98px) {
+    .card {
+      grid-template-rows: none;
+      grid-template-columns: var(--card-thumb-w) minmax(0, 1fr);
+    }
+    .art {
+      block-size: auto;
+      min-block-size: var(--card-thumb-h);
+      padding: var(--sp-8);
+    }
+    .art img {
+      position: absolute;
+      inset-block: var(--sp-8);
+      inline-size: calc(var(--card-thumb-w) - 2 * var(--sp-8));
+      block-size: calc(100% - 2 * var(--sp-8));
+    }
+    .words {
+      align-content: center;
+      grid-template-rows: none;
+      gap: var(--sp-2);
+      padding: var(--sp-12) var(--sp-16) var(--sp-12) var(--sp-12);
+    }
+    .purpose {
+      display: none;
+    }
+    .count {
+      padding-block-start: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .art img,
+    .card {
+      transition: none;
+    }
+    .card:has(a:hover) .art img {
+      scale: none;
+    }
+  }
+</style>

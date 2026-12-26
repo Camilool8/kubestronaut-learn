@@ -13,7 +13,7 @@ The site is a static Astro build: every page is HTML with its CSS inlined, and J
 | `src/lessons/` | The lesson framework (`define.ts`, `load.ts`, `registry.ts`, `freshness.ts`) and one folder per lesson |
 | `src/engine/` | The scene engine: isometric geometry, shapes, builders, the tween loop, plans, the camera, the build-time scene |
 | `src/client/lesson/` | The lesson runtime in the browser: `boot.ts`, `controller.ts`, the cards (`cards/`) and the stage (`stage/`) |
-| `src/client/` | Other browser code: `nav.ts`, `progress.ts`, `toast.ts`, `practice.ts`, and `home-hero.ts` (the home page's cluster) |
+| `src/client/` | Other browser code: `nav.ts`, `progress.ts`, `toast.ts`, `practice.ts`, `continue.ts` (the home page's "Continue"), and `home-hero.ts` (its cluster) |
 | `src/lib/store.ts` | The one place that touches browser storage |
 | `src/theme/theme.ts` | The theme preference |
 | `src/styles/` | `tokens.css` (vendored), `learn.css` (this site's tokens), `global.css`, `lesson.css`, `scene.css` |
@@ -42,9 +42,17 @@ The page has one job: the reader looks at the picture and reads one short text a
 6. **Text has no frame.** A frame marks what is set apart from the reading: a command, a file, a note, a question. Lines stay under about 70 characters ([line length](https://baymard.com/blog/line-length-readability)).
 7. **What is for checking comes last and closed.** Each step names its sources on one quiet line that links straight to the documents. The full list with publishers, the version checked, the summary and the licences are one closed row ([progressive disclosure](https://www.nngroup.com/articles/progressive-disclosure/)). Nothing a reader needs in order to go on may be put there ([accordions](https://www.nngroup.com/articles/accordions-on-desktop/)).
 
-## The home page's hero
+## The home page
 
-The cluster on the home page is a canvas with its own small renderer, `src/client/home-hero.ts`. It shares nothing with the scene engine. It takes its colours from the same palette as the lessons through the class `.k8s-palette`, paints its backdrop once, and draws only while it is on screen and the tab is visible.
+From the top: what the course is and one main link, three places to start, the whole course in four parts, and the simulator. It names no Kubernetes version, because the course teaches the core; `tests/e2e/home.spec.ts` checks that.
+
+- **Continue.** For a reader who was here before, the main link becomes "Continue: lesson X" with a progress bar, and each chapter's card says how many lessons are done (`src/client/continue.ts`). It picks the unfinished lesson the reader was in last, else the next one after the lesson they finished last.
+- **Chapter pictures.** Each card shows one step of one of the chapter's own lessons, drawn without words. `src/curriculum/art.ts` names the lesson and the step, `src/engine/art.ts` turns the scene into a standalone SVG, and `src/pages/art/[file].svg.ts` writes one file per theme at build time. A changed lesson changes its picture; nothing is exported by hand.
+- **The simulator's screenshots** (`src/assets/sim/`) come from the simulator's own repository, cropped to the exam itself.
+
+### The hero
+
+The cluster on the home page is a canvas with its own small renderer, `src/client/home-hero.ts`. It shares nothing with the scene engine. It takes its colours from the same palette as the lessons through the class `.k8s-palette`, paints its backdrop once, and draws only while it is on screen and the tab is visible. The reader can pause it, as [WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html) asks of motion that lasts more than five seconds.
 
 ## The site shell
 
@@ -59,6 +67,7 @@ Every page shares the bar and the course navigation (`src/layouts/Base.astro`, `
   - If the nav module never loads, the sidebar comes back on its own after three seconds.
   - Below 1260px the same nav is a drawer opened by the bar's menu button: while it is open the page behind is inert and does not scroll, and Escape, the scrim, the close button or choosing a link closes it.
   - Below 900px the site links and the theme control move from the bar into the drawer's foot.
+  - Chapters sit under the same four parts as on the home page. The search field over them keeps the lessons whose number, title or chapter has the words; Escape clears it first and closes the drawer only when it is empty.
   - The home page has no sidebar because it lists the course itself.
   - Without JavaScript the menu button is a link to the home page and the nav is a plain list.
 - **Progress.** A lesson counts as done when the reader reaches its last step.
@@ -88,9 +97,9 @@ A chapter page ends with practice: its exam details, then the hand-off to the si
   - Per exam the chapter covers (`checkpoint` in `src/curriculum/chapters.ts`, stored as domain codes), it shows a requirement line (`practice.req.<cert>` in `src/i18n/en.yaml`) and one "Rehearse <domain> in Training mode" link per domain, built with `course.drill(course.banks[cert], domainName)`.
   - On a narrow touch-first screen (`pointer: coarse` and under 900px) CSS swaps the drill links for "Open this page on the computer where the simulator runs" and a link to the setup page, because a phone cannot reach a simulator on another machine's localhost.
   - A chapter with no checkpoint says no exam covers it yet.
-- **Setup page** (`src/pages/practice.astro`, `/kubestronaut-learn/practice/`): what the simulator is, the requirements per exam, the install commands with a copy button (`src/client/practice.ts`, using `copyText` from `src/client/copy.ts`), the three modes and how the checkpoint links work. These commands appear on no other page; `tests/e2e/practice.spec.ts` crawls the home page, chapter 04 and lesson 4.4 for `git clone` to keep it so.
+- **Setup page** (`src/pages/practice.astro`, `/kubestronaut-learn/practice/`): what each exam needs, numbered install steps for the reader's own system, the three modes, how the checkpoint links work, and how to stop, update or remove the simulator. The system switch is radio buttons and CSS, so it works without JavaScript; `src/client/practice.ts` picks the reader's system and gives each command (`src/components/Command.astro`) its copy button. These commands appear on no other page; `tests/e2e/practice.spec.ts` crawls the home page, chapter 04 and lesson 4.4 for `git clone` to keep it so.
 
-The requirement and mode lines restate the simulator's own docs (its README "Quickstart", "The exams" and "Taking an exam", and `docs/api.md` "Attempt modes" and "The device gate"). When the simulator's requirements change, update `practice.req.*` and the mode table strings together.
+The requirement and mode lines restate the simulator's own docs (its README "Quickstart", "The exams" and "Taking an exam", and `docs/api.md` "Attempt modes" and "The device gate"). When the simulator's requirements change, update `practice.req.*`, `practice.memory.*` and the mode strings together.
 
 ## Styles and tokens
 

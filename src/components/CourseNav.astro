@@ -1,7 +1,8 @@
 ---
-import { t, tn, template } from "../i18n/t";
+import { t, template } from "../i18n/t";
 import { c } from "../curriculum/text";
 import { chapters } from "../curriculum/chapters";
+import { groupChaptersByTrack } from "../curriculum/tracks";
 import { chapterPath, lessonPath } from "../curriculum/urls";
 import { places } from "./places";
 import DoneMark from "./DoneMark.astro";
@@ -10,21 +11,20 @@ import ThemeControl from "./ThemeControl.astro";
 interface Props {
   /** The page's place in the course: its chapter id, and its lesson id on a lesson page. */
   current?: { chapter: string; lesson?: string };
+  /** The page is the simulator guide. */
+  practice?: boolean;
 }
-const { current } = Astro.props;
+const { current, practice = false } = Astro.props;
 const base = import.meta.env.BASE_URL;
 const total = chapters.reduce((n, ch) => n + ch.lessons.length, 0);
-const totalReady = chapters.reduce((n, ch) => n + ch.lessons.filter((l) => l.status === "ready").length, 0);
-// Only `{done}` is left for progress.ts to fill. `{live}` and `{total}` are baked in so that fill
-// cannot turn the sentence back into "N of 148 lessons done".
-const liveProgressTpl = tn("nav.liveProgress", totalReady, { done: "{done}", live: totalReady, total });
+const parts = groupChaptersByTrack(chapters);
 ---
 
 {/*
   The whole course, one component: at 1260px and up the sidebar (Base.astro's sidebar
   slot), below it the drawer #course-drawer opened by the bar's menu button. Without JavaScript it is a plain list:
   chapter rows are links to the chapter pages and only the current chapter shows its lessons. src/client/nav.ts
-  swaps the chapter links for toggles, runs the drawer and paints progress (src/client/progress.ts).
+  swaps the chapter links for toggles, runs the drawer and the search, and paints progress (src/client/progress.ts).
 */}
 <div class="nav-scrim" data-nav-scrim></div>
 <nav
@@ -33,8 +33,7 @@ const liveProgressTpl = tn("nav.liveProgress", totalReady, { done: "{done}", liv
   data-course-nav
   aria-labelledby="course-nav-title"
   data-t-count={template("nav.chapterDone", "done", "total")}
-  data-t-progress={liveProgressTpl}
-  data-t-live-progress={liveProgressTpl}
+  data-t-progress={template("nav.progress", "done", "total")}
 >
   <div class="nav-head">
     <h2 id="course-nav-title" class="nav-title">{t("nav.label")}</h2>
@@ -43,21 +42,28 @@ const liveProgressTpl = tn("nav.liveProgress", totalReady, { done: "{done}", liv
       <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" /></svg>
       <span class="visually-hidden">{t("nav.close")}</span>
     </button>
+    {/* Shown once nav.ts runs. The words are looked for in lesson names, their numbers and chapter names. */}
+    <div class="nav-find" data-nav-find hidden>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5" /><path d="M13 13l4 4" /></svg>
+      <input type="search" data-nav-search aria-label={t("nav.find")} placeholder={t("nav.find")} autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" />
+    </div>
+    <p class="nav-found" role="status" data-nav-found data-one={template("nav.found.one", "count")} data-other={template("nav.found.other", "count")} data-none={t("nav.foundNone")}></p>
   </div>
 
   <div class="nav-tree" data-nav-tree>
+    {parts.map((part) => (
+    <section class="part" data-nav-part aria-labelledby={`nav-part-${part.id}`}>
+    <h3 class="part-title" id={`nav-part-${part.id}`}>{t(`tracks.${part.id}.title`)}</h3>
     <ol class="chapters">
       {
-        chapters.map((ch) => {
+        part.chapters.map((ch) => {
           const open = current?.chapter === ch.id;
-          const readyInCh = ch.lessons.filter((l) => l.status === "ready").length;
           const href = `${base}${chapterPath(ch)}`;
           const row = (
             <>
               <span class="ch-num">{ch.id}</span>
               <span class="ch-title">{c(`chapters.${ch.id}.title`)}</span>
               <span class="ch-meta">
-                {readyInCh > 0 && <span class="ch-live" data-ch-live>{t("nav.liveBadge", { n: readyInCh })}</span>}
                 <span class="ch-count" data-chapter-count>
                   {t("nav.chapterDone", { done: 0, total: ch.lessons.length })}
                 </span>
@@ -65,7 +71,7 @@ const liveProgressTpl = tn("nav.liveProgress", totalReady, { done: "{done}", liv
             </>
           );
           return (
-            <li class:list={["chapter", { "is-open": open, "has-live": readyInCh > 0 }]} data-nav-chapter={ch.id}>
+            <li class:list={["chapter", { "is-open": open }]} data-nav-chapter={ch.id}>
               <a class="ch-row" data-ch-link href={href}>
                 {row}
               </a>
@@ -126,12 +132,18 @@ const liveProgressTpl = tn("nav.liveProgress", totalReady, { done: "{done}", liv
         })
       }
     </ol>
+    </section>
+    ))}
+    <a class="nav-practice" data-nav-practice href={`${base}practice/`} aria-current={practice ? "page" : undefined}>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2" /><path d="M5.5 7.5l2.5 2.5-2.5 2.5M10.5 12.5h4" /></svg>
+      {t("nav.practice")}
+    </a>
   </div>
 
   <div class="nav-progress">
     <div class="meter" data-progress-bar aria-hidden="true"><span></span></div>
     <p class="meter-text" data-progress-text>
-      {tn("nav.liveProgress", totalReady, { done: 0, live: totalReady, total })}
+      {t("nav.progress", { done: 0, total })}
     </p>
   </div>
 
@@ -228,7 +240,98 @@ const liveProgressTpl = tn("nav.liveProgress", totalReady, { done: "{done}", liv
     stroke-linecap: round;
   }
 
+  /* The search: a field across the head, and under it how many lessons it found. */
+  .nav-find {
+    grid-column: 1 / -1;
+    position: relative;
+    margin-block-start: var(--sp-8);
+    margin-inline-start: calc(-1 * var(--sp-4));
+  }
+  .nav-find[hidden] {
+    display: none;
+  }
+  .nav-find svg {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: var(--sp-12);
+    margin-block: auto;
+    inline-size: var(--icon-s);
+    block-size: var(--icon-s);
+    fill: none;
+    stroke: var(--text-secondary);
+    stroke-width: var(--icon-stroke);
+    stroke-linecap: round;
+    pointer-events: none;
+  }
+  .nav-find input {
+    inline-size: 100%;
+    min-block-size: var(--control-h);
+    padding: 0 var(--sp-8) 0 var(--sp-40);
+    border: var(--border-w) solid var(--border-strong);
+    border-radius: var(--r-ctl);
+    background: var(--bg);
+    color: var(--text);
+    font: var(--font-body);
+  }
+  .nav-find input::placeholder {
+    color: var(--text-secondary);
+    opacity: 1;
+  }
+  .nav-found {
+    grid-column: 1 / -1;
+    margin: 0;
+    font: var(--font-caption);
+    color: var(--text-secondary);
+  }
+  .nav-found:not(:empty) {
+    padding-block-start: var(--sp-8);
+  }
+
   /* ------------------------------------------------------------ tree */
+
+  .part:not([data-off]) ~ .part {
+    margin-block-start: var(--sp-12);
+  }
+  .part-title {
+    margin: 0;
+    padding: var(--sp-8) var(--sp-8) var(--sp-4);
+    font: var(--font-caption-strong);
+    color: var(--accent-strong);
+  }
+  /* While a search runs: what does not match is away, and a chapter with a match is open. */
+  .course-nav [data-off] {
+    display: none;
+  }
+  .nav-practice {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-8);
+    min-block-size: var(--row-h);
+    margin-block-start: var(--sp-12);
+    padding: var(--sp-4) var(--sp-8);
+    border-radius: var(--r-ctl);
+    color: var(--text);
+    font: var(--font-label);
+    text-decoration: none;
+    transition: background-color var(--dur-1) ease-out;
+  }
+  .nav-practice:hover {
+    background: var(--surface-hover);
+  }
+  .nav-practice[aria-current="page"] {
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+  }
+  .nav-practice svg {
+    flex: none;
+    inline-size: var(--icon-m);
+    block-size: var(--icon-m);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--icon-stroke);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
 
   /* Positioned, like each lesson list: the visually hidden labels inside stay in (and clipped by) the tree. */
   .nav-tree {
@@ -292,15 +395,6 @@ const liveProgressTpl = tn("nav.liveProgress", totalReady, { done: "{done}", liv
     display: inline-flex;
     align-items: center;
     gap: var(--sp-6);
-  }
-  .ch-live {
-    padding: 0 var(--sp-6);
-    border-radius: var(--r-pill);
-    background: var(--accent-soft);
-    color: var(--accent-strong);
-    font: var(--font-caption-strong);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
   }
   .ch-count {
     font: var(--font-caption);

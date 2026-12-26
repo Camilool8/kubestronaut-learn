@@ -54,9 +54,9 @@ describe("nextLesson", () => {
 
 describe("tn (plural UI strings)", () => {
   it("picks the English plural form for the count", () => {
-    expect(tn("home.ready", 1)).toBe("Jump to the ready lesson");
-    expect(tn("home.ready", 2)).toBe("Jump to the ready lessons");
-    expect(tn("home.ready", 0)).toBe("Jump to the ready lessons");
+    expect(tn("home.stepsCount", 1)).toBe("1 step");
+    expect(tn("home.stepsCount", 2)).toBe("2 steps");
+    expect(tn("home.stepsCount", 0)).toBe("0 steps");
   });
 });
 

@@ -9,7 +9,7 @@ const untested = chapters.find((c) => c.checkpoint.length === 0)!;
 const CH4 = chapterPath(chapter4);
 const LESSON_4_4 = lessonPath(chapter4, chapter4.lessons.find((l) => l.id === "4.4")!);
 const SETUP = "/kubestronaut-learn/practice/";
-const COMMANDS = ["git clone https://github.com/Camilool8/kubestronaut-sim.git", "cd kubestronaut-sim", "./sim doctor", "./sim up"];
+const CLONE = "git clone https://github.com/Camilool8/kubestronaut-sim";
 const DRILL = "http://localhost:8080/#/exams/ckad-mock-01/mode?domain=Application%20Deployment";
 const CKA_DRILL = "http://localhost:8080/#/exams/cka-mock-01/mode?domain=Troubleshooting";
 
@@ -148,38 +148,70 @@ test.describe("narrow window with a mouse", () => {
 });
 
 test.describe("setup page", () => {
-  test("shows the commands, requirements, modes and links", async ({ page }) => {
+  const steps = (page: Page) => page.locator("[data-step]:visible");
+  const commands = (page: Page) => page.locator("[data-step] [data-cmd]:visible");
+  const lines = async (page: Page) => (await commands(page).locator("[data-command]").allTextContents()).map((l) => l.trim());
+  const pick = (page: Page, os: string) => page.locator(".systems").getByText(os, { exact: true }).click();
+
+  test("shows the requirements, modes and links", async ({ page }) => {
     await page.goto(SETUP);
     await expect(page.getByRole("heading", { level: 1, name: "Set up the simulator" })).toBeVisible();
-    const lines = await page.locator("[data-commands] [data-command]").allTextContents();
-    expect(lines.map((l) => l.trim())).toEqual(COMMANDS);
-    for (const name of ["CKAD", "CKA", "KCNA"]) await expect(page.locator(`[data-req-cert="${name}"]`)).toBeVisible();
     await expect(page.locator('[data-req-cert="CKAD"]')).toContainText("9GB");
     await expect(page.locator('[data-req-cert="CKA"]')).toContainText("12GB");
-    await expect(page.locator('[data-req-cert="CKA"]')).toContainText("1GB");
-    await expect(page.locator('[data-req-cert="KCNA"]')).toContainText("no cluster");
+    await expect(page.locator('[data-req-cert="KCNA"]')).toContainText("No cluster");
     await expect(page.locator("main")).toContainText("http://localhost:8080");
-    await expect(page.locator("main")).toContainText("./sim up ckad-mock-01");
-    const modes = page.locator("table[data-modes]");
-    await expect(modes.locator("tbody tr")).toHaveCount(3);
-    await expect(modes.locator("tbody tr").first()).toContainText("Training");
-    await expect(modes.locator('tr[data-recommended]')).toContainText("Training");
-    await expect(page.getByRole("link", { name: "Install guide" })).toHaveAttribute("href", /docs\/install\.md$/);
-    await expect(page.getByRole("link", { name: "How the simulator grades" })).toHaveAttribute(
+    await expect(page.locator("[data-mode]")).toHaveCount(3);
+    await expect(page.locator("[data-mode] .best")).toHaveCount(1);
+    await expect(page.locator('[data-mode="training"] .best')).toBeVisible();
+    await expect(page.getByRole("link", { name: "The full install guide" })).toHaveAttribute("href", /docs\/install\.md$/);
+    await expect(page.getByRole("link", { name: "How the simulator checks your work" })).toHaveAttribute(
       "href",
       `${course.landing}${course.landingAnchors.grading}`,
     );
   });
 
-  test("copy succeeds: label says Copied, live region announces, clipboard has the commands", async ({ page, context }) => {
+  test("the system switch shows that system's steps and commands only", async ({ page }) => {
+    await page.goto(SETUP);
+    await pick(page, "macOS");
+    await expect(steps(page)).toHaveCount(6);
+    expect(await lines(page)).toEqual(["xcode-select --install", CLONE, "cd kubestronaut-sim", "./sim doctor", "./sim up"]);
+    await pick(page, "Linux");
+    await expect(steps(page)).toHaveCount(6);
+    expect(await lines(page)).toContain("sudo apt install python3 curl");
+    await pick(page, "Windows");
+    await expect(steps(page)).toHaveCount(5);
+    const win = await lines(page);
+    expect(win).toContain("wsl --install");
+    expect(win).toContain(".\\sim.ps1 up");
+    expect(win.filter((l) => l.startsWith("./sim"))).toEqual([]);
+    // The part about stopping follows the switch too.
+    await expect(page.locator('[data-later="stop"] [data-command]:visible')).toHaveText(".\\sim.ps1 down");
+  });
+
+  for (const [agent, os] of [
+    ["Mozilla/5.0 (Windows NT 10.0; Win64; x64)", "win"],
+    ["Mozilla/5.0 (X11; Linux x86_64)", "linux"],
+  ] as const) {
+    test(`opens on the reader's own system: ${os}`, async ({ browser, baseURL }) => {
+      const ctx = await browser.newContext({ userAgent: agent, baseURL });
+      const page = await ctx.newPage();
+      await page.goto(SETUP);
+      await expect(page.locator(`input[name="os"][value="${os}"]`)).toBeChecked();
+      await ctx.close();
+    });
+  }
+
+  test("each command has its own copy button, which says Copied and copies that command", async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto(SETUP);
-    const btn = page.locator("[data-copy]");
-    await expect(btn).toBeVisible();
+    await pick(page, "macOS");
+    await expect(commands(page).locator("[data-copy]")).toHaveCount(await commands(page).count());
+    const btn = page.locator('[data-step="get"] [data-copy]:visible');
     await btn.click();
     await expect(btn).toContainText("Copied");
     await expect(page.locator("[data-copy-status]")).toContainText("copied");
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(COMMANDS.join("\n"));
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${CLONE}\ncd kubestronaut-sim`);
+    await expect(btn).not.toContainText("Copied", { timeout: 5000 });
   });
 
   test("copy fails honestly when there is no clipboard", async ({ page }) => {
@@ -187,19 +219,20 @@ test.describe("setup page", () => {
       Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
     });
     await page.goto(SETUP);
-    const btn = page.locator("[data-copy]");
+    const btn = page.locator('[data-step="start"] [data-copy]:visible');
     await btn.click();
     await expect(btn).toContainText("Copy failed");
-    await expect(btn).not.toContainText("Copied");
     await expect(page.locator("[data-copy-status]")).toContainText("failed");
   });
 
-  test("no JavaScript: the commands are in the page and the copy button stays hidden", async ({ browser }) => {
-    const ctx = await browser.newContext({ javaScriptEnabled: false });
+  test("no JavaScript: the commands and the system switch work, and the copy buttons stay hidden", async ({ browser, baseURL }) => {
+    const ctx = await browser.newContext({ javaScriptEnabled: false, baseURL });
     const page = await ctx.newPage();
     await page.goto(SETUP);
-    await expect(page.locator("[data-command]")).toHaveCount(4);
-    await expect(page.locator("[data-copy]")).toBeHidden();
+    expect(await lines(page)).toContain("./sim up");
+    await pick(page, "Windows");
+    expect(await lines(page)).toContain(".\\sim.ps1 up");
+    await expect(page.locator("[data-copy]:visible")).toHaveCount(0);
     await ctx.close();
   });
 
@@ -208,8 +241,7 @@ test.describe("setup page", () => {
       await page.setViewportSize({ width: w, height: h });
       await page.goto(SETUP);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(w);
-      const pre = page.locator("[data-commands]");
-      expect(await pre.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+      for (const pre of await page.locator("[data-cmd] pre:visible").all()) expect(await pre.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     });
   }
 
@@ -248,20 +280,6 @@ test("the install commands live on the setup page only", async ({ request }) => 
   expect(setup).toContain("git clone");
   expect(setup).toContain("./sim up");
 });
-
-for (const [w, h] of [[1280, 900], [390, 844]] as const) {
-  test(`/practice/ at ${w}px: the copy row, the commands and the requirements share the text measure`, async ({ page }) => {
-    await page.setViewportSize({ width: w, height: h });
-    await page.goto(SETUP);
-    await expect(page.locator("[data-copy]")).toBeVisible();
-    const right = (sel: string) => page.locator(sel).first().evaluate((el) => Math.round(el.getBoundingClientRect().right));
-    const text = await right("[data-practice] section > p");
-    // The copy button ends where its commands block ends, and neither runs past the paragraphs around them.
-    expect(await right("[data-copy]")).toBe(await right("pre[data-commands]"));
-    expect(await right("pre[data-commands]")).toBe(text);
-    expect(await right(".reqs")).toBeLessThanOrEqual(text);
-  });
-}
 
 for (const width of [390, 1440]) {
   test(`${width}: a chapter's exam details keep their answers closed, open by key, and fit the page`, async ({ page }) => {

@@ -1,0 +1,141 @@
+---
+import { t } from "../i18n/t";
+
+/*
+ * One command box of the simulator guide: what to type, and its own copy button. The button appears once
+ * src/client/practice.ts runs; without it the text is there to select.
+ */
+interface Props {
+  /** One command per line. */
+  lines: readonly string[];
+  /** What the box holds, for its copy button and its label: a step's title. */
+  name: string;
+  /** "file" is the text of a file: no prompt in front of the lines. */
+  kind?: "shell" | "powershell" | "file";
+}
+const { lines, name, kind = "shell" } = Astro.props;
+---
+
+<div class="command" data-cmd data-kind={kind}>
+  <pre tabindex="0" role="region" aria-label={name}><code data-copy-text>{lines.map((line, i) => <span class="line" data-command>{line}{i < lines.length - 1 ? "\n" : ""}</span>)}</code></pre>
+  <button type="button" data-copy hidden data-copied={t("practice.copied")} data-failed={t("practice.copyFailed")} data-copy-word={t("practice.copy")}>
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <g class="icon-copy"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M4 16V6a2 2 0 0 1 2-2h10"></path></g>
+      <path class="icon-check" d="M5 12l5 5L20 7"></path>
+    </svg>
+    <span data-copy-label>{t("practice.copy")}</span>
+    <span class="visually-hidden">: {name}</span>
+  </button>
+</div>
+
+<style>
+  .command {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--sp-8);
+    padding: var(--sp-6) var(--sp-6) var(--sp-6) var(--sp-16);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--r-ctl);
+    background: var(--surface-raised);
+  }
+  pre {
+    margin: 0;
+    /* One line sits level with the button beside it. */
+    padding-block: max(0px, calc((var(--control-h) - 1lh) / 2));
+    overflow-x: auto;
+    color: var(--text);
+    font: var(--font-code);
+  }
+  pre:focus-visible {
+    outline: var(--focus-w) solid var(--focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+  /* The browser's own `code { font-family: monospace }` would replace Plex Mono with the system monospace. */
+  pre code {
+    font: inherit;
+  }
+  .line {
+    display: block;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    padding-inline-start: 2ch;
+    text-indent: -2ch;
+  }
+  .line::before {
+    content: "$ " / "";
+    color: var(--text-secondary);
+    user-select: none;
+  }
+  [data-kind="powershell"] .line::before {
+    content: "> " / "";
+  }
+  [data-kind="file"] .line {
+    padding: 0;
+    text-indent: 0;
+  }
+  [data-kind="file"] .line::before {
+    content: none;
+  }
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sp-6);
+    min-block-size: var(--control-h);
+    padding: 0 var(--sp-12);
+    border: var(--border-w) solid transparent;
+    border-radius: var(--r-chip);
+    background: transparent;
+    color: var(--accent-strong);
+    font: var(--font-label);
+    cursor: pointer;
+    transition: background-color var(--dur-1) ease-out;
+  }
+  button[hidden] {
+    display: none;
+  }
+  button:hover {
+    background: var(--surface-hover);
+  }
+  button svg {
+    inline-size: var(--icon-m);
+    block-size: var(--icon-m);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--icon-stroke);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  button:not([data-state="copied"]) .icon-check,
+  button[data-state="copied"] .icon-copy {
+    display: none;
+  }
+  /* On a phone the icon speaks for itself, and the command gets the room. */
+  @media (max-width: 479.98px) {
+    .command {
+      padding-inline-start: var(--sp-12);
+    }
+    button {
+      min-inline-size: var(--control-h);
+      padding: 0;
+    }
+    button:not([data-state]) [data-copy-label] {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    button[data-state] {
+      padding-inline: var(--sp-8);
+    }
+  }
+  button[data-state="copied"] {
+    color: var(--success-strong);
+  }
+  button[data-state="failed"] {
+    color: var(--warn-strong);
+  }
+</style>

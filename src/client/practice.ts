@@ -1,38 +1,48 @@
 import { copyText } from "./copy";
 
+export type System = "mac" | "win" | "linux";
+
+/** The reader's system, from what the browser says about itself. A phone, or anything unknown, reads as null. */
+export function systemOf(agent: string): System | null {
+  if (/android|iphone|ipad|mobile/i.test(agent)) return null;
+  if (/windows/i.test(agent)) return "win";
+  if (/mac os|macintosh/i.test(agent)) return "mac";
+  if (/linux|cros|x11/i.test(agent)) return "linux";
+  return null;
+}
+
 /**
- * The setup page's copy button. The button stays hidden until this runs (without JavaScript the commands are
- * still there to select). The visible label and a dedicated live region both report the real outcome.
+ * The simulator guide: opens on the reader's own system (the switch itself is radio buttons and CSS, so it works
+ * without this) and brings the copy buttons to life. The visible label and one live region both say how a copy went.
  */
 export function startPractice(): void {
   const root = document.querySelector<HTMLElement>("[data-practice]");
-  if (root) wireCopy(root);
+  if (!root) return;
+  const system = systemOf(navigator.userAgent);
+  const radio = system && root.querySelector<HTMLInputElement>(`input[name="os"][value="${system}"]`);
+  if (radio) radio.checked = true;
+  const status = root.querySelector<HTMLElement>("[data-copy-status]");
+  for (const box of root.querySelectorAll<HTMLElement>("[data-cmd]")) wireCopy(box, status);
 }
 
-function wireCopy(root: HTMLElement): void {
-  const btn = root.querySelector<HTMLButtonElement>("[data-copy]");
-  const src = root.querySelector<HTMLElement>("[data-commands]");
-  const status = root.querySelector<HTMLElement>("[data-copy-status]");
-  if (!btn || !src || !status) return;
-  const d = btn.dataset;
+function wireCopy(box: HTMLElement, status: HTMLElement | null): void {
+  const button = box.querySelector<HTMLButtonElement>("[data-copy]");
+  const label = button?.querySelector<HTMLElement>("[data-copy-label]");
+  if (!button || !label || !status) return;
+  const text = [...box.querySelectorAll("[data-command]")].map((line) => line.textContent!.replace(/\n$/, "")).join("\n");
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let last = "";
-  btn.hidden = false;
-  btn.addEventListener("click", async () => {
-    const result = await copyText(src.dataset.copyText ?? "", navigator.clipboard);
+  button.hidden = false;
+  button.addEventListener("click", async () => {
+    const result = await copyText(text, navigator.clipboard);
     clearTimeout(timer);
-    const label = btn.querySelector("[data-copy-label]");
-    if (label) label.textContent = result === "copied" ? d.tCopied! : d.tFailed!;
-    btn.dataset.state = result;
-    let msg = result === "copied" ? d.tAnnounceCopied! : d.tAnnounceFailed!;
-    if (msg === last) msg += " "; // a repeat is announced too
-    last = msg;
+    label.textContent = result === "copied" ? button.dataset.copied! : button.dataset.failed!;
+    button.dataset.state = result;
+    // Emptied first, so that a repeat is announced too.
     status.textContent = "";
-    requestAnimationFrame(() => (status.textContent = msg));
+    requestAnimationFrame(() => (status.textContent = result === "copied" ? status.dataset.copied! : status.dataset.failed!));
     timer = setTimeout(() => {
-      const label = btn.querySelector("[data-copy-label]");
-      if (label) label.textContent = d.tCopy!;
-      delete btn.dataset.state;
+      label.textContent = button.dataset.copyWord!;
+      delete button.dataset.state;
       status.textContent = "";
     }, 2500);
   });
