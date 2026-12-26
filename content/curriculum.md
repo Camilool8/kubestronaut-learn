@@ -222,10 +222,10 @@ Checkpoint: **CKA**-AR, **CKA**-TS, **CKAD**-OBS, **KCNA**-AD, **KCNA**-CO
 | 14.3 | **etcd backup and restore.** The one backup that matters most. |
 | 14.4 | **Upgrading a cluster.** Order, skew and drains. |
 | 14.5 | **Cluster certificates.** Who signs what. |
-| 14.6 | **Distributions, managed services and conformance.** Where clusters come from. |
-| 14.7 | **Troubleshooting nodes and the control plane.** When the cluster itself is sick. |
-| 14.8 | **Troubleshooting applications.** CrashLoopBackOff, Pending, ImagePullBackOff. |
-| 14.9 | **Windows nodes (optional).** Mixed-OS clusters. |
+| 14.6 | **Distributions and managed services.** Where clusters come from. |
+| 14.7 | **Fixing nodes and the control plane.** When the cluster itself is sick. |
+| 14.8 | **Fixing apps.** CrashLoopBackOff, Pending, ImagePullBackOff. |
+| 14.9 | **Windows nodes.** Mixed-OS clusters. |
 
 ### 15 Observability
 

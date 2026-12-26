@@ -1,0 +1,345 @@
+lesson: "14.8"
+claims:
+  - id: c1
+    where: sceneLabels.typoSub
+    claim: "A Pod with an image tag that does not exist ends in ImagePullBackOff."
+    source: images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "The status ImagePullBackOff means that a container could not start because Kubernetes could not pull a container image"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Measured on a cluster: a tag that does not exist gave ErrImagePull first, then ImagePullBackOff (reported to the checker, not run again)."
+  - id: c2
+    where: sceneLabels.crashSub
+    claim: "CrashLoopBackOff is the status of a container that crashes again and again."
+    source: lifecycle
+    url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
+    passage: "CrashLoopBackOff state : This indicates that the backoff delay mechanism is currently in effect for a given container that is in a crash loop"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c3
+    where: sceneLabels.noneSub
+    claim: "A Service whose selector matches no Pod has no endpoints."
+    source: cluster
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/
+    passage: "Service with a wrong selector: no endpoints."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster with Kubernetes v1.37.0; reported to the checker and not run again by the checker."
+  - id: c4
+    where: steps.road.body.1
+    claim: "A Pod is first scheduled to a node, then its image is pulled and its container starts."
+    source: lifecycle
+    url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
+    passage: "This includes time a Pod spends waiting to be scheduled as well as the time spent downloading container images over the network."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c5
+    where: steps.road.body.1
+    claim: "Traffic comes to a container after it is ready."
+    source: lifecycle
+    url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
+    passage: "Readiness probes determine when a container is ready to accept traffic."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c6
+    where: steps.road.body.2
+    claim: "The STATUS word that kubectl shows tells where a sick Pod is stopped."
+    source: lifecycle
+    url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
+    passage: "CrashLoopBackOff may appear in the Status field of some kubectl commands."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "STATUS is a display field for people and is not the Pod phase. A Service problem (last step of the lesson) shows no STATUS word at all."
+  - id: c7
+    where: steps.pending.body.1
+    claim: "A Pending Pod most of the time has no node yet."
+    source: debugpods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "If a Pod is stuck in Pending it means that it can not be scheduled onto a node."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Lifecycle page: the Pending phase also covers the time to download images, so ContainerCreating Pods are Pending in phase."
+  - id: c8
+    where: steps.pending.body.1
+    claim: "A Pod with no node has no container and so no log."
+    source: debugpods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "If a Pod is stuck in Pending it means that it can not be scheduled onto a node."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c9
+    where: steps.pending.body.2
+    claim: "The events at the end of kubectl describe give the reason a Pod cannot be scheduled."
+    source: debugpods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "There should be messages from the scheduler about why it can not schedule your pod."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c10
+    where: steps.pending.body.2
+    claim: "A common reason is too few resources; the fix is to ask for less or add nodes."
+    source: debugpods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "you need to delete Pods, adjust resource requests, or add new nodes to your cluster"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says 'enough resources' in general. The exact words 'Insufficient cpu' are not on the page; they are the scheduler's usual message."
+  - id: c11
+    where: steps.pending.cmd
+    claim: "kubectl describe pod shows the Pod's recent events."
+    source: debugpods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "Check the current state of the Pod and recent events with the following command"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c12
+    where: steps.image.body.1
+    claim: "ImagePullBackOff means the image could not be pulled."
+    source: images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "The status ImagePullBackOff means that a container could not start because Kubernetes could not pull a container image"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c13
+    where: steps.image.body.1
+    claim: "Kubernetes retries the pull with longer and longer pauses."
+    source: images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "The BackOff part indicates that Kubernetes will keep trying to pull the image, with an increasing back-off delay."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The delay grows up to 300 seconds (5 minutes)."
+  - id: c14
+    where: steps.image.body.2
+    claim: "A wrong image name or tag, or a private registry without a pull secret, stops the pull."
+    source: images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "for reasons such as invalid image name, or pulling from a private registry without imagePullSecret"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c15
+    where: steps.image.body.2
+    claim: "For a private registry the Pod needs a pull secret."
+    source: images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "Specifying imagePullSecrets when you define a Pod Only Pods which provide their own keys can access the private registry."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "A pull secret is the recommended way, not the only one: nodes can also be set up to log in to the registry (same page)."
+  - id: c16
+    where: steps.crash.body.1
+    claim: "In CrashLoopBackOff the container starts, ends, and starts again."
+    source: lifecycle
+    url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
+    passage: "This indicates that the backoff delay mechanism is currently in effect for a given container that is in a crash loop"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c17
+    where: steps.crash.body.1
+    claim: "In CrashLoopBackOff, the program or its settings are the usual place to look."
+    source: lifecycle
+    url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
+    passage: "Application errors that cause the container to exit."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The list on the page also has configuration errors, too little memory and failing probes."
+  - id: c18
+    where: steps.crash.body.2
+    claim: "The reason is in the log of the container before."
+    source: running
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/
+    check: cluster
+    status: confirmed
+    verifiedBy: "cluster run"
+    date: 2026-12-26
+    note: "Kubernetes v1.37, kind and k3s: in CrashLoopBackOff, kubectl logs --previous showed the last line of the container that ended."
+  - id: c19
+    where: steps.crash.body.2
+    claim: "kubectl logs --previous shows the log of the previous container."
+    source: running
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/
+    passage: "you can access the previous container's crash log with"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c20
+    where: steps.crash.cmd
+    claim: "kubectl logs POD --previous shows the previous container's log."
+    source: running
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/
+    passage: "you can access the previous container's crash log with"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c21
+    where: steps.ready.body.1
+    claim: "If the readiness probe fails, the Pod gets no traffic from Services."
+    source: lifecycle
+    url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
+    passage: "the EndpointSlice controller removes the Pod's IP address from the EndpointSlices of all Services that match the Pod"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "READY 0/1 also shows while a container is still starting or before the first probe passes."
+  - id: c22
+    where: steps.service.body.2
+    claim: "With no endpoints, check that the Service selector matches the Pod labels."
+    source: debugpods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "If you are missing endpoints, try listing Pods using the labels in the Service selector."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Measured on a cluster: a Service with a wrong selector had no endpoints. A Pod that is not ready is also left out of the ready endpoints."
+  - id: c23
+    where: steps.service.body.2
+    claim: "With endpoints but no answer, check targetPort."
+    source: debugpods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "Verify that the pod's containerPort matches the Service's targetPort"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Also check named ports and the protocol (services page), and NetworkPolicy. targetPort is one common cause, not the only one."
+  - id: c24
+    where: steps.service.cmd
+    claim: "Every Service gets EndpointSlices that kubectl can list by the service-name label."
+    source: debugpods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "For every Service object, the apiserver makes one or more EndpointSlice resources available."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c25
+    where: steps.order.body.1
+    claim: "kubectl describe shows the Pod state and recent events."
+    source: debugpods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "Check the current state of the Pod and recent events with the following command"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c26
+    where: steps.order.body.2
+    claim: "kubectl debug adds a debug container with tools to a Pod whose image has no shell or debug tools."
+    source: running
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/
+    passage: "kubectl exec is insufficient because a container has crashed or a container image doesn't include debugging utilities"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c27
+    where: steps.order.cmd
+    claim: "--target makes the debug container share the process namespace of the named container."
+    source: running
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/
+    passage: "The --target parameter targets the process namespace of another container."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The container name after --target must match a real container of the Pod. The page example uses busybox:1.28. Adding an ephemeral container needs the pods/ephemeralcontainers permission. Not run on the cluster."
+  - id: c28
+    where: steps.recap.body.1
+    claim: "Pending points to the node; ImagePull points to the image."
+    source: debugpods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "If a Pod is stuck in Pending it means that it can not be scheduled onto a node."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c29
+    where: steps.recap.body.1
+    claim: "ImagePull points to the image."
+    source: images
+    url: https://kubernetes.io/docs/concepts/containers/images/
+    passage: "The status ImagePullBackOff means that a container could not start because Kubernetes could not pull a container image"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c30
+    where: steps.recap.body.2
+    claim: "CrashLoopBackOff: read the last log."
+    source: running
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/
+    passage: "you can access the previous container's crash log with"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Same limit as steps.crash.body.1: the program is one cause among several."
+  - id: c31
+    where: steps.recap.body.3
+    claim: "0/1 points to the probe; no endpoints point to the labels."
+    source: lifecycle
+    url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
+    passage: "the EndpointSlice controller removes the Pod's IP address from the EndpointSlices of all Services that match the Pod"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c32
+    where: steps.recap.check.answer
+    claim: "kubectl logs --previous gives the earlier crash log."
+    source: running
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/
+    passage: "you can access the previous container's crash log with"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c33
+    where: steps.recap.check.answer
+    claim: "kubectl describe shows the exit code and the reason of the earlier run."
+    source: running
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/
+    passage: "State: Waiting Reason: CrashLoopBackOff Last State: Terminated Reason: Error Exit Code: 1"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26

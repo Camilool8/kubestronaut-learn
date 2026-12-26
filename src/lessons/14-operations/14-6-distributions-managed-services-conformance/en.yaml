@@ -1,0 +1,122 @@
+title: Distributions and managed services
+summary: >-
+  EKS, AKS, GKE, k3s, OpenShift, kubeadm: is it always the same Kubernetes?
+
+facts: {}
+
+sceneLabels:
+  kube: "kubeadm"
+  kubeSub: "you build it"
+  rt: "Runtime"
+  cp: "Control plane"
+  add: "Add-ons"
+  k3s: "k3s"
+  k3sSub: "one program"
+  man: "Managed"
+  manSub: "the provider runs it"
+  theirs: "Control plane"
+  theirsSub: "not yours"
+  nodes: "Nodes"
+  nodesSub: "with your Pods"
+  ok: "passed"
+  lbNone: "kubeadm"
+  lbNoneSub: "no load balancer"
+  lbOwn: "k3s"
+  lbOwnSub: "a small one inside"
+  lbReal: "Managed"
+  lbRealSub: "one of the cloud"
+
+codeComments: {}
+
+steps:
+  parts:
+    short: Parts
+    label: "Kubernetes comes in parts"
+    kind: Concept
+    body:
+      - >-
+        Kubernetes itself is only the parts. You choose a runtime, a network plugin, and <b>all the rest</b>.
+      - >-
+        With <code>kubeadm</code>, you put them together. You also repair, upgrade and back up. It is <b>all your work</b>.
+    sceneAlt: >-
+      A node of a cluster that you build: a runtime, the control plane and add-ons.
+
+  distro:
+    short: Distribution
+    label: "Somebody puts them together"
+    kind: Concept
+    body:
+      - >-
+        A <b>distribution</b> comes with the choices made. k3s has the control plane in <b>one program</b>, and brings a runtime, a network and DNS.
+      - >-
+        RKE2, Talos and OpenShift are others. You can install them on your own machines, and then those are <b>still your work</b>.
+    cmd: "kubectl get nodes -o wide"
+    sceneAlt: >-
+      Next to the kubeadm node stands k3s: one program with all parts.
+
+  managed:
+    short: Managed
+    label: "Somebody runs it for you"
+    kind: Concept
+    body:
+      - >-
+        With a <b>managed service</b>, a cloud runs the control plane: EKS at AWS, AKS at Azure, GKE at Google.
+      - >-
+        They keep it running and patch it. You get <b>an address and a login</b>.
+    sceneAlt: >-
+      The third way is managed: the provider runs the control plane in its cloud.
+
+  trade:
+    short: The price
+    label: "What you give away"
+    kind: Rule
+    body:
+      - >-
+        You save much time. But you <b>cannot open the box</b>: the control plane and etcd run on their machines, and you cannot set everything.
+      - >-
+        The provider also says which versions you can have, and <b>until when</b>. Often your nodes and your apps are still your work.
+    sceneAlt: >-
+      The control plane in the cloud is not yours. The nodes with your Pods call it.
+
+  tests:
+    short: Tests
+    label: "How do you know it is Kubernetes?"
+    kind: Concept
+    body:
+      - >-
+        Every company could change the API a little. So the CNCF has <b>a test for all</b>, the conformance tests.
+      - >-
+        Who passes and is approved may say <b>Certified Kubernetes</b>. They must test new versions again, at least once a year.
+    sceneAlt: >-
+      All three have the stamp: passed.
+
+  differ:
+    short: Not the same
+    label: "Same API, other things around it"
+    kind: Rule
+    body:
+      - >-
+        The API is the same, so most manifests work everywhere. But what is <b>around the API</b> differs.
+      - >-
+        Make a Service of type LoadBalancer. In a cloud it gets an address. With kubeadm alone, it <b>stays</b> <code>pending</code>. Look at storage and Ingress too, before you move.
+    cmd: "kubectl get storageclass"
+    sceneAlt: >-
+      kubeadm has no load balancer. k3s has a small one inside. The managed cluster uses one of the cloud.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>kubeadm</b>: you build and run all.
+      - >-
+        <b>Distribution</b>: parts that fit, ready to install.
+      - >-
+        <b>Managed</b>: the control plane is not your work.
+    leadsTo: "Your cluster runs, on one of these ways. One morning a node says NotReady. Where do you look?"
+    check:
+      question: "You move from a managed cluster to kubeadm. Your Service of type LoadBalancer gets no address. Why?"
+      answer: "Nothing in the new cluster makes load balancers. You must add something that does."
+    sceneAlt: >-
+      Three ways: kubeadm, k3s and managed.
