@@ -1,0 +1,131 @@
+title: Serverless on Kubernetes
+summary: >-
+  Only three people open your help page each day. For the rest of the day, its Pod does nothing.
+
+facts: {}
+
+sceneLabels:
+  visitor: "Visitor"
+  visitors: "Visitors"
+  svc: "Service"
+  noPod: "no Pod"
+  file: "hello.yaml"
+  fileSub: "one object"
+  kn: "Knative"
+  dep: "Deployment"
+  addr: "Address"
+  act: "activator"
+  holds: "holds the request"
+  free: "lets it wait here"
+  newPod: "Pod hello"
+  starts: "starts now"
+  many: "3 Pods"
+  each: "share the work"
+  zero: "0 Pods"
+  rev1: "Revision 1"
+  rev2: "Revision 2"
+  p90: "gets 90%"
+  p10: "gets 10%"
+  fails: "fails"
+
+codeComments:
+  "1": from Knative, not from Kubernetes
+  "9": requests at the same time, for each Pod
+  "15": change this to make a new Revision
+
+steps:
+  fails:
+    short: No Pod
+    label: "A visitor cannot wait in a queue"
+    kind: Concept
+    body:
+      - >-
+        You want <b>zero Pods</b> between two visitors. But a visitor wants an answer now.
+      - >-
+        A plain Service only sends requests to Pods. With no Pod, the visitor <b>gets an error</b>.
+    sceneAlt: >-
+      A visitor calls a Service. There is no Pod behind it, and the request fails.
+
+  knative:
+    short: Knative
+    label: "You write one object"
+    kind: Concept
+    body:
+      - >-
+        <b>Knative Serving</b> is an extra tool. You write one short object, and it makes the Deployment, the address and the scaling.
+      - >-
+        This is called <b>serverless</b>. There are still servers, but you do not think about them.
+    note:
+      title: "Two kinds of Service"
+      text: "This object is also called Service. Its apiVersion shows that it is the one of Knative."
+    cmd: "kubectl get ksvc hello"
+    sceneAlt: >-
+      From the one object in hello.yaml, Knative makes a Deployment and an address.
+
+  hold:
+    short: It holds on
+    label: "The request waits for a Pod"
+    kind: Process
+    body:
+      - >-
+        With zero Pods, requests go to the <b>activator</b>, a part of Knative. It holds the request and asks for a Pod.
+      - >-
+        When the Pod is ready, the request <b>goes on to it</b>. The visitor waits a little, but gets an answer.
+    sceneAlt: >-
+      The activator holds the request of the visitor, while the Pod hello starts.
+
+  many:
+    short: Many visitors
+    label: "It counts requests, not CPU"
+    kind: Process
+    body:
+      - >-
+        Now many visitors come. Knative counts how many requests each Pod has <b>at the same time</b>.
+      - >-
+        <code>target: 10</code> says: not more than about ten. More requests bring more Pods. With enough Pods, requests go <b>there directly</b>.
+    cmd: "kubectl get pods -l serving.knative.dev/service=hello"
+    sceneAlt: >-
+      Three Pods share the requests of the visitors.
+
+  zero:
+    short: Quiet again
+    label: "The Pods go away"
+    kind: Process
+    body:
+      - >-
+        No one comes anymore. After a minute or a little more, Knative removes the Pods, <b>down to zero</b>.
+      - >-
+        The activator is <b>in front again</b>, ready for the next visitor.
+    sceneAlt: >-
+      No request comes. There are 0 Pods, and the activator is ready.
+
+  versions:
+    short: New version
+    label: "Each change is kept"
+    kind: Concept
+    body:
+      - >-
+        Each change to the <code>template</code> makes a <b>Revision</b>, a saved version of your app.
+      - >-
+        You can send a few visitors to the new one, such as <b>10 of 100</b>. Is it good? Then send all.
+    cmd: "kubectl get revisions"
+    sceneAlt: >-
+      Revision 1 gets 90% of the visitors, and Revision 2 gets 10%.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Serverless</b>: one object, and no Pods when it is quiet.
+      - >-
+        <b>The activator</b> holds a request until a Pod is ready.
+      - >-
+        <b>Revision</b>: a saved version of your app.
+    leadsTo: "Now the number of Pods is right. But does each Pod have the right size?"
+    check:
+      question: "Your app needs 30 seconds to start. Is zero Pods a good idea for your shop?"
+      answer: "No. The first visitor waits 30 seconds. Keep one Pod: set the annotation autoscaling.knative.dev/min-scale to 1."
+    sceneAlt: >-
+      The activator holds the request of the visitor, while the Pod hello starts.

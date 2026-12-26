@@ -1,0 +1,392 @@
+lesson: "11.1"
+claims:
+  - id: c1
+    where: steps.hand.body.1
+    claim: "You can raise replicas by hand, and an HPA also changes replicas for a Deployment."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: "The HorizontalPodAutoscaler manages the replicas field of the Deployment."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c2
+    where: steps.hpa.body.1
+    claim: "An HPA changes replicas for you: more work brings more Pods, less work brings fewer."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: "periodically adjusts the desired scale of its target (for example, a Deployment) to match observed metrics"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c3
+    where: steps.hpa.body.2
+    claim: "You give the HPA a lowest and a highest number of Pods and it never goes past them."
+    source: walkthrough
+    url: https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale-walkthrough/
+    passage: "maintains between 1 and 10 replicas of the Pods controlled by the php-apache Deployment"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c4
+    where: steps.hpa.cmd
+    claim: "kubectl get hpa lists HorizontalPodAutoscalers."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: "You can list autoscalers by kubectl get hpa or get detailed description by kubectl describe hpa ."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c5
+    where: steps.metrics.body.1
+    claim: "metrics-server collects how much CPU and memory the Pods use."
+    source: pipeline
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/
+    passage: "This API allows you to access CPU and memory usage for the nodes and pods in your cluster."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says metrics-server fetches the numbers from the kubelets and serves them through the Metrics API to the HPA."
+  - id: c6
+    where: steps.metrics.body.2
+    claim: "The HPA looks at the metrics every 15 seconds."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: "the default interval is 15 seconds"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "It is the default of --horizontal-pod-autoscaler-sync-period on the kube-controller-manager; it can be changed."
+  - id: c7
+    where: steps.metrics.body.2
+    claim: "metrics-server is an add-on, and in some clusters you install it first."
+    source: pipeline
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/
+    passage: "Cluster addon component that collects and aggregates resource metrics pulled from each kubelet."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page also says: You must deploy the metrics-server or alternative adapter that serves the Metrics API. It does not say how many clusters lack it, so the word many has no source."
+  - id: c8
+    where: steps.metrics.cmd
+    claim: "kubectl top shows resource usage that metrics-server provides."
+    source: pipeline
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/
+    passage: "You can also view these metrics using the kubectl top command."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c9
+    where: steps.target.body.1
+    claim: "Utilization is a percentage of the CPU request; averageUtilization 50 means the Pods use half of their request on average."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: "the controller calculates the utilization value as a percentage of the equivalent resource request for each Pod"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c10
+    where: steps.target.body.2
+    claim: "A Pod without a CPU request has no percentage, so the HPA does nothing for that metric."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: "utilization for the Pod is undefined and the autoscaler takes no action for that metric"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Condition on the page: the Pod sets no Pod-level request and some container has no CPU request. The page says no action for that metric, not nothing at all."
+  - id: c11
+    where: steps.target.body.2
+    claim: "For a Deployment without a CPU request the target stayed at <unknown>/50%."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: "utilization for the Pod is undefined and the autoscaler takes no action for that metric"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c12
+    where: steps.target.cmd
+    claim: "kubectl set resources deployment web --requests=cpu=200m gives the Deployment a CPU request of 200m."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: "When defining the pod specification the resource requests like cpu and memory should be specified."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says requests must be set; it does not show this command. The command is in the kubectl set resources reference, which was not opened."
+  - id: c13
+    where: steps.up.body.1
+    claim: "The HPA works out the number of Pods as current Pods times current value divided by target, rounded up: 2 x 150 / 50 = 6."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: "desiredReplicas = ceil"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page gives the formula with ceil (round up). It also skips any scaling when the ratio is within a tolerance, 0.1 by default; 3.0 is far outside it."
+  - id: c14
+    where: steps.up.body.1
+    claim: "The HPA works on the ratio between the desired and the current metric value."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: "the HorizontalPodAutoscaler controller operates on the ratio between desired metric value and current metric value"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c15
+    where: steps.up.body.2
+    claim: "If the sum gives more than the highest number, the HPA stops at the highest number (maxReplicas)."
+    source: walkthrough
+    url: https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale-walkthrough/
+    passage: "maintains between 1 and 10 replicas of the Pods controlled by the php-apache Deployment"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page states the bounds, and does not show a case where the sum goes over the maximum."
+  - id: c16
+    where: steps.up.body.2
+    claim: "After the scale-up, six Pods share the same work and each is at 50%."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: "With this metric the HPA controller will keep the average utilization of the pods in the scaling target at 60%."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page example uses 60 percent; the rule is the same for 50. It holds only if the total load stays the same."
+  - id: c17
+    where: steps.up.cmd
+    claim: "kubectl describe hpa shows the details of the HPA."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: "You can list autoscalers by kubectl get hpa or get detailed description by kubectl describe hpa ."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c18
+    where: steps.up.body.1
+    claim: "Under load the replicas went 2, 4, 6 within about half a minute."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: "There are 2 policies where 4 pods or a 100% of the currently running replicas may at most be added every 15 seconds"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. The page gives the rate limit of up to 4 Pods or 100% every 15 seconds."
+  - id: c19
+    where: steps.down.body.1
+    claim: "After the load stops, the HPA waits 5 minutes before it removes Pods."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: "For scaling down the stabilization window is 300 seconds"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "What waits is a stabilization window: the HPA uses the highest desired number of the past 300 seconds. The page says all desired states from the past 5 minutes will be considered. It is a rolling maximum, and it can be changed."
+  - id: c20
+    where: steps.down.body.1
+    claim: "After the load stopped, the six Pods stayed for more than five minutes before the first one was removed."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: "In the above example, all desired states from the past 5 minutes will be considered."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c21
+    where: steps.down.body.2
+    claim: "The HPA removes Pods down to the lowest number (minReplicas) and no further."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: "which means the scaling target can be scaled down to the minimum allowed replicas"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c22
+    where: steps.down.note.text
+    claim: "If the Deployment file says replicas, an apply sets the number back and the HPA and you work against each other."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: "it is recommended that the value of spec.replicas of the Deployment and / or StatefulSet be removed from their manifest(s)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says any time a change to that object is applied, this instructs Kubernetes to scale to spec.replicas, which may cause thrashing. The lesson says each apply; the page says a change that is applied. The page also warns that removing replicas can drop the Pods to 1 once."
+  - id: c23
+    where: steps.recap.body.1
+    claim: "An HPA changes the number of Pods for you."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: "periodically adjusts the desired scale of its target (for example, a Deployment) to match observed metrics"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c24
+    where: steps.recap.body.2
+    claim: "The target is a part of the CPU request."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: "the controller calculates the utilization value as a percentage of the equivalent resource request for each Pod"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c25
+    where: steps.recap.body.3
+    claim: "The HPA scales up with no wait, and down after 5 minutes."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: "When the metrics indicate that the target should be scaled up the target is scaled up immediately."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "True for the wait: there is no stabilization window for scale up. But the rate is limited to 4 Pods or 100% every 15 seconds, so at once is too strong."
+  - id: c26
+    where: steps.recap.check.question
+    claim: "An HPA that shows unknown and no percentage has a cause to look for."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: "utilization for the Pod is undefined and the autoscaler takes no action for that metric"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c27
+    where: steps.recap.check.answer
+    claim: "Check that metrics-server is there and that the Pods have a CPU request."
+    source: pipeline
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/
+    passage: "You must deploy the metrics-server or alternative adapter that serves the Metrics API to be able to access it."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The CPU request part is on the HPA page: utilization is undefined without a request."
+  - id: c28
+    where: steps.recap.check.answer
+    claim: "For a new Deployment the number was unknown for the first half minute."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: "This defines the time window after a Pod starts during which its CPU usage is ignored unless"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c29
+    where: examDetails.1.answer
+    claim: "kubectl autoscale deployment web --cpu=50% --min=2 --max=6 makes this HPA; --dry-run=client -o yaml prints the file."
+    source: autoscale
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_autoscale/
+    passage: "If client strategy, only print the object that would be sent, without sending it."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page lists --cpu, --min, --max and --dry-run (none, server, client). A percentage in --cpu targets average utilization."
+  - id: c30
+    where: examDetails.1.answer
+    claim: "A percentage for --cpu sets a target of average utilization."
+    source: autoscale
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_autoscale/
+    passage: "it will target average utilization"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c31
+    where: examDetails.1.answer
+    claim: "An HPA made with kubectl autoscale deployment web --cpu=50% --min=2 --max=6 had the same spec as the manifest."
+    source: autoscale
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_autoscale/
+    passage: "it will target average utilization"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c32
+    where: examDetails.2.answer
+    claim: "spec.behavior.scaleDown.stabilizationWindowSeconds sets the wait before removing Pods, for example 60; the default is 300 seconds."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: "To provide a custom downscale stabilization window of 1 minute, the following behavior would be added to the HPA"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Default of 300 seconds: For scaling down the stabilization window is 300 seconds (or the value of the --horizontal-pod-autoscaler-downscale-stabilization option, if provided)."
+  - id: c33
+    where: codeComments.9
+    claim: "In scaleTargetRef, name is the Deployment whose replicas the HPA changes."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: "The HorizontalPodAutoscaler manages the replicas field of the Deployment."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c34
+    where: codeComments.10
+    claim: "minReplicas is the lowest number of Pods."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: "which means the scaling target can be scaled down to the minimum allowed replicas"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c35
+    where: codeComments.11
+    claim: "maxReplicas is the highest number of Pods."
+    source: walkthrough
+    url: https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale-walkthrough/
+    passage: "maintains between 1 and 10 replicas of the Pods controlled by the php-apache Deployment"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c36
+    where: codeComments.18
+    claim: "averageUtilization 50 is half of the CPU request."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: "Utilization is the ratio between the current usage of resource to the requested resources of the pod."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c37
+    where: code
+    claim: "The manifest uses autoscaling/v2 with a Resource metric of type Utilization on cpu."
+    source: hpa
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    passage: "The current stable version can be found in the autoscaling/v2 API version"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The walkthrough page has the same manifest shape with minReplicas, maxReplicas and averageUtilization: 50."

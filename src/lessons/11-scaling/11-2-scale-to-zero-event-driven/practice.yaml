@@ -1,0 +1,59 @@
+simulator:
+  testable: false
+  reason: "The simulator has no KEDA."
+ownCluster:
+  kubeadm: |
+    # Install KEDA first, as its documentation says. The test cluster had version 2.21.1.
+    kubectl create deployment redis --image=redis:7 --port=6379
+    kubectl expose deployment redis --port=6379
+    kubectl rollout status deployment redis
+    # A worker that takes no tasks, so that you can look at the numbers.
+    kubectl create deployment worker --image=busybox:1.36 --replicas=0 -- sleep infinity
+    # Save the manifest from the lesson as worker-scale.yaml. In another namespace, change the address on line 14.
+    kubectl apply -f worker-scale.yaml
+    sleep 10
+    kubectl get scaledobject worker
+    # Three tasks: one Pod.
+    kubectl exec deploy/redis -- redis-cli rpush jobs a b c
+    sleep 45
+    kubectl get deployment worker
+    # 15 tasks: three Pods.
+    kubectl exec deploy/redis -- sh -c 'for i in $(seq 12); do redis-cli rpush jobs t$i; done | tail -1'
+    sleep 60
+    kubectl get hpa
+    # No task: zero Pods, after about a minute.
+    kubectl exec deploy/redis -- redis-cli del jobs
+    sleep 120
+    kubectl get deployment worker
+    # Clean up.
+    kubectl delete scaledobject worker
+    kubectl delete deployment worker redis
+    kubectl delete service redis
+  k3s: |
+    # Install KEDA first, as its documentation says. The test cluster had version 2.21.1.
+    kubectl create deployment redis --image=redis:7 --port=6379
+    kubectl expose deployment redis --port=6379
+    kubectl rollout status deployment redis
+    # A worker that takes no tasks, so that you can look at the numbers.
+    kubectl create deployment worker --image=busybox:1.36 --replicas=0 -- sleep infinity
+    # Save the manifest from the lesson as worker-scale.yaml. In another namespace, change the address on line 14.
+    kubectl apply -f worker-scale.yaml
+    sleep 10
+    kubectl get scaledobject worker
+    # Three tasks: one Pod.
+    kubectl exec deploy/redis -- redis-cli rpush jobs a b c
+    sleep 45
+    kubectl get deployment worker
+    # 15 tasks: three Pods.
+    kubectl exec deploy/redis -- sh -c 'for i in $(seq 12); do redis-cli rpush jobs t$i; done | tail -1'
+    sleep 60
+    kubectl get hpa
+    # No task: zero Pods, after about a minute.
+    kubectl exec deploy/redis -- redis-cli del jobs
+    sleep 120
+    kubectl get deployment worker
+    # Clean up.
+    kubectl delete scaledobject worker
+    kubectl delete deployment worker redis
+    kubectl delete service redis
+  differences: "The commands ran on a kubeadm cluster. KEDA was not installed on the k3s test cluster, so they were not run there."
