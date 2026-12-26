@@ -296,10 +296,10 @@ Checkpoint: **CKA**-WS, **CKAD**-DB, **KCNA**-CA
 
 | Lesson | What it teaches |
 |---|---|
-| 20.1 | **Agents and MCP: how a model reaches a cluster.** The "USB port" layer. |
-| 20.2 | **The guardrail model.** Least privilege, read-only defaults, approvals, audit. |
-| 20.3 | **Prompt injection through the cluster.** When data becomes instructions. |
-| 20.4 | **Cloud vendor agents.** Azure, AWS, Google. |
-| 20.5 | **Open-source CLIs and servers.** kubectl-ai, kubernetes-mcp-server, GitOps MCPs, Lightspeed. |
-| 20.6 | **CNCF agent projects and Agent Sandbox.** Analyzers, investigators, frameworks, sandboxes. |
-| 20.7 | **Lab design: a read-only diagnosis agent.** Putting 20.1–20.6 together safely. |
+| 20.1 | **Agents and MCP.** The "USB port" layer. |
+| 20.2 | **Limits for an agent.** Least privilege, read-only defaults, approvals, audit. |
+| 20.3 | **Prompt injection.** When data becomes instructions. |
+| 20.4 | **Agents from cloud vendors.** Azure, AWS, Google. |
+| 20.5 | **Open-source agent tools.** kubectl-ai, kubernetes-mcp-server, GitOps MCPs, Lightspeed. |
+| 20.6 | **Agents in the CNCF.** Analyzers, investigators, frameworks, sandboxes. |
+| 20.7 | **A read-only agent.** The whole chapter, put together safely. |

@@ -16,8 +16,8 @@ const READY = readyLessons(chapters);
 const FEATURED = READY[0]!;
 const CH04 = chapters.find((c) => c.id === "04")!;
 const READY_IN_04 = CH04.lessons.filter((l) => l.status === "ready").length;
-/** A chapter with no published lesson yet. */
-const EMPTY = chapters.find((c) => c.lessons.every((l) => l.status !== "ready"))!;
+/** The first lesson that is not published yet, and its chapter. There is none once the course is complete. */
+const WAITING = chapters.find((c) => c.lessons.some((l) => l.status !== "ready"));
 const readyText = (n: number) => `${n} ready`;
 
 // Amended 2026-11-28: the hero was a card about lesson 4.4 beside a copy of that lesson's scene. It is now the
@@ -166,14 +166,17 @@ test("home lists the 4 tracks; the roadmap opens to 21 chapters and expands only
   const ready = page.locator(`details[data-chapter-card="04"] a[href="${LESSON_4_4_HREF}"]`);
   await expect(ready).toBeVisible();
 
-  // Collapsed "Coming soon" chapters expand cleanly on click and link their chapter overview.
-  const empty = page.locator(`details[data-chapter-card="${EMPTY.id}"]`);
-  await expect(empty).not.toHaveAttribute("open");
-  await empty.locator("summary").click();
-  await expect(empty).toHaveAttribute("open");
-  await expect(empty.locator(`a[href="/kubestronaut-learn/${EMPTY.id}-${EMPTY.slug}/"]`)).toBeVisible();
-  // A lesson that is not published yet is a row with no link.
-  const soon = empty.locator(`li[data-lesson="${EMPTY.lessons[0]!.id}"]`);
+  // A chapter with a lesson that is not published yet: its card is open only if it has published ones too.
+  if (!WAITING) return;
+  const card = page.locator(`details[data-chapter-card="${WAITING.id}"]`);
+  if (!WAITING.lessons.some((l) => l.status === "ready")) {
+    await expect(card).not.toHaveAttribute("open");
+    await card.locator("summary").click();
+  }
+  await expect(card).toHaveAttribute("open");
+  await expect(card.locator(`a[href="/kubestronaut-learn/${WAITING.id}-${WAITING.slug}/"]`)).toBeVisible();
+  // That lesson is a row with no link.
+  const soon = card.locator(`li[data-lesson="${WAITING.lessons.find((l) => l.status !== "ready")!.id}"]`);
   await expect(soon).toBeVisible();
   await expect(soon.locator("a")).toHaveCount(0);
   await expect(soon).toContainText("Coming soon");

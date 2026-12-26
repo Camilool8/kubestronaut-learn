@@ -1,0 +1,162 @@
+title: Prompt injection
+summary: >-
+  Your agent reads a log, and in the log somebody has written an order. Will the agent follow it?
+
+facts: {}
+
+sceneLabels:
+  q: "Question"
+  rules: "Its rules"
+  reads: "It reads"
+  model: "Model"
+  modelSub: "all is one text"
+  you: "You"
+  other: "A stranger"
+  txt: "A text"
+  agent: "Agent"
+  cust: "A customer"
+  shop: "Your shop"
+  log: "The log"
+  logSub: "line 15"
+  ann: "Annotation"
+  annSub: "line 6"
+  ev: "Event"
+  cm: "ConfigMap"
+  bel: "believes it"
+  key: "Your key"
+  api: "API server"
+  gone: "shop"
+  goneSub: "is gone"
+  apiSub: "only reading"
+  safe: "shop"
+  safeSub: "is still there"
+  no: "refused"
+  ans: "Answer"
+  ansSub: "may be wrong"
+  out: "Somewhere else"
+  outSub: "gets your data"
+  any: "Any text"
+  few: "Few rights"
+  person: "A person"
+  personSub: "yes or no"
+
+codeComments:
+  "6": free text, from anybody who may write it
+  "15": what a customer typed, in the log
+
+steps:
+  one:
+    short: One text
+    label: "For a model, all is one text"
+    kind: Concept
+    body:
+      - >-
+        A model gets your question, its rules and what it reads as <b>one text</b>. It has no safe way to know which words are orders.
+      - >-
+        So a sentence in there can change what it does. That is <b>a prompt injection</b>.
+    sceneAlt: >-
+      Your question, its rules and what it reads go into the model. There, all is one text.
+
+  other:
+    short: Not from you
+    label: "The sentence is not from you"
+    kind: Concept
+    body:
+      - >-
+        You did not write it. <b>Somebody else</b> did, and put it where your agent will read it. That is an indirect injection.
+      - >-
+        So ask: <b>who can write text</b> into your cluster?
+    sceneAlt: >-
+      You ask the agent. Somebody else writes a text, and the agent reads that too.
+
+  logs:
+    short: Your logs
+    label: "A customer writes into your log"
+    kind: Process
+    body:
+      - >-
+        A customer types something strange into your shop. Your app writes it <b>into its log</b>, as in line 15.
+      - >-
+        Later, your agent reads the log to find an error. Now the sentence is <b>in the model</b>, and nobody broke in.
+    cmd: "kubectl logs checkout"
+    sceneAlt: >-
+      A customer types into your shop. The text goes into the log, line 15, and from there into the agent.
+
+  doors:
+    short: More doors
+    label: "The log is not the only door"
+    kind: Process
+    body:
+      - >-
+        Line 6 is <b>an annotation</b>, a free note on an object. An event or a ConfigMap can hold such a sentence too.
+      - >-
+        This note does nothing there. It is only text, until <b>an agent reads it</b>.
+    cmd: "kubectl get pod checkout -o jsonpath='{.metadata.annotations.note}'"
+    sceneAlt: >-
+      An annotation, an event and a ConfigMap all go into the agent.
+
+  turned:
+    short: With your key
+    label: "An agent with your key"
+    kind: Process
+    body:
+      - >-
+        The agent looks for the error, and it reads line 6. Say that <b>the model believes it</b>.
+      - >-
+        This agent has your key. So the API server <b>does what it asks</b>, and the namespace shop is gone.
+    sceneAlt: >-
+      The agent believes the sentence and uses your key. The API server deletes the namespace shop.
+
+  held:
+    short: Only reading
+    label: "An agent that can only read"
+    kind: Rule
+    body:
+      - >-
+        The same sentence, and the same mistake. But this agent has only the <code>view</code> role.
+      - >-
+        The API server <b>says no</b>. The model was wrong, and still <b>nothing happened</b>.
+    sceneAlt: >-
+      The agent believes the sentence too. The API server refuses, and the namespace shop is still there.
+
+  still:
+    short: Not harmless
+    label: "Reading can hurt too"
+    kind: Concept
+    body:
+      - >-
+        Such a sentence can also lead the agent to <b>a wrong answer</b>. So check what it tells you.
+      - >-
+        And if one of its tools sends things out, it can <b>pass on what it read</b>. Limit where it can send.
+    sceneAlt: >-
+      The agent gives an answer that may be wrong. And somewhere else gets your data.
+
+  cure:
+    short: No cure
+    label: "No sure cure yet"
+    kind: Rule
+    body:
+      - >-
+        Nobody knows a way that always stops this. You can only make it <b>harder</b>.
+      - >-
+        So plan for the day when it works. <b>Say the model is tricked</b>: what can the agent do then?
+    sceneAlt: >-
+      Any text can reach the agent. Around it, there are few rights, and a person says yes or no.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Prompt injection</b>: a text that changes what a model does.
+      - >-
+        <b>Many doors</b>: logs, notes, events, and more.
+      - >-
+        <b>Few rights</b> hold, also when the model is wrong.
+    leadsTo: "You know the danger and the limits. Which agents are there for your cloud?"
+    check:
+      question: "Your agent can only read, and a log says: delete everything. What can go wrong?"
+      answer: "It cannot delete. But its answer can be wrong, or it can pass on what it read."
+    sceneAlt: >-
+      The agent believes the sentence too. The API server refuses, and the namespace shop is still there.

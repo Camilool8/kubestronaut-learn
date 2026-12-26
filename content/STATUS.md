@@ -254,13 +254,13 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
-| 20.1 | Agents and MCP: how a model reaches a cluster | yes | 46/46 | none | nothing to run |  |
-| 20.2 | The guardrail model | yes | 59/59 | 15/15 | own cluster |  |
-| 20.3 | Prompt injection through the cluster | yes | 40/40 | 18/18 | own cluster |  |
-| 20.4 | Cloud vendor agents | yes | 46/46 | none | nothing to run |  |
-| 20.5 | Open-source CLIs and servers | yes | 36/36 | none | nothing to run |  |
-| 20.6 | CNCF agent projects and Agent Sandbox | yes | 39/39 | 8/10 | own cluster |  |
-| 20.7 | Lab design: a read-only diagnosis agent | yes | 50/50 | 7/7 | own cluster |  |
+| 20.1 | Agents and MCP | yes | 46/46 | none | nothing to run |  |
+| 20.2 | Limits for an agent | yes | 59/59 | 15/15 | own cluster |  |
+| 20.3 | Prompt injection | yes | 40/40 | 18/18 | own cluster |  |
+| 20.4 | Agents from cloud vendors | yes | 46/46 | none | nothing to run |  |
+| 20.5 | Open-source agent tools | yes | 36/36 | none | nothing to run |  |
+| 20.6 | Agents in the CNCF | yes | 39/39 | 8/10 | own cluster |  |
+| 20.7 | A read-only agent | yes | 50/50 | 7/7 | own cluster |  |
 
 ## Open questions
 

@@ -1,0 +1,162 @@
+title: Limits for an agent
+summary: >-
+  An agent wants to help you, and it has your key. What is the worst thing that it can do?
+
+facts: {}
+
+sceneLabels:
+  agent: "Agent"
+  key: "Your key"
+  keySub: "may do all"
+  api: "API server"
+  sa: "ServiceAccount"
+  saSub: "named agent"
+  you: "You"
+  youSub: "keep your key"
+  view: "view"
+  rb: "RoleBinding"
+  ns: "One namespace"
+  dele: "Delete?"
+  deleSub: "no"
+  list: "List?"
+  listSub: "yes"
+  sec: "Secrets?"
+  secSub: "no"
+  token: "Token"
+  tokenSub: "for the agent only"
+  hour: "1 hour"
+  srv: "MCP server"
+  srvSub: "a setting"
+  list2: "List Pods"
+  del2: "Delete a Pod"
+  del2Sub: "not offered"
+  apiSub: "the wall"
+  change: "A change"
+  person: "A person"
+  personSub: "yes or no"
+  log: "Audit log"
+  logSub: "who, what, when"
+
+codeComments:
+  "1": only tools that read
+  "3": never touch this kind
+  "6": "here: Secrets"
+
+steps:
+  much:
+    short: Too much
+    label: "Too much power"
+    kind: Concept
+    body:
+      - >-
+        A model can be wrong, and <b>somebody can trick it</b>. So you decide what the agent may do, and not the model.
+      - >-
+        OWASP, a group for safe software, calls the danger <b>excessive agency</b>: too many tools, too many rights, nobody who asks.
+    sceneAlt: >-
+      The agent uses your key at the API server. Your key may do all.
+
+  own:
+    short: Its own name
+    label: "A name of its own"
+    kind: Process
+    body:
+      - >-
+        Do not give the agent your key. Make <b>a ServiceAccount</b> for it, so it has a name of its own.
+      - >-
+        Now you can give rights to this name, and take them away. <b>Yours stay</b> as they are.
+    cmd: "kubectl create serviceaccount agent"
+    sceneAlt: >-
+      The agent has a ServiceAccount named agent. You keep your key.
+
+  read:
+    short: Only read
+    label: "Only read, in one place"
+    kind: Process
+    body:
+      - >-
+        Kubernetes has a ready-made role, <code>view</code>. With it, the agent can <b>read most things</b>, but no Secrets.
+      - >-
+        A RoleBinding gives it in <b>one namespace</b> only. In the others, the agent can read nothing.
+    cmd: "kubectl create rolebinding agent-view --clusterrole=view --serviceaccount=default:agent"
+    sceneAlt: >-
+      A RoleBinding ties the ServiceAccount to the role view, for one namespace.
+
+  test:
+    short: Test it
+    label: "Ask before you trust"
+    kind: Process
+    body:
+      - >-
+        Do not trust your files. <b>Ask the API server</b> what the agent may do, before the agent does anything.
+      - >-
+        Delete Pods? No. List Pods? Yes. Read Secrets? No.
+    cmd: "kubectl auth can-i delete pods --as=system:serviceaccount:default:agent"
+    sceneAlt: >-
+      The API server answers three questions about the agent: delete Pods, no. List Pods, yes. Read Secrets, no.
+
+  token:
+    short: A short key
+    label: "A key that ends"
+    kind: Rule
+    body:
+      - >-
+        The agent needs a key to show. Give it <b>a short token</b>, for an hour perhaps. After that, it is worth nothing.
+      - >-
+        If somebody steals it, the harm <b>ends soon</b>. The API server may give you a longer or a shorter one.
+    cmd: "kubectl create token agent --duration=1h"
+    sceneAlt: >-
+      The ServiceAccount gets a token for the agent only. A stamp says: 1 hour.
+
+  fewer:
+    short: Fewer tools
+    label: "A setting is not a wall"
+    kind: Rule
+    body:
+      - >-
+        Line 1 tells the MCP server to offer only tools that read. Lines 3 to 6 say: <b>never a Secret</b>.
+      - >-
+        That helps, but it is a setting. <b>The wall is the role</b>, because the API server checks it each time.
+    sceneAlt: >-
+      The MCP server offers a tool that lists Pods, and none that deletes. Behind it, the API server is the wall.
+
+  ask:
+    short: A person
+    label: "A person says yes"
+    kind: Rule
+    body:
+      - >-
+        Some agents should change things. Then the agent <b>proposes</b> a change, and a person says yes or no.
+      - >-
+        This MCP server asks only if you <b>write a rule</b> for it. And if your app cannot ask you, it goes on, unless you forbid that.
+    sceneAlt: >-
+      The agent proposes a change. A person says yes or no, and only then it goes to the API server.
+
+  log:
+    short: The log
+    label: "Who did it?"
+    kind: Process
+    body:
+      - >-
+        The API server can keep <b>an audit log</b>: who did what, and when. There you find the agent under its own name.
+      - >-
+        If it had your key, all of this would <b>carry your name</b>.
+    sceneAlt: >-
+      The API server writes what the agent does into the audit log: who, what, when.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Its own name</b>, with few rights, in one namespace.
+      - >-
+        <b>A short token</b>, and tools that only read.
+      - >-
+        <b>A person</b> for each change, and a log of it all.
+    leadsTo: "The agent can only read now. Can somebody still trick it?"
+    check:
+      question: "You set read_only, but the agent still has your key. Is that enough?"
+      answer: "No. It is a setting of the MCP server. With your key, the API server still allows all."
+    sceneAlt: >-
+      A RoleBinding ties the ServiceAccount to the role view, for one namespace.
