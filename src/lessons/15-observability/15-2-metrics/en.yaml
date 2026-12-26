@@ -1,0 +1,121 @@
+title: Metrics
+summary: >-
+  The shop is slow today. Was it like this yesterday?
+
+facts: {}
+
+sceneLabels:
+  ms: "metrics-server"
+  msSub: "the latest numbers"
+  now: "Now"
+  none: "Yesterday"
+  noneSub: "nothing"
+  web: "Pod web"
+  webSub: "/metrics"
+  prom: "Prometheus"
+  promSub: "asks, again and again"
+  hist: "History"
+  count: "Counter"
+  countSub: "only goes up"
+  dep: "Deployment web"
+  ksm: "kube-state-metrics"
+  ksmSub: "objects into numbers"
+  ready: "Ready Pods"
+  one: "One label too many"
+  oneSub: "a new series each"
+
+codeComments: {}
+
+steps:
+  now:
+    short: Now
+    label: "A number for this moment"
+    kind: Concept
+    body:
+      - >-
+        A <b>metric</b> is a number with a name and a time: this Pod uses 200 MB now.
+      - >-
+        <code>kubectl top</code> gets it from <b>metrics-server</b>. The autoscaler reads the same CPU and memory numbers.
+    cmd: "kubectl top pods --containers"
+    sceneAlt: >-
+      metrics-server asks for the numbers of three Pods. It has only the latest numbers.
+
+  history:
+    short: Yesterday
+    label: "It forgets at once"
+    kind: Rule
+    body:
+      - >-
+        metrics-server has only <b>the latest numbers</b>, in its memory. Ask it about yesterday, and there is nothing.
+      - >-
+        To compare, you need <b>a history</b>. For this, many teams use Prometheus.
+    sceneAlt: >-
+      There is one bar, for now. For yesterday, there is nothing.
+
+  scrape:
+    short: Scrape
+    label: "Prometheus comes and asks"
+    kind: Process
+    body:
+      - >-
+        Many programs show their numbers as plain text, on a page: <code>/metrics</code>. The API server and the kubelet do it too.
+      - >-
+        <b>Prometheus</b> reads these pages again and again, and keeps each number <b>with its time</b>.
+    cmd: "kubectl get --raw /metrics | head"
+    sceneAlt: >-
+      Prometheus asks the Pods for their page /metrics, again and again. The chart is the history.
+
+  rate:
+    short: Rate
+    label: "How fast does it grow?"
+    kind: Concept
+    body:
+      - >-
+        Some metrics are <b>counters</b>: all requests since the program started. The number only goes up, so alone it says little.
+      - >-
+        Ask for its speed: <code>rate</code> gives <b>requests per second</b>, here over five minutes.
+    cmd: "rate(http_requests_total[5m])"
+    sceneAlt: >-
+      The chart shows a counter. It only goes up.
+
+  state:
+    short: Objects
+    label: "Numbers about objects"
+    kind: Concept
+    body:
+      - >-
+        How many Pods of this Deployment are ready? No Pod knows that. <b>The API server</b> knows.
+      - >-
+        <b>kube-state-metrics</b> watches the objects and makes numbers of them. Prometheus reads its page like any other.
+    sceneAlt: >-
+      kube-state-metrics watches the Deployment web, and Prometheus asks it. The chart shows the ready Pods.
+
+  labels:
+    short: Labels
+    label: "Be careful with labels"
+    kind: Rule
+    body:
+      - >-
+        A metric has labels, such as the path or the status code. Each new value adds <b>a new series</b> to store.
+      - >-
+        Never use the name of a user or an order as a label. A million users would be <b>a million series</b>.
+    sceneAlt: >-
+      One label too many: the chart became a field of 25 small series.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>metrics-server</b>: now. Prometheus: the history.
+      - >-
+        <b>rate</b> for counters.
+      - >-
+        Labels with <b>few values</b>.
+    leadsTo: "The numbers say: the shop is slow. But a request goes through three services. Which one is it?"
+    check:
+      question: "Your counter shows 90,000 requests. Is that much?"
+      answer: "Alone, it says little. Use rate to see how many requests come per second."
+    sceneAlt: >-
+      Prometheus asks the Pods again and again, and keeps the history.

@@ -1,0 +1,127 @@
+title: Logs
+summary: >-
+  Your app crashed at 3 in the morning. Where is the text that it wrote?
+
+facts: {}
+
+sceneLabels:
+  app: "App"
+  appSub: "writes to its output"
+  file: "Log file"
+  fileSub: "on the node"
+  you: "kubectl logs"
+  youSub: "reads the file"
+  one: "0.log"
+  oneSub: "the one before"
+  two: "1.log"
+  twoSub: "now"
+  side: "Sidecar"
+  sideSub: "prints the file"
+  own: "app.log"
+  ownSub: "in a volume"
+  nope: "not found"
+  no: "Pod"
+  noSub: "deleted"
+  agent: "Agent"
+  agentSub: "one on each node"
+  store: "Log store"
+  storeSub: "keeps all logs"
+
+codeComments: {}
+
+steps:
+  out:
+    short: Output
+    label: "Print it, and Kubernetes keeps it"
+    kind: Concept
+    body:
+      - >-
+        A container needs no log file. It prints to its <b>normal output</b>, stdout and stderr.
+      - >-
+        The runtime takes each line and writes it into <b>a file on the node</b>, with the time.
+    sceneAlt: >-
+      The app in the open Pod writes to its output. The lines go into a log file on the node.
+
+  read:
+    short: Read
+    label: "kubectl reads that file"
+    kind: Process
+    body:
+      - >-
+        <code>kubectl logs</code> asks the API server. The kubelet of the node reads <b>the file</b> for it.
+      - >-
+        You do not need the name of each Pod. Use <b>the label</b> with <code>-l</code>, and <code>--since=10m</code> for the last ten minutes.
+    note:
+      title: "It shows less than you think"
+      text: "With a label, you get only the last 10 lines of each container. Add --tail=-1 to see all."
+    cmd: "kubectl logs -l app=web --all-containers --since=10m"
+    sceneAlt: >-
+      kubectl logs, on your computer, reads the log file of the node.
+
+  before:
+    short: Before
+    label: "After a crash, read the old one"
+    kind: Process
+    body:
+      - >-
+        The container starts again, and it gets <b>a new file</b>. The reason for the crash is in the old one: <code>--previous</code>.
+      - >-
+        A file is full at <b>10 MiB</b>. The node keeps at most five files for each container, and no more.
+    cmd: "kubectl logs web --previous --timestamps"
+    sceneAlt: >-
+      There are two log files on the node: 0.log from the container before, and 1.log from now.
+
+  sidecar:
+    short: Sidecar
+    label: "An app that writes into a file"
+    kind: Process
+    body:
+      - >-
+        Some old apps write only into their own file. Then <code>kubectl logs</code> shows <b>nothing</b>.
+      - >-
+        Put a <b>sidecar</b> next to it. Both share a volume, and the sidecar prints what the app writes.
+    cmd: "kubectl logs orders -c log-reader"
+    sceneAlt: >-
+      The app writes app.log in a volume. The sidecar prints the file, and the lines go into the log file on the node.
+
+  gone:
+    short: Gone
+    label: "No Pod, no logs"
+    kind: Rule
+    body:
+      - >-
+        You delete the Pod, or its node breaks. Then you <b>cannot read its logs</b> any more.
+      - >-
+        And this is normal life in a cluster: Pods come and go. So the logs must <b>leave the node</b>.
+    sceneAlt: >-
+      The Pod is deleted. kubectl logs says not found.
+
+  collect:
+    short: Collect
+    label: "Send them to one place"
+    kind: Concept
+    body:
+      - >-
+        Kubernetes has <b>no log store</b> of its own. You add one, for example Loki or OpenSearch.
+      - >-
+        <b>An agent</b> on each node reads the files and sends them there. Usually it is a DaemonSet, so every new node has one.
+    sceneAlt: >-
+      An agent, one on each node, takes the log file and sends it to the log store, which keeps all logs.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        Print to <b>stdout</b>. The node keeps a file.
+      - >-
+        <code>--previous</code> after a crash.
+      - >-
+        <b>Agent and store</b>: logs that outlive the Pod.
+    leadsTo: "A log tells you what happened in one container. How do you see that the whole app gets slower?"
+    check:
+      question: "Your app runs, but kubectl logs is empty. What is the most likely reason?"
+      answer: "It writes into its own file, not to stdout. A sidecar can print that file."
+    sceneAlt: >-
+      An agent on the node sends the log file to the log store.

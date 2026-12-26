@@ -235,9 +235,9 @@ Checkpoint: **CKA**-TS, **CKAD**-OBS, **KCNA**-CA
 |---|---|
 | 15.1 | **Logs.** Container streams, node logs, collection. |
 | 15.2 | **Metrics.** metrics-server, kube-state-metrics, Prometheus. |
-| 15.3 | **Traces and OpenTelemetry.** Following one request across services. |
-| 15.4 | **Events, conditions and health.** What Kubernetes says about itself. |
-| 15.5 | **Alerts, SLOs and platform KPIs.** Turning signals into decisions. |
+| 15.3 | **Traces.** Following one request across services. |
+| 15.4 | **Events and conditions.** What Kubernetes says about itself. |
+| 15.5 | **Alerts and SLOs.** Turning signals into decisions. |
 
 ### 16 Delivery and platform engineering
 

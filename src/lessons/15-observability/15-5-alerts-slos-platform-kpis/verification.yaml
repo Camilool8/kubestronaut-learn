@@ -1,0 +1,424 @@
+lesson: "15.5"
+claims:
+  - id: c1
+    where: codeComments.6
+    claim: "The first part of the query is the share of requests that fail: the rate of requests with a 5xx code divided by the rate of all requests of the shop."
+    source: qfunc
+    url: https://prometheus.io/docs/prometheus/latest/querying/functions/
+    passage: "calculates the per-second average rate of increase of the time series in the range vector"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The query is sum(rate(http_requests_total{job=\"shop\", code=~\"5..\"}[5m])) / sum(rate(http_requests_total{job=\"shop\"}[5m])). Checked: the syntax is valid PromQL, and a regex matcher is fully anchored, so code=~\"5..\" matches 500 to 599 and no other code (the querying page says 'Regex matches are fully anchored'). It assumes the shop's metric has the labels job and code, as client libraries usually give. If there is no request at all, the division gives no value and the alert cannot fire; the lesson does not cover this."
+  - id: c2
+    where: codeComments.7
+    claim: "The alert condition is a ratio larger than 0.01, that is more than 1 of 100 requests."
+    source: rules
+    url: https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/
+    passage: "Whenever the alert expression results in one or more vector elements at a given point in time, the alert counts as active"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "0.01 is 1 of 100 as a ratio. The comparison > 0.01 in PromQL keeps only the values above 0.01, so the expression returns a value only when more than 1 of 100 fail."
+  - id: c3
+    where: codeComments.8
+    claim: "The for clause makes the rule wait, so that a short peak wakes nobody."
+    source: rules
+    url: https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/
+    passage: "Prometheus will check that the alert continues to be active during each evaluation for 10 minutes before firing the alert."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Measured too: with for: 20s, after the target stopped the alert was first pending and later firing. A peak shorter than ten minutes never fires; a peak longer than ten minutes does wake somebody. Measured on a throwaway cluster, Kubernetes v1.37.0, kind and k3s. Reported to the checker, not run again by the checker."
+  - id: c4
+    where: codeComments.10
+    claim: "The label severity is used by Alertmanager."
+    source: amconf
+    url: https://prometheus.io/docs/alerting/latest/configuration/
+    passage: "matchers an alert has to fulfill to match the node"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Alertmanager routes alerts by their labels, and severity is a common label name for this, not a name with a special meaning. The Alertmanager configuration has to contain a route that matches severity: page. Without such a route the label does nothing."
+  - id: c5
+    where: codeComments.12
+    claim: "The annotation summary holds the text that the person reads."
+    source: rules
+    url: https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/
+    passage: "a set of informational labels that can be used to store longer additional information"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says annotations store descriptions or runbook links. Whether the person reads the summary depends on the receiver template in Alertmanager."
+  - id: c6
+    where: steps.rule.body.1
+    claim: "An alert is a rule about a number."
+    source: rules
+    url: https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/
+    passage: "Alerting rules allow you to define alert conditions based on Prometheus expression language expressions"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c7
+    where: steps.rule.body.2
+    claim: "Prometheus checks the rule again and again, and when it is true the alert is active."
+    source: rules
+    url: https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/
+    passage: "Whenever the alert expression results in one or more vector elements at a given point in time, the alert counts as active"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c8
+    where: steps.rule.body.2
+    claim: "When the rule is true, the person on call gets a message."
+    source: rules
+    url: https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/
+    passage: "alerting rules are good at figuring what is broken right now"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "A simplification. Prometheus does not send messages: it sends the alert to Alertmanager, which sends the notification, and only after the for time has passed (step 'wait'). Silences and inhibition can also stop a message."
+  - id: c9
+    where: steps.noise.body.1
+    claim: "When people get alerts too often, they stop looking at them."
+    source: monitoring
+    url: https://sre.google/sre-book/monitoring-distributed-systems/
+    passage: "When pages occur too frequently, employees second-guess, skim, or even ignore incoming alerts"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c10
+    where: steps.noise.body.2
+    claim: "Wake a person only for something urgent that they can act on."
+    source: monitoring
+    url: https://sre.google/sre-book/monitoring-distributed-systems/
+    passage: "Does this rule detect an otherwise undetected condition that is urgent, actionable, and actively or imminently user-visible?"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c11
+    where: steps.wait.body.1
+    claim: "for: 10m means that the rule must be true for ten minutes before the alert fires."
+    source: rules
+    url: https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/
+    passage: "Prometheus will check that the alert continues to be active during each evaluation for 10 minutes before firing the alert."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c12
+    where: steps.wait.body.1
+    claim: "With for: 20s, the alert was pending after the target stopped, and later firing."
+    source: rules
+    url: https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured with a Prometheus rule for: 20s: after the target stopped the alert was pending, and later firing. Measured on a throwaway cluster, Kubernetes v1.37.0, kind and k3s. Reported to the checker, not run again by the checker."
+  - id: c13
+    where: steps.wait.body.1
+    claim: "So short peaks wake nobody."
+    source: rules
+    url: https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/
+    passage: "Elements that are active, but not firing yet, are in the pending state."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "True for a peak that ends before ten minutes, because the alert only stays pending. A peak that lasts ten minutes or more does fire, and a pending alert goes back to inactive when the expression becomes false. The 5-minute rate window also smooths the number."
+  - id: c14
+    where: steps.wait.body.2
+    claim: "Alertmanager makes one message of many alerts that belong together."
+    source: manager
+    url: https://prometheus.io/docs/alerting/latest/alertmanager/
+    passage: "Grouping categorizes alerts of similar nature into a single notification."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c15
+    where: steps.wait.body.2
+    claim: "You can tell Alertmanager who gets which alert."
+    source: manager
+    url: https://prometheus.io/docs/alerting/latest/alertmanager/
+    passage: "Grouping of alerts, timing for the grouped notifications, and the receivers of those notifications are configured by a routing tree in the configuration file."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c16
+    where: steps.symptoms.body.1
+    claim: "Alert on what people feel: errors and slow answers."
+    source: monitoring
+    url: https://sre.google/sre-book/monitoring-distributed-systems/
+    passage: "Does this alert definitely indicate that users are being negatively affected?"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c17
+    where: steps.symptoms.body.2
+    claim: "Google looks at four things: latency, traffic, errors and saturation, and they are the golden signals."
+    source: monitoring
+    url: https://sre.google/sre-book/monitoring-distributed-systems/
+    passage: "The four golden signals of monitoring are latency, traffic, errors, and saturation."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The source is the Google SRE book, which gives this as advice for any team. 'How full' is the book's short description of saturation. Proposed text: 'The Google SRE book names four things: ...'."
+  - id: c18
+    where: steps.goal.body.1
+    claim: "Nothing works 100 percent of the time, so you choose a goal."
+    source: risk
+    url: https://sre.google/sre-book/embracing-risk/
+    passage: "100% is probably never the right reliability target"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c19
+    where: steps.goal.body.1
+    claim: "An SLO is a goal for how good the service is: here 99.9 of 100 requests are fine."
+    source: slo
+    url: https://sre.google/sre-book/service-level-objectives/
+    passage: "a target value or range of values for a service level that is measured by an SLI"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The SLO is a target value for an SLI, such as the share of good requests."
+  - id: c20
+    where: steps.goal.body.1
+    claim: "The goal of 99.9 of 100 requests is measured over 30 days."
+    source: alertslo
+    url: https://sre.google/workbook/alerting-on-slos/
+    passage: "With an SLO of 99.9% over a time window of 30 days"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The 30 days are an example window. The SRE book and the policy page use a quarter or four weeks. The lesson shows one example and does not say it is the rule."
+  - id: c21
+    where: steps.goal.body.2
+    claim: "The rest of the goal, 0.1 percent, is the budget for errors."
+    source: risk
+    url: https://sre.google/sre-book/embracing-risk/
+    passage: "The error budget provides a clear, objective metric that determines how unreliable the service is allowed to be within a single quarter."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The book defines the budget over a quarter; the lesson uses 30 days."
+  - id: c22
+    where: steps.goal.body.2
+    claim: "As time, the budget is about 43 minutes a month."
+    source: alertslo
+    url: https://sre.google/workbook/alerting-on-slos/
+    passage: "you now have 43 minutes before you exhaust your error budget"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Arithmetic: 30 days are 43,200 minutes, and 0.1 percent of that is 43.2 minutes. Table 5-4 on the same page gives 43 minutes for a 99.9% SLO when all requests fail. The time is 43 minutes only if every request fails; with fewer errors it takes longer. 'A month' means 30 days."
+  - id: c23
+    where: steps.budget.body.1
+    claim: "If there is budget left, release and try new things."
+    source: risk
+    url: https://sre.google/sre-book/embracing-risk/
+    passage: "As long as the uptime measured is above the SLO—in other words, as long as there is error budget remaining—new releases can be pushed."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c24
+    where: steps.budget.body.1
+    claim: "If the budget is all used, many teams make the app stable first."
+    source: policy
+    url: https://sre.google/workbook/error-budget-policy/
+    passage: "If the service has exceeded its error budget for the preceding four-week window, we will halt all changes and releases"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "This comes from an example error budget policy. The page calls it an example; each team writes its own policy. The SRE book also says that a team can slow down releases instead of a full stop."
+  - id: c25
+    where: steps.budget.body.2
+    claim: "The number decides, and not the loudest person in the room."
+    source: risk
+    url: https://sre.google/sre-book/embracing-risk/
+    passage: "the error budget guides the decision"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c26
+    where: steps.team.body.1
+    claim: "DORA is a research program."
+    source: doraabout
+    url: https://dora.dev/
+    passage: "DORA is the largest and longest running research program of its kind"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c27
+    where: steps.team.body.1
+    claim: "DORA has five numbers for a team that delivers software."
+    source: dora
+    url: https://dora.dev/guides/dora-metrics/
+    passage: "DORA has identified five software delivery performance metrics"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c28
+    where: steps.team.body.1
+    claim: "One of the five numbers is how often a team deploys."
+    source: dora
+    url: https://dora.dev/guides/dora-metrics/
+    passage: "The number of deployments over a given period or the time between deployments."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page calls it deployment frequency."
+  - id: c29
+    where: steps.team.body.1
+    claim: "One of the five numbers is how fast a change goes to users."
+    source: dora
+    url: https://dora.dev/guides/dora-metrics/
+    passage: "The amount of time it takes for a change to go from committed to version control to deployed in production."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page calls it change lead time."
+  - id: c30
+    where: steps.team.body.1
+    claim: "One of the five numbers is how many changes fail."
+    source: dora
+    url: https://dora.dev/guides/dora-metrics/
+    passage: "The ratio of deployments that require immediate intervention following a deployment."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page calls it change fail rate."
+  - id: c31
+    where: steps.team.body.1
+    claim: "One of the five numbers is how soon a failed deployment is repaired."
+    source: dora
+    url: https://dora.dev/guides/dora-metrics/
+    passage: "The time it takes to recover from a deployment that fails and requires immediate intervention."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page calls it failed deployment recovery time. The fifth number, deployment rework rate, is not named in the lesson."
+  - id: c32
+    where: steps.team.body.2
+    claim: "Use the numbers to get better, not to compare people."
+    source: dora
+    url: https://dora.dev/guides/dora-metrics/
+    passage: "The goal is to improve your team’s performance over time, not to compete against other teams or organizations."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page speaks of teams and organizations. It also warns against comparing very different applications."
+  - id: c33
+    where: steps.recap.body.1
+    claim: "Wake a person only for what users feel."
+    source: monitoring
+    url: https://sre.google/sre-book/monitoring-distributed-systems/
+    passage: "Does this alert definitely indicate that users are being negatively affected?"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Same condition as steps.symptoms.body.1 about saturation."
+  - id: c34
+    where: steps.recap.body.2
+    claim: "An SLO says how good is good enough."
+    source: slo
+    url: https://sre.google/sre-book/service-level-objectives/
+    passage: "a target value or range of values for a service level that is measured by an SLI"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c35
+    where: steps.recap.body.3
+    claim: "The budget decides: release, or repair first."
+    source: risk
+    url: https://sre.google/sre-book/embracing-risk/
+    passage: "the error budget guides the decision"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Same note as steps.budget.body.1."
+  - id: c36
+    where: steps.recap.check.answer
+    claim: "A node CPU at 95 percent that no user feels can wait until the morning, and you wake somebody when requests fail or get slow."
+    source: monitoring
+    url: https://sre.google/sre-book/monitoring-distributed-systems/
+    passage: "Is that action urgent, or could it wait until morning?"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Same condition as steps.symptoms.body.1: saturation that is nearly a problem can be worth a page. Without any user effect, it can wait."
+  - id: c37
+    where: sceneLabels.amSub
+    claim: "Alertmanager makes one message of many."
+    source: manager
+    url: https://prometheus.io/docs/alerting/latest/alertmanager/
+    passage: "Grouping categorizes alerts of similar nature into a single notification."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c38
+    where: sceneLabels.tenSub
+    claim: "After ten minutes the alert counts."
+    source: rules
+    url: https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/
+    passage: "Prometheus will check that the alert continues to be active during each evaluation for 10 minutes before firing the alert."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c39
+    where: sceneLabels.budSub
+    claim: "The budget is 43 minutes."
+    source: alertslo
+    url: https://sre.google/workbook/alerting-on-slos/
+    passage: "you now have 43 minutes before you exhaust your error budget"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "See steps.goal.body.2: 43 minutes if all requests fail, in a 30-day window."
+  - id: c40
+    where: sceneLabels.k1Sub
+    claim: "Deploys: how often."
+    source: dora
+    url: https://dora.dev/guides/dora-metrics/
+    passage: "The number of deployments over a given period or the time between deployments."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
