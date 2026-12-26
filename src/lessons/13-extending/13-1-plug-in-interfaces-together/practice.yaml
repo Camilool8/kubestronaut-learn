@@ -1,0 +1,58 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: kcna-mock, question: q30, title: "What the CRI is for", domain: Container Orchestration }
+    - { bank: kcna-mock, question: q60, title: "Which interface a storage vendor implements", domain: Cloud Native Architecture }
+  reason: "The questions ask what the CRI and the CSI are for."
+ownCluster:
+  kubeadm: |
+    # Which runtime does each node have? Look at the last column.
+    kubectl get nodes -o wide
+    # Which CSI drivers are there, and on which nodes?
+    kubectl get csidrivers
+    kubectl get csinodes
+    # Ask for a device that no node has. The Pod stays Pending.
+    kubectl create -f - <<'EOF'
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      name: gpu
+    spec:
+      containers:
+      - name: app
+        image: nginx:1.27
+        resources:
+          limits:
+            example.com/gpu: 1
+    EOF
+    sleep 3
+    kubectl get pod gpu
+    kubectl get events --field-selector involvedObject.name=gpu
+    # Clean up.
+    kubectl delete pod gpu
+  k3s: |
+    # Which runtime does each node have? Look at the last column.
+    kubectl get nodes -o wide
+    # Which CSI drivers are there, and on which nodes?
+    kubectl get csidrivers
+    kubectl get csinodes
+    # Ask for a device that no node has. The Pod stays Pending.
+    kubectl create -f - <<'EOF'
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      name: gpu
+    spec:
+      containers:
+      - name: app
+        image: nginx:1.27
+        resources:
+          limits:
+            example.com/gpu: 1
+    EOF
+    sleep 3
+    kubectl get pod gpu
+    kubectl get events --field-selector involvedObject.name=gpu
+    # Clean up.
+    kubectl delete pod gpu
+  differences: "A new kind cluster and k3s have no CSI driver of their own. On k3s, the network plugin is a part of k3s, and you see no Pod for it."

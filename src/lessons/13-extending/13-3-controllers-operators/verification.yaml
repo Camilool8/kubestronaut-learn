@@ -1,0 +1,387 @@
+lesson: "13.3"
+claims:
+  - id: c1
+    where: "summary"
+    claim: "A custom resource is only stored; a controller does the work behind it."
+    source: operator
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/operator/
+    passage: "Operators are clients of the Kubernetes API that act as controllers for a Custom Resource."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c2
+    where: "steps.missing.body.1"
+    claim: "A custom resource is only a stored wish; a controller makes it real."
+    source: controller
+    url: https://kubernetes.io/docs/concepts/architecture/controller/
+    passage: "A controller tracks at least one Kubernetes resource type."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The spec of the object is the desired state; the controller moves the cluster toward it."
+  - id: c3
+    where: "steps.missing.body.2"
+    claim: "A controller looks at the wish and at what is there, and closes the gap, again and again."
+    source: controller
+    url: https://kubernetes.io/docs/concepts/architecture/controller/
+    passage: "Each controller tries to move the current cluster state closer to the desired state."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page calls this a control loop, a non-terminating loop."
+  - id: c4
+    where: "steps.operator.body.1"
+    claim: "An operator is CRDs for the new kinds plus a controller that works on them."
+    source: operator
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/operator/
+    passage: "The most common way to deploy an operator is to add the Custom Resource Definition and its associated Controller to your cluster."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Close, but the page defines an operator by what it does: it uses custom resources to manage an application and its components. 'CRDs + controller' alone also fits tools that manage no application. The exam answer of this lesson adds the application knowledge; the step does not."
+  - id: c5
+    where: "steps.operator.body.1"
+    claim: "cert-manager brings CRDs and a controller for them."
+    source: certhome
+    url: https://cert-manager.io/docs/
+    passage: "cert-manager creates TLS certificates for workloads in your Kubernetes or OpenShift cluster"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The pages of cert-manager do not use the word operator, so the lesson says that it works this way."
+  - id: c6
+    where: "steps.operator.body.2"
+    claim: "The controller is a program in a normal Deployment."
+    source: operator
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/operator/
+    passage: "For example, you can run the controller in your cluster as a Deployment."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says 'normally run outside of the control plane, much as you would run any containerized application'. cert-manager runs three Deployments: cert-manager, cainjector and webhook."
+  - id: c7
+    where: "steps.operator.body.2"
+    claim: "You could write your own controller."
+    source: operator
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/operator/
+    passage: "If there isn't an operator in the ecosystem that implements the behavior you want, you can code your own."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page has a section on writing an operator yourself."
+  - id: c8
+    where: "steps.declare.body.1"
+    claim: "You ask for a Certificate for web.example.com and make no key and copy no file."
+    source: cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: "cert-manager uses this input to generate a private key and CertificateRequest resource in order to obtain a signed certificate"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c9
+    where: "steps.declare.body.2"
+    claim: "cert-manager makes the key and the certificate and writes both in the Secret web-tls."
+    source: cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: "The signed certificate and private key are then stored in the specified Secret resource."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster with cert-manager, Kubernetes v1.37; reported to the checker, not run again by the checker. With a self-signed Issuer the Certificate was Ready at once and the Secret web-tls was made."
+  - id: c10
+    where: "steps.heals.body.1"
+    claim: "If somebody deletes the Secret, cert-manager sees a gap and makes a new Secret."
+    source: cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: "Reissuance can still be triggered by the user actions described below, such as editing the certificate spec or deleting the Secret."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster with cert-manager, Kubernetes v1.37; reported to the checker, not run again by the checker. A deleted Secret came back within 6 seconds with a new uid. The page says deleting the Secret is not a recommended way to rotate the private key."
+  - id: c11
+    where: "steps.heals.body.2"
+    claim: "A script runs once; an operator keeps watching."
+    source: controller
+    url: https://kubernetes.io/docs/concepts/architecture/controller/
+    passage: "In Kubernetes, controllers are control loops that watch the state of your cluster, then make or request changes where needed."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c12
+    where: "steps.heals.body.2"
+    claim: "cert-manager renews the certificate before it ends."
+    source: cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: "cert-manager will automatically renew Certificates."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Renewal happens at 2/3 of the lifetime by default, or at renewBefore. The page also says it can be switched off with spec.renewal.policy: Disabled, and limited to renewal windows. It needs the controller to run."
+  - id: c13
+    where: "steps.stopped.body.1"
+    claim: "If the operator stops, the Certificate and what was made stay."
+    source: cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: "By default, cert-manager does not delete the Secret resource containing the signed certificate when the corresponding Certificate resource is deleted."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster with cert-manager, Kubernetes v1.37; reported to the checker, not run again by the checker. With the cert-manager controller scaled to 0, the Certificate and the Secret stayed. The passage is a related page fact about Secrets that stay."
+  - id: c14
+    where: "steps.stopped.body.1"
+    claim: "If the operator stops, nobody repairs."
+    source: controller
+    url: https://kubernetes.io/docs/concepts/architecture/controller/
+    passage: "Each controller tries to move the current cluster state closer to the desired state."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster with cert-manager, Kubernetes v1.37; reported to the checker, not run again by the checker. With the controller scaled to 0, nothing repaired the Secret; with the controller back, the Secret came back."
+  - id: c15
+    where: "steps.stopped.body.2"
+    claim: "With cert-manager stopped, a deleted Secret does not come back."
+    source: cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: "Reissuance can still be triggered by the user actions described below, such as editing the certificate spec or deleting the Secret."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster with cert-manager, Kubernetes v1.37; reported to the checker, not run again by the checker. With the controller scaled to 0, a deleted Secret stayed gone."
+  - id: c16
+    where: "steps.stopped.body.2"
+    claim: "The Certificate still says Ready because nobody writes its status."
+    source: controller
+    url: https://kubernetes.io/docs/concepts/architecture/controller/
+    passage: "In Kubernetes, controllers are control loops that watch the state of your cluster, then make or request changes where needed."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster with cert-manager, Kubernetes v1.37; reported to the checker, not run again by the checker. With the controller scaled to 0, the Certificate still said Ready True while the Secret was gone. The reason ('nobody writes its status') is an inference: the status is written by the controller, so it goes stale."
+  - id: c17
+    where: "steps.knows.body.1"
+    claim: "A database needs backups, upgrades in the right order and a new primary; a good operator has these steps in its code."
+    source: operator
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/operator/
+    passage: "taking and restoring backups of that application's state"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page lists backups, upgrades and leader choice as things an operator can automate. 'In the right order' and 'a new primary' are not in these words."
+  - id: c18
+    where: "steps.knows.body.1"
+    claim: "An operator captures the knowledge of a human operator."
+    source: operator
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/operator/
+    passage: "The operator pattern aims to capture the key aim of a human operator who is managing a service or set of services."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c19
+    where: "steps.knows.body.2"
+    claim: "An operator may have rights in the whole cluster; read them before you install it."
+    source: rbacgood
+    url: https://kubernetes.io/docs/concepts/security/rbac-good-practices/
+    passage: "Avoid providing wildcard permissions when possible, especially to all resources."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page asks for least privilege, and warns about wide rights. The lesson says may."
+  - id: c20
+    where: "steps.recap.body.1"
+    claim: "Operator = CRDs + controller."
+    source: operator
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/operator/
+    passage: "The most common way to deploy an operator is to add the Custom Resource Definition and its associated Controller to your cluster."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "See the note on the operator step: the page also says an operator manages an application."
+  - id: c21
+    where: "steps.recap.body.2"
+    claim: "You write the wish, it keeps it true."
+    source: controller
+    url: https://kubernetes.io/docs/concepts/architecture/controller/
+    passage: "Each controller tries to move the current cluster state closer to the desired state."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c22
+    where: "steps.recap.body.3"
+    claim: "Stopped, it repairs nothing."
+    source: controller
+    url: https://kubernetes.io/docs/concepts/architecture/controller/
+    passage: "Each controller tries to move the current cluster state closer to the desired state."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster with cert-manager, Kubernetes v1.37; reported to the checker, not run again by the checker. With the controller scaled to 0, a deleted Secret stayed gone."
+  - id: c23
+    where: "steps.recap.check.question"
+    claim: "A Certificate says Ready, but its Secret is gone and does not come back."
+    source: cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: "cert-manager will ensure that the certificate is auto-renewed before it expires and re-issued if requested."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster with cert-manager, Kubernetes v1.37; reported to the checker, not run again by the checker. The same state was measured with the controller at 0."
+  - id: c24
+    where: "steps.recap.check.answer"
+    claim: "Check if cert-manager runs; without it nobody makes the Secret or changes the status."
+    source: cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: "cert-manager will ensure that the certificate is auto-renewed before it expires and re-issued if requested."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster with cert-manager, Kubernetes v1.37; reported to the checker, not run again by the checker. With the controller back, the Secret came back. The answer is right but 'changes the status' is an inference."
+  - id: c25
+    where: "sceneLabels.cmSub"
+    claim: "cert-manager is a Deployment."
+    source: cmverify
+    url: https://cert-manager.io/docs/installation/kubectl/
+    passage: "All resources (the CustomResourceDefinitions and the cert-manager, cainjector and webhook components)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "It is three Deployments: cert-manager, cainjector and webhook; the controller is one of them."
+  - id: c26
+    where: "sceneLabels.kindsSub"
+    claim: "cert-manager brings CRDs, the new kinds."
+    source: cmverify
+    url: https://cert-manager.io/docs/installation/kubectl/
+    passage: "All resources (the CustomResourceDefinitions and the cert-manager, cainjector and webhook components)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c27
+    where: "sceneLabels.secretSub"
+    claim: "The Secret holds key and certificate."
+    source: cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: "The signed certificate and private key are then stored in the specified Secret resource."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c28
+    where: "sceneLabels.loop"
+    claim: "A controller looks, compares and acts."
+    source: controller
+    url: https://kubernetes.io/docs/concepts/architecture/controller/
+    passage: "In Kubernetes, controllers are control loops that watch the state of your cluster, then make or request changes where needed."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c29
+    where: "sceneLabels.stored"
+    claim: "The Certificate is only stored on the API server."
+    source: controller
+    url: https://kubernetes.io/docs/concepts/architecture/controller/
+    passage: "A controller tracks at least one Kubernetes resource type."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c30
+    where: "sceneLabels.says"
+    claim: "The Certificate still says Ready with cert-manager stopped."
+    source: cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: "cert-manager will ensure that the certificate is auto-renewed before it expires and re-issued if requested."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster with cert-manager, Kubernetes v1.37; reported to the checker, not run again by the checker. Certificate Ready True with the controller at 0 and the Secret gone."
+  - id: c31
+    where: "sceneLabels.goneSub"
+    claim: "The Secret does not come back with cert-manager stopped."
+    source: cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: "Reissuance can still be triggered by the user actions described below, such as editing the certificate spec or deleting the Secret."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster with cert-manager, Kubernetes v1.37; reported to the checker, not run again by the checker. A deleted Secret stayed gone with the controller at 0."
+  - id: c32
+    where: "sceneLabels.dbopSub"
+    claim: "A database operator knows the steps."
+    source: operator
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/operator/
+    passage: "The operator pattern captures how you can write code to automate a task beyond what Kubernetes itself provides."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c33
+    where: "codeComments.2"
+    claim: "The Issuer says who signs; here nobody but itself."
+    source: selfsigned
+    url: https://cert-manager.io/docs/configuration/selfsigned/
+    passage: "The SelfSigned issuer doesn't represent a certificate authority as such, but instead denotes that certificates will \"sign themselves\""
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster with cert-manager, Kubernetes v1.37; reported to the checker, not run again by the checker. A Certificate with a self-signed Issuer was Ready at once."
+  - id: c34
+    where: "codeComments.9"
+    claim: "The Certificate is the wish."
+    source: cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: "A Certificate resource specifies fields that are used to generate certificate signing requests which are then fulfilled by the issuer type"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c35
+    where: "codeComments.13"
+    claim: "secretName says where to put the result."
+    source: cert
+    url: https://cert-manager.io/docs/usage/certificate/
+    passage: "The signed certificate will be stored in a Secret resource named"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says: Secret names are always required."
+  - id: c36
+    where: "examDetails.0.answer"
+    claim: "An operator is a controller for custom resources, with the knowledge of one application in it."
+    source: operator
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/operator/
+    passage: "Operators are clients of the Kubernetes API that act as controllers for a Custom Resource."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Matches the page (controller for a custom resource, managing an application). 'Of one application' is a fair reading of 'manage applications and their components'. This is a better definition than 'CRDs + controller' in the step."
