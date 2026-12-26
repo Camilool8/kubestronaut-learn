@@ -1,0 +1,132 @@
+title: Disruptions and PodDisruptionBudgets
+summary: >-
+  You must restart a node. How do you move its Pods away, and keep your app running?
+
+factsTitle: Deployment web
+
+facts:
+  ready:
+    short: of 3 Pods ready
+    label: Pods that are ready
+
+sceneLabels:
+  node1: node-1
+  node2: node-2
+  closed: no new Pods
+  empty: empty
+  pdb: PodDisruptionBudget
+  needs: at least 2 ready
+  notYet: not yet
+
+codeComments:
+  "6": an eviction may not leave fewer ready Pods
+  "9": the Pods that this budget is for
+
+steps:
+  before:
+    short: The plan
+    label: "You must restart node-1"
+    kind: Concept
+    body:
+      - >-
+        Two of your three Pods are on this node. You want to restart it, so the Pods must <b>go away first</b>.
+      - >-
+        You plan this, so it is a <b>voluntary disruption</b>. When a node breaks by itself, nobody asks you.
+    cmd: kubectl get pods -l app=web -o wide
+    sceneAlt: >-
+      Two nodes. Two Pods of web are on node-1, and one is on node-2. All three are ready.
+
+  together:
+    short: All at once
+    label: "Drain the node, and both stop"
+    kind: Process
+    body:
+      - >-
+        <code>kubectl drain</code> does two things. It keeps new Pods away from the node, and it <b>evicts</b> the Pods on it: they must leave.
+      - >-
+        Here both leave together. Until the new ones are ready, <b>one Pod</b> has to do all the work.
+    cmd: kubectl drain node-1 --ignore-daemonsets
+    sceneAlt: >-
+      Both Pods on node-1 are stopping, and the node takes no new Pods. On node-2, one Pod is ready and two are starting.
+
+  budget:
+    short: A limit
+    label: "Say how many you need"
+    kind: Concept
+    body:
+      - >-
+        A <b>PodDisruptionBudget</b> sets a limit. This one says: at least <b>two Pods</b> of <code>web</code> must stay ready.
+      - >-
+        It finds the Pods by their label, as a Service does. Make it before you drain the node.
+    cmd: kubectl get pdb web
+    sceneAlt: >-
+      A PodDisruptionBudget, a block with a shield on it, stands behind the two nodes. It says that at least two Pods must be
+      ready. A dashed line goes to the Pods on each node. All three are ready.
+
+  first:
+    short: One goes
+    label: "Now only one may leave"
+    kind: Process
+    body:
+      - >-
+        You drain the node again. Three Pods are ready and two are enough, so <b>one may go</b>.
+      - >-
+        A new one starts on node-2. Until it is ready, there is <b>nothing to spare</b>.
+    cmd: kubectl drain node-1 --ignore-daemonsets
+    sceneAlt: >-
+      One Pod on node-1 is stopping, and the other is still ready. On node-2, one Pod is ready and a new one is starting.
+
+  refused:
+    short: Not yet
+    label: "The next one has to wait"
+    kind: Rule
+    body:
+      - >-
+        The drain asks for the second Pod too. The API server says <b>no</b>, because then only one would be left.
+      - >-
+        You see an error, but nothing is broken. <code>kubectl</code> waits a few seconds and <b>asks again</b>.
+    cmd: kubectl get pdb web
+    sceneAlt: >-
+      The second Pod on node-1 is still ready, with a stamp above it: not yet. On node-2, one Pod is ready and one is starting.
+
+  moved:
+    short: Moved
+    label: "The node is empty, the app never stopped"
+    kind: Process
+    body:
+      - >-
+        The new Pod is ready, so the second one may leave. There were <b>always two</b> or more.
+      - >-
+        Now restart the node. Then tell the cluster that it may be used again, with <code>kubectl uncordon</code>.
+    cmd: kubectl uncordon node-1
+    note:
+      title: "Does the drain never end?"
+      text: "Look at the budget. If you have three Pods and need three, none may ever leave."
+    sceneAlt: >-
+      Node-1 is empty. All three Pods are on node-2, and all are ready.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>Drain</b>: moves the Pods off a node, so that you can work on it.
+      - >-
+        <b>PodDisruptionBudget</b>: says how many Pods must stay.
+      - >-
+        It works for what you plan. It cannot stop a node from <b>breaking</b>.
+    leadsTo: "Your app runs well now. Where do its settings and passwords come from?"
+    check:
+      question: "You have a budget, and somebody runs <code>kubectl delete pod</code>. Does the budget stop it?"
+      answer: "No. A budget is only asked when a Pod is evicted, as a drain does. A delete goes around it."
+    sceneAlt: >-
+      The PodDisruptionBudget stands behind the two nodes, and all three Pods are ready.
+
+examDetails:
+  - question: "Can you say how many Pods may be missing, instead of how many must stay?"
+    answer: "Yes, with <code>maxUnavailable</code>. Use one of the two, as a number or as a percentage."
+    source: { title: "Specifying a Disruption Budget for your Application", url: "https://kubernetes.io/docs/tasks/run-application/configure-pdb/" }
+  - question: "Why does <code>kubectl drain</code> often need <code>--ignore-daemonsets</code>?"
+    answer: "The DaemonSet would put its Pod back at once. With this flag, drain leaves those Pods where they are."
+    source: { title: "Safely Drain a Node", url: "https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/" }

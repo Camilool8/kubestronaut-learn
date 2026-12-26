@@ -1,0 +1,139 @@
+title: Deployment strategies
+summary: >-
+  A new version is ready. Do all users get it at once, or only a few at first?
+
+factsTitle: Behind the Service
+
+facts:
+  served:
+    short: Pod gets traffic|Pods get traffic
+    label: Pods that get traffic
+  fresh:
+    short: new
+    label: Of those, Pods with the new version
+
+sceneLabels:
+  one: Deployment web
+  v1: Deployment web-v1
+  v2: Deployment web-v2
+  tagV1: "version: v1"
+  tagV2: "version: v2"
+  svc: Service web
+  any: "selects app: web"
+  onlyV1: "selects version: v1"
+  onlyV2: "selects version: v2"
+
+codeComments:
+  "7": both versions have this label
+  "8": "with this line, only one version gets traffic"
+
+steps:
+  rolling:
+    short: Rolling
+    label: "A few Pods at a time"
+    kind: Concept
+    body:
+      - >-
+        A Deployment replaces its Pods a few at a time. This is a <b>rolling update</b>, and it is the default.
+      - >-
+        For a while, <b>both versions</b> answer your users. Can your app live with that?
+    cmd: kubectl rollout status deployment/web
+    sceneAlt: >-
+      Deployment web owns two ReplicaSets. One has two blue Pods with the old version, the other has one purple Pod with the
+      new one. Service web sends traffic to all three.
+
+  recreate:
+    short: Recreate
+    label: "Or stop all the old ones first"
+    kind: Concept
+    body:
+      - >-
+        If not, choose <b>Recreate</b>. All old Pods stop first, and only then the new ones start.
+      - >-
+        The versions never mix. But for a moment no Pod is ready, so your app is <b>down</b>.
+    cmd: kubectl explain deployment.spec.strategy.type
+    sceneAlt: >-
+      The three old Pods are stopping, and the second ReplicaSet has no Pods yet. Service web sends traffic to no Pod.
+
+  beside:
+    short: Side by side
+    label: "Start the new one next to the old one"
+    kind: Concept
+    body:
+      - >-
+        You can also run <b>two Deployments</b>, one for each version. People call this <b>blue/green</b>.
+      - >-
+        The Service selects <code>version: v1</code>, so users see only the old version. You can test the new one in peace.
+    cmd: kubectl port-forward deployment/web-v2 8080:80
+    sceneAlt: >-
+      Deployment web-v1 has three blue Pods, and Deployment web-v2 has three purple Pods. Service web selects version v1, and
+      only the blue Pods get traffic.
+
+  switch:
+    short: Switch
+    label: "Change one label, and all users move"
+    kind: Action
+    body:
+      - >-
+        All good? Change the selector to <code>version: v2</code>. New requests now go to the <b>new version</b>.
+      - >-
+        The old Pods are still there. To go back, change the label back.
+    cmd: >-
+      kubectl patch service web -p '{"spec":{"selector":{"version":"v2"}}}'
+    sceneAlt: >-
+      Service web now selects version v2. The three purple Pods get traffic, and the three blue Pods still run without it.
+
+  canary:
+    short: Canary
+    label: "Or let a few users try it first"
+    kind: Concept
+    body:
+      - >-
+        A <b>canary</b> gives the new version a small part of the traffic. You watch it, and then decide.
+      - >-
+        Here the Service selects only <code>app: web</code>, which both versions have. One Pod in five is new, so about <b>one request in five</b>.
+    cmd: kubectl get pods -l app=web -L version
+    sceneAlt: >-
+      Service web selects app web. Four blue Pods and one purple Pod get traffic.
+
+  wider:
+    short: More
+    label: "It works, so give it more"
+    kind: Action
+    body:
+      - >-
+        Add new Pods and take old ones away. The <b>number of Pods</b> sets the share.
+      - >-
+        Go on until all Pods are new. If something breaks, scale the new version to zero.
+    cmd: kubectl scale deployment web-v2 --replicas=3
+    note:
+      title: "Do you want an exact share?"
+      text: "Pods give you only a rough one. A route of the Gateway API can send, for example, 10% to the new version."
+    sceneAlt: >-
+      Two blue Pods and three purple Pods now get traffic from Service web.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        A Deployment does a <b>rolling update</b>, or Recreate: all old ones stop first.
+      - >-
+        <b>Blue/green</b>: both run, and all users move at once.
+      - >-
+        <b>Canary</b>: a few users first, then more.
+    leadsTo: "These Pods can all replace each other. What if each one has its own data?"
+    check:
+      question: "The old and the new version must never run at the same time. Which strategy fits?"
+      answer: "Recreate. All old Pods stop first, so your app is down for a moment."
+    sceneAlt: >-
+      Service web sends traffic to four blue Pods and one purple Pod.
+
+examDetails:
+  - question: "Which strategies can you write in a Deployment?"
+    answer: "Two: <code>RollingUpdate</code>, the default, and <code>Recreate</code>. You build blue/green and canary yourself, from Deployments and a Service."
+    source: { title: "Deployments", url: "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/" }
+  - question: "Which labels do the two Deployments of a canary need?"
+    answer: "One label in common, which the Service selects, and one that is different, such as <code>version</code>."
+    source: { title: "Managing Workloads", url: "https://kubernetes.io/docs/concepts/workloads/management/" }

@@ -1,0 +1,140 @@
+title: DaemonSets and static Pods
+summary: >-
+  Some programs must run on every node. Who starts them, also when a new node comes?
+
+factsTitle: In this picture
+
+facts:
+  nodes:
+    short: node|nodes
+    label: Nodes
+  agents:
+    short: node-agent Pod|node-agent Pods
+    label: Pods of the DaemonSet
+
+sceneLabels:
+  ds: DaemonSet node-agent
+  cp: control plane node
+  node: "node-{n}"
+  taint: taint
+  file: web.yaml
+  fileSub: a file on the node
+  kubelet: kubelet
+  staticPod: static Pod
+  api: API server
+  mirror: mirror Pod
+
+codeComments:
+  "2": there is no number of replicas to set
+  "14": now the Pod may run on control plane nodes too
+
+steps:
+  each:
+    short: Every node
+    label: "One Pod on each node"
+    kind: Concept
+    body:
+      - >-
+        Think of a program that collects the logs of a node. You need it on <b>every node</b>, once.
+      - >-
+        A <b>DaemonSet</b> does that. You do not say how many Pods you want: the nodes decide.
+    cmd: kubectl get pods -l app=node-agent -o wide
+    sceneAlt: >-
+      The DaemonSet node-agent owns two Pods. One is on node-1, and the other is on node-2.
+
+  joins:
+    short: A new node
+    label: "A node joins, and gets its Pod"
+    kind: Process
+    body:
+      - >-
+        You add a node to the cluster. The DaemonSet sees it, and makes <b>one more Pod</b>.
+      - >-
+        You do nothing. When a node leaves, its Pod goes too.
+    cmd: kubectl get daemonset node-agent
+    sceneAlt: >-
+      A third node, node-3, is there, with a Pod of the DaemonSet on it. Now three nodes have three Pods.
+
+  taint:
+    short: Taint
+    label: "One node says no"
+    kind: Concept
+    body:
+      - >-
+        The control plane node has no such Pod. It often has a <b>taint</b>, a mark that keeps Pods away.
+      - >-
+        So only <b>critical Pods</b> run there, and not your app.
+    cmd: kubectl describe nodes | grep Taints
+    sceneAlt: >-
+      The control plane node stands beside the three others. A tag lies on it, its taint, and there is no Pod on it.
+
+  tolerates:
+    short: Toleration
+    label: "This Pod may go there"
+    kind: Action
+    body:
+      - >-
+        But you want the logs of that node too. Give the Pod a <b>toleration</b>: it says that this taint is fine.
+      - >-
+        The taint stays, and still keeps <b>other Pods</b> away.
+    cmd: kubectl apply -f agent.yaml
+    sceneAlt: >-
+      The control plane node still has its taint, and now it has a Pod of the DaemonSet too. Four nodes have four Pods.
+
+  static:
+    short: Static Pod
+    label: "A Pod from a file on the node"
+    kind: Concept
+    body:
+      - >-
+        The kubelet can start a Pod with <b>no API server</b>. It reads a manifest from a folder on its own node.
+      - >-
+        This is a <b>static Pod</b>. With <code>kubeadm</code>, the API server itself runs like this. Something has to start it first.
+    cmd: ls /etc/kubernetes/manifests
+    note:
+      title: "Where do you run this?"
+      text: "On the node, not on your own computer. This is the folder of a cluster made with <code>kubeadm</code>."
+    sceneAlt: >-
+      One node from close up. The kubelet reads the file web.yaml, which is on the node, and starts a static Pod next to it.
+
+  mirror:
+    short: Mirror
+    label: "What kubectl shows is a copy"
+    kind: Concept
+    body:
+      - >-
+        The kubelet also puts a copy in the API server, the <b>mirror Pod</b>. So you can see it with <code>kubectl</code>.
+      - >-
+        Delete the copy, and it comes back. The real Pod keeps running. To stop it, <b>remove the file</b>.
+    cmd: kubectl get pods -n kube-system -o wide
+    sceneAlt: >-
+      The same node, with an arrow from it to the API server. On the API server stands the mirror Pod, a copy of the static Pod.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>DaemonSet</b>: one Pod on every node, also on new ones.
+      - >-
+        <b>Taint</b>: keeps Pods away. A toleration lets one in.
+      - >-
+        <b>Static Pod</b>: the kubelet starts it, from a file on the node.
+    leadsTo: "All these Pods run and never stop. What if a job should finish?"
+    check:
+      question: "You use a Deployment with three replicas on three nodes, to collect logs. What can go wrong?"
+      answer: "Two Pods can land on one node, and then another has none. A new node gets none either."
+    sceneAlt: >-
+      The DaemonSet has one Pod on each of four nodes. The control plane node has its taint.
+
+examDetails:
+  - question: "How do you run a DaemonSet on only some of the nodes?"
+    answer: "Give its Pod template a <code>nodeSelector</code> or a node affinity. Only nodes that match get a Pod."
+    source: { title: "DaemonSet", url: "https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/" }
+  - question: "Can a static Pod use a ConfigMap or a Secret?"
+    answer: "No. It cannot refer to other API objects, such as a ConfigMap, a Secret or a ServiceAccount."
+    source: { title: "Static Pods", url: "https://kubernetes.io/docs/concepts/workloads/pods/static-pods/" }
+  - question: "How do you know a mirror Pod by its name?"
+    answer: "The name of the node is at the end, after a hyphen, such as <code>web-node-1</code>."
+    source: { title: "Static Pods", url: "https://kubernetes.io/docs/concepts/workloads/pods/static-pods/" }

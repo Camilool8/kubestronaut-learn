@@ -268,7 +268,7 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("./04-workloads/");
     const section = page.locator("[data-exam-details]");
-    await expect(section.locator("[data-lesson-details]")).toHaveCount(4);
+    await expect(section.locator("[data-lesson-details]")).toHaveCount(chapter4.lessons.filter((l) => l.status === "ready").length);
     const first = section.locator("details").first();
     await expect(first.locator(".answer")).toBeHidden();
     await first.locator("summary").focus();

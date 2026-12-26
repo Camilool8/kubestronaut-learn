@@ -1,0 +1,629 @@
+lesson: "4.5"
+claims:
+  - id: c1
+    where: title
+    claim: "Rolling update, Recreate and canary are named update strategies that decide how Kubernetes moves from the old version to the new one."
+    source: management
+    url: https://kubernetes.io/docs/concepts/workloads/management/
+    passage: "Kubernetes supports several update strategies, each suited to different scenarios."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c2
+    where: summary
+    claim: "How a release reaches users differs by strategy: a rolling update mixes old and new Pods, and a canary routes only a small fraction of traffic to the new version."
+    source: management
+    url: https://kubernetes.io/docs/concepts/workloads/management/
+    passage: "routing only a small fraction of traffic to the new version"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c3
+    where: summary
+    claim: "Blue/green switches production traffic over once testing on the inactive environment is done."
+    source: glossary-bg
+    url: https://glossary.cncf.io/blue-green-deployment/
+    passage: "production traffic is switched over (often via the use of a load balancer)."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c4
+    where: codeComments.7
+    claim: "A canary's Deployments share a common label so one Service can route to both sets of Pods."
+    source: management
+    url: https://kubernetes.io/docs/concepts/workloads/management/
+    passage: "Both Deployments share a common label (for example, app: my-app) that allows a single Service to route traffic to both sets of Pods."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c5
+    where: codeComments.8
+    claim: "A Service's set of Pods is decided by its selector, so one more selector label limits it to one version's Pods."
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "The set of Pods targeted by a Service is usually determined by a selector that you define."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Page text is split across lines by the extraction; the sentence reads as one. The effect of the extra label is measured in the cluster record below."
+  - id: c6
+    where: codeComments.8
+    claim: "With the Service selecting version v1 and 3 web-v1 and 3 web-v2 Pods running, only the web-v1 Pods are ready endpoints."
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "Service selecting version v1, with 3 web-v1 and 3 web-v2 Pods: ready endpoints web-v1 3, web-v2 0."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+  - id: c7
+    where: steps.rolling.body.1
+    claim: "A Deployment replaces its Pods gradually, scaling the old ReplicaSet down and the new one up (rolling update)."
+    source: deployment
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+    passage: "gradually scale down the old ReplicaSets and scale up the new one"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c8
+    where: steps.rolling.body.1
+    claim: "The rolling update is the default strategy."
+    source: deployment
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+    passage: "\"RollingUpdate\" is the default value."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c9
+    where: steps.rolling.body.1
+    claim: "The rolling update is the default strategy for Deployments."
+    source: management
+    url: https://kubernetes.io/docs/concepts/workloads/management/
+    passage: "This is the default strategy for Deployments."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c10
+    where: steps.rolling.body.2
+    claim: "During a rolling update a mix of old and new Pods serves traffic, so both versions answer users."
+    source: management
+    url: https://kubernetes.io/docs/concepts/workloads/management/
+    passage: "a mix of old and new Pods serves traffic"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c11
+    where: steps.rolling.cmd
+    claim: "kubectl rollout status deployment/NAME is the documented way to watch a rollout."
+    source: kubectl-rollout-status
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/
+    passage: "kubectl rollout status deployment/nginx"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c12
+    where: steps.recreate.body.1
+    claim: "With Recreate, all existing Pods are killed before new ones are created."
+    source: deployment
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+    passage: "All existing Pods are killed before new ones are created when .spec.strategy.type==Recreate."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c13
+    where: steps.recreate.body.1
+    claim: "With Recreate, removal of the old Pods is awaited before any new Pod is created."
+    source: deployment
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+    passage: "Successful removal is awaited before any Pod of the new revision is created."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c14
+    where: steps.recreate.body.2
+    claim: "The Recreate strategy has downtime, and the two versions do not mix."
+    source: management
+    url: https://kubernetes.io/docs/concepts/workloads/management/
+    passage: "RecreateYesLow — clean switchoverIncompatible versions"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page shows this as a table row: Strategy Recreate, Downtime Yes, Best for Incompatible versions. The passage is the row's cell text joined without spaces: Recreate, Yes (downtime), Low, Incompatible versions."
+  - id: c15
+    where: steps.recreate.body.2
+    claim: "With strategy Recreate and a new image, the old ReplicaSet went to 0 replicas with no available Pods, then the new one started 3."
+    source: deployment
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+    passage: "Deployment with strategy Recreate and a new image: the old ReplicaSet went to 0 replicas with no available Pods, then the new one started 3."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+  - id: c16
+    where: steps.recreate.cmd
+    claim: "kubectl explain takes a TYPE.FIELDNAME path, so deployment.spec.strategy.type is a valid field path."
+    source: kubectl-explain
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_explain/
+    passage: "TYPE.FIELDNAME[.FIELDNAME]"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c17
+    where: steps.recreate.cmd
+    claim: "The strategy type field is .spec.strategy.type, with values Recreate or RollingUpdate."
+    source: deployment
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+    passage: ".spec.strategy.type can be \"Recreate\" or \"RollingUpdate\"."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c18
+    where: steps.beside.body.1
+    claim: "Several Deployments, one for each release, can run side by side."
+    source: deployment
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+    passage: "you can create multiple Deployments, one for each release"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The sentence is about canary; the same mechanism (one Deployment per release) is what the lesson uses for blue/green."
+  - id: c19
+    where: steps.beside.body.1
+    claim: "Blue/green means two environments, blue and green; one serves production traffic while the other is updated."
+    source: glossary-bg
+    url: https://glossary.cncf.io/blue-green-deployment/
+    passage: "The operator maintains two environments, dubbed \"blue\" and \"green\"."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c20
+    where: steps.beside.body.2
+    claim: "A Service targets the Pods that its selector matches."
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "The controller for that Service continuously scans for Pods that match its selector, and then makes any necessary updates to the set of EndpointSlices for the Service."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c21
+    where: steps.beside.body.2
+    claim: "The inactive environment can be tested before production traffic is switched to it."
+    source: glossary-bg
+    url: https://glossary.cncf.io/blue-green-deployment/
+    passage: "Once testing has concluded on the non-active (green) environment, production traffic is switched over"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c22
+    where: steps.beside.cmd
+    claim: "kubectl port-forward accepts a deployment/NAME resource and picks a matching Pod."
+    source: port-forward
+    url: https://kubernetes.io/docs/tasks/access-application-cluster/port-forward-access-application-cluster/
+    passage: "kubectl port-forward deployment/mongo 28015:27017"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c23
+    where: steps.beside.cmd
+    claim: "port-forward takes a resource name and selects a matching Pod to forward to."
+    source: port-forward
+    url: https://kubernetes.io/docs/tasks/access-application-cluster/port-forward-access-application-cluster/
+    passage: "kubectl port-forward allows using resource name, such as a pod name, to select a matching pod to port forward to."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c24
+    where: steps.switch.body.1
+    claim: "Production traffic is switched from one environment to the other."
+    source: glossary-bg
+    url: https://glossary.cncf.io/blue-green-deployment/
+    passage: "production traffic is switched over"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c25
+    where: steps.switch.body.1
+    claim: "After patching the Service selector to version v2, ready endpoints are web-v2 3."
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "After kubectl patch service web -p '{\"spec\":{\"selector\":{\"version\":\"v2\"}}}': ready endpoints web-v2 3; the 3 web-v1 Pods still run."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+  - id: c26
+    where: steps.switch.body.2
+    claim: "After the patch the 3 web-v1 Pods still run."
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "After kubectl patch service web -p '{\"spec\":{\"selector\":{\"version\":\"v2\"}}}': ready endpoints web-v2 3; the 3 web-v1 Pods still run."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "The measurement covers the switch and that the old Pods keep running. Switching back by changing the label again was not measured today; the practice file runs it, and no docs page states it."
+  - id: c27
+    where: steps.switch.cmd
+    claim: "kubectl patch updates fields of a resource with a strategic merge patch given by -p as JSON."
+    source: kubectl-patch
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_patch/
+    passage: "kubectl patch node k8s-node-1 -p '{\"spec\":{\"unschedulable\":true}}'"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c28
+    where: steps.switch.cmd
+    claim: "kubectl patch updates fields of a resource using strategic merge patch."
+    source: kubectl-patch
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_patch/
+    passage: "Update fields of a resource using strategic merge patch, a JSON merge patch, or a JSON patch."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c29
+    where: steps.canary.body.1
+    claim: "A canary gives the new version only a small fraction of traffic so it can be watched under real conditions before a full rollout."
+    source: management
+    url: https://kubernetes.io/docs/concepts/workloads/management/
+    passage: "routing only a small fraction of traffic to the new version. This allows you to monitor the new version under real production conditions before committing to a full rollout."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c30
+    where: steps.canary.body.2
+    claim: "Both canary Deployments share a common label so a single Service routes to both sets of Pods."
+    source: management
+    url: https://kubernetes.io/docs/concepts/workloads/management/
+    passage: "Both Deployments share a common label (for example, app: my-app) that allows a single Service to route traffic to both sets of Pods."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c31
+    where: steps.canary.body.2
+    claim: "Adjusting replica counts controls the traffic ratio between stable and canary Pods."
+    source: management
+    url: https://kubernetes.io/docs/concepts/workloads/management/
+    passage: "By adjusting the replica counts, you control the traffic ratio between stable and canary Pods."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c32
+    where: steps.canary.body.2
+    claim: "kube-proxy in iptables mode selects a backend Pod at random by default, so the share follows the Pod counts only roughly."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "it installs iptables rules which, by default, select a backend Pod at random."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page does not say how rough the split is; the roughness is shown by the cluster record. Other proxy modes may differ."
+  - id: c33
+    where: steps.canary.body.2
+    claim: "With the Service selecting only app web, 4 web-v1 and 1 web-v2, 200 requests gave 157 answers from nginx/1.27 and 43 from nginx/1.28 (21.5 percent for the new version, against 20 percent from the Pod counts)."
+    source: management
+    url: https://kubernetes.io/docs/concepts/workloads/management/
+    passage: "Service selecting only app web, 4 web-v1 and 1 web-v2: 200 requests gave 157 answers from nginx/1.27 and 43 from nginx/1.28."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "One run on a local kind cluster. Lesson wording 'about one request in five' fits this result."
+  - id: c34
+    where: steps.canary.cmd
+    claim: "kubectl get supports -L, --label-columns to show labels as columns."
+    source: kubectl-get
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/
+    passage: "-L, --label-columns strings Accepts a comma separated list of labels that are going to be presented as columns."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Page text puts the flag and its description on two lines; they are joined here."
+  - id: c35
+    where: steps.canary.cmd
+    claim: "kubectl get filters by label with -l, --selector."
+    source: kubectl-get
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/
+    passage: "-l, --selector string"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c36
+    where: steps.wider.body.1
+    claim: "Adjusting replica counts controls the traffic ratio between stable and canary Pods."
+    source: management
+    url: https://kubernetes.io/docs/concepts/workloads/management/
+    passage: "By adjusting the replica counts, you control the traffic ratio between stable and canary Pods."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c37
+    where: steps.wider.body.2
+    claim: "A canary moves traffic step by step from the original to the updated version until all traffic uses the updated version."
+    source: glossary-canary
+    url: https://glossary.cncf.io/canary-deployment/
+    passage: "The traffic is gradually moved from the original version of the application to the updated version."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c38
+    where: steps.wider.body.2
+    claim: "A canary allows a quick rollback to the stable version if something goes wrong."
+    source: glossary-canary
+    url: https://glossary.cncf.io/canary-deployment/
+    passage: "quickly rollback to the stable version if necessary"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page says quick rollback; it does not name scaling the new version to zero. Scaling is the lesson's own method, backed only by the kubectl scale reference below."
+  - id: c39
+    where: steps.wider.cmd
+    claim: "kubectl scale sets the replica count with --replicas."
+    source: kubectl-scale
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_scale/
+    passage: "kubectl scale --replicas=3 rs/foo"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c40
+    where: steps.wider.note
+    claim: "The HTTPRoute of the Gateway API uses weights to shift traffic between backends, for canarying changes."
+    source: gateway-traffic-splitting
+    url: https://gateway-api.sigs.k8s.io/guides/user-guides/traffic-splitting/
+    passage: "weights to shift traffic between different backends. This is useful for splitting traffic during rollouts, canarying changes, or for emergencies."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c41
+    where: steps.wider.note
+    claim: "A weighted HTTPRoute example splits traffic 90% to one backend and 10% to the other."
+    source: gateway-traffic-splitting
+    url: https://gateway-api.sigs.k8s.io/guides/user-guides/traffic-splitting/
+    passage: "will split traffic 90% to foo-v1 and 10% to foo-v2."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c42
+    where: steps.wider.note
+    claim: "The Gateway API supports traffic weighting."
+    source: gateway-api
+    url: https://kubernetes.io/docs/concepts/services-networking/gateway/
+    passage: "traffic weighting"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c43
+    where: steps.wider.note
+    claim: "Gateway API kinds are an add-on to Kubernetes and the kubernetes.io page names traffic weighting among them."
+    source: gateway-api
+    url: https://kubernetes.io/docs/concepts/services-networking/gateway/
+    passage: "Gateway API kinds support functionality for common traffic routing use cases such as header-based matching, traffic weighting"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Wording on the page is 'such as header-based matching, traffic weighting, and others'."
+  - id: c44
+    where: steps.wider.note
+    claim: "Pod counts give a rough share: kube-proxy picks a backend at random."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "it installs iptables rules which, by default, select a backend Pod at random."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c45
+    where: steps.recap.body.1
+    claim: "A Deployment does a rolling update by default, or Recreate, where all existing Pods are killed first."
+    source: deployment
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+    passage: "\"RollingUpdate\" is the default value."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c46
+    where: steps.recap.body.1
+    claim: "With Recreate, all existing Pods are killed before new ones are created."
+    source: deployment
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+    passage: "All existing Pods are killed before new ones are created when .spec.strategy.type==Recreate."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c47
+    where: steps.recap.body.2
+    claim: "Blue/green keeps two environments and switches production traffic over, usually as a whole."
+    source: glossary-bg
+    url: https://glossary.cncf.io/blue-green-deployment/
+    passage: "blue-green deployment usually means switching the entire environments, comprising many services, all at once."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c48
+    where: steps.recap.body.3
+    claim: "A canary starts with a small share of live traffic and gradually moves more."
+    source: glossary-canary
+    url: https://glossary.cncf.io/canary-deployment/
+    passage: "It can start by moving 1% of live traffic, then 10%, 25%, and so on, until all traffic is running through the updated version."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c49
+    where: steps.recap.check.answer
+    claim: "Recreate is listed as the strategy for incompatible versions, and it has downtime."
+    source: management
+    url: https://kubernetes.io/docs/concepts/workloads/management/
+    passage: "RecreateYesLow — clean switchoverIncompatible versions"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page shows a table row: Strategy Recreate, Downtime Yes, Risk Low, Best for Incompatible versions."
+  - id: c50
+    where: steps.recap.check.answer
+    claim: "Blue/green suits software where the new version does not work with the old one, but it is a different pattern from Recreate."
+    source: glossary-bg
+    url: https://glossary.cncf.io/blue-green-deployment/
+    passage: "the new version of the database doesn't work with the old version of the website, and vice versa."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Context for the check question: the glossary names blue/green for this case, and the course answer is Recreate because it is a single Deployment strategy with downtime. Both are valid; the lesson answer matches the Kubernetes page."
+  - id: c51
+    where: examDetails.1.answer
+    claim: "A Deployment's strategy type can be Recreate or RollingUpdate, and RollingUpdate is the default."
+    source: deployment
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+    passage: ".spec.strategy.type can be \"Recreate\" or \"RollingUpdate\". \"RollingUpdate\" is the default value."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c52
+    where: examDetails.1.answer
+    claim: "Canary is built with multiple Deployments, one for each release."
+    source: deployment
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+    passage: "you can create multiple Deployments, one for each release, following the canary pattern"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c53
+    where: examDetails.1.answer
+    claim: "Canary uses labels to tell stable and canary Pods apart."
+    source: management
+    url: https://kubernetes.io/docs/concepts/workloads/management/
+    passage: "The canary pattern in Kubernetes uses labels to differentiate between stable and canary Pods."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c54
+    where: examDetails.1.answer
+    claim: "The CKAD Application Deployment objective is to use Kubernetes primitives to implement common deployment strategies such as blue/green or canary."
+    source: ckad-curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum.pdf
+    passage: "Use Kubernetes primitives to implement common deployment strategies (e.g. blue/ green or canary)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "PDF text wraps across lines; joined here."
+  - id: c55
+    where: examDetails.2.answer
+    claim: "The two canary Deployments share a common label that one Service selects."
+    source: management
+    url: https://kubernetes.io/docs/concepts/workloads/management/
+    passage: "Both Deployments share a common label (for example, app: my-app) that allows a single Service to route traffic to both sets of Pods."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c56
+    where: examDetails.2.answer
+    claim: "A different label tells the two releases apart; the page calls it a track label (stable or canary)."
+    source: management
+    url: https://kubernetes.io/docs/concepts/workloads/management/
+    passage: "A track label (stable or canary) distinguishes the two releases."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page names the example label track; the lesson says such as version. Both are examples of a label that differs per release."
+  - id: c57
+    where: exam
+    claim: "The CKAD curriculum lists Application Deployment at 20 percent."
+    source: ckad-curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum.pdf
+    passage: "20% - Application Deployment"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Sources: curriculum PDF, main branch (the lesson URL uses master, which redirects to main)."
+  - id: c58
+    where: exam
+    claim: "The Application Deployment domain covers deployment strategies such as blue/green or canary and rolling updates."
+    source: ckad-curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum.pdf
+    passage: "Understand Deployments and how to perform rolling updates"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c59
+    where: steps.switch.body.2
+    claim: "Changing the label back sends the traffic to the old Pods again."
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "kubectl patch service web with selector version v1: ready endpoints web-v1 3, web-v2 0"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Run on kind, Kubernetes v1.37.0."
+  - id: c60
+    where: steps.wider.body.2
+    claim: "Scaling the new version to zero takes it out of the Service."
+    source: management
+    url: https://kubernetes.io/docs/concepts/workloads/management/
+    passage: "kubectl scale deployment web-v2 --replicas=0, Service selecting app web: ready endpoints web-v1 3"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Run on kind, Kubernetes v1.37.0."
+  - id: c61
+    where: examDetails.1.answer
+    claim: "Two Deployments and one Service are enough to build blue/green and a canary."
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "Two Deployments, web-v1 and web-v2, behind Service web: its selector alone moved the traffic from one to the other, and to both"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Run on kind, Kubernetes v1.37.0."
