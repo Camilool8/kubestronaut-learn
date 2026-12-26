@@ -1,0 +1,133 @@
+title: Pod Security Standards
+summary: >-
+  Who may create a Pod can also create one that gets out of its container. How do you stop that?
+
+facts: {}
+
+sceneLabels:
+  p: "Privileged"
+  pSub: "all is allowed"
+  b: "Baseline"
+  bSub: "blocks known tricks"
+  r: "Restricted"
+  rSub: "strict rules"
+  root: "Pod root"
+  rootSub: "privileged"
+  web: "Pod web"
+  webSub: "plain nginx"
+  app: "Pod app"
+  appSub: "hardened"
+  shop: "shop"
+  shopSub: "namespace"
+  enforce: "enforce: baseline"
+  warn: "warn: restricted"
+  forbidden: "Forbidden"
+  warning: "Warning"
+  dep: "Deployment"
+  depSub: "is accepted"
+  noPod: "no Pod"
+  noPodSub: "refused"
+
+codeComments:
+  "6": refuse what breaks Baseline
+  "7": warn about what breaks Restricted
+
+steps:
+  levels:
+    short: Three levels
+    label: "The rules are already written"
+    kind: Concept
+    body:
+      - >-
+        Kubernetes has a ready list of rules for safe Pods, the <b>Pod Security Standards</b>. It has three levels.
+      - >-
+        Privileged allows all. Baseline stops known ways to get more rights. <b>Restricted</b> allows only Pods that follow today's best rules.
+    sceneAlt: >-
+      Three plots, one inside the other: Privileged, Baseline and Restricted.
+
+  pods:
+    short: Three Pods
+    label: "How far does each Pod get?"
+    kind: Concept
+    body:
+      - >-
+        The Pod root is <b>privileged</b>: most walls around its container are off. It passes only the first level.
+      - >-
+        A plain nginx passes Baseline. The Pod app gives up all the rights that it does not need, so it <b>passes every level</b>.
+    sceneAlt: >-
+      The Pod root is only in Privileged. The Pod web, plain nginx, is in Baseline. The Pod app, hardened, is in Restricted.
+
+  labels:
+    short: Labels
+    label: "Switch it on with labels"
+    kind: Rule
+    body:
+      - >-
+        You choose a level for each namespace, with <b>a label</b>. There is nothing to install.
+      - >-
+        <code>enforce</code> refuses the Pod. <code>warn</code> lets it in and tells the caller. A third one, <code>audit</code>, writes it in the audit log.
+    cmd: "kubectl apply -f shop.yaml"
+    sceneAlt: >-
+      The namespace shop has two labels: enforce baseline, and warn restricted.
+
+  refused:
+    short: Refused
+    label: "The dangerous Pod stays out"
+    kind: Process
+    body:
+      - >-
+        Somebody tries to start the Pod root in shop. Baseline does not allow a privileged container, so the answer is <b>Forbidden</b>.
+      - >-
+        The message names the <b>exact setting</b> that is wrong.
+    cmd: "kubectl run root -n shop --image=nginx:1.27 --privileged"
+    sceneAlt: >-
+      The Pod root tries to get into shop, which has enforce baseline. A stamp says: Forbidden.
+
+  warned:
+    short: Warned
+    label: "The plain Pod gets a warning"
+    kind: Process
+    body:
+      - >-
+        The Pod web passes Baseline, so it <b>runs</b>. It does not pass Restricted, so kubectl also shows <b>a warning</b>.
+      - >-
+        The warning is a list of what to fix. So you can go to the strict level step by step.
+    cmd: "kubectl run web -n shop --image=nginx:1.27"
+    sceneAlt: >-
+      The Pod web runs in shop, which has warn restricted. A stamp says: Warning.
+
+  deploy:
+    short: Deployment
+    label: "Accepted, but no Pods"
+    kind: Rule
+    body:
+      - >-
+        Careful: <code>enforce</code> only looks at <b>Pods</b>. A Deployment with a dangerous Pod is accepted.
+      - >-
+        Then its Pods are refused, and <b>nothing starts</b>. The reason is in the events of the ReplicaSet.
+    cmd: "kubectl get events -n shop --field-selector=reason=FailedCreate"
+    sceneAlt: >-
+      In shop, the Deployment is accepted. Its Pod is refused, and there is no Pod.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        Three levels: <b>Privileged, Baseline, Restricted</b>.
+      - >-
+        A label on the namespace <b>chooses the level</b>.
+      - >-
+        Start with <b>warn</b>, then enforce.
+    leadsTo: "The Pod app passes every level. What did it give up?"
+    check:
+      question: "You set enforce on a namespace. A Pod there breaks the rule. Is it stopped?"
+      answer: "No. It runs on, and you only see a warning. New Pods are checked."
+    sceneAlt: >-
+      The Pod root is only in Privileged, the Pod web in Baseline, and the Pod app in Restricted.
+
+examDetails:
+  - question: "How do you test a stricter level before you use it?"
+    answer: "<code>kubectl label --dry-run=server --overwrite ns shop pod-security.kubernetes.io/enforce=restricted</code> lists the Pods that break it."
+    source: { title: "Enforce Pod Security Standards with Namespace Labels", url: "https://kubernetes.io/docs/tasks/configure-pod-container/enforce-standards-namespace-labels/" }
