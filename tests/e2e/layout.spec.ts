@@ -617,6 +617,30 @@ for (const size of [
   });
 }
 
+test("874x402 landscape: scrolled, the whole picture stays on the screen with nothing over it", async ({ browser, baseURL }) => {
+  const { context, page } = await touchPage(browser, baseURL, { width: 874, height: 402 });
+  await openLesson(page, 5);
+  await page.evaluate(() => scrollTo(0, 300));
+  expect(await page.evaluate(() => scrollY)).toBe(300);
+  expect(await inViewport(page, "[data-stage]")).toBe(true);
+  const top = await page.evaluate(() => {
+    const r = document.querySelector("[data-stage]")!.getBoundingClientRect();
+    return !!document.elementFromPoint(r.left + r.width / 2, r.top + 3)?.closest("[data-stage]");
+  });
+  expect(top, "the picture's top edge is not covered").toBe(true);
+  await context.close();
+});
+
+test("a progress row that was too narrow once drops its paging buttons when there is room again", async ({ page }) => {
+  await page.setViewportSize({ width: 280, height: 700 });
+  await openLesson(page, 5);
+  const tracker = page.locator("[data-tracker]");
+  await expect(tracker).toHaveAttribute("data-overflow", "");
+  await page.setViewportSize({ width: 402, height: 714 });
+  await expect(tracker).not.toHaveAttribute("data-overflow", /.*/);
+  await expect(page.locator(".tracker-page").first()).toBeHidden();
+});
+
 test("402px: every lesson's titles fit one line above the picture", async ({ browser, baseURL }) => {
   test.setTimeout(180_000);
   const { context, page } = await touchPage(browser, baseURL, { width: 402, height: 714 });
