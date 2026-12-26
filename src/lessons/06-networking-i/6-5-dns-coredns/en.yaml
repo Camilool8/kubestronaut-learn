@@ -1,0 +1,130 @@
+title: DNS with CoreDNS
+summary: >-
+  Your app calls a Service by its name, not by its address. Who turns the name into an address?
+
+factsTitle: In this picture
+
+facts:
+  asked:
+    short: "name asked for|names asked for"
+    label: Names asked for
+
+sceneLabels:
+  podA: Pod a
+  asksWeb: "where is web?"
+  asksOut: "where is example.com?"
+  dns: CoreDNS
+  dnsIp: at 10.96.0.10
+  svc: Service web
+  svcIp: 10.96.0.20
+  file: /etc/resolv.conf
+  server: "nameserver 10.96.0.10"
+  search: "search shop.svc …"
+  outside: Outside DNS
+  outsideSub: knows example.com
+  cm: ConfigMap
+  cmSub: coredns
+  shopPod: Pod in shop
+  toolsPod: Pod in tools
+  short: asks for web
+  long: asks for web.shop
+
+codeComments:
+  "5": names in the cluster
+  "9": all other names
+  "12": reads this file again when it changes
+
+steps:
+  asks:
+    short: A name
+    label: "First the name, then the call"
+    kind: Process
+    body:
+      - >-
+        Each Service gets <b>a DNS name</b>. The short name of this one is <code>web</code>, the same as in its manifest.
+      - >-
+        Pod a asks <b>CoreDNS</b>, the DNS server of the cluster. It answers with the address of the Service, and then Pod a makes its call.
+    cmd: kubectl exec a -- nslookup web.shop.svc.cluster.local
+    sceneAlt: >-
+      Pod a asks CoreDNS where web is, and the answer comes back. A third arrow goes from Pod a to the Service web at 10.96.0.20.
+
+  file:
+    short: Whom to ask
+    label: "Each Pod knows whom to ask"
+    kind: Concept
+    body:
+      - >-
+        The kubelet puts a file in each container, <code>/etc/resolv.conf</code>. It has <b>the address of CoreDNS</b>.
+      - >-
+        It also has a list of <b>endings</b>. So the app asks for <code>web</code>, and gets <code>web.shop.svc.cluster.local</code>.
+    cmd: kubectl exec a -- cat /etc/resolv.conf
+    sceneAlt: >-
+      Next to Pod a lies a sheet, the file resolv.conf, with the address of CoreDNS and a list of endings.
+
+  spaces:
+    short: Namespaces
+    label: "Another namespace? Add its name"
+    kind: Rule
+    body:
+      - >-
+        The short name works only in <b>the same namespace</b>. Here the Service is in <code>shop</code>.
+      - >-
+        A Pod in <code>tools</code> must <b>add the namespace</b>, and ask for <code>web.shop</code>.
+    cmd: kubectl exec client -n tools -- wget -qO- web.shop
+    sceneAlt: >-
+      Two namespaces. In shop, a Pod asks for web and reaches the Service. In tools, a Pod asks for web.shop and reaches it too.
+
+  outside:
+    short: Outside
+    label: "CoreDNS asks others too"
+    kind: Process
+    body:
+      - >-
+        CoreDNS knows only the names <b>in the cluster</b>. In most clusters, those end in <code>cluster.local</code>.
+      - >-
+        For all other names, it asks <b>another DNS server</b>, the one that the node uses. Then it keeps the answer for a short time.
+    cmd: kubectl exec a -- nslookup example.com
+    sceneAlt: >-
+      Pod a asks CoreDNS for example.com. CoreDNS asks a DNS server outside the cluster.
+
+  settings:
+    short: Settings
+    label: "Its settings are a ConfigMap"
+    kind: Action
+    body:
+      - >-
+        CoreDNS reads its settings from the ConfigMap <b>coredns</b>. They are in a file, the <b>Corefile</b>.
+      - >-
+        Does your company have its own names? Add a part for them, with the DNS server to ask. CoreDNS sees the change by itself.
+    cmd: kubectl edit configmap coredns -n kube-system
+    sceneAlt: >-
+      An arrow goes from the ConfigMap coredns to CoreDNS, which asks the DNS server outside the cluster.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>CoreDNS</b>: turns the name of a Service into its address.
+      - >-
+        In the same namespace, use <code>web</code>. From another one, use <b>web.shop</b>.
+      - >-
+        It asks <b>another DNS server</b> for the names outside.
+    leadsTo: "Now you know every part of the way. The call still fails, so where do you look first?"
+    check:
+      question: "Your app moves to another namespace, and now it cannot find <code>db</code>. What do you change?"
+      answer: "The name. Use <code>db</code> with the namespace of the Service, such as <code>db.shop</code>."
+    sceneAlt: >-
+      Pod a asks CoreDNS for web, gets the answer, and calls the Service at 10.96.0.20.
+
+examDetails:
+  - question: "What is the full DNS name of a Service?"
+    answer: "<code>web.shop.svc.cluster.local</code>: the Service, its namespace, <code>svc</code>, and the domain of the cluster."
+    source: { title: "DNS for Services and Pods", url: "https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/" }
+  - question: "What does DNS give you for a headless Service?"
+    answer: "The addresses of all its ready Pods, because it has no address of its own."
+    source: { title: "DNS for Services and Pods", url: "https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/" }
+  - question: "How do you send one domain to another DNS server?"
+    answer: "Add a block to the Corefile, such as <code>corp.example:53</code>, with <code>forward . 10.0.0.53</code> in it."
+    source: { title: "Customizing DNS Service", url: "https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/" }

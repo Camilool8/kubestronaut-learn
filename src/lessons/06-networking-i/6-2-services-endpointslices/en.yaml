@@ -1,0 +1,144 @@
+title: Services and EndpointSlices
+summary: >-
+  The Pods of your app come and go, and their addresses change. What address do you give to the others?
+
+factsTitle: The list
+
+facts:
+  listed:
+    short: "address in the list|addresses in the list"
+    label: Addresses in the list
+
+sceneLabels:
+  client: Pod a
+  gone: nobody here
+  goneIp: 10.1.0.11
+  fresh: New Pod
+  freshIp: 10.1.0.21
+  svc: Service web
+  svcIp: 10.96.0.20
+  pods: 3 web Pods
+  slice: EndpointSlice
+  ip0: 10.1.0.11
+  ip1: 10.1.0.12
+  ip2: 10.1.0.13
+  outside: Your laptop
+  node1: node-1
+  node2: node-2
+  port: port 30080
+  lb: Load balancer
+  lbIp: 203.0.113.10
+
+codeComments:
+  "6": who can reach it
+  "8": the Pods with this label
+  "10": the port you call
+  "11": the port of the container
+
+steps:
+  moving:
+    short: They move
+    label: "Yesterday's address"
+    kind: Concept
+    body:
+      - >-
+        Pod a calls one of the <code>web</code> Pods by its address. Then that Pod is replaced, and the call <b>goes nowhere</b>.
+      - >-
+        The app needs <b>one address that stays</b>, whatever happens to the Pods.
+    cmd: kubectl get pods -l app=web -o wide
+    sceneAlt: >-
+      Pod a calls 10.1.0.11, where there is only a dashed outline. A new Pod with the address 10.1.0.21 stands near two other web Pods.
+
+  service:
+    short: A Service
+    label: "One address that stays"
+    kind: Concept
+    body:
+      - >-
+        A <b>Service</b> has that address, the <b>cluster IP</b>. It stays the same as long as the Service exists.
+      - >-
+        Pod a calls the Service. The Service sends each connection to one of the Pods.
+    cmd: kubectl apply -f web-svc.yaml
+    sceneAlt: >-
+      Pod a calls the Service web at 10.96.0.20. Three arrows go from the Service to the three web Pods.
+
+  list:
+    short: The list
+    label: "A list of addresses"
+    kind: Process
+    body:
+      - >-
+        How does the Service know its Pods? By <b>their label</b>. A controller looks for all the Pods with <code>app=web</code>.
+      - >-
+        It writes their addresses in a list, the <b>EndpointSlice</b>. Only Pods that are ready get traffic.
+    cmd: kubectl get endpointslices -l kubernetes.io/service-name=web
+    sceneAlt: >-
+      Below the Service lies a sheet, the EndpointSlice, with the addresses of the three web Pods.
+
+  follows:
+    short: It follows
+    label: "New Pod, new line"
+    kind: Process
+    body:
+      - >-
+        A Pod is replaced. The controller <b>changes the list</b>: the old address goes, and the new one comes in.
+      - >-
+        Pod a sees nothing of this. It still calls <b>the same address</b>.
+    cmd: kubectl get endpointslices -l kubernetes.io/service-name=web --watch
+    sceneAlt: >-
+      The first Pod is new, with the address 10.1.0.21. The sheet has this address now, and Pod a still calls the Service.
+
+  nodeport:
+    short: NodePort
+    label: "From outside: a port on each node"
+    kind: Concept
+    body:
+      - >-
+        A cluster IP works <b>only inside</b> the cluster. For calls from outside, change the type to <code>NodePort</code>.
+      - >-
+        Now <b>every node</b> has the same port open. A call to any of them gets to the Service.
+    cmd: kubectl get service web
+    sceneAlt: >-
+      Your laptop calls node-1 on port 30080. Both nodes have that port, and an arrow goes from each to the Service web.
+
+  balancer:
+    short: LoadBalancer
+    label: "One address for the outside"
+    kind: Concept
+    body:
+      - >-
+        With the type <code>LoadBalancer</code>, Kubernetes asks your cloud for a <b>load balancer</b>. It has one address, and sends the calls to the nodes.
+      - >-
+        Kubernetes has <b>none of its own</b>. If nobody makes one, the address stays <code>pending</code>.
+    cmd: kubectl get service web --watch
+    sceneAlt: >-
+      Your laptop calls the load balancer at 203.0.113.10. The load balancer has an arrow to each node, and the nodes to the Service.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>Service</b>: one address that stays, for Pods that change.
+      - >-
+        <b>EndpointSlice</b>: the list of the Pods' addresses.
+      - >-
+        <b>The type</b> says who can call: only the cluster, or the outside too.
+    leadsTo: "No machine has the address of a Service. So who answers when you call it?"
+    check:
+      question: "Your Service gives no answer, and its EndpointSlice is empty. What do you look at?"
+      answer: "The selector and the labels. If no Pod has the label, the Service has nowhere to send the call."
+    sceneAlt: >-
+      Pod a calls the Service web. The EndpointSlice has the addresses of the three web Pods.
+
+examDetails:
+  - question: "What is a headless Service?"
+    answer: "A Service with <code>clusterIP: None</code>. DNS gives you the addresses of the Pods, and you call them directly."
+    source: { title: "Service", url: "https://kubernetes.io/docs/concepts/services-networking/service/" }
+  - question: "Which ports can a NodePort use?"
+    answer: "By default, 30000 to 32767."
+    source: { title: "Service", url: "https://kubernetes.io/docs/concepts/services-networking/service/" }
+  - question: "What if you leave out <code>targetPort</code>?"
+    answer: "It gets the same value as <code>port</code>. It can also be the name of a port in the Pod."
+    source: { title: "Service", url: "https://kubernetes.io/docs/concepts/services-networking/service/" }

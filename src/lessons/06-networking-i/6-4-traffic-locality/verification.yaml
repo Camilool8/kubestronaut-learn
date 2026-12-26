@@ -1,0 +1,430 @@
+lesson: "6.4"
+claims:
+  - id: c1
+    where: summary
+    claim: "By default a Service does not look at where a Pod is, so a call can go to a Pod that is far away when one is near."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "In the absence of any value for trafficDistribution, the default strategy is to distribute traffic evenly to all endpoints in the cluster."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c2
+    where: steps.any.body.1
+    claim: "By default a Service does not prefer any location: it spreads traffic over all endpoints."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "In the absence of any value for trafficDistribution, the default strategy is to distribute traffic evenly to all endpoints in the cluster."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c3
+    where: steps.any.body.1
+    claim: "Traffic goes to ready endpoints (the lesson says: any Pod that is ready)."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "Set the field to Cluster to route internal traffic to all ready endpoints and Local to only route to ready node-local endpoints."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Cluster is the default of internalTrafficPolicy. The page says traffic policies route to healthy, ready backends."
+  - id: c4
+    where: steps.any.body.1
+    claim: "With no setting, 40 calls from a Pod on the first node went to all three web Pods (two nodes in zone a, one in zone b, a web Pod on each)."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "Default Service: 40 calls from the Pod on the first node reached all three web Pods."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37.0, reported to the checker; not run again by the checker."
+  - id: c5
+    where: steps.any.body.2
+    claim: "A zone is a logical failure domain of the infrastructure, and clusters often span several zones."
+    source: labels
+    url: https://kubernetes.io/docs/reference/labels-annotations-taints/
+    passage: "A zone represents a logical failure domain. It is common for Kubernetes clusters to span multiple zones for increased availability."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Backs only 'zones' as a term. The page does not say a zone is a data center: 'the exact definition of a zone is left to infrastructure implementations'. The words 'two data centers of a cloud' are not confirmed."
+  - id: c6
+    where: steps.any.body.2
+    claim: "Network latency is very low inside a zone, so a call to another zone takes longer."
+    source: labels
+    url: https://kubernetes.io/docs/reference/labels-annotations-taints/
+    passage: "common properties of a zone include very low network latency within a zone, no-cost network traffic within a zone, and failure independence from other zones."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page states the low latency inside a zone as a common property; the longer call to another zone is the reading of it. The page does not say 'often costs money'; it says traffic within a zone is no-cost."
+  - id: c7
+    where: steps.any.body.2
+    claim: "Keeping traffic in the zone it came from can help performance and cost."
+    source: topology
+    url: https://kubernetes.io/docs/concepts/services-networking/topology-aware-routing/
+    passage: "Preferring same-zone traffic between Pods in your cluster can help with reliability, performance (network latency and throughput), or cost."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page says 'can help'. It does not say crossing a zone often costs money."
+  - id: c8
+    where: steps.any.cmd
+    claim: "kubectl get nodes -L topology.kubernetes.io/zone lists the nodes with the zone label as a column."
+    source: kubectl-get
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/
+    passage: "Accepts a comma separated list of labels that are going to be presented as columns."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "This is the text of the -L, --label-columns flag."
+  - id: c9
+    where: steps.zone.body.1
+    claim: "The field spec.trafficDistribution in a Service sets a routing preference."
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "traffic distribution allows you to express preferences (such as routing to topologically closer endpoints)."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c10
+    where: steps.zone.body.1
+    claim: "With PreferSameZone, traffic goes to endpoints in the same zone as the client."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "This prioritizes sending traffic to endpoints in the same zone as the client."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c11
+    where: steps.zone.body.1
+    claim: "With trafficDistribution: PreferSameZone, the 40 calls went only to the two web Pods in the zone of the caller."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "PreferSameZone: 40 calls from the Pod on the first node reached only the two web Pods in its zone."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37.0, reported to the checker; not run again by the checker."
+  - id: c12
+    where: steps.zone.body.2
+    claim: "If the client's zone has no available endpoint, traffic goes cluster-wide, so a call still reaches another zone."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "If a client's zone does not have any available endpoints, traffic will be routed cluster-wide for that client."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c13
+    where: steps.zone.body.2
+    claim: "Traffic distribution is a preference, not a rule; traffic policies are the strict guarantee."
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "While traffic policies focus on strict semantic guarantees, traffic distribution allows you to express preferences"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c14
+    where: steps.zone.cmd
+    claim: "kubectl apply applies the Service manifest from a file."
+    source: kubectl-apply
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/
+    passage: "Apply a configuration to a resource by file name or stdin"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c15
+    where: steps.zone.note
+    claim: "With PreferSameZone, endpoints in a zone receive all the traffic of that zone, so a few Pods in a busy zone can be overloaded."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "If there are endpoints in the zone, they will receive all traffic for that zone"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page adds that endpoints may become overloaded when incoming traffic is not spread evenly over the zones, and that you are responsible for avoiding the overload."
+  - id: c16
+    where: steps.node.body.1
+    claim: "PreferSameNode prioritizes endpoints on the same node as the client."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "This prioritizes sending traffic to endpoints on the same node as the client."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c17
+    where: steps.node.body.2
+    claim: "With no Pod on the node, PreferSameNode falls back to the zone, and then to the whole cluster."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "then the service proxy will fall back to \"same zone\" behavior, or cluster-wide if there are no same-zone endpoints either."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c18
+    where: steps.node.body.2
+    claim: "With PreferSameNode, all 40 calls went to the Pod on the same node. With that Pod deleted, all went to the other Pod in the zone. With that one deleted too, all went to the Pod in the other zone."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "PreferSameNode: 40 of 40 calls to the Pod on the same node; with it deleted, all to the other Pod in the zone; with that deleted too, all to the Pod in the other zone."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37.0, reported to the checker; not run again by the checker."
+  - id: c19
+    where: steps.node.cmd
+    claim: "kubectl apply applies the Service manifest from a file."
+    source: kubectl-apply
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/
+    passage: "Apply a configuration to a resource by file name or stdin"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c20
+    where: steps.strict.body.1
+    claim: "With internalTrafficPolicy: Local, a call is routed only to endpoints on the node it came from."
+    source: internal-policy
+    url: https://kubernetes.io/docs/concepts/services-networking/service-traffic-policy/
+    passage: "This tells kube-proxy to only use node local endpoints for cluster internal traffic."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c21
+    where: steps.strict.body.1
+    claim: "Traffic policies are strict guarantees; they take precedence over trafficDistribution (a rule, not a wish)."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "if a traffic policy (externalTrafficPolicy or internalTrafficPolicy) is set to Local, it takes precedence over trafficDistribution"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c22
+    where: steps.strict.body.2
+    claim: "With Local and no endpoint on the node, traffic is dropped by kube-proxy."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "If the traffic policy is Local and there are no node-local endpoints, traffic is dropped by kube-proxy."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c23
+    where: steps.strict.body.2
+    claim: "On a node with no endpoint, the Service behaves as if it had none, even when other nodes have Pods."
+    source: internal-policy
+    url: https://kubernetes.io/docs/concepts/services-networking/service-traffic-policy/
+    passage: "For pods on nodes with no endpoints for a given Service, the Service behaves as if it has zero endpoints (for Pods on this node) even if the service does have endpoints on other nodes."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c24
+    where: steps.strict.body.2
+    claim: "With internalTrafficPolicy: Local and no web Pod on the caller's node, the call timed out, although another node had a web Pod."
+    source: internal-policy
+    url: https://kubernetes.io/docs/concepts/services-networking/service-traffic-policy/
+    passage: "internalTrafficPolicy Local with no web Pod on the caller's node: the call timed out, although another node had a Pod."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37.0, reported to the checker; not run again by the checker."
+  - id: c25
+    where: steps.strict.body.2
+    claim: "A DaemonSet runs a copy of a Pod on all (or some) nodes, so Local fits a Service whose Pods come from a DaemonSet."
+    source: daemonset
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/
+    passage: "A DaemonSet ensures that all (or some) Nodes run a copy of a Pod."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Reasoning: every node has a Pod, so a Local call finds one. The advice 'use it when each node has its Pod' is the lesson's own conclusion from the facts in c22 and c23."
+  - id: c26
+    where: steps.strict.cmd
+    claim: "kubectl get can print a resource as YAML with -o yaml."
+    source: kubectl-get
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/
+    passage: "kubectl get [(-o|--output=)json|yaml"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c27
+    where: steps.recap.body.1
+    claim: "By default a Service picks any ready endpoint."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "In the absence of any value for trafficDistribution, the default strategy is to distribute traffic evenly to all endpoints in the cluster."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c28
+    where: steps.recap.body.2
+    claim: "PreferSameZone and PreferSameNode pick an endpoint near the client first."
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "PreferSameZone Indicates a preference for routing traffic to endpoints that are in the same zone as the client. PreferSameNode Indicates a preference for routing traffic to endpoints that are on the same node as the client."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c29
+    where: steps.recap.body.3
+    claim: "internalTrafficPolicy: Local never leaves the node, and the call can fail."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "If the traffic policy is Local and there are no node-local endpoints, traffic is dropped by kube-proxy."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c30
+    where: steps.recap.check.answer
+    claim: "On the nodes that have no Pod of the Service, each call fails."
+    source: internal-policy
+    url: https://kubernetes.io/docs/concepts/services-networking/service-traffic-policy/
+    passage: "For pods on nodes with no endpoints for a given Service, the Service behaves as if it has zero endpoints (for Pods on this node) even if the service does have endpoints on other nodes."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c31
+    where: examDetails.1.answer
+    claim: "With externalTrafficPolicy: Local, a node routes only to its own ready endpoints."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "Set the field to Cluster to route external traffic to all ready endpoints and Local to only route to ready node-local endpoints."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page cited in the lesson (Virtual IPs and Service Proxies) does not say that the client address is kept. The Source IP tutorial does (see c32)."
+  - id: c32
+    where: examDetails.1.answer
+    claim: "With externalTrafficPolicy: Local, kube-proxy does not forward to other nodes, and the original source IP address is preserved."
+    source: source-ip
+    url: https://kubernetes.io/docs/tutorials/services/source-ip/
+    passage: "kube-proxy only proxies proxy requests to local endpoints, and does not forward traffic to other nodes. This approach preserves the original source IP address."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Page: Using Source IP, https://kubernetes.io/docs/tutorials/services/source-ip/. It is not among the lesson's sources yet."
+  - id: c33
+    where: examDetails.2.answer
+    claim: "The label topology.kubernetes.io/zone is used on Node objects and gives the zone."
+    source: labels
+    url: https://kubernetes.io/docs/reference/labels-annotations-taints/
+    passage: "Example: topology.kubernetes.io/zone: \"us-east-1c\" Used on: Node, PersistentVolume"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c34
+    where: examDetails.2.answer
+    claim: "In a cloud, the zone label is set by the kubelet or the cloud-controller-manager from the cloud provider; without a cloud provider it is not set by itself."
+    source: labels
+    url: https://kubernetes.io/docs/reference/labels-annotations-taints/
+    passage: "On Node: The kubelet or the external cloud-controller-manager populates this with the information from the cloud provider. This will be set only if you are using a cloud provider."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page adds that you can set the label on nodes yourself if it makes sense in your topology. The cluster check used labels set by hand."
+  - id: c35
+    where: facts.may.label
+    claim: "Number of web Pods that may answer the caller: 3 by default, 2 with PreferSameZone, 1 with PreferSameNode, 0 with internalTrafficPolicy: Local on a node with no web Pod."
+    source: virtual-ips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "Calls reached 3 Pods by default, 2 with PreferSameZone, 1 with PreferSameNode, and none with internalTrafficPolicy Local on a node with no web Pod."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37.0, reported to the checker; not run again by the checker. The lesson's counts are the Pods that may answer in the layout of the cluster check (web Pod on each of three nodes)."
+  - id: c36
+    where: code
+    claim: "A Service with apiVersion v1, kind Service, a selector, a port and no targetPort is a valid manifest; targetPort defaults to port."
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "By default and for convenience, the targetPort is set to the same value as the port field."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Valid at every step: line 10 is a comment, or spec.trafficDistribution (PreferSameZone or PreferSameNode), or spec.internalTrafficPolicy: Local. All three fields are shown in the pages cited in c9, c16 and c20."
+  - id: c37
+    where: code
+    claim: "internalTrafficPolicy: Local sits under spec of the Service."
+    source: internal-policy
+    url: https://kubernetes.io/docs/concepts/services-networking/service-traffic-policy/
+    passage: "You can enable the internal-only traffic policy for a Service, by setting its .spec.internalTrafficPolicy to Local."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c38
+    where: maturity
+    claim: "trafficDistribution values PreferSameZone and PreferSameNode are Stable since Kubernetes v1.35."
+    source: release-1-35
+    url: https://kubernetes.io/blog/2025/12/17/kubernetes-v1-35-release/
+    passage: "This is a selection of some of the improvements that are now stable following the v1.35 release. PreferSameNode traffic distribution"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The lesson has maturity: [] at present. This record backs a suggested entry. The v1.35 release post lists the change under 'Features graduating to Stable'; c39 and c40 give the gate history."
+  - id: c39
+    where: maturity
+    claim: "The feature gate PreferSameTrafficDistribution, which allows the values PreferSameZone and PreferSameNode, was Alpha in 1.33, Beta in 1.34 and Stable in 1.35."
+    source: feature-gates
+    url: https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/
+    passage: "PreferSameTrafficDistribution true Stable 1.35"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Taken from the v1.37 snapshot of the feature gates table. The current page no longer lists this gate, so the snapshot is the page to cite for 1.37."
+  - id: c40
+    where: maturity
+    claim: "The v1.34 release post says the two new values graduated to beta in v1.34 and were introduced in v1.33 behind the PreferSameTrafficDistribution gate."
+    source: release-1-34
+    url: https://kubernetes.io/blog/2025/08/27/kubernetes-v1-34-release/
+    passage: "This feature was introduced in v1.33 behind the PreferSameTrafficDistribution feature gate. It has graduated to beta in v1.34 and is enabled by default."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c41
+    where: maturity
+    claim: "internalTrafficPolicy is Stable since Kubernetes v1.26."
+    source: internal-policy
+    url: https://kubernetes.io/docs/concepts/services-networking/service-traffic-policy/
+    passage: "Stable since Kubernetes v1.26"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
