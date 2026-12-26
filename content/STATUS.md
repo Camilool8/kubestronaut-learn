@@ -220,10 +220,10 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 |---|---|---|---|---|---|---|
 | 17.1 | What "cloud native" means | yes | 35/35 | none | nothing to run |  |
 | 17.2 | How the CNCF works | yes | 28/28 | none | kcna-mock q72, kcna-mock q74, kcna-mock q78, kcna-mock q76 |  |
-| 17.3 | Project maturity: Sandbox, Incubating, Graduated, Archived | yes | 43/43 | none | kcna-mock q59 |  |
-| 17.4 | How Kubernetes governs itself | yes | 28/28 | none | nothing to run |  |
+| 17.3 | Project maturity | yes | 43/43 | none | kcna-mock q59 |  |
+| 17.4 | How Kubernetes decides | yes | 28/28 | none | nothing to run |  |
 | 17.5 | Adoption by the numbers | yes | 45/45 | none | nothing to run |  |
-| 17.6 | Certifications and the Kubestronaut path | yes | 50/50 | none | nothing to run |  |
+| 17.6 | Certifications | yes | 50/50 | none | nothing to run |  |
 
 ## 18 Architecture patterns
 

@@ -260,10 +260,10 @@ Checkpoint: **KCNA**-CA
 |---|---|
 | 17.1 | **What "cloud native" means.** The official definition, then and now. |
 | 17.2 | **How the CNCF works.** Board, TOC, end users, TAGs. |
-| 17.3 | **Project maturity: Sandbox, Incubating, Graduated, Archived.** What each level guarantees. |
-| 17.4 | **How Kubernetes governs itself.** SIGs, WGs, subprojects, KEPs. |
+| 17.3 | **Project maturity.** What each level guarantees. |
+| 17.4 | **How Kubernetes decides.** SIGs, WGs, subprojects, KEPs. |
 | 17.5 | **Adoption by the numbers.** Read survey data carefully. |
-| 17.6 | **Certifications and the Kubestronaut path.** What each exam covers and where this site fits. |
+| 17.6 | **Certifications.** What each exam covers and where this site fits. |
 
 ### 18 Architecture patterns
 
