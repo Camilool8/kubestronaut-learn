@@ -1,0 +1,203 @@
+lesson: "7.7"
+claims:
+  - id: c1
+    where: steps.path.body.1
+    claim: "The call goes through the kernel, where rules say where it goes."
+    source: proxy
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "kube-proxy configures packet forwarding rules using the iptables API of the kernel netfilter subsystem."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c2
+    where: steps.path.body.2
+    claim: "More Services mean more iptables rules."
+    source: proxy
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "In clusters with tens of thousands of Pods and Services, this means tens of thousands of iptables rules"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Needs the condition: only large clusters feel it."
+  - id: c3
+    where: steps.path.body.2
+    claim: "With iptables the kernel checks a new call against the Service rules one by one."
+    source: nft
+    url: https://kubernetes.io/blog/2025/02/28/nftables-kube-proxy/
+    passage: "the time it takes the kernel to check it against all of the Service rules is O(n) in the number of Services"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c4
+    where: steps.ebpf.body.1
+    claim: "eBPF runs small programs in the kernel at hook points such as network events."
+    source: ebpf
+    url: https://ebpf.io/what-is-ebpf/
+    passage: "eBPF programs are event-driven and are run when the kernel or an application passes a certain hook point."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page lists network events among the predefined hooks."
+  - id: c5
+    where: steps.ebpf.body.2
+    claim: "The kernel verifies an eBPF program and runs only a safe one."
+    source: ebpf
+    url: https://ebpf.io/what-is-ebpf/
+    passage: "The verification step ensures that the eBPF program is safe to run."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c6
+    where: steps.agent.body.1
+    claim: "Cilium uses eBPF; the agent runs on each node."
+    source: cilium-intro
+    url: https://docs.cilium.io/en/stable/overview/intro/
+    passage: "At the foundation of Cilium is a new Linux kernel technology called eBPF."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Component Overview: The Cilium agent (cilium-agent) runs on each node in the cluster."
+  - id: c7
+    where: steps.agent.body.2
+    claim: "The agent hears from Kubernetes when things change, and manages the eBPF programs in the kernel."
+    source: cilium-component
+    url: https://docs.cilium.io/en/stable/overview/component-overview/
+    passage: "The Cilium agent listens for events from orchestration systems such as Kubernetes"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page does not name the API server or say it updates when a Pod or policy changes; it says it manages the eBPF programs the kernel uses. Wording: it listens to Kubernetes, so say that."
+  - id: c8
+    where: steps.agent.cmd
+    claim: "The Cilium agent Pods have the label k8s-app=cilium in kube-system."
+    source: kpr
+    url: https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/
+    passage: "verify that Cilium has come up correctly on all nodes"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c9
+    where: steps.lookup.body.1
+    claim: "Cilium looks up Services in BPF maps (service, backend and affinity maps)."
+    source: kpr
+    url: https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/
+    passage: "LB service, backend and affinity maps"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page does not say hash table or that it does not read a long list. The map text on ebpf.io: eBPF maps can be accessed from eBPF programs as well as from applications in user space."
+  - id: c10
+    where: steps.lookup.body.2
+    claim: "Cilium can replace kube-proxy for ClusterIP, NodePort and LoadBalancer Services."
+    source: kpr
+    url: https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/
+    passage: "eBPF kube-proxy replacement to implement handling of Kubernetes services of type ClusterIP, NodePort, LoadBalancer"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Condition: kubeProxyReplacement must be set to true; the Helm default is false. Removing kube-proxy from an existing cluster breaks existing service connections."
+  - id: c11
+    where: steps.identity.body.1
+    claim: "Cilium gives endpoints with the same (security relevant) labels one identity."
+    source: identity
+    url: https://docs.cilium.io/en/stable/gettingstarted/terminology/
+    passage: "all endpoints which share the same set of Security Relevant Labels will share the same identity."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Too strong: not every label counts, only the security relevant ones. The page says the identity is given a cluster wide unique identifier; the page does not say a number in that section."
+  - id: c12
+    where: steps.identity.body.2
+    claim: "Cilium identity-based security does not depend on IP addresses."
+    source: cilium-intro
+    url: https://docs.cilium.io/en/stable/overview/intro/
+    passage: "Identity-based security removes reliance on brittle IP addresses."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "A new Pod with the same relevant labels gets the same identity, from the Terminology page."
+  - id: c13
+    where: steps.hubble.body.1
+    claim: "Hubble is the observability platform of Cilium and lists flows with who called whom."
+    source: cilium-intro
+    url: https://docs.cilium.io/en/stable/overview/intro/
+    passage: "Hubble is a fully distributed networking and security observability platform."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The Hubble CLI page shows output lines like default/tiefighter:42690 -> default/deathstar-c74d84667-cx5kp:80."
+  - id: c14
+    where: steps.hubble.body.2
+    claim: "DROPPED means Cilium stopped the call, and the line gives the reason, such as a policy."
+    source: hubble-cli
+    url: https://docs.cilium.io/en/stable/observability/hubble/hubble-cli/
+    passage: "Policy denied DROPPED"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c15
+    where: steps.hubble.cmd
+    claim: "hubble observe --verdict DROPPED lists dropped flows."
+    source: hubble-cli
+    url: https://docs.cilium.io/en/stable/observability/hubble/hubble-cli/
+    passage: "hubble observe --pod deathstar --verdict DROPPED"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Not run. The hubble CLI must reach Hubble (a port-forward to Hubble Relay, or the -P flag), and Hubble must be enabled; the lesson does not say so."
+  - id: c16
+    where: steps.recap.body.1
+    claim: "eBPF: small programs in the kernel that are checked."
+    source: ebpf
+    url: https://ebpf.io/what-is-ebpf/
+    passage: "The verification step ensures that the eBPF program is safe to run."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c17
+    where: steps.recap.body.2
+    claim: "Cilium is a network plugin that uses eBPF, with rules based on labels."
+    source: cilium-intro
+    url: https://docs.cilium.io/en/stable/overview/intro/
+    passage: "At the foundation of Cilium is a new Linux kernel technology called eBPF."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c18
+    where: steps.recap.body.3
+    claim: "Hubble lists the calls and what happened to each."
+    source: hubble-cli
+    url: https://docs.cilium.io/en/stable/observability/hubble/hubble-cli/
+    passage: "hubble observe --pod deathstar --verdict DROPPED"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c19
+    where: steps.recap.check.answer
+    claim: "Ask Hubble for dropped calls to find out whether a policy stopped a call."
+    source: hubble-cli
+    url: https://docs.cilium.io/en/stable/observability/hubble/hubble-cli/
+    passage: "hubble observe --pod deathstar --verdict DROPPED"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "A dropped flow shows that Cilium dropped it; for a policy the reason must be read from the flow."

@@ -1,0 +1,138 @@
+title: Egress and multi-cluster
+summary: >-
+  Your Pod calls a payment service on the internet. Who does the service see, and where else can the Pod go?
+
+facts: {}
+
+sceneLabels:
+  api: "Pod api"
+  podIp: "10.1.0.11"
+  pay: "Payment service"
+  sees: "sees 198.51.100.21"
+  seesFixed: "sees 198.51.100.50"
+  node: "node-1"
+  nodeIp: "198.51.100.21"
+  other: "Another site"
+  noAnswer: "no answer"
+  policy: "NetworkPolicy"
+  policySub: "out: only payments"
+  gateway: "Egress gateway"
+  gatewayIp: "198.51.100.50"
+  name: "Service pay"
+  nameSub: "= pay.example.com"
+  db: "Service db"
+  dbImport: "Import of db"
+  dbHere: "from cluster 2"
+  cluster1: "Cluster 1"
+  cluster2: "Cluster 2"
+  first: "Cluster network"
+  firstSub: "eth0"
+  second: "Second network"
+  secondSub: "net1"
+
+codeComments:
+  "7": the Pod that calls
+  "8": Egress is the way out
+  "11": port 53, for names
+  "14": the addresses it may call
+  "16": on this port
+
+steps:
+  leaving:
+    short: Going out
+    label: "Outside, it has the address of the node"
+    kind: Concept
+    body:
+      - >-
+        The Pod <code>api</code> calls a payment service on the internet. Often the service sees <b>the address of the node</b>.
+      - >-
+        The address of a Pod is for the inside. So the node puts its own on the call. That is <b>masquerading</b>.
+    cmd: "kubectl get nodes -o wide"
+    sceneAlt: >-
+      The Pod api, 10.1.0.11, on node-1 calls the payment service. The service sees 198.51.100.21, the address of the node.
+
+  limit:
+    short: Close it
+    label: "Say where the Pod may go"
+    kind: Action
+    body:
+      - >-
+        Must <code>api</code> reach the whole internet? In a policy, <code>ipBlock</code> is a <b>range of addresses</b> that it may call.
+      - >-
+        Here it is the payment service, on port 443. Port 53 is open for names. <b>All the rest is closed</b>.
+    cmd: "kubectl apply -f api-out.yaml"
+    sceneAlt: >-
+      A line goes around the Pod api. The arrow to the payment service goes out. The arrow to another site stops at the line.
+
+  fixed:
+    short: One address
+    label: "One address for all your calls"
+    kind: Concept
+    body:
+      - >-
+        The payment service wants a list of your addresses. But you have ten nodes, and they change.
+      - >-
+        With an <b>egress gateway</b>, the calls you choose go out through one certain node. The service sees <b>the same address</b>.
+    note:
+      title: "Is it a part of Kubernetes?"
+      text: "No. Some network plugins have one, for example Cilium."
+    sceneAlt: >-
+      Pods on two nodes call through the egress gateway, 198.51.100.50. The payment service sees that address.
+
+  name:
+    short: A short name
+    label: "A name inside for a service outside"
+    kind: Concept
+    body:
+      - >-
+        An <b>ExternalName</b> Service gives an outside name a short one. The app asks for <code>pay</code>, and DNS answers <code>pay.example.com</code>.
+      - >-
+        It is only a name. The call goes <b>straight to the outside</b>.
+    note:
+      title: "Does it work with HTTPS?"
+      text: "Often not. The certificate is for <code>pay.example.com</code>, but the app asked for <code>pay</code>."
+    cmd: "kubectl create service externalname pay --external-name pay.example.com"
+    sceneAlt: >-
+      The Pod api asks for the Service pay, which stands for pay.example.com. Its call goes straight to the payment service.
+
+  clusters:
+    short: Two clusters
+    label: "A Service from another cluster"
+    kind: Concept
+    body:
+      - >-
+        Your database runs in a second cluster. With the <b>Multi-Cluster Services API</b>, that cluster exports its Service.
+      - >-
+        Your cluster gets <b>an import</b> of it, and <code>api</code> calls it by a name. You have to install this API.
+    sceneAlt: >-
+      The Pod api in cluster 1 calls the import of db there. The import leads to the Service db in cluster 2.
+
+  network:
+    short: Two networks
+    label: "A Pod with a second network"
+    kind: Concept
+    body:
+      - >-
+        A Pod has one network. Some need <b>one more</b>, for example a fast one only for storage.
+      - >-
+        <b>Multus</b> is a network plugin that calls other plugins. So a Pod gets a second connection.
+    sceneAlt: >-
+      The Pod api has two arrows: one to the cluster network, eth0, and one to a second network, net1.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        Outside, a Pod often has <b>the address of its node</b>.
+      - >-
+        A policy with <b>ipBlock</b> says where it may go.
+      - >-
+        <b>Egress gateway</b>: one address for all the calls that go out.
+    leadsTo: "So many rules on each node. How can you see what they do to a call?"
+    check:
+      question: "A bank lets in only one address. Your Pods run on ten nodes. What do you need?"
+      answer: "An egress gateway. Without one, the bank can see ten addresses, one for each node."
+    sceneAlt: >-
+      Pods on two nodes call through the egress gateway. The payment service sees its address.

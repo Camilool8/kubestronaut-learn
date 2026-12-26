@@ -71,7 +71,7 @@ Checkpoint: **CKA**-WS, **CKA**-AR, **CKA**-TS, **CKAD**-DB, **CKAD**-DEP, **CKA
 | 03.5 | **The request path.** Authentication → authorization → admission → validation → etcd. |
 | 03.6 | **Alpha, beta, GA and feature gates.** What a maturity badge promises. |
 | 03.7 | **Deprecation policy and API migrations.** How long you have before something breaks. |
-| 03.8 | **Finalizers, owner references, garbage collection.** Why deletes cascade or hang. |
+| 03.8 | **Finalizers and owner references.** Why deletes cascade or hang. |
 | 03.9 | **How Kubernetes changes.** KEPs, SIGs, three releases a year, support windows, skew. |
 
 ### 04 Workloads
@@ -112,7 +112,7 @@ Checkpoint: **CKA**-SN, **CKA**-TS, **CKAD**-NET, **KCNA**-CO
 | 06.2 | **Services and EndpointSlices.** A stable name in front of moving Pods. |
 | 06.3 | **kube-proxy: iptables, nftables, IPVS, eBPF.** How a virtual IP becomes a real Pod. |
 | 06.4 | **Traffic locality.** Keeping traffic in the zone or on the node. |
-| 06.5 | **DNS and CoreDNS.** Names for Services and Pods. |
+| 06.5 | **DNS with CoreDNS.** Names for Services and Pods. |
 | 06.6 | **Debugging Service traffic.** From "connection refused" to the broken hop. |
 
 ### 07 Networking II: traffic in, out and between
@@ -123,11 +123,11 @@ Checkpoint: **CKA**-SN, **CKAD**-NET
 |---|---|
 | 07.1 | **Ingress and Ingress controllers.** The old front door, still standing. |
 | 07.2 | **Gateway API.** Role-oriented routing as CRDs. |
-| 07.3 | **TLS at the edge with cert-manager.** Certificates that renew themselves. |
+| 07.3 | **TLS with cert-manager.** Certificates that renew themselves. |
 | 07.4 | **NetworkPolicy.** From default-allow to least-privilege traffic. |
-| 07.5 | **Service mesh and Pod-to-Pod encryption.** mTLS, sidecar versus ambient. |
-| 07.6 | **Egress, multi-cluster and multi-network.** Leaving the cluster and joining others. |
-| 07.7 | **eBPF networking and network observability.** Cilium and Hubble. |
+| 07.5 | **Service mesh and encryption.** mTLS, sidecar versus ambient. |
+| 07.6 | **Egress and multi-cluster.** Leaving the cluster and joining others. |
+| 07.7 | **eBPF and seeing the network.** Cilium and Hubble. |
 
 ### 08 Storage
 

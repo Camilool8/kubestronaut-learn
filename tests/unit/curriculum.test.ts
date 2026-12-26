@@ -2,7 +2,7 @@ import { chapters } from "../../src/curriculum/chapters";
 import { chapterPath, lessonPath } from "../../src/curriculum/urls";
 import { c } from "../../src/curriculum/text";
 import { READY } from "../../src/curriculum/ready";
-import { registry } from "../../src/lessons/registry";
+import { loadLesson, registry } from "../../src/lessons/registry";
 
 test("curriculum shape", () => {
   expect(chapters).toHaveLength(21);
@@ -59,4 +59,9 @@ test("exam curriculum links use the current file names, which carry no version",
       expect(s.url, `${def.id} ${s.id}`).toMatch(/\/blob\/main\/[A-Z]+_Curriculum\.pdf$/);
     }
   }
+});
+
+// The list, the "Next lesson" button and the page itself name the same lesson.
+test("a lesson has one title, in the list and on its page", async () => {
+  for (const id of READY) expect((await loadLesson(id)).text.title, id).toBe(c(`lessons.${id}.title`));
 });

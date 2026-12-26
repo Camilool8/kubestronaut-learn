@@ -1,0 +1,249 @@
+lesson: "7.5"
+claims:
+  - id: c1
+    where: summary
+    claim: "A call that a policy allows can still be unencrypted; a NetworkPolicy does not do TLS."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "Anything TLS related (use a service mesh or ingress controller for this)."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page does not say that anyone on the network can read a plain call. That depends on who can see the traffic."
+  - id: c2
+    where: steps.plain.body.1
+    claim: "Plain text can be read by somebody on the way between the two sides."
+    source: mdn-tls
+    url: https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Transport_Layer_Security
+    passage: "can read and modify the traffic exchanged"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page says this of an attacker between a browser and a server when HTTPS is missing."
+  - id: c3
+    where: steps.plain.body.2
+    claim: "A policy gives db no proof of who calls: it selects by labels and addresses, not by a certificate."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "Anything TLS related (use a service mesh or ingress controller for this)."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page says nothing about db seeing only an address; that part is an inference."
+  - id: c4
+    where: steps.mtls.body.1
+    claim: "With mutual TLS both sides are validated, not only one."
+    source: mtls
+    url: https://glossary.cncf.io/mutual-transport-layer-security/
+    passage: "instead of validating the identity of just one connection, both sides are validated."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page does not mention HTTPS or a server certificate. The words only the server shows a certificate are ordinary TLS and are not on this page; say usually."
+  - id: c5
+    where: steps.mtls.body.2
+    claim: "mTLS authenticates both sides and encrypts the messages between them."
+    source: mtls
+    url: https://glossary.cncf.io/mutual-transport-layer-security/
+    passage: "mTLS is a technique used to authenticate and encrypt messages sent between two services."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c6
+    where: steps.mesh.body.1
+    claim: "A service mesh pairs each Pod with a proxy (sidecar model)."
+    source: mesh
+    url: https://glossary.cncf.io/service-mesh/
+    passage: "The Sidecar Container model pairs each pod with a proxy."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c7
+    where: steps.mesh.body.2
+    claim: "A mesh works across the services of a cluster without code changes, so the app does not change."
+    source: mesh
+    url: https://glossary.cncf.io/service-mesh/
+    passage: "uniformly across all services across a cluster without requiring code changes."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The CNCF mesh page does not mention mTLS or encryption by a mesh; Istio and Linkerd pages do."
+  - id: c8
+    where: steps.mesh.body.2
+    claim: "The proxies encrypt the calls between them: in Istio they get certificates and start mutual TLS with each other."
+    source: istio-security
+    url: https://istio.io/latest/docs/concepts/security/
+    passage: "The client side Envoy starts a mutual TLS handshake with the server side Envoy."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Condition: if authentication policies disable mutual TLS mode, Istio continues to use plain text between the proxies."
+  - id: c9
+    where: steps.mesh.body.2
+    claim: "Linkerd turns on mutual TLS between meshed Pods without extra work."
+    source: linkerd-mtls
+    url: https://linkerd.io/2/features/automatic-mtls/
+    passage: "Linkerd automatically enables mutually-authenticated Transport Layer Security (mTLS)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Conditions on the page: plain text is still accepted from non-meshed sources by default, and traffic to non-meshed Pods bypasses mTLS."
+  - id: c10
+    where: steps.sidecar.body.1
+    claim: "In sidecar mode each application gets an Envoy proxy injected as a sidecar."
+    source: istio-modes
+    url: https://istio.io/latest/docs/overview/dataplane-modes/
+    passage: "Each application you deploy has an Envoy proxy injected as a sidecar."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c11
+    where: steps.sidecar.body.2
+    claim: "Sidecars cost resources (memory and CPU for every Pod)."
+    source: istio-modes
+    url: https://istio.io/latest/docs/overview/dataplane-modes/
+    passage: "Sidecar mode is well understood and thoroughly battle-tested, but comes with a resource cost and operational overhead."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The number 100 Pods, 100 proxies follows from one proxy per Pod."
+  - id: c12
+    where: steps.sidecar.body.2
+    claim: "A Pod that already runs must be started again to get a sidecar."
+    source: istio-modes
+    url: https://istio.io/latest/docs/overview/dataplane-modes/
+    passage: "Label a namespace and restart all pods to have sidecars added."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The sidecar injection page says: Injection occurs at pod creation time."
+  - id: c13
+    where: steps.sidecar.cmd
+    claim: "The label istio-injection=enabled on a namespace turns on sidecar injection (default revision; a revisioned install uses istio.io/rev)."
+    source: istio-sidecar-injection
+    url: https://istio.io/latest/docs/setup/additional-setup/sidecar-injection/
+    passage: "When you set the `istio-injection=enabled` label on a namespace"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The Dataplane Modes page cited in lesson.ts does not have this label; this page does. Existing Pods need replacing. Add this page to the sources of the sidecar step."
+  - id: c14
+    where: steps.ambient.body.1
+    claim: "In ambient mode one proxy per node (ztunnel) serves the Pods, not a sidecar per Pod."
+    source: istio-ambient
+    url: https://istio.io/latest/docs/ambient/overview/
+    passage: "a purpose-built, per-node proxy that powers Istio\u2019s ambient data plane mode."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The Dataplane Modes page says: All traffic is proxied through a Layer 4-only node proxy."
+  - id: c15
+    where: steps.ambient.body.2
+    claim: "In ambient mode you label the namespace and no Pod restart is needed."
+    source: istio-modes
+    url: https://istio.io/latest/docs/overview/dataplane-modes/
+    passage: "Label a namespace - no pod restart required."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c16
+    where: steps.ambient.cmd
+    claim: "The label istio.io/dataplane-mode=ambient adds a namespace to ambient mode."
+    source: istio-ambient-add
+    url: https://istio.io/latest/docs/ambient/usage/add-workloads/
+    passage: "there is no need to restart applications to add them to the mesh."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The pages cited in lesson.ts do not give the label; this page does (add istio.io/dataplane-mode=ambient to the namespace; it can also go on a single Pod)."
+  - id: c17
+    where: steps.ambient.note
+    claim: "A waypoint is an optional Envoy proxy for Layer 7 features such as HTTP rules; the node proxy is Layer 4 only."
+    source: istio-modes
+    url: https://istio.io/latest/docs/overview/dataplane-modes/
+    passage: "optionally a per-namespace Envoy proxy for Layer 7 features."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Ambient overview: ztunnel is scoped to L3 and L4 functions such as mTLS. A waypoint is per namespace, not per node."
+  - id: c18
+    where: steps.without.body.1
+    claim: "Cilium can encrypt traffic between Pods on different nodes with WireGuard, without a mesh."
+    source: cilium-wg
+    url: https://docs.cilium.io/en/stable/security/network/encryption-wireguard/
+    passage: "Packets are not encrypted when they are destined to the same node from which they were sent."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page covers traffic between nodes. Inside one node nothing is encrypted. The lesson says between the nodes, which is right; it could add that inside a node the call stays plain."
+  - id: c19
+    where: steps.without.body.2
+    claim: "With Cilium WireGuard the keys belong to the nodes, not to the Pods."
+    source: cilium-wg
+    url: https://docs.cilium.io/en/stable/security/network/encryption-wireguard/
+    passage: "Each node automatically creates its own encryption key-pair"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Packets between two Pods on the same node are not encrypted; the lesson speaks only of the way between the nodes."
+  - id: c20
+    where: steps.recap.body.1
+    claim: "mTLS: both sides show a certificate and the call is encrypted."
+    source: mtls
+    url: https://glossary.cncf.io/mutual-transport-layer-security/
+    passage: "mTLS is a technique used to authenticate and encrypt messages sent between two services."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c21
+    where: steps.recap.body.2
+    claim: "A service mesh runs proxies for the apps."
+    source: mesh
+    url: https://glossary.cncf.io/service-mesh/
+    passage: "The Sidecar Container model pairs each pod with a proxy."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The CNCF mesh page does not mention mTLS; the Istio and Linkerd pages do."
+  - id: c22
+    where: steps.recap.body.3
+    claim: "The proxies run in each Pod (sidecar) or on each node (ambient)."
+    source: istio-modes
+    url: https://istio.io/latest/docs/overview/dataplane-modes/
+    passage: "All traffic is proxied through a Layer 4-only node proxy."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c23
+    where: steps.recap.check.answer
+    claim: "A Pod gets its sidecar when it is created, so old Pods have to be replaced; restarting the Deployment makes new Pods with the sidecar."
+    source: istio-sidecar-injection
+    url: https://istio.io/latest/docs/setup/additional-setup/sidecar-injection/
+    passage: "Kill the running pod and verify a new pod is created with the injected sidecar."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Injection occurs at pod creation time."

@@ -59,7 +59,7 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 | 3.5 | The request path | yes | 47/47 | 12/12 | own cluster |  |
 | 3.6 | Alpha, beta, GA and feature gates | yes | 36/36 | 6/6 | own cluster |  |
 | 3.7 | Deprecation policy and API migrations | yes | 58/58 | 11/11 | ckad-mock-01 q18 |  |
-| 3.8 | Finalizers, owner references, garbage collection | yes | 40/40 | 8/8 | own cluster |  |
+| 3.8 | Finalizers and owner references | yes | 40/40 | 8/8 | own cluster |  |
 | 3.9 | How Kubernetes changes | yes | 41/41 | 2/2 | own cluster |  |
 
 ## 04 Workloads
@@ -94,7 +94,7 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 | 6.2 | Services and EndpointSlices | yes | 49/49 | 9/9 | cka-mock-01 q03, cka-mock-01 q17, ckad-mock-01 q19, ckad-mock-01 q20, kcna-mock q14, kcna-mock q15, kcna-mock q67 |  |
 | 6.3 | kube-proxy: iptables, nftables, IPVS, eBPF | yes | 48/48 | 9/9 | kcna-mock q35 |  |
 | 6.4 | Traffic locality | yes | 37/37 | 9/9 | own cluster |  |
-| 6.5 | DNS and CoreDNS | yes | 60/60 | 11/11 | cka-mock-01 q04, kcna-mock q16 |  |
+| 6.5 | DNS with CoreDNS | yes | 60/60 | 11/11 | cka-mock-01 q04, kcna-mock q16 |  |
 | 6.6 | Debugging Service traffic | yes | 34/34 | 13/13 | cka-mock-01 q03, ckad-mock-01 q19, kcna-mock q67, kcna-mock q42, kcna-mock q71 |  |
 
 ## 07 Networking II: traffic in, out and between
@@ -103,11 +103,11 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 |---|---|---|---|---|---|---|
 | 7.1 | Ingress and Ingress controllers | yes | 43/43 | 13/14 | ckad-mock-01 q08, cka-mock-01 q18, ckad-mock-01 q37, kcna-mock q68 |  |
 | 7.2 | Gateway API | yes | 56/56 | 9/10 | cka-mock-01 q14 |  |
-| 7.3 | TLS at the edge with cert-manager | yes | 55/55 | 8/9 | ckad-mock-01 q37 |  |
+| 7.3 | TLS with cert-manager | yes | 55/55 | 8/9 | ckad-mock-01 q37 |  |
 | 7.4 | NetworkPolicy | yes | 46/46 | 7/7 | cka-mock-01 q16, ckad-mock-01 q03, ckad-mock-01 q38, kcna-mock q37, kcna-mock q61, kcna-mock q71 |  |
-| 7.5 | Service mesh and Pod-to-Pod encryption | yes | 40/40 | none | nothing to run |  |
-| 7.6 | Egress, multi-cluster and multi-network | yes | 45/45 | 10/10 | own cluster |  |
-| 7.7 | eBPF networking and network observability | yes | 28/28 | none | nothing to run |  |
+| 7.5 | Service mesh and encryption | yes | 40/40 | none | nothing to run |  |
+| 7.6 | Egress and multi-cluster | yes | 45/45 | 10/10 | own cluster |  |
+| 7.7 | eBPF and seeing the network | yes | 28/28 | none | nothing to run |  |
 
 ## 08 Storage
 

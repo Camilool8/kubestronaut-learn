@@ -169,7 +169,9 @@ A new object must be told apart at a glance, and colour alone does not do that. 
    to (5.5). A person is an identity card, and a program's identity is a ServiceAccount, a `config` block (5.4). An EndpointSlice
    (6.2) and the rules that kube-proxy writes on a node (6.3) are sheets, because they are lists that somebody writes. The network
    plugin is a program that plugs in (`app`, 6.1), CoreDNS a Pod with a band (`pod-alt`, 6.5), and a zone a plot on the floor
-   with nodes on it (`region`, 6.4). The Kubernetes
+   with nodes on it (`region`, 6.4). A policy is a sheet too, and the line it draws around a Pod is a `region` on the floor (7.4);
+   a whole cluster that is one of two is a `region` as well (7.6). A proxy, and a program in the kernel, are programs (`app`, 7.5, 7.7),
+   but a proxy inside an open Pod is a container, because there it is one. The Kubernetes
    project, as something a company owns or joins, is a white badge with seven sides and a ship's wheel (`helm`); a cluster is never
    drawn with it, and a company is an identity card. An interface such as the CRI is an outlet with two slots
    on the side of a block (`socket`), and a part that fits it has two prongs (`app` with `plug`). A point in time is a
