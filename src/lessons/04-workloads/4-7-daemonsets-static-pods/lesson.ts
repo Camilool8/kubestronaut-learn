@@ -5,7 +5,7 @@ export default defineLesson<DaemonState>({
   id: "4.7",
   chapter: "04",
   slug: "daemonsets-static-pods",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "CKAD", bank: "ckad-mock-01", domain: "Application Design and Build", weight: 20, source: "ckad-curriculum" },
   sources: [

@@ -5,7 +5,7 @@ export default defineLesson<BuildState>({
   id: "14.2",
   chapter: "14",
   slug: "building-cluster-with-kubeadm",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "CKA", bank: "cka-mock-01", domain: "Cluster Architecture, Installation and Configuration", weight: 25, source: "cka-curriculum" },
   sources: [
@@ -18,7 +18,7 @@ export default defineLesson<BuildState>({
   code: {
     file: "kubeadm.yaml",
     language: "yaml",
-    lines: ["apiVersion: kubeadm.k8s.io/v1beta4", "kind: ClusterConfiguration", "kubernetesVersion: v1.37.0", "controlPlaneEndpoint: \"k8s.example.com:6443\"", "networking:", "  podSubnet: 10.244.0.0/16"],
+    lines: ["apiVersion: kubeadm.k8s.io/v1beta4", "kind: ClusterConfiguration", "kubernetesVersion: v1.38.0", "controlPlaneEndpoint: \"k8s.example.com:6443\"", "networking:", "  podSubnet: 10.244.0.0/16"],
   },
   steps: [
     { id: "init", state: STATES["init"], lines: [3, 4, 6], sources: ["init"] },

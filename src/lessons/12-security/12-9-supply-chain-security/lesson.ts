@@ -5,7 +5,7 @@ export default defineLesson<ChainState>({
   id: "12.9",
   chapter: "12",
   slug: "supply-chain-security",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "KCNA", bank: "kcna-mock", domain: "Container Orchestration", weight: 28, source: "kcna-curriculum" },
   sources: [

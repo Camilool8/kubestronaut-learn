@@ -5,7 +5,7 @@ export default defineLesson<ClaimState>({
   id: "8.2",
   chapter: "08",
   slug: "persistentvolumes-claims",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "CKA", bank: "cka-mock-01", domain: "Storage", weight: 10, source: "cka-curriculum" },
   sources: [

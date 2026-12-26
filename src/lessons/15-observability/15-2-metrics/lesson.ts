@@ -5,7 +5,7 @@ export default defineLesson<MetricState>({
   id: "15.2",
   chapter: "15",
   slug: "metrics",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "CKA", bank: "cka-mock-01", domain: "Troubleshooting", weight: 30, source: "cka-curriculum" },
   sources: [

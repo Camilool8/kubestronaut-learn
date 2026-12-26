@@ -5,7 +5,7 @@ export default defineLesson<GatewayState>({
   id: "7.2",
   chapter: "07",
   slug: "gateway-api",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "CKA", bank: "cka-mock-01", domain: "Services and Networking", weight: 20, source: "cka-curriculum" },
   sources: [

@@ -5,7 +5,7 @@ export default defineLesson<CoreState>({
   id: "9.6",
   chapter: "09",
   slug: "resource-managers-numa",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: null,
   sources: [

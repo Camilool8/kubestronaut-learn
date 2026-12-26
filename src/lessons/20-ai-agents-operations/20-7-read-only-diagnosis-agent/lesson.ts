@@ -5,7 +5,7 @@ export default defineLesson<BuildState>({
   id: "20.7",
   chapter: "20",
   slug: "read-only-diagnosis-agent",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: null,
   sources: [

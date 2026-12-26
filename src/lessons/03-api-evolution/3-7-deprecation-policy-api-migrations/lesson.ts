@@ -7,7 +7,7 @@ export default defineLesson<State>({
   id: "3.7",
   chapter: "03",
   slug: "deprecation-policy-api-migrations",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [{ api: "batch/v1 CronJob", stage: "GA", since: "1.21", source: "cron-jobs" }],
   exam: { cert: "CKAD", bank: "ckad-mock-01", domain: "Application Observability and Maintenance", weight: 15, source: "ckad-curriculum" },
   sources: [

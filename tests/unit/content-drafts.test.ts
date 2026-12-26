@@ -14,6 +14,7 @@ import { chapters } from "../../src/curriculum/chapters";
 import { c } from "../../src/curriculum/text";
 import { lessonPath } from "../../src/curriculum/urls";
 import { defineLesson, parseLessonText, validateLessonText, type LessonDef, type LessonText } from "../../src/lessons/define";
+import { checkFreshness } from "../../src/lessons/freshness";
 import { checkPractice } from "../../src/lessons/load";
 
 declare const process: { cwd(): string; env: Record<string, string | undefined> };
@@ -113,8 +114,10 @@ function draftProblems(d: Draft): string[] {
   const stepIds: string[] = (s.steps ?? []).map((x: Any) => x.id);
   const sourceIds = new Set<string>((s.sources ?? []).map((x: Any) => x.id));
 
-  // Freshness: a draft is written against the course's minor, or carries a calendar check that is not in the future.
-  if (s.verifiedAgainst !== undefined && s.verifiedAgainst !== course.kubernetes) out.push(`verifiedAgainst "${s.verifiedAgainst}" is not the course minor ${course.kubernetes}`);
+  // Freshness: a draft says which minor it was written against, never one the course has not reached. A published
+  // lesson moves on with the course (tests/unit/freshness-gate.test.ts); its draft stays as the record of its writing.
+  if (s.verifiedAgainst !== undefined && checkFreshness([{ id: s.id, status: "ready", verifiedAgainst: course.kubernetes }], s.verifiedAgainst, new Date()).length > 0)
+    out.push(`verifiedAgainst "${s.verifiedAgainst}" is newer than the course minor ${course.kubernetes}`);
   if (s.checkedOn !== undefined && !ISO_DATE.test(String(s.checkedOn))) out.push(`checkedOn "${s.checkedOn}" is not an ISO date`);
 
   // Facts: every step gives every declared fact a number inside its limits; at most three are stage counts.

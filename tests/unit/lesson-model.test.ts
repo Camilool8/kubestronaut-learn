@@ -9,7 +9,7 @@ function fixtureDef(): LessonDef<number> {
     id: "4.4",
     chapter: "04",
     slug: "replicasets-deployments",
-    verifiedAgainst: "1.37",
+    verifiedAgainst: "1.38",
     maturity: [{ api: "apps/v1 Deployment", stage: "GA", since: "1.9", source: "s1" }],
     exam: { cert: "CKAD", bank: "ckad-mock-01", domain: "Application Deployment", weight: 20, source: "s1" },
     sources: [{ id: "s1", title: "Deployments", url: "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/", publisher: "Kubernetes" }],

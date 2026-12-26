@@ -5,7 +5,7 @@ export default defineLesson<HelpersState>({
   id: "13.4",
   chapter: "13",
   slug: "api-aggregation-webhooks",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: null,
   sources: [

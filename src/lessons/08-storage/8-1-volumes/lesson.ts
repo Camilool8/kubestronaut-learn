@@ -5,7 +5,7 @@ export default defineLesson<VolumeState>({
   id: "8.1",
   chapter: "08",
   slug: "volumes",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [{ api: "image volume (Pod spec.volumes[].image)", stage: "GA", since: "1.36", source: "image-task" }],
   exam: { cert: "CKAD", bank: "ckad-mock-01", domain: "Application Design and Build", weight: 20, source: "ckad-curriculum" },
   sources: [

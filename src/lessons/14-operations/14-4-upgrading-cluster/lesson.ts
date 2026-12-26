@@ -5,7 +5,7 @@ export default defineLesson<UpgradeState>({
   id: "14.4",
   chapter: "14",
   slug: "upgrading-cluster",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "CKA", bank: "cka-mock-01", domain: "Cluster Architecture, Installation and Configuration", weight: 25, source: "cka-curriculum" },
   sources: [

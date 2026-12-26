@@ -5,7 +5,7 @@ export default defineLesson<VaultState>({
   id: "12.7",
   chapter: "12",
   slug: "secrets-done-right",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [{ api: "KMS v2 encryption provider", stage: "GA", since: "1.29", source: "kms" }],
   exam: { cert: "KCNA", bank: "kcna-mock", domain: "Container Orchestration", weight: 28, source: "kcna-curriculum" },
   sources: [

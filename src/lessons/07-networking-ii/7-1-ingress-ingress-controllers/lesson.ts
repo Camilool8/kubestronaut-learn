@@ -5,7 +5,7 @@ export default defineLesson<IngressState>({
   id: "7.1",
   chapter: "07",
   slug: "ingress-ingress-controllers",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "CKA", bank: "cka-mock-01", domain: "Services and Networking", weight: 20, source: "cka-curriculum" },
   sources: [

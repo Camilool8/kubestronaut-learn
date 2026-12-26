@@ -5,7 +5,7 @@ export default defineLesson<CostState>({
   id: "18.7",
   chapter: "18",
   slug: "cost-sustainability",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: null,
   sources: [

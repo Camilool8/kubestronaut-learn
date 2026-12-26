@@ -29,7 +29,7 @@ export default defineLesson<DeployState>({
   id: "4.4",
   chapter: "04",
   slug: "replicasets-deployments",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [{ api: "apps/v1", stage: "GA", since: "1.9", source: "release-1-9" }],
   exam: { cert: "CKAD", bank: "ckad-mock-01", domain: "Application Deployment", weight: 20, source: "ckad-curriculum" },
   sources: [

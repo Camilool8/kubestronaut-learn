@@ -5,7 +5,7 @@ export default defineLesson<SpreadState>({
   id: "10.4",
   chapter: "10",
   slug: "topology-spread-constraints",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "CKA", bank: "cka-mock-01", domain: "Workloads and Scheduling", weight: 15, source: "cka-curriculum" },
   sources: [

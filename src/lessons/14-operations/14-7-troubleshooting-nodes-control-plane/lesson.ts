@@ -5,7 +5,7 @@ export default defineLesson<SickState>({
   id: "14.7",
   chapter: "14",
   slug: "troubleshooting-nodes-control-plane",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "CKA", bank: "cka-mock-01", domain: "Troubleshooting", weight: 30, source: "cka-curriculum" },
   sources: [

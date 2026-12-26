@@ -5,7 +5,7 @@ export default defineLesson<PlacesState>({
   id: "18.5",
   chapter: "18",
   slug: "multi-cluster-edge-vms",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: null,
   sources: [

@@ -74,11 +74,11 @@ What makes a blueprint work:
 - **Steps are one idea each**, with id, kind, short (24 characters at most), label, fact values, what it says and what it shows.
 - **The scene uses the visual vocabulary.** Name a box kind and icon for every actor. When nothing fits, write `NEW` and why. New elements asked for so far: `app`, `os`, `boundary`, `socket`, `core-ring`, `control-plane`, `namespace`, `identity`, `access`, and icons `vol`, `api`, `sa`, `role`, `rb`, `c-role`. Reuse these names.
 - **Exam mapping** only when the chapter's checkpoint and the current curriculum both support it. KCNA maps at domain level, because its curriculum lists no objectives. Lessons with no API get `MATURITY: []`; an API whose "since" version no primary page states gets no maturity entry.
-- **Freshness.** `verifiedAgainst: "1.37"` for lessons that follow Kubernetes; `checkedOn` with `maxAgeDays: 90` for history, governance, exam logistics and product news.
+- **Freshness.** `verifiedAgainst: "1.38"` for lessons that follow Kubernetes; `checkedOn` with `maxAgeDays: 90` for history, governance, exam logistics and product news.
 
 ## Sources
 
-Primary sources only: kubernetes.io for the course minor (1.37), the project's own site, the original paper or announcement, man7.org and kernel.org for Linux, lwn.net for kernel history, cncf.io and `github.com/cncf` for ecosystem status and curricula. An Internet Archive copy of a publisher's own removed page counts as that page; cite the archive URL. Wikipedia and vendor blogs about someone else's product do not count.
+Primary sources only: kubernetes.io for the course minor (1.38), the project's own site, the original paper or announcement, man7.org and kernel.org for Linux, lwn.net for kernel history, cncf.io and `github.com/cncf` for ecosystem status and curricula. An Internet Archive copy of a publisher's own removed page counts as that page; cite the archive URL. Wikipedia and vendor blogs about someone else's product do not count.
 
 Exam weights and objectives come from the current files in `github.com/cncf/curriculum` (`CKA_Curriculum.pdf`, `CKAD_Curriculum.pdf`, `KCNA_Curriculum.pdf`), never from memory.
 

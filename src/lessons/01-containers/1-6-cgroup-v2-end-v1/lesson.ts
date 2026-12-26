@@ -7,7 +7,7 @@ export default defineLesson<State>({
   id: "1.6",
   chapter: "01",
   slug: "cgroup-v2-end-v1",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "CKA", bank: "cka-mock-01", domain: "Cluster Architecture, Installation and Configuration", weight: 25, source: "cka-curriculum" },
   sources: [

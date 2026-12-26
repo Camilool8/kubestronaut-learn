@@ -5,7 +5,7 @@ export default defineLesson<PatternsState>({
   id: "18.2",
   chapter: "18",
   slug: "multi-container-patterns",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "CKAD", bank: "ckad-mock-01", domain: "Application Design and Build", weight: 20, source: "ckad-curriculum" },
   sources: [

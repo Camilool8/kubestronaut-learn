@@ -5,7 +5,7 @@ export default defineLesson<ServiceState>({
   id: "6.2",
   chapter: "06",
   slug: "services-endpointslices",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [{ api: "v1 Endpoints", stage: "Deprecated", since: "1.33", source: "service" }],
   exam: { cert: "CKA", bank: "cka-mock-01", domain: "Services and Networking", weight: 20, source: "cka-curriculum" },
   sources: [

@@ -5,7 +5,7 @@ export default defineLesson<InjectState>({
   id: "20.3",
   chapter: "20",
   slug: "prompt-injection-through-cluster",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: null,
   sources: [

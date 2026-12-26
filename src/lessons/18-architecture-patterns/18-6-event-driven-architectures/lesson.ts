@@ -5,7 +5,7 @@ export default defineLesson<EventState>({
   id: "18.6",
   chapter: "18",
   slug: "event-driven-architectures",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: null,
   sources: [

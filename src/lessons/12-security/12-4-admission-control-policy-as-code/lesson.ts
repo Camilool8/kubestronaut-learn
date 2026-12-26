@@ -5,7 +5,7 @@ export default defineLesson<DoorState>({
   id: "12.4",
   chapter: "12",
   slug: "admission-control-policy-as-code",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [{ api: "ValidatingAdmissionPolicy (admissionregistration.k8s.io/v1)", stage: "GA", since: "1.30", source: "vap" }],
   exam: { cert: "CKAD", bank: "ckad-mock-01", domain: "Application Environment, Configuration and Security", weight: 25, source: "ckad-curriculum" },
   sources: [

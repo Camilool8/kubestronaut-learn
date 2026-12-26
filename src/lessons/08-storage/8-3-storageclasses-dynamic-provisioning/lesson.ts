@@ -5,7 +5,7 @@ export default defineLesson<ClassState>({
   id: "8.3",
   chapter: "08",
   slug: "storageclasses-dynamic-provisioning",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "CKA", bank: "cka-mock-01", domain: "Storage", weight: 10, source: "cka-curriculum" },
   sources: [

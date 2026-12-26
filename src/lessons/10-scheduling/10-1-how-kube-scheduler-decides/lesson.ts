@@ -5,7 +5,7 @@ export default defineLesson<PickState>({
   id: "10.1",
   chapter: "10",
   slug: "how-kube-scheduler-decides",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "KCNA", bank: "kcna-mock", domain: "Kubernetes Fundamentals", weight: 44, source: "kcna-curriculum" },
   sources: [

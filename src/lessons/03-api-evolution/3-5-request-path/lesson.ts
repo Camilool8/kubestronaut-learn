@@ -5,7 +5,7 @@ export default defineLesson<PathState>({
   id: "3.5",
   chapter: "03",
   slug: "request-path",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "CKAD", bank: "ckad-mock-01", domain: "Application Environment, Configuration and Security", weight: 25, source: "ckad-curriculum" },
   sources: [

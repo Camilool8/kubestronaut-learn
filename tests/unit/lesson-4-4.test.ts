@@ -61,7 +61,7 @@ test("the eleven steps in order, ending with a Recap", () => {
     "recap",
   ]);
   expect(text.steps.recap!.kind).toBe("Recap");
-  expect(def.verifiedAgainst).toBe("1.37");
+  expect(def.verifiedAgainst).toBe("1.38");
   expect(def.maturity).toEqual([{ api: "apps/v1", stage: "GA", since: "1.9", source: "release-1-9" }]);
   expect(def.exam).toEqual({
     cert: "CKAD",
