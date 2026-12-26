@@ -157,9 +157,9 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
-| 12.1 | The 4Cs and the Kubernetes threat model | yes | 32/32 | none | nothing to run |  |
+| 12.1 | The 4Cs of security | yes | 32/32 | none | nothing to run |  |
 | 12.2 | Authentication | yes | 42/42 | 18/18 | own cluster |  |
-| 12.3 | Authorization and RBAC | yes | 47/47 | 7/7 | cka-mock-01 q08, ckad-mock-01 q30, kcna-mock q26 |  |
+| 12.3 | Authorization with RBAC | yes | 47/47 | 7/7 | cka-mock-01 q08, ckad-mock-01 q30, kcna-mock q26 |  |
 | 12.4 | Admission control and policy as code | yes | 42/42 | 7/7 | own cluster |  |
 | 12.5 | Pod Security Standards and Admission | yes | 45/45 | 11/11 | own cluster |  |
 | 12.6 | Hardening the Pod: securityContext, capabilities, seccomp, AppArmor, SELinux, user namespaces | yes | 52/52 | 11/11 | ckad-mock-01 q07, ckad-mock-01 q24, kcna-mock q36, kcna-mock q65 |  |

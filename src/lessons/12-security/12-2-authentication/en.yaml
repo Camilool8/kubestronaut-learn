@@ -1,0 +1,134 @@
+title: Authentication
+summary: >-
+  A new colleague needs access to the cluster. You look for a command that adds a user, and there is none.
+
+facts: {}
+
+sceneLabels:
+  api: "API server"
+  sa: "ServiceAccount"
+  stored: "an object"
+  user: "A person"
+  noObj: "no object"
+  kubectl: "kubectl"
+  cert: "Certificate"
+  cn: "CN=ana, O=dev"
+  year: "until it ends"
+  ana: "ana"
+  dev: "group: dev"
+  stolen: "Attacker"
+  login: "Login service"
+  knows: "knows all people"
+  asks: "ana logs in"
+  token: "Token"
+  short: "short life"
+  left: "ana left"
+  noToken: "no new token"
+  visitor: "No key"
+  anon: "system:anonymous"
+  nobody: "almost no rights"
+  stop: "cannot be stopped"
+
+codeComments: {}
+
+steps:
+  people:
+    short: No users
+    label: "Kubernetes has no list of people"
+    kind: Concept
+    body:
+      - >-
+        A program has a ServiceAccount, and that is an object in the cluster. For a person there is <b>no such object</b>.
+      - >-
+        So a person must bring a proof. The API server checks it and reads the name from it. This is <b>authentication</b>.
+    cmd: "kubectl auth whoami"
+    sceneAlt: >-
+      A ServiceAccount is an object that the API server knows. For a person there is no object.
+
+  cert:
+    short: A certificate
+    label: "The name is in the certificate"
+    kind: Process
+    body:
+      - >-
+        Your kubeconfig can hold a <b>client certificate</b>, signed by the certificate authority of the cluster. In it, CN is the name, and O is the group.
+      - >-
+        The API server checks who signed it. Then the caller is <b>ana, group dev</b>.
+    cmd: "kubectl config view"
+    sceneAlt: >-
+      Kubectl shows a certificate with CN=ana and O=dev. The API server says: ana, group dev.
+
+  stolen:
+    short: A problem
+    label: "You cannot take it back"
+    kind: Rule
+    body:
+      - >-
+        Somebody steals the certificate of ana. You cannot cancel <b>one certificate</b>. It works until its end date.
+      - >-
+        Ana also stays in group dev that long. So do not use certificates <b>for people</b>.
+    sceneAlt: >-
+      An attacker uses the certificate of ana. The API server still says ana. A stamp says: cannot be stopped.
+
+  login:
+    short: A login
+    label: "Log in as you do at work"
+    kind: Process
+    body:
+      - >-
+        For people, use a <b>login service</b>, such as the one your company has. The way it talks to the cluster is <b>OpenID Connect</b>.
+      - >-
+        Ana logs in there and gets a token, with a name and often groups. The API server trusts tokens from this service.
+    sceneAlt: >-
+      Ana logs in at a login service and gets a token with a short life. The API server says: ana, group dev.
+
+  leave:
+    short: Ana leaves
+    label: "Close one account"
+    kind: Process
+    body:
+      - >-
+        Ana leaves the company, and you close the account at the login service. It now gives <b>no new token</b>.
+      - >-
+        The last token still works, but only until it ends. So give tokens <b>a short life</b>.
+    sceneAlt: >-
+      Ana left. The login service gives kubectl no new token.
+
+  nobody:
+    short: No proof
+    label: "A caller without a name"
+    kind: Rule
+    body:
+      - >-
+        Some calls come with no proof. If the cluster allows them, the caller is <b>system:anonymous</b>. By default, it has almost no rights.
+      - >-
+        A <b>wrong token</b> is different. The API server answers <code>401 Unauthorized</code>, and that is the end.
+    cmd: "kubectl get pods --as=system:anonymous"
+    sceneAlt: >-
+      A caller without a key reaches the API server, and gets the name system:anonymous.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Authentication</b>: who are you?
+      - >-
+        Programs use a <b>ServiceAccount</b>.
+      - >-
+        People use a <b>login service</b>, with short tokens.
+    leadsTo: "The API server knows ana now. What may ana do?"
+    check:
+      question: "You get <code>403 Forbidden</code>, not 401. Is your proof wrong?"
+      answer: "No. 401 means your proof is wrong. 403 means you have no right to do this."
+    sceneAlt: >-
+      Ana logs in at a login service and gets a token. The API server says: ana, group dev.
+
+examDetails:
+  - question: "How do you make a certificate for a new user?"
+    answer: "Make a key and a CertificateSigningRequest, and apply it. Run <code>kubectl certificate approve</code> with its name. Then read the certificate from its status."
+    source: { title: "Issue a Certificate for a Kubernetes API Client Using a CertificateSigningRequest", url: "https://kubernetes.io/docs/tasks/tls/certificate-issue-client-csr/" }
+  - question: "Which group does every known caller have?"
+    answer: "<code>system:authenticated</code>. Callers without a proof are in <code>system:unauthenticated</code>."
+    source: { title: "Authenticating", url: "https://kubernetes.io/docs/reference/access-authn-authz/authentication/" }
