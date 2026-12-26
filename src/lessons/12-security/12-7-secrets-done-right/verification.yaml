@@ -1,0 +1,485 @@
+lesson: "12.7"
+claims:
+  - id: c1
+    where: steps.base64.body.1
+    claim: "A Secret is like a ConfigMap, for values that not everybody should see: a password, a key, a token."
+    source: good
+    url: https://kubernetes.io/docs/concepts/security/secrets-good-practices/
+    passage: "a Secret is an object that stores sensitive information, such as passwords, OAuth tokens, and SSH keys."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c2
+    where: steps.base64.body.2
+    claim: "The values of a Secret are only written in base64, which is another way to write text that anyone can turn back."
+    source: good
+    url: https://kubernetes.io/docs/concepts/security/secrets-good-practices/
+    passage: "Base64 encoding is not an encryption method"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The Secret page also says base64 values are 'obscured but not secret'."
+  - id: c3
+    where: steps.etcd.body.1
+    claim: "The API server stores a Secret in etcd, by default as plain text."
+    source: secret
+    url: https://kubernetes.io/docs/concepts/configuration/secret/
+    passage: "Kubernetes Secrets are, by default, stored unencrypted in the API server's underlying data store"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The encryption page says: 'By default, the API server stores plain-text representations of resources into etcd'. True for the upstream API server without an EncryptionConfiguration; the pages do not describe managed services, which may switch encryption on for you."
+  - id: c4
+    where: steps.etcd.body.1
+    claim: "Before encryption was switched on, the raw etcd value of a Secret showed its value as readable text."
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: "By default, the API server stores plain-text representations of resources into etcd, with"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c5
+    where: steps.etcd.body.2
+    claim: "Whoever has a copy of etcd, for example an old backup, can read all the Secrets of the cluster."
+    source: secret
+    url: https://kubernetes.io/docs/concepts/configuration/secret/
+    passage: "Anyone with API access can retrieve or modify a Secret, and so can anyone with access to etcd."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page names access to etcd; an old backup is a copy of the same stored values, which is an inference and not a sentence of the page. It holds as long as the Secrets in it were stored unencrypted."
+  - id: c6
+    where: steps.etcd.body.2
+    claim: "The attacker needs no Role to read Secrets from etcd."
+    source: secret
+    url: https://kubernetes.io/docs/concepts/configuration/secret/
+    passage: "Anyone with API access can retrieve or modify a Secret, and so can anyone with access to etcd."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Access to etcd does not pass through the API server, so RBAC does not apply; the page lists it as a separate way in."
+  - id: c7
+    where: steps.encrypt.body.1
+    claim: "Give the API server a file with a key, and it locks each Secret before it stores it; this is encryption at rest."
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: "The first provider in the list is used to encrypt resources written into the storage."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The file is passed with --encryption-provider-config, and it must list secrets under resources and a provider other than identity first. Only Secrets written after the change are locked."
+  - id: c8
+    where: steps.encrypt.body.2
+    claim: "Old Secrets stay readable until you write them again."
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: "Performing a replace operation for each Secret will encrypt that content at rest,"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page also says that new objects get encrypted but stored ones need a rewrite."
+  - id: c9
+    where: steps.encrypt.body.2
+    claim: "After switching on an EncryptionConfiguration with aescbc, the old Secret in etcd was still readable, a new Secret began with k8s:enc:aescbc:v1:key1:, the API still gave the plain value, and after kubectl get secrets -A -o json | kubectl replace -f - the old one was encrypted too."
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: "kubectl get secrets --all-namespaces -o json | kubectl replace -f -"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. aescbc was used here; KMS was not run."
+  - id: c10
+    where: steps.encrypt.body.2
+    claim: "With a local key, the key is on the same machine as the API server."
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: "Since the encryption keys are stored on the host in the"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says a locally managed key protects against an etcd compromise but not against a host compromise."
+  - id: c11
+    where: steps.kms.body.1
+    claim: "Whoever gets into the API server machine also finds the key."
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: "EncryptionConfiguration YAML file, a skilled attacker can access that file and extract the encryption"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "True for a local key (aescbc and similar). With KMS the main key is not on that machine."
+  - id: c12
+    where: steps.kms.body.1
+    claim: "The main key can be kept in a key service, for example of your cloud."
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: "Implementations of kms can work with hardware security modules or with"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The next line of the page continues: 'encryption services managed by your cloud provider'. The page calls this key the key encryption key (KEK) and says it is not stored in Kubernetes."
+  - id: c13
+    where: steps.kms.body.2
+    claim: "The API server locks Secrets with data keys, and the key service locks those."
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: "Kubernetes encrypts resources using a data key, and then"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c14
+    where: steps.kms.body.2
+    claim: "This way is called KMS."
+    source: kms
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kms-provider/
+    passage: "The KMS encryption provider uses an envelope encryption scheme to encrypt data in etcd."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "KMS means Key Management Service; in Kubernetes it is the provider type 'kms' (KMS v1 deprecated, v2 stable). KMS was not run on a cluster."
+  - id: c15
+    where: steps.pods.body.1
+    claim: "For callers who may read a Secret, the API server opens it and returns the plain value."
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: "Verify the Secret is correctly decrypted when retrieved via the API:"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c16
+    where: steps.pods.body.1
+    claim: "Give the right to read Secrets to few."
+    source: good
+    url: https://kubernetes.io/docs/concepts/security/secrets-good-practices/
+    passage: "Restrict get, watch, or list access to Secrets."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page also says that list access implicitly gives the contents of the Secrets."
+  - id: c17
+    where: steps.pods.body.2
+    claim: "Whoever may create Pods in a namespace can start one that shows its Secrets."
+    source: secret
+    url: https://kubernetes.io/docs/concepts/configuration/secret/
+    passage: "Additionally, anyone who is authorized to create a Pod in a namespace can use that access to read"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page adds 'this includes indirect access such as the ability to create a Deployment'. The good-practices page says the same."
+  - id: c18
+    where: steps.pods.body.2
+    claim: "A ServiceAccount that could only create Pods and read their logs got Forbidden for get secret, but a Pod it created mounted the Secret and printed its value."
+    source: good
+    url: https://kubernetes.io/docs/concepts/security/secrets-good-practices/
+    passage: "A user who can create a Pod that uses a Secret can also see the value of that"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c19
+    where: steps.outside.body.1
+    claim: "Never put a password in Git."
+    source: good
+    url: https://kubernetes.io/docs/concepts/security/secrets-good-practices/
+    passage: "means the secret is available to everyone who can read the manifest."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says that checking a manifest into a source repository exposes the secret to everyone who can read it."
+  - id: c20
+    where: steps.outside.body.1
+    claim: "Keep the password in a secrets manager, a program made only for this."
+    source: good
+    url: https://kubernetes.io/docs/concepts/security/secrets-good-practices/
+    passage: "You can use third-party Secrets store providers to keep your confidential data"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page continues 'outside your cluster'."
+  - id: c21
+    where: steps.outside.body.2
+    claim: "External Secrets makes a Secret, so a copy is in etcd."
+    source: eso
+    url: https://external-secrets.io/latest/
+    passage: "operator reads information from external APIs and automatically injects the"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c22
+    where: steps.outside.body.2
+    claim: "The Secrets Store CSI driver mounts the value in the Pod."
+    source: csi
+    url: https://secrets-store-csi-driver.sigs.k8s.io/
+    passage: "allows Kubernetes to mount multiple secrets, keys, and certs stored in enterprise-grade external secrets stores into their pods as a volume."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c23
+    where: steps.recap.body.1
+    claim: "base64 is not a lock."
+    source: good
+    url: https://kubernetes.io/docs/concepts/security/secrets-good-practices/
+    passage: "Base64 encoding is not an encryption method"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c24
+    where: steps.recap.body.1
+    claim: "Encrypt etcd."
+    source: good
+    url: https://kubernetes.io/docs/concepts/security/secrets-good-practices/
+    passage: "By default, Secret objects are stored unencrypted in etcd. You should configure encryption of your Secret"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c25
+    where: steps.recap.body.2
+    claim: "Few may read Secrets or create Pods."
+    source: good
+    url: https://kubernetes.io/docs/concepts/security/secrets-good-practices/
+    passage: "A user who can create a Pod that uses a Secret can also see the value of that"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c26
+    where: steps.recap.body.3
+    claim: "The real password lives outside the cluster."
+    source: good
+    url: https://kubernetes.io/docs/concepts/security/secrets-good-practices/
+    passage: "You can use third-party Secrets store providers to keep your confidential data"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c27
+    where: steps.recap.check.question
+    claim: "Switching on encryption at rest does not lock a password that was stored before."
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: "It's often not enough to make sure that new objects get encrypted"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The question assumes the premise; the answer is checked in the next record."
+  - id: c28
+    where: steps.recap.check.answer
+    claim: "No. Only what is written after that is locked. Write all Secrets again."
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: "Performing a replace operation for each Secret will encrypt that content at rest,"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c29
+    where: sceneLabels.b64
+    claim: "base64, not a lock"
+    source: good
+    url: https://kubernetes.io/docs/concepts/security/secrets-good-practices/
+    passage: "Base64 encoding is not an encryption method"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c30
+    where: sceneLabels.plain
+    claim: "plain text"
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: "By default, the API server stores plain-text representations of resources into etcd, with"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c31
+    where: sceneLabels.enc
+    claim: "k8s:enc:"
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: "Verify the stored Secret is prefixed with k8s:enc:aescbc:v1: which indicates"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The prefix is k8s:enc: followed by the provider; KMS v2 uses a different provider part. The label shows only the common start."
+  - id: c32
+    where: sceneLabels.encSub
+    claim: "The stored Secret is locked."
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: "Encrypting secret data with a locally managed key protects against an etcd compromise, but it fails to"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Measured: in etcd, the value of the new Secret was not readable, and began with k8s:enc:aescbc:v1:key1:."
+  - id: c33
+    where: sceneLabels.keyHere
+    claim: "on the same machine"
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: "Since the encryption keys are stored on the host in the"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "True for a local key."
+  - id: c34
+    where: sceneLabels.serviceSub
+    claim: "holds the main key"
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: "Using envelope encryption creates dependence on the key encryption key, which is not stored in Kubernetes."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The service holds the key encryption key; the data keys are stored locked in etcd."
+  - id: c35
+    where: sceneLabels.makerSub
+    claim: "may create Pods"
+    source: secret
+    url: https://kubernetes.io/docs/concepts/configuration/secret/
+    passage: "Additionally, anyone who is authorized to create a Pod in a namespace can use that access to read"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c36
+    where: sceneLabels.podSub
+    claim: "shows the password"
+    source: good
+    url: https://kubernetes.io/docs/concepts/security/secrets-good-practices/
+    passage: "Even if cluster policies do not allow a user to read the Secret"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Also measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c37
+    where: sceneLabels.copySub
+    claim: "a copy"
+    source: eso
+    url: https://external-secrets.io/latest/
+    passage: "The goal of External Secrets Operator is to synchronize secrets from external"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The copy lives in etcd and is a normal Secret."
+  - id: c38
+    where: codeComments.4
+    claim: "lock only Secrets"
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: "Each resources array item is a separate config and contains a complete configuration."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The resources list names which API resources are locked; here only secrets."
+  - id: c39
+    where: codeComments.6
+    claim: "the first one locks what is written"
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: "The first provider in the list is used to encrypt resources written into the storage."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c40
+    where: codeComments.9
+    claim: "the way to the key service"
+    source: kms
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kms-provider/
+    passage: "endpoint: Listen address of the gRPC server (KMS plugin). The endpoint is a UNIX domain socket."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The socket leads to the KMS plugin on the control plane host, and the plugin talks to the remote key service. One step further than the comment says, but the comment is not wrong."
+  - id: c41
+    where: codeComments.10
+    claim: "no lock: only to read old Secrets"
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: "this fallback allows reading unencrypted secrets"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Only because identity is last in the list; as first provider it would write plain text."
+  - id: c42
+    where: maturity
+    claim: "KMS v2 encryption provider is GA since Kubernetes 1.29."
+    source: kms
+    url: https://kubernetes.io/docs/tasks/administer-cluster/kms-provider/
+    passage: "Stable since Kubernetes v1.29"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The encryption page says the same: 'Available as stable from Kubernetes v1.29'."
+  - id: c43
+    where: exam
+    claim: "KCNA: Container Orchestration is 28% of the exam."
+    source: kcna-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf
+    passage: "28% - Container Orchestration"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "From the PDF curriculum."
+  - id: c44
+    where: practice.ownCluster
+    claim: "Encryption at rest needs a change of the API server."
+    source: encrypt
+    url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+    passage: "that specifies a path to a configuration file."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The flag is --encryption-provider-config on kube-apiserver."
+  - id: c45
+    where: practice.ownCluster
+    claim: "A Pod can show a Secret, also to somebody who may only create Pods and read their logs."
+    source: good
+    url: https://kubernetes.io/docs/concepts/security/secrets-good-practices/
+    passage: "Even if cluster policies do not allow a user to read the Secret"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."

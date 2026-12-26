@@ -1,0 +1,128 @@
+title: Supply chain security
+summary: >-
+  You start an image. Is it the one that you built, and what is inside it?
+
+facts: {}
+
+sceneLabels:
+  build: "Build"
+  buildSub: "makes the image"
+  reg: "Registry"
+  regSub: "keeps the image"
+  cl: "API server"
+  clSub: "looks first"
+  att: "Attacker"
+  swap: "puts another image"
+  tag: "tag 1.27"
+  tagSub: "can move"
+  digest: "sha256:6784..."
+  digestSub: "never moves"
+  sbom: "SBOM"
+  sbomSub: "what is inside"
+  scan: "Scanner"
+  scanSub: "finds known bugs"
+  sign: "Signature"
+  signSub: "who signed it"
+  prov: "Provenance"
+  provSub: "from which code, and how"
+  good: "signed"
+  goodSub: "may start"
+  bad: "not signed"
+  refused: "refused"
+  run: "Pod web"
+  runSub: "the image you built"
+
+codeComments: {}
+
+steps:
+  chain:
+    short: The chain
+    label: "The long way to your cluster"
+    kind: Concept
+    body:
+      - >-
+        Your code goes to a build, the image to a registry, and then to the cluster. This way is the <b>supply chain</b>.
+      - >-
+        At every stop, somebody can put in something bad. And an image also holds code from <b>others</b>.
+    sceneAlt: >-
+      The build makes the image, the registry keeps it. An attacker puts another image in the registry.
+
+  digest:
+    short: Digest
+    label: "A tag can move, a digest cannot"
+    kind: Rule
+    body:
+      - >-
+        A <b>tag</b> such as <code>nginx:1.27</code> is only a name. Somebody can put it on another image.
+      - >-
+        A <b>digest</b> is made from the content. Change one byte, and it is another digest. So write <code>nginx@sha256:</code> and the digest.
+    cmd: "kubectl get pod web -o jsonpath='{.status.containerStatuses[0].imageID}'"
+    sceneAlt: >-
+      The tag 1.27 can move to another image. The digest stays with the first image and never moves.
+
+  sbom:
+    short: Look inside
+    label: "What is inside the image?"
+    kind: Process
+    body:
+      - >-
+        An <b>SBOM</b> is a list of the parts inside the image, for example its libraries.
+      - >-
+        A <b>scanner</b>, for example Trivy, looks for known bugs in them. Do this again and again, because its list of bugs grows.
+    cmd: "trivy image nginx:1.27"
+    sceneAlt: >-
+      The SBOM, a list of what is inside, is next to the image. A scanner that knows the known bugs reads it.
+
+  sign:
+    short: Signature
+    label: "Who signed it?"
+    kind: Process
+    body:
+      - >-
+        After the build, you <b>sign</b> the image. The signature says who signed it. If somebody changes the image later, the check fails.
+      - >-
+        With <b>Sigstore</b>, you do not keep a key for years. It makes a new one for each signature, tied to your identity.
+    sceneAlt: >-
+      The image now has a signature that says who signed it.
+
+  provenance:
+    short: Provenance
+    label: "How was it built?"
+    kind: Concept
+    body:
+      - >-
+        A signature says who. The <b>provenance</b> says how: from which code, on which platform, with which steps.
+      - >-
+        <b>SLSA</b> has levels for this. The higher the level, the harder it is to cheat.
+    sceneAlt: >-
+      Next to the signature is the provenance: from which code, and how.
+
+  admit:
+    short: At the door
+    label: "Nobody reads the papers? Useless"
+    kind: Process
+    body:
+      - >-
+        All these papers help only if <b>somebody reads them</b>. A good place is admission control, before a Pod starts.
+      - >-
+        A policy says: only images with <b>our signature</b>. Kyverno and the Sigstore policy controller can do this.
+    sceneAlt: >-
+      The API server looks at two images. The signed one may start. The other is not signed, and refused.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Digest</b>: exactly this image.
+      - >-
+        SBOM and scan: <b>what is inside</b>.
+      - >-
+        Signature and provenance: <b>who and how</b>.
+    leadsTo: "You closed every door. What if somebody gets in anyway?"
+    check:
+      question: "The scan of your image finds no bugs. Is it safe for the next year?"
+      answer: "No. It only means no known bugs today. Scan again, and build a new image when one is found."
+    sceneAlt: >-
+      The Pod web runs the image you built, with its SBOM, its signature and its provenance.

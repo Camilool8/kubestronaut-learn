@@ -1,0 +1,129 @@
+title: Secrets done right
+summary: >-
+  Your app needs a password for its database. Who else can read it on the way?
+
+facts: {}
+
+sceneLabels:
+  kubectl: "kubectl"
+  you: "you"
+  secret: "Secret db"
+  b64: "base64, not a lock"
+  api: "API server"
+  locks: "locks and opens"
+  etcd: "etcd"
+  plain: "plain text"
+  att: "Attacker"
+  reads: "reads it all"
+  enc: "k8s:enc:"
+  encSub: "locked"
+  key: "Key"
+  keyHere: "on the same machine"
+  service: "Key service"
+  serviceSub: "holds the main key"
+  maker: "ci"
+  makerSub: "may create Pods"
+  pod: "Pod peek"
+  podSub: "shows the password"
+  store: "Secrets manager"
+  storeSub: "the real password"
+  copy: "Secret db"
+  copySub: "a copy"
+
+codeComments:
+  "4": lock only Secrets
+  "6": the first one locks what is written
+  "9": the way to the key service
+  "10": "no lock: only to read old Secrets"
+
+steps:
+  base64:
+    short: Not a lock
+    label: "A Secret is not locked"
+    kind: Concept
+    body:
+      - >-
+        A <b>Secret</b> is like a ConfigMap, for values that not everybody should see: a password, a key, a token.
+      - >-
+        But its values are only written in <b>base64</b>. That is another way to write text, and anyone can turn it back.
+    cmd: "kubectl get secret db -o yaml"
+    sceneAlt: >-
+      You send the Secret db to the API server. Its label says: base64, not a lock.
+
+  etcd:
+    short: In etcd
+    label: "In etcd, it is plain text"
+    kind: Rule
+    body:
+      - >-
+        The API server stores the Secret in etcd, by default <b>as plain text</b>.
+      - >-
+        So a copy of it, for example an old backup, gives <b>all the passwords</b> of the cluster. The attacker needs no Role for this.
+    sceneAlt: >-
+      The sheet in etcd is plain text. An attacker reads it all.
+
+  encrypt:
+    short: Encrypt
+    label: "Lock it before it is stored"
+    kind: Process
+    body:
+      - >-
+        Give the API server a file with <b>a key</b>. Now it locks each Secret before it stores it. This is <b>encryption at rest</b>.
+      - >-
+        Old Secrets stay open until you write them again. And the key is on the same machine as the API server.
+    sceneAlt: >-
+      The API server locks and opens the Secret with a key. In etcd it starts with k8s:enc: and is locked.
+
+  kms:
+    short: Key service
+    label: "Keep the key somewhere else"
+    kind: Process
+    body:
+      - >-
+        Who gets into that machine also finds the key. So keep the main key in a <b>key service</b>, for example of your cloud.
+      - >-
+        The API server locks Secrets with small keys, and asks the service to lock those. This is called <b>KMS</b>.
+    sceneAlt: >-
+      The key is now with the key service, which holds the main key. The API server asks it. etcd stays locked.
+
+  pods:
+    short: Through a Pod
+    label: "The way around"
+    kind: Rule
+    body:
+      - >-
+        For callers who may read it, the API server <b>opens the Secret</b>. So give the right to read Secrets to few.
+      - >-
+        And careful: also a closed Pod can show them. Who may <b>create Pods</b> in a namespace can read its Secrets.
+    sceneAlt: >-
+      ci may create Pods. The new Pod peek shows the password, even if etcd is locked.
+
+  outside:
+    short: Outside
+    label: "One home for the password"
+    kind: Concept
+    body:
+      - >-
+        Never put a password in <b>Git</b>. Keep it in a <b>secrets manager</b>, a program made only for this.
+      - >-
+        A tool brings it from there. External Secrets makes a Secret, a copy in etcd. The Secrets Store CSI driver mounts it in the Pod.
+    sceneAlt: >-
+      The real password is in the secrets manager. The Secret db in the cluster is a copy.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        base64 is <b>not a lock</b>. Encrypt etcd.
+      - >-
+        Few may <b>read Secrets</b> or create Pods.
+      - >-
+        The real password lives <b>outside</b>.
+    leadsTo: "Two teams use your cluster, and they do not trust each other. What do they still share?"
+    check:
+      question: "You switch on encryption at rest. Is the password from last year now locked in etcd?"
+      answer: "No. Only what is written after that is locked. Write all Secrets again."
+    sceneAlt: >-
+      The real password is in the secrets manager, the main key is in the key service, and etcd is locked.
