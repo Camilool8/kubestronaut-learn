@@ -1,0 +1,23 @@
+simulator:
+  testable: false
+  reason: "A full node would hurt every other Pod in the simulator, so it has no question about it."
+ownCluster:
+  kubeadm: |
+    # Take the first node.
+    NODE=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')
+    # Is the node short of memory? False is good.
+    kubectl describe node $NODE | grep -A7 '^Conditions'
+    # The limits of all its Pods together, as a part of the node.
+    kubectl describe node $NODE | grep -A8 'Allocated resources'
+    # The settings of its kubelet for eviction and swap.
+    kubectl get --raw /api/v1/nodes/$NODE/proxy/configz | tr ',' '\n' | grep -iE 'eviction|swap'
+  k3s: |
+    # Take the first node.
+    NODE=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')
+    # Is the node short of memory? False is good.
+    kubectl describe node $NODE | grep -A7 '^Conditions'
+    # The limits of all its Pods together, as a part of the node.
+    kubectl describe node $NODE | grep -A8 'Allocated resources'
+    # The settings of its kubelet for eviction and swap.
+    kubectl get --raw /api/v1/nodes/$NODE/proxy/configz | tr ',' '\n' | grep -iE 'eviction|swap'
+  differences: "The kubelets have other values. Look at evictionHard in the last answer."

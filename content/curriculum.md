@@ -152,7 +152,7 @@ Checkpoint: **CKA**-WS, **CKA**-TS, **CKAD**-ENV, **KCNA**-KF
 | 09.2 | **LimitRanges and quotas.** Guardrails per namespace. |
 | 09.3 | **In-place Pod resize.** Change CPU and memory without restarting. |
 | 09.4 | **Pod-level resources.** One budget for the whole Pod. |
-| 09.5 | **Node memory, swap and pressure.** Eviction signals and the new swap story. |
+| 09.5 | **When memory runs out.** Eviction signals and the new swap story. |
 | 09.6 | **Resource managers and NUMA.** CPU pinning and topology for latency-sensitive work. |
 | 09.7 | **Dynamic Resource Allocation.** Claiming devices instead of counting them. |
 

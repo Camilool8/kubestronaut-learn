@@ -128,7 +128,7 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 | 9.2 | LimitRanges and quotas | yes | 32/32 | 7/7 | ckad-mock-01 q27, ckad-mock-01 q01 |  |
 | 9.3 | In-place Pod resize | yes | 40/40 | 7/7 | own cluster |  |
 | 9.4 | Pod-level resources | yes | 39/39 | 6/6 | own cluster |  |
-| 9.5 | Node memory, swap and pressure | yes | 52/52 | 10/10 | own cluster |  |
+| 9.5 | When memory runs out | yes | 52/52 | 10/10 | own cluster |  |
 | 9.6 | Resource managers and NUMA | yes | 47/47 | 4/4 | own cluster |  |
 | 9.7 | Dynamic Resource Allocation | yes | 47/47 | 17/17 | own cluster |  |
 
