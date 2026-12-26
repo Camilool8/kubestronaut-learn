@@ -1,0 +1,38 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: kcna-mock, question: q21, title: "The command that shows why a Pod is not placed", domain: Kubernetes Fundamentals }
+    - { bank: kcna-mock, question: q25, title: "What the scheduler takes into account", domain: Kubernetes Fundamentals }
+    - { bank: kcna-mock, question: q41, title: "Pending with Insufficient cpu", domain: Container Orchestration }
+    - { bank: kcna-mock, question: q62, title: "Pending with Insufficient memory", domain: Container Orchestration }
+  reason: "KCNA q25 asks what the scheduler checks. KCNA q21, q41 and q62 are about a Pod that stays Pending, and where you see why."
+ownCluster:
+  kubeadm: |
+    # Save the manifest from the lesson as web.yaml, then apply it.
+    kubectl apply -f web.yaml
+    sleep 3
+    # Which node did it get, and who said so?
+    kubectl get pod web -o wide
+    kubectl get events --field-selector reason=Scheduled
+    # The same Pod, but far too big.
+    sed -e 's/name: web$/name: web-big/' -e 's/cpu: 500m/cpu: 500/' web.yaml > web-big.yaml
+    kubectl apply -f web-big.yaml
+    sleep 3
+    kubectl describe pod web-big | tail -2
+    # Clean up.
+    kubectl delete pod web web-big
+  k3s: |
+    # Save the manifest from the lesson as web.yaml, then apply it.
+    kubectl apply -f web.yaml
+    sleep 3
+    # Which node did it get, and who said so?
+    kubectl get pod web -o wide
+    kubectl get events --field-selector reason=Scheduled
+    # The same Pod, but far too big.
+    sed -e 's/name: web$/name: web-big/' -e 's/cpu: 500m/cpu: 500/' web.yaml > web-big.yaml
+    kubectl apply -f web-big.yaml
+    sleep 3
+    kubectl describe pod web-big | tail -2
+    # Clean up.
+    kubectl delete pod web web-big
+  differences: "The number of nodes in the message. A control plane node counts too: its taint keeps the Pod away."

@@ -216,6 +216,7 @@ what stands in it.
   the `ns` icon lying on the plate in its back corner. The tint carries no meaning of its own.
 - **A request is the ground, a limit is a dashed line around it** (9.1). A Pod stands on a filled plate as big as what it
   asks for, and may use the space up to the dashed line. No plate means no request. All of chapter 9 keeps this.
+- **A taint is a line around a node** (10.3), with a gap, so that it reads as a fence. A Pod with a toleration may cross it.
 - **Every region has a sticker.** A line with no name is only decoration.
 
 ## Chips

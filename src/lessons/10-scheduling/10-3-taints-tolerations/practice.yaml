@@ -1,0 +1,44 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: cka-mock-01, question: q21, title: "Dedicated batch node", domain: Workloads and Scheduling }
+    - { bank: kcna-mock, question: q93, title: "Purpose of pairing a taint with a toleration", domain: Kubernetes Fundamentals }
+  reason: "CKA q21 is the step with a label and a taint, as a task. KCNA q93 asks what a taint and a toleration are for."
+ownCluster:
+  kubeadm: |
+    # Take the last node. On a normal cluster this is a worker.
+    NODE=$(kubectl get nodes -o jsonpath='{.items[-1:].metadata.name}')
+    kubectl taint nodes $NODE workload=batch:NoSchedule
+    kubectl label node $NODE workload=batch
+    kubectl describe node $NODE | grep Taints
+    # This Pod has no toleration, so it goes to another node.
+    kubectl run web --image=nginx:1.27
+    # Save the manifest from the lesson as batch.yaml, then apply it.
+    kubectl apply -f batch.yaml
+    sleep 5
+    kubectl get pods -o wide
+    # The two tolerations that Kubernetes adds by itself.
+    kubectl get pod web -o jsonpath='{.spec.tolerations}'
+    # Clean up.
+    kubectl delete pod web batch
+    kubectl taint nodes $NODE workload=batch:NoSchedule-
+    kubectl label node $NODE workload-
+  k3s: |
+    # Take the last node. On a normal cluster this is a worker.
+    NODE=$(kubectl get nodes -o jsonpath='{.items[-1:].metadata.name}')
+    kubectl taint nodes $NODE workload=batch:NoSchedule
+    kubectl label node $NODE workload=batch
+    kubectl describe node $NODE | grep Taints
+    # This Pod has no toleration, so it goes to another node.
+    kubectl run web --image=nginx:1.27
+    # Save the manifest from the lesson as batch.yaml, then apply it.
+    kubectl apply -f batch.yaml
+    sleep 5
+    kubectl get pods -o wide
+    # The two tolerations that Kubernetes adds by itself.
+    kubectl get pod web -o jsonpath='{.spec.tolerations}'
+    # Clean up.
+    kubectl delete pod web batch
+    kubectl taint nodes $NODE workload=batch:NoSchedule-
+    kubectl label node $NODE workload-
+  differences: "k3s with one node has no other node for the Pod web, so it stays Pending. k3s puts no taint on its server node."
