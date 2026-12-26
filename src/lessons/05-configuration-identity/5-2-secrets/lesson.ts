@@ -24,7 +24,7 @@ export default defineLesson<SecretState>({
       "  name: db",
       "type: Opaque",
       "data:",
-      "  password: czNjcjN0",
+      "  password: ZGVtbw==",
       "---",
       "apiVersion: v1",
       "kind: Pod",
