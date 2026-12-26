@@ -16,7 +16,7 @@ export default defineLesson<State>({
     { id: "sidecar", title: "Sidecar Containers", url: "https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/", publisher: "Kubernetes Documentation" },
     { id: "ephemeral", title: "Ephemeral Containers", url: "https://kubernetes.io/docs/concepts/workloads/pods/ephemeral-containers/", publisher: "Kubernetes Documentation" },
     { id: "debug", title: "Debug Running Pods", url: "https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/", publisher: "Kubernetes Documentation" },
-    { id: "ckad-curriculum", title: "Certified Kubernetes Application Developer (CKAD) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum.pdf", publisher: "CNCF" },
+    { id: "ckad-curriculum", title: "Certified Kubernetes Application Developer (CKAD) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/main/CKAD_Curriculum.pdf", publisher: "CNCF" },
   ],
   code: {
     file: "web.yaml",

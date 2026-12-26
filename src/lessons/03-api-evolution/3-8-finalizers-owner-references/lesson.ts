@@ -16,7 +16,7 @@ export default defineLesson<State>({
     { id: "finalizers", title: "Finalizers", url: "https://kubernetes.io/docs/concepts/overview/working-with-objects/finalizers/", publisher: "Kubernetes Documentation" },
     { id: "cascade", title: "Use Cascading Deletion in a Cluster", url: "https://kubernetes.io/docs/tasks/administer-cluster/use-cascading-deletion/", publisher: "Kubernetes Documentation" },
     { id: "pvc", title: "Persistent Volumes", url: "https://kubernetes.io/docs/concepts/storage/persistent-volumes/", publisher: "Kubernetes Documentation" },
-    { id: "kcna-curriculum", title: "Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/master/KCNA_Curriculum.pdf", publisher: "CNCF" },
+    { id: "kcna-curriculum", title: "Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf", publisher: "CNCF" },
   ],
   code: null,
   steps: [

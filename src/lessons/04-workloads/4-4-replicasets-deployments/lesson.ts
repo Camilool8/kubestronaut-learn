@@ -51,7 +51,7 @@ export default defineLesson<DeployState>({
       url: "https://kubernetes.io/blog/2017/12/kubernetes-19-workloads-expanded-ecosystem/",
       publisher: "Kubernetes Blog",
     },
-    { id: "ckad-curriculum", title: "CKAD Curriculum v1.37", url: "https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum.pdf", publisher: "CNCF" },
+    { id: "ckad-curriculum", title: "CKAD Curriculum", url: "https://github.com/cncf/curriculum/blob/main/CKAD_Curriculum.pdf", publisher: "CNCF" },
   ],
   code: {
     file: "web.yaml",

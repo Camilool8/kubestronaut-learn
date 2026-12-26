@@ -19,7 +19,7 @@ export default defineLesson<State>({
     { id: "patch-releases", title: "Patch Releases", url: "https://kubernetes.io/releases/patch-releases/", publisher: "Kubernetes" },
     { id: "releases", title: "Releases", url: "https://kubernetes.io/releases/", publisher: "Kubernetes" },
     { id: "skew", title: "Version Skew Policy", url: "https://kubernetes.io/releases/version-skew-policy/", publisher: "Kubernetes" },
-    { id: "kcna-curriculum", title: "Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/master/KCNA_Curriculum.pdf", publisher: "CNCF" },
+    { id: "kcna-curriculum", title: "Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf", publisher: "CNCF" },
   ],
   code: null,
   steps: [

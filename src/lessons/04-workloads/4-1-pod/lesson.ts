@@ -16,7 +16,7 @@ export default defineLesson<State>({
     { id: "pod-lifecycle", title: "Pod Lifecycle", url: "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/", publisher: "Kubernetes Documentation" },
     { id: "volumes", title: "Volumes", url: "https://kubernetes.io/docs/concepts/storage/volumes/", publisher: "Kubernetes Documentation" },
     { id: "pod-api", title: "Pod (v1)", url: "https://kubernetes.io/docs/reference/kubernetes-api/core/pod-v1/", publisher: "Kubernetes Documentation" },
-    { id: "kcna-curriculum", title: "Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/master/KCNA_Curriculum.pdf", publisher: "CNCF" },
+    { id: "kcna-curriculum", title: "Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf", publisher: "CNCF" },
   ],
   code: {
     file: "web.yaml",

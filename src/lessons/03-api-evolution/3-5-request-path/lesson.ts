@@ -15,7 +15,7 @@ export default defineLesson<PathState>({
     { id: "authz", title: "Authorization", url: "https://kubernetes.io/docs/reference/access-authn-authz/authorization/", publisher: "Kubernetes Documentation" },
     { id: "api-concepts", title: "Kubernetes API Concepts", url: "https://kubernetes.io/docs/reference/using-api/api-concepts/", publisher: "Kubernetes Documentation" },
     { id: "service-accounts", title: "Service Accounts", url: "https://kubernetes.io/docs/concepts/security/service-accounts/", publisher: "Kubernetes Documentation" },
-    { id: "ckad-curriculum", title: "Certified Kubernetes Application Developer (CKAD) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum.pdf", publisher: "CNCF" },
+    { id: "ckad-curriculum", title: "Certified Kubernetes Application Developer (CKAD) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/main/CKAD_Curriculum.pdf", publisher: "CNCF" },
   ],
   code: {
     file: "web.yaml",

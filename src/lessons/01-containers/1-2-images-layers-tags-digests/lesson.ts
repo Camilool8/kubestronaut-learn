@@ -19,7 +19,7 @@ export default defineLesson<State>({
     { id: "oci-distribution", title: "OCI Distribution Specification", url: "https://github.com/opencontainers/distribution-spec/blob/main/spec.md", publisher: "Open Container Initiative" },
     { id: "oci-descriptor", title: "OCI Content Descriptors", url: "https://github.com/opencontainers/image-spec/blob/main/descriptor.md", publisher: "Open Container Initiative" },
     { id: "k8s-images", title: "Images", url: "https://kubernetes.io/docs/concepts/containers/images/", publisher: "Kubernetes Documentation" },
-    { id: "kcna-curriculum", title: "Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/master/KCNA_Curriculum.pdf", publisher: "CNCF" },
+    { id: "kcna-curriculum", title: "Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf", publisher: "CNCF" },
   ],
   code: null,
   steps: [
