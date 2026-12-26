@@ -1,0 +1,47 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: cka-mock-01, question: q03, title: "Service with no endpoints", domain: Troubleshooting }
+    - { bank: ckad-mock-01, question: q19, title: "A Service that reaches nothing", domain: Services and Networking }
+    - { bank: kcna-mock, question: q67, title: "A selector with a label no Pod carries", domain: Container Orchestration }
+    - { bank: kcna-mock, question: q42, title: "Running, but no traffic", domain: Container Orchestration }
+    - { bank: kcna-mock, question: q71, title: "curl to a Service hangs", domain: Container Orchestration }
+  reason: "Questions q03, q19, q67 and q42 each have one fault that this lesson's order finds. Question q71 is about the two places that are left at the end, kube-proxy and policy."
+ownCluster:
+  kubeadm: |
+    kubectl create deployment web --image=nginx:1.27 --replicas=3
+    kubectl apply -f web-svc.yaml
+    kubectl run a --image=busybox:1.36 -- sleep infinity
+    kubectl exec a -- wget -qO- -T 3 web
+    kubectl exec a -- nslookup web.default.svc.cluster.local
+    kubectl get endpointslices -l kubernetes.io/service-name=web
+    kubectl get pods --show-labels
+    # fix line 7 of web-svc.yaml to "app: web", then:
+    kubectl apply -f web-svc.yaml
+    # replace <Pod IP> with the address of one Pod (kubectl get pods -o wide)
+    kubectl exec a -- wget -qO- -T 3 <Pod IP>:80
+    # fix line 10 of web-svc.yaml to "targetPort: 80", then:
+    kubectl apply -f web-svc.yaml
+    kubectl exec a -- wget -qO- -T 3 web
+    kubectl delete -f web-svc.yaml
+    kubectl delete deployment web
+    kubectl delete pod a
+  k3s: |
+    kubectl create deployment web --image=nginx:1.27 --replicas=3
+    kubectl apply -f web-svc.yaml
+    kubectl run a --image=busybox:1.36 -- sleep infinity
+    kubectl exec a -- wget -qO- -T 3 web
+    kubectl exec a -- nslookup web.default.svc.cluster.local
+    kubectl get endpointslices -l kubernetes.io/service-name=web
+    kubectl get pods --show-labels
+    # fix line 7 of web-svc.yaml to "app: web", then:
+    kubectl apply -f web-svc.yaml
+    # replace <Pod IP> with the address of one Pod (kubectl get pods -o wide)
+    kubectl exec a -- wget -qO- -T 3 <Pod IP>:80
+    # fix line 10 of web-svc.yaml to "targetPort: 80", then:
+    kubectl apply -f web-svc.yaml
+    kubectl exec a -- wget -qO- -T 3 web
+    kubectl delete -f web-svc.yaml
+    kubectl delete deployment web
+    kubectl delete pod a
+  differences: "none in the steps. The first error is the same on both: wget: can't connect to remote host (<ClusterIP>): Connection refused, after about 1.1 seconds. Only the ClusterIP differs."
