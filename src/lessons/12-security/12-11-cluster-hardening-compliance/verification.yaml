@@ -1,0 +1,559 @@
+lesson: "12.11"
+claims:
+  - id: c1
+    where: summary
+    claim: "The cluster itself also needs protection."
+    source: securing
+    url: https://kubernetes.io/docs/tasks/administer-cluster/securing-a-cluster/
+    passage: "Production clusters should enable Kubelet authentication and authorization."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c2
+    where: summary
+    claim: "A tool can show that the cluster follows a list of safe settings."
+    source: bench
+    url: https://github.com/aquasecurity/kube-bench
+    passage: "Checks whether Kubernetes is deployed according to security best practices as defined in the CIS Kubernetes Benchmark"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c3
+    where: steps.doors.body.1
+    claim: "Each program of the cluster listens for calls."
+    source: bypass
+    url: https://kubernetes.io/docs/concepts/security/api-server-bypass-risks/
+    passage: "The etcd service listens on TCP port 2379."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The same page says the kubelet API is on port 10250 and the API server is the main entry point."
+  - id: c4
+    where: steps.doors.body.2
+    claim: "The API server is the main entry to the cluster."
+    source: bypass
+    url: https://kubernetes.io/docs/concepts/security/api-server-bypass-risks/
+    passage: "The Kubernetes API server is the main point of entry to a cluster for external parties"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c5
+    where: steps.doors.body.2
+    claim: "The API server, the kubelet and etcd are doors of the cluster."
+    source: bypass
+    url: https://kubernetes.io/docs/concepts/security/api-server-bypass-risks/
+    passage: "there are ways to modify the configuration or content of the cluster that bypass these controls."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page also names static Pods and the socket of the container runtime. The lesson closes three."
+  - id: c6
+    where: steps.doors.body.2
+    claim: "Whoever opens the API server has power over the whole cluster."
+    source: bypass
+    url: https://kubernetes.io/docs/concepts/security/api-server-bypass-risks/
+    passage: "Direct access to this API allows for disclosure or modification of any data held in the cluster."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c7
+    where: steps.doors.body.2
+    claim: "Whoever opens etcd has power over the whole cluster."
+    source: securing
+    url: https://kubernetes.io/docs/tasks/administer-cluster/securing-a-cluster/
+    passage: "Write access to the etcd backend for the API is equivalent to gaining root on the entire cluster"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c8
+    where: steps.doors.body.2
+    claim: "Whoever opens the kubelet has power over its node."
+    source: securing
+    url: https://kubernetes.io/docs/tasks/administer-cluster/securing-a-cluster/
+    passage: "Kubelets expose HTTPS endpoints which grant powerful control over the node and containers."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c9
+    where: steps.api.body.1
+    claim: "A call with no proof becomes system:anonymous."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "given a username of system:anonymous and a group of system:unauthenticated"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Only when anonymous requests are enabled, which is the default if the authorization mode is not AlwaysAllow."
+  - id: c10
+    where: steps.api.body.1
+    claim: "When a call with no proof asks for Pods, it gets 403 Forbidden."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "Allows read-only access to non-sensitive information about the cluster."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37: 403 for Pods, and 200 for /version."
+  - id: c11
+    where: steps.api.body.2
+    claim: "Only your own network should reach the API server."
+    source: checklist
+    url: https://kubernetes.io/docs/concepts/security/security-checklist/
+    passage: "External Internet access to the Kubernetes API server should be restricted to not expose the API publicly."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page adds that many managed Kubernetes distributions expose the API server publicly by default."
+  - id: c12
+    where: steps.kubelet.body.1
+    claim: "The kubelet listens on port 10250."
+    source: bypass
+    url: https://kubernetes.io/docs/concepts/security/api-server-bypass-risks/
+    passage: "The kubelet provides an HTTP API that is typically exposed on TCP port 10250 on cluster worker nodes."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Default of the port setting is 10250 (kubelet configuration page)."
+  - id: c13
+    where: steps.kubelet.body.1
+    claim: "Who gets in can run commands in every container of the node."
+    source: bypass
+    url: https://kubernetes.io/docs/concepts/security/api-server-bypass-risks/
+    passage: "execution of commands in every container running on the node."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "'Gets in' means: reaches the API and is allowed. With the kubelet default (anonymous on, mode AlwaysAllow) any caller is allowed."
+  - id: c14
+    where: steps.kubelet.body.2
+    claim: "Anonymous access to the kubelet must be off."
+    source: securing
+    url: https://kubernetes.io/docs/tasks/administer-cluster/securing-a-cluster/
+    passage: "Production clusters should enable Kubelet authentication and authorization."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "'Must' is a recommendation of the page. The kubelet own default is anonymous on (kubelet and bypass pages)."
+  - id: c15
+    where: steps.kubelet.body.2
+    claim: "With authorization mode Webhook, the kubelet asks the API server."
+    source: kubelet
+    url: https://kubernetes.io/docs/reference/access-authn-authz/kubelet-authn-authz/
+    passage: "the kubelet calls the SubjectAccessReview API on the configured API server to determine whether each request is authorized"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The kubelet own default mode is AlwaysAllow, which allows all requests."
+  - id: c16
+    where: steps.kubelet.body.2
+    claim: "kubeadm and K3s set both (anonymous off, mode Webhook)."
+    source: kubeadmsrc
+    url: https://github.com/kubernetes/kubernetes/blob/master/cmd/kubeadm/app/componentconfigs/kubelet.go
+    passage: "kubeletAuthenticationAnonymousEnabled specifies the default value to disable anonymous access"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Measured: the settings of the kubelet on a kind cluster and on k3s, both Kubernetes v1.37, show anonymous false and mode Webhook. The kubelet alone allows anonymous calls."
+  - id: c17
+    where: steps.kubelet.cmd
+    claim: "kubeadm writes the kubelet configuration to /var/lib/kubelet/config.yaml."
+    source: kubeadmkubelet
+    url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/kubelet-integration/
+    passage: "/var/lib/kubelet/config.yaml"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Not run by the checker."
+  - id: c18
+    where: steps.etcd.body.1
+    claim: "Who can write to etcd owns the cluster."
+    source: securing
+    url: https://kubernetes.io/docs/tasks/administer-cluster/securing-a-cluster/
+    passage: "Write access to the etcd backend for the API is equivalent to gaining root on the entire cluster"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c19
+    where: steps.etcd.body.1
+    claim: "No RBAC and no admission control stands in the way of etcd."
+    source: bypass
+    url: https://kubernetes.io/docs/concepts/security/api-server-bypass-risks/
+    passage: "Direct access to etcd is not subject to Kubernetes admission control and is not logged by Kubernetes audit logging."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page also says that an attacker who can modify etcd can get any API object even without raising their Kubernetes RBAC privileges."
+  - id: c20
+    where: steps.etcd.body.2
+    claim: "Only the API server and the backup tool may talk to etcd."
+    source: bypass
+    url: https://kubernetes.io/docs/concepts/security/api-server-bypass-risks/
+    passage: "The only clients that need access are the Kubernetes API server and any backup tooling that you use."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c21
+    where: steps.etcd.body.2
+    claim: "etcd should be reached with a certificate."
+    source: etcd
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "only clients with valid certificates can access it."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "A caller without a client certificate was refused. Measured on throwaway clusters, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c22
+    where: steps.etcd.body.2
+    claim: "A firewall keeps all others out of etcd."
+    source: securing
+    url: https://kubernetes.io/docs/tasks/administer-cluster/securing-a-cluster/
+    passage: "isolate the etcd servers behind a firewall that only the API servers"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page ends the sentence with 'may access'."
+  - id: c23
+    where: steps.bench.body.1
+    claim: "The CIS Benchmark is a list of safe settings, written by experts."
+    source: cis
+    url: https://www.cisecurity.org/benchmark/kubernetes
+    passage: "consists of secure configuration guidelines developed for"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says it is the product of a community consensus process. The sentence goes on with the word Kubernetes."
+  - id: c24
+    where: steps.bench.body.1
+    claim: "Many companies use the CIS Benchmark to show good work."
+    source: cisbm
+    url: https://www.cisecurity.org/cis-benchmarks
+    passage: "prioritize your security program to meet the requirements of regulatory and compliance frameworks"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page speaks of help with rules that companies have to follow."
+  - id: c25
+    where: steps.bench.body.2
+    claim: "kube-bench checks a node against the CIS list."
+    source: bench
+    url: https://github.com/aquasecurity/kube-bench
+    passage: "Checks whether Kubernetes is deployed according to security best practices as defined in the CIS Kubernetes Benchmark"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c26
+    where: steps.bench.body.2
+    claim: "On managed clusters kube-bench cannot check the control plane nodes (only workers)."
+    source: benchrun
+    url: https://github.com/aquasecurity/kube-bench/blob/main/docs/running.md
+    passage: "It is impossible to inspect the master nodes of managed clusters"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page names GKE, EKS, AKS and ACK. The lesson step does not say this."
+  - id: c27
+    where: steps.bench.body.2
+    claim: "kube-bench can run as a Job."
+    source: benchrun
+    url: https://github.com/aquasecurity/kube-bench/blob/main/docs/running.md
+    passage: "it will need access to the host's PID namespace in order to check the running processes"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says job.yaml can be applied to run the tests as a Kubernetes Job. The Job needs the host PID namespace and host folders; to test the control plane node, it must run on that node. kube-bench was not run by the checker."
+  - id: c28
+    where: steps.bench.body.2
+    claim: "The kube-bench log says what passed and what failed."
+    source: benchflags
+    url: https://github.com/aquasecurity/kube-bench/blob/main/docs/flags-and-commands.md
+    passage: "[WARN] is not [FAIL]."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The log also has [WARN] (checks that are not a pass or fail) and [INFO]. Weaker: it says passed, failed and warnings. kube-bench was not run by the checker."
+  - id: c29
+    where: steps.bench.cmd
+    claim: "kubectl logs job/kube-bench shows the report of the Job."
+    source: benchrun
+    url: https://github.com/aquasecurity/kube-bench/blob/main/docs/running.md
+    passage: "The results are held in the pod's logs"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The kube-bench job.yaml names the Job kube-bench. The page uses the Pod name in the command. Not run by the checker."
+  - id: c30
+    where: steps.versions.body.1
+    claim: "New holes are found all the time."
+    source: cvefeed
+    url: https://kubernetes.io/docs/reference/issues-security/official-cve-feed/
+    passage: "This is a community maintained list of official CVEs announced by"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page is a feed of announced CVEs. 'All the time' is a general statement."
+  - id: c31
+    where: steps.versions.body.1
+    claim: "Only the three newest versions of Kubernetes get fixes."
+    source: skew
+    url: https://kubernetes.io/releases/version-skew-policy/
+    passage: "The Kubernetes project maintains release branches for the most recent three minor releases"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Page: fixes, including security fixes, 'may be backported' depending on severity and feasibility. The page lists the 3 versions by number, so the answer changes with each release."
+  - id: c32
+    where: steps.versions.body.1
+    claim: "Each of the three versions gets fixes for about one year."
+    source: skew
+    url: https://kubernetes.io/releases/version-skew-policy/
+    passage: "Kubernetes 1.19 and newer receive approximately 1 year of patch support"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The patch release page says about 14 months: 12 months standard, then 2 months of maintenance mode with only CVE and critical fixes."
+  - id: c33
+    where: steps.versions.body.2
+    claim: "Without upgrades, known holes stay open."
+    source: patchrel
+    url: https://kubernetes.io/releases/patch-releases/
+    passage: "the patch release series will be considered EOL"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c34
+    where: steps.recap.body.1
+    claim: "Close three doors: API server, kubelet, etcd."
+    source: bypass
+    url: https://kubernetes.io/docs/concepts/security/api-server-bypass-risks/
+    passage: "Restrict access to the kubelet port."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "See steps.doors for the limits of 'three'."
+  - id: c35
+    where: steps.recap.body.2
+    claim: "Let kube-bench check them, again and again."
+    source: bench
+    url: https://github.com/aquasecurity/kube-bench
+    passage: "Checks whether Kubernetes is deployed according to security best practices as defined in the CIS Kubernetes Benchmark"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "On managed clusters it covers worker nodes only. Not run by the checker."
+  - id: c36
+    where: steps.recap.body.3
+    claim: "Upgrade before the fixes stop."
+    source: patchrel
+    url: https://kubernetes.io/releases/patch-releases/
+    passage: "At the end of the two-month maintenance mode period, the patch release series"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Page: the series is then end of life."
+  - id: c37
+    where: steps.recap.leadsTo
+    claim: "A closed door makes the cluster harder to attack."
+    source: securing
+    url: https://kubernetes.io/docs/tasks/administer-cluster/securing-a-cluster/
+    passage: "Production clusters should enable Kubelet authentication and authorization."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c38
+    where: steps.recap.check.question
+    claim: "kube-bench finds no problem today and the cluster is safe for the next year."
+    source: bench
+    url: https://github.com/aquasecurity/kube-bench
+    passage: "kube-bench implements the CIS Kubernetes Benchmark as closely as possible."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "A report is a check of the CIS items at one time. It does not mean a cluster is safe."
+  - id: c39
+    where: steps.recap.check.answer
+    claim: "Settings change, and new holes are found. Check again, and upgrade."
+    source: cvefeed
+    url: https://kubernetes.io/docs/reference/issues-security/official-cve-feed/
+    passage: "This is a community maintained list of official CVEs announced by"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "'Settings change' is general knowledge. Not on a page."
+  - id: c40
+    where: exam
+    claim: "KCNA domain Container Orchestration has weight 28 and includes Security."
+    source: kcna-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf
+    passage: "28% - Container Orchestration"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The curriculum PDF lists Security under Container Orchestration. Link is the PDF on GitHub; the text was read from the raw PDF."
+  - id: c41
+    where: sceneLabels.whoSub
+    claim: "A stranger with no proof."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "given a username of system:anonymous and a group of system:unauthenticated"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c42
+    where: sceneLabels.kubSub
+    claim: "The kubelet runs on each node."
+    source: kubelet
+    url: https://kubernetes.io/docs/reference/access-authn-authz/kubelet-authn-authz/
+    passage: "A kubelet's HTTPS endpoint exposes APIs"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page does not say 'on each node'; the bypass page says 'The kubelet on each node loads and directly manages any manifests'."
+  - id: c43
+    where: sceneLabels.three
+    claim: "The kubelet asks the API server for every call."
+    source: kubelet
+    url: https://kubernetes.io/docs/reference/access-authn-authz/kubelet-authn-authz/
+    passage: "to determine whether each request is authorized"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Only when mode is Webhook."
+  - id: c44
+    where: sceneLabels.anon
+    claim: "system:anonymous."
+    source: authn
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+    passage: "given a username of system:anonymous and a group of system:unauthenticated"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c45
+    where: sceneLabels.port
+    claim: "Port 10250."
+    source: bypass
+    url: https://kubernetes.io/docs/concepts/security/api-server-bypass-risks/
+    passage: "The kubelet provides an HTTP API that is typically exposed on TCP port 10250 on cluster worker nodes."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c46
+    where: sceneLabels.cert
+    claim: "etcd: only with a certificate."
+    source: etcd
+    url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+    passage: "only clients with valid certificates can access it."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "etcd refused a connection without a client certificate. Measured on throwaway clusters, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c48
+    where: sceneLabels.forbidden
+    claim: "403 from the API server for an anonymous caller."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "Allows read-only access to non-sensitive information about the cluster."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "/api/v1/pods as system:anonymous gave 403; /version gave 200. Measured on throwaway clusters, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c49
+    where: sceneLabels.unauth
+    claim: "401 from the kubelet on port 10250."
+    source: kubelet
+    url: https://kubernetes.io/docs/reference/access-authn-authz/kubelet-authn-authz/
+    passage: "To disable anonymous access and send 401 Unauthorized responses to unauthenticated requests"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "A caller with no proof got 401 from the kubelet on port 10250. That is the answer only when anonymous is off; with the kubelet default the request is allowed to go on. Measured on throwaway clusters, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c50
+    where: sceneLabels.jobSub
+    claim: "The Job kube-bench checks the node for you."
+    source: benchrun
+    url: https://github.com/aquasecurity/kube-bench/blob/main/docs/running.md
+    passage: "it will need access to the host's PID namespace in order to check the running processes"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c51
+    where: sceneLabels.reportSub
+    claim: "The report shows passed and failed."
+    source: benchflags
+    url: https://github.com/aquasecurity/kube-bench/blob/main/docs/flags-and-commands.md
+    passage: "[WARN] is not [FAIL]."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Also warnings. Not run by the checker."
+  - id: c52
+    where: sceneLabels.newSub
+    claim: "The 3 newest versions get security fixes."
+    source: skew
+    url: https://kubernetes.io/releases/version-skew-policy/
+    passage: "Applicable fixes, including security fixes, may be backported to those three release branches"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "'May be', depending on severity and feasibility."
+  - id: c53
+    where: sceneLabels.oldSub
+    claim: "Older versions: no more fixes."
+    source: patchrel
+    url: https://kubernetes.io/releases/patch-releases/
+    passage: "cherry picks to the associated branch are to be closed soon afterwards."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "After end of life no more cherry picks to the branch."

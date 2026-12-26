@@ -1,0 +1,509 @@
+lesson: "12.10"
+claims:
+  - id: c1
+    where: summary
+    claim: "An attacker's actions in a cluster can be found out later from a record of the actions."
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "Kubernetes auditing provides a security-relevant, chronological set of records documenting the sequence of actions in a cluster."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page covers actions that go through the Kubernetes API only."
+  - id: c2
+    where: steps.assume.body.1
+    claim: "A token that can list Secrets can read what is in them."
+    source: rbacgood
+    url: https://kubernetes.io/docs/concepts/security/rbac-good-practices/
+    passage: "list and watch access also effectively allow for users to reveal the Secret contents."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Story sentence. It holds only if the stolen token has get, list or watch on Secrets in RBAC."
+  - id: c3
+    where: steps.assume.body.1
+    claim: "A caller that may use pods/exec can open a shell in a Pod."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "For example, you can use the resourceNames field with pods/exec"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page shows that pods/exec is a subresource that RBAC rules cover. That kubectl exec opens a shell through it was seen on a throwaway cluster, Kubernetes v1.37, and reported to the checker."
+  - id: c4
+    where: steps.assume.body.2
+    claim: "By default, the API server does not write down who did what."
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "If the flag is omitted, no events are logged."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c5
+    where: steps.audit.body.1
+    claim: "The audit log is the diary of the API server: who asked, for what, when."
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "log events with metadata (requesting user, timestamp, resource, verb, etc.) but not request or response body."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Who, what and when are in every event at Metadata level or above."
+  - id: c6
+    where: steps.audit.body.1
+    claim: "The audit log also says with which result."
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "log events with request metadata, request body and response body."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c7
+    where: steps.audit.body.2
+    claim: "You switch the audit log on with a policy file, a flag of the API server."
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "You can pass a file with the policy to kube-apiserver using the --audit-policy-file flag."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Without the flag no events are logged."
+  - id: c8
+    where: steps.audit.body.2
+    claim: "You also give a path for the log, a flag of the API server."
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "specifies the log file path that log backend uses to write audit events."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Only the log file backend needs --audit-log-path. A webhook backend is the other choice; not giving the flag disables the log backend."
+  - id: c9
+    where: steps.audit.cmd
+    claim: "On a kubeadm cluster the API server is a static Pod with a manifest in /etc/kubernetes/manifests, so its flags are in kube-apiserver.yaml."
+    source: kubeadmimpl
+    url: https://kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/
+    passage: "/etc/kubernetes/manifests"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Page lists kube-apiserver.yaml under that folder. Not run by the checker."
+  - id: c10
+    where: steps.levels.body.1
+    claim: "Metadata writes who and what."
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "log events with metadata (requesting user, timestamp, resource, verb, etc.) but not request or response body."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c11
+    where: steps.levels.body.1
+    claim: "Request adds what was sent."
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "log events with request metadata and body but not response body."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Not for non-resource requests. On a throwaway cluster, Kubernetes v1.37, creating a Pod was written at level Request with the body; reported to the checker, not run again by the checker."
+  - id: c12
+    where: steps.levels.body.1
+    claim: "RequestResponse also writes the answer."
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "log events with request metadata, request body and response body."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Not for non-resource requests."
+  - id: c13
+    where: steps.levels.body.1
+    claim: "None writes nothing."
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "don't log events that match this rule."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c14
+    where: steps.levels.body.2
+    claim: "The first rule that fits counts."
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "The first matching rule sets the audit level of the event."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Rules are compared in order. Also note: a rule for 'pods' does not match subresources such as pods/exec, so in the lesson policy an exec falls to the last Metadata rule."
+  - id: c15
+    where: steps.levels.body.2
+    claim: "For Secrets, use Metadata or None. With Request, the log has the passwords."
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "Log configmap and secret changes in all other namespaces at the Metadata level."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The Request level writes the body of the request. Measured for Metadata: the value of a Secret was never in the log."
+  - id: c16
+    where: steps.blind.body.1
+    claim: "kubectl exec is a call to the API server, so it is in the audit log."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "For example, you can use the resourceNames field with pods/exec"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "With an audit policy, kubectl exec was recorded as pods/exec together with the command given to exec. Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c17
+    where: steps.blind.body.2
+    claim: "What the attacker types inside the shell is not seen by the API server and not in the log."
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "The cluster audits the activities generated by users, by applications that use the Kubernetes API, and by the control plane itself."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Commands typed later inside an interactive shell had 0 hits in the log. The page supports only that the audit covers API activity. Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c18
+    where: steps.runtime.body.1
+    claim: "What a program does ends in system calls to the kernel."
+    source: falco
+    url: https://falco.org/docs/
+    passage: "Parsing the Linux syscalls from the kernel at runtime"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says Falco reads system calls from the kernel."
+  - id: c19
+    where: steps.runtime.body.1
+    claim: "A tool on the node can watch system calls. Falco is one."
+    source: falco
+    url: https://falco.org/docs/
+    passage: "Falco is a cloud native security tool that provides runtime security across hosts, containers, Kubernetes, and cloud environments."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Falco runs as an agent on the host, not in the API server."
+  - id: c20
+    where: steps.runtime.body.2
+    claim: "Falco has rules, such as: a shell starts in a container."
+    source: falco
+    url: https://falco.org/docs/
+    passage: "Executing shell binaries"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Default rule set. Falco was not run by the checker."
+  - id: c21
+    where: steps.runtime.body.2
+    claim: "When a rule fits, Falco sends an alert."
+    source: falco
+    url: https://falco.org/docs/
+    passage: "Rules are the conditions under which an alert should be generated."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c22
+    where: steps.respond.body.1
+    claim: "A NetworkPolicy that allows nothing stops new calls of the Pod, if the network plugin supports it."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "Creating a NetworkPolicy resource without a controller that implements it will have no effect."
+    check: cluster
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37: after the policy, new calls to the Pod and from the Pod timed out. The page leaves open connections to the network plugin."
+  - id: c23
+    where: steps.respond.body.1
+    claim: "A deleted Pod can tell you less."
+    source: pods
+    url: https://kubernetes.io/docs/concepts/workloads/pods/
+    passage: "This is because Pods are designed as relatively ephemeral, disposable entities."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "This is the lesson's own advice, and not a claim of the page."
+  - id: c24
+    where: steps.respond.body.2
+    claim: "Keep the logs outside the cluster, where the attacker cannot delete them."
+    source: securing
+    url: https://kubernetes.io/docs/tasks/administer-cluster/securing-a-cluster/
+    passage: "archive the audit file on a secure server."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page recommends archiving the audit file on a secure server. The reason (the attacker cannot delete it) is the lesson's own reasoning."
+  - id: c25
+    where: steps.recap.body.1
+    claim: "Audit log: what went through the API server."
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "The cluster audits the activities generated by users, by applications that use the Kubernetes API, and by the control plane itself."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Direct access to the kubelet API and to etcd does not go through the API server and is not in the audit log (bypass page)."
+  - id: c26
+    where: steps.recap.body.2
+    claim: "Falco: what happens in the containers."
+    source: falco
+    url: https://falco.org/docs/
+    passage: "Falco also enhances these events by integrating contextual metadata from container runtimes and Kubernetes."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Falco watches hosts and containers. On busy nodes it can drop events."
+  - id: c27
+    where: steps.recap.body.3
+    claim: "Keep both outside the cluster."
+    source: falco
+    url: https://falco.org/docs/
+    passage: "The generated alert events can be forwarded to other components to take action"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "For the audit log see the Securing a Cluster page: archive it on a secure server."
+  - id: c28
+    where: steps.recap.leadsTo
+    claim: "The audit log and a tool on the node show much of an attack."
+    source: bypass
+    url: https://kubernetes.io/docs/concepts/security/api-server-bypass-risks/
+    passage: "Direct access to the kubelet API is not subject to admission control and is not logged by Kubernetes audit logging."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page lists ways around the API server that the audit log does not show."
+  - id: c29
+    where: steps.recap.check.question
+    claim: "pods/exec appears in the audit log."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "For example, you can use the resourceNames field with pods/exec"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Exec was recorded as pods/exec in the log. Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c30
+    where: steps.recap.check.answer
+    claim: "You know who opened the shell and when."
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "log events with metadata (requesting user, timestamp, resource, verb, etc.) but not request or response body."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Who and when are in the Metadata of the exec call. The user name is the one in the token, so a stolen token shows the owner of the token."
+  - id: c31
+    where: steps.recap.check.answer
+    claim: "A tool on the node can tell you more."
+    source: falco
+    url: https://falco.org/docs/
+    passage: "Spawned processes using execve"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c32
+    where: exam
+    claim: "KCNA domain Container Orchestration has weight 28 and includes Security."
+    source: kcna-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf
+    passage: "28% - Container Orchestration"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The curriculum PDF lists Security under Container Orchestration. Link is the PDF on GitHub; the text was read from the raw PDF."
+  - id: c33
+    where: codeComments.5
+    claim: "Level None for the kube-proxy watch requests writes nothing, as it is noise."
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "Don't log watch requests by the \"system:kube-proxy\" on endpoints or services"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page example for None is the same kube-proxy watch. In the lesson policy the rule has no resources, so it covers all watch calls of that user."
+  - id: c34
+    where: codeComments.8
+    claim: "Metadata for Secrets writes who and when, never the value."
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "log events with metadata (requesting user, timestamp, resource, verb, etc.) but not request or response body."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Listing Secrets was recorded at level Metadata and the value of a Secret was never in the log. Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c35
+    where: codeComments.12
+    claim: "Request writes also what was sent (for pods)."
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "log events with request metadata and body but not response body."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Creating a Pod was recorded at level Request with the body. The rule matches 'pods' only, not subresources like pods/exec. Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c36
+    where: codeComments.16
+    claim: "The last Metadata rule covers all the rest."
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "A catch-all rule to log all other requests at the Metadata level."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Same text as the page example."
+  - id: c37
+    where: sceneLabels.silent
+    claim: "The API server writes nothing (by default)."
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "If the flag is omitted, no events are logged."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Same condition as steps.assume.body.2."
+  - id: c38
+    where: sceneLabels.who
+    claim: "The audit log says who, what and when."
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "log events with metadata (requesting user, timestamp, resource, verb, etc.) but not request or response body."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c39
+    where: sceneLabels.reqSub
+    claim: "Request: also what was sent."
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "log events with request metadata and body but not response body."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c40
+    where: sceneLabels.resSub
+    claim: "RequestResponse: also the answer."
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "log events with request metadata, request body and response body."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c41
+    where: sceneLabels.execSub
+    claim: "pods/exec: yes (it is in the audit log)."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "For example, you can use the resourceNames field with pods/exec"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "kubectl exec was recorded as pods/exec. Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c42
+    where: sceneLabels.blind
+    claim: "Typed there: no record."
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "The cluster audits the activities generated by users, by applications that use the Kubernetes API, and by the control plane itself."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Commands typed later in an interactive shell had 0 hits in the log. Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c43
+    where: sceneLabels.falcoSub
+    claim: "Falco sees system calls."
+    source: falcodrops
+    url: https://falco.org/docs/troubleshooting/dropping/
+    passage: "Falco monitors each syscall based on deployed Falco rules."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c44
+    where: sceneLabels.alertSub
+    claim: "Alert: a shell in a container."
+    source: falco
+    url: https://falco.org/docs/
+    passage: "Executing shell binaries"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Needs a rule for it; the default rules include one. Falco was not run."
+  - id: c45
+    where: sceneLabels.cutSub
+    claim: "Cut off: no new calls."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "traffic to and from the node where a Pod is running is always allowed"
+    check: cluster
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37: new calls to the Pod and from the Pod timed out."
+  - id: c46
+    where: practice.kubeadm
+    claim: "No line with audit-log-path in the API server manifest means no log file."
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "Not specifying this flag disables log backend."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "A webhook backend could still be set; the check looks only for the log file."
+  - id: c47
+    where: practice.kubeadm
+    claim: "A wrong path stops the API server."
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "Note that the rules field must be provided in the audit policy file. A policy with no (0) rules is treated as illegal."
+    check: cluster
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37: the API server stopped with loading audit policy file: failed to read file path."

@@ -1,0 +1,53 @@
+simulator:
+  testable: false
+  reason: "The audit log is a setting of the API server, which the simulator does not let you change."
+ownCluster:
+  kubeadm: |
+    # Does your cluster write an audit log? No line with audit-log-path means no.
+    kubectl get pods -n kube-system -l component=kube-apiserver -o yaml | grep audit
+    # To switch it on, save the manifest from the lesson on the control plane node. Then give the API server two flags:
+    #   --audit-policy-file with the path of this file, and --audit-log-path with the path of the log.
+    # A wrong path stops the API server, so try it only on a cluster that you can lose.
+    #
+    # Cut off a Pod: a policy that selects it and allows nothing.
+    kubectl run shop --image=nginx:1.27 --labels=app=shop,quarantine=yes
+    kubectl create -f - <<'EOF'
+    apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      name: quarantine
+    spec:
+      podSelector:
+        matchLabels:
+          quarantine: "yes"
+      policyTypes: ["Ingress", "Egress"]
+    EOF
+    kubectl describe networkpolicy quarantine
+    # Clean up.
+    kubectl delete networkpolicy quarantine
+    kubectl delete pod shop
+  k3s: |
+    # Does your cluster write an audit log? No line with audit-log-path means no.
+    kubectl get pods -n kube-system -l component=kube-apiserver -o yaml | grep audit
+    # To switch it on, save the manifest from the lesson on the control plane node. Then give the API server two flags:
+    #   --audit-policy-file with the path of this file, and --audit-log-path with the path of the log.
+    # A wrong path stops the API server, so try it only on a cluster that you can lose.
+    #
+    # Cut off a Pod: a policy that selects it and allows nothing.
+    kubectl run shop --image=nginx:1.27 --labels=app=shop,quarantine=yes
+    kubectl create -f - <<'EOF'
+    apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      name: quarantine
+    spec:
+      podSelector:
+        matchLabels:
+          quarantine: "yes"
+      policyTypes: ["Ingress", "Egress"]
+    EOF
+    kubectl describe networkpolicy quarantine
+    # Clean up.
+    kubectl delete networkpolicy quarantine
+    kubectl delete pod shop
+  differences: "On k3s the API server is not a Pod, so the first command finds nothing. There, the flags are in the settings of k3s."
