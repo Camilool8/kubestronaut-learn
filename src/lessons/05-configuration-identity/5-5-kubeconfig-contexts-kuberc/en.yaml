@@ -1,0 +1,147 @@
+title: kubeconfig, contexts and kuberc
+summary: >-
+  You type the same command for your test cluster and your real one. How does kubectl know which one you mean?
+
+factsTitle: In this picture
+
+facts:
+  clusters:
+    short: "cluster|clusters"
+    label: Clusters
+
+sceneLabels:
+  laptop: Your laptop
+  sheet: kubeconfig
+  sheetSub: ~/.kube/config
+  cluster: Your cluster
+  group: Context dev
+  where: Cluster
+  whereSub: dev
+  who: User
+  whoSub: ana
+  space: Namespace
+  spaceSub: shop
+  atDev: "context: dev"
+  atProd: "context: prod"
+  dev: Cluster dev
+  prod: Cluster prod
+  copy: kubeconfig
+  copySub: with its key
+  thief: Somebody else
+  config: kubeconfig
+  configSub: clusters and keys
+  kuberc: kuberc
+  kubercSub: your habits
+
+codeComments:
+  "6": the address of the API server
+  "14": the key that proves who you are
+  "18": where
+  "19": who
+  "20": which namespace
+  "25": the context in use
+
+steps:
+  file:
+    short: One file
+    label: "kubectl reads a file first"
+    kind: Concept
+    body:
+      - >-
+        <code>kubectl</code> needs two answers. Where is the cluster, and <b>who are you</b>?
+      - >-
+        Both are in a file on your laptop, the <b>kubeconfig</b>. By default it is <code>~/.kube/config</code>.
+    cmd: kubectl config view
+    sceneAlt: >-
+      Your laptop with a sheet next to it, the kubeconfig. An arrow goes from the laptop to the API server of your cluster.
+
+  context:
+    short: A context
+    label: "Three things under one name"
+    kind: Concept
+    body:
+      - >-
+        The file can hold many clusters and many users. A <b>context</b> puts one of each together, and gives them a name.
+      - >-
+        It can also name <b>a namespace</b>. Then you do not need to type <code>-n shop</code> each time.
+    cmd: kubectl config get-contexts
+    sceneAlt: >-
+      A dashed line named context dev goes around three things. They are the cluster dev, the user ana and the namespace shop.
+
+  current:
+    short: In use
+    label: "One context is in use"
+    kind: Concept
+    body:
+      - >-
+        The file has two contexts here, <code>dev</code> and <code>prod</code>. The last line says which one is <b>in use</b>.
+      - >-
+        A command goes to <b>that cluster</b>, when you do not say another one.
+    cmd: kubectl config current-context
+    sceneAlt: >-
+      Your laptop with the context dev, and two clusters, dev and prod. An arrow goes from the laptop to the cluster dev.
+
+  switch:
+    short: Switch
+    label: "Same command, other cluster"
+    kind: Rule
+    body:
+      - >-
+        This command changes that one line. Now <b>every command</b> goes to <code>prod</code>, also in other terminals that use this file.
+      - >-
+        You can forget which one is in use. Before you delete something, <b>look at the context</b>, or name it with <code>--context</code>.
+    cmd: kubectl config use-context prod
+    sceneAlt: >-
+      Your laptop now has the context prod. The arrow goes to the cluster prod.
+
+  careful:
+    short: Careful
+    label: "This file is a key"
+    kind: Rule
+    body:
+      - >-
+        For the cluster, anybody with a copy of this file <b>is you</b>. It has your key in it, so <b>keep it private</b>.
+      - >-
+        Be careful with files from other people too. A kubeconfig can run a program on your laptop.
+    cmd: chmod 600 ~/.kube/config
+    sceneAlt: >-
+      A copy of the kubeconfig with a gold key beside it. Somebody else has taken it, and an arrow goes from them to your cluster.
+
+  kuberc:
+    short: kuberc
+    label: "A second file, for your habits"
+    kind: Concept
+    body:
+      - >-
+        <b>kuberc</b> is a file for how you like to work. It holds short names for commands, and default options.
+      - >-
+        It has <b>no clusters and no keys</b>. Those stay in the kubeconfig.
+    cmd: ls ~/.kube
+    sceneAlt: >-
+      Your laptop and two sheets. The kubeconfig has clusters and keys. The other sheet, kuberc, has your habits.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>kubeconfig</b>: says where your clusters are, and who you are.
+      - >-
+        <b>Context</b>: a cluster, a user and a namespace under one name.
+      - >-
+        <b>kuberc</b>: your short names and defaults.
+    leadsTo: "Your Pods are running. How does one Pod find another one?"
+    check:
+      question: "You want to run one command on <code>prod</code>, and then go on with <code>dev</code>. What is the safe way?"
+      answer: "Add <code>--context=prod</code> to that one command. The context in use stays <code>dev</code>."
+    sceneAlt: >-
+      Your laptop with the context dev. An arrow goes to the cluster dev, and none to the cluster prod.
+
+examDetails:
+  - question: "How do you set the namespace of the context in use?"
+    answer: "<code>kubectl config set-context --current --namespace=shop</code>"
+    source: { title: "Organizing Cluster Access Using kubeconfig Files", url: "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/" }
+  - question: "How do you use more than one kubeconfig file?"
+    answer: "List them in the variable <code>KUBECONFIG</code>, and <code>kubectl</code> joins them. The option <code>--kubeconfig</code> takes one file only."
+    source: { title: "Organizing Cluster Access Using kubeconfig Files", url: "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/" }

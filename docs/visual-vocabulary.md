@@ -164,7 +164,9 @@ A new object must be told apart at a glance, and colour alone does not do that. 
    the top one (`image`, `imageLayer`), and a registry is a storage block with a row of drawers (`registry`). An image
    seen from the inside is a teal tray with a rim, as an open Pod is a tray, and its sticker says "inside the image" (1.3). A
    manifest is a sheet of paper (`note`), and so is a Lease, the note that says who is at work or when a node was last
-   heard (2.5, 2.6), and an image's tag is a luggage tag (`chip`). The Kubernetes
+   heard (2.5, 2.6), and an image's tag is a luggage tag (`chip`). What the cluster knows about a Pod (5.3) and a
+   kubeconfig (5.5) are sheets too. A cluster seen from the reader's laptop is its API server block, the part `kubectl` talks
+   to (5.5). A person is an identity card, and a program's identity is a ServiceAccount, a `config` block (5.4). The Kubernetes
    project, as something a company owns or joins, is a white badge with seven sides and a ship's wheel (`helm`); a cluster is never
    drawn with it, and a company is an identity card. An interface such as the CRI is an outlet with two slots
    on the side of a block (`socket`), and a part that fits it has two prongs (`app` with `plug`). A point in time is a

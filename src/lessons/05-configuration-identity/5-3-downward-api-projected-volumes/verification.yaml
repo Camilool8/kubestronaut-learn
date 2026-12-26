@@ -1,0 +1,588 @@
+lesson: "5.3"
+claims:
+  - id: c1
+    where: title
+    claim: "The downward API exposes Pod and container fields to a container as environment variables or as files."
+    source: downward
+    url: https://kubernetes.io/docs/concepts/workloads/pods/downward-api/
+    passage: "There are two ways to expose Pod and container fields to a running container: environment variables, and as files that are populated by a special volume type."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c2
+    where: title
+    claim: "A projected volume maps several volume sources into one directory."
+    source: projected
+    url: https://kubernetes.io/docs/concepts/storage/projected-volumes/
+    passage: "A projected volume maps several existing volume sources into the same directory."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c3
+    where: summary
+    claim: "A container can get information about itself, such as its Pod's name, without calling the API server."
+    source: downward
+    url: https://kubernetes.io/docs/concepts/workloads/pods/downward-api/
+    passage: "The downward API allows containers to consume information about themselves or the cluster without using the Kubernetes client or API server."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c4
+    where: summary
+    claim: "The Pod's name can be injected into an environment variable that the app reads."
+    source: downward
+    url: https://kubernetes.io/docs/concepts/workloads/pods/downward-api/
+    passage: "A better option would be to use the Pod's name as an identifier, and inject the Pod's name into the well-known environment variable."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c5
+    where: codeComments.15
+    claim: "fieldRef reads a field of the Pod itself."
+    source: downward
+    url: https://kubernetes.io/docs/concepts/workloads/pods/downward-api/
+    passage: "You can pass information from available Pod-level fields using fieldRef."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c6
+    where: codeComments.15
+    claim: "metadata.name is a Pod field that can be given to a container as an environment variable."
+    source: downward
+    url: https://kubernetes.io/docs/concepts/workloads/pods/downward-api/
+    passage: "metadata.name the pod's name"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page lists it under the fields available through either an environment variable or a downwardAPI volume."
+  - id: c7
+    where: codeComments.18
+    claim: "The volume is mounted at the folder given in mountPath inside the container."
+    source: downward-volume
+    url: https://kubernetes.io/docs/tasks/inject-data-application/downward-api-volume-expose-pod-information/
+    passage: "the container mounts the volume at /etc/podinfo"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page says this of its own example Pod. The mountPath field is the container folder where the volume appears."
+  - id: c8
+    where: codeComments.21
+    claim: "A projected volume puts files from more than one source in one folder."
+    source: projected
+    url: https://kubernetes.io/docs/concepts/storage/projected-volumes/
+    passage: "A projected volume maps several existing volume sources into the same directory."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c9
+    where: codeComments.25
+    claim: "The path of a downwardAPI item is the name of the file in the volume."
+    source: downward-volume
+    url: https://kubernetes.io/docs/tasks/inject-data-application/downward-api-volume-expose-pod-information/
+    passage: "should be stored in a file named labels"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "From the page's example: the value of metadata.labels is stored in a file named labels."
+  - id: c10
+    where: codeComments.29
+    claim: "Every namespace has a ConfigMap named kube-root-ca.crt, kept there by a controller."
+    source: kubernetes-source
+    url: https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/pkg/controller/certificates/rootcacertpublisher/publisher.go
+    passage: "which stores certificates in each namespace. It will make sure certificate // configmap exists in each namespace."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Kubernetes source at tag v1.37.0, the code comment of NewPublisher (the // line marker is part of the quotation). The controller also writes its purpose: a CA bundle to verify the kube-apiserver through internal endpoints such as kubernetes.default.svc; it says no other usage is guaranteed across distributions."
+  - id: c11
+    where: codeComments.29
+    claim: "kube-root-ca.crt can be projected into a Pod in a new namespace and its ca.crt key appears as a file."
+    source: sa-admin
+    url: https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/
+    passage: "/etc/podinfo listed ca.crt and labels for the lesson's web.yaml, with the ConfigMap kube-root-ca.crt as a projected source."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a local kind cluster, Kubernetes v1.37.0."
+  - id: c12
+    where: codeComments.29
+    claim: "The built-in projected volume uses the ConfigMap kube-root-ca.crt as a source, which holds a bundle of certificate authority data."
+    source: sa-admin
+    url: https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/
+    passage: "A configMap source. The ConfigMap contains a bundle of certificate authority data."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c13
+    where: code
+    claim: "An env entry with valueFrom, fieldRef and fieldPath: metadata.name is valid."
+    source: env-expose
+    url: https://kubernetes.io/docs/tasks/inject-data-application/environment-variable-expose-pod-information/
+    passage: "- name: MY_POD_NAME valueFrom: fieldRef: fieldPath: metadata.name"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Task page example for a Pod's own name; the lesson uses POD_NAME."
+  - id: c14
+    where: code
+    claim: "A downwardAPI source inside projected sources can hold an item with path labels and fieldPath metadata.labels."
+    source: projected
+    url: https://kubernetes.io/docs/concepts/storage/projected-volumes/
+    passage: "- path: \"labels\" fieldRef: fieldPath: metadata.labels"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page's example mixes a secret, a downwardAPI and a configMap source in one projected volume, as the lesson does."
+  - id: c15
+    where: code
+    claim: "A configMap source in a projected volume needs only the ConfigMap's name."
+    source: projected
+    url: https://kubernetes.io/docs/concepts/storage/projected-volumes/
+    passage: "- configMap: name: myconfigmap"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page's example also lists items. Without items, every key of the ConfigMap becomes a file (see lesson 5.1), so ca.crt appears."
+  - id: c16
+    where: code
+    claim: "The lesson's web.yaml is accepted and the Pod runs."
+    source: projected
+    url: https://kubernetes.io/docs/concepts/storage/projected-volumes/
+    passage: "The lesson's manifest is accepted, and /etc/podinfo lists ca.crt and labels."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a local kind cluster, Kubernetes v1.37.0."
+  - id: c17
+    where: steps.asks.body.1
+    claim: "A container has little knowledge of its Pod, and it is useful for it to have information about itself."
+    source: downward
+    url: https://kubernetes.io/docs/concepts/workloads/pods/downward-api/
+    passage: "It is sometimes useful for a container to have information about itself"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "'Its image and its files' is plain description with no page behind it."
+  - id: c18
+    where: steps.asks.body.2
+    claim: "The downward API gives the container information about its Pod, such as name and labels, with nothing to ask the API server."
+    source: downward
+    url: https://kubernetes.io/docs/concepts/workloads/pods/downward-api/
+    passage: "The downward API allows containers to consume information about themselves or the cluster without using the Kubernetes client or API server."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c19
+    where: steps.asks.body.2
+    claim: "The Pod's name and labels are among the fields the downward API can give."
+    source: downward
+    url: https://kubernetes.io/docs/concepts/workloads/pods/downward-api/
+    passage: "metadata.labels all of the pod's labels, formatted as label-key=\"escaped-label-value\" with one label per line"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c20
+    where: steps.asks.cmd
+    claim: "kubectl get --show-labels prints the labels as the last column."
+    source: kubectl-get
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/
+    passage: "When printing, show all labels as the last column"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c21
+    where: steps.variable.body.1
+    claim: "A variable can take its value from a field of the Pod, here metadata.name."
+    source: downward
+    url: https://kubernetes.io/docs/concepts/workloads/pods/downward-api/
+    passage: "You can pass information from available Pod-level fields using fieldRef."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c22
+    where: steps.variable.body.1
+    claim: "metadata.name is available as an environment variable."
+    source: downward
+    url: https://kubernetes.io/docs/concepts/workloads/pods/downward-api/
+    passage: "metadata.name the pod's name"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c23
+    where: steps.variable.body.2
+    claim: "Writing metadata.name once in a template gives each Pod its own name in the variable."
+    source: downward
+    url: https://kubernetes.io/docs/concepts/workloads/pods/downward-api/
+    passage: "A better option would be to use the Pod's name as an identifier, and inject the Pod's name into the well-known environment variable."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Each Pod of a workload has its own name; the ReplicaSet page shows generated names such as frontend-gbgfx."
+  - id: c24
+    where: steps.variable.body.2
+    claim: "Pods made by a ReplicaSet get generated names, so each one has a different name."
+    source: replicaset
+    url: https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/
+    passage: "generateName: frontend- labels: tier: frontend name: frontend-gbgfx"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c25
+    where: steps.variable.cmd
+    claim: "kubectl exec runs a command in a container; printenv shows the variable."
+    source: kubectl-exec
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_exec/
+    passage: "Execute a command in a container."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c26
+    where: steps.variable.cmd
+    claim: "In the Pod from web.yaml, printenv POD_NAME printed web."
+    source: downward
+    url: https://kubernetes.io/docs/concepts/workloads/pods/downward-api/
+    passage: "kubectl exec web -- printenv POD_NAME printed web."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a local kind cluster, Kubernetes v1.37.0."
+  - id: c27
+    where: steps.file.body.1
+    claim: "The whole set of a Pod's labels is available only through a downwardAPI volume file, not as an environment variable."
+    source: downward
+    url: https://kubernetes.io/docs/concepts/workloads/pods/downward-api/
+    passage: "The following information is available through a downwardAPI volume fieldRef, but not as environment variables: metadata.labels all of the pod's labels"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c28
+    where: steps.file.body.1
+    claim: "A single label's value can be given as a variable or a file."
+    source: downward
+    url: https://kubernetes.io/docs/concepts/workloads/pods/downward-api/
+    passage: "metadata.labels['<KEY>'] the text value of the pod's label named <KEY>"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "So 'a variable holds one value' means one label by key, never the whole set."
+  - id: c29
+    where: steps.file.body.2
+    claim: "The downwardAPI volume exposes fields as read-only files, in a volume like a ConfigMap volume."
+    source: downward
+    url: https://kubernetes.io/docs/concepts/workloads/pods/downward-api/
+    passage: "Within the volume, you can find the exposed data as read-only files in the plain text format."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c30
+    where: steps.file.body.2
+    claim: "A downwardAPI volume refreshes its files when the metadata changes."
+    source: downward-volume
+    url: https://kubernetes.io/docs/tasks/inject-data-application/downward-api-volume-expose-pod-information/
+    passage: "Using symbolic links enables dynamic atomic refresh of the metadata"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page does not give a delay. The kubelet's syncFrequency is at most 1m by default, but the page does not tie the refresh to it."
+  - id: c31
+    where: steps.file.body.2
+    claim: "After kubectl label pod web app=store --overwrite, the labels file held the new label after 4 seconds."
+    source: downward-volume
+    url: https://kubernetes.io/docs/tasks/inject-data-application/downward-api-volume-expose-pod-information/
+    passage: "After kubectl label pod web app=store --overwrite the labels file had the new label after 4 s."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a local kind cluster, Kubernetes v1.37.0."
+  - id: c32
+    where: steps.file.cmd
+    claim: "kubectl label --overwrite replaces an existing label value."
+    source: kubectl-label
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_label/
+    passage: "If --overwrite is true, then existing labels can be overwritten"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The lesson changes app=shop to app=store this way."
+  - id: c33
+    where: steps.file.cmd
+    claim: "/etc/podinfo/labels held app=\"shop\"."
+    source: downward-volume
+    url: https://kubernetes.io/docs/tasks/inject-data-application/downward-api-volume-expose-pod-information/
+    passage: "/etc/podinfo/labels held app=\"shop\"."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a local kind cluster, Kubernetes v1.37.0."
+  - id: c34
+    where: steps.file.cmd
+    claim: "Each label is written as key=\"value\", one per line."
+    source: downward
+    url: https://kubernetes.io/docs/concepts/workloads/pods/downward-api/
+    passage: "all of the pod's labels, formatted as label-key=\"escaped-label-value\" with one label per line"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c35
+    where: steps.projected.body.1
+    claim: "A projected volume puts files from many sources in one place."
+    source: projected
+    url: https://kubernetes.io/docs/concepts/storage/projected-volumes/
+    passage: "A projected volume maps several existing volume sources into the same directory."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c36
+    where: steps.projected.body.2
+    claim: "The sources that can be projected include a downwardAPI, a configMap and a secret."
+    source: projected
+    url: https://kubernetes.io/docs/concepts/storage/projected-volumes/
+    passage: "secret downwardAPI configMap serviceAccountToken"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c37
+    where: steps.projected.cmd
+    claim: "ls /etc/podinfo listed ca.crt and labels."
+    source: projected
+    url: https://kubernetes.io/docs/concepts/storage/projected-volumes/
+    passage: "kubectl exec web -- ls /etc/podinfo listed ca.crt and labels."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a local kind cluster, Kubernetes v1.37.0."
+  - id: c38
+    where: steps.builtin.body.1
+    claim: "By default the control plane adds a projected volume to Pods, with a token for Kubernetes API access."
+    source: sa-admin
+    url: https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/
+    passage: "adds a projected volume to Pods, and this volume includes a token for Kubernetes API access."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The ServiceAccount admission controller adds it. It is absent when automountServiceAccountToken is false (lesson 5.4)."
+  - id: c39
+    where: steps.builtin.body.1
+    claim: "The Pod's spec showed the automounted volume as a projected volume with the sources serviceAccountToken (expirationSeconds 3607), configMap kube-root-ca.crt and downwardAPI."
+    source: sa-admin
+    url: https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/
+    passage: "The Pod's spec showed a projected volume with the sources serviceAccountToken (expirationSeconds 3607), configMap kube-root-ca.crt and downwardAPI."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a local kind cluster, Kubernetes v1.37.0."
+  - id: c40
+    where: steps.builtin.body.2
+    claim: "The token is acquired by the kubelet from the API server and carries the Pod's ServiceAccount identity."
+    source: sa-admin
+    url: https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/
+    passage: "A serviceAccountToken source, that contains a token that the kubelet acquires from kube-apiserver."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page says the token is bound to the Pod and that it authenticates as the identity of the Pod's ServiceAccount (projected-volumes page). 'Says who the Pod is' is a short form of that."
+  - id: c41
+    where: steps.builtin.body.2
+    claim: "ca.crt lets the Pod check that it is talking to the cluster's API server."
+    source: sa-admin
+    url: https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/
+    passage: "Pods can use these certificates to make sure that they are connecting to your cluster's kube-apiserver"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c42
+    where: steps.builtin.body.2
+    claim: "The third file holds the Pod's namespace."
+    source: sa-admin
+    url: https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/
+    passage: "A downwardAPI source that looks up the name of the namespace containing the Pod"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c43
+    where: steps.builtin.cmd
+    claim: "The token, ca.crt and namespace are files under /var/run/secrets/kubernetes.io/serviceaccount."
+    source: access-from-pod
+    url: https://kubernetes.io/docs/tasks/run-application/access-api-from-pod/
+    passage: "at /var/run/secrets/kubernetes.io/serviceaccount/token."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c44
+    where: steps.builtin.cmd
+    claim: "ls /var/run/secrets/kubernetes.io/serviceaccount listed ca.crt, namespace and token."
+    source: sa-admin
+    url: https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/
+    passage: "The folder /var/run/secrets/kubernetes.io/serviceaccount lists ca.crt, namespace and token."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a local kind cluster, Kubernetes v1.37.0."
+  - id: c45
+    where: steps.recap.body.1
+    claim: "The downward API tells a container about its own Pod."
+    source: downward
+    url: https://kubernetes.io/docs/concepts/workloads/pods/downward-api/
+    passage: "The downward API allows containers to consume information about themselves or the cluster without using the Kubernetes client or API server."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c46
+    where: steps.recap.body.2
+    claim: "One value goes in a variable, and all the labels go in a file."
+    source: downward
+    url: https://kubernetes.io/docs/concepts/workloads/pods/downward-api/
+    passage: "The following information is available through a downwardAPI volume fieldRef, but not as environment variables: metadata.labels all of the pod's labels"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c47
+    where: steps.recap.body.3
+    claim: "A projected volume holds files from many sources in one folder."
+    source: projected
+    url: https://kubernetes.io/docs/concepts/storage/projected-volumes/
+    passage: "A projected volume maps several existing volume sources into the same directory."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c48
+    where: steps.recap.check.answer
+    claim: "Putting metadata.name in a variable in the Pod template gives each Pod its own name."
+    source: downward
+    url: https://kubernetes.io/docs/concepts/workloads/pods/downward-api/
+    passage: "A better option would be to use the Pod's name as an identifier, and inject the Pod's name into the well-known environment variable."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c49
+    where: steps.recap.leadsTo
+    claim: "Each Pod has a token for its ServiceAccount, which the kubelet gets from the API server."
+    source: sa-admin
+    url: https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/
+    passage: "A serviceAccountToken source, that contains a token that the kubelet acquires from kube-apiserver."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c50
+    where: facts.files
+    claim: "The volume holds 1 file (labels), then 2 (labels, ca.crt), then 3 in the built-in volume (token, ca.crt, namespace)."
+    source: projected
+    url: https://kubernetes.io/docs/concepts/storage/projected-volumes/
+    passage: "/etc/podinfo lists ca.crt and labels; the serviceaccount folder lists ca.crt, namespace, token."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a local kind cluster, Kubernetes v1.37.0."
+  - id: c51
+    where: examDetails.1
+    claim: "resourceFieldRef with limits.memory gives a container's memory limit."
+    source: downward
+    url: https://kubernetes.io/docs/concepts/workloads/pods/downward-api/
+    passage: "resource: limits.memory A container's memory limit"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c52
+    where: examDetails.1
+    claim: "With no CPU or memory limit set, the kubelet exposes the maximum allocatable value for the node."
+    source: downward
+    url: https://kubernetes.io/docs/concepts/workloads/pods/downward-api/
+    passage: "If CPU and memory limits are not specified for a container, and you use the downward API to try to expose that information, then the kubelet defaults to exposing the maximum allocatable value for CPU and memory based on the node allocatable calculation."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "'The most that the node can give' stands for node allocatable (capacity minus reserved). The fallback is named for CPU and memory only."
+  - id: c53
+    where: examDetails.2
+    claim: "The node name, the Pod IP and the ServiceAccount name are available as environment variables but not as a downwardAPI volume fieldRef."
+    source: downward
+    url: https://kubernetes.io/docs/concepts/workloads/pods/downward-api/
+    passage: "The following information is available through environment variables but not as a downwardAPI volume fieldRef: spec.serviceAccountName the name of the pod's service account spec.nodeName the name of the node where the Pod is executing"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c54
+    where: examDetails.2
+    claim: "status.podIP is in that variable-only list."
+    source: downward
+    url: https://kubernetes.io/docs/concepts/workloads/pods/downward-api/
+    passage: "status.podIP the pod's primary IP address (usually, its IPv4 address)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c55
+    where: maturity
+    claim: "No feature in this lesson is Alpha or Beta, so the maturity list is empty. The one feature with a stage, the bound service account token volume, is Stable."
+    source: sa-admin
+    url: https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/
+    passage: "This is a stable feature in Kubernetes, and has been since the 1.22 release."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Downward API fields used here (metadata.name, metadata.labels) carry no feature-state box. The in-place resize note on the page is Stable since v1.35."
+  - id: c56
+    where: exam
+    claim: "The CKAD curriculum has no item for the downward API or projected volumes, so the lesson maps to no exam domain."
+    source: ckad-curriculum
+    url: https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum.pdf
+    passage: "Utilize persistent and ephemeral volumes"
+    check: cncf
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Negative check: a search of the full text of the CKAD curriculum PDF for 'downward' and 'projected' gave no match. The quoted line is the closest volume item. The bank has no question on these topics."

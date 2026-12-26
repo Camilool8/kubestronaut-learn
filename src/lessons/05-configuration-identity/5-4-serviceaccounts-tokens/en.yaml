@@ -1,0 +1,125 @@
+title: ServiceAccounts and tokens
+summary: >-
+  Your Pod calls the API server. How does the API server know which Pod it is, and what it may do?
+
+factsTitle: In this namespace
+
+facts:
+  accounts:
+    short: "ServiceAccount in the namespace|ServiceAccounts in the namespace"
+    label: ServiceAccounts
+
+sceneLabels:
+  pod: Pod web
+  nginx: nginx
+  account: ServiceAccount
+  first: default
+  own: shop
+  api: API server
+  knows: "you are: shop"
+  token: Token
+  tokenSub: it expires
+  refused: "403"
+
+codeComments:
+  "4": the name of the identity
+  "11": the Pod uses this identity
+  "12": no token in the Pod
+
+steps:
+  default:
+    short: An identity
+    label: "A Pod has an identity too"
+    kind: Concept
+    body:
+      - >-
+        The API server asks every caller who they are. For a program, the answer is a <b>ServiceAccount</b>.
+      - >-
+        Each namespace has one named <code>default</code>. A Pod uses it when you <b>do not name another</b>.
+    cmd: kubectl get serviceaccounts
+    sceneAlt: >-
+      A dashed line goes from the ServiceAccount default to the open Pod web.
+
+  own:
+    short: Its own
+    label: "Give your app its own"
+    kind: Action
+    body:
+      - >-
+        If all apps use <code>default</code>, they are all <b>the same caller</b>. A right you give to one, you give to all.
+      - >-
+        So make one for your app, and <b>name it in the Pod</b>. You cannot change this in a running Pod.
+    cmd: kubectl create serviceaccount shop
+    sceneAlt: >-
+      There are now two ServiceAccounts, default and shop. The dashed line goes from shop to the Pod web.
+
+  token:
+    short: A token
+    label: "The token proves it"
+    kind: Process
+    body:
+      - >-
+        The kubelet asks the API server for a <b>token</b> for this Pod. The app finds it in a file.
+      - >-
+        The token <b>works for a short time</b>. The kubelet replaces it before it ends. Soon after the Pod is deleted, it no longer works.
+    cmd: kubectl exec web -- ls /var/run/secrets/kubernetes.io/serviceaccount
+    sceneAlt: >-
+      An arrow goes from the API server to a small gold key in the Pod, next to the volume. Its label says token, it expires.
+
+  call:
+    short: A call
+    label: "Known, but not allowed"
+    kind: Rule
+    body:
+      - >-
+        The app sends its token with the call. The API server now knows <b>who it is</b>: <code>shop</code>.
+      - >-
+        But nobody gave <code>shop</code> any rights, so the answer is <b>403 Forbidden</b>. A token says who you are, not what you may do.
+    cmd: kubectl auth can-i list pods --as=system:serviceaccount:default:shop
+    note:
+      title: "Who gives the rights?"
+      text: "You do, with <b>RBAC</b>: a Role lists what is allowed, and a RoleBinding gives it to a ServiceAccount."
+    sceneAlt: >-
+      An arrow goes from the container to the API server, which says you are shop. A stamp next to the arrow says 403.
+
+  none:
+    short: No token
+    label: "No calls? Then no token"
+    kind: Action
+    body:
+      - >-
+        Does your app never call the API server? Then it does not need the token, and a token can <b>be stolen</b>.
+      - >-
+        Line 12 now <b>leaves it out</b>. The Pod still has its identity, but there is no token in it.
+    cmd: kubectl apply -f web.yaml
+    sceneAlt: >-
+      The Pod web still has a dashed line from the ServiceAccount shop. The volume and the key are gone.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>ServiceAccount</b>: the identity of a program.
+      - >-
+        <b>Token</b>: proves the identity, for a short time.
+      - >-
+        It says who you are, and <b>not what you may do</b>.
+    leadsTo: "And you? How does kubectl tell the API server who you are?"
+    check:
+      question: "Your app gets <code>403 Forbidden</code> from the API server. Is its token wrong?"
+      answer: "No. The API server knows who it is. The ServiceAccount does not have the right for this call."
+    sceneAlt: >-
+      The container calls the API server, which knows that it is shop. A stamp says 403.
+
+examDetails:
+  - question: "How do you get a token for a program outside the cluster?"
+    answer: "<code>kubectl create token shop --duration=10m</code>. It prints a token that works for a limited time."
+    source: { title: "Configure Service Accounts for Pods", url: "https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/" }
+  - question: "What is the full name of a ServiceAccount as a caller?"
+    answer: "<code>system:serviceaccount:default:shop</code>, with the namespace and then the name."
+    source: { title: "Managing Service Accounts", url: "https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/" }
+  - question: "How do you change the ServiceAccount of a Deployment?"
+    answer: "<code>kubectl set serviceaccount deployment web shop</code>. The Deployment then makes new Pods."
+    source: { title: "kubectl set serviceaccount", url: "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_set/kubectl_set_serviceaccount/" }
