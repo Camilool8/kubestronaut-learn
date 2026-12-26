@@ -1,0 +1,38 @@
+simulator:
+  testable: false
+  reason: "No bank question is about snapshots, clones or bigger disks."
+ownCluster:
+  kubeadm: |
+    # You need a CSI driver that can make snapshots. Look at your class names.
+    kubectl get volumesnapshotclass
+    kubectl get storageclass
+    # A claim and a Pod that uses it. Put in your class in place of my-class.
+    printf 'apiVersion: v1\nkind: PersistentVolumeClaim\nmetadata: { name: orders }\nspec:\n  storageClassName: my-class\n  accessModes: [ReadWriteOnce]\n  resources: { requests: { storage: 1Gi } }\n---\napiVersion: v1\nkind: Pod\nmetadata: { name: db }\nspec:\n  containers:\n  - name: db\n    image: busybox:1.36\n    command: ["sleep", "infinity"]\n    volumeMounts: [{ name: data, mountPath: /data }]\n  volumes:\n  - name: data\n    persistentVolumeClaim: { claimName: orders }\n' > db.yaml
+    kubectl apply -f db.yaml
+    kubectl wait --for=condition=Ready pod/db --timeout=2m
+    kubectl exec db -- sh -c 'echo good > /data/prices; sync'
+    # Save the manifest from the lesson as snap.yaml, with your two class names.
+    kubectl apply -f snap.yaml
+    kubectl wait --for=jsonpath='{.status.readyToUse}'=true volumesnapshot/orders-monday --timeout=2m
+    # Now make a mistake, and look into the restored disk.
+    kubectl exec db -- sh -c 'echo wrong > /data/prices; sync'
+    sed -e 's/name: db }/name: look }/' -e 's/claimName: orders/claimName: orders-restored/' db.yaml > look.yaml
+    kubectl apply -f look.yaml
+    kubectl wait --for=condition=Ready pod/look --timeout=2m
+    kubectl exec look -- cat /data/prices
+    # Grow the claim. The new size comes after a minute or two.
+    kubectl patch pvc orders -p '{"spec":{"resources":{"requests":{"storage":"4Gi"}}}}'
+    kubectl get pvc orders -w
+    # Smaller is refused.
+    kubectl patch pvc orders -p '{"spec":{"resources":{"requests":{"storage":"1Gi"}}}}'
+    # Clean up.
+    kubectl delete pod db look
+    kubectl delete pvc orders orders-restored
+    kubectl delete volumesnapshot orders-monday
+  k3s: |
+    # k3s does not know snapshots from the start. This ends with an error.
+    kubectl get volumesnapshotclass
+    # Can your class make disks bigger? Look at the last columns.
+    kubectl get storageclass
+    # With a CSI driver that can make snapshots, use the commands for kubeadm.
+  differences: "kind and k3s do not come with a driver that can make snapshots. The steps were run on kind with the CSI hostpath driver, the snapshot kinds and the snapshot controller."

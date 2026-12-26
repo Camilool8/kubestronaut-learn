@@ -1,0 +1,385 @@
+lesson: "8.4"
+claims:
+  - id: c1
+    where: summary
+    claim: "Kubernetes talks to the storage of many vendors through one interface, CSI."
+    source: "csi-docs"
+    url: "https://kubernetes-csi.github.io/docs/"
+    passage: "third-party storage providers can write and deploy plugins exposing new storage systems in Kubernetes"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c2
+    where: steps.built-in.body.1
+    claim: "A storage driver is the program that talks to the disks of one vendor, and drivers used to be part of Kubernetes."
+    source: "volumes"
+    url: "https://kubernetes.io/docs/concepts/storage/volumes/"
+    passage: "Previously, all volume plugins were \"in-tree\". The \"in-tree\" plugins were built, linked, compiled, and shipped with the core Kubernetes binaries."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c3
+    where: steps.built-in.body.2
+    claim: "To fix its driver, a vendor had to wait for a Kubernetes release."
+    source: "ga"
+    url: "https://kubernetes.io/blog/2019/01/15/container-storage-interface-ga/"
+    passage: "were forced to align with the Kubernetes release process"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c4
+    where: steps.built-in.body.2
+    claim: "A fault in a built-in driver could hurt Kubernetes itself."
+    source: "ga"
+    url: "https://kubernetes.io/blog/2019/01/15/container-storage-interface-ga/"
+    passage: "third-party storage code caused reliability and security issues in core Kubernetes binaries"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c5
+    where: steps.csi.body.1
+    claim: "CSI is the Container Storage Interface; each vendor writes a driver that fits it and ships it on its own."
+    source: "csi-docs"
+    url: "https://kubernetes-csi.github.io/docs/"
+    passage: "third-party storage providers can write and deploy plugins exposing new storage systems in Kubernetes"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c6
+    where: steps.csi.body.1
+    claim: "CSI drivers are developed and maintained by third parties, not by Kubernetes."
+    source: "ga"
+    url: "https://kubernetes.io/blog/2019/01/15/container-storage-interface-ga/"
+    passage: "CSI drivers are developed and maintained by third parties."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c7
+    where: steps.csi.body.2
+    claim: "You install the CSI drivers you need; the core of Kubernetes does not install them."
+    source: "volumes"
+    url: "https://kubernetes.io/docs/concepts/storage/volumes/"
+    passage: "The core of Kubernetes does not install that software for you."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c8
+    where: steps.csi.cmd
+    claim: "kubectl get csidrivers lists the CSI drivers deployed on the cluster."
+    source: "csidriver"
+    url: "https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/csi-driver-v1/"
+    passage: "CSIDriver captures information about a Container Storage Interface (CSI) volume driver deployed on the cluster."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c9
+    where: steps.csi.cmd
+    claim: "On k3s, kubectl get csidrivers listed nothing."
+    source: "csidriver"
+    url: "https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/csi-driver-v1/"
+    passage: "CSIDriver captures information about a Container Storage Interface (CSI) volume driver deployed on the cluster."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "On k3s, the list was empty, as k3s has no CSI driver from the start. Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c10
+    where: steps.parts.body.1
+    claim: "The controller part of a driver is a Deployment or StatefulSet; one copy is active at a time, for the whole cluster."
+    source: "csi-deploy"
+    url: "https://kubernetes-csi.github.io/docs/deploying.html"
+    passage: "it is recommended to use leader election to ensure there is only one active controller at a time"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page also says several copies can be deployed for high availability."
+  - id: c11
+    where: steps.parts.body.1
+    claim: "The controller part asks the storage system for a new disk."
+    source: "external-provisioner"
+    url: "https://kubernetes-csi.github.io/docs/external-provisioner.html"
+    passage: "It calls CreateVolume against the specified CSI endpoint to provision a new volume."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c12
+    where: steps.parts.body.2
+    claim: "The node part runs on each node as a DaemonSet."
+    source: "csi-deploy"
+    url: "https://kubernetes-csi.github.io/docs/deploying.html"
+    passage: "The node component should be deployed on every node in the cluster through a DaemonSet."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c13
+    where: steps.parts.body.2
+    claim: "The node part makes a disk available to the Pods of its node (the kubelet calls it to mount the volume)."
+    source: "csi-deploy"
+    url: "https://kubernetes-csi.github.io/docs/deploying.html"
+    passage: "These calls mount and unmount the storage volume from the storage system, making it available to the Pod to consume."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c14
+    where: steps.parts.cmd
+    claim: "kubectl get daemonsets -A lists the DaemonSets, among them the node part of any installed driver."
+    source: "csi-deploy"
+    url: "https://kubernetes-csi.github.io/docs/deploying.html"
+    passage: "The node component should be deployed on every node in the cluster through a DaemonSet."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c15
+    where: steps.helpers.body.1
+    claim: "Small helper containers (sidecars) run beside the driver and are developed by the Kubernetes community, not by the vendor."
+    source: "csi-sidecars"
+    url: "https://kubernetes-csi.github.io/docs/sidecar-containers.html"
+    passage: "The containers are developed and maintained by the Kubernetes Storage community."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says use of the sidecars is strictly optional but highly recommended, so 'the vendor writes only the driver' is a little strong."
+  - id: c16
+    where: steps.helpers.body.2
+    claim: "The provisioner sees a new claim and calls the driver."
+    source: "external-provisioner"
+    url: "https://kubernetes-csi.github.io/docs/external-provisioner.html"
+    passage: "watches the Kubernetes API server for PersistentVolumeClaim objects"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c17
+    where: steps.helpers.body.2
+    claim: "The attacher sees an attach request (a VolumeAttachment) and calls the driver."
+    source: "external-attacher"
+    url: "https://kubernetes-csi.github.io/docs/external-attacher.html"
+    passage: "watches the Kubernetes API server for VolumeAttachment objects"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says VolumeAttachment objects. The lesson's 'sees that a node needs a disk' is a loose paraphrase of that."
+  - id: c18
+    where: steps.way.body.1
+    claim: "The claim leads to the controller part making a disk."
+    source: "external-provisioner"
+    url: "https://kubernetes-csi.github.io/docs/external-provisioner.html"
+    passage: "It calls CreateVolume against the specified CSI endpoint to provision a new volume."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c19
+    where: steps.way.body.1
+    claim: "If needed, the controller part ties the disk to the node; the attach step exists only for drivers that need it."
+    source: "csidriver"
+    url: "https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/csi-driver-v1/"
+    passage: "Kubernetes attach detach controller uses this object to determine whether attach is required."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c20
+    where: steps.way.body.2
+    claim: "The node part mounts the disk (the kubelet makes the CSI Node calls), and then the Pod starts."
+    source: "csi-deploy"
+    url: "https://kubernetes-csi.github.io/docs/deploying.html"
+    passage: "The Kubernetes kubelet runs on every node and is responsible for making the CSI Node service calls."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The order make, attach, mount is not written as one list on any page. It follows from the three pages: provisioner (CreateVolume), attacher (ControllerPublish), kubelet (node calls that mount)."
+  - id: c21
+    where: steps.moved.body.1
+    claim: "Kubernetes has removed the built-in drivers of the clouds, such as awsElasticBlockStore (removed in v1.27)."
+    source: "volume-types"
+    url: "https://kubernetes.io/docs/reference/storage/volume-types/"
+    passage: "The in-tree awsElasticBlockStore driver was removed in Kubernetes v1.27."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Checked on the page that now describes Kubernetes 1.38. The lesson is verified against 1.37; the removal version has not changed."
+  - id: c22
+    where: steps.moved.body.1
+    claim: "An old volume can still name awsElasticBlockStore; the field still exists in the Pod API."
+    source: "volume-types"
+    url: "https://kubernetes.io/docs/reference/storage/volume-types/"
+    passage: "though their fields still exist in the Pod API"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Not every removed type is redirected: cephfs, glusterfs and others just stop working. The lesson says 'of the clouds', which holds for AWS, Azure, Google and vSphere."
+  - id: c23
+    where: steps.moved.body.2
+    claim: "Kubernetes sends the work to the CSI driver of that cloud, but you must install that driver."
+    source: "volume-types"
+    url: "https://kubernetes.io/docs/reference/storage/volume-types/"
+    passage: "Kubernetes redirects all operations for this type to the ebs.csi.aws.com CSI driver."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c24
+    where: steps.moved.body.2
+    claim: "The CSI driver must be installed and configured by the administrator."
+    source: "volumes"
+    url: "https://kubernetes.io/docs/concepts/storage/volumes/"
+    passage: "The core of Kubernetes does not install that software for you."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c25
+    where: steps.moved.note.text
+    claim: "emptyDir, hostPath, ConfigMap and Secret are still in-tree volume types of Kubernetes."
+    source: "volume-types"
+    url: "https://kubernetes.io/docs/reference/storage/volume-types/"
+    passage: "This page lists details for every in-tree volume type, including those that have been deprecated and removed."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "These four types are described on the page outside its 'Removed volume types' section."
+  - id: c26
+    where: steps.moved.sceneAlt
+    claim: "The work for the volume goes to the CSI driver, and the kubelet calls a CSI driver through its plug."
+    source: csi-registrar
+    url: https://kubernetes-csi.github.io/docs/node-driver-registrar.html
+    passage: "Kubelet directly issues CSI NodeGetInfo , NodeStageVolume , and NodePublishVolume calls against CSI drivers."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The step's text says that Kubernetes sends the work on; the kubelet's part is the mount on its node."
+  - id: c27
+    where: steps.recap.body.1
+    claim: "CSI is one plug between Kubernetes and all storage."
+    source: "csi-docs"
+    url: "https://kubernetes-csi.github.io/docs/"
+    passage: "third-party storage providers can write and deploy plugins exposing new storage systems in Kubernetes"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c28
+    where: steps.recap.body.2
+    claim: "The controller part makes the disks."
+    source: "csi-deploy"
+    url: "https://kubernetes-csi.github.io/docs/deploying.html"
+    passage: "The controller component can be deployed as a Deployment or StatefulSet on any node in the cluster."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c29
+    where: steps.recap.body.3
+    claim: "The node part brings a disk into a Pod, on each node."
+    source: "csi-deploy"
+    url: "https://kubernetes-csi.github.io/docs/deploying.html"
+    passage: "The node component should be deployed on every node in the cluster through a DaemonSet."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c30
+    where: steps.recap.check.answer
+    claim: "If one node cannot mount its disk and the others can, look at the node part on that node, since the kubelet of that node calls it."
+    source: "csi-deploy"
+    url: "https://kubernetes-csi.github.io/docs/deploying.html"
+    passage: "The Kubernetes kubelet runs on every node and is responsible for making the CSI Node service calls."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c31
+    where: examDetails.1.answer
+    claim: "kubectl get csinodes shows which CSI drivers each node has."
+    source: "csinode"
+    url: "https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/csi-node-v1/"
+    passage: "CSINode holds information about all CSI drivers installed on a node."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c32
+    where: examDetails.1.answer
+    claim: "On kind, kubectl get csinodes showed a number of drivers for each node."
+    source: "csinode"
+    url: "https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/csi-node-v1/"
+    passage: "CSINode holds information about all CSI drivers installed on a node."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "The output has a DRIVERS column with a count for each node. Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."
+  - id: c33
+    where: examDetails.2.answer
+    claim: "A StorageClass names its driver in the provisioner field; for a CSI driver this is the driver's name."
+    source: "storage-classes"
+    url: "https://kubernetes.io/docs/concepts/storage/storage-classes/"
+    passage: "Each StorageClass has a provisioner that determines what volume plugin is used for provisioning PVs."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page gives provisioner: ebs.csi.aws.com for the AWS EBS CSI driver."
+  - id: c34
+    where: exam
+    claim: "The CKA domain Cluster Architecture, Installation and Configuration is 25%."
+    source: "cka-curriculum"
+    url: "https://github.com/cncf/curriculum/blob/main/CKA_Curriculum.pdf"
+    passage: "25% - Cluster Architecture,"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Read from the raw text of the PDF, which the GitHub page does not show."
+  - id: c35
+    where: exam
+    claim: "The CKA objectives list understanding extension interfaces, among them CSI."
+    source: "cka-curriculum"
+    url: "https://github.com/cncf/curriculum/blob/main/CKA_Curriculum.pdf"
+    passage: "Understand extension interfaces (CNI, CSI,"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c36
+    where: "maturity.Container Storage Interface (CSI)"
+    claim: "CSI is GA since Kubernetes 1.13."
+    source: "ga"
+    url: "https://kubernetes.io/blog/2019/01/15/container-storage-interface-ga/"
+    passage: "has been promoted to GA in the Kubernetes v1.13 release"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c37
+    where: practice.differences
+    claim: "k3s has no CSI driver from the start; its local-path program makes folders on the node."
+    source: "csidriver"
+    url: "https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/csi-driver-v1/"
+    passage: "CSIDriver captures information about a Container Storage Interface (CSI) volume driver deployed on the cluster."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "On k3s, kubectl get csidrivers listed nothing. Measured on a throwaway cluster, Kubernetes v1.37; reported to the checker, not run again by the checker."

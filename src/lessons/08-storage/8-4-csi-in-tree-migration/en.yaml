@@ -1,0 +1,144 @@
+title: CSI drivers
+summary: >-
+  Every cloud and every storage vendor has other disks. How can Kubernetes talk to all of them?
+
+facts: {}
+
+sceneLabels:
+  kubelet: "kubelet"
+  inside: "Storage driver"
+  insideSub: "part of Kubernetes"
+  storage: "Storage system"
+  storageSub: "from a vendor"
+  csi: "CSI"
+  driver: "Storage driver"
+  driverSub: "from the vendor"
+  other: "Another driver"
+  ctrl: "Controller part"
+  ctrlSub: "one for the cluster"
+  node: "Node part"
+  nodeSub: "on each node"
+  api: "API server"
+  prov: "Provisioner"
+  provSub: "sees new claims"
+  att: "Attacher"
+  attSub: "disk to node"
+  vendor: "Driver"
+  pod: "Controller part"
+  podSub: "a Pod"
+  claim: "Claim orders"
+  makes: "1. makes the disk"
+  disk: "Disk"
+  mounts: "2. mounts it"
+  db: "Pod db"
+  old: "Old volume"
+  oldSub: "names the old driver"
+  sends: "uses the plug"
+  new: "CSI driver"
+  newSub: "you install it"
+
+codeComments: {}
+
+steps:
+  built-in:
+    short: Built in
+    label: "Drivers were part of Kubernetes"
+    kind: Concept
+    body:
+      - >-
+        A <b>storage driver</b> is the program that talks to the disks of one vendor. In the past, these drivers were <b>part of Kubernetes</b>.
+      - >-
+        To fix its driver, a vendor had to wait for a Kubernetes release. And a fault in it could hurt Kubernetes itself.
+    sceneAlt: >-
+      The kubelet with a storage driver that is part of it. An arrow goes from the driver to the storage system of a vendor.
+
+  csi:
+    short: CSI
+    label: "One plug for all storage"
+    kind: Concept
+    body:
+      - >-
+        Now there is a plug: the <b>Container Storage Interface</b>, or CSI. Each vendor writes a driver that fits, and gives it out alone.
+      - >-
+        You install the drivers that you need. To use other storage, <b>add its driver</b>.
+    cmd: "kubectl get csidrivers"
+    sceneAlt: >-
+      The kubelet has a socket, CSI. A storage driver from the vendor is plugged into it. Another driver stands beside it.
+
+  parts:
+    short: Two parts
+    label: "A driver has two parts"
+    kind: Concept
+    body:
+      - >-
+        The <b>controller part</b> works for the whole cluster. It asks the storage system for a new disk.
+      - >-
+        The <b>node part</b> runs on each node, as a DaemonSet. It brings a disk into the Pods of its node.
+    cmd: "kubectl get daemonsets -A"
+    sceneAlt: >-
+      The controller part has an arrow to the storage system. On each of two nodes runs a node part.
+
+  helpers:
+    short: Helpers
+    label: "Who reads the claims?"
+    kind: Concept
+    body:
+      - >-
+        We <b>open</b> the Pod of the controller part. The vendor writes the driver. Beside it usually run small <b>helpers</b> that Kubernetes developers write.
+      - >-
+        The provisioner sees a new claim. The attacher sees that a disk must go to a node. Both then call the driver.
+    sceneAlt: >-
+      The Pod of the controller part is open. In it are a provisioner, an attacher and the driver. The two helpers hear from the API server and call the driver.
+
+  way:
+    short: One disk
+    label: "From the claim to the Pod"
+    kind: Process
+    body:
+      - >-
+        We closed that Pod again. Follow one disk. The claim comes in, and the controller part <b>makes a disk</b>. If needed, it ties the disk to the node.
+      - >-
+        Then the node part <b>mounts it</b>, and the Pod db starts.
+    sceneAlt: >-
+      The claim orders goes to the controller part, which makes a disk. On the node, the node part mounts the disk for the Pod db.
+
+  moved:
+    short: Old names
+    label: "The old drivers are gone"
+    kind: Rule
+    body:
+      - >-
+        Kubernetes has removed the built-in drivers of the clouds. An old volume can still name one, such as <code>awsElasticBlockStore</code>.
+      - >-
+        Kubernetes sends its work to the <b>CSI driver</b> of that cloud. But <b>you must install</b> that driver.
+    note:
+      title: "Not all volumes need a driver"
+      text: "emptyDir, hostPath, ConfigMap and Secret volumes are still a part of Kubernetes."
+    sceneAlt: >-
+      An old volume names the old driver. Its work goes to the CSI driver, which is plugged into the kubelet.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>CSI</b>: one plug between Kubernetes and all storage.
+      - >-
+        <b>Controller part</b>: makes the disks.
+      - >-
+        <b>Node part</b>: brings a disk into a Pod, on each node.
+    leadsTo: "Some drivers can do more: copy a disk, or make it bigger. How do you ask for that?"
+    check:
+      question: "On one node, no Pod can mount its disk. On all other nodes it works. Which part do you look at?"
+      answer: "The node part on that node. The controller part is the same for all nodes."
+    sceneAlt: >-
+      The claim orders goes to the controller part, which makes a disk. On the node, the node part mounts the disk for the Pod db.
+
+examDetails:
+  - question: "How do you see which nodes have a driver?"
+    answer: "<code>kubectl get csinodes</code> shows how many drivers each node has."
+    source: { title: "CSINode", url: "https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/csi-node-v1/" }
+  - question: "Which field of a StorageClass names the driver?"
+    answer: "<code>provisioner</code>. For a CSI driver, it is the name of the driver."
+    source: { title: "Storage Classes", url: "https://kubernetes.io/docs/concepts/storage/storage-classes/" }

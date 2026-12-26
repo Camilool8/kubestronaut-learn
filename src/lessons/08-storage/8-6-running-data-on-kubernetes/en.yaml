@@ -1,0 +1,127 @@
+title: Databases on Kubernetes
+summary: >-
+  The orders are safe on a disk. But who copies them, and who helps when the database stops at night?
+
+facts: {}
+
+sceneLabels:
+  you: "You"
+  primary: "Primary"
+  replica: "Replica"
+  replicas: "Two replicas"
+  sheet: "Cluster shop-db"
+  three: "instances: 3"
+  op: "Operator"
+  svc: "Service"
+  rw: "shop-db-rw"
+  gone: "Old primary"
+  newPrimary: "New primary"
+  outside: "Object storage"
+  outSub: "not in the cluster"
+  restored: "New database"
+  restSub: "from the backup"
+  rook: "Rook"
+  rookSub: "runs the storage"
+  disks: "Disks of the nodes"
+  own: "With an operator"
+  ownSub: "you watch it"
+  managed: "Managed database"
+  managedSub: "a cloud runs it"
+  db: "Database"
+
+codeComments:
+  "2": a kind that the operator brings
+  "6": one primary and two replicas
+  "8": a disk of this size for each
+
+steps:
+  chores:
+    short: The work
+    label: "A database needs care"
+    kind: Concept
+    body:
+      - >-
+        A StatefulSet gives your database three Pods, each with its disk. But it does not know databases.
+      - >-
+        The <b>primary</b> takes all writes. The two <b>replicas</b> must copy them. Who sees to that? Who makes backups? Without help, you do.
+    sceneAlt: >-
+      Three Pods, each with a disk: one primary and two replicas. Above them are you, who must do the rest.
+
+  operator:
+    short: An operator
+    label: "A program that knows databases"
+    kind: Concept
+    body:
+      - >-
+        An <b>operator</b> is a controller that knows one kind of app. You write what you want, and it does the work.
+      - >-
+        <b>CloudNativePG</b> is an operator for the database PostgreSQL. Its sheet has the kind <code>Cluster</code>. Eight lines give you a primary and two replicas.
+    cmd: "kubectl get cluster shop-db"
+    sceneAlt: >-
+      The sheet Cluster shop-db asks for three instances. The operator reads it and runs a primary and two replicas.
+
+  failover:
+    short: It fails
+    label: "A replica takes over"
+    kind: Process
+    body:
+      - >-
+        The primary is gone. The operator picks a replica and makes it <b>the new primary</b>. Nobody has to wake up.
+      - >-
+        Your app calls the Service <code>shop-db-rw</code>. It goes <b>only to the primary</b>, now the new one. The app keeps its address.
+    sceneAlt: >-
+      The old primary is gone. The operator has picked the second Pod as the new primary, and the Service shop-db-rw goes to it.
+
+  backup:
+    short: Backups
+    label: "A replica is not a backup"
+    kind: Rule
+    body:
+      - >-
+        Somebody deletes all orders by mistake. The replicas <b>copy that mistake</b> too. So you need backups as well.
+      - >-
+        The operator can make them on a schedule, with a plugin. Keep them <b>outside the cluster</b>. And test one before you need it.
+    sceneAlt: >-
+      The database sends a backup to object storage, which is not in the cluster. A new database is made from it.
+
+  storage:
+    short: The disks too
+    label: "An operator for the storage"
+    kind: Concept
+    body:
+      - >-
+        No cloud, and no storage system? An operator can run that too. <b>Rook</b> is one: it runs the storage system Ceph.
+      - >-
+        Ceph makes <b>one storage</b> from the disks of your nodes. It keeps copies on other nodes, and gives disks to your claims.
+    sceneAlt: >-
+      Rook runs the storage. It has an arrow to the disk on each of three nodes.
+
+  choose:
+    short: Your choice
+    label: "Do you want to run it?"
+    kind: Rule
+    body:
+      - >-
+        An operator takes much of the work, but <b>not all of it</b>. You still plan updates, watch it, and test the backups.
+      - >-
+        No time for that? Take a <b>managed database</b>: a cloud runs it, and your app only calls it. Both ways are good.
+    sceneAlt: >-
+      From you, one arrow goes to a database with an operator, which you still watch. The other goes to a managed database that a cloud runs.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Operator</b>: a controller that knows one app.
+      - >-
+        <b>Failover</b>: a replica becomes the primary.
+      - >-
+        <b>Backup</b>: outside the cluster, and tested.
+    leadsTo: "The shop runs, and its orders are safe. What happens when one Pod takes all the memory of its node?"
+    check:
+      question: "You have three replicas of your database. Do you still need backups?"
+      answer: "Yes. A mistake is copied to all replicas. Only a backup has the old data."
+    sceneAlt: >-
+      The sheet Cluster shop-db asks for three instances. The operator reads it and runs a primary and two replicas.
