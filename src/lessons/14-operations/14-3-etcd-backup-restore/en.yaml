@@ -41,7 +41,7 @@ steps:
       - >-
         Every Deployment, Service and Secret of your cluster is <b>stored in etcd</b>. Nowhere else.
       - >-
-        Lose etcd, and the machines still run. But the cluster <b>knows nothing</b> any more.
+        Lose etcd, and the machines still run. But the cluster can <b>change nothing</b> any more.
     sceneAlt: >-
       The API server stores every object in etcd, for example the Deployment web.
 
@@ -56,7 +56,7 @@ steps:
         Run it before each upgrade, and <b>every day</b> with a CronJob or a timer.
     note:
       title: "It needs certificates"
-      text: "With kubeadm, etcd answers only with --cacert, --cert and --key. Their files are in /etc/kubernetes/pki/etcd. Without them, the command waits and never ends."
+      text: "With kubeadm, etcd answers only with --cacert, --cert and --key. Their files are in /etc/kubernetes/pki/etcd. Without them, the command waits and does not end."
     cmd: "etcdctl snapshot save backup.db"
     sceneAlt: >-
       etcd keeps running, and is saved in one file, backup.db.
@@ -92,9 +92,12 @@ steps:
     kind: Process
     body:
       - >-
-        Stop the API server and etcd first. Then the restore writes the file into <b>a new folder</b>, not over the old one.
+        Stop the API server first. Then the restore writes the file into <b>a new folder</b>, not over the old one.
       - >-
-        Tell etcd to use this folder, in its file <code>etcd.yaml</code>. Then start <b>both again</b>.
+        Tell etcd to use this folder, in its file <code>etcd.yaml</code>. Then start <b>the API server</b> again.
+    note:
+      title: "Before the next upgrade"
+      text: "kubeadm still knows the old folder. Write the new one in the ConfigMap kubeadm-config too, as etcd.local.dataDir."
     cmd: "etcdutl snapshot restore backup.db --data-dir /var/lib/etcd-new"
     sceneAlt: >-
       The API server is stopped. A new folder for etcd is filled from the file backup.db.
@@ -120,7 +123,7 @@ steps:
       - >-
         Three members help when <b>a machine breaks</b>. They do not help when <b>a person deletes</b> something.
       - >-
-        Every member stores every change. So the Deployment is deleted in all three, in the same moment.
+        Every member stores every change. So the Deployment is deleted in all three.
     sceneAlt: >-
       etcd has three members. The Deployment web is deleted in all of them.
 
