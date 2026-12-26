@@ -214,6 +214,8 @@ what stands in it.
   three identity cards in it is a group of people, such as a SIG (3.9).
 - **A fill makes it a plate.** `fill` adds a faint tint of the ink (`--region-fill`) inside the line: a Namespace, with
   the `ns` icon lying on the plate in its back corner. The tint carries no meaning of its own.
+- **A request is the ground, a limit is a dashed line around it** (9.1). A Pod stands on a filled plate as big as what it
+  asks for, and may use the space up to the dashed line. No plate means no request. All of chapter 9 keeps this.
 - **Every region has a sticker.** A line with no name is only decoration.
 
 ## Chips

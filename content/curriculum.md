@@ -149,7 +149,7 @@ Checkpoint: **CKA**-WS, **CKA**-TS, **CKAD**-ENV, **KCNA**-KF
 | Lesson | What it teaches |
 |---|---|
 | 09.1 | **Requests, limits and QoS classes.** What the scheduler reserves and what the kernel enforces. |
-| 09.2 | **LimitRanges, ResourceQuotas and PID limits.** Guardrails per namespace. |
+| 09.2 | **LimitRanges and quotas.** Guardrails per namespace. |
 | 09.3 | **In-place Pod resize.** Change CPU and memory without restarting. |
 | 09.4 | **Pod-level resources.** One budget for the whole Pod. |
 | 09.5 | **Node memory, swap and pressure.** Eviction signals and the new swap story. |

@@ -1,0 +1,31 @@
+simulator:
+  testable: false
+  reason: "No bank question uses Pod-level resources."
+ownCluster:
+  kubeadm: |
+    # Save the manifest from the lesson as shop.yaml, then apply it.
+    kubectl apply -f shop.yaml
+    kubectl wait --for=condition=Ready pod/shop
+    kubectl get pod shop -o jsonpath='{.spec.resources} {.status.qosClass}'
+    # The limit of the Pod, as the kernel sees it on the node: 256Mi in bytes.
+    kubectl exec shop -c logs -- cat /sys/fs/cgroup/memory.max
+    # A limit for logs that is bigger than the one of the Pod is refused.
+    sed -e 's/name: shop/name: shop-bad/' shop.yaml > bad.yaml
+    echo '    resources: { limits: { memory: 512Mi } }' >> bad.yaml
+    kubectl apply -f bad.yaml
+    # Clean up.
+    kubectl delete pod shop
+  k3s: |
+    # Save the manifest from the lesson as shop.yaml, then apply it.
+    kubectl apply -f shop.yaml
+    kubectl wait --for=condition=Ready pod/shop
+    kubectl get pod shop -o jsonpath='{.spec.resources} {.status.qosClass}'
+    # The limit of the Pod, as the kernel sees it on the node: 256Mi in bytes.
+    kubectl exec shop -c logs -- cat /sys/fs/cgroup/memory.max
+    # A limit for logs that is bigger than the one of the Pod is refused.
+    sed -e 's/name: shop/name: shop-bad/' shop.yaml > bad.yaml
+    echo '    resources: { limits: { memory: 512Mi } }' >> bad.yaml
+    kubectl apply -f bad.yaml
+    # Clean up.
+    kubectl delete pod shop
+  differences: "None. Both clusters give the same answers."

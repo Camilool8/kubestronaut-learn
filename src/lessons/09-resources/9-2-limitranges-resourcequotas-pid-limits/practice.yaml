@@ -1,0 +1,52 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: ckad-mock-01, question: q01, title: "A ResourceQuota for a new namespace", domain: "Application Environment, Configuration and Security" }
+    - { bank: ckad-mock-01, question: q27, title: "LimitRange defaults for a shared namespace", domain: "Application Environment, Configuration and Security" }
+  reason: "CKAD q01 asks for a quota with a number of Pods and an amount of CPU. CKAD q27 asks for a LimitRange that fills in the numbers."
+ownCluster:
+  kubeadm: |
+    # Save the manifest from the lesson as guard.yaml, then apply it.
+    kubectl create namespace team-a
+    kubectl apply -n team-a -f guard.yaml
+    # A Pod with no numbers gets some.
+    kubectl run plain -n team-a --image=nginx:1.27
+    kubectl get pod plain -n team-a -o jsonpath='{.spec.containers[0].resources}'
+    # A Pod with a limit that is too high is refused.
+    kubectl run greedy -n team-a --image=nginx:1.27 --overrides='{"spec":{"containers":[{"name":"greedy","image":"nginx:1.27","resources":{"limits":{"cpu":"2"}}}]}}'
+    # Three more Pods with 300m each: 1 CPU in all.
+    kubectl create deployment api -n team-a --image=nginx:1.27 --replicas=0
+    kubectl set resources deployment api -n team-a --requests=cpu=300m,memory=64Mi
+    kubectl scale deployment api -n team-a --replicas=3
+    sleep 3
+    kubectl describe resourcequota team-budget -n team-a
+    # One more is too many.
+    kubectl scale deployment api -n team-a --replicas=4
+    sleep 3
+    kubectl get deployment api -n team-a
+    kubectl get events -n team-a --field-selector reason=FailedCreate
+    # Clean up.
+    kubectl delete namespace team-a
+  k3s: |
+    # Save the manifest from the lesson as guard.yaml, then apply it.
+    kubectl create namespace team-a
+    kubectl apply -n team-a -f guard.yaml
+    # A Pod with no numbers gets some.
+    kubectl run plain -n team-a --image=nginx:1.27
+    kubectl get pod plain -n team-a -o jsonpath='{.spec.containers[0].resources}'
+    # A Pod with a limit that is too high is refused.
+    kubectl run greedy -n team-a --image=nginx:1.27 --overrides='{"spec":{"containers":[{"name":"greedy","image":"nginx:1.27","resources":{"limits":{"cpu":"2"}}}]}}'
+    # Three more Pods with 300m each: 1 CPU in all.
+    kubectl create deployment api -n team-a --image=nginx:1.27 --replicas=0
+    kubectl set resources deployment api -n team-a --requests=cpu=300m,memory=64Mi
+    kubectl scale deployment api -n team-a --replicas=3
+    sleep 3
+    kubectl describe resourcequota team-budget -n team-a
+    # One more is too many.
+    kubectl scale deployment api -n team-a --replicas=4
+    sleep 3
+    kubectl get deployment api -n team-a
+    kubectl get events -n team-a --field-selector reason=FailedCreate
+    # Clean up.
+    kubectl delete namespace team-a
+  differences: "None. Both clusters give the same answers."
