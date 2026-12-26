@@ -47,7 +47,7 @@ const covered = (page: Page) =>
 // 390x664 is what a phone's browser leaves of 390x844 while its own bars show; 874x330 and 874x293 are what Safari
 // leaves an iPhone 18 Pro in landscape, without and with its tab strip.
 for (const { id, path } of READY) {
-  for (const [width, height] of [[1440, 900], [820, 1180], [390, 844], [390, 664], [360, 640], [844, 390], [874, 330], [874, 293]] as const) {
+  for (const [width, height] of [[1440, 900], [1280, 720], [1024, 768], [820, 1180], [390, 844], [390, 664], [360, 640], [844, 390], [874, 330], [874, 293]] as const) {
     test(`${id} at ${width}x${height}: no label covers another or an icon, at any step`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await page.goto(path);

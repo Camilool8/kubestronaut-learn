@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 const ROLES = [
-  "display", "page-title", "section-title", "step-title", "card-title", "lead", "body", "body-strong", "small-body", "label",
+  "display", "page-title", "section-title", "step-title", "card-title", "lead", "reading-title", "reading", "body", "body-strong", "small-body", "label",
   "row", "caption", "caption-strong", "eyebrow", "code", "code-inline", "code-meta", "counter", "stat", "brand",
 ] as const;
 

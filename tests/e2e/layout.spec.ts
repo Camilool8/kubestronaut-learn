@@ -6,7 +6,7 @@ import { withLongStep } from "./helpers/long-step";
 
 /*
  * The lesson page shell: from 900px one screen at every height (an
- * 760px shell, so a shorter window scrolls by the difference only); below 900px a single column under a pinned stage,
+ * 620px shell, so a shorter window scrolls by the difference only); below 900px a single column under a pinned stage,
  * the step card growing and the page scrolling; two columns on a landscape phone. Geometry only; what goes inside the
  * regions has its own tests.
  */
@@ -47,16 +47,20 @@ test("1440x900: one screen, no page scroll; stage, step card and controls all in
     expect(await inViewport(page, sel), sel).toBe(true);
   // The rail scrolls on its own; the regions sit in their places.
   expect(await page.locator('[data-region="rail"]').evaluate((el) => getComputedStyle(el).overflowY)).toBe("auto");
-  const [head, stage, bar, rail] = await Promise.all(
-    ['[data-region="head"]', '[data-region="stage"]', '[data-region="bar"]', '[data-region="rail"]'].map((s) => box(page, s)),
+  const [head, tracker, rail, bar, stage] = await Promise.all(
+    ["head", "tracker", "rail", "bar", "stage"].map((r) => box(page, `[data-region="${r}"]`)),
   );
-  expect(head.bottom).toBeLessThanOrEqual(stage.top + 1);
-  // Back and Next end the reading column, under the rail and beside the picture.
+  // The reading is one column on the left, from the lesson's name to Next; the picture is on its right.
+  expect(head.bottom).toBeLessThanOrEqual(tracker.top + 1);
+  expect(tracker.bottom).toBeLessThanOrEqual(rail.top + 1);
   expect(rail.bottom).toBeLessThanOrEqual(bar.top + 1);
-  expect(bar.left).toBeGreaterThanOrEqual(stage.right);
-  expect(rail.left).toBeGreaterThanOrEqual(stage.right);
-  expect(rail.width).toBeGreaterThanOrEqual(400);
-  expect(rail.width).toBeLessThanOrEqual(520);
+  for (const b of [head, tracker, rail, bar]) expect(b.right).toBeLessThanOrEqual(stage.left + 1);
+  expect(rail.width).toBeGreaterThanOrEqual(520);
+  expect(rail.width).toBeLessThanOrEqual(680);
+  // The title is the largest text on the screen and starts in its left tenth.
+  const title = await page.locator(`${CARD} h2`).evaluate((el) => ({ left: el.getBoundingClientRect().left, size: parseFloat(getComputedStyle(el).fontSize) }));
+  expect(title.left).toBeLessThan(144);
+  expect(title.size).toBe(28);
   expect(stage.height).toBeGreaterThan(480);
 });
 
@@ -179,8 +183,8 @@ const longestStep = (page: Page) =>
     return heights.indexOf(Math.max(...heights)) + 1;
   });
 
-for (const height of [759, 761]) {
-  test(`1440x${height} (either side of the 760px shell): regions lay out without overlap`, async ({
+for (const height of [619, 621]) {
+  test(`1440x${height} (either side of the 620px shell): regions lay out without overlap`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height });
@@ -193,11 +197,11 @@ for (const height of [759, 761]) {
         '[data-region="bar"]',
       ].map((s) => box(page, s)),
     );
-    expect(head.bottom).toBeLessThanOrEqual(stage.top + 1);
-    expect(stage.bottom).toBeLessThanOrEqual(tracker.top + 1);
+    expect(head.bottom).toBeLessThanOrEqual(tracker.top + 1);
     const card = await box(page, CARD);
     const rail = await box(page, '[data-region="rail"]');
-    expect(card.left).toBeGreaterThanOrEqual(stage.right - 1);
+    expect(tracker.bottom).toBeLessThanOrEqual(rail.top + 1);
+    expect(card.right).toBeLessThanOrEqual(stage.left + 1);
     expect(card.bottom).toBeLessThanOrEqual(rail.bottom + 1);
     expect(rail.bottom).toBeLessThanOrEqual(bar.top + 1);
   });
@@ -220,8 +224,8 @@ const touchPage = async (browser: Browser, baseURL: string | undefined, size: { 
 };
 
 /*
- * Review Focus 3. The shell is 760px (--shell-min): Back/Next sit under the stage, so at 860 they fell below the most
- * common laptop window (1440x780). Windows 760px tall or more are one screen with Back/Next in view at scrollY 0;
+ * Review Focus 3. The shell is 620px (--shell-min): Back/Next end the reading column, and a taller shell put them below
+ * the fold of a common laptop window (1280x720, 1366x650). Windows 620px tall or more are one screen with Back/Next in view at scrollY 0;
  * shorter ones scroll by the difference only, with the stage at 360px or more.
  */
 for (const size of [
@@ -229,20 +233,21 @@ for (const size of [
   { width: 1280, height: 800 },
   { width: 1366, height: 650 },
   { width: 1280, height: 720 },
+  { width: 1280, height: 590 },
 ]) {
-  test(`Review Focus 3, ${size.width}x${size.height}: desktop is one 760px shell at every height`, async ({ page }) => {
+  test(`Review Focus 3, ${size.width}x${size.height}: desktop is one 620px shell at every height`, async ({ page }) => {
     await page.setViewportSize(size);
     await openLesson(page, 5);
     const scrollHeight = await page.evaluate(() => document.scrollingElement!.scrollHeight);
     expect((await box(page, "[data-stage]")).height).toBeGreaterThanOrEqual(360);
-    if (size.height >= 760) {
+    if (size.height >= 620) {
       // One screen: no page scroll, the stage and Back/Next in view at once.
       expect(scrollHeight).toBeLessThanOrEqual(size.height + 1);
       expect(await inViewport(page, "[data-stage]"), "stage at scrollY 0").toBe(true);
       expect(await inViewport(page, '[data-region="bar"]'), "Back/Next at scrollY 0").toBe(true);
     } else {
       // The page scrolls by the shell's difference only; at the end Back/Next show with most of the stage.
-      expect(scrollHeight - size.height).toBeLessThanOrEqual(760 - size.height + 1);
+      expect(scrollHeight - size.height).toBeLessThanOrEqual(620 - size.height + 1);
       await page.evaluate(() => scrollTo(0, document.scrollingElement!.scrollHeight));
       expect(await inViewport(page, '[data-region="bar"]'), "Back/Next at the maximum scroll").toBe(true);
       const stage = await box(page, "[data-stage]");
@@ -263,7 +268,7 @@ for (const size of [
     expect(await page.evaluate(() => scrollY)).toBe(0);
     // Containment (overscroll-behavior: contain): with the rail already at its end, a further wheel over it still
     // leaves the page where it is, in a window short enough that the page itself could scroll.
-    if (size.height < 760) {
+    if (size.height < 620) {
       expect(scrollHeight, "the page can scroll here, so a chained wheel would show").toBeGreaterThan(size.height + 1);
       await rail.evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
       await expect.poll(() => rail.evaluate((el) => el.scrollTop >= el.scrollHeight - el.clientHeight - 1)).toBe(true);

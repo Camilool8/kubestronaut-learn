@@ -65,6 +65,11 @@ for (const size of SIZES) {
         return r.left >= stage.right - 1 ? 1 : 0;
       };
       const top = (el: Element) => el.getBoundingClientRect().top;
+      // A region scrolled out of the reading column's own box is not on the screen, so it has no place in the order.
+      const onScreen = (el: Element) => {
+        const rail = el.parentElement?.closest('[data-region="rail"]');
+        return !rail || getComputedStyle(rail).overflowY !== "auto" || el.getBoundingClientRect().top < rail.getBoundingClientRect().bottom;
+      };
       const byCol = (list: Element[]) => {
         const bad: string[] = [];
         for (const col of [0, 1]) {
@@ -102,7 +107,7 @@ for (const size of SIZES) {
       const barStops = tabbable.filter((el) => !!bar && (el === bar || !!bar.contains(el)));
       const barAt = barStops.map((el) => tabbable.indexOf(el));
       return {
-        regions: byCol(flow),
+        regions: byCol(flow.filter(onScreen)),
         tabs: byCol(tabbable.filter((el) => !(barFixed && bar && (el === bar || bar.contains(el))))),
         fixed: fixed.map(name),
         barFixed,

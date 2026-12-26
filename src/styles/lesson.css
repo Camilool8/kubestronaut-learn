@@ -2,12 +2,12 @@
  * Lesson page. The page chrome uses the same hairline and flat controls as the simulator site. The isometric
  * scene keeps its own ink. --stage-ink remains for the scene, lighter in dark mode.
  *
- * Regions ([lesson].astro): head, stage and tracker make the picture's column; the rail is the reading (the step, its
- * code, the facts that carry a formula, one closed row with the sources and details); the bar (Back, Next) ends it.
+ * Regions ([lesson].astro): the stage is the picture's column; head, tracker, rail (the step, its code, the facts that
+ * carry a formula, one closed row with the sources and details) and bar (Back, Next) are the reading's.
  * Layouts (the numbers are learn.css's layout tokens; docs/ARCHITECTURE.md gives the rules and their reasons):
- * - 900px and up: one screen at every height. The grid fills the 760px-or-taller shell under the bar, so a shorter
- *   window scrolls by the difference only; the stage takes the remaining height of its column (at least 360px), the
- *   rail scrolls on its own and the bar stays at its foot.
+ * - 900px and up: one screen at every height, the reading on the left and the picture on the right. The grid fills the
+ *   620px-or-taller shell under the bar, so a shorter window scrolls by the difference only; the stage takes the whole
+ *   height, the rail scrolls on its own and the bar stays at the foot of the reading.
  * - Below 900px: one column in DOM order. The rail and the stage region are display: contents, so no `order` is
  *   needed. With JavaScript the stage is pinned (edge to edge below 640px, a card 8px from the top on tablets), the
  *   page scrolls under it, and the bar is fixed to the bottom of the window.
@@ -587,7 +587,7 @@ a.btn {
   display: none;
 }
 /*
- * A short desktop window (under 480px) leaves the bar at the foot of the 760px shell, a scroll away: the step card in
+ * A short desktop window (under 480px) leaves the bar at the foot of the 620px shell, a scroll away: the step card in
  * the rail shows its own Back/Next. Only from 900px: below it there is always one set, the bar (fixed on phones and
  * tablets, sticky in the landscape column).
  */
@@ -1076,7 +1076,7 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
   font: var(--font-caption);
   color: var(--text-secondary);
 }
-/* "Step 5 of 9" stays for assistive technology only: the tracker above shows the same place with every step's dot. */
+/* "Step 5 of 9" is for assistive technology only below 900px, where the segments right above say it; the reading column shows it. */
 .step-count {
   font-variant-numeric: tabular-nums;
   position: absolute;
@@ -1365,31 +1365,31 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
 }
 
 
-/* ------------------------------------------------------------------ 900px and up: centre column and rail */
+/* ------------------------------------------------------------------ 900px and up: reading column, then the picture */
 
 @media (min-width: 900px) and (height > 520px), (min-width: 900px) and (orientation: portrait),
   (min-width: 900px) and (pointer: fine), (min-width: 900px) and (pointer: none) {
   /*
-   * One screen at every height: the grid fills the shell under the project bar (--lesson-block, at least 760px less
-   * the bar), so a shorter window scrolls by the difference only. The stage row takes what the others leave and never
-   * drops below --stage-min.
+   * One screen at every height: the grid fills the shell under the project bar (--lesson-block, at least 620px less
+   * the bar), so a shorter window scrolls by the difference only. The reading comes first, on the left: a page is
+   * read from its left edge. The stage runs beside all of it.
    */
   .lesson-grid {
-    --rail: var(--rail-w);
     display: grid;
     min-block-size: var(--lesson-block);
-    grid-template-columns: minmax(0, 1fr) var(--rail);
-    grid-template-rows: auto minmax(var(--stage-min), 1fr) auto;
+    grid-template-columns: var(--reading-w) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
     grid-template-areas:
-      "head rail"
-      "stage rail"
-      "tracker bar";
-    gap: 0 var(--sp-32);
-    padding: 0 0 0 var(--sp-24);
+      "head stage"
+      "tracker stage"
+      "rail stage"
+      "bar stage";
+    gap: 0 var(--sp-16);
+    padding: 0 var(--sp-24) 0 0;
   }
   .lesson-head {
     grid-area: head;
-    padding-block: var(--sp-8);
+    padding: var(--sp-16) var(--sp-24) var(--sp-4);
   }
   /* Sized by the row, never by the scene's own aspect ratio (contain: size), so the stage takes what is left. */
   .lesson-stage-region {
@@ -1402,6 +1402,7 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
     position: relative;
     /* A tall caption cannot grow the region over the tracker below it: whatever does not fit is clipped (below). */
     max-block-size: 100%;
+    margin-block: var(--sp-16);
   }
   .captions {
     position: absolute;
@@ -1431,7 +1432,11 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
   }
   .lesson-tracker {
     grid-area: tracker;
-    padding-block: var(--sp-8);
+    padding-inline: var(--sp-24);
+  }
+  /* Every step's segment fits the narrowest column (11 steps in 328px), still 24px wide or more for the pointer. */
+  .tracker-list > li {
+    min-inline-size: var(--sp-24);
   }
   /* The foot of the reading column: Next is where the eye is when the text ends. */
   .lesson-bar {
@@ -1439,14 +1444,15 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-items: center;
-    margin-inline-end: var(--sp-24);
+    margin-inline: var(--sp-24);
+    padding-block: var(--sp-16);
     border-block-start: var(--border-w) solid var(--border);
   }
   .lesson-bar .btn-next {
     flex: 1 1 auto;
   }
   /*
-   * The rail never sizes the grid (contain: size): it stretches to the rows the centre column needs and scrolls on
+   * The rail never sizes the grid (contain: size): it takes the height the rows around it leave and scrolls on
    * its own at every height, its scroll never chaining to the page.
    */
   .lesson-rail {
@@ -1461,9 +1467,27 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
     min-block-size: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: var(--sp-16) var(--sp-24) 0 0;
+    padding: var(--sp-8) var(--sp-24) 0;
     scrollbar-width: thin;
     scrollbar-gutter: stable;
+  }
+  /* The place in the lesson, in words: the segments above it show no numbers. */
+  .step-meta {
+    margin-block-end: var(--sp-4);
+  }
+  .step-count {
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+  .steps h2 {
+    font: var(--font-reading-title);
+    letter-spacing: var(--ls-reading-title);
+  }
+  .step-face > p:not(.step-meta) {
+    font: var(--font-reading);
   }
   /* The end of the rail's content, kept clear of its bottom edge. */
   .lesson-rail::after {
@@ -1474,9 +1498,6 @@ html:not(.ks-js) :is([data-controls], [data-panel-controls], [data-facts-summary
   }
 }
 @media (min-width: 1260px) {
-  .lesson-grid {
-    --rail: var(--rail-w-wide);
-  }
   .where-full {
     display: inline;
   }

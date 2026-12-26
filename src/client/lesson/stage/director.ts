@@ -11,7 +11,7 @@
  */
 import { createScene, type SceneHandle } from "../../../engine/scene";
 import { setStickerFonts, stickerFonts } from "../../../engine/text";
-import { CAMERA_SETTLE_MS, createCamera, keepFrame, type Rect } from "../../../engine/camera";
+import { CAMERA_SETTLE_MS, READ_FIRST_MS, createCamera, keepFrame, type Rect } from "../../../engine/camera";
 import { fellBack, untilEnd, type Card, type LessonCtx, type StepChange } from "../context";
 import type { CaptionsCard } from "../cards/captions";
 import type { CodeCard } from "../cards/code";
@@ -58,7 +58,8 @@ export function stageCard(ctx: LessonCtx, { facts, code, captions }: { facts: Fa
 
   /**
    * Before the scene exists the facts and code follow the request directly; after, the runner's events do.
-   * Camera first: a played step frames what stays and what comes (wide), holds still for CAMERA_SETTLE_MS, plays,
+   * Text first: where the text stands beside the picture (900px and up), a played step waits READ_FIRST_MS.
+   * Then camera first: it frames what stays and what comes (wide), holds still for CAMERA_SETTLE_MS, plays,
    * then frames the target alone, which moves only if something left. A jump frames the target in one move, then
    * renders it. Under reduced motion the camera cuts and nothing waits.
    * A request that arrives while the previous one has not reached the scene yet (so that step never played) plays
@@ -83,6 +84,8 @@ export function stageCard(ctx: LessonCtx, { facts, code, captions }: { facts: Fa
     waiting = true;
     // A move still heading for an earlier request's frame stops where it is; this request decides from there.
     camera?.cancel();
+    /** Waits with the picture still; false when a newer request came meanwhile. */
+    const still = async (ms: number) => (await new Promise((r) => setTimeout(r, ms)), mine === token);
     const run = async () => {
       if (from === undefined) {
         if (playing !== null) {
@@ -105,14 +108,13 @@ export function stageCard(ctx: LessonCtx, { facts, code, captions }: { facts: Fa
         await moveCamera(frame([to]));
         return;
       }
+      // Text first: beside the picture, the new title shows before anything in the picture moves.
+      if (ctx.layout.rail() && !ctx.reduceMotion() && !(await still(READ_FIRST_MS))) return;
       // What the play moves (a move's path and arc, a hop, a shake) is framed with both states; not under reduced
       // motion, where nothing travels.
       const moved = await moveCamera(frame([from, to], ctx.reduceMotion() ? null : (labels?.motionOf(from, to) ?? null)));
       if (mine !== token) return;
-      if (moved && !ctx.reduceMotion()) {
-        await new Promise((r) => setTimeout(r, CAMERA_SETTLE_MS));
-        if (mine !== token) return;
-      }
+      if (moved && !ctx.reduceMotion() && !(await still(CAMERA_SETTLE_MS))) return;
       waiting = false;
       const play = (playing = {});
       syncPause?.();

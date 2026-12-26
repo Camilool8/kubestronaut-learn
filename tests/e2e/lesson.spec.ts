@@ -536,8 +536,8 @@ test.describe("controls and stage at in-between sizes", () => {
   }
 
   /*
-   * 1440x900 and 1024x768 are one screen. A window under 760px tall is the 760px shell and scrolls by the difference; those sizes (1366x650, 1280x720) are covered
-   * at the maximum scroll by layout.spec.ts "desktop is one 760px shell at every height".
+   * 1440x900 and 1024x768 are one screen. A window under 620px tall is the 620px shell and scrolls by the difference; those sizes (1366x650, 1280x720) are covered
+   * at the maximum scroll by layout.spec.ts "desktop is one 620px shell at every height".
    */
   for (const size of [
     { width: 1024, height: 768 },
@@ -990,7 +990,7 @@ test.describe("code panel, facts, sources and practise", () => {
         for (const l of want) expect(shown, `live line ${l}`).toContain(l);
         for (const l of shown) expect(want.some((w) => Math.abs(w - l) <= 1), `line ${l} is live or next to a live line`).toBe(true);
         expect(await page.locator('[data-region="rail"]').evaluate((el) => el.scrollTop)).toBe(0);
-        expect(await page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight)).toBeLessThanOrEqual(Math.max(0, 760 - height) + 1);
+        expect(await page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight)).toBeLessThanOrEqual(Math.max(0, 620 - height) + 1);
       });
     }
   }
