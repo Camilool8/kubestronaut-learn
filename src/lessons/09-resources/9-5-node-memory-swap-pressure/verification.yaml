@@ -1,0 +1,598 @@
+lesson: "9.5"
+claims:
+  - id: c1
+    where: summary
+    claim: "The scheduler places Pods by their requests, so the requests of the Pods on a node fit its capacity."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "the sum of the resource requests of the scheduled Pods is less than the capacity of the node."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c2
+    where: steps.promised.body.1
+    claim: "Each container may use memory up to its limit, which can be more than its request."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "the kubelet enforces those limits so that the running workload is not allowed to use more of that resource than the limit you set"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c3
+    where: steps.promised.body.2
+    claim: "The limits of the Pods on a node can add up to more than the node has; this is called overcommitted."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "Total limits may be over 100 percent, i.e., overcommitted."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The line is part of the sample output of kubectl describe node."
+  - id: c4
+    where: steps.promised.body.2
+    claim: "Overcommit works while the Pods are not all busy at once, because only requests are checked at scheduling."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "the scheduler still refuses to place a Pod on a node if the capacity check fails."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Reasoning step: the scheduler counts requests, not use, and a limit is enforced by the kernel only when it detects memory pressure."
+  - id: c5
+    where: steps.pressure.body.1
+    claim: "The kubelet reports the node condition MemoryPressure when available memory has met an eviction threshold."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    passage: "MemoryPressure memory.available Available memory on the node has satisfied an eviction threshold"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c6
+    where: steps.pressure.body.1
+    claim: "The condition is set when either a hard or a soft threshold is met, before any grace period ends."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    passage: "to reflect that the node is under pressure because hard or soft eviction threshold is met, independent of configured grace periods."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c7
+    where: steps.pressure.body.1
+    claim: "The node reports MemoryPressure when the free memory is below an eviction line."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    passage: "The kubelet reports node conditions to reflect that the node is under pressure because hard or soft eviction threshold is met"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c8
+    where: steps.pressure.body.2
+    claim: "New BestEffort Pods are not scheduled onto a node that has MemoryPressure."
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: "while new BestEffort pods are not scheduled onto the affected node."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Guaranteed and Burstable Pods are still accepted, because they get a toleration for memory pressure."
+  - id: c9
+    where: steps.pressure.body.2
+    claim: "The control plane adds the node.kubernetes.io/memory-pressure taint when the MemoryPressure condition is active."
+    source: taints
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+    passage: "If the MemoryPressure node condition is active, the control plane adds the node.kubernetes.io/memory-pressure taint."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c10
+    where: steps.pressure.cmd
+    claim: "kubectl describe nodes | grep MemoryPressure shows the MemoryPressure node condition."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    passage: "The kubelet maps eviction signals to node conditions as follows:"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c11
+    where: steps.pressure.cmd
+    claim: "On the kind and k3s test nodes, kubectl describe node shows MemoryPressure False with reason KubeletHasSufficientMemory."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    passage: "MemoryPressure memory.available Available memory on the node has satisfied an eviction threshold"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker."
+  - id: c12
+    where: steps.evict.body.1
+    claim: "Below a hard threshold the kubelet kills Pods at once, with no grace period."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    passage: "A hard eviction threshold has no grace period."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c13
+    where: steps.evict.body.1
+    claim: "Below a soft threshold the kubelet waits for the grace period before it evicts."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    passage: "The kubelet does not evict pods until the grace period is exceeded."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c14
+    where: steps.evict.body.1
+    claim: "evictionSoftGracePeriod sets how long a soft threshold must hold, for example 1m30s."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    passage: "that define how long a soft eviction threshold must hold before triggering a Pod eviction."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c15
+    where: steps.evict.body.2
+    claim: "During node-pressure eviction the kubelet sets the phase of the selected Pods to Failed."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    passage: "the kubelet sets the phase for the selected pods to Failed"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Taken from the first paragraph of the page."
+  - id: c16
+    where: steps.evict.body.2
+    claim: "An evicted Pod is Failed, with the reason Evicted."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37: a Pod that wrote more than the 1Mi limit of its emptyDir volume got the phase Failed and the reason Evicted. The memory of the node was not used up for this."
+  - id: c17
+    where: steps.evict.body.2
+    claim: "A Deployment makes a new Pod in place of an evicted one."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    passage: "the control plane ( kube-controller-manager ) creates new pods in place of the evicted pods."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "\"Often on another node\" is the scheduler choosing again; the page does not say it."
+  - id: c18
+    where: steps.evict.cmd
+    claim: "Evicted Pods are in the phase Failed, so a field selector on status.phase=Failed lists them."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    passage: "the kubelet sets the phase for the selected pods to Failed"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c19
+    where: steps.order.body.1
+    claim: "Pods whose use exceeds their request are evicted first, by Priority and then by how far over the request they are."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    passage: "These pods are evicted based on their Priority and then by how much their usage level exceeds the request."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c20
+    where: steps.order.body.1
+    claim: "The three ranking parameters are use over request, Pod Priority, and use relative to request."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    passage: "Whether the pod's resource usage exceeds requests Pod Priority The pod's resource usage relative to requests"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c21
+    where: steps.order.body.2
+    claim: "A Pod with no request is over it as soon as it uses memory."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    passage: "BestEffort or Burstable pods where the usage exceeds requests."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c22
+    where: steps.order.body.2
+    claim: "Pods whose use is under their requests are evicted last."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    passage: "Guaranteed pods and Burstable pods where the usage is less than requests are evicted last, based on their Priority."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page also says the kubelet does not use the QoS class to decide the order."
+  - id: c23
+    where: steps.kernel.body.1
+    claim: "If memory runs out before the kubelet can reclaim it, the kernel oom_killer responds."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    passage: "the node depends on the oom_killer to respond."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c24
+    where: steps.kernel.body.1
+    claim: "The kubelet may not see memory pressure in time, and the OOM killer is still invoked."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    passage: "the kubelet may not observe MemoryPressure fast enough, and the OOM killer will still be invoked."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c25
+    where: steps.kernel.body.1
+    claim: "The oom_killer kills the container with the highest score."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    passage: "It then kills the container with the highest score."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c26
+    where: steps.kernel.body.2
+    claim: "Containers in low QoS Pods that use a lot of memory compared with their requests are killed first."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    passage: "containers in low QoS pods that consume a large amount of memory relative to their scheduling requests are killed first."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "BestEffort has oom_score_adj 1000 and Burstable at most 999, so BestEffort is most likely, but a Burstable container far over its request can be killed first."
+  - id: c27
+    where: steps.kernel.body.2
+    claim: "After an OOM kill the Pod stays and the kubelet can restart the container, unlike an eviction."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    passage: "Unlike pod eviction, if a container is OOM killed, the kubelet can restart it"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The restart follows the restartPolicy, as the page says."
+  - id: c28
+    where: steps.swap.body.1
+    claim: "Swap lets the kernel free physical memory by moving pages to backing storage."
+    source: swap
+    url: https://kubernetes.io/docs/concepts/cluster-administration/swap-memory-management/
+    passage: "allowing the kernel to free up physical memory by swapping out pages to backing storage."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c29
+    where: steps.swap.body.1
+    claim: "Swap helps prevent Pods from being terminated during memory pressure spikes."
+    source: swap
+    url: https://kubernetes.io/docs/concepts/cluster-administration/swap-memory-management/
+    passage: "It also helps prevent Pods from being terminated during memory pressure spikes"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c30
+    where: steps.swap.body.1
+    claim: "The disk is much slower than memory."
+    source: swap-tuning-blog
+    url: https://kubernetes.io/blog/2025/08/19/tuning-linux-swap-for-kubernetes-a-deep-dive/
+    passage: "Swapping is orders of magnitude slower than accessing RAM."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c31
+    where: steps.swap.body.2
+    claim: "By default the kubelet does not start on a Linux node that has swap enabled."
+    source: swap
+    url: https://kubernetes.io/docs/concepts/cluster-administration/swap-memory-management/
+    passage: "By default, the kubelet will not start on a Linux node that has swap enabled."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c32
+    where: steps.swap.body.2
+    claim: "With failSwapOn: false the kubelet starts, but the runtime allocates zero swap to workloads by default."
+    source: swap
+    url: https://kubernetes.io/docs/concepts/cluster-administration/swap-memory-management/
+    passage: "to allocate zero swap memory to Kubernetes workloads by default."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The text does not say that the default behaviour is NoSwap. After failSwapOn: false, Pods still get no swap until memorySwap.swapBehavior is LimitedSwap."
+  - id: c33
+    where: steps.swap.body.2
+    claim: "With LimitedSwap, Pods that are not Burstable (BestEffort and Guaranteed) get no swap."
+    source: swap
+    url: https://kubernetes.io/docs/concepts/cluster-administration/swap-memory-management/
+    passage: "Pods that do not fall under the Burstable QoS classification (i.e. BestEffort / Guaranteed QoS Pods) are prohibited from utilizing swap memory."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "\"Only Burstable Pods get some\" is true but not enough: high-priority Pods get no automatic swap, and a Burstable container whose request equals its limit opts out. Each container gets swap in proportion to its memory request."
+  - id: c34
+    where: steps.swap.body.2
+    claim: "A Burstable container with a memory request equal to its limit gets no swap."
+    source: swap
+    url: https://kubernetes.io/docs/concepts/cluster-administration/swap-memory-management/
+    passage: "it is possible to opt-out of swap usage by specifying memory requests that are equal to memory limits."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c35
+    where: steps.swap.body.2
+    claim: "High-priority Pods are not permitted to use swap automatically under LimitedSwap."
+    source: swap
+    url: https://kubernetes.io/docs/concepts/cluster-administration/swap-memory-management/
+    passage: "high-priority pods are not permitted to use swap automatically"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c36
+    where: steps.swap.note.text
+    claim: "The NodeSwap feature gate is Stable since 1.34."
+    source: feature-gates
+    url: https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/
+    passage: "NodeSwap true Stable 1.34 –"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c37
+    where: steps.swap.note.text
+    claim: "Swap needs a node with cgroup v2."
+    source: swap-blog
+    url: https://kubernetes.io/blog/2025/03/25/swap-linux-improvements/
+    passage: "Kubernetes only supports running with swap enabled for hosts that use cgroup v2."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c38
+    where: steps.recap.body.1
+    claim: "MemoryPressure means available memory on the node has met an eviction threshold."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    passage: "MemoryPressure memory.available Available memory on the node has satisfied an eviction threshold"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c39
+    where: steps.recap.body.2
+    claim: "Node-pressure eviction is the kubelet ending Pods to reclaim resources on the node."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    passage: "Node-pressure eviction is the process by which the kubelet proactively terminates pods to reclaim resource on nodes."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c40
+    where: steps.recap.body.3
+    claim: "Pods whose use is over their request are evicted first."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    passage: "BestEffort or Burstable pods where the usage exceeds requests."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c41
+    where: steps.recap.leadsTo
+    claim: "Many workloads do not mind sharing CPUs, so they run well without any special CPU policy."
+    source: managers
+    url: https://kubernetes.io/docs/concepts/policy/node-resource-managers/
+    passage: "Many workloads are not sensitive to this migration and thus work fine without any intervention."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Course pointer to lesson 9.6."
+  - id: c42
+    where: steps.recap.check.question
+    claim: "A Pod over its request is ranked first for eviction, so staying under the request lowers the risk."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    passage: "BestEffort or Burstable pods where the usage exceeds requests."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c43
+    where: steps.recap.check.answer
+    claim: "Raising the memory request to real use keeps the Pod from being over its request, which is the first eviction rank."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    passage: "Guaranteed pods and Burstable pods where the usage is less than requests are evicted last, based on their Priority."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c44
+    where: examDetails.0.answer
+    claim: "The kubelet does not respect a PodDisruptionBudget when it evicts for node pressure."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    passage: "The kubelet does not respect your configured PodDisruptionBudget"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c45
+    where: examDetails.0.answer
+    claim: "At a hard threshold the kubelet uses a 0s grace period, so the Pod gets no time to stop well."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    passage: "If you use hard eviction thresholds , the kubelet uses a 0s grace period (immediate shutdown) for termination."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "At a soft threshold the lesser of the grace period and evictionMaxPodGracePeriod is used; with no maximum set, Pods are killed at once as well."
+  - id: c46
+    where: codeComments.4
+    claim: "evictionHard memory.available: 100Mi is the hard line, where the kubelet acts at once."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    passage: "When a hard eviction threshold is met, the kubelet kills pods immediately without graceful termination"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c47
+    where: codeComments.6
+    claim: "evictionSoft memory.available: 300Mi is the soft line, where the kubelet waits first."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    passage: "A soft eviction threshold pairs an eviction threshold with a required administrator-specified grace period."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c48
+    where: codeComments.8
+    claim: "evictionSoftGracePeriod is how long the soft threshold must hold before eviction."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    passage: "that define how long a soft eviction threshold must hold before triggering a Pod eviction."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c49
+    where: codeComments.10
+    claim: "failSwapOn: false lets the kubelet start on a node that has swap."
+    source: swap
+    url: https://kubernetes.io/docs/concepts/cluster-administration/swap-memory-management/
+    passage: "Be able to start on this swap-enabled node."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c50
+    where: codeComments.12
+    claim: "swapBehavior: LimitedSwap lets only some Pods use swap."
+    source: swap
+    url: https://kubernetes.io/docs/concepts/cluster-administration/swap-memory-management/
+    passage: "Pods that do not fall under the Burstable QoS classification (i.e. BestEffort / Guaranteed QoS Pods) are prohibited from utilizing swap memory."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c51
+    where: code
+    claim: "The field names and value types are valid: evictionHard, evictionSoft and evictionSoftGracePeriod are maps of strings, failSwapOn is a bool, memorySwap.swapBehavior takes LimitedSwap."
+    source: kubelet-config
+    url: https://kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/
+    passage: "evictionHard is a map of signal names to quantities that defines hard eviction thresholds."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Not run on a cluster. Caution: when evictionHard sets only memory.available, the other default hard thresholds (nodefs, imagefs, inodes) become 0 unless mergeDefaultEvictionSettings is true, as the eviction page says. With no evictionMaxPodGracePeriod, soft-evicted Pods are also killed at once."
+  - id: c52
+    where: code
+    claim: "If you change any one evictionHard value, the other default hard thresholds are set to zero instead of their defaults."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    passage: "the values of other parameters will not be inherited as the default values and will be set to zero."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c53
+    where: maturity.NodeSwap feature gate (swap on Linux nodes)
+    claim: "NodeSwap is GA (Stable) since 1.34."
+    source: feature-gates
+    url: https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/
+    passage: "NodeSwap true Stable 1.34 –"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c54
+    where: exam
+    claim: "CKA Troubleshooting is 30 percent of the exam, and covers troubleshooting clusters and nodes."
+    source: cka-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum.pdf
+    passage: "30% - Troubleshooting"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c55
+    where: practice.ownCluster
+    claim: "The Allocated resources section of kubectl describe node shows that total limits may be over 100 percent."
+    source: resources
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    passage: "Total limits may be over 100 percent, i.e., overcommitted."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured as the line \"Total limits may be over 100 percent, i.e., overcommitted.\" in the output. Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker."
+  - id: c56
+    where: practice.ownCluster
+    claim: "The kubelets of both test clusters reported failSwapOn false and an empty memorySwap, so Pods use no swap."
+    source: swap
+    url: https://kubernetes.io/docs/concepts/cluster-administration/swap-memory-management/
+    passage: "NoSwap (default) Workloads running as Pods on this node do not and cannot use swap."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "The page default for failSwapOn is true (kubelet-config page), so false was set on these nodes. Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker."
+  - id: c57
+    where: practice.differences
+    claim: "The kubelets of the two clusters have other values for evictionHard."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, with the practice as written."
+  - id: c58
+    where: codeComments.9
+    claim: "mergeDefaultEvictionSettings keeps the defaults of the eviction lines that you do not set. Without it, they become zero."
+    source: eviction
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    passage: "If set to true and any parameter is changed, then the other parameters will inherit their default values"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26

@@ -1,0 +1,117 @@
+title: Resource managers and NUMA
+summary: >-
+  A trading app must answer very fast. Every time it waits for a CPU, it loses.
+
+facts: {}
+
+sceneLabels:
+  trader: "Pod trader"
+  anywhere: "runs on any CPU"
+  needs: "needs 2 CPUs"
+  cpus: "CPUs"
+  cpusSub: "for all Pods"
+  rest: "Other CPUs"
+  own: "2 CPUs"
+  ownSub: "only for trader"
+  numa0: "NUMA node 0"
+  numa1: "NUMA node 1"
+  far: "Memory"
+  farSub: "far away: slower"
+  near: "Memory"
+  nearSub: "near: fast"
+  second: "A second Pod"
+  one: "1 free CPU"
+  refused: "refused"
+  node: "node-1"
+
+codeComments:
+  "3": whole CPUs for Pods that qualify
+  "4": CPU 0 is never given to one container only
+  "5": all from one NUMA node, or refuse
+  "16": a whole number, the same as the limit
+
+steps:
+  shared:
+    short: All share
+    label: "Pods move from CPU to CPU"
+    kind: Concept
+    body:
+      - >-
+        Usually, all Pods <b>share the CPUs</b> of a node. Linux moves their work from one CPU to another.
+      - >-
+        For most apps that is best. But our trading app <b>waits</b> when other Pods are busy.
+    sceneAlt: >-
+      node-1 has eight CPUs for all Pods. The Pod trader runs on any of them.
+
+  own:
+    short: CPUs of its own
+    label: "Two CPUs only for this Pod"
+    kind: Rule
+    body:
+      - >-
+        The kubelet can give a container <b>its own CPUs</b>. You set <code>cpuManagerPolicy: static</code> on the node.
+      - >-
+        The Pod must be <b>Guaranteed</b>, and ask for whole CPUs: 2, not 1500m. Other Pods then use the other CPUs.
+    note:
+      title: "Change it on an empty node"
+      text: "Move the Pods away first, and delete the old CPU state file. If not, the kubelet does not start again."
+    sceneAlt: >-
+      Two of the eight CPUs have a line around them. They are only for the Pod trader.
+
+  halves:
+    short: Near and far
+    label: "Big machines have halves"
+    kind: Concept
+    body:
+      - >-
+        In many big servers, each group of CPUs has its own memory. Such a group is a <b>NUMA node</b>. It is not a Kubernetes node.
+      - >-
+        A CPU can use the memory of the other group too, but that is <b>slower</b>.
+    sceneAlt: >-
+      node-1 has two NUMA nodes, each with four CPUs and its own memory. An arrow goes from the CPUs of trader to the memory far away, which is slower.
+
+  near:
+    short: All on one side
+    label: "CPUs and memory together"
+    kind: Process
+    body:
+      - >-
+        The <b>Topology Manager</b> is a part of the kubelet. It puts the CPUs and the devices of a Pod on <b>one side</b>.
+      - >-
+        How strict is it? You choose. With <code>single-numa-node</code>, all of them must be in one NUMA node.
+    note:
+      title: "Memory needs one more setting"
+      text: "The Memory Manager must be on as well, with the policy Static. Without it, only CPUs and devices are lined up."
+    sceneAlt: >-
+      The two CPUs of trader use the memory of their own NUMA node, which is near and fast.
+
+  refused:
+    short: No side has room
+    label: "Then the Pod is refused"
+    kind: Rule
+    body:
+      - >-
+        Another Pod needs 2 CPUs. Each side has only one free, so the kubelet <b>refuses the Pod</b>.
+      - >-
+        It ends as Failed, and the scheduler does not try it again. A Deployment <b>makes a new Pod</b>. Use these settings only if you need them.
+    cmd: "kubectl get pods --field-selector status.phase=Failed"
+    sceneAlt: >-
+      A second Pod needs two CPUs. Each NUMA node has only one free CPU. A stamp says: refused.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>CPU Manager</b>: whole CPUs only for one container.
+      - >-
+        <b>NUMA node</b>: CPUs with their own, near memory.
+      - >-
+        <b>Topology Manager</b>: keeps CPUs and devices on one side.
+    leadsTo: "CPU and memory are on every node. But how do you ask for a graphics card?"
+    check:
+      question: "Your Pod asks for 1500m CPU, with the limit the same. The node uses the static policy. Does it get its own CPUs?"
+      answer: "No. It must ask for a whole number of CPUs, such as 2."
+    sceneAlt: >-
+      The two CPUs of trader use the memory of their own NUMA node, which is near and fast.
