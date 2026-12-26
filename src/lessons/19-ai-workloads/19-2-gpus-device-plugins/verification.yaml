@@ -1,0 +1,271 @@
+lesson: "19.2"
+claims:
+  - id: c1
+    where: summary
+    claim: "Without a device plugin, a node does not offer its GPUs to Kubernetes."
+    source: gpus
+    url: https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "On a throwaway kind cluster (Kubernetes v1.37.0, one control plane node and two workers, no NVIDIA plugin) the allocatable nvidia.com/gpu of every node was empty. Measured by the checker."
+  - id: c2
+    where: steps.blind.body.1
+    claim: "A node reports CPU and memory but nothing about its GPUs."
+    source: ext
+    url: https://kubernetes.io/docs/tasks/administer-cluster/extended-resource-node/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Same measurement: kubectl get nodes with custom columns for status.allocatable showed no nvidia.com/gpu on any of the three nodes."
+  - id: c3
+    where: steps.blind.body.2
+    claim: "A device plugin is a small program from the maker of the GPU."
+    source: gpus
+    url: https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/
+    passage: "run the corresponding device plugin from the GPU vendor"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says to run the device plugin from the GPU vendor (AMD, Intel, NVIDIA)."
+  - id: c4
+    where: steps.plugin.body.1
+    claim: "The device plugin normally runs as a Pod on the node."
+    source: devplug
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/
+    passage: "You can deploy a device plugin as a DaemonSet, as a package for your node's operating system, or manually."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c5
+    where: steps.plugin.body.1
+    claim: "The plugin tells the kubelet which devices it has."
+    source: devplug
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/
+    passage: "A device plugin can register itself with the kubelet through this gRPC service."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "It registers over a Unix socket, then sends the list of devices."
+  - id: c6
+    where: steps.plugin.body.2
+    claim: "The kubelet advertises those devices to the API server, so the node offers nvidia.com/gpu beside CPU and memory."
+    source: devplug
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/
+    passage: "the kubelet is then in charge of advertising those resources to the API server as part of the kubelet node status update"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c7
+    where: steps.ask.body.1
+    claim: "GPUs go under limits."
+    source: gpus
+    url: https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/
+    passage: "GPUs are only supposed to be specified in the limits section"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "You can set limits alone (the limit becomes the request), or both with equal values. Measured: requests alone is refused by the API server with 'Limit must be set for non overcommitable resources'."
+  - id: c8
+    where: steps.ask.body.1
+    claim: "Only whole numbers work, so you cannot ask for half a GPU."
+    source: devplug
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: a Pod with nvidia.com/gpu: 0.5 is refused with 'Invalid value: \"500m\": must be an integer', for both limits and requests."
+  - id: c9
+    where: steps.ask.body.2
+    claim: "If no node has a free GPU, the Pod stays Pending."
+    source: gpus
+    url: https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: the Pod stayed Pending. The event is FailedScheduling: '0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient nvidia.com/gpu. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.'"
+  - id: c10
+    where: steps.alone.body.1
+    claim: "While a Pod has a GPU, no other container gets it."
+    source: devplug
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/
+    passage: "Devices cannot be shared between containers."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Holds unless the plugin is set up to share the GPU (time-slicing, MPS, MIG), which the next step covers."
+  - id: c11
+    where: steps.alone.body.2
+    claim: "The part of a GPU that a Pod does not use is lost, because no other container can use it."
+    source: devplug
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/
+    passage: "Devices cannot be shared between containers."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c12
+    where: steps.share.body.1
+    claim: "With time-slicing, Pods take turns on one GPU and share its memory, so one can disturb the other."
+    source: nvidia-plugin
+    url: https://github.com/NVIDIA/k8s-device-plugin
+    passage: "each workload has access to the GPU memory and runs in the same fault-domain as of all the others"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page also says nothing is done to isolate the workloads, and that if one crashes they all do."
+  - id: c13
+    where: steps.share.body.2
+    claim: "MIG cuts a GPU into real parts, each with its own memory."
+    source: mig-guide
+    url: https://docs.nvidia.com/datacenter/tesla/mig-user-guide/
+    passage: "explains how to partition supported NVIDIA GPUs into multiple isolated instances, each with dedicated compute and memory resources"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c14
+    where: steps.share.body.2
+    claim: "Only some GPUs can do MIG."
+    source: mig-supported
+    url: https://docs.nvidia.com/datacenter/tesla/mig-user-guide/latest/supported-gpus.html
+    passage: "MIG is supported on GPUs starting with the NVIDIA Ampere generation"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Ampere and newer data centre cards (A100, A30, H100, H200, B200 and others)."
+  - id: c15
+    where: steps.share.note.text
+    claim: "In NVIDIA's plugin you choose time-slicing or MPS, and not both."
+    source: nvidia-plugin
+    url: https://github.com/NVIDIA/k8s-device-plugin
+    passage: "Time-slicing and MPS are mutually exclusive."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c16
+    where: steps.share.note.text
+    claim: "With MPS, the programs use the GPU at the same time. In NVIDIA's plugin, MPS is still experimental."
+    source: nvidia-plugin
+    url: https://github.com/NVIDIA/k8s-device-plugin
+    passage: "MPS support is considered experimental."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c17
+    where: steps.which.body.2
+    claim: "You label each node and give the Pod a nodeSelector for the GPU it needs."
+    source: gpus
+    url: https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/
+    passage: "you can use Node Labels and Node Selectors to schedule pods to appropriate nodes"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page also names Node Feature Discovery, which labels nodes by itself, so 'somebody must keep the labels right' is not always manual work."
+  - id: c18
+    where: steps.recap.body.1
+    claim: "The device plugin counts the GPUs of a node."
+    source: devplug
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/
+    passage: "the kubelet is then in charge of advertising those resources to the API server as part of the kubelet node status update"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c19
+    where: steps.recap.body.2
+    claim: "Ask for whole GPUs only, under limits."
+    source: devplug
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/
+    passage: "Extended resources are only supported as integer resources and cannot be overcommitted."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c20
+    where: steps.recap.body.3
+    claim: "Sharing is set up on the node, not in your Pod."
+    source: nvidia-plugin
+    url: https://github.com/NVIDIA/k8s-device-plugin
+    passage: "The NVIDIA device plugin allows oversubscription of GPUs through a set of extended options in its configuration file."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The sharing method is the same for all GPUs of a node. A Pod still asks for a whole number, which then counts shared replicas."
+  - id: c21
+    where: steps.recap.check.answer
+    claim: "nvidia.com/gpu: 0.5 is refused; only whole numbers work."
+    source: devplug
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: the API server rejects 0.5 with 'must be an integer'."
+  - id: c22
+    where: steps.recap.check.answer
+    claim: "Somebody must share the GPU on the node first."
+    source: nvidia-plugin
+    url: https://github.com/NVIDIA/k8s-device-plugin
+    passage: "The NVIDIA device plugin allows oversubscription of GPUs through a set of extended options in its configuration file."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c23
+    where: codeComments.12
+    claim: "nvidia.com/gpu: 1 is one whole GPU."
+    source: devplug
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/
+    passage: "Extended resources are only supported as integer resources and cannot be overcommitted."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "With time-slicing the unit is one replica of a GPU, not a whole GPU."
+  - id: c24
+    where: sceneLabels.nowSub
+    claim: "After the plugin registers, the node offers nvidia.com/gpu with the count of devices."
+    source: devplug
+    url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/
+    passage: "the node status is updated to advertise that the node has 2 \"Foo\" devices installed and available"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c25
+    where: sceneLabels.timeSub
+    claim: "With time-slicing, Pods take turns."
+    source: nvidia-plugin
+    url: https://github.com/NVIDIA/k8s-device-plugin
+    passage: "CUDA time-slicing is used to allow workloads sharing a GPU to interleave with each other"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c26
+    where: sceneLabels.migSub
+    claim: "MIG gives real parts."
+    source: mig-guide
+    url: https://docs.nvidia.com/datacenter/tesla/mig-user-guide/
+    passage: "explains how to partition supported NVIDIA GPUs into multiple isolated instances, each with dedicated compute and memory resources"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26

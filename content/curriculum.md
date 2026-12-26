@@ -284,13 +284,13 @@ Checkpoint: **CKA**-WS, **CKAD**-DB, **KCNA**-CA
 | Lesson | What it teaches |
 |---|---|
 | 19.1 | **Why AI reshaped Kubernetes.** Accelerators, gangs and expensive requests. |
-| 19.2 | **GPUs the device-plugin way.** Counting GPUs and sharing them. |
-| 19.3 | **GPUs the DRA way.** Claims, drivers and the migration bridge. |
+| 19.2 | **GPUs, by number.** Counting GPUs and sharing them. |
+| 19.3 | **GPUs, by description.** Claims, drivers and the migration bridge. |
 | 19.4 | **Training at scale.** JobSet, Kueue, Kubeflow Trainer, gang scheduling. |
 | 19.5 | **Serving models.** KServe, vLLM, multi-host replicas and autoscaling. |
 | 19.6 | **Model-aware routing.** Why round-robin fails for LLMs. |
 | 19.7 | **Models as OCI artifacts.** Ship weights like images. |
-| 19.8 | **AI conformance and the AI community.** What "AI-ready Kubernetes" certifies. |
+| 19.8 | **AI conformance.** What "AI-ready Kubernetes" certifies. |
 
 ### 20 Operating Kubernetes with AI agents
 

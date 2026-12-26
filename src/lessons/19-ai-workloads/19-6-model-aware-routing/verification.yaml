@@ -1,0 +1,279 @@
+lesson: "19.6"
+claims:
+  - id: c1
+    where: steps.turns.body.1
+    claim: "A Service sends traffic to one of its Pods and does not ask what the Pod is doing."
+    source: vips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "For each endpoint, it installs iptables rules which, by default, select a backend Pod at random."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Default is random in iptables and nftables mode; IPVS mode also offers round robin and other balancing. The recap text 'taking turns' fits only IPVS rr. Proposed for recap: Questions differ, so an equal split is not fair."
+  - id: c2
+    where: steps.turns.body.1
+    claim: "A Service sends each new connection to one Pod."
+    source: vips
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+    passage: "When a client connects to the Service's virtual IP address the iptables rule kicks in."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c3
+    where: steps.turns.body.2
+    claim: "Traditional load balancing does not fit model servers, where questions differ a lot."
+    source: gaie-blog
+    url: https://kubernetes.io/blog/2025/06/05/introducing-gateway-api-inference-extension/
+    passage: "Traditional load balancers focused on HTTP path or round-robin lack the specialized capabilities needed for these workloads."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c4
+    where: steps.uneven.body.2
+    claim: "A plain Service cannot know which Pod is busy."
+    source: gaie-blog
+    url: https://kubernetes.io/blog/2025/06/05/introducing-gateway-api-inference-extension/
+    passage: "Instead of simply forwarding to any available pod, the Gateway consults an inference-specific routing extension"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Weaker: the blog contrasts a plain Service with live-metrics routing. The scene itself is a made-up example."
+  - id: c5
+    where: steps.look.body.1
+    claim: "The model servers report their queue and memory use in metrics."
+    source: gaie-pool
+    url: https://gateway-api-inference-extension.sigs.k8s.io/api-types/inferencepool/
+    passage: "tracking key metrics on each model server (i.e. the KV-cache utilization, queue length of pending requests, active LoRA adapters, etc.)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c6
+    where: steps.look.body.1
+    claim: "vLLM exposes the waiting queue and the KV cache use as metrics."
+    source: vllm-metrics
+    url: https://docs.vllm.ai/en/latest/usage/metrics/
+    passage: "Number of requests waiting to be processed."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c7
+    where: steps.look.body.2
+    claim: "A Pod that has read the same text before still has it in its cache and saves work."
+    source: vllm-apc
+    url: https://docs.vllm.ai/en/latest/features/automatic_prefix_caching.html
+    passage: "so that a new query can directly reuse the KV cache if it shares the same prefix"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c8
+    where: steps.look.body.2
+    claim: "A router can look at the prefix cache of each Pod."
+    source: gaie
+    url: https://gateway-api-inference-extension.sigs.k8s.io/
+    passage: "Includes things like Prefix Cache status or LoRA Adapters availability."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c9
+    where: steps.look.note.text
+    claim: "A LoRA adapter is a small addition to a model; vLLM serves adapters on top of a base model per request."
+    source: vllm-lora
+    url: https://docs.vllm.ai/en/latest/features/lora.html
+    passage: "Adapters can be efficiently served on a per-request basis with minimal overhead"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c10
+    where: steps.look.note.text
+    claim: "A router can choose a Pod that has loaded the right adapter."
+    source: gaie-pool
+    url: https://gateway-api-inference-extension.sigs.k8s.io/api-types/inferencepool/
+    passage: "tracking key metrics on each model server (i.e. the KV-cache utilization, queue length of pending requests, active LoRA adapters, etc.)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c11
+    where: steps.pool.body.1
+    claim: "The Gateway API Inference Extension adds InferencePool, which names the Pods that serve one model."
+    source: gaie-pool
+    url: https://gateway-api-inference-extension.sigs.k8s.io/api-types/inferencepool/
+    passage: "The InferencePool API defines a group of Pods (containers) dedicated to serving AI models."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c12
+    where: maturity.0
+    claim: "InferencePool v1 is stable, and GA since v1.0.0."
+    source: gaie-pool
+    url: https://gateway-api-inference-extension.sigs.k8s.io/api-types/inferencepool/
+    passage: "The InferencePool resource has been graduated to v1 and is considered stable."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page header says GA since v1.0.0. GitHub release v1.0.0 is dated 2025-09-09 and is not a pre-release."
+  - id: c13
+    where: maturity.0
+    claim: "The CRD of InferencePool is v1, served and stored."
+    source: gaie-pool
+    url: https://gateway-api-inference-extension.sigs.k8s.io/api-types/inferencepool/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. CRD inferencepools.inference.networking.k8s.io, bundle version annotation v1.6.2: one version, v1, served=true, storage=true."
+  - id: c14
+    where: steps.pool.body.2
+    claim: "An HTTPRoute can send to an InferencePool where a Service stood before."
+    source: gaie-api
+    url: https://gateway-api-inference-extension.sigs.k8s.io/concepts/api-overview/
+    passage: "you'd replace a Kubernetes Service with an InferencePool"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c15
+    where: steps.pool.body.2
+    claim: "An HTTPRoute can name an InferencePool as a backend."
+    source: gaie-pool
+    url: https://gateway-api-inference-extension.sigs.k8s.io/api-types/inferencepool/
+    passage: "though an HTTPRoute may reference multiple InferencePools as backendRefs"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c16
+    where: steps.pool.body.2
+    claim: "The cluster accepts the HTTPRoute with an InferencePool backend, and the InferencePool."
+    source: gaie-pool
+    url: https://gateway-api-inference-extension.sigs.k8s.io/api-types/inferencepool/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. llm-route.yaml from the lesson, applied: inferencepool llm-pool created and httproute llm created, no error. The API only accepts the objects: no Gateway or controller was installed, so no Accepted status exists and nothing was routed."
+  - id: c17
+    where: steps.picker.body.1
+    claim: "endpointPickerRef names the endpoint picker (EPP), which watches the key metrics of the pool."
+    source: gaie-pool
+    url: https://gateway-api-inference-extension.sigs.k8s.io/api-types/inferencepool/
+    passage: "The endpointPickerRef field references the Endpoint Picker (EPP) service that monitors key metrics from model servers"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Condition: since v1.5.0 the field is optional. An EPP serves one InferencePool only."
+  - id: c18
+    where: steps.picker.body.1
+    claim: "kubectl explain inferencepool.spec: selector, targetPorts, endpointPickerRef, and the failure default."
+    source: gaie-pool
+    url: https://gateway-api-inference-extension.sigs.k8s.io/api-types/inferencepool/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37; reported to the checker, not run again by the checker. selector: Pods of the pool, by labels only in the same namespace, matchLabels required. targetPorts: list of ports; each port is an endpoint 'podIP:portNumber' for the EPP. endpointPickerRef: reference to the Endpoint Picker; name required; kind defaults to Service; port required for a Service; failureMode FailOpen or FailClose, default FailClose when not set (live object shows failureMode: FailClose). The lesson does not name failureMode; the default is worth one line."
+  - id: c19
+    where: steps.picker.body.2
+    claim: "For each request the gateway asks the endpoint picker, which names a Pod, and the gateway sends the request there."
+    source: gaie-blog
+    url: https://kubernetes.io/blog/2025/06/05/introducing-gateway-api-inference-extension/
+    passage: "Instead of simply forwarding to any available pod, the Gateway consults an inference-specific routing extension"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c20
+    where: steps.picker.body.2
+    claim: "The gateway then forwards the request to the chosen Pod."
+    source: gaie-blog
+    url: https://kubernetes.io/blog/2025/06/05/introducing-gateway-api-inference-extension/
+    passage: "The Gateway then forwards traffic to that specific pod."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c21
+    where: steps.picker.body.2
+    claim: "The picker looks at live Pod metrics: queue, memory, adapters."
+    source: gaie-blog
+    url: https://kubernetes.io/blog/2025/06/05/introducing-gateway-api-inference-extension/
+    passage: "This extension examines live pod metrics (queue lengths, memory usage, loaded adapters) to choose the ideal pod for the request."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c22
+    where: steps.model.body.1
+    claim: "A gateway for models can read the model name in the request and find the right pool."
+    source: gaie
+    url: https://gateway-api-inference-extension.sigs.k8s.io/
+    passage: "allows you to route to models based on the model names"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Done by Body-Based Routing (BBR): it takes the model name from the request body and puts it in the header X-Gateway-Model-Name, which the route uses. The FAQ says BBR and the reference EPP are moving to repositories of the llm-d project."
+  - id: c23
+    where: steps.model.body.1
+    claim: "Body-Based Routing takes the model name from the request body."
+    source: gaie-bbr
+    url: https://github.com/kubernetes-sigs/gateway-api-inference-extension/blob/main/docs/proposals/1964-pluggable-bbr-framework/README.md
+    passage: "it extracts the model name from the request body and adds it to the X-Gateway-Model-Name header."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c24
+    where: steps.model.body.2
+    claim: "Not every gateway can do this."
+    source: gaie
+    url: https://gateway-api-inference-extension.sigs.k8s.io/
+    passage: "to extend any gateway that supports both ext-proc and Gateway API into an inference gateway"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Condition: the gateway must support ext-proc and the Gateway API, and have an implementation of the extension. The page lists the conformant gateways."
+  - id: c25
+    where: steps.recap.body.2
+    claim: "InferencePool is the Pods with one model."
+    source: gaie-pool
+    url: https://gateway-api-inference-extension.sigs.k8s.io/api-types/inferencepool/
+    passage: "Pods within an InferencePool share the same compute configuration, accelerator type, base language model, and model server."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c26
+    where: steps.recap.body.3
+    claim: "The endpoint picker finds the best Pod each time."
+    source: gaie-blog
+    url: https://kubernetes.io/blog/2025/06/05/introducing-gateway-api-inference-extension/
+    passage: "This extension examines live pod metrics (queue lengths, memory usage, loaded adapters) to choose the ideal pod for the request."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c27
+    where: steps.recap.check.answer
+    claim: "A Pod that has the text in its cache does not have to read it again."
+    source: vllm-apc
+    url: https://docs.vllm.ai/en/latest/features/automatic_prefix_caching.html
+    passage: "so that a new query can directly reuse the KV cache if it shares the same prefix"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Automatic prefix caching in vLLM; the cache is of the KV values of the shared start of the text."

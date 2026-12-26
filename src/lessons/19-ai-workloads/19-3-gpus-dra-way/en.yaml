@@ -1,0 +1,150 @@
+title: GPUs, by description
+summary: >-
+  Your model needs a GPU with 40Gi. Can you just write that down?
+
+facts: {}
+
+sceneLabels:
+  train: "Pod train"
+  claim: "ResourceClaim"
+  claimSub: "40Gi or more"
+  drv: "Driver"
+  drvSub: "one on each node"
+  slice: "ResourceSlice"
+  sliceSub: "a GPU with 80Gi"
+  tmpl: "Template"
+  tmplSub: "lines 1 to 14"
+  each: "Two claims"
+  eachSub: "one for each Pod"
+  sched: "Scheduler"
+  no: "24Gi"
+  noSub: "does not fit"
+  yes: "80Gi"
+  yesSub: "fits"
+  first: "First"
+  firstSub: "one with 80Gi"
+  alt: "Or"
+  altSub: "two with 40Gi"
+  old: "Pod legacy"
+  oldSub: "asks for 1"
+  cls: "DeviceClass"
+  clsSub: "knows the old name"
+  made: "ResourceClaim"
+  madeSub: "made for you"
+  has: "Has the GPU"
+  more: "More important"
+  moreSub: "but it waits too"
+
+codeComments:
+  "11": the kind of device
+  "14": what you need
+  "24": a claim from the template
+  "31": this container uses it
+  "45": the old way to ask
+
+steps:
+  say:
+    short: Say it
+    label: "Say what you need"
+    kind: Concept
+    body:
+      - >-
+        A number says how many. <b>Dynamic Resource Allocation</b>, or DRA, lets you say what: a GPU with 40Gi or more.
+      - >-
+        You write that into <b>a claim</b>. Then you do not need to know which node has such a GPU.
+    sceneAlt: >-
+      Pod train points at a big sheet: a ResourceClaim for a GPU with 40Gi or more.
+
+  driver:
+    short: The driver
+    label: "The driver makes the list"
+    kind: Process
+    body:
+      - >-
+        Somebody must know what is there. That is <b>the driver</b>, mostly from the maker of the GPU. It runs on the nodes with a GPU.
+      - >-
+        It writes down each GPU and its memory, in a <b>ResourceSlice</b>. These lists are objects, so you can read them.
+    cmd: "kubectl get resourceslices"
+    sceneAlt: >-
+      A driver runs on each node. It writes a ResourceSlice: a GPU with 80Gi.
+
+  template:
+    short: A template
+    label: "A claim for each Pod"
+    kind: Process
+    body:
+      - >-
+        Lines 1 to 14 are <b>a template</b>. Each Pod that names it gets a claim of its own.
+      - >-
+        Line 14 is what you need: 40Gi or more. It is written in <b>CEL</b>, a small language for such checks.
+    cmd: "kubectl get resourceclaims"
+    sceneAlt: >-
+      Two Pods name one template, and each gets its own claim.
+
+  found:
+    short: Found
+    label: "The scheduler compares"
+    kind: Process
+    body:
+      - >-
+        The scheduler reads the claim and the lists. 24Gi does not fit, and <b>80Gi does</b>.
+      - >-
+        It writes its choice into the claim and puts the Pod on that node. Then the driver <b>gives the GPU</b> to the container.
+    cmd: "kubectl logs train"
+    sceneAlt: >-
+      The scheduler leaves the GPU with 24Gi and takes the one with 80Gi. Pod train runs there.
+
+  or:
+    short: Or
+    label: "First choice, second choice"
+    kind: Concept
+    body:
+      - >-
+        You want one big GPU. But if none is free, two smaller ones would also do. A claim can hold <b>such a list</b>.
+      - >-
+        The scheduler goes from the top and takes <b>the first one</b> that it can get.
+    sceneAlt: >-
+      A claim with two choices. First: one GPU with 80Gi. Or: two with 40Gi.
+
+  old:
+    short: Old files
+    label: "Your old files still work"
+    kind: Concept
+    body:
+      - >-
+        Must you change all your files today? No. A Pod can still ask for a number, and <b>a DeviceClass</b> answers for that name.
+      - >-
+        Kubernetes then writes <b>the claim for you</b>. Line 45 shows such a name, which every class has.
+    cmd: "kubectl get resourceclaims"
+    sceneAlt: >-
+      Pod legacy asks for 1. The DeviceClass knows the old name, and a ResourceClaim is made for it.
+
+  limits:
+    short: Limits
+    label: "Before you begin"
+    kind: Rule
+    body:
+      - >-
+        DRA itself is stable. But you need <b>a driver</b> for your GPU, and not every driver is ready. Read its page first.
+      - >-
+        And by default, an important Pod <b>cannot push another one out</b> to get its GPU. It has to wait.
+    sceneAlt: >-
+      One Pod has the GPU of a node. A more important Pod waits outside.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>ResourceSlice</b>: what the node has, from the driver.
+      - >-
+        <b>ResourceClaim</b>: what your Pod needs.
+      - >-
+        <b>The scheduler</b> brings the two together.
+    leadsTo: "Now one Pod has the right GPU. What if a hundred Pods need one, all at the same time?"
+    check:
+      question: "Your claim stays pending, and there is no ResourceSlice at all. What do you look at first?"
+      answer: "The driver. It writes the ResourceSlices, so without it the scheduler knows no GPU."
+    sceneAlt: >-
+      The scheduler leaves the GPU with 24Gi and takes the one with 80Gi. Pod train runs there.
