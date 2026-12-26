@@ -5,7 +5,7 @@ export default defineLesson<RankState>({
   id: "10.5",
   chapter: "10",
   slug: "priority-preemption-eviction",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "CKA", bank: "cka-mock-01", domain: "Workloads and Scheduling", weight: 15, source: "cka-curriculum" },
   sources: [

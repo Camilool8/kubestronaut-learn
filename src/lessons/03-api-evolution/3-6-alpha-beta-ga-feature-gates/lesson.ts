@@ -7,7 +7,7 @@ export default defineLesson<State>({
   id: "3.6",
   chapter: "03",
   slug: "alpha-beta-ga-feature-gates",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: null,
   sources: [

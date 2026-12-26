@@ -5,7 +5,7 @@ export default defineLesson<SnapshotState>({
   id: "8.5",
   chapter: "08",
   slug: "snapshots-expansion-populators",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: null,
   sources: [

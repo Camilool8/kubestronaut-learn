@@ -5,7 +5,7 @@ export default defineLesson<RoadState>({
   id: "14.8",
   chapter: "14",
   slug: "troubleshooting-applications",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "CKAD", bank: "ckad-mock-01", domain: "Application Observability and Maintenance", weight: 15, source: "ckad-curriculum" },
   sources: [

@@ -5,7 +5,7 @@ export default defineLesson<NetworkState>({
   id: "6.1",
   chapter: "06",
   slug: "kubernetes-network-model-cni",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "CKA", bank: "cka-mock-01", domain: "Services and Networking", weight: 20, source: "cka-curriculum" },
   sources: [

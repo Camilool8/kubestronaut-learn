@@ -5,7 +5,7 @@ export default defineLesson<SocketsState>({
   id: "13.1",
   chapter: "13",
   slug: "plug-in-interfaces-together",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "CKA", bank: "cka-mock-01", domain: "Cluster Architecture, Installation and Configuration", weight: 25, source: "cka-curriculum" },
   sources: [

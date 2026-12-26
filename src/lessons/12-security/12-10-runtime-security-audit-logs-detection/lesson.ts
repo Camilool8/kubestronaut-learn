@@ -5,7 +5,7 @@ export default defineLesson<TraceState>({
   id: "12.10",
   chapter: "12",
   slug: "runtime-security-audit-logs-detection",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "KCNA", bank: "kcna-mock", domain: "Container Orchestration", weight: 28, source: "kcna-curriculum" },
   sources: [

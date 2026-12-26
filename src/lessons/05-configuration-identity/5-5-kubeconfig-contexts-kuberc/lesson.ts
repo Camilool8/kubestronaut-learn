@@ -5,8 +5,8 @@ export default defineLesson<ConfigFileState>({
   id: "5.5",
   chapter: "05",
   slug: "kubeconfig-contexts-kuberc",
-  verifiedAgainst: "1.37",
-  maturity: [{ api: "kubectl user preferences (kuberc)", stage: "Beta", since: "1.34", source: "kuberc" }],
+  verifiedAgainst: "1.38",
+  maturity: [{ api: "kubectl user preferences (kuberc)", stage: "GA", since: "1.38", source: "kuberc" }],
   exam: { cert: "KCNA", bank: "kcna-mock", domain: "Kubernetes Fundamentals", weight: 44, source: "kcna-curriculum" },
   sources: [
     { id: "kubeconfig", title: "Organizing Cluster Access Using kubeconfig Files", url: "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/", publisher: "Kubernetes Documentation" },

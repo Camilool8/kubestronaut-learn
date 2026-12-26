@@ -5,7 +5,7 @@ export default defineLesson<TraceState>({
   id: "15.3",
   chapter: "15",
   slug: "traces-opentelemetry",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "KCNA", bank: "kcna-mock", domain: "Cloud Native Architecture", weight: 12, source: "kcna-curriculum" },
   sources: [

@@ -5,7 +5,7 @@ export default defineLesson<ReleaseState>({
   id: "4.5",
   chapter: "04",
   slug: "deployment-strategies",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "CKAD", bank: "ckad-mock-01", domain: "Application Deployment", weight: 20, source: "ckad-curriculum" },
   sources: [

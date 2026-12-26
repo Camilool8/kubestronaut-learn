@@ -5,7 +5,7 @@ export default defineLesson<TenancyState>({
   id: "18.4",
   chapter: "18",
   slug: "multi-tenancy-patterns",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: null,
   sources: [

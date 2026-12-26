@@ -5,7 +5,7 @@ export default defineLesson<GangState>({
   id: "10.6",
   chapter: "10",
   slug: "gang-workload-aware-scheduling",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [{ api: "scheduling.k8s.io Workload and PodGroup (gang scheduling)", stage: "Beta", since: "1.37", source: "gang" }],
   exam: null,
   sources: [

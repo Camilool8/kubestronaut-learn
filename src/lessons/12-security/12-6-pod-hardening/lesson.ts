@@ -5,7 +5,7 @@ export default defineLesson<HardenState>({
   id: "12.6",
   chapter: "12",
   slug: "pod-hardening",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [{ api: "User namespaces (spec.hostUsers)", stage: "GA", since: "1.36", source: "userns" }],
   exam: { cert: "CKAD", bank: "ckad-mock-01", domain: "Application Environment, Configuration and Security", weight: 25, source: "ckad-curriculum" },
   sources: [

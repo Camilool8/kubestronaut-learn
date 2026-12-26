@@ -7,7 +7,7 @@ export default defineLesson<State>({
   id: "1.5",
   chapter: "01",
   slug: "runtimes-on-node",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [{ api: "node.k8s.io/v1 RuntimeClass", stage: "GA", since: "1.20", source: "runtime-class" }],
   exam: { cert: "KCNA", bank: "kcna-mock", domain: "Kubernetes Fundamentals", weight: 44, source: "kcna-curriculum" },
   sources: [

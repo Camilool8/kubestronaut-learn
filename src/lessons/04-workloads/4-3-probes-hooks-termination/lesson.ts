@@ -8,7 +8,7 @@ export default defineLesson<State>({
   id: "4.3",
   chapter: "04",
   slug: "probes-hooks-termination",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "CKAD", bank: "ckad-mock-01", domain: "Application Observability and Maintenance", weight: 15, source: "ckad-curriculum" },
   sources: [

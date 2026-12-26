@@ -5,7 +5,7 @@ export default defineLesson<AttackState>({
   id: "12.1",
   chapter: "12",
   slug: "4cs-kubernetes-threat-model",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "KCNA", bank: "kcna-mock", domain: "Container Orchestration", weight: 28, source: "kcna-curriculum" },
   sources: [

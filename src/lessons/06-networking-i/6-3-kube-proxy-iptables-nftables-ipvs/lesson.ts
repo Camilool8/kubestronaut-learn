@@ -5,7 +5,7 @@ export default defineLesson<ProxyState>({
   id: "6.3",
   chapter: "06",
   slug: "kube-proxy-iptables-nftables-ipvs",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [{ api: "kube-proxy ipvs mode", stage: "Deprecated", since: "1.35", source: "virtual-ips" }],
   exam: { cert: "KCNA", bank: "kcna-mock", domain: "Container Orchestration", weight: 28, source: "kcna-curriculum" },
   sources: [

@@ -181,7 +181,7 @@ Add one when a lesson needs something the scene vocabulary lacks.
 
 Every lesson declares when it was last checked, in its `lesson.ts`. Set exactly one of:
 
-- `verifiedAgainst: "1.37"` for lessons that follow Kubernetes. It is the minor version you checked the lesson against.
+- `verifiedAgainst: "1.38"` for lessons that follow Kubernetes. It is the minor version you checked the lesson against.
 - `checkedOn: "2026-11-25"` with `maxAgeDays: 90` for lessons tied to something with a calendar, such as an exam curriculum. It is the date of the last check and how old it may get.
 
 `pnpm check` fails (in `tests/unit/freshness-gate.test.ts`) when a lesson marked `ready` has a `verifiedAgainst` older than `course.kubernetes` in `course.config.ts`, or a `checkedOn` older than its `maxAgeDays` or in the future. Lessons marked `soon` are skipped. Minors compare as numbers, so 1.9 is older than 1.37.
@@ -191,4 +191,4 @@ To move to a new Kubernetes minor:
 1. Change `kubernetes` in `course.config.ts`, and the version in `tests/unit/config.test.ts`.
 2. Run `pnpm test`. Each stale lesson is listed by id.
 3. Re-read each listed lesson against the release notes and the docs it cites, fix what changed, then set its `verifiedAgainst` to the new minor.
-4. Run `pnpm check` again.
+4. Run `pnpm check` again. The drafts in `content/lessons/` stay as they are: they record what was written, and against which minor.

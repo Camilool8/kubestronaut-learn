@@ -5,7 +5,7 @@ export default defineLesson<MachineState>({
   id: "14.1",
   chapter: "14",
   slug: "preparing-nodes",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "CKA", bank: "cka-mock-01", domain: "Cluster Architecture, Installation and Configuration", weight: 25, source: "cka-curriculum" },
   sources: [

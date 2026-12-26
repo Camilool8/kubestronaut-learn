@@ -19,7 +19,7 @@ export default defineLesson<BuildState>({
   id: "1.3",
   chapter: "01",
   slug: "building-small-safe-images",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "CKAD", bank: "ckad-mock-01", domain: "Application Design and Build", weight: 20, source: "ckad-curriculum" },
   sources: [

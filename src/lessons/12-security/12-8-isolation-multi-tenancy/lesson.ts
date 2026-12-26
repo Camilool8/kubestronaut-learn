@@ -5,7 +5,7 @@ export default defineLesson<ShareState>({
   id: "12.8",
   chapter: "12",
   slug: "isolation-multi-tenancy",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "KCNA", bank: "kcna-mock", domain: "Container Orchestration", weight: 28, source: "kcna-curriculum" },
   sources: [

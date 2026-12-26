@@ -5,7 +5,7 @@ export default defineLesson<MixedState>({
   id: "14.9",
   chapter: "14",
   slug: "windows-nodes-optional",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: null,
   sources: [

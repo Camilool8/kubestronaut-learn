@@ -5,7 +5,7 @@ export default defineLesson<ProgressiveState>({
   id: "16.5",
   chapter: "16",
   slug: "progressive-delivery",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "KCNA", bank: "kcna-mock", domain: "Cloud Native Application Delivery", weight: 16, source: "kcna-curriculum" },
   sources: [

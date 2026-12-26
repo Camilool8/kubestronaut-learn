@@ -7,7 +7,7 @@ export default defineLesson<State>({
   id: "2.7",
   chapter: "02",
   slug: "highly-available-control-plane",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "CKA", bank: "cka-mock-01", domain: "Cluster Architecture, Installation and Configuration", weight: 25, source: "cka-curriculum" },
   sources: [
@@ -22,7 +22,7 @@ export default defineLesson<State>({
   code: {
     file: "kubeadm-config.yaml",
     language: "yaml",
-    lines: ["apiVersion: kubeadm.k8s.io/v1beta4", "kind: ClusterConfiguration", "kubernetesVersion: v1.37.0", "controlPlaneEndpoint: \"cp.example.com:6443\""],
+    lines: ["apiVersion: kubeadm.k8s.io/v1beta4", "kind: ClusterConfiguration", "kubernetesVersion: v1.38.0", "controlPlaneEndpoint: \"cp.example.com:6443\""],
   },
   steps: [
     { id: "one", state: STATES["one"], lines: [], sources: ["debug-cluster"] },

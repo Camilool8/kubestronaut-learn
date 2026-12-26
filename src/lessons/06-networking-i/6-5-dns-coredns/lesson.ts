@@ -5,7 +5,7 @@ export default defineLesson<DnsState>({
   id: "6.5",
   chapter: "06",
   slug: "dns-coredns",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "CKA", bank: "cka-mock-01", domain: "Services and Networking", weight: 20, source: "cka-curriculum" },
   sources: [

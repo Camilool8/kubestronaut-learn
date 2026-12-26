@@ -5,7 +5,7 @@ export default defineLesson<KindsState>({
   id: "13.2",
   chapter: "13",
   slug: "custom-resources-crds",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "CKAD", bank: "ckad-mock-01", domain: "Application Environment, Configuration and Security", weight: 25, source: "ckad-curriculum" },
   sources: [

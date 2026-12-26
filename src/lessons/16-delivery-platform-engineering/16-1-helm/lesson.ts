@@ -5,7 +5,7 @@ export default defineLesson<HelmState>({
   id: "16.1",
   chapter: "16",
   slug: "helm",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "CKAD", bank: "ckad-mock-01", domain: "Application Deployment", weight: 20, source: "ckad-curriculum" },
   sources: [

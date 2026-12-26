@@ -1,6 +1,6 @@
 // Single source for course-wide pins and links to the kubestronaut-sim project.
 export const course = {
-  kubernetes: "1.37",
+  kubernetes: "1.38",
   site: "https://camilool8.github.io",
   base: "/kubestronaut-learn/",
   landing: "https://camilool8.github.io/kubestronaut-sim/",

@@ -5,7 +5,7 @@ export default defineLesson<LogState>({
   id: "15.1",
   chapter: "15",
   slug: "logs",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "CKAD", bank: "ckad-mock-01", domain: "Application Observability and Maintenance", weight: 15, source: "ckad-curriculum" },
   sources: [

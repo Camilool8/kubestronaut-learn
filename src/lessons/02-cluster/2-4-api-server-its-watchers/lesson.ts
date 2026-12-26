@@ -7,7 +7,7 @@ export default defineLesson<State>({
   id: "2.4",
   chapter: "02",
   slug: "api-server-its-watchers",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "KCNA", bank: "kcna-mock", domain: "Kubernetes Fundamentals", weight: 44, source: "kcna-curriculum" },
   sources: [
@@ -17,7 +17,7 @@ export default defineLesson<State>({
     { id: "controllers", title: "Controllers", url: "https://kubernetes.io/docs/concepts/architecture/controller/", publisher: "Kubernetes Documentation" },
     { id: "kube-scheduler", title: "Kubernetes Scheduler", url: "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/", publisher: "Kubernetes Documentation" },
     { id: "pod-lifecycle", title: "Pod Lifecycle", url: "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/", publisher: "Kubernetes Documentation" },
-    { id: "kubelet-source", title: "kubelet source code: apiserver.go", url: "https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/config/apiserver.go", publisher: "Kubernetes" },
+    { id: "kubelet-source", title: "kubelet source code: apiserver.go", url: "https://github.com/kubernetes/kubernetes/blob/v1.38.0/pkg/kubelet/config/apiserver.go", publisher: "Kubernetes" },
     { id: "kcna-curriculum", title: "Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf", publisher: "CNCF" },
   ],
   code: null,

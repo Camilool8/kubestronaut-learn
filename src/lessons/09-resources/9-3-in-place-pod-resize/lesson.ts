@@ -5,7 +5,7 @@ export default defineLesson<ResizeState>({
   id: "9.3",
   chapter: "09",
   slug: "in-place-pod-resize",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [{ api: "Pod resize subresource (in-place resize of CPU and memory)", stage: "GA", since: "1.35", source: "resize" }],
   exam: { cert: "CKA", bank: "cka-mock-01", domain: "Workloads and Scheduling", weight: 15, source: "cka-curriculum" },
   sources: [

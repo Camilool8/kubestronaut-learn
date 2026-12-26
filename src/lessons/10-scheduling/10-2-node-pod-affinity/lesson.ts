@@ -5,7 +5,7 @@ export default defineLesson<RuleState>({
   id: "10.2",
   chapter: "10",
   slug: "node-pod-affinity",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "CKA", bank: "cka-mock-01", domain: "Workloads and Scheduling", weight: 15, source: "cka-curriculum" },
   sources: [

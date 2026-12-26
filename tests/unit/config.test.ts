@@ -3,7 +3,7 @@ import { chapters } from "../../src/curriculum/chapters";
 import { TRACKS, groupChaptersByTrack, trackForChapter } from "../../src/curriculum/tracks";
 
 test("course pins", () => {
-  expect(course.kubernetes).toBe("1.37");
+  expect(course.kubernetes).toBe("1.38");
   expect(course.base).toBe("/kubestronaut-learn/");
   expect(course.drill("ckad-mock-01", "Application Deployment")).toBe(
     "http://localhost:8080/#/exams/ckad-mock-01/mode?domain=Application%20Deployment",

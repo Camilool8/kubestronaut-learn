@@ -5,7 +5,7 @@ export default defineLesson<SelfState>({
   id: "5.3",
   chapter: "05",
   slug: "downward-api-projected-volumes",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: null,
   sources: [

@@ -5,7 +5,7 @@ export default defineLesson<DoorsState>({
   id: "12.11",
   chapter: "12",
   slug: "cluster-hardening-compliance",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "KCNA", bank: "kcna-mock", domain: "Container Orchestration", weight: 28, source: "kcna-curriculum" },
   sources: [
