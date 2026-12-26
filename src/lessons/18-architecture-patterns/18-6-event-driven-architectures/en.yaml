@@ -1,0 +1,144 @@
+title: Event-driven architectures
+summary: >-
+  The mail server is slow today. Why does your whole shop feel it?
+
+facts: {}
+
+sceneLabels:
+  shop: "Shop"
+  shopSub: "waits"
+  ord: "Orders"
+  ordSub: "waits too"
+  mail: "Mail"
+  slow: "is slow"
+  writes: "says it once"
+  bro: "Broker"
+  broSub: "keeps the events"
+  reads: "reads it"
+  off: "is down"
+  three: "Three events"
+  threeSub: "kept for later"
+  fraud: "Fraud check"
+  fraudSub: "new here"
+  same: "The same event"
+  sameSub: "came twice"
+  seen: "seen it"
+  env: "CloudEvent"
+  envSub: "four fields"
+  body: "data"
+  bodySub: "your own part"
+  trig: "Trigger"
+  trigSub: "only order.placed"
+  ready: "gets it by HTTP"
+
+codeComments:
+  "3": to find a second copy
+  "4": who says it
+  "5": what happened
+  "7": your own part
+
+steps:
+  chain:
+    short: The chain
+    label: "All wait for the slowest"
+    kind: Concept
+    body:
+      - >-
+        The shop calls orders, and orders calls mail. Each one <b>waits for the answer</b>.
+      - >-
+        Mail is slow, so all are slow. Mail is down, and nobody can buy anything, <b>because of an e-mail</b>.
+    sceneAlt: >-
+      The shop waits for orders, and orders waits too. Mail is slow.
+
+  event:
+    short: An event
+    label: "Say what happened"
+    kind: Concept
+    body:
+      - >-
+        Orders does not call mail any more. It writes down what happened: <b>order placed</b>. That is <b>an event</b>.
+      - >-
+        A broker keeps it, and mail reads it. Orders does not wait, and does not know who reads.
+    sceneAlt: >-
+      Orders says it once to the broker. The broker keeps the events, and mail reads it.
+
+  later:
+    short: Later
+    label: "Down is only late"
+    kind: Concept
+    body:
+      - >-
+        Mail is down for an hour. The events <b>wait in the broker</b>, if it stores them long enough. The shop goes on selling.
+      - >-
+        When mail is back, it reads them. The e-mails come <b>late, but they come</b>.
+    sceneAlt: >-
+      Mail is down. Three events wait in the broker for later.
+
+  more:
+    short: More
+    label: "A new reader, no change"
+    kind: Concept
+    body:
+      - >-
+        Now you want to look for fraud. The new service <b>reads the same events</b>.
+      - >-
+        You do not touch orders, and <b>do not deploy it</b> again. It still says only what happened.
+    sceneAlt: >-
+      The broker gives the event to mail and to the new fraud check. Orders says it only once.
+
+  twice:
+    short: The price
+    label: "Twice, or in another order"
+    kind: Rule
+    body:
+      - >-
+        Often, an event can come <b>two times</b>, or after a newer one. A customer does not want two e-mails.
+      - >-
+        So each event has an ID. The reader remembers it, and <b>skips the second</b>. Do you need the answer now? Then use a normal call.
+    sceneAlt: >-
+      The same event came twice. Mail has seen it.
+
+  envelope:
+    short: Envelope
+    label: "The same envelope for all"
+    kind: Concept
+    body:
+      - >-
+        Every team writes events in its own way. <b>CloudEvents</b>, a CNCF project, is one envelope for all.
+      - >-
+        Four fields must be there: <code>id</code>, <code>source</code>, <code>type</code> and <code>specversion</code>. What is in <code>data</code> is <b>up to you</b>.
+    sceneAlt: >-
+      A big sheet: a CloudEvent with four fields, and data, your own part.
+
+  knative:
+    short: Kubernetes
+    label: "On Kubernetes"
+    kind: Process
+    body:
+      - >-
+        <b>Knative Eventing</b> brings a Broker as an object. A <b>Trigger</b> says which reader wants which type.
+      - >-
+        The reader gets each event as a normal HTTP request. So it needs no special library.
+    note:
+      title: "Another way: Dapr"
+      text: "Your app talks to a sidecar, and the sidecar talks to the broker. So you can change the broker without changing the code."
+    sceneAlt: >-
+      A Trigger lets only order.placed through. Mail gets it by HTTP.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Event</b>: what happened, and not what to do.
+      - >-
+        <b>The broker</b> keeps it for the readers.
+      - >-
+        It can come twice: <b>look at the ID</b>.
+    leadsTo: "All these parts run day and night. Who pays, and for what?"
+    check:
+      question: "A customer types a password. Should the login send an event and go on?"
+      answer: "No. The login needs the answer now, before it can go on. Use a normal call."
+    sceneAlt: >-
+      The broker gives the event to mail and to the new fraud check. Orders says it only once.

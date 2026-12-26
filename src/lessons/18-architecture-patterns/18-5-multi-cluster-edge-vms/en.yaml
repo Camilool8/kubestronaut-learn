@@ -1,0 +1,124 @@
+title: Multi-cluster, edge and VMs
+summary: >-
+  You want Kubernetes in two regions, in a hundred stores, and for an old VM. Does that work?
+
+facts: {}
+
+sceneLabels:
+  a: "Region a"
+  aSub: "is offline"
+  b: "Region b"
+  bSub: "still answers"
+  git: "Git"
+  gitSub: "one place"
+  ca: "Cluster a"
+  cb: "Cluster b"
+  shop: "Shop"
+  shopSub: "in cluster a"
+  orders: "orders"
+  ordersSub: "in cluster b"
+  exp: "Exported"
+  center: "Center"
+  centerSub: "Git and charts"
+  sites: "Five stores"
+  sitesSub: "a small cluster each"
+  site: "One store"
+  siteSub: "goes on alone"
+  cut: "no network"
+  pod: "A Pod"
+  podSub: "as always"
+  vm: "A virtual machine"
+  vmSub: "inside a Pod"
+
+codeComments: {}
+
+steps:
+  region:
+    short: Regions
+    label: "A whole region goes offline"
+    kind: Concept
+    body:
+      - >-
+        A cluster can use three zones of one region. But if <b>the whole region</b> fails, the cluster goes with it.
+      - >-
+        So some companies run a second cluster in <b>another region</b>. Something in front, for example DNS, sends the visitors there.
+    sceneAlt: >-
+      Region a is offline, and its Pods are gone. Region b still answers.
+
+  same:
+    short: The same
+    label: "Two clusters, one source"
+    kind: Rule
+    body:
+      - >-
+        Now you have two clusters. By hand, it is hard to <b>keep them the same</b>.
+      - >-
+        Use GitOps. A controller in each cluster reads <b>the same files</b>. The part that differs is small: an overlay for each region.
+    sceneAlt: >-
+      Cluster a and cluster b both read from Git, the one place.
+
+  name:
+    short: One name
+    label: "Call a Service next door"
+    kind: Process
+    body:
+      - >-
+        The shop is in cluster a, orders only in b. With an add-on for the <b>Multi-Cluster Services API</b>, b makes a <code>ServiceExport</code>.
+      - >-
+        Then the shop calls <code>orders.shop.svc.clusterset.local</code>. That is <b>one name</b> for all the clusters. The namespace is called the same in each.
+    sceneAlt: >-
+      The shop in cluster a asks the Service orders in cluster b. Below is a sheet: exported.
+
+  edge:
+    short: Edge
+    label: "A hundred small places"
+    kind: Concept
+    body:
+      - >-
+        Each store has a small computer for its tills. That is <b>the edge</b>: near the people, far from your data center.
+      - >-
+        A small distribution such as <b>k3s</b> fits there. Nobody visits a hundred stores, so each cluster gets its files from Git.
+    sceneAlt: >-
+      Five stores with a small cluster each. They get their files from the center.
+
+  offline:
+    short: Offline
+    label: "The line is cut"
+    kind: Rule
+    body:
+      - >-
+        The store has no internet today. Its cluster is <b>in the store</b>, so the Pods run on, and even start again after a crash.
+      - >-
+        Only new versions must wait. <b>KubeEdge</b> does it differently: only the node is there, and it goes on alone.
+    sceneAlt: >-
+      Between the center and one store there is no network. The Pods of the store go on alone.
+
+  vm:
+    short: VMs
+    label: "A VM that lives in a Pod"
+    kind: Concept
+    body:
+      - >-
+        An old program needs a whole virtual machine. With <b>KubeVirt</b>, you write the VM as an object, and it runs <b>inside a Pod</b>. Here it is the open one, beside a closed one.
+      - >-
+        So the VM uses the same nodes, network and <code>kubectl</code>.
+    sceneAlt: >-
+      On one node are a Pod as always, and a Pod with a virtual machine inside.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Two regions</b>: two clusters, one Git.
+      - >-
+        <b>Edge</b>: small clusters that go on alone.
+      - >-
+        <b>KubeVirt</b>: a VM in a Pod. Closed, it looks like any other.
+    leadsTo: "Your services are in many places now. Must they all wait for each other?"
+    check:
+      question: "Your cluster has nodes in three zones. The region goes offline. Is your app still there?"
+      answer: "No. All three zones are in that region. You need a second place in another region, such as another cluster."
+    sceneAlt: >-
+      Five stores with a small cluster each. They get their files from the center.

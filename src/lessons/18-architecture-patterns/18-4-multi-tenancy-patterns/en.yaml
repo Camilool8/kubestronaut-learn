@@ -1,0 +1,122 @@
+title: Multi-tenancy patterns
+summary: >-
+  Three teams want Kubernetes. Do you build one cluster, or three?
+
+facts: {}
+
+sceneLabels:
+  teams: "Three teams"
+  how: "How many clusters?"
+  clu: "One cluster"
+  cluSub: "one upgrade"
+  ns: "A namespace each"
+  crd: "One CRD"
+  crdSub: "for all teams"
+  api: "API server"
+  apiSub: "one for all"
+  own: "Three clusters"
+  ownSub: "three upgrades"
+  free: "Each team"
+  freeSub: "its own rules"
+  virt: "API servers"
+  virtSub: "one for each team"
+  node: "Nodes"
+  nodeSub: "shared by all"
+  us: "Your teams"
+  usSub: "share one"
+  them: "A customer"
+  themSub: "has its own"
+
+codeComments: {}
+
+steps:
+  question:
+    short: Question
+    label: "How many clusters?"
+    kind: Concept
+    body:
+      - >-
+        One cluster for all costs less. One for each team is <b>safer and freer</b>. There is no right answer for everybody.
+      - >-
+        So ask two things. How much do the teams <b>trust each other</b>? And who runs all these clusters?
+    sceneAlt: >-
+      Three teams stand around an empty place. How many clusters?
+
+  share:
+    short: Share
+    label: "One cluster, a namespace each"
+    kind: Concept
+    body:
+      - >-
+        This is the usual start. You run, watch and upgrade <b>only one</b> cluster.
+      - >-
+        Each team gets <b>a namespace</b>, with RBAC, a quota and network policies. If one team needs little today, another can use the nodes.
+    sceneAlt: >-
+      One cluster with one upgrade. In it are three teams, with a namespace each.
+
+  common:
+    short: In common
+    label: "What a namespace cannot split"
+    kind: Rule
+    body:
+      - >-
+        Some objects are <b>for the whole cluster</b>. Two teams want different versions of one CRD? That does not work.
+      - >-
+        They also share the version of Kubernetes, and <b>the API server</b>. If one team asks it too much, all are slow.
+    cmd: "kubectl api-resources --namespaced=false"
+    sceneAlt: >-
+      The API server is one for all. One CRD lies in front, for all teams.
+
+  own:
+    short: Own
+    label: "A cluster for each"
+    kind: Concept
+    body:
+      - >-
+        Now each team chooses its own CRDs, and <b>its own upgrade day</b>. No other team can slow down its API server.
+      - >-
+        But you have three of everything: control planes, monitoring, certificates. With thirty teams, you need <b>a platform</b> that makes clusters.
+    sceneAlt: >-
+      Three clusters with three upgrades. Each team has its own rules.
+
+  virtual:
+    short: Virtual
+    label: "Something in between"
+    kind: Concept
+    body:
+      - >-
+        Each team gets <b>its own API server</b>, but the Pods run on nodes that all share. This is a <b>virtual control plane</b>.
+      - >-
+        So a team can have its own CRDs. But the nodes are shared, and the kernel too.
+    sceneAlt: >-
+      Three API servers, one for each team. The nodes are shared by all.
+
+  mix:
+    short: Mix
+    label: "You can mix"
+    kind: Rule
+    body:
+      - >-
+        You do not have to choose one way for all. Your own teams <b>share a cluster</b>.
+      - >-
+        A customer whose code you do not know, or a team with special rules, can get <b>its own</b>. Start with few clusters, and add one for a reason.
+    sceneAlt: >-
+      Your teams share one cluster. A customer has its own.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Namespaces</b>: one cluster to run.
+      - >-
+        <b>Clusters</b>: more freedom, more work.
+      - >-
+        <b>Virtual</b>: own API server, shared nodes.
+    leadsTo: "There are other reasons for more clusters. What if a whole region goes offline?"
+    check:
+      question: "Two teams in one cluster need different versions of the same operator. Does a namespace each help?"
+      answer: "Mostly not. The operator has CRDs, and those are for the whole cluster. They need two clusters, or virtual ones."
+    sceneAlt: >-
+      Your teams share one cluster. A customer has its own.

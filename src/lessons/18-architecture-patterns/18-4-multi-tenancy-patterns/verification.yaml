@@ -1,0 +1,286 @@
+lesson: "18.4"
+claims:
+  - id: c1
+    where: steps.question.body.1
+    claim: "One shared cluster costs less than one cluster for each team."
+    source: tenancy
+    url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+    passage: "Sharing clusters saves costs and simplifies administration."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c2
+    where: steps.question.body.1
+    claim: "One cluster for each team gives stronger isolation, with more cost and work."
+    source: tenancy
+    url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+    passage: "The benefit of stronger tenant isolation must be evaluated against the cost and complexity of managing multiple clusters."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page uses the word isolation, not freedom. It also says there is no single answer for all tenants."
+  - id: c3
+    where: steps.question.body.2
+    claim: "How much the teams trust each other is a main question when you choose how to share."
+    source: tenancy
+    url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+    passage: "There is often some level of trust between members of different teams"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says hard multi-tenancy is for tenants that do not trust each other."
+  - id: c4
+    where: steps.question.body.2
+    claim: "Who runs the clusters is a question, because many clusters mean more work."
+    source: tenancy
+    url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+    passage: "where the overhead of creating and operating clusters is at least somewhat taken on by a cloud provider."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c5
+    where: steps.share.body.1
+    claim: "With one shared cluster you run and upgrade only one cluster."
+    source: tenancy
+    url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+    passage: "Sharing clusters saves costs and simplifies administration."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says simpler administration. It does not mention upgrades, but one cluster has one upgrade."
+  - id: c6
+    where: steps.share.body.2
+    claim: "Each team gets a namespace with RBAC, a quota and network policies."
+    source: tenancy
+    url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+    passage: "Many Kubernetes security policies are scoped to namespaces. For example, RBAC Roles and Network Policies are namespace-scoped resources."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page adds a warning: network policies need a CNI plugin that supports them, or they are ignored. Resource quotas are namespaced objects too."
+  - id: c7
+    where: steps.share.body.2
+    claim: "A quota keeps one team from using all of the cluster, so other teams can use what it does not use."
+    source: tenancy
+    url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+    passage: "cluster admins can use quotas to ensure that a tenant cannot monopolize a cluster's resources or overwhelm its control plane."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page speaks of a limit for each tenant. It does not say that unused room goes to others, but that follows from sharing the nodes."
+  - id: c8
+    where: steps.common.body.1
+    claim: "Some objects are for the whole cluster, and a namespace cannot split them, for example CRDs."
+    source: tenancy
+    url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+    passage: "that can't be namespaced, such as Custom Resource Definitions, Storage Classes, and Webhooks."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c9
+    where: steps.common.body.1
+    claim: "Two teams cannot have different versions of one CRD in one cluster."
+    source: tenancy
+    url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+    passage: "that can't be namespaced, such as Custom Resource Definitions, Storage Classes, and Webhooks."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says conflicts between cluster scope objects such as webhooks and CRDs are a problem of one shared API server. It does not name versions, but one cluster has one definition for each CRD."
+  - id: c10
+    where: steps.common.body.2
+    claim: "A cluster has one version of its API server, so the teams in it share that (measured)."
+    source: tenancy
+    url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+    check: cluster
+    status: confirmed
+    verifiedBy: "cluster run"
+    date: 2026-12-26
+    note: "kubectl version prints one Server Version for the cluster. It has no option for a namespace."
+  - id: c11
+    where: steps.common.body.2
+    claim: "Teams share the API server, and if one team asks it too much, all are slow."
+    source: tenancy
+    url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+    passage: "By using per-tenant dedicated control planes, most of the isolation problems due to sharing one API server among all tenants are solved."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page names noisy neighbors in the control plane as an example of these problems."
+  - id: c12
+    where: steps.common.cmd
+    claim: "kubectl api-resources --namespaced=false lists the objects that are not in a namespace, including customresourcedefinitions (measured)."
+    source: namespaces
+    url: https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "The list of the command includes namespaces, nodes and customresourcedefinitions on kind and on k3s, Kubernetes v1.37. customresourcedefinitions does not appear in the namespaced=true list. The Namespaces page names this command for objects that are not in a namespace. Reported to the checker, not run again by the checker."
+  - id: c13
+    where: steps.common.cmd
+    claim: "A Role in a namespace cannot give the right to create CRDs (measured)."
+    source: tenancy
+    url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Made a Role in a throwaway namespace with all verbs on customresourcedefinitions, bound it to a made-up user, and gave that user the edit role there. kubectl auth can-i create customresourcedefinitions --as=user printed no. A server-side dry-run create of a CRD as that user was Forbidden at the cluster scope. Careful: can-i with -n and the namespace printed yes with a warning that the resource is not namespace scoped. That answer is misleading, since the real request was refused. Same result on kind and k3s, v1.37. Reported to the checker, not run again by the checker."
+  - id: c14
+    where: steps.own.body.1
+    claim: "With a cluster for each team, each team has its own CRDs, its own version and its own API server."
+    source: tenancy
+    url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+    passage: "assign each tenant their dedicated cluster"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c15
+    where: steps.own.body.2
+    claim: "Many clusters mean more of everything to run, and the cost must be weighed."
+    source: tenancy
+    url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+    passage: "The benefit of stronger tenant isolation must be evaluated against the cost and complexity of managing multiple clusters."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The lesson list of control planes, monitoring and certificates is not on the page. The advice to build a platform for thirty teams is the lesson own advice."
+  - id: c16
+    where: steps.virtual.body.1
+    claim: "With a virtual control plane each team gets its own API server, and the worker nodes are shared by all."
+    source: tenancy
+    url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+    passage: "Worker nodes are shared across all tenants, and are managed by a Kubernetes cluster that is normally inaccessible to tenants."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says the model gives each tenant dedicated control plane components. A virtual control plane typically has an API server, a controller manager and etcd. It is built with Kubernetes extensions, not with a built-in object."
+  - id: c17
+    where: steps.virtual.body.1
+    claim: "The name virtual control plane means a control plane for a tenant that is not tied to its own compute resources."
+    source: tenancy
+    url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+    passage: "A virtual control plane typically consists of the Kubernetes API server, the controller manager, and the etcd data store."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page explains the name: the tenant control plane is not directly associated with compute resources, so it is called virtual."
+  - id: c18
+    where: steps.virtual.body.2
+    claim: "A team with a virtual control plane can have its own CRDs."
+    source: tenancy
+    url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+    passage: "conflicts between cluster scope objects such as webhooks and CRDs."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page lists conflicts of webhooks and CRDs among the problems that dedicated control planes solve. It also says the tenants get complete control over cluster-wide resources."
+  - id: c19
+    where: steps.virtual.body.2
+    claim: "With a virtual control plane the nodes and the kernel are still shared."
+    source: tenancy
+    url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+    passage: "containers are processes running on a shared kernel"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says per-tenant control planes do not solve isolation problems in the data plane, such as node-level noisy neighbors or security threats."
+  - id: c20
+    where: steps.mix.body.1
+    claim: "You do not have to choose one way for all."
+    source: tenancy
+    url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+    passage: "many variations and hybrids are also possible."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c21
+    where: steps.mix.body.2
+    claim: "A customer whose code you do not know, or a team with special rules, can get its own cluster."
+    source: tenancy
+    url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+    passage: "Sandboxing is often recommended when you are running untrusted code, where workloads are assumed to be malicious."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "For untrusted code the page recommends sandboxing (VM or userspace kernel) first. It names a dedicated cluster for a tenant as the more extreme option."
+  - id: c22
+    where: steps.recap.body.1
+    claim: "Namespaces give you one cluster to run."
+    source: tenancy
+    url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+    passage: "Namespace isolation is well-supported by Kubernetes, has a negligible resource cost, and provides mechanisms to allow tenants to interact appropriately"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c23
+    where: steps.recap.body.2
+    claim: "More clusters give more freedom and more work."
+    source: tenancy
+    url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+    passage: "The benefit of stronger tenant isolation must be evaluated against the cost and complexity of managing multiple clusters."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c24
+    where: steps.recap.body.3
+    claim: "A virtual control plane gives an own API server and shared nodes."
+    source: tenancy
+    url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+    passage: "Worker nodes are shared across all tenants, and are managed by a Kubernetes cluster that is normally inaccessible to tenants."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c25
+    where: steps.recap.check.answer
+    claim: "Two teams that need different versions of one operator are not helped by a namespace each, because the operator has CRDs, and CRDs are for the whole cluster."
+    source: tenancy
+    url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+    passage: "that can't be namespaced, such as Custom Resource Definitions, Storage Classes, and Webhooks."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Measured: a CRD is listed as not namespaced. The answer says two clusters or virtual ones. The page names a virtual control plane as the way to isolate CRDs without dedicated clusters."
+  - id: c26
+    where: sceneLabels.apiSub
+    claim: "The API server is one for all teams in a shared cluster."
+    source: tenancy
+    url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+    passage: "By using per-tenant dedicated control planes, most of the isolation problems due to sharing one API server among all tenants are solved."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c27
+    where: sceneLabels.nodeSub
+    claim: "With virtual control planes the nodes are shared by all."
+    source: tenancy
+    url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+    passage: "Worker nodes are shared across all tenants, and are managed by a Kubernetes cluster that is normally inaccessible to tenants."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
