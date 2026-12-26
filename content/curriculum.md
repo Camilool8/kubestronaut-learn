@@ -166,8 +166,8 @@ Checkpoint: **CKA**-WS, **KCNA**-KF
 | 10.2 | **Node and Pod affinity.** Attracting Pods to places and to each other. |
 | 10.3 | **Taints and tolerations.** Keeping Pods away unless invited. |
 | 10.4 | **Topology spread constraints.** Even spreading across zones and nodes. |
-| 10.5 | **Priority, preemption and eviction.** Who goes first when space runs out. |
-| 10.6 | **Gang and workload-aware scheduling.** All-or-nothing placement for distributed jobs. |
+| 10.5 | **Priority and preemption.** Who goes first when space runs out. |
+| 10.6 | **Gang scheduling.** All-or-nothing placement for distributed jobs. |
 
 ### 11 Scaling
 

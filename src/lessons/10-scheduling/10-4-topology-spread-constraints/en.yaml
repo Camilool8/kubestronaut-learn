@@ -1,0 +1,123 @@
+title: Topology spread constraints
+summary: >-
+  Your shop has four Pods. Nothing tells the cluster to keep them apart, so all four can land in one data center.
+
+facts: {}
+
+sceneLabels:
+  za: "zone a"
+  zb: "zone b"
+  p4: "4 Pods"
+  p3: "3 Pods"
+  p2: "2 Pods"
+  p1: "1 Pod"
+  p0: "0 Pods"
+  down: "Offline"
+  gap1: "gap: 1"
+  gap2: "gap: 2"
+  next: "next Pod"
+  must: "must go to zone b"
+  sixth: "sixth Pod"
+  full: "no new Pods"
+  pending: "Pending"
+  any: "may go to zone a"
+  nobody: "nobody moves them"
+
+codeComments:
+  "14": the biggest gap that is allowed
+  "15": compare zones
+  "16": rather wait than be uneven
+  "18": count these Pods
+
+steps:
+  zones:
+    short: One place
+    label: "All Pods in one zone"
+    kind: Concept
+    body:
+      - >-
+        A <b>zone</b> is often a data center of your cloud. If zone a goes offline, all your Pods go with it.
+      - >-
+        Anti-affinity can put one Pod in each zone, but not four Pods in two zones. You want to <b>spread them evenly</b>.
+    cmd: "kubectl get nodes -L topology.kubernetes.io/zone"
+    sceneAlt: >-
+      Two zones, each with a node. All four Pods are in zone a, which is offline. Zone b has no Pod.
+
+  skew:
+    short: The gap
+    label: "Count, and compare"
+    kind: Concept
+    body:
+      - >-
+        The scheduler counts your Pods in each zone. The difference to the emptiest zone is called <b>skew</b>.
+      - >-
+        <code>maxSkew: 1</code> says how big it may be. <code>topologyKey</code> says <b>what to compare</b>: zones, or single nodes.
+    sceneAlt: >-
+      Zone a has 2 Pods and zone b has 1. A stamp says: gap, 1.
+
+  next:
+    short: The next Pod
+    label: "Only one zone is allowed"
+    kind: Process
+    body:
+      - >-
+        Now a new Pod comes. In zone a, it would make 3 and 1: a gap of 2. That is <b>not allowed</b>.
+      - >-
+        So it must go to zone b: 2 and 2. In this way, the Pods <b>stay even</b> while you add more.
+    cmd: "kubectl get pods -l app=web -o wide"
+    sceneAlt: >-
+      The next Pod must go to zone b, because zone a already has one Pod more.
+
+  hard:
+    short: Strict
+    label: "It would rather wait"
+    kind: Rule
+    body:
+      - >-
+        Zone b takes no new Pods now, and you want six. The fifth goes to zone a. The sixth would make a gap of 2, so it stays <b>Pending</b>.
+      - >-
+        That is <code>DoNotSchedule</code>: <b>rather wait</b> than be uneven.
+    sceneAlt: >-
+      Zone a has 3 Pods. Zone b has 2 and takes no new ones. The sixth Pod waits, with the stamp Pending.
+
+  soft:
+    short: Only a wish
+    label: "It would rather run"
+    kind: Rule
+    body:
+      - >-
+        With <code>ScheduleAnyway</code>, the rule is <b>only a wish</b>. The sixth Pod runs in zone a, and the gap is 2.
+      - >-
+        Do you want safety, or do you want all Pods to run? That is <b>your choice</b>.
+    sceneAlt: >-
+      The sixth Pod runs in zone a. Now it is 4 Pods and 2 Pods, and a stamp says: gap, 2.
+
+  later:
+    short: Only at the start
+    label: "Nobody moves them back"
+    kind: Rule
+    body:
+      - >-
+        The rule counts only when a Pod is <b>placed</b>. Remove Pods, and the zones can become uneven again.
+      - >-
+        Running Pods <b>stay where they are</b>. An extra tool, the Descheduler, can remove some of them, so that they are placed again.
+    sceneAlt: >-
+      Zone a has no Pods and zone b has 2. A stamp says: gap, 2. No Pod moves.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>topologyKey</b>: spread over zones, or over nodes.
+      - >-
+        <b>maxSkew</b>: how uneven it may be.
+      - >-
+        <b>DoNotSchedule</b> waits, ScheduleAnyway does not.
+    leadsTo: "Now all nodes are full, and an important Pod comes. Who makes room?"
+    check:
+      question: "Your nodes have no zone label. Your Pods use this strict rule for zones. Do they run?"
+      answer: "No. A node without the label is left out, so the Pods stay Pending."
+    sceneAlt: >-
+      The Pods are even: 2 in zone a and 2 in zone b.

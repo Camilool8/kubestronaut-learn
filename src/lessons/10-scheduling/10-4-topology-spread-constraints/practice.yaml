@@ -1,0 +1,39 @@
+simulator:
+  testable: false
+  reason: "No question in the simulator asks for a spread constraint."
+ownCluster:
+  kubeadm: |
+    # Your nodes may have a zone already. If not, make two workers into two zones.
+    kubectl get nodes -L topology.kubernetes.io/zone
+    ONE=$(kubectl get nodes -l '!node-role.kubernetes.io/control-plane' -o jsonpath='{.items[0].metadata.name}')
+    TWO=$(kubectl get nodes -l '!node-role.kubernetes.io/control-plane' -o jsonpath='{.items[1].metadata.name}')
+    kubectl label node $ONE topology.kubernetes.io/zone=a
+    kubectl label node $TWO topology.kubernetes.io/zone=b
+    # Save the manifest from the lesson as web.yaml, then apply it. Count the Pods on each node.
+    kubectl apply -f web.yaml
+    kubectl rollout status deployment web
+    kubectl get pods -l app=web -o wide
+    # Now zone b takes no new Pods. The fifth Pod runs, and the sixth stays Pending.
+    kubectl cordon $TWO
+    kubectl scale deployment web --replicas=6
+    sleep 5
+    kubectl get pods -l app=web -o wide
+    # Clean up.
+    kubectl uncordon $TWO
+    kubectl delete deployment web
+    kubectl label node $ONE $TWO topology.kubernetes.io/zone-
+  k3s: |
+    # Save the manifest from the lesson as web.yaml, then apply it.
+    kubectl apply -f web.yaml
+    sleep 5
+    # No node has the zone label, so all Pods are Pending.
+    kubectl get pods -l app=web
+    kubectl get events --field-selector reason=FailedScheduling | tail -1
+    # Give the node a zone. Now the Pods run.
+    kubectl label node --all topology.kubernetes.io/zone=a
+    sleep 10
+    kubectl get pods -l app=web
+    # Clean up.
+    kubectl delete deployment web
+    kubectl label node --all topology.kubernetes.io/zone-
+  differences: "k3s with one node has no zone label, so the Pods stay Pending until you set one. Then all of them run there, because there is no other zone."

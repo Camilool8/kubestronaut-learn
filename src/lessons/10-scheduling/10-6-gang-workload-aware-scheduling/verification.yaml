@@ -1,0 +1,275 @@
+lesson: "10.6"
+claims:
+  - id: c1
+    where: "summary"
+    claim: "Two big Jobs that start together can each get some of their Pods and then neither can start."
+    source: podgroup
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/podgroup-scheduling/
+    passage: "two competing workloads might each schedule a subset of their Pods, consuming cluster capacity but leaving neither workload with enough resources to fully start."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "'For hours' is an illustration; the page says the groups can wait indefinitely."
+  - id: c2
+    where: "steps.need.body.1"
+    claim: "Some Jobs, such as training a model, split the work and need a group of Pods to start together."
+    source: podgroup
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/podgroup-scheduling/
+    passage: "multiple workloads, such as machine learning training jobs"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page names machine learning training jobs as the example of a deadlock."
+  - id: c3
+    where: "steps.need.body.1"
+    claim: "Such a Job needs its Pods to be considered together, not one by one."
+    source: blog
+    url: https://kubernetes.io/blog/2025/12/29/kubernetes-v1-35-introducing-workload-aware-scheduling/
+    passage: "it often requires considering all Pods together instead of scheduling each one independently."
+    check: docs
+    status: confirmed
+    verifiedBy: "docs verifier"
+    date: 2026-12-26
+  - id: c4
+    where: "steps.need.body.2"
+    claim: "With three of four Pods, such a Job does nothing and only takes up places."
+    source: blog
+    url: https://kubernetes.io/blog/2025/12/29/kubernetes-v1-35-introducing-workload-aware-scheduling/
+    passage: "Without gang scheduling, a Job might be partially scheduled, consuming resources without being able to run, leading to resource wastage and potential deadlocks."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c5
+    where: "steps.stuck.body.1"
+    claim: "The scheduler places one Pod at a time."
+    source: podgroup
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/podgroup-scheduling/
+    passage: "The standard Kubernetes scheduler evaluates Pods sequentially."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c6
+    where: "steps.stuck.body.1"
+    claim: "Two Jobs that come together can each get a part of the places."
+    source: podgroup
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/podgroup-scheduling/
+    passage: "two competing workloads might each schedule a subset of their Pods"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The numbers (three of the six places each) are the lesson's example."
+  - id: c7
+    where: "steps.stuck.body.2"
+    claim: "Both Jobs wait for each other and the places they hold are wasted."
+    source: podgroup
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/podgroup-scheduling/
+    passage: "consuming cluster capacity but leaving neither workload with enough resources to fully start."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c8
+    where: "steps.gang.body.1"
+    claim: "Gang scheduling looks at the group and places all of its Pods or none."
+    source: gang
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/gang-scheduling/
+    passage: "Gang scheduling ensures that a group of Pods are scheduled on an \"all-or-nothing\" basis."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c9
+    where: "steps.gang.body.2"
+    claim: "You can say how many Pods are enough, with minCount."
+    source: gang
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/gang-scheduling/
+    passage: "(or a defined minimum number of Pods, specified by minCount)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The all or none rule is for the count you set: with minCount lower than the group size, at least minCount Pods are placed."
+  - id: c10
+    where: "steps.objects.body.1"
+    claim: "A Workload is the plan: which groups there are, and how many Pods each one needs at least (minCount)."
+    source: workload
+    url: https://kubernetes.io/docs/concepts/workloads/workload-api/
+    passage: "It defines what scheduling policies should be applied to groups of Pods, but does not track runtime state itself."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "For a gang group the Workload holds minCount, the minimum, not necessarily the total number of Pods. The page describes Kubernetes 1.38."
+  - id: c11
+    where: "steps.objects.body.2"
+    claim: "A PodGroup is one real group, made from the Workload; its Pods belong together."
+    source: workload
+    url: https://kubernetes.io/docs/concepts/workloads/workload-api/
+    passage: "Runtime scheduling state is maintained by PodGroup objects, which controllers create from the Workload's PodGroupTemplates."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says the Job and ReplicaSet controllers create them, each with its own feature gate (the Job one is Beta since 1.38, the Deployment one Alpha since 1.38). The page describes Kubernetes 1.38."
+  - id: c12
+    where: "steps.together.body.1"
+    claim: "The scheduler finds places for all four Pods of Job red and binds them together."
+    source: gang
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/gang-scheduling/
+    passage: "it allows those successfully placed Pods to be bound to their assigned nodes."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c13
+    where: "steps.together.body.2"
+    claim: "Job blue gets none of its Pods placed and holds no place."
+    source: gang
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/gang-scheduling/
+    passage: "none of the Pods are bound to a node."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page adds that the scheduler may try workload-aware preemption for a group that does not fit."
+  - id: c14
+    where: "steps.together.body.2"
+    claim: "The free places can be used by other, smaller workloads in the meantime."
+    source: gang
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/gang-scheduling/
+    passage: "allowing other workloads to be scheduled in the meantime."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c15
+    where: "steps.today.body.1"
+    claim: "Gang scheduling is Beta since 1.37 and off by default."
+    source: gang
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/gang-scheduling/
+    passage: "Beta since Kubernetes v1.37; disabled by default"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c16
+    where: "steps.today.body.1"
+    claim: "Someone must turn it on for the cluster: the GenericWorkload feature gate, in all relevant components, and the scheduling.k8s.io/v1beta1 API group."
+    source: gang
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/gang-scheduling/
+    passage: "Ensure the GenericWorkload feature gate and the scheduling.k8s.io/v1beta1 API group are enabled in the cluster."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The lesson says only 'turn it on'; the API group is the part that is missing from the sentence."
+  - id: c17
+    where: "steps.today.cmd"
+    claim: "On both clusters the API group scheduling.k8s.io served only priorityclasses, and the metric kubernetes_feature_enabled showed GenericWorkload at stage BETA with the value 0."
+    source: gang
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/gang-scheduling/
+    passage: "Beta since Kubernetes v1.37; disabled by default"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37 (kind with one control plane and two workers, and k3s with one node); reported to the checker, not run again by the checker."
+  - id: c18
+    where: "steps.today.body.2"
+    claim: "Volcano can start all Pods of a job at once."
+    source: volcano
+    url: https://volcano.sh/en/docs/
+    passage: "Ensure all tasks of a job start simultaneously"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c19
+    where: "steps.today.body.2"
+    claim: "Kueue can start a whole group at once, or not at all."
+    source: kueue
+    url: https://kueue.sigs.k8s.io/docs/overview/
+    passage: "A timeout-based implementation of All-or-nothing scheduling"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Kueue decides when a whole job is admitted so that Pods can be created. Its all-or-nothing option waits for Pods to be ready, with a timeout; it is not the same mechanism as the Kubernetes minCount rule."
+  - id: c22
+    where: "steps.today.note.text"
+    claim: "If a Pod of the group fails later, the other Pods are not removed."
+    source: gang
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/gang-scheduling/
+    passage: "the actual runtime count of scheduled Pods can drop below this threshold if running Pods are later deleted or evicted"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Implied, not stated: the page speaks of the count dropping and does not say the others are removed. It adds a condition: new Pods are placed only if scheduled plus newly feasible Pods reach minCount."
+  - id: c23
+    where: "steps.recap.body.1"
+    claim: "One by one, big Jobs can block each other."
+    source: podgroup
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/podgroup-scheduling/
+    passage: "this sequential evaluation can lead to resource deadlocks."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c24
+    where: "steps.recap.body.2"
+    claim: "Gang scheduling: all Pods of a group, or none."
+    source: gang
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/gang-scheduling/
+    passage: "Gang scheduling ensures that a group of Pods are scheduled on an \"all-or-nothing\" basis."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c25
+    where: "steps.recap.body.3"
+    claim: "Workload is the plan, and PodGroup is one group."
+    source: workload
+    url: https://kubernetes.io/docs/concepts/workloads/workload-api/
+    passage: "A Workload is a static, long-lived policy template."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c26
+    where: "steps.recap.check.answer"
+    claim: "A web shop does not need gang scheduling: each Pod can serve customers alone, so three are better than none."
+    source: workload
+    url: https://kubernetes.io/docs/concepts/workloads/workload-api/
+    passage: "the Job defaults to the basic policy, which preserves standard pod-by-pod scheduling."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Reasoning: the page offers a basic policy for groups that can be scheduled independently; the Pods of a shop do not depend on each other."
+  - id: c27
+    where: "maturity.scheduling.k8s.io Workload and PodGroup (gang scheduling)"
+    claim: "Gang scheduling (Workload and PodGroup) is Beta since 1.37."
+    source: gang
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/gang-scheduling/
+    passage: "Beta since Kubernetes v1.37; disabled by default"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c28
+    where: "practice.differences"
+    claim: "Both clusters gave the same answers: the group scheduling.k8s.io served only priorityclasses, and GenericWorkload was at stage BETA with the value 0."
+    source: gang
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/gang-scheduling/
+    passage: "Beta since Kubernetes v1.37; disabled by default"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway cluster, Kubernetes v1.37 (kind with one control plane and two workers, and k3s with one node); reported to the checker, not run again by the checker."
