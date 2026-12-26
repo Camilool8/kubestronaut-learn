@@ -168,14 +168,15 @@ async function iconGaps<S>(script: SceneScript<S>, states: readonly S[], labels:
   };
 }
 
-test("every lesson page inlines every icon its live scene draws, at every step", async () => {
-  const ids = Object.keys(registry);
-  expect(ids.length).toBeGreaterThan(0);
-  for (const id of ids) {
-    const { def, text } = await loadLesson(id);
-    const gaps = await iconGaps(def.scene, def.steps.map((s) => s.state), text.sceneLabels);
-    expect(gaps, id).toEqual({ missing: [], unknown: [] });
-  }
+test("there are lessons to check for icons", () => {
+  expect(Object.keys(registry).length).toBeGreaterThan(0);
+});
+
+// One test per lesson, so the time limit is for one lesson and not for the whole course.
+test.each(Object.keys(registry))("lesson %s inlines every icon its live scene draws, at every step", async (id) => {
+  const { def, text } = await loadLesson(id);
+  const gaps = await iconGaps(def.scene, def.steps.map((s) => s.state), text.sceneLabels);
+  expect(gaps).toEqual({ missing: [], unknown: [] });
 });
 
 test("the icon guard fails for a scene that draws an icon only in render, or an unknown id", async () => {
