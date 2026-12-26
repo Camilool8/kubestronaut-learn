@@ -33,7 +33,7 @@ const HOLDS: Record<Picture, readonly string[]> = {
   catalog: ["pod-2", "pod-3", "pod-4", "asks", "catalog", "tells", "owner", "name-alert", "name-cat", "name-own"],
   measure: ["bar-1", "bar-2", "bar-3", "name-k1", "name-k2", "name-k3"],
 };
-const LIGHTS: Record<Picture, string> = { alone: "laptop", team: "builders", path: "road", portal: "portal", catalog: "catalog", measure: "bar-1" };
+const LIGHTS: Record<Picture, string> = { alone: "laptop", team: "builders", path: "", portal: "portal", catalog: "catalog", measure: "bar-1" };
 
 /** Nothing here is worth counting. */
 export const facts = () => [];
