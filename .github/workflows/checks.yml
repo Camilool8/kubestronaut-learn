@@ -1,0 +1,41 @@
+# The checks a pull request must pass before it is merged: the same ones the deploy runs on main (pages.yml), side by
+# side. The browser tests take about half an hour and stay local (`pnpm e2e`).
+name: Checks
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Types
+            run: pnpm types
+          - name: Unit tests (1/2)
+            run: pnpm test --shard=1/2
+          - name: Unit tests (2/2)
+            run: pnpm test --shard=2/2
+          - name: Build
+            run: pnpm build
+    steps:
+      - uses: actions/checkout@v4
+      # Installs the pnpm version pinned in package.json ("packageManager").
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: ${{ matrix.run }}
