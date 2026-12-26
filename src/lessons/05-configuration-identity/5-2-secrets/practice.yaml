@@ -1,0 +1,29 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: ckad-mock-01, question: q14, title: "Secrets, and a Deployment that cannot read one", domain: "Application Environment, Configuration and Security" }
+    - { bank: kcna-mock, question: q18, title: "Is a Secret already protected?", domain: Kubernetes Fundamentals }
+    - { bank: kcna-mock, question: q87, title: "ConfigMap versus Secret", domain: Kubernetes Fundamentals }
+  reason: "They use what this lesson teaches: a Secret made and read by a Pod, and why base64 does not protect it."
+ownCluster:
+  kubeadm: |
+    kubectl create secret generic db --from-literal=password=demo
+    kubectl get secret db -o yaml
+    kubectl get secret db -o jsonpath='{.data.password}' | base64 -d
+    # web.yaml holds the same Secret and the Pod that reads it
+    kubectl apply -f web.yaml
+    kubectl exec web -- printenv DB_PASSWORD
+    kubectl exec web -- cat /etc/db/password
+    kubectl exec web -- df /etc/db
+    kubectl delete -f web.yaml
+  k3s: |
+    kubectl create secret generic db --from-literal=password=demo
+    kubectl get secret db -o yaml
+    kubectl get secret db -o jsonpath='{.data.password}' | base64 -d
+    # web.yaml holds the same Secret and the Pod that reads it
+    kubectl apply -f web.yaml
+    kubectl exec web -- printenv DB_PASSWORD
+    kubectl exec web -- cat /etc/db/password
+    kubectl exec web -- df /etc/db
+    kubectl delete -f web.yaml
+  differences: none expected
