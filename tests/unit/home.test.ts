@@ -49,9 +49,8 @@ describe("chapter pictures", () => {
     for (const c of chapters) expect(c.lessons.map((l) => l.id)).toContain(CHAPTER_ART[c.id]!.lesson);
   });
   it("works tokens out for one theme, and refuses one it does not know", () => {
-    const [light, dark] = [resolve("var(--edge)", "light"), resolve("var(--edge)", "dark")];
-    expect(light).not.toMatch(/var\(|light-dark\(/);
-    expect(light).not.toBe(dark);
+    expect(resolve("light-dark(#fff, rgb(0 0 0 / 0.5))", "light")).toBe("#fff");
+    expect(resolve("light-dark(#fff, rgb(0 0 0 / 0.5))", "dark")).toBe("rgb(0 0 0 / 0.5)");
     expect(() => resolve("var(--no-such-token)", "dark")).toThrow(/no-such-token/);
   });
   it("reads top-level rules and leaves at-rules out", () => {

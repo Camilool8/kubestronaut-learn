@@ -207,7 +207,10 @@ test("home: a part's link goes to that part, clear of the bar", async ({ page })
 
 test("home: anywhere on a chapter's card opens the chapter", async ({ page }) => {
   await page.goto("./");
-  await page.locator('[data-chapter-card="04"] .art').click();
+  const art = page.locator('[data-chapter-card="04"] .art');
+  await art.scrollIntoViewIfNeeded();
+  const box = (await art.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(page).toHaveURL(/\/04-workloads\/$/);
 });
 

@@ -34,7 +34,7 @@ export function startContinue(root: HTMLElement): void {
   const label = cta.querySelector<HTMLElement>("[data-start-label]")!;
   const note = start.querySelector<HTMLElement>("[data-start-note]")!;
   const meter = root.querySelector<HTMLElement>("[data-start-progress]")!;
-  const built = { href: cta.href, label: label.textContent!, note: note.textContent! };
+  const built = { href: cta.getAttribute("href")!, label: label.textContent!, note: note.textContent! };
 
   const paint = () => {
     const store = safeStore();
@@ -42,7 +42,7 @@ export function startContinue(root: HTMLElement): void {
     const count = order.filter((id) => done.has(id)).length;
     const next = nextUp(order, done, readResume(store));
     const link = next ? byId.get(next) : undefined;
-    cta.href = link?.href ?? built.href;
+    cta.setAttribute("href", link?.getAttribute("href") ?? built.href);
     label.textContent = link ? fill(start.dataset.tContinue!, { id: next! }) : built.label;
     note.textContent = link ? link.querySelector(".lesson-title")!.textContent!.trim() : count === order.length ? start.dataset.tAll! : built.note;
     meter.hidden = count === 0;

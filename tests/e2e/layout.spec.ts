@@ -148,21 +148,23 @@ test("1440: the lesson sits beside the course sidebar; the home page reserves no
   expect((await box(page, ".shell-main")).left).toBe(0);
 });
 
-for (const [name, path] of [
-  ["home page", "./"],
-  ["chapter page", "04-workloads/"],
-] as const) {
-  test(`1440px: the ${name}'s .page column is the full 56rem (896px), centred`, async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(path);
-    // Centred in the main column (the chapter page has the course sidebar to its left).
-    const col = await box(page, ".page");
-    const mainCol = await box(page, ".shell-main");
-    expect(col.width).toBe(896);
-    expect(col.left).toBeCloseTo(mainCol.left + (mainCol.width - 896) / 2, 1);
-  });
-}
+test("1440px: the chapter page's .page column is the full 56rem (896px), centred", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("04-workloads/");
+  // Centred in the main column (the course sidebar is to its left).
+  const col = await box(page, ".page");
+  const mainCol = await box(page, ".shell-main");
+  expect(col.width).toBe(896);
+  expect(col.left).toBeCloseTo(mainCol.left + (mainCol.width - 896) / 2, 1);
+});
 
+test("1440px: the home page is one centred column, and the hero's words start on its left edge", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("./");
+  const col = await box(page, ".home");
+  expect(col.left).toBeCloseTo((1440 - col.width) / 2, 1);
+  expect((await box(page, "h1")).left).toBeCloseTo((await box(page, "#course-heading")).left, 1);
+});
 
 /**
  * The step with the tallest text, measured on one load: every step sits in the same grid cell (so each item is as tall

@@ -2,7 +2,8 @@ import { copyText } from "./copy";
 
 export type System = "mac" | "win" | "linux";
 
-/** The reader's system, from what the browser says about itself. A phone, or anything unknown, reads as null. */
+/** The reader's system, from what the browser says about itself. A phone, or anything unknown, reads as null.
+ *  Written into the page as it stands (practice.astro), so it must use nothing outside itself. */
 export function systemOf(agent: string): System | null {
   if (/android|iphone|ipad|mobile/i.test(agent)) return null;
   if (/windows/i.test(agent)) return "win";
@@ -12,15 +13,12 @@ export function systemOf(agent: string): System | null {
 }
 
 /**
- * The simulator guide: opens on the reader's own system (the switch itself is radio buttons and CSS, so it works
- * without this) and brings the copy buttons to life. The visible label and one live region both say how a copy went.
+ * The simulator guide's copy buttons. (The page opens on the reader's own system through an inline script that uses
+ * systemOf; the switch itself is radio buttons and CSS, so it works without any script.) The visible label and one live region both say how a copy went.
  */
 export function startPractice(): void {
   const root = document.querySelector<HTMLElement>("[data-practice]");
   if (!root) return;
-  const system = systemOf(navigator.userAgent);
-  const radio = system && root.querySelector<HTMLInputElement>(`input[name="os"][value="${system}"]`);
-  if (radio) radio.checked = true;
   const status = root.querySelector<HTMLElement>("[data-copy-status]");
   for (const box of root.querySelectorAll<HTMLElement>("[data-cmd]")) wireCopy(box, status);
 }

@@ -151,7 +151,7 @@ test.describe("setup page", () => {
   const steps = (page: Page) => page.locator("[data-step]:visible");
   const commands = (page: Page) => page.locator("[data-step] [data-cmd]:visible");
   const lines = async (page: Page) => (await commands(page).locator("[data-command]").allTextContents()).map((l) => l.trim());
-  const pick = (page: Page, os: string) => page.locator(".systems").getByText(os, { exact: true }).click();
+  const pick = (page: Page, os: string) => page.getByRole("radio", { name: os }).check();
 
   test("shows the requirements, modes and links", async ({ page }) => {
     await page.goto(SETUP);
@@ -209,7 +209,7 @@ test.describe("setup page", () => {
     const btn = page.locator('[data-step="get"] [data-copy]:visible');
     await btn.click();
     await expect(btn).toContainText("Copied");
-    await expect(page.locator("[data-copy-status]")).toContainText("copied");
+    await expect(page.locator("[data-copy-status]")).toContainText("Copied");
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${CLONE}\ncd kubestronaut-sim`);
     await expect(btn).not.toContainText("Copied", { timeout: 5000 });
   });
