@@ -1,0 +1,124 @@
+title: Cluster hardening
+summary: >-
+  Your apps are harder to attack now. What about the cluster itself?
+
+facts: {}
+
+sceneLabels:
+  who: "A stranger"
+  whoSub: "no proof"
+  api: "API server"
+  kub: "kubelet"
+  kubSub: "on each node"
+  etcd: "etcd"
+  three: "for every call"
+  anon: "system:anonymous"
+  port: "port 10250"
+  cert: "only with a certificate"
+  forbidden: "403"
+  unauth: "401"
+  job: "Job kube-bench"
+  jobSub: "checks for you"
+  report: "Report"
+  reportSub: "passed and failed"
+  new: "3 newest versions"
+  newSub: "get security fixes"
+  old: "Older versions"
+  oldSub: "no more fixes"
+
+codeComments: {}
+
+steps:
+  doors:
+    short: Three doors
+    label: "The cluster has its own doors"
+    kind: Concept
+    body:
+      - >-
+        The cluster itself is also a set of programs, and each listens for calls. This lesson closes three doors.
+      - >-
+        The <b>API server</b>, the <b>kubelet</b> on each node, and etcd. Behind each one is a lot of power: over a node, or over the whole cluster.
+    sceneAlt: >-
+      The three doors of the cluster: the API server, the kubelet on each node, and etcd.
+
+  api:
+    short: API server
+    label: "Knock without a proof"
+    kind: Process
+    body:
+      - >-
+        Try it as a stranger. A call with no proof becomes <code>system:anonymous</code>. When it asks for Pods, it gets <b>403 Forbidden</b>. This is what you want to see.
+      - >-
+        Better still: let only <b>your own network</b> reach the API server.
+    cmd: "kubectl get pods --as=system:anonymous"
+    sceneAlt: >-
+      A stranger with no proof calls the API server, is system:anonymous, and gets a 403.
+
+  kubelet:
+    short: kubelet
+    label: "The door on every node"
+    kind: Rule
+    body:
+      - >-
+        The kubelet also listens, on port 10250. Who gets in can run commands in <b>every container of the node</b>.
+      - >-
+        So <code>anonymous</code> must be off, and authorization must be <code>Webhook</code>: the kubelet then <b>asks the API server</b>. kubeadm and K3s set both.
+    cmd: "grep -A3 anonymous /var/lib/kubelet/config.yaml"
+    sceneAlt: >-
+      The stranger tries the kubelet on port 10250, and gets a 401.
+
+  etcd:
+    short: etcd
+    label: "etcd has few friends"
+    kind: Rule
+    body:
+      - >-
+        Who can write to etcd <b>owns the cluster</b>. No RBAC and no admission control stands in the way there.
+      - >-
+        So only the <b>API server</b> and your backup tool may talk to it, with a certificate. A firewall keeps all others out.
+    sceneAlt: >-
+      The API server reaches etcd with a certificate.
+
+  bench:
+    short: Checklist
+    label: "You do not have to know it all"
+    kind: Process
+    body:
+      - >-
+        Experts wrote a long list of safe settings, the <b>CIS Benchmark</b>. Many companies use it to show good work.
+      - >-
+        <b>kube-bench</b> checks a node against this list. It can run as a Job, and its log says what passed and what failed.
+    cmd: "kubectl logs job/kube-bench"
+    sceneAlt: >-
+      The Job kube-bench checks the node for you. Its report shows what passed and what failed.
+
+  versions:
+    short: Versions
+    label: "An old version is an open door"
+    kind: Rule
+    body:
+      - >-
+        New holes are found all the time. Only <b>the three newest versions</b> of Kubernetes get fixes, each for about one year.
+      - >-
+        So plan <b>your upgrades</b>. Without them, known holes stay open.
+    cmd: "kubectl version"
+    sceneAlt: >-
+      Four versions in a row. The 3 newest get security fixes, the older one gets no more fixes.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        Close <b>three doors</b>: API server, kubelet, etcd.
+      - >-
+        Let <b>kube-bench</b> check them, again and again.
+      - >-
+        <b>Upgrade</b> before the fixes stop.
+    leadsTo: "Your cluster is harder to attack now. Can you teach it something new, for example what a database is?"
+    check:
+      question: "kube-bench finds no problem today. Is your cluster safe for the next year?"
+      answer: "No. Settings change, and new holes are found. Check again, and upgrade."
+    sceneAlt: >-
+      The three doors again: the API server, the kubelet on each node, and etcd.

@@ -196,8 +196,8 @@ Checkpoint: **CKA**-AR, **CKAD**-ENV, **KCNA**-CO
 | 12.7 | **Secrets done right.** Encryption at rest, KMS and external stores. |
 | 12.8 | **Multi-tenancy.** Sandboxes, node protection, tenants. |
 | 12.9 | **Supply chain security.** From source to signed, scanned, admitted image. |
-| 12.10 | **Runtime security, audit logs and detection.** Seeing an attack as it happens. |
-| 12.11 | **Cluster hardening and compliance.** CIS benchmarks, upgrades, API exposure. |
+| 12.10 | **Audit logs and runtime security.** Seeing an attack as it happens. |
+| 12.11 | **Cluster hardening.** CIS benchmarks, upgrades, API exposure. |
 
 ### 13 Extending
 

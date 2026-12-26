@@ -1,0 +1,19 @@
+simulator:
+  testable: false
+  reason: "These are checks of a whole cluster, which the simulator does not have."
+ownCluster:
+  kubeadm: |
+    # A stranger at the API server: Forbidden is the right answer.
+    kubectl get pods --as=system:anonymous
+    # How is the kubelet of your first node set? Look for anonymous, and for the mode Webhook.
+    kubectl get --raw "/api/v1/nodes/$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')/proxy/configz" | grep -o '"authentication".*"authorization":{"mode":"[A-Za-z]*"'
+    # Which version runs? Compare it with the versions that still get fixes, on kubernetes.io/releases.
+    kubectl version
+  k3s: |
+    # A stranger at the API server: Forbidden is the right answer.
+    kubectl get pods --as=system:anonymous
+    # How is the kubelet of your first node set? Look for anonymous, and for the mode Webhook.
+    kubectl get --raw "/api/v1/nodes/$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')/proxy/configz" | grep -o '"authentication".*"authorization":{"mode":"[A-Za-z]*"'
+    # Which version runs? Compare it with the versions that still get fixes, on kubernetes.io/releases.
+    kubectl version
+  differences: "none"

@@ -166,8 +166,8 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 | 12.7 | Secrets done right | yes | 46/46 | 4/4 | kcna-mock q18 |  |
 | 12.8 | Multi-tenancy | yes | 43/43 | 5/5 | own cluster |  |
 | 12.9 | Supply chain security | yes | 39/39 | 4/6 | kcna-mock q38 |  |
-| 12.10 | Runtime security, audit logs and detection | yes | 38/38 | 5/5 | own cluster |  |
-| 12.11 | Cluster hardening and compliance | yes | 29/29 | 6/7 | own cluster |  |
+| 12.10 | Audit logs and runtime security | yes | 38/38 | 5/5 | own cluster |  |
+| 12.11 | Cluster hardening | yes | 29/29 | 6/7 | own cluster |  |
 
 ## 13 Extending
 
