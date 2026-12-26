@@ -1,0 +1,303 @@
+lesson: "7.6"
+claims:
+  - id: c1
+    where: summary
+    claim: "The service sees an address from the node when the Pod calls out, and a policy can limit where the Pod goes."
+    source: ip-masq
+    url: https://kubernetes.io/docs/tasks/administer-cluster/ip-masq-agent/
+    passage: "hide a pod's IP address behind the cluster node's IP address."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Condition: masquerade is typically for destinations outside the Pod CIDR range; by default the agent does not masquerade 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16."
+  - id: c2
+    where: steps.leaving.body.1
+    claim: "Often the service sees the address of the node."
+    source: ip-masq
+    url: https://kubernetes.io/docs/tasks/administer-cluster/ip-masq-agent/
+    passage: "hide a pod's IP address behind the cluster node's IP address."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Too strong without a condition: in a cloud the service may see a NAT or public address, not the node's own; and some networks route Pod IPs without masquerade."
+  - id: c3
+    where: steps.leaving.body.2
+    claim: "The address of a Pod is for the inside of the cluster, so the node puts its own on the call (masquerading)."
+    source: ip-masq
+    url: https://kubernetes.io/docs/tasks/administer-cluster/ip-masq-agent/
+    passage: "A form of NAT that is typically used to perform a many to one address translation"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page says in some environments the Pod IP will be rejected for egress. It does not say Pod addresses work only inside; say often."
+  - id: c4
+    where: steps.leaving.cmd
+    claim: "kubectl get nodes -o wide lists the node addresses."
+    source: ip-masq
+    url: https://kubernetes.io/docs/tasks/administer-cluster/ip-masq-agent/
+    passage: "In Kubernetes this is the Node's IP address."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The command shows INTERNAL-IP and EXTERNAL-IP. What the service sees can be the external or a NAT address."
+  - id: c5
+    where: steps.limit.body.1
+    claim: "In a NetworkPolicy, ipBlock selects CIDR ranges, which should be cluster-external IPs, as egress destinations."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "This selects particular IP CIDR ranges to allow as ingress sources or egress destinations."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page adds: These should be cluster-external IPs, since Pod IPs are ephemeral and unpredictable."
+  - id: c6
+    where: steps.limit.body.2
+    claim: "When a Pod is isolated for egress only the connections allowed by an egress list are allowed, so all the rest is closed."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "When a pod is isolated for egress, the only allowed connections from the pod are those allowed by the `egress` list"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Conditions: the network plugin must enforce policy, and traffic to the node where the Pod runs is always allowed. Measured on throwaway kind and k3s clusters with the manifest of the lesson: http://example.com answered before the policy and not after it (kind: timed out, k3s: refused)."
+  - id: c7
+    where: steps.limit.body.2
+    claim: "A deny-all egress policy blocks DNS, so port 53 must be allowed in a policy."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "A default deny-all egress policy also blocks DNS traffic."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "The manifest opens port 53 to any destination. The page asks for egress to the cluster DNS service. Measured on the same clusters: with the policy applied, the name example.com still got an address."
+  - id: c8
+    where: steps.limit.cmd
+    claim: "kubectl apply -f api-out.yaml creates the policy."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "Creating a NetworkPolicy resource without a controller that implements it will have no effect."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Not run by this checker. The manifest opens port 53 (UDP and TCP) and TCP 443 to 203.0.113.0/24; it needs a plugin that enforces egress policy."
+  - id: c9
+    where: code
+    claim: "The NetworkPolicy has podSelector, policyTypes Egress, a rule for ports 53 and a rule for ipBlock with port 443."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "when IP-based NetworkPolicies are created, we define policies based on IP blocks (CIDR ranges)."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page's example has the same egress/to/ipBlock/ports shape. The line numbers of the codeComments (7, 8, 11, 14, 16) match matchLabels, policyTypes, UDP 53, ipBlock and TCP 443 in the manifest. 203.0.113.0/24 is a documentation range."
+  - id: c10
+    where: codeComments.7
+    claim: "Line 7 (matchLabels app: api) selects the Pod that calls."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "the only allowed connections from the pod are those allowed by the `egress` list"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c11
+    where: codeComments.8
+    claim: "policyTypes: Egress is the way out."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "When a pod is isolated for egress, the only allowed connections from the pod are those allowed by the `egress` list"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c12
+    where: codeComments.14
+    claim: "ipBlock lists the addresses the Pod may call."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "This selects particular IP CIDR ranges to allow as ingress sources or egress destinations."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c13
+    where: steps.fixed.body.2
+    claim: "An egress gateway sends the calls you choose out through a certain node with an address you know."
+    source: cilium-egress
+    url: https://docs.cilium.io/en/stable/network/egress-gateway/egress-gateway/
+    passage: "matching packets that leave the cluster are masqueraded with selected, predictable IPs."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Too strong: all go out through one node. The page says designated gateway nodes. It also needs BPF masquerading and the kube-proxy replacement turned on."
+  - id: c14
+    where: steps.fixed.note
+    claim: "The egress gateway is a Cilium feature, not part of Kubernetes."
+    source: cilium-egress
+    url: https://docs.cilium.io/en/stable/network/egress-gateway/egress-gateway/
+    passage: "CiliumEgressGatewayPolicy is a cluster-scoped custom resource definition"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The feature requires that both BPF masquerading and the kube-proxy replacement are enabled."
+  - id: c15
+    where: steps.name.body.1
+    claim: "An ExternalName Service maps a Service to a DNS name; the cluster DNS answers with a CNAME."
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "the cluster DNS Service returns a `CNAME` record with the value `my.database.example.com`."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The app asks for pay because of the namespace search path; the full name is pay.<namespace>.svc.cluster.local."
+  - id: c16
+    where: steps.name.body.2
+    claim: "With ExternalName the redirection is at the DNS level, not by proxying."
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "redirection happens at the DNS level rather than via proxying or forwarding."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c17
+    where: steps.name.note
+    claim: "ExternalName may have trouble with HTTP and HTTPS: the certificate does not match the hostname the client used."
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "TLS servers will not be able to provide a certificate matching the hostname that the client connected to."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page says may have trouble. Often is fair; always is not."
+  - id: c18
+    where: steps.name.cmd
+    claim: "kubectl create service externalname pay --external-name pay.example.com makes an ExternalName Service."
+    source: service
+    url: https://kubernetes.io/docs/concepts/services-networking/service/
+    passage: "Services of type ExternalName map a Service to a DNS name"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Not run by this checker; the page does not show the kubectl form. It creates a Service in the current namespace. Measured on the same clusters: DNS answered the Service name with the canonical name pay.example.com."
+  - id: c19
+    where: steps.clusters.body.1
+    claim: "With the Multi-Cluster Services API a cluster exports a Service (ServiceExport)."
+    source: mcs
+    url: https://multicluster.sigs.k8s.io/concepts/multicluster-services-api/
+    passage: "A custom resource you can create that marks a Service for export."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c20
+    where: steps.clusters.body.2
+    claim: "Your cluster gets an import (ServiceImport) of the Service, and the app calls it by a name."
+    source: mcs-kep
+    url: https://github.com/kubernetes/enhancements/tree/master/keps/sig-multicluster/1645-multi-cluster-services-api
+    passage: "All service consumers must use the `*.svc.clusterset.local` name to enable clusterset routing"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The lesson says the Service is in your cluster and api calls it by name. A ServiceImport is created, not a Service, and the name is name.namespace.svc.clusterset.local, not the same short name. It is imported only by clusters in which the service's namespace exists."
+  - id: c21
+    where: steps.clusters.body.2
+    claim: "The API is installed separately and needs an implementation."
+    source: mcs-kep
+    url: https://github.com/kubernetes/enhancements/tree/master/keps/sig-multicluster/1645-multi-cluster-services-api
+    passage: "that are installed and managed independently of core Kubernetes components."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The Overview page cited in lesson.ts says there is no reference implementation and does not say that it must be installed; the KEP says the CRDs are installed independently."
+  - id: c22
+    where: steps.network.body.1
+    claim: "A Pod normally has one interface besides loopback; Multus adds more."
+    source: multus
+    url: https://github.com/k8snetworkplumbingwg/multus-cni/blob/master/README.md
+    passage: "enables attaching multiple network interfaces to pods."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The fast network only for storage is an example, not on the page."
+  - id: c23
+    where: steps.network.body.2
+    claim: "Multus is a CNI plugin that can call multiple other CNI plugins."
+    source: multus
+    url: https://github.com/k8snetworkplumbingwg/multus-cni/blob/master/README.md
+    passage: "a CNI plugin that can call multiple other CNI plugins"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Quickstart: a Pod with the annotation k8s.v1.cni.cncf.io/networks gets eth0 and net1 (net1 is the interface made with the macvlan configuration). The README example uses net0 and net1, so net1 as the second interface is from the quickstart."
+  - id: c24
+    where: sceneLabels.secondSub
+    claim: "The second interface is called net1 and the first is eth0."
+    source: multus-quickstart
+    url: https://github.com/k8snetworkplumbingwg/multus-cni/blob/master/docs/quickstart.md
+    passage: "net1 the new interface we created with the macvlan configuration."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c25
+    where: steps.recap.body.1
+    claim: "Outside, a Pod often has the address of its node."
+    source: ip-masq
+    url: https://kubernetes.io/docs/tasks/administer-cluster/ip-masq-agent/
+    passage: "hide a pod's IP address behind the cluster node's IP address."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Too strong: say usually, and only for destinations outside the Pod range."
+  - id: c26
+    where: steps.recap.body.2
+    claim: "A policy with ipBlock says where the Pod may go."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "This selects particular IP CIDR ranges to allow as ingress sources or egress destinations."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c27
+    where: steps.recap.body.3
+    claim: "An egress gateway gives one address to the calls that go out through it."
+    source: cilium-egress
+    url: https://docs.cilium.io/en/stable/network/egress-gateway/egress-gateway/
+    passage: "matching packets that leave the cluster are masqueraded with selected, predictable IPs."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Only calls that match the policy."
+  - id: c28
+    where: steps.recap.check.answer
+    claim: "Without an egress gateway the bank can see the address of each of the ten nodes."
+    source: ip-masq
+    url: https://kubernetes.io/docs/tasks/administer-cluster/ip-masq-agent/
+    passage: "hide a pod's IP address behind the cluster node's IP address."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Too strong when nodes sit behind a NAT: the bank then sees the NAT address."

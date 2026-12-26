@@ -1,0 +1,121 @@
+title: Service mesh and encryption
+summary: >-
+  Only api can call your database now. But can somebody read what they say?
+
+factsTitle: Between api and db
+
+facts:
+  proxies:
+    short: "proxy here|proxies here"
+    label: Proxies in the picture
+
+sceneLabels:
+  api: "Pod api"
+  db: "Pod db"
+  readable: "plain text"
+  closed: "encrypted"
+  cert: "Certificate"
+  proxy: "Proxy"
+  mesh: "Service mesh"
+  meshSub: "gives certificates"
+  app: "App"
+  node: "for the whole node"
+  plugin: "Network plugin"
+
+codeComments: {}
+
+steps:
+  plain:
+    short: Plain text
+    label: "Allowed is not private"
+    kind: Concept
+    body:
+      - >-
+        A policy lets <code>api</code> call <code>db</code>. But the call is <b>plain text</b>: somebody on the way between them can read it.
+      - >-
+        And <code>db</code> gets no proof of <b>who really calls</b>.
+    sceneAlt: >-
+      The Pod api has an arrow to the Pod db. A stamp above it says plain text.
+
+  mtls:
+    short: mTLS
+    label: "Both sides show who they are"
+    kind: Concept
+    body:
+      - >-
+        With HTTPS, usually only the server shows a certificate. With <b>mutual TLS</b>, or mTLS, both sides show one.
+      - >-
+        So each side knows who the other is. And the call is <b>encrypted</b>: nobody between them can read it.
+    sceneAlt: >-
+      The Pods api and db each have a card, their certificate. A stamp above the arrow says encrypted.
+
+  mesh:
+    short: Service mesh
+    label: "A proxy does it for the app"
+    kind: Concept
+    body:
+      - >-
+        Do you want to write this into every app? A <b>service mesh</b> puts a <b>proxy</b> beside each: a program that passes calls on.
+      - >-
+        The proxies encrypt the calls between them, with certificates from the mesh. The app does not change. Two meshes: Istio, Linkerd.
+    sceneAlt: >-
+      The call goes from api to a proxy, to a second proxy, and to db. The service mesh above gives certificates to both proxies.
+
+  sidecar:
+    short: In every Pod
+    label: "One proxy in every Pod"
+    kind: Process
+    body:
+      - >-
+        The Pods are open here. The proxy is a second container beside the app: <b>a sidecar</b>.
+      - >-
+        But 100 Pods need <b>100 proxies</b>, and each one takes memory. A Pod that runs already must start again to get one.
+    cmd: "kubectl label namespace default istio-injection=enabled"
+    sceneAlt: >-
+      Two open Pods. In each one stand the app and a proxy, and the two proxies talk to each other.
+
+  ambient:
+    short: On every node
+    label: "One proxy for a whole node"
+    kind: Process
+    body:
+      - >-
+        The Pods are closed again. In the ambient mode of Istio, <b>each node has one proxy</b>, and all its Pods share it.
+      - >-
+        You put a label on the namespace. The Pods <b>do not start again</b>.
+    note:
+      title: "Does it do all that a sidecar does?"
+      text: "Not alone. For rules about HTTP, such as a path, you add one more proxy, a waypoint."
+    cmd: "kubectl label namespace default istio.io/dataplane-mode=ambient"
+    sceneAlt: >-
+      Two nodes, each with two Pods and one proxy. The two proxies talk to each other.
+
+  without:
+    short: Without a mesh
+    label: "The network plugin can encrypt too"
+    kind: Rule
+    body:
+      - >-
+        Is it enough to close the way <b>between the nodes</b>? Some network plugins can do that, for example Cilium with WireGuard.
+      - >-
+        You need no mesh. But the keys belong to <b>the nodes</b>. The Pods do not prove who they are.
+    sceneAlt: >-
+      Two nodes, each with a network plugin and one Pod. The arrow between the plugins has a stamp that says encrypted.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>mTLS</b>: both sides show a certificate, and the call is encrypted.
+      - >-
+        <b>Service mesh</b>: proxies do that for your apps.
+      - >-
+        The proxies are <b>in each Pod</b>, or on each node.
+    leadsTo: "The calls inside the cluster are safe. But what about a call that goes out?"
+    check:
+      question: "You turn on sidecars for a namespace, but its old Pods still have no proxy. Why?"
+      answer: "A Pod gets its sidecar when it is made. Restart the Deployment, and the new Pods have one."
+    sceneAlt: >-
+      The call goes from api through two proxies to db. The service mesh gives certificates to both proxies.

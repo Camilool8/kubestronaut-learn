@@ -14,7 +14,7 @@ const NS = "http://www.w3.org/2000/svg";
  * The steps where the Pod changes between open (a tray, seen from inside) and closed (a block), by lesson and step id.
  * Each one says so in its text. Add a step here only after writing that sentence and showing the change.
  */
-const POD_CHANGES = ["4.1 one-container", "4.4 closed", "5.1 variable", "6.1 addresses"];
+const POD_CHANGES = ["4.1 one-container", "4.4 closed", "5.1 variable", "6.1 addresses", "7.5 sidecar", "7.5 ambient"];
 
 /** Drawings that share an icon with another object on purpose, by lesson and actor. */
 const ICON_EXCEPTIONS: Record<string, string> = {

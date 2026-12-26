@@ -45,12 +45,13 @@ const RELEASES: Record<Picture, Release> = {
   canary: { pods: { v1: 4, v2: 1 }, selects: VERSIONS, owner: "each" },
   wider: { pods: { v1: 2, v2: 3 }, selects: VERSIONS, owner: "each" },
 };
-const SLOTS = 4;
+/** The most Pods a version has in any picture. */
+const SLOTS: Record<Version, number> = { v1: 4, v2: 3 };
 
 const statusOf = (r: Release, v: Version, i: number): PodStatus => (i >= r.pods[v] ? "absent" : (r.status?.[v] ?? "ready"));
 /** The Service sends traffic to the ready Pods that its selector matches. */
 const served = (r: Release, v: Version, i: number) => r.selects.includes(v) && statusOf(r, v, i) === "ready";
-const count = (r: Release, v: Version) => Array.from({ length: SLOTS }, (_, i) => served(r, v, i)).filter(Boolean).length;
+const count = (r: Release, v: Version) => Array.from({ length: SLOTS[v] }, (_, i) => served(r, v, i)).filter(Boolean).length;
 
 /** The facts: how many Pods get traffic, and how many of those are new. */
 export const facts = (s: ReleaseState) => {
@@ -106,7 +107,7 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   for (const v of VERSIONS) {
     const slab = slabAt(v);
     actors.set(`rs-${v}`, resource(root, { kind: "set", at: slab, size: slab, icon: { id: "rs", at: { x: 0.2, y: 0.4 }, size: 0.85 } }));
-    for (let i = 0; i < SLOTS; i++) {
+    for (let i = 0; i < SLOTS[v]; i++) {
       actors.set(`pod-${v}-${i}`, pod(root, { kind: v === "v1" ? "pod" : "pod-alt", at: podAt(v, i), id: `${v}-${i}`, mark: { pad: 0.09, cls: "svc-mark" } }));
     }
     if (v === "v1") continue;
@@ -122,7 +123,7 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
 
 /* ---------------------------------------------------------------- pictures */
 
-const PODS = VERSIONS.flatMap((v) => Array.from({ length: SLOTS }, (_, i) => ({ id: `pod-${v}-${i}`, v, i })));
+const PODS = VERSIONS.flatMap((v) => Array.from({ length: SLOTS[v] }, (_, i) => ({ id: `pod-${v}-${i}`, v, i })));
 const LIGHTS: Record<Picture, string> = { rolling: "dep-one", recreate: "dep-one", beside: "dep-v2", switched: "svc", canary: "dep-v2", wider: "dep-v2" };
 
 function holds(p: Picture): readonly string[] {
