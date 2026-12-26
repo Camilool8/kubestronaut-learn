@@ -9,6 +9,7 @@ import { chapterPath, lessonPath } from "../curriculum/urls";
 import { readyLessons } from "../curriculum/progress";
 import { groupChaptersByTrack } from "../curriculum/tracks";
 import { loadLesson } from "../lessons/registry";
+import { WANT } from "../client/home-hero";
 import { courseData } from "../curriculum/structured";
 import { course } from "../../course.config";
 import simDark from "../assets/sim/exam-dark.webp";
@@ -47,7 +48,8 @@ const exams = [
 
 <Base title={t("home.title")} shareTitle={t("home.heading")} description={t("home.description")} data={[courseData()]}>
   {/* A reader who was here before gets "Continue": the start block waits, unseen, for the few milliseconds until it says so. */}
-  <script is:inline slot="head">try{if(localStorage.getItem("ks-progress")||localStorage.getItem("ks-resume"))document.documentElement.dataset.returning=""}catch(e){}</script>
+  <script is:inline slot="head">try{var p=localStorage.getItem("ks-progress");if(p||localStorage.getItem("ks-resume"))document.documentElement.dataset.returning=p?"done":""}catch(e){}</script>
+  <noscript slot="head"><style is:inline>.hero-live{display:none!important}</style></noscript>
   <section class="hero k8s-palette" aria-labelledby="hero-heading" data-home-hero data-base={base}>
     <div class="hero-art">
       <canvas aria-hidden="true"></canvas>
@@ -72,8 +74,9 @@ const exams = [
         </div>
       </div>
       {/* The scene in words: what is happening now (announced), the count as a manifest would put it, the way to
-          break it without a pointer, the way to stop it, and what the three lights mean. Shown once the script runs. */}
-      <div class="hero-live" data-hero-live hidden>
+          break it without a pointer, the way to stop it, and what the three lights mean. It is there from the first
+          paint, in the state the scene opens with, so nothing below it moves when the script starts. */}
+      <div class="hero-live" data-hero-live>
         <p
           class="hero-story"
           data-hero-story
@@ -84,8 +87,9 @@ const exams = [
           data-empty={template("home.heroEmpty", "node")}
           data-none={t("home.heroNone")}
         >
+          {t("home.heroSteady", { want: WANT })}
         </p>
-        <p class="hero-count" data-hero-count data-template={template("home.heroCount", "want", "ready")}></p>
+        <p class="hero-count" data-hero-count data-template={template("home.heroCount", "want", "ready")}>{t("home.heroCount", { want: WANT, ready: WANT })}</p>
         <button type="button" class="hero-button" data-hero-kill>{t("home.heroKill")}</button>
         <button type="button" class="hero-button hero-pause" data-hero-pause data-state="playing" data-pause={t("home.heroPause")} data-play={t("home.heroPlay")}>
           <svg viewBox="0 0 16 16" aria-hidden="true"><path class="when-playing" d="M5.5 3.5v9M10.5 3.5v9" /><path class="when-paused" d="M5 3l8 5-8 5z" /></svg>
@@ -200,7 +204,6 @@ const exams = [
   const hero = document.querySelector<HTMLElement>("[data-home-hero]");
   if (hero) {
     startContinue(hero);
-    hero.querySelector<HTMLElement>("[data-hero-live]")!.hidden = false;
     startHomeHero(hero);
   }
 </script>
@@ -351,6 +354,11 @@ const exams = [
   .hero-progress[hidden] {
     display: none;
   }
+  /* Its line is kept free until the script fills it, so the scene below does not move. */
+  :global(:root[data-returning="done"]) .hero-progress[hidden] {
+    display: flex;
+    min-block-size: 1lh;
+  }
   .hero-meter {
     position: relative;
     inline-size: var(--hero-meter-w);
@@ -409,9 +417,6 @@ const exams = [
     align-items: center;
     gap: var(--sp-8) var(--sp-12);
   }
-  .hero-live[hidden] {
-    display: none;
-  }
   .hero-count {
     flex-basis: 100%;
     margin: 0;
@@ -420,6 +425,7 @@ const exams = [
     color: var(--text);
   }
   .hero-button {
+    position: relative;
     min-block-size: var(--pill-h);
     padding: 0 var(--sp-12);
     border: var(--border-w) solid var(--border-strong);
@@ -429,6 +435,12 @@ const exams = [
     font: var(--font-caption-strong);
     cursor: pointer;
     transition: background-color var(--dur-1) ease-out;
+  }
+  /* A small button, with a finger's room around it. */
+  .hero-button::after {
+    content: "";
+    position: absolute;
+    inset: calc((var(--pill-h) - var(--control-h)) / 2) 0;
   }
   .hero-button:hover {
     background: var(--surface-hover);

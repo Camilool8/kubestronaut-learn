@@ -527,6 +527,8 @@ test("the recap's question keeps its answer closed until it is opened, by key to
 });
 
 test("no step prints markup as text: every tag in a body, note or check is rendered", async ({ page }) => {
+  // Every published lesson, one after the other: more than the usual 30 s on a busy computer.
+  test.setTimeout(180_000);
   for (const r of readyLessons(chapters)) {
     const route = lessonPath(r.chapter, r.lesson);
     await page.goto(route);
