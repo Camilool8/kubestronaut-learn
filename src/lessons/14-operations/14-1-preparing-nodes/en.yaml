@@ -1,0 +1,129 @@
+title: Preparing nodes
+summary: >-
+  You have a machine with Linux. What does it need before it can be a node?
+
+facts: {}
+
+sceneLabels:
+  machine: "Machine"
+  linux: "only Linux"
+  rt: "Runtime"
+  rtSub: "containerd"
+  kubelet: "kubelet"
+  limits: "sets the limits"
+  same: "systemd"
+  sameSub: "for both"
+  fwd: "Forwarding"
+  fwdSub: "passes packets on"
+  swap: "Swap"
+  swapSub: "memory on the disk"
+  down: "kubelet"
+  downSub: "does not start"
+  tool: "kubeadm"
+  toolSub: "checks the machine"
+  ready: "Machine"
+  readySub: "prepared"
+
+codeComments: {}
+
+steps:
+  bare:
+    short: Bare
+    label: "A machine is not a node yet"
+    kind: Concept
+    body:
+      - >-
+        A tool named <code>kubeadm</code> can build your cluster. But it does <b>not prepare the machine</b>.
+      - >-
+        That is your part, on every machine: a container runtime, two settings, and three programs.
+    sceneAlt: >-
+      A machine with only Linux on it. Three places on it are empty.
+
+  runtime:
+    short: Runtime
+    label: "First, a container runtime"
+    kind: Process
+    body:
+      - >-
+        The kubelet makes no containers itself. So install <b>containerd</b> or CRI-O before all the rest.
+      - >-
+        Is it missing, or not started? Then kubeadm stops at once, with <b>an error about the CRI</b>.
+    cmd: "systemctl status containerd"
+    sceneAlt: >-
+      The runtime containerd is on the machine now.
+
+  cgroups:
+    short: cgroups
+    label: "Two programs, one way"
+    kind: Rule
+    body:
+      - >-
+        The kubelet and the runtime both set <b>cgroups</b>, the limits of your containers. They must do it the same way.
+      - >-
+        Does the machine run systemd? Then choose <code>systemd</code> for both. If not, the node can <b>become unstable</b> under load.
+    note:
+      title: "What you want to read"
+      text: "The answer cgroup2fs means cgroup v2. New versions of Kubernetes want this one."
+    cmd: "stat -fc %T /sys/fs/cgroup"
+    sceneAlt: >-
+      A dashed line goes around the kubelet, which sets the limits, and the runtime: systemd for both.
+
+  forward:
+    short: Forwarding
+    label: "Let packets pass"
+    kind: Rule
+    body:
+      - >-
+        A Pod sends a packet to another node. The machine must <b>pass it on</b>, and Linux does not do this by default.
+      - >-
+        Set <code>net.ipv4.ip_forward</code> to 1, in a file. So it is still there <b>after a restart</b>.
+    cmd: "sysctl net.ipv4.ip_forward"
+    sceneAlt: >-
+      A new part on the machine, forwarding, passes packets on to other machines.
+
+  swap:
+    short: Swap
+    label: "The trap: swap"
+    kind: Rule
+    body:
+      - >-
+        <b>Swap</b> is memory on the disk. By default, the kubelet does not start when swap is on.
+      - >-
+        The trap: kubeadm only <b>gives a warning</b>, and goes on. Then it waits for a kubelet that never comes. So turn swap off first.
+    note:
+      title: "Swap can be fine"
+      text: "You can allow it, with failSwapOn: false in the settings of the kubelet. Do it on purpose, not by accident."
+    cmd: "swapon --show"
+    sceneAlt: >-
+      Swap, memory on the disk, is on. The place of the kubelet is empty, because it does not start.
+
+  tools:
+    short: Tools
+    label: "Three programs, then a check"
+    kind: Process
+    body:
+      - >-
+        Install <code>kubelet</code>, <code>kubeadm</code> and <code>kubectl</code>, all of <b>the same version</b>. Then hold them, so that no update changes them by itself.
+      - >-
+        The kubelet restarts again and again now. That is <b>normal</b>: it waits for kubeadm.
+    cmd: "sudo kubeadm init phase preflight"
+    sceneAlt: >-
+      kubeadm checks the machine. It is prepared, with the runtime, the kubelet and forwarding.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Runtime</b> first, with the systemd driver.
+      - >-
+        <b>Forwarding on, swap off</b>.
+      - >-
+        Three tools, <b>one version</b>, on hold.
+    leadsTo: "The machine is ready. Which command makes a cluster of it?"
+    check:
+      question: "kubeadm init waits for the kubelet, and then fails. What do you look at first?"
+      answer: "If swap is on, and the log of the kubelet: journalctl -u kubelet."
+    sceneAlt: >-
+      kubeadm checks the machine. It is prepared.

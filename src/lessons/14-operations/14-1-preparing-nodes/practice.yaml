@@ -1,0 +1,26 @@
+simulator:
+  testable: false
+  reason: "The nodes of the simulator are already prepared."
+ownCluster:
+  kubeadm: |
+    # Run this on a node, not on your own computer. It changes nothing.
+    # Which cgroup version? You want cgroup2fs.
+    stat -fc %T /sys/fs/cgroup
+    # Does the machine pass packets on? You want 1.
+    cat /proc/sys/net/ipv4/ip_forward
+    # Is swap on? You want no line under the first one.
+    cat /proc/swaps
+    # Which driver do the kubelet and containerd use? You want systemd for both.
+    grep cgroupDriver /var/lib/kubelet/config.yaml
+    grep SystemdCgroup /etc/containerd/config.toml
+    # Three tools, one version.
+    kubeadm version -o short
+    kubelet --version
+  k3s: |
+    # Run this on the machine with k3s. It changes nothing.
+    stat -fc %T /sys/fs/cgroup
+    cat /proc/sys/net/ipv4/ip_forward
+    cat /proc/swaps
+    # The kubelet and the runtime are inside of k3s.
+    k3s --version
+  differences: "K3s is one program with its own runtime, so it has no kubeadm and other files."

@@ -1,0 +1,125 @@
+title: Upgrading a cluster
+summary: >-
+  Your cluster runs 1.36, and 1.37 is out. How do you change it while people use it?
+
+facts: {}
+
+sceneLabels:
+  cp: "Control plane"
+  n1: "node-1"
+  n2: "node-2"
+  old: "1.36"
+  new: "1.37"
+  first: "first"
+  later: "later"
+  goal: "1.38"
+  goalSub: "two steps away"
+  one: "one at a time"
+  plan: "kubeadm 1.37"
+  planSub: "the new one, first"
+  ok: "node-1"
+  okSub: "1.36 is still fine"
+  drain: "node-1"
+  drainSub: "takes no new Pods"
+  moved: "node-2"
+  movedSub: "has the Pods"
+  up: "node-1"
+  upSub: "1.37, back again"
+
+codeComments: {}
+
+steps:
+  order:
+    short: Order
+    label: "The control plane goes first"
+    kind: Rule
+    body:
+      - >-
+        You do not upgrade all at once. First <b>the control plane</b>, then the nodes, <b>one after the other</b>.
+      - >-
+        Before you start: read what changes, and make a backup of etcd.
+    cmd: "kubectl get nodes"
+    sceneAlt: >-
+      The control plane is first. node-1 and node-2, with their Pods, come later.
+
+  one:
+    short: One step
+    label: "One version at a time"
+    kind: Rule
+    body:
+      - >-
+        From 1.36 you go to 1.37. You cannot jump to 1.38: kubeadm <b>refuses it</b>.
+      - >-
+        Are you two versions behind? Then you upgrade the control plane <b>twice</b>. So do not wait too long: each version gets fixes for about 14 months.
+    sceneAlt: >-
+      From 1.36 to 1.38 is two steps away. The stamp says one at a time.
+
+  plane:
+    short: Control plane
+    label: "The new kubeadm does the work"
+    kind: Process
+    body:
+      - >-
+        Install <b>the new kubeadm</b> on the control plane node. <code>plan</code> shows what will change, and <code>apply</code> does it.
+      - >-
+        It replaces the files of the control plane, and the kubelet starts the new Pods. It also <b>renews the certificates</b>.
+    cmd: "sudo kubeadm upgrade plan"
+    sceneAlt: >-
+      kubeadm 1.37, the new one, is there first. It brings the control plane to 1.37.
+
+  skew:
+    short: In between
+    label: "Old nodes, new control plane"
+    kind: Rule
+    body:
+      - >-
+        Now the control plane has 1.37, and the nodes have 1.36. <b>This is fine.</b> A kubelet may be up to three versions older.
+      - >-
+        But it may <b>never be newer</b> than the API server. That is why the control plane goes first.
+    cmd: "kubectl get nodes"
+    sceneAlt: >-
+      The control plane has 1.37. node-1 still has 1.36, and that is fine.
+
+  drain:
+    short: Drain
+    label: "Empty the node first"
+    kind: Process
+    body:
+      - >-
+        The kubelet on node-1 gets a new version. So first <b>move its Pods away</b>, with <code>drain</code>.
+      - >-
+        The node takes no new Pods, and its Pods start again on node-2. With two copies and a <b>PodDisruptionBudget</b>, your app keeps running.
+    cmd: "kubectl drain node-1 --ignore-daemonsets"
+    sceneAlt: >-
+      node-1 is empty and takes no new Pods. node-2 has the Pods now.
+
+  node:
+    short: Node
+    label: "New kubelet, open again"
+    kind: Process
+    body:
+      - >-
+        On node-1: install the new kubeadm, and run <code>kubeadm upgrade node</code>. Then install <b>the new kubelet</b>, and restart it.
+      - >-
+        Open the node again with <code>uncordon</code>. The Pods <b>do not come back</b> by themselves. New ones will use it.
+    cmd: "kubectl uncordon node-1"
+    sceneAlt: >-
+      node-1 has 1.37 and is back again. The Pods are still on node-2.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Control plane first</b>, then node by node.
+      - >-
+        <b>One minor version</b> at a time.
+      - >-
+        Each node: <b>drain</b>, upgrade, uncordon.
+    leadsTo: "The upgrade renewed the certificates. What happens in a cluster that nobody upgrades?"
+    check:
+      question: "Your nodes have 1.35, and the control plane has 1.36. Can you go to 1.38 today?"
+      answer: "Not in one step. The control plane goes to 1.37, then the nodes follow. After that, the control plane can go to 1.38."
+    sceneAlt: >-
+      The control plane, node-1 and node-2 all have 1.37.
