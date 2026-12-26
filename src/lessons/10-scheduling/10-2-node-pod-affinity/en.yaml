@@ -1,0 +1,132 @@
+title: Node and Pod affinity
+summary: >-
+  Your cache needs a fast disk. And its two Pods must not go down together with one node.
+
+facts: {}
+
+sceneLabels:
+  n1: "node-1"
+  n2: "node-2"
+  n3: "node-3"
+  ssd: "disk=ssd"
+  hdd: "disk=hdd"
+  hddNow: "now disk=hdd"
+  cache: "Pod cache"
+  must: "must have ssd"
+  first: "first cache"
+  second: "second cache"
+  third: "third cache"
+  stays: "stays"
+  apart: "keep apart"
+  pending: "Pending"
+  likes: "likes to be alone"
+  wants: "wants disk=ssd"
+
+codeComments:
+  "14": about the nodes
+  "15": a must, checked only when a Pod is placed
+  "19": about other Pods
+  "21": "same means: the same node"
+  "23": stay away from these Pods
+
+steps:
+  labels:
+    short: Node labels
+    label: "Say what a node has"
+    kind: Concept
+    body:
+      - >-
+        Nodes can have labels, like many other objects. Here two nodes have <code>disk=ssd</code>, a fast disk.
+      - >-
+        You set such a label yourself. Kubernetes adds <b>labels of its own</b>, such as the host name of the node.
+    cmd: "kubectl label node node-1 disk=ssd"
+    sceneAlt: >-
+      Three nodes. Node-1 and node-2 have the label disk=ssd, and node-3 has disk=hdd.
+
+  must:
+    short: It must
+    label: "Only nodes with this label"
+    kind: Rule
+    body:
+      - >-
+        The short way is <code>nodeSelector</code>: the node <b>must have</b> this label.
+      - >-
+        <b>Node affinity</b> can say more: one of these values, or not this one. A node that does not fit is filtered out.
+    sceneAlt: >-
+      The Pod cache must have ssd. Arrows go to node-1 and node-2, but not to node-3.
+
+  once:
+    short: Checked once
+    label: "The Pod stays where it is"
+    kind: Rule
+    body:
+      - >-
+        You change the label of node-1 to <code>hdd</code>. The Pod that runs there <b>stays</b>.
+      - >-
+        The scheduler checks the rule only when it <b>places a Pod</b>. That is what the long name says: IgnoredDuringExecution.
+    sceneAlt: >-
+      The label of node-1 is now disk=hdd, but the Pod cache stays there.
+
+  apart:
+    short: Keep apart
+    label: "Not two on one node"
+    kind: Rule
+    body:
+      - >-
+        <b>Pod anti-affinity</b> looks at the Pods and not at the nodes. Here: no two Pods of <code>cache</code> on the same node.
+      - >-
+        <code>topologyKey</code> says what "same" means: the same node, or the <b>same zone</b>.
+    note:
+      title: "The other way round"
+      text: "Pod affinity, without anti, puts Pods near each other. Both cost the scheduler time in a big cluster."
+    cmd: "kubectl get pods -l app=cache -o wide"
+    sceneAlt: >-
+      The first cache Pod is on node-1, and the second one on node-2. The stamp says keep apart.
+
+  pending:
+    short: Too strict
+    label: "The third Pod has no place"
+    kind: Rule
+    body:
+      - >-
+        You want three Pods now. Two nodes have a fast disk, and each has a <code>cache</code> Pod already. So the third one <b>stays Pending</b>.
+      - >-
+        A strict rule is a promise. You must <b>have the nodes</b> to keep it.
+    cmd: "kubectl scale deployment cache --replicas=3"
+    sceneAlt: >-
+      The first two Pods are on node-1 and node-2. The third cache Pod waits, with the stamp Pending.
+
+  prefer:
+    short: A wish
+    label: "Better, but not a must"
+    kind: Concept
+    body:
+      - >-
+        A <b>preferred</b> rule is only a wish. It gives points when the scheduler scores the nodes, and it leaves out no node.
+      - >-
+        Make the rule for staying apart a wish, and the third Pod <b>runs too</b>. It shares a node, but it runs.
+    sceneAlt: >-
+      The third cache Pod runs on node-2, next to the second one. It likes to be alone, but does not have to.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Node affinity</b>: go to nodes with this label.
+      - >-
+        <b>Pod anti-affinity</b>: stay away from these Pods.
+      - >-
+        <b>Required</b> is a must, and preferred is a wish.
+    leadsTo: "Your Pods choose nodes now. Can a node say no to Pods?"
+    check:
+      question: "Your rule says: required, disk=ssd. No node has that label. Where does the Pod run?"
+      answer: "Nowhere. It stays Pending until a node has the label."
+    sceneAlt: >-
+      The first cache Pod is on node-1, and the second one on node-2. The stamp says keep apart.
+
+examDetails:
+  - question: "What does nodeName do?"
+    answer: "It names the node, and the scheduler does not look at the Pod at all. It is only for special cases."
+    source: { title: "Assigning Pods to Nodes", url: "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/" }

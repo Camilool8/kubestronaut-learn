@@ -1,0 +1,375 @@
+lesson: "10.1"
+claims:
+  - id: c1
+    where: summary
+    claim: "The scheduler picks the node for a new Pod."
+    source: scheduler
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+    passage: "Kube-scheduler selects an optimal node to run newly created or not yet scheduled (unscheduled) pods."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c2
+    where: steps.waiting.body.1
+    claim: "A Pod that is saved has no node yet, so it cannot run until a node is chosen."
+    source: pod-api
+    url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/
+    passage: "If empty, this pod is a candidate for scheduling by the scheduler defined in schedulerName."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c3
+    where: steps.waiting.body.2
+    claim: "The scheduler watches for Pods that have no node."
+    source: scheduler
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+    passage: "A scheduler watches for newly created Pods that have no Node assigned."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c4
+    where: steps.waiting.body.2
+    claim: "For each such Pod the scheduler finds where it can run and where it is best."
+    source: scheduler
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+    passage: "For every Pod that the scheduler discovers, the scheduler becomes responsible for finding the best Node for that Pod to run on."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c5
+    where: steps.filter.body.1
+    claim: "The scheduler filters: it leaves out each node where the Pod cannot run."
+    source: scheduler
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+    passage: "the scheduler filters out any nodes that don't meet a Pod's specific scheduling needs"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c6
+    where: steps.filter.body.2
+    claim: "A node with no room for the request of the Pod is left out."
+    source: scheduler
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+    passage: "the PodFitsResources filter checks whether a candidate Node has enough available resources to meet a Pod's specific resource requests"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page names the older filter PodFitsResources; the default plugin that does this today is NodeResourcesFit."
+  - id: c7
+    where: steps.filter.body.2
+    claim: "A node can fail other checks too, such as rules that the user writes (node selectors and affinity)."
+    source: scheduling-config
+    url: https://kubernetes.io/docs/reference/scheduling/config/
+    passage: "Implements node selectors and node affinity"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The lesson cites only the Kubernetes Scheduler page for this step. The Scheduler Configuration page lists the NodeAffinity plugin with the extension points filter and score."
+  - id: c8
+    where: steps.score.body.1
+    claim: "The scheduler scores the nodes that are left; many small rules give points."
+    source: scheduler
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+    passage: "The scheduler assigns a score to each Node that survived filtering, basing this score on the active scoring rules."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c9
+    where: steps.score.body.2
+    claim: "One scoring rule likes a node that already has the image."
+    source: scheduling-config
+    url: https://kubernetes.io/docs/reference/scheduling/config/
+    passage: "Favors nodes that already have the container images that the Pod runs."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "This is the ImageLocality plugin, enabled by default. The Scheduling Framework page cited by the lesson does not mention it; the Scheduler Configuration page does."
+  - id: c10
+    where: steps.score.body.2
+    claim: "Another rule likes a node with fewer Pods of the same Deployment: the default spreading applies only to a Pod that belongs to a Service, ReplicaSet, StatefulSet or ReplicationController."
+    source: topology-spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "It belongs to a Service, ReplicaSet, StatefulSet or ReplicationController."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Narrower than the lesson sentence: a bare Pod such as web gets no default spreading, and the selector comes from the owner, not from an app label. The built-in constraints are soft (ScheduleAnyway), so they only add to the score."
+  - id: c11
+    where: steps.score.body.2
+    claim: "If a Pod sets no constraints of its own, kube-scheduler uses built-in soft default spreading constraints by node and by zone."
+    source: topology-spread
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+    passage: "If you don't configure any cluster-level default constraints for pod topology spreading, then kube-scheduler acts as if you specified the following default topology constraints"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c12
+    where: steps.bind.body.1
+    claim: "The node with the highest score wins."
+    source: scheduler
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+    passage: "picks a Node with the highest score among the feasible ones to run the Pod."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c13
+    where: steps.bind.body.1
+    claim: "The scheduler tells the API server which node it chose; this is called binding"
+    source: scheduler
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+    passage: "The scheduler then notifies the API server about this decision in a process called binding"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c14
+    where: steps.bind.body.2
+    claim: "The kubelet of that node becomes responsible for the Pod and starts its containers."
+    source: pod-api
+    url: https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/
+    passage: "Once this field is set, the kubelet for this node becomes responsible for the lifecycle of this pod."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c15
+    where: steps.bind.body.2
+    claim: "The kubelet makes sure the containers of a Pod are running; the scheduler only matches Pods to nodes."
+    source: components
+    url: https://kubernetes.io/docs/concepts/architecture/
+    passage: "It makes sure that containers are running in a Pod"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c16
+    where: steps.bind.cmd
+    claim: "kubectl get pod web -o wide shows the node of the Pod."
+    source: kubectl-get
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/
+    passage: "List all pods in ps output format with more information (such as node name)"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c17
+    where: steps.bind.cmd
+    claim: "The event of web has the reason Scheduled and the message Successfully assigned <namespace>/web to <node>."
+    source: scheduler
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+    passage: "The scheduler then notifies the API server about this decision in a process called binding"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: the event has the reason Scheduled and the message \"Successfully assigned <namespace>/web to <node>\". Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker."
+  - id: c18
+    where: steps.nobody.body.1
+    claim: "A Pod that asks for more than any node has free stays Pending."
+    source: debug-pods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "If a Pod is stuck in Pending it means that it can not be scheduled onto a node."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c19
+    where: steps.nobody.body.1
+    claim: "The Pod stays unscheduled until the scheduler can place it."
+    source: scheduler
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+    passage: "If none of the nodes are suitable, the pod remains unscheduled until the scheduler is able to place it."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c20
+    where: steps.nobody.body.1
+    claim: "The scheduler tries the Pod again when something changes in the cluster."
+    source: framework
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/
+    passage: "It's executed every time a certain kind of event or change happens in the cluster."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "This is the QueueingHint callback: on an event it decides whether the Pod goes back to the active or backoff queue. The Scheduler page alone does not say it."
+  - id: c21
+    where: steps.nobody.body.1
+    claim: "web-big, with 500 CPUs, stays Pending on a cluster where no node has that much."
+    source: debug-pods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "Generally this is because there are insufficient resources of one type or another that prevent scheduling."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: web-big stayed Pending on kind and on k3s. Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker."
+  - id: c22
+    where: steps.nobody.body.2
+    claim: "The events say why each node failed."
+    source: debug-pods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "There should be messages from the scheduler about why it can not schedule your pod."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c23
+    where: steps.nobody.body.2
+    claim: "The event counts the nodes for each reason, such as Insufficient cpu."
+    source: debug-pods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "There should be messages from the scheduler about why it can not schedule your pod."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: on kind (one control plane, two workers) the message was \"0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient cpu.\" and on k3s (one node) \"0/1 nodes are available: 1 Insufficient cpu.\" The lesson text is an example in the same form; the taint part appears when the control plane node is tainted. Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker."
+  - id: c24
+    where: steps.nobody.cmd
+    claim: "kubectl describe pod web-big shows the events of the Pod."
+    source: debug-pods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "Check the current state of the Pod and recent events with the following command: kubectl describe pods ${ POD_NAME }"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c25
+    where: steps.recap.body.1
+    claim: "Filter leaves out the nodes where the Pod cannot run."
+    source: scheduler
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+    passage: "the scheduler filters out any nodes that don't meet a Pod's specific scheduling needs"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c26
+    where: steps.recap.body.2
+    claim: "Score finds the best of the nodes that are left."
+    source: scheduler
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+    passage: "In the scoring step, the scheduler ranks the remaining nodes to choose the most suitable Pod placement."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c27
+    where: steps.recap.body.3
+    claim: "Bind writes the chosen node into the Pod, by telling the API server."
+    source: scheduler
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+    passage: "The scheduler then notifies the API server about this decision in a process called binding"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c28
+    where: steps.recap.check.question
+    claim: "A Pending Pod with no node has not been given to a kubelet, so no image pull has started."
+    source: debug-pods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "it has been scheduled to a worker node, but it can't run on that machine"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Waiting with an image failure comes only after scheduling. A Pod can also be Pending after it has a node, while the image downloads; the lesson check says the Pod has no node."
+  - id: c29
+    where: steps.recap.check.answer
+    claim: "Pulling the image is a kubelet job done after the Pod has a node, so a Pod with no node has not tried to pull."
+    source: debug-pods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "The most common cause of Waiting pods is a failure to pull the image."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c30
+    where: steps.recap.check.answer
+    claim: "The way to find why a Pod is Pending is to read its events."
+    source: debug-pods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "There should be messages from the scheduler about why it can not schedule your pod."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c31
+    where: codeComments.10
+    claim: "The scheduler looks for a node with this much free (the resource request)."
+    source: scheduler
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+    passage: "the PodFitsResources filter checks whether a candidate Node has enough available resources to meet a Pod's specific resource requests"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c32
+    where: code
+    claim: "The manifest of the Pod web (nginx:1.27, requests cpu 500m and memory 128Mi) is valid and runs."
+    source: scheduler
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+    passage: "the PodFitsResources filter checks whether a candidate Node has enough available resources to meet a Pod's specific resource requests"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker."
+  - id: c33
+    where: examDetails.1.answer
+    claim: "When two nodes have the same score, the scheduler picks one of them at random."
+    source: scheduler
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+    passage: "If there is more than one node with equal scores, kube-scheduler selects one of these at random."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c34
+    where: exam
+    claim: "The KCNA domain Kubernetes Fundamentals has a weight of 44%."
+    source: kcna-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf
+    passage: "44% - Kubernetes Fundamentals"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The curriculum file is a PDF; the heading is on page 1."
+  - id: c35
+    where: exam
+    claim: "The KCNA curriculum lists Scheduling under Kubernetes Fundamentals."
+    source: kcna-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/KCNA_Curriculum.pdf
+    passage: "Scheduling"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The curriculum file is a PDF; \"Scheduling\" is a bullet in the Kubernetes Fundamentals column."
+  - id: c36
+    where: practice.differences
+    claim: "The message counts another number of nodes, and on kind also the taint of the control plane node."
+    source: debug-pods
+    url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+    passage: "Generally this is because there are insufficient resources of one type or another that prevent scheduling."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured messages: kind \"0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient cpu.\" and k3s \"0/1 nodes are available: 1 Insufficient cpu.\" On kind the message also names the control plane taint, so the difference is more than the count. Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker."

@@ -162,7 +162,7 @@ Checkpoint: **CKA**-WS, **KCNA**-KF
 
 | Lesson | What it teaches |
 |---|---|
-| 10.1 | **How kube-scheduler decides.** Filter, score, bind. |
+| 10.1 | **How the scheduler decides.** Filter, score, bind. |
 | 10.2 | **Node and Pod affinity.** Attracting Pods to places and to each other. |
 | 10.3 | **Taints and tolerations.** Keeping Pods away unless invited. |
 | 10.4 | **Topology spread constraints.** Even spreading across zones and nodes. |
