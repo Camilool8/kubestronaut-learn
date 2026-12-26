@@ -93,9 +93,9 @@ test("a reload without a hash opens the step the reader left, and no other step 
   await ready(page);
   expect(await current(page)).toBe(3);
   await expect.poll(() => page.evaluate(() => location.hash)).toBe("#step-3");
-  const seen = await probed(page);
-  expect(seen.frames).toBeGreaterThan(0);
-  expect(seen.shown).toEqual([]);
+  // On a busy machine the lesson can be ready before the browser draws its first frame.
+  await expect.poll(async () => (await probed(page)).frames).toBeGreaterThan(0);
+  expect((await probed(page)).shown).toEqual([]);
 });
 
 /*
