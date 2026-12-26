@@ -1,0 +1,47 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: cka-mock-01, question: q25, title: "Dynamic provisioning", domain: Storage }
+    - { bank: kcna-mock, question: q20, title: "What a StorageClass provides", domain: Kubernetes Fundamentals }
+    - { bank: kcna-mock, question: q63, title: "A claim that names a missing class", domain: Container Orchestration }
+  reason: "CKA q25 asks for a class with Retain and WaitForFirstConsumer, and a claim that names it. KCNA q20 asks what a class gives you. KCNA q63 is a claim with a class that does not exist."
+ownCluster:
+  kubeadm: |
+    # Line 5 of the manifest must name a provisioner that your cluster has.
+    kubectl get storageclass
+    # Save the manifest from the lesson as keep.yaml, then apply it.
+    kubectl apply -f keep.yaml
+    # Pending, because no Pod uses the claim.
+    kubectl get pvc orders
+    # A Pod that names the claim. Now the disk is made.
+    printf 'apiVersion: v1\nkind: Pod\nmetadata: { name: db }\nspec:\n  containers:\n  - name: db\n    image: busybox:1.36\n    command: ["sleep", "infinity"]\n    volumeMounts: [{ name: data, mountPath: /data }]\n  volumes:\n  - name: data\n    persistentVolumeClaim: { claimName: orders }\n' > db.yaml
+    kubectl apply -f db.yaml
+    kubectl wait --for=condition=Ready pod/db
+    kubectl get pvc,pv
+    # Delete both. The disk stays, because the class says Retain.
+    kubectl delete pod db
+    kubectl delete pvc orders
+    kubectl get pv
+    # Clean up. Use the name of the disk from the list.
+    kubectl delete pv PV-NAME
+    kubectl delete storageclass keep
+  k3s: |
+    # Line 5 of the manifest must name a provisioner that your cluster has.
+    kubectl get storageclass
+    # Save the manifest from the lesson as keep.yaml, then apply it.
+    kubectl apply -f keep.yaml
+    # Pending, because no Pod uses the claim.
+    kubectl get pvc orders
+    # A Pod that names the claim. Now the disk is made.
+    printf 'apiVersion: v1\nkind: Pod\nmetadata: { name: db }\nspec:\n  containers:\n  - name: db\n    image: busybox:1.36\n    command: ["sleep", "infinity"]\n    volumeMounts: [{ name: data, mountPath: /data }]\n  volumes:\n  - name: data\n    persistentVolumeClaim: { claimName: orders }\n' > db.yaml
+    kubectl apply -f db.yaml
+    kubectl wait --for=condition=Ready pod/db
+    kubectl get pvc,pv
+    # Delete both. The disk stays, because the class says Retain.
+    kubectl delete pod db
+    kubectl delete pvc orders
+    kubectl get pv
+    # Clean up. Use the name of the disk from the list.
+    kubectl delete pv PV-NAME
+    kubectl delete storageclass keep
+  differences: "kind and k3s both have the provisioner rancher.io/local-path. On another cluster, use a provisioner from your own list."

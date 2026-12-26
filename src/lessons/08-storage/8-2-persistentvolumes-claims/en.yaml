@@ -1,0 +1,144 @@
+title: PersistentVolumes and claims
+summary: >-
+  The orders must stay when the Pod goes. So the disk cannot be a part of the Pod.
+
+facts: {}
+
+sceneLabels:
+  pod: "Pod db"
+  pv: "PersistentVolume"
+  pvSize: "disk-1, 5Gi"
+  claim: "Claim orders"
+  asks: "asks for 2Gi"
+  small: "disk-2"
+  smallSize: "1Gi, too small"
+  bound: "Bound"
+  newPod: "New Pod db"
+  hasAll: "has the orders"
+  old: "old Pod"
+  rwo: "ReadWriteOnce"
+  rwoSub: "one node"
+  rwx: "ReadWriteMany"
+  rwxSub: "many nodes"
+  team: "App team"
+  later: "New claim"
+  laterSub: "does not get it"
+  noClaim: "Claim orders"
+  deleted: "deleted"
+  released: "Released"
+  keeps: "keeps the orders"
+
+codeComments:
+  "6": how big the disk is
+  "8": the disk stays when the claim goes
+  "10": a folder of a node, only for a test
+  "20": at least this much
+
+steps:
+  outside:
+    short: A disk outside
+    label: "The disk is not in the Pod"
+    kind: Concept
+    body:
+      - >-
+        Our Pod is closed again: we look outside it. A <b>PersistentVolume</b> is a disk that the cluster knows. It <b>stays when a Pod goes</b>.
+      - >-
+        Like a node, it is in no namespace. Somebody makes it, and writes down its size and where it is.
+    note:
+      title: "hostPath is only for a test"
+      text: "Here the disk is a folder of a node. In a real cluster it is a disk that all this does not depend on, such as a cloud disk."
+    cmd: "kubectl get pv"
+    sceneAlt: >-
+      The Pod db on the left. On the right, outside the Pod, a PersistentVolume: disk-1 with 5Gi.
+
+  claim:
+    short: The claim
+    label: "You ask, and get one that fits"
+    kind: Process
+    body:
+      - >-
+        The app team does not choose a disk. It writes a <b>PersistentVolumeClaim</b>: how much it needs, and how it uses it.
+      - >-
+        Kubernetes looks for a disk that fits, and ties the two. They are <b>Bound</b>: no other claim gets this disk.
+    cmd: "kubectl get pvc orders"
+    sceneAlt: >-
+      The claim orders asks for 2Gi. It gets disk-1 with 5Gi, not disk-2, which is too small.
+
+  mount:
+    short: In the Pod
+    label: "The Pod names the claim"
+    kind: Action
+    body:
+      - >-
+        In its <code>volumes</code>, the Pod names <b>the claim</b>, not the disk. The claim must be in the namespace of the Pod.
+      - >-
+        So you can move the app to a cluster with other disks. The Pod <b>stays the same</b>.
+    sceneAlt: >-
+      The Pod db mounts the claim orders, which is bound to disk-1.
+
+  again:
+    short: A new Pod
+    label: "The next Pod finds the orders"
+    kind: Process
+    body:
+      - >-
+        Now delete the Pod. The claim and the disk <b>do not go with it</b>.
+      - >-
+        A new Pod names the same claim, and has <b>the same files</b>.
+    cmd: "kubectl delete pod db"
+    sceneAlt: >-
+      The old Pod is gone. The new Pod db mounts the same claim, and has the orders.
+
+  modes:
+    short: Access modes
+    label: "How many nodes may use it?"
+    kind: Rule
+    body:
+      - >-
+        <b>ReadWriteOnce</b>: one node may use the disk. Two Pods on that node can share it.
+      - >-
+        <b>ReadWriteMany</b>: many nodes may use it at once. Not every kind of disk can do that. For only one Pod, take ReadWriteOncePod.
+    sceneAlt: >-
+      On the left, one node with two Pods uses a disk: ReadWriteOnce. On the right, two nodes use one disk: ReadWriteMany.
+
+  released:
+    short: The claim goes
+    label: "Is the disk deleted too?"
+    kind: Rule
+    body:
+      - >-
+        Delete the claim, and the <b>reclaim policy</b> of the disk decides. With <code>Delete</code>, the disk and its files go too.
+      - >-
+        With <code>Retain</code> the disk stays, with its files. It is <b>Released</b>, and no new claim gets it until somebody frees it.
+    cmd: "kubectl get pv disk-1"
+    sceneAlt: >-
+      The claim orders is deleted. The disk stays, with the status Released, and keeps the orders.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>PersistentVolume</b>: a disk that the cluster knows.
+      - >-
+        <b>Claim</b>: what you ask for. The Pod names it.
+      - >-
+        <b>Reclaim policy</b>: what happens to the disk when the claim goes.
+    leadsTo: "Must somebody make each disk by hand? A shop with a hundred claims needs a better way."
+    check:
+      question: "You make all disks by hand. Your claim asks for 10Gi, and the biggest free disk has 5Gi. What happens?"
+      answer: "The claim waits, with the status Pending. It binds when a disk that fits comes."
+    sceneAlt: >-
+      The Pod db mounts the claim orders, which is bound to disk-1.
+
+examDetails:
+  - question: "A disk is Released. How can a new claim get it?"
+    answer: "Delete <code>spec.claimRef</code> of the PersistentVolume. Then it is Available again, with the old files on it."
+    source: { title: "Persistent Volumes", url: "https://kubernetes.io/docs/concepts/storage/persistent-volumes/" }
+  - question: "How does a claim ask for one certain disk?"
+    answer: "It names the disk in <code>volumeName</code>. The class, the size and the access mode are still checked."
+    source: { title: "Persistent Volumes", url: "https://kubernetes.io/docs/concepts/storage/persistent-volumes/" }
+  - question: "You delete a claim that a Pod uses. What happens?"
+    answer: "It stays, with the status Terminating, until no Pod uses it."
+    source: { title: "Persistent Volumes", url: "https://kubernetes.io/docs/concepts/storage/persistent-volumes/" }
