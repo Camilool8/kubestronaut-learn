@@ -25,6 +25,7 @@ import etcd from "../../public/icons/k8s/etcd.svg?raw";
 import api from "../../public/icons/k8s/api.svg?raw";
 import kubelet from "../../public/icons/k8s/kubelet.svg?raw";
 import kProxy from "../../public/icons/k8s/k-proxy.svg?raw";
+import crd from "../../public/icons/k8s/crd.svg?raw";
 import { ICON_IDS, type IconId } from "./shapes";
 
 /**
@@ -37,7 +38,7 @@ import { ICON_IDS, type IconId } from "./shapes";
  */
 const ICONS: Record<IconId, string> = {
   pod, rs, deploy, svc, node, ds, sts, job, cronjob, cm, secret, pvc, pv, sc, ing, ns,
-  vol, sa, role, "c-role": cRole, rb, hpa, "control-plane": controlPlane, etcd, api, kubelet, "k-proxy": kProxy,
+  vol, sa, role, "c-role": cRole, rb, hpa, "control-plane": controlPlane, etcd, api, kubelet, "k-proxy": kProxy, crd,
 };
 
 function toSymbol(name: string, svg: string): string {

@@ -96,7 +96,7 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   text("name-cm-plain", "cm", [], head, [30, -60]);
   text("name-stop", "stop", ["stopSub"], head, [30, -60]);
   text("name-dbop", "dbop", ["dbopSub"], head, [30, -60]);
-  CRDS.forEach((b, i) => paper(`crd-${i + 1}`, b));
+  CRDS.forEach((b, i) => actors.set(`crd-${i + 1}`, solid(root, { kind: "chip", cls: "chip", at: b, h: b.h, shape: PAPER, marks: PAPER.fold, icon: "crd", iconFrac: 0.62 })));
   call("brings", point(-2.5, -4.2), point(-3.7, -2.6));
   text("name-kinds", "kinds", ["kindsSub"], above(CRDS[1]), [30, -30]);
 

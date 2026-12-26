@@ -96,7 +96,7 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   gone("no-kind", { ...KIND, h: 0.35 });
   text("name-unknown", "unknown", ["unknownSub"], below(KIND), [16, 70]);
   paper("mine", KIND);
-  actors.set("crd", solid(root, { kind: "chip", cls: "chip", at: CRD, h: CRD.h, shape: BIG, marks: BIG.marks }));
+  actors.set("crd", solid(root, { kind: "chip", cls: "chip", at: CRD, h: CRD.h, shape: BIG, marks: BIG.fold, icon: "crd", iconFrac: 0.62 }));
   call("adds", point(6.9, -3.3), point(6.9, -1.7));
   text("name-crd", "crd", ["crdSub"], above(CRD), [-80, -30]);
 

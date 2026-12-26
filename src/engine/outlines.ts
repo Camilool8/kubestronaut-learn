@@ -149,15 +149,18 @@ export function splitGlyph(size: number): Ring[] {
   return [dot(...from, r), ...ends.map((e) => dot(...e, r)), ...ends.map(line)];
 }
 
-/** A sheet of paper with a folded corner and lines of writing: a note (an annotation). 0.9 by 1.1 tiles times `k`. */
-export function note(k = 1): { ring: Ring; marks: Ring[]; w: number; d: number } {
+/**
+ * A sheet of paper with a folded corner and lines of writing: a note (an annotation). 0.9 by 1.1 tiles times `k`.
+ * `fold` is the corner alone, for a sheet that carries an icon in place of the writing (a CustomResourceDefinition).
+ */
+export function note(k = 1): { ring: Ring; marks: Ring[]; fold: Ring[]; w: number; d: number } {
   const [w, d, fold] = [0.9 * k, 1.1 * k, 0.28 * k];
   const line = (y: number, len: number): Ring => [[0.16 * k, y * k], [len * k, y * k], [len * k, (y + 0.07) * k], [0.16 * k, (y + 0.07) * k]];
   // The fold is a line round its corner, not a dark patch, which would read as a bite out of the sheet.
   const corner: Ring = [[w - fold, 0.02 * k], [w - 0.02 * k, fold], [w - fold, fold]];
   const stroke = 0.05 * k;
   const inner: Ring = [[w - fold + stroke, 0.02 * k + stroke * 2.4], [w - 0.02 * k - stroke * 2.4, fold - stroke], [w - fold + stroke, fold - stroke]];
-  return { ring: soften([[0, 0], [w - fold, 0], [w, fold], [w, d], [0, d]], 0.07 * k), marks: [corner, inner, line(0.42, 0.72), line(0.6, 0.72), line(0.78, 0.5)], w, d };
+  return { ring: soften([[0, 0], [w - fold, 0], [w, fold], [w, d], [0, d]], 0.07 * k), fold: [corner, inner], marks: [corner, inner, line(0.42, 0.72), line(0.6, 0.72), line(0.78, 0.5)], w, d };
 }
 
 /** A program's window: a frame, a title bar with three buttons, and a prompt. For a program that is no Kubernetes object. */
