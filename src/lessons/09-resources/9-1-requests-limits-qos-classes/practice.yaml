@@ -1,0 +1,40 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: kcna-mock, question: q25, title: "Scheduling by requests", domain: Kubernetes Fundamentals }
+    - { bank: kcna-mock, question: q41, title: "Pending with Insufficient cpu", domain: Container Orchestration }
+    - { bank: kcna-mock, question: q62, title: "Pending with Insufficient memory", domain: Container Orchestration }
+    - { bank: kcna-mock, question: q69, title: "A container is OOMKilled", domain: Container Orchestration }
+  reason: "KCNA q25 asks what the scheduler looks at. KCNA q41 and q62 are Pods for which no node has room. KCNA q69 is a container that went over its memory limit."
+ownCluster:
+  kubeadm: |
+    # Save the manifest from the lesson as web.yaml, then apply it.
+    kubectl apply -f web.yaml
+    kubectl get pod web -o jsonpath='{.status.qosClass}'
+    kubectl describe nodes | grep -A8 'Allocated resources'
+    # A Pod that is too big for every node.
+    kubectl run big --image=nginx:1.27 --overrides='{"spec":{"containers":[{"name":"big","image":"nginx:1.27","resources":{"requests":{"cpu":"500"}}}]}}'
+    sleep 3
+    kubectl describe pod big | tail -3
+    # A Pod that takes more memory than its limit.
+    kubectl run hog --image=busybox:1.36 --overrides='{"spec":{"containers":[{"name":"hog","image":"busybox:1.36","command":["sh","-c","tail /dev/zero"],"resources":{"limits":{"memory":"50Mi"}}}]}}'
+    sleep 15
+    kubectl describe pod hog | grep -A3 'Last State'
+    # Clean up.
+    kubectl delete pod web big hog
+  k3s: |
+    # Save the manifest from the lesson as web.yaml, then apply it.
+    kubectl apply -f web.yaml
+    kubectl get pod web -o jsonpath='{.status.qosClass}'
+    kubectl describe nodes | grep -A8 'Allocated resources'
+    # A Pod that is too big for every node.
+    kubectl run big --image=nginx:1.27 --overrides='{"spec":{"containers":[{"name":"big","image":"nginx:1.27","resources":{"requests":{"cpu":"500"}}}]}}'
+    sleep 3
+    kubectl describe pod big | tail -3
+    # A Pod that takes more memory than its limit.
+    kubectl run hog --image=busybox:1.36 --overrides='{"spec":{"containers":[{"name":"hog","image":"busybox:1.36","command":["sh","-c","tail /dev/zero"],"resources":{"limits":{"memory":"50Mi"}}}]}}'
+    sleep 15
+    kubectl describe pod hog | grep -A3 'Last State'
+    # Clean up.
+    kubectl delete pod web big hog
+  differences: "None. Both clusters give the same answers."

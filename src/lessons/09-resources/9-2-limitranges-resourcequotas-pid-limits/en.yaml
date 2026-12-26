@@ -1,0 +1,140 @@
+title: LimitRanges and quotas
+summary: >-
+  Many teams share one cluster. One team writes no numbers, and another one asks for everything.
+
+facts: {}
+
+sceneLabels:
+  ns: "Namespace team-a"
+  lr: "LimitRange"
+  lrSub: "looks at each Pod"
+  rq: "ResourceQuota"
+  rqSub: "looks at the sum"
+  plain: "Pod plain"
+  plainSub: "has no numbers"
+  gets: "gets numbers"
+  greedy: "Pod greedy"
+  greedySub: "CPU limit: 2"
+  max: "max: 1 CPU"
+  forbidden: "Forbidden"
+  sum: "1 CPU asked for"
+  hard: "hard: 1 CPU"
+  fourth: "One more Pod"
+  node: "node-1"
+  kubelet: "kubelet"
+  pids: "Processes"
+  pidsSub: "too many"
+  web: "Pod web"
+
+codeComments:
+  "8": the request, if there is none
+  "9": the limit, if there is none
+  "10": no container may have a higher limit
+  "18": all requests together
+  "20": at most five Pods
+
+steps:
+  shared:
+    short: Two guards
+    label: "Rules for a Namespace"
+    kind: Concept
+    body:
+      - >-
+        You can give each Namespace its own rules. A <b>LimitRange</b> looks at each Pod or container alone.
+      - >-
+        A <b>ResourceQuota</b> looks at the sum of all of them. Both check new Pods. A Pod that already runs stays as it is.
+    sceneAlt: >-
+      The Namespace team-a. Before it are two sheets: a LimitRange, which looks at each Pod, and a ResourceQuota, which looks at the sum.
+
+  defaults:
+    short: Default numbers
+    label: "No numbers? It gets some"
+    kind: Process
+    body:
+      - >-
+        The Pod plain comes with no numbers. The LimitRange <b>writes them in</b>, before the Pod is saved.
+      - >-
+        <code>defaultRequest</code> becomes the request, and <code>default</code> becomes the limit. So <b>each container has both</b>.
+    cmd: "kubectl get pod plain -n team-a -o yaml"
+    sceneAlt: >-
+      The Pod plain has no numbers. It passes the LimitRange, and in the Namespace it has a request and a limit.
+
+  max:
+    short: Too big
+    label: "One container asks for too much"
+    kind: Rule
+    body:
+      - >-
+        The Pod greedy wants a CPU limit of 2. The LimitRange says <code>max</code>: 1. The API server <b>refuses the Pod</b>.
+      - >-
+        You see the reason at once: Forbidden, and which rule. There is also a <code>min</code>.
+    cmd: "kubectl describe limitrange -n team-a"
+    sceneAlt: >-
+      The Pod greedy, with a CPU limit of 2, stops at the LimitRange, which allows 1. A stamp says: Forbidden.
+
+  quota:
+    short: The sum
+    label: "The budget of the team"
+    kind: Concept
+    body:
+      - >-
+        The ResourceQuota <b>adds up</b> all Pods of the Namespace. Here they may ask for 1 CPU together, and there may be five Pods.
+      - >-
+        These four Pods ask for exactly 1 CPU. The <b>budget is used up</b>.
+    cmd: "kubectl describe resourcequota -n team-a"
+    sceneAlt: >-
+      The Namespace has four Pods that ask for 1 CPU together. The ResourceQuota allows 1 CPU.
+
+  over:
+    short: Over budget
+    label: "The next Pod is refused"
+    kind: Rule
+    body:
+      - >-
+        One more Pod is small, but the sum would be too big. So it is refused.
+      - >-
+        With a Deployment, <b>you see no error</b>: only a Pod is missing. The reason is in the events of the ReplicaSet: <b>FailedCreate</b>.
+    note:
+      title: "With a quota, numbers are a must"
+      text: "A quota on CPU or memory can refuse Pods that do not say how much they need. So use a LimitRange with it: it fills in the numbers."
+    cmd: "kubectl get events -n team-a --field-selector reason=FailedCreate"
+    sceneAlt: >-
+      One more Pod stops at the ResourceQuota, because the Namespace is full. A stamp says: Forbidden.
+
+  pids:
+    short: Processes
+    label: "Too many processes in a Pod"
+    kind: Rule
+    body:
+      - >-
+        A broken program can start thousands of processes. Then the node has none left, and <b>even the kubelet</b> can stop working.
+      - >-
+        The kubelet can <b>limit the processes</b> of each Pod. You set this on the node, with <code>podPidsLimit</code>, and not in the Pod.
+    sceneAlt: >-
+      On node-1, the kubelet counts the processes of the Pod web, which are too many.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>LimitRange</b>: fills in numbers, and refuses a Pod that is too big.
+      - >-
+        <b>ResourceQuota</b>: a budget for the whole Namespace.
+      - >-
+        Both leave Pods that <b>already run</b> as they are.
+    leadsTo: "A Pod runs, and it needs more memory. Must you delete it to change its numbers?"
+    check:
+      question: "Your Deployment wants four Pods, but only three are there, and kubectl gave no error. Where do you look?"
+      answer: "In the events of the ReplicaSet. A full quota shows as FailedCreate."
+    sceneAlt: >-
+      The Namespace team-a. Before it are two sheets: a LimitRange, which looks at each Pod, and a ResourceQuota, which looks at the sum.
+
+examDetails:
+  - question: "Can a quota count other things than CPU and memory?"
+    answer: "Yes, for example Pods, Services, claims and the size of all disks."
+    source: { title: "Resource Quotas", url: "https://kubernetes.io/docs/concepts/policy/resource-quotas/" }
+  - question: "You make a LimitRange. What happens to the Pods that already run?"
+    answer: "Nothing. It checks only new Pods."
+    source: { title: "Limit Ranges", url: "https://kubernetes.io/docs/concepts/policy/limit-range/" }

@@ -125,7 +125,7 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
 | 9.1 | Requests, limits and QoS classes | yes | 57/57 | 7/7 | kcna-mock q41, kcna-mock q62, kcna-mock q69, kcna-mock q25 |  |
-| 9.2 | LimitRanges, ResourceQuotas and PID limits | yes | 32/32 | 7/7 | ckad-mock-01 q27, ckad-mock-01 q01 |  |
+| 9.2 | LimitRanges and quotas | yes | 32/32 | 7/7 | ckad-mock-01 q27, ckad-mock-01 q01 |  |
 | 9.3 | In-place Pod resize | yes | 40/40 | 7/7 | own cluster |  |
 | 9.4 | Pod-level resources | yes | 39/39 | 6/6 | own cluster |  |
 | 9.5 | Node memory, swap and pressure | yes | 52/52 | 10/10 | own cluster |  |
