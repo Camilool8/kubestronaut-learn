@@ -1,0 +1,143 @@
+title: etcd backup and restore
+summary: >-
+  The disk with etcd breaks. Is your whole cluster gone?
+
+facts: {}
+
+sceneLabels:
+  api: "API server"
+  etcd: "etcd"
+  all: "every object"
+  web: "Deployment web"
+  shop: "Deployment shop"
+  shopSub: "new"
+  webGone: "Deployment web"
+  deleted: "deleted"
+  file: "backup.db"
+  fileSub: "one file"
+  runs: "keeps running"
+  away: "Another place"
+  awaySub: "encrypted"
+  stop: "API server"
+  stopSub: "stopped"
+  new: "New folder"
+  newSub: "from the file"
+  back: "Deployment web"
+  backSub: "is back"
+  lost: "Deployment shop"
+  lostSub: "is lost"
+  three: "etcd"
+  threeSub: "three members"
+  copy: "deleted in all"
+
+codeComments: {}
+
+steps:
+  all:
+    short: One place
+    label: "Everything is in one place"
+    kind: Concept
+    body:
+      - >-
+        Every Deployment, Service and Secret of your cluster is <b>stored in etcd</b>. Nowhere else.
+      - >-
+        Lose etcd, and the machines still run. But the cluster <b>knows nothing</b> any more.
+    sceneAlt: >-
+      The API server stores every object in etcd, for example the Deployment web.
+
+  save:
+    short: Snapshot
+    label: "One file, while etcd runs"
+    kind: Process
+    body:
+      - >-
+        A backup of etcd is a <b>snapshot</b>: one file with every object. You stop nothing for it.
+      - >-
+        Run it before each upgrade, and <b>every day</b> with a CronJob or a timer.
+    note:
+      title: "It needs certificates"
+      text: "With kubeadm, etcd answers only with --cacert, --cert and --key. Their files are in /etc/kubernetes/pki/etcd. Without them, the command waits and never ends."
+    cmd: "etcdctl snapshot save backup.db"
+    sceneAlt: >-
+      etcd keeps running, and is saved in one file, backup.db.
+
+  away:
+    short: Keep it
+    label: "Not on the same disk"
+    kind: Rule
+    body:
+      - >-
+        The file is on the machine that can break. So copy it to <b>another place</b>, and check that it is good.
+      - >-
+        It has all your Secrets, most of the time as plain text. So <b>encrypt the file</b>.
+    cmd: "etcdutl snapshot status backup.db -w table"
+    sceneAlt: >-
+      The file backup.db goes to another place, encrypted.
+
+  after:
+    short: Time goes on
+    label: "The file does not know the news"
+    kind: Concept
+    body:
+      - >-
+        The backup is from last night. This morning, you create the Deployment <code>shop</code>. Then somebody deletes <code>web</code>.
+      - >-
+        The file knows <b>nothing about it</b>. It is a picture of <b>one moment</b>.
+    sceneAlt: >-
+      The Deployment shop is new, and the Deployment web is deleted. The file backup.db is older than both.
+
+  restore:
+    short: Restore
+    label: "Fill a new folder"
+    kind: Process
+    body:
+      - >-
+        Stop the API server and etcd first. Then the restore writes the file into <b>a new folder</b>, not over the old one.
+      - >-
+        Tell etcd to use this folder, in its file <code>etcd.yaml</code>. Then start <b>both again</b>.
+    cmd: "etcdutl snapshot restore backup.db --data-dir /var/lib/etcd-new"
+    sceneAlt: >-
+      The API server is stopped. A new folder for etcd is filled from the file backup.db.
+
+  back:
+    short: Back
+    label: "The cluster as it was"
+    kind: Rule
+    body:
+      - >-
+        <code>web</code> is back, and the kubelets start its Pods again. But <code>shop</code> is <b>gone</b>: it was not in the file.
+      - >-
+        So a restore is for a lost cluster. For one deleted object, apply its <b>manifest from Git</b>.
+    cmd: "kubectl get deployments"
+    sceneAlt: >-
+      After the restore, the Deployment web is back. The Deployment shop is lost.
+
+  members:
+    short: Three
+    label: "Three members are no backup"
+    kind: Rule
+    body:
+      - >-
+        Three members help when <b>a machine breaks</b>. They do not help when <b>a person deletes</b> something.
+      - >-
+        Every member stores every change. So the Deployment is deleted in all three, in the same moment.
+    sceneAlt: >-
+      etcd has three members. The Deployment web is deleted in all of them.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Snapshot</b>: one file, every day, in another place.
+      - >-
+        <b>Restore</b>: into a new folder, with the API server stopped.
+      - >-
+        What came after the backup <b>is lost</b>.
+    leadsTo: "You have a backup. So now you can dare the next thing: an upgrade?"
+    check:
+      question: "You have three etcd members. Somebody deletes a namespace. Do the other two still have it?"
+      answer: "No. The change goes to every member. Only a backup has it."
+    sceneAlt: >-
+      After the restore, the Deployment web is back. The Deployment shop is lost.

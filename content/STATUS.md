@@ -187,7 +187,7 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 | 14.2 | Building a cluster with kubeadm | yes | 47/47 | 7/9 | cka-mock-01 q12 |  |
 | 14.3 | etcd backup and restore | yes | 47/47 | 9/9 | cka-mock-01 q26, kcna-mock q96 |  |
 | 14.4 | Upgrading a cluster | yes | 40/40 | 4/5 | cka-mock-01 q13, cka-mock-01 q06 |  |
-| 14.5 | Certificates and cluster PKI | yes | 49/49 | 11/12 | own cluster |  |
+| 14.5 | Cluster certificates | yes | 49/49 | 11/12 | own cluster |  |
 | 14.6 | Distributions, managed services and conformance | yes | 26/26 | 4/4 | own cluster |  |
 | 14.7 | Troubleshooting nodes and the control plane | yes | 36/36 | 7/8 | cka-mock-01 q07, cka-mock-01 q05 |  |
 | 14.8 | Troubleshooting applications | yes | 45/45 | 16/16 | cka-mock-01 q02, ckad-mock-01 q17, ckad-mock-01 q41, cka-mock-01 q03, ckad-mock-01 q19, kcna-mock q66 |  |
