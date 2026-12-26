@@ -140,8 +140,8 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 | 10.2 | Node and Pod affinity | yes | 43/43 | 6/6 | cka-mock-01 q21 |  |
 | 10.3 | Taints and tolerations | yes | 40/40 | 6/7 | cka-mock-01 q21, kcna-mock q93 |  |
 | 10.4 | Topology spread constraints | yes | 42/42 | 7/7 | own cluster |  |
-| 10.5 | Priority, preemption and eviction | yes | 42/42 | 14/14 | cka-mock-01 q22 |  |
-| 10.6 | Gang and workload-aware scheduling | yes | 34/34 | 5/5 | own cluster |  |
+| 10.5 | Priority and preemption | yes | 42/42 | 14/14 | cka-mock-01 q22 |  |
+| 10.6 | Gang scheduling | yes | 34/34 | 5/5 | own cluster |  |
 
 ## 11 Scaling
 
