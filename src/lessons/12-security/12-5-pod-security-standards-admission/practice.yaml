@@ -1,0 +1,39 @@
+simulator:
+  testable: false
+  reason: "No question of the simulator asks for the labels of Pod Security Admission."
+ownCluster:
+  kubeadm: |
+    # Save the manifest from the lesson as shop.yaml, then apply it.
+    kubectl apply -f shop.yaml
+    # Refused, because Baseline does not allow a privileged container.
+    kubectl run root -n shop --image=nginx:1.27 --privileged
+    # Runs, with a warning that lists what Restricted wants.
+    kubectl run web -n shop --image=nginx:1.27
+    # What would happen with the strict level? This changes nothing.
+    kubectl label --dry-run=server --overwrite namespace shop pod-security.kubernetes.io/enforce=restricted
+    # Now use it. The Deployment is accepted, but it gets no Pods.
+    kubectl label --overwrite namespace shop pod-security.kubernetes.io/enforce=restricted
+    kubectl create deployment api -n shop --image=nginx:1.27
+    sleep 3
+    kubectl get deployment api -n shop
+    kubectl get events -n shop --field-selector=reason=FailedCreate
+    # Clean up.
+    kubectl delete namespace shop
+  k3s: |
+    # Save the manifest from the lesson as shop.yaml, then apply it.
+    kubectl apply -f shop.yaml
+    # Refused, because Baseline does not allow a privileged container.
+    kubectl run root -n shop --image=nginx:1.27 --privileged
+    # Runs, with a warning that lists what Restricted wants.
+    kubectl run web -n shop --image=nginx:1.27
+    # What would happen with the strict level? This changes nothing.
+    kubectl label --dry-run=server --overwrite namespace shop pod-security.kubernetes.io/enforce=restricted
+    # Now use it. The Deployment is accepted, but it gets no Pods.
+    kubectl label --overwrite namespace shop pod-security.kubernetes.io/enforce=restricted
+    kubectl create deployment api -n shop --image=nginx:1.27
+    sleep 3
+    kubectl get deployment api -n shop
+    kubectl get events -n shop --field-selector=reason=FailedCreate
+    # Clean up.
+    kubectl delete namespace shop
+  differences: "none"

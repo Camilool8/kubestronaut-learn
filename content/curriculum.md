@@ -190,9 +190,9 @@ Checkpoint: **CKA**-AR, **CKAD**-ENV, **KCNA**-CO
 | 12.1 | **The 4Cs of security.** Where attackers stand. |
 | 12.2 | **Authentication.** Who is calling the API. |
 | 12.3 | **Authorization with RBAC.** What each identity may do. |
-| 12.4 | **Admission control and policy as code.** Rules applied before anything is stored. |
-| 12.5 | **Pod Security Standards and Admission.** Privileged, Baseline, Restricted. |
-| 12.6 | **Hardening the Pod: securityContext, capabilities, seccomp, AppArmor, SELinux, user namespaces.** Least privilege inside the container. |
+| 12.4 | **Admission control.** Rules applied before anything is stored. |
+| 12.5 | **Pod Security Standards.** Privileged, Baseline, Restricted. |
+| 12.6 | **Hardening a Pod.** securityContext, capabilities, seccomp, AppArmor, SELinux, user namespaces. Least privilege inside the container. |
 | 12.7 | **Secrets done right.** Encryption at rest, KMS and external stores. |
 | 12.8 | **Isolation and multi-tenancy.** Sandboxes, node protection, tenants. |
 | 12.9 | **Supply chain security.** From source to signed, scanned, admitted image. |

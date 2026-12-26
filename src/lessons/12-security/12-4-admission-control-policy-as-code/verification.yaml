@@ -1,0 +1,432 @@
+lesson: "12.4"
+claims:
+  - id: c1
+    where: steps.why.body.1
+    claim: "RBAC only sees who does what: the user, the verb and the resource."
+    source: authz
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authorization/
+    passage: "Kubernetes reviews only the following API request attributes:"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says this about authorization in general; RBAC is one authorization mode."
+  - id: c2
+    where: steps.why.body.1
+    claim: "RBAC never looks inside the object."
+    source: authz
+    url: https://kubernetes.io/docs/reference/access-authn-authz/authorization/
+    passage: "Access controls and policies that depend on specific fields of specific kinds of objects are handled by admission controllers"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c3
+    where: steps.why.body.2
+    claim: "Admission control looks inside the object."
+    source: admission
+    url: https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/
+    passage: "Admission controllers are code within the Kubernetes API server that check the data arriving in a request to modify a resource."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c4
+    where: steps.why.body.2
+    claim: "Admission control comes after the access check, before the API server stores a change."
+    source: access
+    url: https://kubernetes.io/docs/concepts/security/controlling-access/
+    passage: "Once a request passes all admission controllers, it is validated using the validation routines for the corresponding API object"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "After it, the API server still checks that the object is valid."
+  - id: c5
+    where: steps.why.body.2
+    claim: "Admission control does not look at reads."
+    source: access
+    url: https://kubernetes.io/docs/concepts/security/controlling-access/
+    passage: "Admission controllers do not act on requests that merely read objects."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The admission page says the same: get, watch and list bypass the admission layer."
+  - id: c6
+    where: steps.two.body.1
+    claim: "The first half may change the object, for example to add a default."
+    source: hooks
+    url: https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/
+    passage: "Mutating admission webhooks are invoked first, and can modify objects sent to the API server to enforce custom defaults."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c7
+    where: steps.two.body.1
+    claim: "The second half may only say yes or no."
+    source: admission
+    url: https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/
+    passage: "Mutating controllers may modify the data for the resource being modified; validating controllers may not."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page notes that some controllers are both mutating and validating; each runs in the matching phase."
+  - id: c8
+    where: steps.two.body.2
+    claim: "The order is first change (mutating), then check (validating)."
+    source: admission
+    url: https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/
+    passage: "In the first phase, mutating admission controllers are run. In the second phase, validating admission controllers are run."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c9
+    where: steps.two.body.2
+    claim: "The check sees the object as it will be stored."
+    source: hooks
+    url: https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/
+    passage: "After all object modifications are complete, and after the incoming object is validated by the API server, validating admission webhooks are invoked"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Holds for the validating phase. The page also says objects can be modified after mutating webhooks, so a rule that needs the final state must be a validating one."
+  - id: c10
+    where: steps.two.body.2
+    claim: "One no stops it all."
+    source: admission
+    url: https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/
+    passage: "the entire request is rejected immediately and an error is returned to the end-user"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c11
+    where: steps.policy.body.1
+    claim: "A ValidatingAdmissionPolicy is a rule of your own that the API server evaluates in-process."
+    source: vap
+    url: https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/
+    passage: "Validating admission policies offer a declarative, in-process alternative to validating admission webhooks."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c12
+    where: steps.policy.body.1
+    claim: "The rule 'object.spec.replicas <= 5' means a Deployment has at most 5 replicas."
+    source: vap
+    url: https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/
+    passage: "denied request: failed expression: object.spec.replicas <= 5"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c13
+    where: steps.policy.body.2
+    claim: "The rule is written in CEL, in this example in one line."
+    source: vap
+    url: https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/
+    passage: "Validating admission policies use the Common Expression Language (CEL) to declare the validation rules of a policy."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "One line is only true for this example; a policy can have several validations and multi-line expressions."
+  - id: c14
+    where: steps.policy.body.2
+    claim: "In the rule, object is what the caller sent."
+    source: vap
+    url: https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/
+    passage: "The object from the incoming request. The value is null for DELETE requests."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "object is null for DELETE requests; the lesson rule only matches CREATE and UPDATE."
+  - id: c15
+    where: steps.binding.body.1
+    claim: "A policy alone does nothing; a binding is needed."
+    source: vap
+    url: https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/
+    passage: "To configure a validating admission policy for use in a cluster, a binding is required."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c16
+    where: steps.binding.body.1
+    claim: "Without the binding, a Deployment with 6 replicas was not stopped."
+    source: vap
+    url: https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/
+    passage: "To configure a validating admission policy for use in a cluster, a binding is required."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured. Measured on a throwaway kind cluster, Kubernetes v1.37, and on k3s; reported to the checker, not run again by the checker."
+  - id: c17
+    where: steps.binding.body.1
+    claim: "The binding says where the rule counts: namespaces with the label environment: test."
+    source: vap
+    url: https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/
+    passage: "To select requests based on namespace labels, use a namespaceSelector in the policy's matchConstraints or in the binding's matchResources"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "A namespace without the label was not affected. Measured. Measured on a throwaway kind cluster, Kubernetes v1.37, and on k3s; reported to the checker, not run again by the checker."
+  - id: c18
+    where: steps.binding.body.2
+    claim: "Deny refuses the request."
+    source: vap
+    url: https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/
+    passage: "Validation failure results in a denied request."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c19
+    where: steps.binding.body.2
+    claim: "Warn only tells the caller."
+    source: vap
+    url: https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/
+    passage: "Validation failure is reported to the request client as a warning"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c20
+    where: steps.binding.body.2
+    claim: "Audit only writes it down."
+    source: vap
+    url: https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/
+    passage: "Validation failure is included in the audit event for the API request."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "It is written to the audit event, so it only appears if audit logging is on for the cluster."
+  - id: c21
+    where: steps.refused.body.1
+    claim: "A Deployment with 6 replicas is refused; 3 replicas are accepted."
+    source: vap
+    url: https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/
+    passage: "denied request: failed expression: object.spec.replicas <= 5"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "With the binding, 3 replicas were accepted and 6 or 8 were refused with the message. Measured on a throwaway kind cluster, Kubernetes v1.37, and on k3s; reported to the checker, not run again by the checker."
+  - id: c22
+    where: steps.refused.body.2
+    claim: "Nothing is stored when the request is refused."
+    source: admission
+    url: https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/
+    passage: "the entire request is rejected immediately and an error is returned to the end-user"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c23
+    where: steps.refused.body.2
+    claim: "The caller sees your message."
+    source: vap-api
+    url: https://kubernetes.io/docs/reference/kubernetes-api/policy-resources/validating-admission-policy-v1/
+    passage: "message represents the message displayed when validation fails."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "If message is unset the text is 'failed rule: {Rule}'. The message was seen in the cluster run."
+  - id: c24
+    where: steps.webhook.body.1
+    claim: "Some rules need their own program, which a webhook calls."
+    source: admission
+    url: https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/
+    passage: "provides a way to embed declarative mutation/validation code within the API, without relying on any external HTTP callouts."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The lesson says when a webhook is used; the page describes webhooks as admission plugins that run outside the API server."
+  - id: c25
+    where: steps.webhook.body.1
+    claim: "With a webhook, the API server asks a program that you run."
+    source: hooks
+    url: https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/
+    passage: "Admission webhooks are HTTP callbacks that receive admission requests and do something with them."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c26
+    where: steps.webhook.body.1
+    claim: "Kyverno works with admission webhooks."
+    source: kyverno-how
+    url: https://kyverno.io/docs/introduction/how-kyverno-works/
+    passage: "Kyverno receives validating and mutating admission webhook HTTP callbacks from the Kubernetes API server"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c27
+    where: steps.webhook.body.1
+    claim: "Gatekeeper works with admission webhooks."
+    source: gatekeeper
+    url: https://open-policy-agent.github.io/gatekeeper/website/docs/
+    passage: "Gatekeeper is a validating and mutating webhook that enforces CRD-based policies executed by Open Policy Agent"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c28
+    where: steps.webhook.body.2
+    claim: "If the program is down, failurePolicy decides: refuse (Fail) or let in (Ignore)."
+    source: hooks
+    url: https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/
+    passage: "Ignore means that an error calling the webhook is ignored and the API request is allowed to continue."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Allowed values are Ignore and Fail; Fail rejects the request. In admissionregistration v1 the default is Fail (fail-closed). A ValidatingAdmissionPolicy has its own failurePolicy for CEL errors."
+  - id: c29
+    where: steps.recap.body.1
+    claim: "Admission control looks inside the object."
+    source: admission
+    url: https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/
+    passage: "Admission controllers are code within the Kubernetes API server that check the data arriving in a request to modify a resource."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c30
+    where: steps.recap.body.2
+    claim: "First change, then check."
+    source: admission
+    url: https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/
+    passage: "In the first phase, mutating admission controllers are run. In the second phase, validating admission controllers are run."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c31
+    where: steps.recap.body.3
+    claim: "A rule needs a policy and a binding."
+    source: vap
+    url: https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/
+    passage: "To configure a validating admission policy for use in a cluster, a binding is required."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "True for ValidatingAdmissionPolicy only. Webhooks, Kyverno and Gatekeeper use other objects."
+  - id: c32
+    where: steps.recap.check.question
+    claim: "After a rule on deployments, kubectl scale to 8 replicas still works."
+    source: hooks
+    url: https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/
+    passage: "request to update the scale subresource of an apps/v1 Deployment"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured. Measured on a throwaway kind cluster, Kubernetes v1.37, and on k3s; reported to the checker, not run again by the checker."
+  - id: c33
+    where: steps.recap.check.answer
+    claim: "kubectl scale changes deployments/scale, another resource."
+    source: hooks
+    url: https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/
+    passage: "request to update the scale subresource of an apps/v1 Deployment"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37: with deployments/scale added to the same rule, kubectl scale to 8 was refused and to 3 was accepted."
+  - id: c34
+    where: steps.recap.check.answer
+    claim: "Adding it to the rule closes the gap."
+    source: hooks
+    url: https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/
+    passage: "\"*\" matches all resources, but not subresources."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Weaker: the page shows that subresources are matched by their own names (for example pods/*). It does not show 'deployments/scale' or that the same CEL expression works on the Scale object. Not run on the cluster."
+  - id: c35
+    where: examDetails.0.answer
+    claim: "--enable-admission-plugins adds to the default admission controllers, --disable-admission-plugins takes away."
+    source: admission
+    url: https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/
+    passage: "To see which admission plugins are enabled:"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c36
+    where: examDetails.0.answer
+    claim: "--enable-admission-plugins adds to the ones that are on by default."
+    source: admission
+    url: https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/
+    passage: "You can enable additional admission controllers beyond the default set using the"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c37
+    where: maturity
+    claim: "ValidatingAdmissionPolicy (admissionregistration.k8s.io/v1) is GA since 1.30."
+    source: vap
+    url: https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/
+    passage: "Feature state: Stable since Kubernetes v1.30"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The docs pages fetched were for v1.38; the lesson says verified against 1.37."
+  - id: c38
+    where: codeComments.10
+    claim: "operations CREATE and UPDATE: when a Deployment is made or changed."
+    source: hooks
+    url: https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/
+    passage: "operations lists one or more operations to match."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "A change through the scale subresource is not covered; see the check question."
+  - id: c39
+    where: codeComments.13
+    claim: "The expression must be true."
+    source: vap
+    url: https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/
+    passage: "A validation that evaluates to false is always enforced according to these actions."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c40
+    where: codeComments.22
+    claim: "validationActions Deny: refuse."
+    source: vap
+    url: https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/
+    passage: "Validation failure results in a denied request."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c41
+    where: codeComments.26
+    claim: "The namespaceSelector counts only namespaces with the label."
+    source: vap
+    url: https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/
+    passage: "To select requests based on namespace labels, use a namespaceSelector in the policy's matchConstraints or in the binding's matchResources"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
