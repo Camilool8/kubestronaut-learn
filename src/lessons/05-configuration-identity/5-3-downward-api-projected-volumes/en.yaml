@@ -1,0 +1,128 @@
+title: Downward API and projected volumes
+summary: >-
+  Your app wants to write its own Pod name in its logs. Who tells the app what that name is?
+
+factsTitle: The volume
+
+facts:
+  files:
+    short: "file in the volume|files in the volume"
+    label: Files in the volume
+
+sceneLabels:
+  pod: Pod web
+  nginx: nginx
+  asks: who am I?
+  knows: POD_NAME=web
+  sheet: About this Pod
+  name: "name: web"
+  labels: "labels: app=shop"
+  volume: Volume
+  fileLabels: labels
+  fileCa: ca.crt
+  fileToken: token
+  fileNamespace: namespace
+  cm: ConfigMap
+  cmSub: kube-root-ca.crt
+
+codeComments:
+  "15": a field of this Pod
+  "18": the folder in the container
+  "21": files from more than one source
+  "25": the name of the file
+  "29": every namespace has this ConfigMap
+
+steps:
+  asks:
+    short: Who am I?
+    label: "The app does not know its Pod"
+    kind: Concept
+    body:
+      - >-
+        A container knows its image and its files. It does not know much about <b>the Pod around it</b>.
+      - >-
+        The cluster knows more, such as the name and the labels. The <b>downward API</b> gives this to the container. The app has nothing to ask.
+    cmd: kubectl get pod web --show-labels
+    sceneAlt: >-
+      The open Pod web with the container nginx, which asks who am I. Beside it lies a sheet about this Pod, with its name, web,
+      and its label, app=shop.
+
+  variable:
+    short: A variable
+    label: "Its name, in a variable"
+    kind: Concept
+    body:
+      - >-
+        A variable can take its value from <b>a field of the Pod</b>. Here that field is <code>metadata.name</code>.
+      - >-
+        You write this once in a template. Then each Pod gets <b>its own name</b> in <code>POD_NAME</code>.
+    cmd: kubectl exec web -- printenv POD_NAME
+    sceneAlt: >-
+      An arrow goes from the sheet about the Pod to the container nginx, which now has POD_NAME=web.
+
+  file:
+    short: A file
+    label: "All its labels, in a file"
+    kind: Concept
+    body:
+      - >-
+        A variable holds one value. For <b>all the labels</b> at once, you need a file.
+      - >-
+        The file is in a volume, as with a ConfigMap. So it also <b>follows a change</b>, when somebody gives the Pod a new label.
+    cmd: kubectl exec web -- cat /etc/podinfo/labels
+    sceneAlt: >-
+      An arrow goes from the sheet about the Pod to a volume in the Pod. The volume has one file, labels, and a line joins it to the
+      container.
+
+  projected:
+    short: Together
+    label: "Many sources, one folder"
+    kind: Concept
+    body:
+      - >-
+        The app wants all its files in one folder. A <b>projected volume</b> puts files from many sources in one place.
+      - >-
+        Here one file comes from the Pod, and one from <b>a ConfigMap</b>. A Secret can be there too.
+    cmd: kubectl exec web -- ls /etc/podinfo
+    sceneAlt: >-
+      Two arrows go to the same volume. One comes from the sheet about the Pod, and one from the ConfigMap kube-root-ca.crt. The
+      volume now has two files, labels and ca.crt.
+
+  builtin:
+    short: Built in
+    label: "Every Pod has one already"
+    kind: Concept
+    body:
+      - >-
+        You did not ask for it, but by default Kubernetes puts <b>a projected volume</b> in each Pod.
+      - >-
+        It has three files. The <b>token</b> says who the Pod is, and <code>ca.crt</code> proves that the API server is the real one. The third is the namespace.
+    cmd: kubectl exec web -- ls /var/run/secrets/kubernetes.io/serviceaccount
+    sceneAlt: >-
+      The Pod has a volume with three files, token, ca.crt and namespace. A small gold key, the token, lies next to the volume.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>Downward API</b>: tells a container about its own Pod.
+      - >-
+        One value goes in <b>a variable</b>. All the labels go in a file.
+      - >-
+        <b>Projected volume</b>: files from many sources, in one folder.
+    leadsTo: "The Pod has a token. Who gave it, and what may the Pod do with it?"
+    check:
+      question: "You have ten Pods from one Deployment. How does each one write its own name in its logs?"
+      answer: "Put <code>metadata.name</code> in a variable in the template. Each Pod then gets its own name."
+    sceneAlt: >-
+      The volume in the Pod web has two files. One comes from the Pod itself, and one from a ConfigMap.
+
+examDetails:
+  - question: "How does a container find its own memory limit?"
+    answer: "Use <code>resourceFieldRef</code> with <code>limits.memory</code>. If there is no limit, you get the most that the node can give."
+    source: { title: "Downward API", url: "https://kubernetes.io/docs/concepts/workloads/pods/downward-api/" }
+  - question: "Which fields can only be a variable, and not a file?"
+    answer: "The node name, the Pod's IP address and the name of its ServiceAccount are some of them."
+    source: { title: "Downward API", url: "https://kubernetes.io/docs/concepts/workloads/pods/downward-api/" }

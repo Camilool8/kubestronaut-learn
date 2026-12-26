@@ -1,0 +1,35 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: ckad-mock-01, question: q06, title: "ConfigMaps, as env and as a volume", domain: "Application Environment, Configuration and Security" }
+    - { bank: ckad-mock-01, question: q32, title: "Restart a Deployment in place", domain: Application Deployment }
+    - { bank: kcna-mock, question: q17, title: "How a Pod consumes a ConfigMap", domain: Kubernetes Fundamentals }
+  reason: "They use what this lesson teaches: a ConfigMap as variables and as a volume, and a restart of a Deployment to pick up a change."
+ownCluster:
+  kubeadm: |
+    kubectl apply -f web.yaml
+    kubectl exec web -- printenv LOG_LEVEL
+    kubectl exec web -- cat /etc/web/colour
+    # edit web.yaml: LOG_LEVEL: debug and colour: green, then apply it
+    kubectl apply -f web.yaml
+    # wait up to two minutes, then repeat the two exec commands
+    kubectl exec web -- printenv LOG_LEVEL
+    kubectl exec web -- cat /etc/web/colour
+    # web.yaml still holds the new values
+    kubectl delete pod web && kubectl apply -f web.yaml
+    kubectl exec web -- printenv LOG_LEVEL
+    kubectl delete -f web.yaml
+  k3s: |
+    kubectl apply -f web.yaml
+    kubectl exec web -- printenv LOG_LEVEL
+    kubectl exec web -- cat /etc/web/colour
+    # edit web.yaml: LOG_LEVEL: debug and colour: green, then apply it
+    kubectl apply -f web.yaml
+    # wait up to two minutes, then repeat the two exec commands
+    kubectl exec web -- printenv LOG_LEVEL
+    kubectl exec web -- cat /etc/web/colour
+    # web.yaml still holds the new values
+    kubectl delete pod web && kubectl apply -f web.yaml
+    kubectl exec web -- printenv LOG_LEVEL
+    kubectl delete -f web.yaml
+  differences: none expected

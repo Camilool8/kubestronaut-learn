@@ -1,0 +1,50 @@
+import { defineLesson } from "../../define";
+import { codeLines, facts, scene, STATES, type AccountState } from "./scene";
+
+export default defineLesson<AccountState>({
+  id: "5.4",
+  chapter: "05",
+  slug: "serviceaccounts-tokens",
+  verifiedAgainst: "1.37",
+  maturity: [],
+  exam: { cert: "CKAD", bank: "ckad-mock-01", domain: "Application Environment, Configuration and Security", weight: 25, source: "ckad-curriculum" },
+  sources: [
+    { id: "sa", title: "Service Accounts", url: "https://kubernetes.io/docs/concepts/security/service-accounts/", publisher: "Kubernetes Documentation" },
+    { id: "configure-sa", title: "Configure Service Accounts for Pods", url: "https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/", publisher: "Kubernetes Documentation" },
+    { id: "sa-admin", title: "Managing Service Accounts", url: "https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/", publisher: "Kubernetes Documentation" },
+    { id: "access-from-pod", title: "Accessing the Kubernetes API from a Pod", url: "https://kubernetes.io/docs/tasks/run-application/access-api-from-pod/", publisher: "Kubernetes Documentation" },
+    { id: "ckad-curriculum", title: "Certified Kubernetes Application Developer (CKAD) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum.pdf", publisher: "CNCF" },
+  ],
+  code: {
+    file: "web.yaml",
+    language: "yaml",
+    lines: [
+      "apiVersion: v1",
+      "kind: ServiceAccount",
+      "metadata:",
+      "  name: shop",
+      "---",
+      "apiVersion: v1",
+      "kind: Pod",
+      "metadata:",
+      "  name: web",
+      "spec:",
+      "  serviceAccountName: shop",
+      "  # automountServiceAccountToken: false",
+      "  containers:",
+      "  - name: nginx",
+      "    image: nginx:1.27",
+    ],
+  },
+  steps: [
+    { id: "default", state: STATES["default"], lines: [], sources: ["sa"] },
+    { id: "own", state: STATES["own"], lines: [2, 4, 11], sources: ["sa", "configure-sa"] },
+    { id: "token", state: STATES["token"], lines: [11], sources: ["sa-admin", "configure-sa"] },
+    { id: "call", state: STATES["call"], lines: [], sources: ["access-from-pod", "sa"] },
+    { id: "none", state: STATES["none"], lines: [12], sources: ["configure-sa"] },
+    { id: "recap", state: STATES["recap"], lines: [], sources: ["sa", "configure-sa"] },
+  ],
+  scene,
+  facts,
+  codeLines,
+});
