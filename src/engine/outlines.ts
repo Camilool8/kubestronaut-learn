@@ -171,6 +171,22 @@ export function windowGlyph(size: number): Ring[] {
   return [roundRect(w, d, size * 0.1), body, ...buttons, chevron, cursor];
 }
 
+/** A tick: a check that was passed. */
+export function tickGlyph(size: number): Ring[] {
+  const p = (x: number, y: number): [number, number] => [x * size, y * size];
+  // Drawn turned, so that it stands upright on a top face as the reader sees it.
+  return [[p(0.02, 0.66), p(0.16, 0.52), p(0.42, 0.7), p(0.84, 0.02), p(0.98, 0.14), p(0.5, 0.94)]];
+}
+
+/** A switch: a feature gate. Off is a hollow track with its knob at one end; on is a filled one with the knob at the other. */
+export function switchGlyph(size: number, on: boolean): Ring[] {
+  const [d, line] = [size * 0.5, size * 0.075];
+  const y = (size - d) / 2;
+  const track = moved(roundRect(size, d, d / 2), 0, y);
+  const knob = dot(on ? size - d / 2 : d / 2, size / 2, d * (on ? 0.32 : 0.24));
+  return on ? [track, knob] : [track, moved(roundRect(size - 2 * line, d - 2 * line, d / 2 - line), line, y + line), knob];
+}
+
 /** A gear: the operating system, or its kernel, that other things run on. */
 export function gearGlyph(size: number, teeth = 8): Ring[] {
   const [c, tip, root] = [size / 2, size / 2, size * 0.37];

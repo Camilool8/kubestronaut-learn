@@ -1,0 +1,132 @@
+title: Finalizers and owner references
+summary: >-
+  You delete one object. What goes with it, and what may not go yet?
+
+factsTitle: After you press Enter
+
+facts:
+  ending:
+    short: object on its way out|objects on their way out
+    label: Objects on their way out
+
+sceneLabels:
+  deploy: Deployment web
+  rs: ReplicaSet
+  ownedBy: "owner: web"
+  noOwner: no owner
+  going: going away
+  gc: garbage collector
+  writer: Pod writer
+  claim: PVC data
+  keeps: has a finalizer
+  marked: Terminating
+  free: no finalizer
+
+steps:
+  owners:
+    short: Owners
+    label: "One object can own another"
+    kind: Concept
+    body:
+      - >-
+        Your Deployment made a <b>ReplicaSet</b>, the object that keeps the copies. The ReplicaSet made the Pods.
+      - >-
+        Each of them says who its owner is. That line is the <b>owner reference</b>.
+    cmd: kubectl get rs -l app=web -o yaml | grep -A 6 ownerReferences
+    sceneAlt: >-
+      Deployment web has a dotted line to a ReplicaSet, a long slab with three Pods on it. The label of the ReplicaSet says that its
+      owner is web.
+
+  cascade:
+    short: All of it
+    label: "Delete the owner, and the rest follows"
+    kind: Process
+    body:
+      - >-
+        You delete the Deployment, and it is gone at once. What it owned goes <b>after it</b>.
+      - >-
+        A controller does this cleaning. It is the <b>garbage collector</b>: it deletes what has lost its owner.
+    cmd: kubectl delete deployment web
+    sceneAlt: >-
+      Deployment web is gone. The garbage collector, a controller, has an arrow to the ReplicaSet. Its three Pods are going away.
+
+  orphan:
+    short: Keep the rest
+    label: "Or keep what it owned"
+    kind: Action
+    body:
+      - >-
+        With <code>--cascade=orphan</code>, only the Deployment goes. The ReplicaSet and its Pods <b>keep running</b>.
+      - >-
+        Now the ReplicaSet is an <b>orphan</b>: it has no owner. You delete it yourself, when you no longer need it.
+    cmd: kubectl delete deployment web --cascade=orphan
+    sceneAlt: >-
+      Deployment web is gone. The ReplicaSet and its three Pods are still there, and its label says no owner.
+
+  finalizer:
+    short: Not yet
+    label: "Some objects may not go yet"
+    kind: Concept
+    body:
+      - >-
+        Pod writer keeps its files on a disk. It asked for that disk with a <b>PVC</b>, a claim for storage.
+      - >-
+        Kubernetes put a mark on the claim: a <b>finalizer</b>. It means: do not remove this while it is in use.
+    cmd: kubectl get pvc data -o jsonpath='{.metadata.finalizers}'
+    sceneAlt: >-
+      Pod writer is connected to PVC data, a storage block. A tag lies on the claim: its finalizer.
+
+  waiting:
+    short: Terminating
+    label: "You delete it, and it waits"
+    kind: Process
+    body:
+      - >-
+        You delete the claim. It is marked, and its state is <b>Terminating</b>, but it stays.
+      - >-
+        The Pod still uses it. As long as the finalizer is there, the object <b>cannot go</b>.
+    cmd: kubectl delete pvc data --wait=false
+    sceneAlt: >-
+      The same Pod and claim. The label of PVC data now says Terminating, and the tag is still on it.
+
+  released:
+    short: Free to go
+    label: "The mark goes, and so does the object"
+    kind: Process
+    body:
+      - >-
+        You delete the Pod. Nothing uses the claim now, so a controller <b>removes the finalizer</b>.
+      - >-
+        With no finalizer left, the claim is deleted. You do not have to do it again.
+    note:
+      title: "Is an object stuck in Terminating?"
+      text: "Find out what its finalizer waits for. If you remove the mark by hand, something may be left behind."
+    cmd: kubectl delete pod writer
+    sceneAlt: >-
+      Pod writer is gone. PVC data has no tag any more, and its label says no finalizer.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>Owner reference</b>: says who an object belongs to.
+      - >-
+        <b>Garbage collector</b>: deletes what has lost its owner.
+      - >-
+        <b>Finalizer</b>: a mark that says, not yet.
+    leadsTo: "Kubernetes itself changes too. Who decides what comes next?"
+    check:
+      question: "You delete a PVC, and it stays in Terminating. What do you look for first?"
+      answer: "Its finalizer, and what it waits for. Here, that is a Pod that still uses the claim."
+    sceneAlt: >-
+      Deployment web, with a dotted line to its ReplicaSet and three Pods.
+
+examDetails:
+  - question: "How do you make the owner wait, until everything it owns is gone?"
+    answer: "With <code>--cascade=foreground</code>. The default is <code>background</code>: the owner goes first."
+    source: { title: "Garbage Collection", url: "https://kubernetes.io/docs/concepts/architecture/garbage-collection/" }
+  - question: "Can an object in one namespace have an owner in another namespace?"
+    answer: "No. An owner is in the same namespace, or it is in no namespace at all."
+    source: { title: "Owners and Dependents", url: "https://kubernetes.io/docs/concepts/overview/working-with-objects/owners-dependents/" }

@@ -174,7 +174,8 @@ A new object must be told apart at a glance, and colour alone does not do that. 
    differs), so only the API server wears it. The scheduler carries a sign of its own, four places with one taken
    (`slotsGlyph`), and a controller and a controller manager a control loop (`loopGlyph`); the cloud one is dashed, because it is
    optional. A load balancer is no Kubernetes object: it is a `network` block with one point that fans out to three
-   (`splitGlyph`, 2.7). The `control-plane` icon is the whole control plane's, never one component's.
+   (`splitGlyph`, 2.7). A feature gate is a switch (`switchGlyph`, 3.6): hollow when off, filled when on. A check that a
+   request passed has a tick (`tickGlyph`, 3.5). The `control-plane` icon is the whole control plane's, never one component's.
 4. **Its colour**, which says its role and never stands alone.
 
 The control plane is an orchid plate with the `control-plane` icon in its back corner; its components stand on it in
@@ -201,7 +202,8 @@ what stands in it.
   inner or lesser region.
 - **An API group** is a dotted region round the kinds in it (3.4). A Namespace keeps the solid line and the plate.
 - **Rectangle or round.** A rectangle is rounded in plan like a block; a round region is the ellipse inscribed in its
-  rectangle, so a square gives a circle on the floor. Round regions nest (lesson 12.1's rings).
+  rectangle, so a square gives a circle on the floor. Round regions nest (lesson 12.1's rings). A circle with
+  three identity cards in it is a group of people, such as a SIG (3.9).
 - **A fill makes it a plate.** `fill` adds a faint tint of the ink (`--region-fill`) inside the line: a Namespace, with
   the `ns` icon lying on the plate in its back corner. The tint carries no meaning of its own.
 - **Every region has a sticker.** A line with no name is only decoration.
@@ -215,7 +217,7 @@ three looks (`CHIP_LOOKS`) are told apart by outline:
 |---|---|---|---|
 | `token` | a key | gold (`credential`) | a credential: a ServiceAccount token, a kubeconfig's key, a certificate |
 | `identity` | a card with a head and shoulders | white (`chip`) | who is calling: a person, a controller, a client |
-| `tag` | a luggage tag with a hole | white (`chip`) | a label, a taint, a badge |
+| `tag` | a luggage tag with a hole | white (`chip`) | a label, a taint, a badge, a finalizer (3.8) |
 
 A chip carries no text. Its word is its sticker, so it is translated, kept readable on narrow stages and listed in the
 captions like every other label. The sticker's leader starts at the chip's back corner, so the dot does not cover the

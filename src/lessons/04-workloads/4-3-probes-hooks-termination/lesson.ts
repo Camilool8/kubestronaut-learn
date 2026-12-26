@@ -12,7 +12,7 @@ export default defineLesson<State>({
   maturity: [],
   exam: { cert: "CKAD", bank: "ckad-mock-01", domain: "Application Observability and Maintenance", weight: 15, source: "ckad-curriculum" },
   sources: [
-    { id: "probes", title: "Liveness, Readiness, and Startup Probes", url: "https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/", publisher: "Kubernetes Documentation" },
+    { id: "probes", title: "Liveness, Readiness, and Startup Probes", url: "https://kubernetes.io/docs/concepts/workloads/pods/probes/", publisher: "Kubernetes Documentation" },
     { id: "hooks", title: "Container Lifecycle Hooks", url: "https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/", publisher: "Kubernetes Documentation" },
     { id: "termination", title: "Pod Termination", url: "https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/", publisher: "Kubernetes Documentation" },
     { id: "configure-probes", title: "Configure Liveness, Readiness and Startup Probes", url: "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/", publisher: "Kubernetes Documentation" },

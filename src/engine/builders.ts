@@ -499,7 +499,7 @@ const TIME = { d: 0.34, h: 0.1, stop: 0.62, peg: 0.24 } as const;
  */
 export function timeline(
   parent: SVGGElement,
-  o: { at: At; length: number; stops: { x: number; sticker: NonNullable<ResourceOptions["sticker"]> }[]; cls?: string },
+  o: { at: At; length: number; stops: { x: number; sticker?: ResourceOptions["sticker"] }[]; cls?: string },
 ): SVGGElement {
   const { x, y, z } = o.at;
   const g = resource(parent, { kind: "layer", cls: o.cls ?? "timeline", at: o.at, size: { w: o.length, d: TIME.d, h: TIME.h } });
@@ -508,7 +508,7 @@ export function timeline(
     solid(g, { kind: "layer", cls: "stop", at: { ...at(s.x, TIME.stop), z }, h: TIME.h + 0.02, shape: { ring: disc(TIME.stop), w: TIME.stop, d: TIME.stop }, marks: [moved(disc(TIME.stop * 0.6), TIME.stop * 0.2, TIME.stop * 0.2)] });
   }
   for (const s of o.stops) {
-    solid(g, { kind: "chip", cls: "stop-reached", at: at(s.x, TIME.stop), h: TIME.peg, shape: { ring: disc(TIME.stop), w: TIME.stop, d: TIME.stop }, sticker: s.sticker });
+    solid(g, { kind: "chip", cls: "stop-reached", at: at(s.x, TIME.stop), h: TIME.peg, shape: { ring: disc(TIME.stop), w: TIME.stop, d: TIME.stop }, ...(s.sticker ? { sticker: s.sticker } : {}) });
   }
   return g;
 }

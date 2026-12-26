@@ -11,7 +11,7 @@ export default defineLesson<State>({
   maturity: [{ api: "node.k8s.io/v1 RuntimeClass", stage: "GA", since: "1.20", source: "runtime-class" }],
   exam: { cert: "KCNA", bank: "kcna-mock", domain: "Kubernetes Fundamentals", weight: 44, source: "kcna-curriculum" },
   sources: [
-    { id: "cri-docs", title: "Container Runtime Interface (CRI)", url: "https://kubernetes.io/docs/concepts/architecture/cri/", publisher: "Kubernetes Documentation" },
+    { id: "cri-docs", title: "Container Runtime Interface (CRI)", url: "https://kubernetes.io/docs/concepts/containers/cri/", publisher: "Kubernetes Documentation" },
     { id: "components", title: "Kubernetes Components", url: "https://kubernetes.io/docs/concepts/overview/components/", publisher: "Kubernetes Documentation" },
     { id: "cri-api", title: "CRI API definition (api.proto)", url: "https://github.com/kubernetes/cri-api/blob/master/pkg/apis/runtime/v1/api.proto", publisher: "Kubernetes" },
     { id: "pods-docs", title: "Pods", url: "https://kubernetes.io/docs/concepts/workloads/pods/", publisher: "Kubernetes Documentation" },

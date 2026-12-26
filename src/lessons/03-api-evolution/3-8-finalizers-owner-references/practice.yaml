@@ -1,0 +1,84 @@
+simulator:
+  testable: false
+  reason: No bank question is about cascading deletion or finalizers.
+ownCluster:
+  kubeadm: |
+    kubectl create deployment web --image=nginx:1.27 --replicas=3
+    kubectl get pods -o custom-columns=NAME:.metadata.name,OWNER:.metadata.ownerReferences[0].kind,OWNER_NAME:.metadata.ownerReferences[0].name
+    kubectl delete deployment web --cascade=orphan
+    kubectl get rs,pods
+    kubectl delete rs -l app=web
+    kubectl apply -f - <<'EOF'
+    apiVersion: v1
+    kind: PersistentVolumeClaim
+    metadata:
+      name: data
+    spec:
+      accessModes: ["ReadWriteOnce"]
+      resources:
+        requests:
+          storage: 1Gi
+    ---
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      name: writer
+    spec:
+      containers:
+      - name: writer
+        image: busybox:1.36
+        command: ["sh", "-c", "sleep 3600"]
+        volumeMounts:
+        - name: data
+          mountPath: /data
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: data
+    EOF
+    kubectl delete pvc data --wait=false
+    kubectl get pvc data
+    kubectl delete pod writer
+    kubectl get pvc
+  k3s: |
+    kubectl create deployment web --image=nginx:1.27 --replicas=3
+    kubectl get pods -o custom-columns=NAME:.metadata.name,OWNER:.metadata.ownerReferences[0].kind,OWNER_NAME:.metadata.ownerReferences[0].name
+    kubectl delete deployment web --cascade=orphan
+    kubectl get rs,pods
+    kubectl delete rs -l app=web
+    kubectl apply -f - <<'EOF'
+    apiVersion: v1
+    kind: PersistentVolumeClaim
+    metadata:
+      name: data
+    spec:
+      accessModes: ["ReadWriteOnce"]
+      resources:
+        requests:
+          storage: 1Gi
+    ---
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      name: writer
+    spec:
+      containers:
+      - name: writer
+        image: busybox:1.36
+        command: ["sh", "-c", "sleep 3600"]
+        volumeMounts:
+        - name: data
+          mountPath: /data
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: data
+    EOF
+    kubectl delete pvc data --wait=false
+    kubectl get pvc data
+    kubectl delete pod writer
+    kubectl get pvc
+  differences: >-
+    The default StorageClass differs. The claim names none, so it uses the default one. The k3s cluster checked
+    for this lesson has local-path as its default. Run kubectl get sc on your cluster first: the default is the
+    class marked (default). The kubeadm default was not checked here.
