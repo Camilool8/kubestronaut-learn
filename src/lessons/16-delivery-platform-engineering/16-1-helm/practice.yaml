@@ -1,0 +1,108 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: ckad-mock-01, question: q11, title: "Helm release management", domain: Application Deployment }
+    - { bank: ckad-mock-01, question: q34, title: "Install a Helm release from a values file", domain: Application Deployment }
+    - { bank: cka-mock-01, question: q09, title: "Helm release management", domain: "Cluster Architecture, Installation and Configuration" }
+    - { bank: kcna-mock, question: q82, title: "What is a Helm chart?", domain: Cloud Native Application Delivery }
+  reason: "The questions install and upgrade a release with values, and one asks what a chart is."
+ownCluster:
+  kubeadm: |
+    # Make the chart: a folder with three files.
+    mkdir -p shop/templates
+    cat > shop/Chart.yaml <<'EOF'
+    apiVersion: v2
+    name: shop
+    version: 0.1.0
+    EOF
+    cat > shop/values.yaml <<'EOF'
+    replicaCount: 1
+    image:
+      tag: "1.27"
+    EOF
+    cat > shop/templates/deployment.yaml <<'EOF'
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: {{ .Release.Name }}
+    spec:
+      replicas: {{ .Values.replicaCount }}
+      selector:
+        matchLabels:
+          app: {{ .Release.Name }}
+      template:
+        metadata:
+          labels:
+            app: {{ .Release.Name }}
+        spec:
+          containers:
+          - name: web
+            image: nginx:{{ .Values.image.tag }}
+    EOF
+    echo 'replicaCount: 2' > prod.yaml
+    # Fill the blanks and look at the result. Nothing goes to the cluster.
+    helm template shop ./shop -f prod.yaml
+    # Install it, and install it again with another name.
+    helm install shop ./shop -f prod.yaml
+    helm install shop-test ./shop
+    helm list
+    # The record of each revision is a Secret.
+    kubectl get secrets -l owner=helm
+    # A new image, and back again.
+    helm upgrade shop ./shop -f prod.yaml --set image.tag=1.28
+    kubectl get deployment shop -o wide
+    helm rollback shop 1
+    helm history shop
+    kubectl get deployment shop -o wide
+    # Clean up.
+    helm uninstall shop shop-test
+  k3s: |
+    # Make the chart: a folder with three files.
+    mkdir -p shop/templates
+    cat > shop/Chart.yaml <<'EOF'
+    apiVersion: v2
+    name: shop
+    version: 0.1.0
+    EOF
+    cat > shop/values.yaml <<'EOF'
+    replicaCount: 1
+    image:
+      tag: "1.27"
+    EOF
+    cat > shop/templates/deployment.yaml <<'EOF'
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: {{ .Release.Name }}
+    spec:
+      replicas: {{ .Values.replicaCount }}
+      selector:
+        matchLabels:
+          app: {{ .Release.Name }}
+      template:
+        metadata:
+          labels:
+            app: {{ .Release.Name }}
+        spec:
+          containers:
+          - name: web
+            image: nginx:{{ .Values.image.tag }}
+    EOF
+    echo 'replicaCount: 2' > prod.yaml
+    # Fill the blanks and look at the result. Nothing goes to the cluster.
+    helm template shop ./shop -f prod.yaml
+    # Install it, and install it again with another name.
+    helm install shop ./shop -f prod.yaml
+    helm install shop-test ./shop
+    helm list
+    # The record of each revision is a Secret.
+    kubectl get secrets -l owner=helm
+    # A new image, and back again.
+    helm upgrade shop ./shop -f prod.yaml --set image.tag=1.28
+    kubectl get deployment shop -o wide
+    helm rollback shop 1
+    helm history shop
+    kubectl get deployment shop -o wide
+    # Clean up.
+    helm uninstall shop shop-test
+  differences: "none"

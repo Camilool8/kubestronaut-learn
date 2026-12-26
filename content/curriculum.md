@@ -247,10 +247,10 @@ Checkpoint: **CKA**-AR, **CKAD**-DEP, **KCNA**-AD
 |---|---|
 | 16.1 | **Helm.** Packages, charts, releases. |
 | 16.2 | **Kustomize.** Overlays without templates. |
-| 16.3 | **CI/CD pipelines for Kubernetes.** Build, test, ship. |
+| 16.3 | **CI/CD pipelines.** Build, test, ship. |
 | 16.4 | **GitOps.** Declarative, versioned, pulled, continuously reconciled. |
 | 16.5 | **Progressive delivery.** Canary with automatic analysis. |
-| 16.6 | **Platform engineering and developer portals.** Golden paths over tickets. |
+| 16.6 | **Platform engineering.** Golden paths over tickets. |
 
 ### 17 The cloud native ecosystem
 

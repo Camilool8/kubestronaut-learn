@@ -209,10 +209,10 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 |---|---|---|---|---|---|---|
 | 16.1 | Helm | yes | 78/78 | 9/9 | ckad-mock-01 q11, ckad-mock-01 q34, cka-mock-01 q09, kcna-mock q82, kcna-mock q49 |  |
 | 16.2 | Kustomize | yes | 49/49 | 7/7 | cka-mock-01 q10, ckad-mock-01 q13, ckad-mock-01 q35, kcna-mock q50 |  |
-| 16.3 | CI/CD pipelines for Kubernetes | yes | 28/28 | 6/6 | kcna-mock q47, kcna-mock q48, kcna-mock q81 |  |
+| 16.3 | CI/CD pipelines | yes | 28/28 | 6/6 | kcna-mock q47, kcna-mock q48, kcna-mock q81 |  |
 | 16.4 | GitOps | yes | 64/64 | 7/8 | kcna-mock q44, kcna-mock q45, kcna-mock q46, kcna-mock q80 |  |
 | 16.5 | Progressive delivery | yes | 45/45 | 5/6 | kcna-mock q51, kcna-mock q84, kcna-mock q52 |  |
-| 16.6 | Platform engineering and developer portals | yes | 24/24 | none | nothing to run |  |
+| 16.6 | Platform engineering | yes | 24/24 | none | nothing to run |  |
 
 ## 17 The cloud native ecosystem
 
