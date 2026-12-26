@@ -435,6 +435,8 @@ for (const [name, opts, railed] of [["390x844", PHONE, false], ["768x1024", TABL
     test(`${name}${motion === "reduce" ? ", reduced motion" : ""}: a reader past the card keeps the code panel still while the card changes height`, async ({ browser, baseURL }) => {
       const { context, page } = await newPage(browser, baseURL, opts, motion);
       await open(page, TALL);
+      // Room below the reading, so the shorter step still leaves somewhere to scroll and the place can be kept.
+      await page.addStyleTag({ content: ".lesson-about { margin-block-end: 900px !important; }" });
       for (const go of ["next", "back"] as const) {
         await scrollPast(page, 32, railed);
         const before = await place(page);
