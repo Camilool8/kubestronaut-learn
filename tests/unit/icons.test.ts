@@ -41,6 +41,7 @@ const UPSTREAM: Record<IconId, string> = {
   api: "e93ac6c0b8237889547f84cec420cbfaedef9c41",
   kubelet: "0433ff0d89fc7cbde5377e05c680ed01b43ab7a5",
   "k-proxy": "912ffe9214d51e65649fb7fd1991bcd7b8bd5c00",
+  crd: "3048ae6c8131add4d067bdf50ed11c749e101ba8",
 };
 
 /** The resource each icon names, as THIRD_PARTY_NOTICES.md lists it. */
@@ -72,6 +73,7 @@ const RESOURCE: Record<IconId, string> = {
   api: "API server",
   kubelet: "kubelet",
   "k-proxy": "kube-proxy",
+  crd: "CustomResourceDefinition",
 };
 
 type Fs = { readFileSync(p: string): Uint8Array; readFileSync(p: string, enc: string): string };
@@ -97,7 +99,7 @@ const symbolOf = (all: string, id: string) => new RegExp(`<symbol id="k8s-${id}"
 test("the icon set is these ids, in this order", () => {
   expect(ICON_IDS).toEqual([
     "pod", "rs", "deploy", "svc", "node", "ds", "sts", "job", "cronjob", "cm", "secret", "pvc", "pv", "sc", "ing", "ns",
-    "vol", "sa", "role", "c-role", "rb", "hpa", "control-plane", "etcd", "api", "kubelet", "k-proxy",
+    "vol", "sa", "role", "c-role", "rb", "hpa", "control-plane", "etcd", "api", "kubelet", "k-proxy", "crd",
   ]);
 });
 

@@ -80,7 +80,6 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   const below = (b: Box): Pt3 => [b.x + b.w - 0.1, b.y + b.d - 0.1, b.z];
   const make = (id: string, b: Box, kind: "pod" | "pod-alt" = "pod") => actors.set(`pod-${id}`, pod(root, { kind, at: b, size: b, id }));
   const gone = (id: string, b: Box) => actors.set(id, resource(root, { kind: "ghost", at: b, size: b }));
-  const paper = (id: string, b: Box) => actors.set(id, solid(root, { kind: "chip", cls: "chip", at: b, h: b.h, shape: PAPER, marks: PAPER.marks }));
   /** What a Pod asks for: the ground it stands on. */
   const request = (id: string, b: Box) => actors.set(id, region(root, { at: b, size: b, fill: true }));
   const plate = (id: string, b: Box) => actors.set(id, resource(root, { kind: "node", at: b, size: b }));
@@ -110,7 +109,7 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
     request(`ns-${i + 1}`, seen(x, 0.8, GROUND));
     make(String(i + 1), seen(x, 0.5, POD));
   });
-  paper("crd", CRD);
+  actors.set("crd", solid(root, { kind: "chip", cls: "chip", at: CRD, h: CRD.h, shape: PAPER, marks: PAPER.fold, icon: "crd", iconFrac: 0.62 }));
   text("name-clu", "clu", ["cluSub"], above(API), [40, -30]);
   text("name-ns", "ns", [], below(seen(0, 0.8, GROUND)), [0, 90]);
   text("name-api", "api", ["apiSub"], above(API), [40, -30]);

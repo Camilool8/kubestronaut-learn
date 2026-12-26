@@ -186,7 +186,7 @@ export function drawShadow(
  */
 export const ICON_IDS = [
   "pod", "rs", "deploy", "svc", "node", "ds", "sts", "job", "cronjob", "cm", "secret", "pvc", "pv", "sc", "ing", "ns",
-  "vol", "sa", "role", "c-role", "rb", "hpa", "control-plane", "etcd", "api", "kubelet", "k-proxy",
+  "vol", "sa", "role", "c-role", "rb", "hpa", "control-plane", "etcd", "api", "kubelet", "k-proxy", "crd",
 ] as const;
 export type IconId = (typeof ICON_IDS)[number];
 
