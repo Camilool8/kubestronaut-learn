@@ -1,0 +1,129 @@
+title: Fixing nodes and the control plane
+summary: >-
+  A node says NotReady, or kubectl gets no answer at all. Where do you look first?
+
+facts: {}
+
+sceneLabels:
+  you: "kubectl"
+  ask: "get nodes"
+  nr: "node-1"
+  nrSub: "NotReady"
+  silent: "kubelet"
+  silentSub: "says nothing"
+  pods: "Pods"
+  podsSub: "may still run"
+  svc: "kubelet"
+  svcSub: "a system service"
+  rt: "Runtime"
+  rtSub: "ask with crictl"
+  refused: "refused"
+  apiDown: "API server"
+  apiSub: "down"
+  file: "kube-apiserver.yaml"
+  fileSub: "look here"
+  sched: "Scheduler"
+  schedSub: "down: Pods wait"
+  cm: "Controller manager"
+  cmSub: "down: no new Pods"
+  ok: "node-1"
+  okSub: "Ready"
+
+codeComments: {}
+
+steps:
+  look:
+    short: Look
+    label: "Start with one question"
+    kind: Process
+    body:
+      - >-
+        Does <code>kubectl get nodes</code> answer? Then the API server works, and the list shows <b>which node is sick</b>.
+      - >-
+        Next, <code>kubectl describe node</code>. Its conditions often <b>say the reason</b>: the network, the disk, or the memory.
+    cmd: "kubectl describe node node-1"
+    sceneAlt: >-
+      kubectl asks for the nodes. node-1 is NotReady.
+
+  silent:
+    short: Silent
+    label: "NotReady can mean: no news"
+    kind: Concept
+    body:
+      - >-
+        Each kubelet reports to the API server. After about 50 seconds <b>without a word</b>, the node is NotReady, and its conditions say <code>Unknown</code>.
+      - >-
+        The Pods may still run: the list is <b>old news</b>. After five more minutes, a Deployment gets new Pods on other nodes.
+    cmd: "kubectl get pods -o wide"
+    sceneAlt: >-
+      The kubelet on node-1 says nothing. The Pods on it may still run.
+
+  kubelet:
+    short: kubelet
+    label: "Go to the node"
+    kind: Process
+    body:
+      - >-
+        The kubelet is no Pod. It is <b>a service of the machine</b>, so <code>kubectl logs</code> cannot show it.
+      - >-
+        Log in to the node. Is the service running? Then read the last lines of its log, and look for <b>the reason</b>.
+    cmd: "sudo journalctl -u kubelet -n 50"
+    sceneAlt: >-
+      On the node, the kubelet is a system service.
+
+  runtime:
+    short: Runtime
+    label: "One level deeper"
+    kind: Process
+    body:
+      - >-
+        The kubelet runs, but no container starts? Ask the runtime itself, with <code>crictl</code>. It works <b>without the API server</b>.
+      - >-
+        No answer? Then look at its service, for example <b>containerd</b>.
+    cmd: "sudo crictl ps -a"
+    sceneAlt: >-
+      The runtime on the node starts the containers. You ask it with crictl.
+
+  api:
+    short: No answer
+    label: "kubectl gets no answer"
+    kind: Process
+    body:
+      - >-
+        <b>Connection refused</b>: most likely, the API server is down. Go to the control plane node, find its container with <code>crictl</code>, and read its log.
+      - >-
+        Often somebody changed its file in <code>/etc/kubernetes/manifests</code>. Repair the file, and the kubelet <b>starts it again</b>.
+    cmd: "sudo crictl logs CONTAINER"
+    sceneAlt: >-
+      The API server is down, and kubectl is refused. You look at the file kube-apiserver.yaml.
+
+  others:
+    short: The others
+    label: "It answers, but nothing moves"
+    kind: Rule
+    body:
+      - >-
+        New Pods stay <code>Pending</code>, <b>without any event</b>? Then the scheduler is most likely down.
+      - >-
+        A new Deployment gets no Pods at all? Then it is <b>the controller manager</b>. With kubeadm, both are static Pods. Repair them the same way.
+    cmd: "kubectl get pods -n kube-system"
+    sceneAlt: >-
+      The scheduler is down, so Pods wait. The controller manager is down, so there are no new Pods.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>kubectl answers</b>: look at the node, then its kubelet.
+      - >-
+        <b>No answer</b>: crictl on the control plane node.
+      - >-
+        <b>Nothing moves</b>: scheduler or controller manager.
+    leadsTo: "The cluster is healthy, but your app is not. How do you find the reason?"
+    check:
+      question: "A new Pod is Pending, and describe shows no events. What is wrong?"
+      answer: "Most likely, the scheduler does not run. If it did, it would write an event."
+    sceneAlt: >-
+      kubectl asks for the nodes. The control plane is complete, and node-1 is Ready.

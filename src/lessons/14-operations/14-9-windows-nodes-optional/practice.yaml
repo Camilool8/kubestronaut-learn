@@ -1,0 +1,51 @@
+simulator:
+  testable: false
+  reason: "The simulator has no Windows nodes."
+ownCluster:
+  kubeadm: |
+    # Which system does each node run?
+    kubectl get nodes -L kubernetes.io/os
+    # A Pod that wants Windows. Without such a node, it stays Pending.
+    kubectl create -f - <<'EOF'
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      name: win
+    spec:
+      os:
+        name: windows
+      nodeSelector:
+        kubernetes.io/os: windows
+      containers:
+      - name: app
+        image: mcr.microsoft.com/windows/nanoserver:ltsc2022
+    EOF
+    sleep 3
+    kubectl get pod win
+    kubectl events --for pod/win
+    # Clean up.
+    kubectl delete pod win
+  k3s: |
+    # Which system does each node run?
+    kubectl get nodes -L kubernetes.io/os
+    # A Pod that wants Windows. Without such a node, it stays Pending.
+    kubectl create -f - <<'EOF'
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      name: win
+    spec:
+      os:
+        name: windows
+      nodeSelector:
+        kubernetes.io/os: windows
+      containers:
+      - name: app
+        image: mcr.microsoft.com/windows/nanoserver:ltsc2022
+    EOF
+    sleep 3
+    kubectl get pod win
+    kubectl events --for pod/win
+    # Clean up.
+    kubectl delete pod win
+  differences: "none"
