@@ -351,15 +351,27 @@ Rising opacity reaches its target at 40% of a segment that sets `opaqueBy` (ente
 every other opacity change follows the segment's curve. A phase that starts on an actor already on screen carries on
 from where the actor is: an entrance only places an actor at its start (0.4 tile up for `enter`) while it is hidden.
 
+**Nothing jumps, whichever step follows.** A reader can go from any step to any other: the tracker, a link to a step,
+quick clicks. In every one of those moves, nothing the reader can see changes place or brightness in one frame:
+
+- An object that appears does so where it belongs in the new picture, as bright as it stays there. It never fades in
+  where it last stood and then snaps into place.
+- An object in both pictures travels and fades to its new look in one move.
+- An object that leaves fades where it is.
+
+The runner does this for every scene (`landings` in `src/engine/scene.ts`), so a lesson has nothing to add. The
+`tests/unit/step-jumps-*.test.ts` files play every pair of steps of every lesson, and quick second clicks, and fail
+when anything jumps or blinks. A drawing that takes another's place on purpose (the closed Pod that comes down over its
+container in 4.4) is listed there by name, with the reason nobody sees the change.
+
 **Interrupts continue from what is on screen.** When Next (or Back) arrives while a step plays, every actor stops
 where it is, then eases over 180ms (`REST_MS`, linear) to where the new step starts while that step's phases begin.
 The same ease covers Next pressed twice before the first step's play began, when the page plays from a step the scene
 never showed. A phase takes its actor over from its current values and carries every value it does not animate (a
 pulse's opacity, a dim's place) to rest over its own length, so nothing is held and snapped at its end. In the
 interrupt tests (`tests/e2e/interrupt.spec.ts`) no frame changes an actor's opacity by more than 0.15 or moves it more
-than 12px beyond the camera's own move. A jump of several steps is the exception: it stops everything and shows the
-target at once. Runtime effects (a `flow` of beads, a `spot` highlight, started from the scene's `effects` hook) keep
-running through a played step and stop at a jump.
+than 12px beyond the camera's own move. Runtime effects (a `flow` of beads, a `spot` highlight, started from the scene's `effects` hook) keep
+running through a played step and stop when a state is shown without a move (the page opening on a step).
 
 Order within a step:
 
@@ -372,8 +384,8 @@ Order within a step:
 3. **The camera tightens last.** Once the scene settles, the camera frames the step alone. That moves only when
    something left; a step that only adds things ends where its newcomers land.
 
-A jump of several steps (a tracker click, an edited hash) frames the target in one camera move and then shows it
-without motion. A step's plan runs at most 8000ms (`MAX_STEP_MS`); the camera's moves come on top. Under reduced
+Going several steps at once (a tracker click, an edited hash) is a move like any other: it plays straight from what is
+shown to the target. A step's plan runs at most 8000ms (`MAX_STEP_MS`); the camera's moves come on top. Under reduced
 motion every action is a 150ms opacity change (`REDUCED_MS`; a `move` fades out, jumps while transparent and fades
 back), the camera cuts, and nothing waits for it. After an interrupt the 180ms ease is the opacity's only: places and
 sizes snap. The runner also scales every phase's start by one factor,
