@@ -1,0 +1,273 @@
+lesson: "20.2"
+claims:
+  - id: c1
+    where: steps.much.body.1
+    claim: "A model can be wrong, and somebody can trick it, so the person decides what the agent may do."
+    source: owasp-agency
+    url: https://genai.owasp.org/llmrisk/llm062025-excessive-agency/
+    passage: "Excessive Agency is the vulnerability that enables damaging actions to be performed in response to unexpected, ambiguous or manipulated outputs from an LLM"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page lists hallucination and prompt injection as triggers. The advice to decide by rights, not by the model, is in its mitigation list: do the authorization in downstream systems."
+  - id: c2
+    where: steps.much.body.2
+    claim: "OWASP calls the danger excessive agency: too many tools, too many rights, nobody who asks."
+    source: owasp-agency
+    url: https://genai.owasp.org/llmrisk/llm062025-excessive-agency/
+    passage: "excessive functionality; excessive permissions; excessive autonomy"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "OWASP names three root causes: functionality, permissions, autonomy. 'Nobody who asks' is a short form of excessive autonomy; the page also lists human approval as a control."
+  - id: c3
+    where: steps.own.body.1
+    claim: "A ServiceAccount gives the agent a name of its own."
+    source: sa
+    url: https://kubernetes.io/docs/concepts/security/service-accounts/
+    passage: "A service account is a type of non-human account that, in Kubernetes, provides a distinct identity in a Kubernetes cluster."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page also says entities outside the cluster can use a ServiceAccount credentials. Using it for an agent is the lesson's own advice."
+  - id: c4
+    where: steps.own.body.2
+    claim: "Rights can be given to this name and taken away, and the person's own rights stay as they are."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "A RoleBinding grants permissions within a specific namespace"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "A binding names the subject (here the ServiceAccount). Removing the binding removes the rights. Measured on a throwaway cluster: after the binding, the ServiceAccount could list Pods; nothing changed for the admin identity."
+  - id: c5
+    where: steps.read.body.1
+    claim: "The ready-made role view lets the agent read most things, but no Secrets."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "Allows read-only access to see most objects in a namespace. It does not allow viewing roles or role bindings."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page also says the role does not allow viewing Secrets, because reading Secrets gives access to ServiceAccount credentials. Also left out: roles and role bindings (the lesson text does not say so). Measured in a namespace on a kind cluster, v1.37: Pods yes, pods/log yes, ConfigMaps yes, Deployments yes, Secrets no, Roles no, RoleBindings no, pods/exec create no. The role view also gets extra rules from add-on CRDs through aggregation, so the exact list differs by cluster."
+  - id: c6
+    where: steps.read.body.2
+    claim: "A RoleBinding gives the role in one namespace only; in the others, the agent can read no objects."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "A RoleBinding grants permissions within a specific namespace"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Measured: list Pods in another namespace: no."
+  - id: c7
+    where: steps.read.cmd
+    claim: "The command binds the ClusterRole view to the ServiceAccount with a RoleBinding."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "A RoleBinding grants permissions within a specific namespace"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Measured: the same command with the namespace of the test worked and gave the results in the test step. The lesson command uses default:agent and a default namespace; the test used its own namespace."
+  - id: c8
+    where: steps.test.body.1
+    claim: "The person can ask the API server what the agent may do, before the agent does anything."
+    source: can-i
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_auth/kubectl_auth_can-i/
+    passage: "Check whether an action is allowed."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "kubectl auth can-i with --as asks the API server."
+  - id: c9
+    where: steps.test.body.2
+    claim: "Delete Pods: no. List Pods: yes. Read Secrets: no."
+    source: can-i
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_auth/kubectl_auth_can-i/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind cluster, Kubernetes v1.37, in a test namespace: can-i delete pods = no, list pods = yes, get secrets = no. A real delete as the ServiceAccount gave: Error from server (Forbidden): pods \"web\" is forbidden: User \"system:serviceaccount:<namespace>:agent\" cannot delete resource \"pods\" in API group \"\" in the namespace \"<namespace>\". The error is raised even when the Pod does not exist, so the practice step 'kubectl run web' is not needed to see it. Reported to the checker, not run again by the checker."
+  - id: c10
+    where: steps.token.body.1
+    claim: "The agent gets a short token, for an hour perhaps; after that it is worth nothing."
+    source: sa
+    url: https://kubernetes.io/docs/concepts/security/service-accounts/
+    passage: "The token expires automatically and can rotate upon expiration."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Measured: kubectl create token agent --duration=1h gave a token with exp minus iat = 3600 seconds. The API server refuses less than 10 minutes (error text: may not specify a duration less than 10 minutes)."
+  - id: c11
+    where: steps.token.body.2
+    claim: "If somebody steals the token, the harm ends soon; the API server may give a longer or a shorter lifetime than asked."
+    source: token
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_token/
+    passage: "The server may return a token with a longer or shorter lifetime."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The kubectl page says this. Measured here: 1h gave exactly 3600 s, 10h gave 36000 s, 720h gave 2592000 s, so this cluster did not change the lifetime. A token stays valid until it ends, unless the ServiceAccount is deleted. 'Harm ends soon' holds only as long as the lifetime is short."
+  - id: c12
+    where: steps.token.cmd
+    claim: "kubectl create token agent --duration=1h asks for a token for one hour."
+    source: token
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_token/
+    passage: "Requested lifetime of the issued token."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says the flag is a requested lifetime."
+  - id: c13
+    where: steps.fewer.body.1
+    claim: "Line 1 (read_only = true) makes the MCP server offer only tools that read; lines 3 to 6 say never a Secret (denied_resources)."
+    source: kms-config
+    url: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/configuration.md
+    passage: "which can still read any object that identity can get, including Secrets."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Configuration reference: read_only is boolean, default false; when true only tools annotated readOnlyHint=true are registered. denied_resources is an array, default empty, entries with group, version, kind; it rejects Kubernetes client calls for matching group, version and kind and omits those kinds from discovery; verb, namespace and name are ignored; an empty kind matches every kind in that group and version; calls made through Kiali, NetObserv, Prometheus, Loki, Tempo and Helm registry do not consult it. So read_only alone still lets read tools read Secrets; the denied_resources block is what blocks them, on the Kubernetes client only."
+  - id: c14
+    where: steps.fewer.body.2
+    claim: "It is a setting; the wall is the role, because the API server checks it each time."
+    source: kms-config
+    url: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/configuration.md
+    passage: "Kubernetes RBAC on the identity this server authenticates as is the access control to rely on for Kubernetes API calls."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page calls read_only, denied_resources and the other settings best-effort guardrails that do not change the cluster permissions of the identity."
+  - id: c15
+    where: steps.ask.body.1
+    claim: "Some agents should change things; then the agent proposes a change and a person says yes or no."
+    source: mcp-tools
+    url: https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+    passage: "there SHOULD always be a human in the loop with the ability to deny tool invocations."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The MCP specification (version 2026-07-28, marked latest on the versioning page; the /specification/latest address redirects to it) says SHOULD, not MUST, and lists confirmation prompts for operations. The protocol does not force a user interface."
+  - id: c16
+    where: steps.ask.body.2
+    claim: "This MCP server asks only for calls that match a rule; if the app cannot ask, the call goes on, unless the fallback is deny."
+    source: kms-config
+    url: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/configuration.md
+    passage: "If the client cannot elicit a confirmation, the call proceeds unless"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "confirmation_fallback is global, values allow or deny, default allow (the call proceeds, with a warning in the log). Condition: this only applies to calls that match a confirmation_rules entry. The reference lists no default rules, so with no rules there is no confirmation at all. Rules work at tool level (tool name or destructive hint) and at kube level (verb, kind, group, version, name, namespace). Setting confirmation_fallback to deny blocks them instead."
+  - id: c17
+    where: steps.log.body.1
+    claim: "The API server can keep an audit log: who did what, and when; the agent shows under its own name."
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "Auditing allows cluster administrators to answer the following questions"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page lists what happened, when, who initiated it, on what. Condition: it needs an audit policy file. 'If the flag is omitted, no events are logged.' The lesson says 'can keep', which is right; many clusters do not enable it."
+  - id: c18
+    where: steps.log.body.2
+    claim: "If the agent had your key, all of this would carry your name."
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "Auditing allows cluster administrators to answer the following questions"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The audit record names the authenticated user. With the person's own kubeconfig, that is the person."
+  - id: c19
+    where: steps.recap.body.1
+    claim: "Its own name, with few rights, in one namespace."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    passage: "A RoleBinding grants permissions within a specific namespace"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c20
+    where: steps.recap.body.2
+    claim: "A short token, and tools that only read."
+    source: sa
+    url: https://kubernetes.io/docs/concepts/security/service-accounts/
+    passage: "The token expires automatically and can rotate upon expiration."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Tools that only read is a best-effort setting, see steps.fewer."
+  - id: c21
+    where: steps.recap.body.3
+    claim: "A person for each change, and a log of it all."
+    source: audit
+    url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+    passage: "Auditing allows cluster administrators to answer the following questions"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The log needs an audit policy. The person step is a SHOULD in the MCP specification and the default of this server is to go on without an answer."
+  - id: c22
+    where: steps.recap.check.answer
+    claim: "read_only is a setting of the MCP server; with your key the API server still allows all."
+    source: kms-config
+    url: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/configuration.md
+    passage: "Kubernetes RBAC on the identity this server authenticates as is the access control to rely on for Kubernetes API calls."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says read_only does not change the cluster permissions of the identity, and read_only keeps read tools that can still read Secrets."
+  - id: c23
+    where: sceneLabels.hour
+    claim: "The token lasts 1 hour."
+    source: token
+    url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_token/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured: exp minus iat = 3600 seconds for --duration=1h on a throwaway kind cluster, Kubernetes v1.37. Reported to the checker, not run again by the checker."
+  - id: c24
+    where: sceneLabels.listSub
+    claim: "List Pods: yes; delete: no; Secrets: no (scene labels deleSub, listSub, secSub)."
+    source: rbac
+    url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Same three answers as steps.test.body.1, measured on the throwaway cluster. Reported to the checker, not run again by the checker."
+  - id: c25
+    where: sceneLabels.del2Sub
+    claim: "A read-only MCP server does not offer the delete tool."
+    source: kms-config
+    url: https://github.com/containers/kubernetes-mcp-server/blob/main/docs/configuration.md
+    passage: "A hidden tool cannot be called."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Passage has formatting marks in the source. The pods_delete tool is not annotated read only, so read_only hides it. A hidden tool cannot be called."

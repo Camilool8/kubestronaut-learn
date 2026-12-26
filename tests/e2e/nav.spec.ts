@@ -20,9 +20,9 @@ const LIVE_LESSONS = readyLessons(chapters).length;
 const LIVE_NOUN = LIVE_LESSONS === 1 ? "live lesson" : "live lessons";
 // Lessons are published one by one: the tests read chapter 4's counts from the curriculum and name none.
 const LIVE_IN_04 = ch04.lessons.filter((l) => l.status === "ready").length;
-/** A chapter with no published lesson yet, and its first lesson. */
-const EMPTY = chapters.find((c) => c.lessons.every((l) => l.status !== "ready"))!;
-const SOON = EMPTY.lessons[0]!.id;
+/** The first lesson that is not published yet, and its chapter. There is none once the course is complete. */
+const WAITING = chapters.find((c) => c.lessons.some((l) => l.status !== "ready"));
+const SOON = WAITING?.lessons.find((l) => l.status !== "ready")?.id;
 
 const nav = (page: Page) => page.locator("nav[data-course-nav]");
 const menu = (page: Page) => page.locator("button[data-menu]");
@@ -92,7 +92,13 @@ test.describe("1440: the course sidebar", () => {
     await expect(sidebar.locator('[data-ch-toggle][aria-expanded="true"]')).toHaveCount(1);
     await expect(sidebar.locator('[data-nav-chapter="04"] [data-ch-toggle]')).toHaveAttribute("aria-expanded", "true");
     await expect(sidebar.locator('[data-nav-chapter="04"] [data-ch-live]').first()).toHaveText(`${LIVE_IN_04} live`);
-    await expect(sidebar.locator(`[data-nav-chapter="${EMPTY.id}"] [data-ch-live]`)).toHaveCount(0);
+    // A chapter counts its published lessons only.
+    if (WAITING) {
+      const live = WAITING.lessons.filter((l) => l.status === "ready").length;
+      const count = sidebar.locator(`[data-nav-chapter="${WAITING.id}"] [data-ch-live]`);
+      if (live) await expect(count.first()).toHaveText(`${live} live`);
+      else await expect(count).toHaveCount(0);
+    }
     const current = sidebar.locator('[data-nav-tree] a[aria-current="page"]');
     await expect(current).toHaveCount(1);
     await expect(current).toHaveAttribute("href", `${BASE}${URL}`);
@@ -121,8 +127,9 @@ test.describe("1440: the course sidebar", () => {
   });
 
   test("a lesson that is not published yet is a row with no link", async ({ page }) => {
+    test.skip(!WAITING, "every lesson is published");
     await openLesson(page);
-    const chapter = nav(page).locator(`[data-nav-chapter="${EMPTY.id}"]`);
+    const chapter = nav(page).locator(`[data-nav-chapter="${WAITING!.id}"]`);
     await chapter.locator("[data-ch-toggle]").click();
     const soon = chapter.locator(`[data-progress-id="${SOON}"]`);
     await expect(soon).toBeVisible();
@@ -455,7 +462,7 @@ test("reaching 4.4's last step shows the toast once, fills live progress to 100%
   const home = page.locator('main li[data-progress-id="4.4"]');
   await expect(home.first()).toHaveAttribute("data-done");
   await expect(home.first().locator("[data-done-mark]")).toBeVisible();
-  await expect(page.locator(`main li[data-progress-id="${SOON}"]`).first()).not.toHaveAttribute("data-done");
+  if (SOON) await expect(page.locator(`main li[data-progress-id="${SOON}"]`).first()).not.toHaveAttribute("data-done");
 
   await page.goto("04-workloads/");
   const chapterRow = page.locator('main li[data-progress-id="4.4"]');
