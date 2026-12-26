@@ -138,9 +138,9 @@ Checkpoint: **CKA**-ST, **CKA**-AR, **CKAD**-DB, **KCNA**-CA
 | 08.1 | **Volumes.** Ephemeral, config and image volumes. |
 | 08.2 | **PersistentVolumes and claims.** Access modes and reclaim policies. |
 | 08.3 | **StorageClasses.** Storage on demand. |
-| 08.4 | **CSI and the in-tree migration.** Storage drivers move out of core. |
-| 08.5 | **Snapshots, expansion and populators.** Copying and growing data. |
-| 08.6 | **Running data on Kubernetes.** Operators for databases and storage. |
+| 08.4 | **CSI drivers.** Storage drivers move out of core. |
+| 08.5 | **Snapshots and bigger disks.** Copying and growing data. |
+| 08.6 | **Databases on Kubernetes.** Operators for databases and storage. |
 
 ### 09 Resources
 
