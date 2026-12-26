@@ -205,9 +205,9 @@ Checkpoint: **CKA**-AR, **CKAD**-ENV, **KCNA**-KF
 
 | Lesson | What it teaches |
 |---|---|
-| 13.1 | **The plug-in interfaces, together.** CRI, CNI, CSI, device plugins, scheduler plugins. |
-| 13.2 | **Custom resources and CRDs.** Teaching the API new nouns. |
-| 13.3 | **Controllers and operators.** Encoding operations knowledge as a loop. |
+| 13.1 | **Plug-in interfaces.** CRI, CNI, CSI, device plugins, scheduler plugins. |
+| 13.2 | **Custom resources.** Teaching the API new nouns. |
+| 13.3 | **Operators.** Encoding operations knowledge as a loop. |
 | 13.4 | **API aggregation and webhooks.** Extending the API server itself. |
 | 13.5 | **Platform APIs.** Self-service infrastructure through Kubernetes. |
 

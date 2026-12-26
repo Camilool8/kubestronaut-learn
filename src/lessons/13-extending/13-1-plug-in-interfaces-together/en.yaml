@@ -1,0 +1,128 @@
+title: Plug-in interfaces
+summary: >-
+  The kubelet starts no container and sets up no network by itself. Who does?
+
+facts: {}
+
+sceneLabels:
+  kubelet: "kubelet"
+  kubSub: "has sockets"
+  web: "Pod web"
+  start: "must start"
+  run: "Runtime"
+  runSub: "CRI"
+  net: "Network plugin"
+  netSub: "CNI"
+  disk: "CSI driver"
+  diskSub: "mounts the disk"
+  dev: "Device plugin"
+  devSub: "knows the GPUs"
+  addr: "has an address"
+  vol: "has its disk"
+  gpu: "has its GPU"
+  noNet: "No network"
+  noNetSub: "node NotReady"
+  noDisk: "No driver"
+  noDiskSub: "ContainerCreating"
+  noDev: "No device"
+  noDevSub: "Pending"
+  ready: "runs"
+
+codeComments: {}
+
+steps:
+  gaps:
+    short: Sockets
+    label: "Kubernetes leaves gaps on purpose"
+    kind: Concept
+    body:
+      - >-
+        A Pod must start. But the kubelet cannot make a container, a network or a cloud disk. It has <b>sockets</b> for the programs that can.
+      - >-
+        So you choose these programs, and nobody has to <b>change Kubernetes</b> for them.
+    sceneAlt: >-
+      The kubelet with three empty sockets, and the Pod web, which must start.
+
+  cri:
+    short: CRI
+    label: "First, a container runtime"
+    kind: Process
+    body:
+      - >-
+        The kubelet asks the <b>container runtime</b> to make the containers. The language between them is the CRI.
+      - >-
+        containerd speaks it, and CRI-O too. So <b>one can replace the other</b>.
+    cmd: "kubectl get nodes -o wide"
+    sceneAlt: >-
+      The runtime is plugged into the kubelet, and starts the Pod web.
+
+  cni:
+    short: CNI
+    label: "The network has another caller"
+    kind: Process
+    body:
+      - >-
+        Now the Pod needs an address. Here, the kubelet does not call the network plugin. <b>The runtime does</b>, through the CNI.
+      - >-
+        So the network plugin must be on <b>every node</b>, next to the runtime.
+    sceneAlt: >-
+      The network plugin is plugged into the runtime, and not into the kubelet. The Pod web has an address.
+
+  csi:
+    short: CSI
+    label: "Then the disk"
+    kind: Process
+    body:
+      - >-
+        For a volume, the kubelet calls the <b>CSI driver</b> on its node. The driver mounts the disk for the Pod.
+      - >-
+        The maker of the storage writes the driver. You install it, most of the time <b>as Pods</b>.
+    cmd: "kubectl get csidrivers"
+    sceneAlt: >-
+      The CSI driver is plugged into the front of the kubelet. The Pod web has its disk.
+
+  devices:
+    short: Devices
+    label: "And special hardware"
+    kind: Process
+    body:
+      - >-
+        Does the app need a GPU? A <b>device plugin</b> tells the kubelet how many the node has.
+      - >-
+        From then on, the node offers them, and the scheduler counts them <b>like CPU</b>.
+    note:
+      title: "The control plane has sockets too"
+      text: "The scheduler has plugins for its rules. The cloud controller manager connects your cloud."
+    sceneAlt: >-
+      The device plugin is next to the CSI driver. The Pod web has its GPU.
+
+  missing:
+    short: Missing
+    label: "Which part is missing?"
+    kind: Rule
+    body:
+      - >-
+        The error tells you whom to ask. Without a network plugin, <b>the node is NotReady</b>. Without the CSI driver, the Pod stays in <code>ContainerCreating</code>.
+      - >-
+        Without the device plugin, the Pod stays <code>Pending</code>: <b>no node offers a GPU</b>.
+    cmd: "kubectl describe pod web"
+    sceneAlt: >-
+      Three empty sockets, each with what you see: node NotReady, ContainerCreating, and Pending.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        The kubelet calls <b>runtime, CSI driver, device plugin</b>.
+      - >-
+        The runtime calls <b>the network plugin</b>.
+      - >-
+        The error shows <b>which one is missing</b>.
+    leadsTo: "You can plug in programs now. But can you teach the API a new word, for example Backup?"
+    check:
+      question: "A new node is NotReady, and says: cni plugin not initialized. What do you check?"
+      answer: "The network plugin on this node. The runtime found no settings for it."
+    sceneAlt: >-
+      All parts are plugged in, and the Pod web runs.

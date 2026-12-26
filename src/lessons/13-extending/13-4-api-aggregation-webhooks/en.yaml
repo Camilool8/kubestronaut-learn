@@ -1,0 +1,132 @@
+title: API aggregation and webhooks
+summary: >-
+  kubectl top shows the CPU of this moment, and etcd does not know it. Who answers?
+
+facts: {}
+
+sceneLabels:
+  kubectl: "kubectl"
+  top: "top nodes"
+  api: "API server"
+  passes: "passes it on"
+  etcd: "etcd"
+  past: "knows no CPU use"
+  ms: "metrics-server"
+  msSub: "measures now"
+  msDown: "metrics-server"
+  down: "down"
+  other: "all others"
+  otherSub: "still work"
+  ns: "Namespace old"
+  nsSub: "Terminating"
+  hook: "Webhook"
+  hookSub: "may refuse"
+  waits: "asks first"
+  conv: "Conversion webhook"
+  convSub: "v1 to v2"
+  v1: "stored: v1"
+  v2: "you get: v2"
+  failed: "error"
+  one: "Aggregation"
+  two: "Admission"
+  three: "Conversion"
+
+codeComments:
+  "2": who answers for a group
+  "6": calls for this group
+  "9": go to this Service
+
+steps:
+  live:
+    short: Not stored
+    label: "Not everything is in etcd"
+    kind: Concept
+    body:
+      - >-
+        <code>kubectl top</code> shows how much CPU each node uses <b>right now</b>. Nobody stores this in etcd.
+      - >-
+        But you ask the same API server as always. So it must get the answer <b>from another server</b>.
+    cmd: "kubectl top nodes"
+    sceneAlt: >-
+      kubectl top nodes goes to the API server. Next to it is etcd, which knows no CPU use.
+
+  aggregation:
+    short: Pass it on
+    label: "The API server passes it on"
+    kind: Process
+    body:
+      - >-
+        An <b>APIService</b> says: for this API group and version, ask that Service. Here, the group <code>metrics.k8s.io</code> belongs to metrics-server.
+      - >-
+        The API server passes the call on, and brings back the answer. This is <b>API aggregation</b>.
+    cmd: "kubectl get apiservices"
+    sceneAlt: >-
+      The API server passes the call on to metrics-server, which measures now.
+
+  down:
+    short: Down
+    label: "When the helper is down"
+    kind: Rule
+    body:
+      - >-
+        metrics-server is down: <code>kubectl top</code> gives an error. Pods and Deployments still work.
+      - >-
+        But one thing surprises many: a namespace that you delete <b>stays in Terminating</b>. Kubernetes must look into every API group first, and one <b>does not answer</b>.
+    cmd: "kubectl get apiservices | grep False"
+    sceneAlt: >-
+      metrics-server is down. kubectl top gives an error, and the Namespace old stays in Terminating.
+
+  admission:
+    short: Admission
+    label: "A helper that may refuse"
+    kind: Rule
+    body:
+      - >-
+        Before the API server stores a change, it can ask an <b>admission webhook</b>. Is this one down, too?
+      - >-
+        Then <code>failurePolicy</code> decides. With <code>Fail</code>, the normal value, <b>the change is refused</b>. With <code>Ignore</code>, it goes in without a check.
+    cmd: "kubectl get validatingwebhookconfigurations"
+    sceneAlt: >-
+      The API server asks an admission webhook first. It may refuse the change.
+
+  conversion:
+    short: Conversion
+    label: "A helper that translates"
+    kind: Process
+    body:
+      - >-
+        Your kind Backup gets a version v2 with other fields. The object is stored as v1, but some ask for v2. A <b>conversion webhook</b> translates.
+      - >-
+        Without one, only the version name changes. Fields that v2 does not know <b>are missing</b> in the answer.
+    sceneAlt: >-
+      In etcd, the object is stored as v1. The conversion webhook translates it from v1 to v2, and you get v2.
+
+  choose:
+    short: Choose
+    label: "Start with the small one"
+    kind: Rule
+    body:
+      - >-
+        Do you need a new kind? A <b>CRD</b> is enough, and you run no extra API server for it.
+      - >-
+        Take a helper only for what a CRD cannot do. Each one is <b>one more server</b> that must run, day and night.
+    sceneAlt: >-
+      The API server and its three helpers: aggregation, admission, conversion.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Aggregation</b>: another server answers for a group.
+      - >-
+        <b>Admission</b> checks or changes, <b>conversion</b> translates.
+      - >-
+        If a helper is down, look at the APIServices and webhooks.
+    leadsTo: "You can add kinds, controllers and helpers. Can your developers order a database with them?"
+    check:
+      question: "A namespace stays in Terminating, and it is empty. Where do you look?"
+      answer: "At the APIServices. If one is not available, Kubernetes cannot look into its group."
+    sceneAlt: >-
+      The API server and its three helpers: aggregation, admission, conversion.

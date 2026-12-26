@@ -173,9 +173,9 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
-| 13.1 | The plug-in interfaces, together | yes | 48/48 | 18/18 | kcna-mock q30, kcna-mock q32, kcna-mock q60 |  |
-| 13.2 | Custom resources and CRDs | yes | 53/53 | 10/10 | ckad-mock-01 q29, cka-mock-01 q11, kcna-mock q24 |  |
-| 13.3 | Controllers and operators | yes | 48/48 | 9/10 | own cluster |  |
+| 13.1 | Plug-in interfaces | yes | 48/48 | 18/18 | kcna-mock q30, kcna-mock q32, kcna-mock q60 |  |
+| 13.2 | Custom resources | yes | 53/53 | 10/10 | ckad-mock-01 q29, cka-mock-01 q11, kcna-mock q24 |  |
+| 13.3 | Operators | yes | 48/48 | 9/10 | own cluster |  |
 | 13.4 | API aggregation and webhooks | yes | 45/45 | 13/13 | own cluster |  |
 | 13.5 | Platform APIs | yes | 32/32 | none | nothing to run |  |
 

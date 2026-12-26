@@ -1,0 +1,142 @@
+title: Custom resources
+summary: >-
+  Kubernetes knows Pods and Deployments. How do you teach it what a Backup is?
+
+facts: {}
+
+sceneLabels:
+  core: "core group"
+  coreSub: "Pod, Service"
+  apps: "apps"
+  appsSub: "Deployment"
+  unknown: "Backup"
+  unknownSub: "no such kind"
+  mine: "shop.example.com"
+  mineSub: "Backup"
+  crd: "CRD"
+  crdSub: "describes Backup"
+  kubectl: "kubectl"
+  you: "you"
+  api: "API server"
+  checks: "checks the schema"
+  nightly: "Backup nightly"
+  like: "like any object"
+  etcd: "etcd"
+  bad: "keep: 0"
+  badSub: "must be 1 or more"
+  refused: "refused"
+  only: "only stored"
+  node: "Node"
+  nothing: "nothing happens"
+  gone: "Backup nightly"
+  goneSub: "deleted too"
+  crdGone: "kubectl"
+  crdGoneSub: "deletes the CRD"
+
+codeComments:
+  "2": describes a new kind
+  "4": plural, dot, group
+  "10": the word you write in manifests
+  "21": "no schedule: refused"
+  "24": 0 is refused
+
+steps:
+  unknown:
+    short: Unknown
+    label: "A word that nobody knows"
+    kind: Concept
+    body:
+      - >-
+        Your cluster knows many kinds: Pod, Service, Deployment. Your team also wants a kind <b>Backup</b>.
+      - >-
+        Send one today, and you get an error: <b>no matches for kind</b>.
+    sceneAlt: >-
+      The core group and the group apps, each with its kinds. The place of Backup is empty: no such kind.
+
+  crd:
+    short: CRD
+    label: "A CRD adds the word"
+    kind: Process
+    body:
+      - >-
+        A <b>CustomResourceDefinition</b>, or CRD, describes the new kind: its group, its name, and how it looks.
+      - >-
+        Apply it, and the API server knows the kind <b>in a few seconds</b>. You restart nothing.
+    cmd: "kubectl api-resources --api-group=shop.example.com"
+    sceneAlt: >-
+      The CRD, a sheet that describes Backup, adds a new group with the kind Backup.
+
+  object:
+    short: Object
+    label: "Use it like any other"
+    kind: Process
+    body:
+      - >-
+        Now create a Backup, here with the name nightly. An object of your own kind is a <b>custom resource</b>.
+      - >-
+        <code>get</code>, <code>describe</code> and <code>delete</code> work, and RBAC decides who may. It is stored <b>in etcd</b>, next to all the others.
+    cmd: "kubectl get backups"
+    sceneAlt: >-
+      kubectl sends the Backup nightly to the API server, like any object, and it is stored in etcd.
+
+  schema:
+    short: Schema
+    label: "The API server checks it"
+    kind: Rule
+    body:
+      - >-
+        The CRD has a <b>schema</b>: which fields there are, and what may be in them. Here, <code>keep</code> must be 1 or more.
+      - >-
+        Send 0, and the API server <b>refuses</b> it, and names the field.
+    cmd: "kubectl explain backup.spec"
+    sceneAlt: >-
+      A Backup with keep 0 is refused, because the API server checks the schema.
+
+  nothing:
+    short: Nothing
+    label: "And then, nothing happens"
+    kind: Rule
+    body:
+      - >-
+        Wait as long as you like: <b>no backup is made</b>. No Pod starts, and no Job.
+      - >-
+        A CRD brings only the word, and a place to store it. Somebody must <b>read it and act</b>.
+    cmd: "kubectl get pods"
+    sceneAlt: >-
+      The Backup nightly is only stored. On the node, nothing happens.
+
+  delete:
+    short: Delete
+    label: "Careful with delete"
+    kind: Rule
+    body:
+      - >-
+        Delete the CRD, and Kubernetes also deletes <b>every object</b> of this kind, in all namespaces.
+      - >-
+        Create the CRD again, and the list is empty. So <b>make a copy first</b>, also when you remove a tool that brought CRDs.
+    cmd: "kubectl get crd"
+    sceneAlt: >-
+      kubectl deletes the CRD, and the Backup nightly is deleted too.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        A <b>CRD</b> adds a kind to the API.
+      - >-
+        Its <b>schema</b> says what is allowed.
+      - >-
+        Alone, it <b>only stores</b>.
+    leadsTo: "Your Backup is stored, and nobody acts. Who can do the work?"
+    check:
+      question: "You remove a tool, and delete its CRDs too. What else is gone?"
+      answer: "All objects of these kinds, in every namespace."
+    sceneAlt: >-
+      The CRD describes Backup, and the new group shop.example.com is next to the core group and apps.
+
+examDetails:
+  - question: "How do you see which fields a custom resource has?"
+    answer: "With kubectl explain, as for every kind. It reads the schema of the CRD."
+    source: { title: "kubectl explain", url: "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_explain/" }
