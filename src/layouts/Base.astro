@@ -4,6 +4,7 @@ import "../styles/global.css";
 import plexSans400 from "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2?url";
 import plexSans600 from "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff2?url";
 import plexMono400 from "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2?url";
+import { COVER, coverPath } from "../curriculum/covers";
 import { t } from "../i18n/t";
 import ProjectBar from "../components/ProjectBar.astro";
 import CourseNav from "../components/CourseNav.astro";
@@ -16,9 +17,19 @@ interface Props {
    * the page's place. Without one the course nav is only the drawer below 1260px (the home page lists the course).
    */
   sidebar?: boolean;
+  /** The title on a shared link, without the site's name. Left out, `title` is used. */
+  shareTitle?: string;
+  /** False for a page nobody should find or share (the gallery, "page not found"): no cover, no canonical address. */
+  listed?: boolean;
+  /** What the page is, for search engines (schema.org). */
+  data?: Record<string, unknown>[];
 }
-const { title, description, sidebar = false } = Astro.props;
+const { title, description, sidebar = false, shareTitle = title, listed = true, data = [] } = Astro.props;
 const base = import.meta.env.BASE_URL;
+const address = new URL(Astro.url.pathname, Astro.site).href;
+const coverUrl = new URL(`${base}${coverPath(Astro.url.pathname.slice(base.length))}`, Astro.site).href;
+// "<" is escaped so no text can close the script element.
+const structured = JSON.stringify({ "@context": "https://schema.org", "@graph": data }).replace(/</g, "\\u003c");
 // An empty slot renders nothing, so the shell never reserves an empty sidebar track.
 const hasSidebar = sidebar && Astro.slots.has("sidebar");
 ---
@@ -36,6 +47,30 @@ const hasSidebar = sidebar && Astro.slots.has("sidebar");
     <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
     <meta name="description" content={description} />
     <title>{title}</title>
+    <link rel="apple-touch-icon" href={`${base}icon-180.png`} />
+    {
+      listed ? (
+        <>
+          <link rel="canonical" href={address} />
+          <meta name="robots" content="max-image-preview:large" />
+          <meta property="og:type" content="website" />
+          <meta property="og:site_name" content={t("site.name")} />
+          <meta property="og:locale" content="en_US" />
+          <meta property="og:url" content={address} />
+          <meta property="og:title" content={shareTitle} />
+          <meta property="og:description" content={description} />
+          <meta property="og:image" content={coverUrl} />
+          <meta property="og:image:type" content="image/jpeg" />
+          <meta property="og:image:width" content={String(COVER.width)} />
+          <meta property="og:image:height" content={String(COVER.height)} />
+          <meta property="og:image:alt" content={t("cover.alt", { title: shareTitle })} />
+          <meta name="twitter:card" content="summary_large_image" />
+        </>
+      ) : (
+        <meta name="robots" content="noindex" />
+      )
+    }
+    {data.length > 0 && <script is:inline type="application/ld+json" set:html={structured} />}
     <slot name="head" />
   </head>
   <body>

@@ -54,6 +54,18 @@ From the top: what the course is and one main link, three places to start, the w
 
 The cluster on the home page is a canvas with its own small renderer, `src/client/home-hero.ts`. It shares nothing with the scene engine. It takes its colours from the same palette as the lessons through the class `.k8s-palette`, paints its backdrop once, and draws only while it is on screen and the tab is visible. The reader can pause it, as [WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html) asks of motion that lasts more than five seconds.
 
+## Covers and search
+
+A shared link shows a cover: a picture of 1200 by 630 with the page's title and one step of a lesson, without words. `src/engine/cover.ts` draws it at build time, and `src/pages/cover/[...file].jpg.ts` writes one for the home page, the simulator guide, every chapter and every published lesson.
+
+- The step is chosen for you: many objects, drawn large. Where another step says more, name it in `COVER_STEP` (`src/curriculum/covers.ts`).
+- The words are drawn as outlines from the course's own font files, because the machine that builds the site does not have them installed. The build fails when a title or summary does not fit.
+- sharp draws the picture with librsvg, which knows less CSS than a browser. `plainCss` works out what it does not know.
+
+`Base.astro` writes the preview tags, the canonical address and the structured data (`src/curriculum/structured.ts`) of every page. A page with `listed={false}` (the gallery, "page not found") asks not to be indexed. `src/pages/sitemap.xml.ts` lists all the others.
+
+There is no `robots.txt`: crawlers read it only at the root of the domain, and the course lives in a folder of it.
+
 ## The site shell
 
 Every page shares the bar and the course navigation (`src/layouts/Base.astro`, `src/components/ProjectBar.astro`, `src/components/CourseNav.astro`, `src/client/nav.ts`).

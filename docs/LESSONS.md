@@ -144,6 +144,8 @@ Visibility contract: `render` sets every actor's opacity with `setOpacity` from 
 
 Mark the lesson ready by adding its id to `READY` in `src/curriculum/ready.ts` (one line). That publishes the page, lists it on the home page and links it as the previous lesson's Next lesson. A lesson is ready exactly when its folder exists: `tests/unit/curriculum.test.ts` fails if either side is missing. Re-importing the curriculum does not touch `ready.ts`.
 
+Look at the lesson's cover too, the picture a shared link shows: `dist/cover/<chapter>/<lesson>.jpg` after a build. If the step on it does not say what the lesson is about, name a better one in `COVER_STEP` (`src/curriculum/covers.ts`).
+
 ## What the checks hold a lesson to
 
 `pnpm check` runs these against every lesson:
