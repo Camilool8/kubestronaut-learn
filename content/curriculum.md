@@ -194,7 +194,7 @@ Checkpoint: **CKA**-AR, **CKAD**-ENV, **KCNA**-CO
 | 12.5 | **Pod Security Standards.** Privileged, Baseline, Restricted. |
 | 12.6 | **Hardening a Pod.** securityContext, capabilities, seccomp, AppArmor, SELinux, user namespaces. Least privilege inside the container. |
 | 12.7 | **Secrets done right.** Encryption at rest, KMS and external stores. |
-| 12.8 | **Isolation and multi-tenancy.** Sandboxes, node protection, tenants. |
+| 12.8 | **Multi-tenancy.** Sandboxes, node protection, tenants. |
 | 12.9 | **Supply chain security.** From source to signed, scanned, admitted image. |
 | 12.10 | **Runtime security, audit logs and detection.** Seeing an attack as it happens. |
 | 12.11 | **Cluster hardening and compliance.** CIS benchmarks, upgrades, API exposure. |

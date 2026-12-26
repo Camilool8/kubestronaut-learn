@@ -1,0 +1,29 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: kcna-mock, question: q38, title: "Only trustworthy images", domain: Container Orchestration }
+  reason: "The question asks which practices keep out images that you cannot trust."
+ownCluster:
+  kubeadm: |
+    kubectl run web --image=nginx:1.27
+    kubectl wait --for=condition=Ready pod/web --timeout=60s
+    # The digest of the image that really runs.
+    kubectl get pod web -o jsonpath='{.status.containerStatuses[0].imageID}'
+    # Start a Pod with this digest, and not with the tag.
+    kubectl run pinned --image=$(kubectl get pod web -o jsonpath='{.status.containerStatuses[0].imageID}')
+    kubectl wait --for=condition=Ready pod/pinned --timeout=60s
+    kubectl get pod pinned -o jsonpath='{.spec.containers[0].image}'
+    # Clean up.
+    kubectl delete pod web pinned
+  k3s: |
+    kubectl run web --image=nginx:1.27
+    kubectl wait --for=condition=Ready pod/web --timeout=60s
+    # The digest of the image that really runs.
+    kubectl get pod web -o jsonpath='{.status.containerStatuses[0].imageID}'
+    # Start a Pod with this digest, and not with the tag.
+    kubectl run pinned --image=$(kubectl get pod web -o jsonpath='{.status.containerStatuses[0].imageID}')
+    kubectl wait --for=condition=Ready pod/pinned --timeout=60s
+    kubectl get pod pinned -o jsonpath='{.spec.containers[0].image}'
+    # Clean up.
+    kubectl delete pod web pinned
+  differences: "none"
