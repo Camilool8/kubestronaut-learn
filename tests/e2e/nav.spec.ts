@@ -158,7 +158,7 @@ test.describe("1440: the course sidebar", () => {
 test.describe("390: the bar and the drawer", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("the bar shows the kubestronaut-sim mark and the kubestronaut-learn word mark", async ({ page }) => {
+  test("the bar shows the kubestronaut-sim mark; the word mark gives its place to the lesson's name", async ({ page }) => {
     await openLesson(page);
     const bar = page.locator("header.project-bar");
     const mark = bar.locator("[data-brand] svg");
@@ -170,7 +170,9 @@ test.describe("390: the bar and the drawer", () => {
     await expect(mark.locator('circle[fill="none"][stroke]')).toHaveCount(1);
     const word = bar.locator("[data-word-mark]");
     await expect(word).toHaveText("kubestronaut-learn");
-    await expect(word).toBeVisible();
+    await expect(word).toBeHidden();
+    await expect(bar.locator(".bar-title")).toHaveText((await page.locator("h1").textContent())!);
+    await expect(bar.locator(".bar-title")).toBeVisible();
     const colours = await page.evaluate(() => {
       const tail = document.querySelector("[data-word-mark] .word-mark-tail")!;
       const probe = document.createElement("i");

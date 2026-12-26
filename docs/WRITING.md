@@ -86,6 +86,7 @@ Some facts are worth knowing for an exam and still do not belong in a step: a li
 ## Titles, labels and summary
 
 - A step's `label` says the point: "Most of each server sits unused", not "Idle machines".
+- A `label` has about 35 characters at most: on a phone it stands above the picture, on one line.
 - The summary is one or two sentences: the question the lesson answers.
 - Labels in the picture and words in the text are the same words.
 

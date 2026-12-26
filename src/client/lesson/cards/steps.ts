@@ -34,6 +34,8 @@ export function stepsCard(ctx: LessonCtx): StepsCard {
   const nextTexts = all<HTMLElement>(root, "[data-next-text]");
   /** On the last step each Next button gives way to a link beside it: to the next lesson or back to the chapter. */
   const endLinks = all<HTMLAnchorElement>(root, "a[data-end-link]");
+  /** Below 900px: the title above the picture and the "5 of 11" beside the segments, one element per step. */
+  const perStep = all<HTMLElement>(root, "[data-for-step]");
   const live = root.querySelector<HTMLElement>("#lesson-live")!;
   /** Next's label on each step (from the build, via nextLabel). */
   const nextLabels = JSON.parse(root.dataset.nextLabels ?? "[]") as string[];
@@ -54,6 +56,7 @@ export function stepsCard(ctx: LessonCtx): StepsCard {
 
   function chrome(n: number): void {
     items.forEach((li, i) => (i === n - 1 ? show(li) : conceal(li)));
+    for (const el of perStep) el.toggleAttribute("data-on", el.dataset.forStep === String(n));
     for (const b of backs) b.setAttribute("aria-disabled", String(n === 1));
     for (const el of nextTexts) el.textContent = nextLabels[n - 1] ?? "";
     const active = document.activeElement;
@@ -122,7 +125,7 @@ export function stepsCard(ctx: LessonCtx): StepsCard {
     stepScroll();
   });
 
-  const pinnedAbove = [root.querySelector<HTMLElement>("[data-stage]"), root.querySelector<HTMLElement>('[data-region="bar"]')];
+  const pinnedAbove = [root.querySelector<HTMLElement>('[data-region="stage"]'), root.querySelector<HTMLElement>('[data-region="bar"]')];
   const rail = root.querySelector<HTMLElement>('[data-region="rail"]');
   function readTo(li: HTMLElement): number {
     let bottom = -Infinity;

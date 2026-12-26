@@ -23,8 +23,8 @@ export const CAMERA = {
 export const CAMERA_SETTLE_MS = 120;
 
 /**
- * From 900px, where the text stands beside the picture: how long a played step leaves the picture still, so the new
- * title is what changes first and the eye goes to it before anything moves. Not used under reduced motion.
+ * How long a played step leaves the picture still, so the new title is what changes first and the eye goes to it before
+ * anything moves. Not used under reduced motion.
  */
 export const READ_FIRST_MS = 250;
 

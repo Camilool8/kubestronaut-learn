@@ -94,7 +94,7 @@ const ALLOW: { file: string; selector: string; prop: string; value: string; why:
     file: "src/styles/lesson.css",
     prop: "block-size",
     value: "10px",
-    selector: ".ks-js .stage::before",
+    selector: ".ks-js .lesson-stage-region::before",
     why: "stage edge fade, component geometry",
   },
   {
@@ -417,7 +417,7 @@ describe("css source guard", () => {
     const table: [string, number, number, number, string, number][] = [
       ["page-title", 30, 600, 1.15, "-0.02em", 24],
       ["section-title", 22, 600, 1.25, "-0.012em", 20],
-      ["step-title", 24, 600, 1.2, "-0.012em", 22],
+      ["step-title", 24, 600, 1.2, "-0.012em", 20],
       ["card-title", 17, 600, 1.3, "-0.005em", 17],
       ["lead", 17, 400, 1.5, "0", 17],
       ["reading-title", 28, 600, 1.2, "-0.012em", 28],

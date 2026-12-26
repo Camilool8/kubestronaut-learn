@@ -76,10 +76,12 @@ test("390x844: compact head, stage pinned edge to edge at 230-400px, step card r
   const card = await box(page, CARD);
   expect(card.top).toBeGreaterThanOrEqual(stage.bottom + 8);
   expect(card.top).toBeLessThanOrEqual(520);
-  expect(await page.locator("[data-stage]").evaluate((el) => getComputedStyle(el).position)).toBe("sticky");
-  // Pinned: still at the top after the page scrolls.
+  const pinned = '[data-region="stage"]';
+  expect(await page.locator(pinned).evaluate((el) => getComputedStyle(el).position)).toBe("sticky");
+  // Pinned: the title and the picture are still at the top after the page scrolls.
   await page.evaluate(() => scrollTo(0, 600));
-  expect((await box(page, "[data-stage]")).top).toBe(0);
+  expect((await box(page, pinned)).top).toBe(0);
+  expect(await inViewport(page, ".stage-titles [data-on]")).toBe(true);
   // Badges, summary and the full source list live in one closed row, after the reading.
   const about = page.locator("details[data-about]");
   await about.locator("summary").evaluate((el) => el.scrollIntoView({ block: "center" }));
@@ -283,7 +285,7 @@ for (const size of [
   { width: 390, height: 844 },
   { width: 360, height: 740 },
 ]) {
-  test(`${size.width}x${size.height} first screen: one-line title and trail, stage, and the step title with four lines above the bar`, async ({
+  test(`${size.width}x${size.height} first screen: the lesson's name in the bar, the title, the stage, and six lines of text above the bar`, async ({
     browser,
     baseURL,
   }) => {
@@ -292,26 +294,26 @@ for (const size of [
     const m = await page.evaluate(() => {
       const rect = (s: string) => document.querySelector(s)!.getBoundingClientRect();
       const lh = (el: Element) => parseFloat(getComputedStyle(el).lineHeight);
-      const h1 = document.querySelector("h1")!;
-      const where = document.querySelector(".lesson-where")!;
+      const name = document.querySelector(".bar-title")!;
+      const title = document.querySelector(".stage-titles [data-on]")!;
       const li = document.querySelector("ol[data-steps] > li:not([hidden])")!;
       return {
         y: scrollY,
-        h1: h1.getBoundingClientRect().height / lh(h1),
-        where: where.getBoundingClientRect().height / lh(where),
+        name: name.getBoundingClientRect().height / lh(name),
+        title: title.getBoundingClientRect().bottom,
         stage: rect("[data-stage]").top,
         card: li.getBoundingClientRect().top,
-        h2: li.querySelector("h2")!.getBoundingClientRect().bottom,
+        text: li.querySelector("p:not(.step-meta)")!.getBoundingClientRect().top,
         line: lh(li.querySelector("p:not(.step-meta)")!),
         bar: rect('[data-region="bar"]').top,
       };
     });
     expect(m.y).toBe(0);
-    if (size.width === 390) expect(m.h1, "title lines").toBeLessThan(1.5);
-    expect(m.where, "trail lines").toBeLessThan(1.5);
+    expect(m.name, "one line for the lesson's name").toBeLessThan(1.5);
+    expect(m.title, "the title is above the picture").toBeLessThanOrEqual(m.stage);
     expect(m.stage, JSON.stringify(m)).toBeLessThanOrEqual(140);
     expect(m.card, JSON.stringify(m)).toBeLessThanOrEqual(520);
-    expect(m.h2 + 4 * m.line, JSON.stringify(m)).toBeLessThanOrEqual(m.bar);
+    expect(m.text + 6 * m.line, JSON.stringify(m)).toBeLessThanOrEqual(m.bar);
     await context.close();
   });
 }
@@ -419,7 +421,7 @@ for (const c of [
           title: li.querySelector("h2")!.getBoundingClientRect().top,
           text: Math.max(...kids.map((k) => k.getBoundingClientRect().bottom)),
           edge: which === "stage" ? stage.bottom : 0,
-          stageTop: stage.top,
+          stageTop: document.querySelector('[data-region="stage"]')!.getBoundingClientRect().top,
           barTop: bar.top,
           y: scrollY,
         };
@@ -552,7 +554,7 @@ for (const size of [
     await page.setViewportSize(size);
     await openLesson(page, 1);
     await page.evaluate(() => scrollTo(0, 400));
-    const stage = await box(page, "[data-stage]");
+    const stage = await box(page, '[data-region="stage"]');
     const bar = await box(page, '[data-region="bar"]');
     expect(stage.top).toBeCloseTo(8, 0);
     expect(stage.height, JSON.stringify({ stage, bar })).toBeLessThanOrEqual(size.height * 0.55);
@@ -568,6 +570,7 @@ test("402x714: every step's title and whole text show with the picture, above th
   const { context, page } = await touchPage(browser, baseURL, { width: 402, height: 714 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openLesson(page, 1);
+  let stageTop: number | undefined;
   for (let n = 1; n <= TOTAL; n++) {
     if (n > 1) await page.locator('.lesson-bar button[data-go="next"]').click();
     await expect(page.locator(`[data-step-dot="${n}"]`)).toHaveAttribute("aria-current", "step");
@@ -575,13 +578,59 @@ test("402x714: every step's title and whole text show with the picture, above th
       const li = document.querySelector("[data-steps] > li:not([hidden])")!;
       const text = [...li.querySelectorAll(".step-face > p:not(.step-meta)")].at(-1)!;
       return {
-        title: li.querySelector("h2")!.getBoundingClientRect().top - document.querySelector("[data-stage]")!.getBoundingClientRect().bottom,
+        title: document.querySelector("[data-stage]")!.getBoundingClientRect().top - document.querySelector(".stage-titles [data-on]")!.getBoundingClientRect().bottom,
+        name: document.querySelector(".stage-titles [data-on]")!.textContent === li.querySelector("h2")!.textContent,
+        stage: document.querySelector("[data-stage]")!.getBoundingClientRect().top,
         room: document.querySelector('[data-region="bar"]')!.getBoundingClientRect().top - text.getBoundingClientRect().bottom,
       };
     });
-    expect(m.title, `step ${n}: the title is clear of the picture`).toBeGreaterThanOrEqual(0);
+    expect(m.title, `step ${n}: the title is above the picture`).toBeGreaterThanOrEqual(0);
+    expect(m.name, `step ${n}: it is this step's title`).toBe(true);
+    stageTop ??= m.stage;
+    expect(m.stage, `step ${n}: the picture has not moved`).toBe(stageTop);
     expect(m.room, `step ${n}: the text ends above the bar`).toBeGreaterThanOrEqual(0);
   }
+  await context.close();
+});
+
+for (const size of [
+  { width: 390, height: 844 },
+  { width: 1440, height: 900 },
+]) {
+  test(`${size.width}x${size.height}: after Next the picture waits for the title`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await openLesson(page, 5);
+    // The picture (its frame and its objects) is as it was for at least 200ms after the click.
+    const moved = await page.evaluate(
+      () =>
+        new Promise<number>((done) => {
+          const svg = document.querySelector("svg[data-scene]")!;
+          const shot = () => svg.getAttribute("viewBox") + svg.querySelector(".scene-actors")!.innerHTML;
+          const before = shot();
+          const t0 = performance.now();
+          document.querySelector<HTMLElement>('[data-controls] [data-go="next"]')!.click();
+          const look = () => (shot() !== before ? done(performance.now() - t0) : requestAnimationFrame(look));
+          requestAnimationFrame(look);
+        }),
+    );
+    expect(moved).toBeGreaterThanOrEqual(200);
+  });
+}
+
+test("402px: every lesson's titles fit one line above the picture", async ({ browser, baseURL }) => {
+  test.setTimeout(180_000);
+  const { context, page } = await touchPage(browser, baseURL, { width: 402, height: 714 });
+  const long: string[] = [];
+  for (const ch of chapters)
+    for (const l of ch.lessons.filter((x) => x.status === "ready")) {
+      await page.goto(lessonPath(ch, l), { waitUntil: "domcontentloaded" });
+      await page.evaluate(() => document.fonts.ready);
+      const bad = await page.locator(".stage-titles p").evaluateAll((ps) =>
+        ps.filter((p) => p.getBoundingClientRect().height > 1.5 * parseFloat(getComputedStyle(p).lineHeight)).map((p) => p.textContent),
+      );
+      long.push(...bad.map((t) => `${l.id}: ${t}`));
+    }
+  expect(long).toEqual([]);
   await context.close();
 });
 
