@@ -1,0 +1,334 @@
+lesson: "7.4"
+claims:
+  - id: c1
+    where: summary
+    claim: "With no policy every Pod can call the database."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "By default, a pod is non-isolated for ingress; all inbound connections are allowed."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster, reported to the checker; not run by the checker. With no policy, web, api and monitor all reached db on 5432."
+  - id: c2
+    where: steps.open.body.1
+    claim: "Every Pod can call every Pod; api and web can both call the database."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "By default, a pod is non-isolated for ingress; all inbound connections are allowed."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster, reported to the checker; not run by the checker. With no policy, web, api and monitor all reached db on 5432. The page speaks of ingress and egress separately; both are open by default."
+  - id: c3
+    where: steps.open.body.2
+    claim: "If somebody breaks into web, they can go straight to the data."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "By default, a pod is non-isolated for ingress; all inbound connections are allowed."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "A consequence of the default, not a sentence of the page."
+  - id: c4
+    where: steps.closed.body.1
+    claim: "A NetworkPolicy chooses Pods by label; from then on those Pods are closed to calls in (ingress)."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "A pod is isolated for ingress if there is any NetworkPolicy that both selects the pod and has \"Ingress\" in its policyTypes"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Condition: the Pods are closed only for the direction in policyTypes. The lesson's policy has policyTypes [Ingress], so calls out of db stay open. The lesson says 'they are closed' and means the way in."
+  - id: c5
+    where: steps.closed.body.2
+    claim: "Only api, on port 5432, may call db; a call from web gets no answer."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "the only allowed connections into the pod are those from the pod's node and those allowed by the ingress list"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster, reported to the checker; not run by the checker. With the lesson's policy only api reached db; web did not. How web fails depends on the plugin: the Declare page shows a timeout ('wget: download timed out'); practice.yaml says k3s refuses at once. The pod's own node can always reach the Pod."
+  - id: c6
+    where: steps.closed.note
+    claim: "Replies to an allowed call are allowed too."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "Reply traffic for those allowed connections will also be implicitly allowed."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c7
+    where: steps.more.body.1
+    claim: "A second policy can open the way for monitor, and the first policy stays as it is."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "Network policies do not conflict; they are additive."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster, reported to the checker; not run by the checker. With a second policy for monitor, api and monitor reached db and web did not."
+  - id: c8
+    where: steps.more.body.2
+    claim: "Policies add up: a policy can open a way, but it never closes one that another policy opened."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "the connections allowed in that direction from that pod is the union of what the applicable policies allow."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Condition: this holds in one direction. For a call to work, the egress policy on the source and the ingress policy on the destination must both allow it (page: 'both the egress policy on the source pod and the ingress policy on the destination pod need to allow the connection'). Measured: an Egress policy on api stopped api from reaching db although db's ingress policy allowed api. So a policy for the other direction can stop a way that is open in one direction."
+  - id: c9
+    where: steps.all.body.1
+    claim: "podSelector: {} chooses all Pods in the namespace of the policy."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "An empty podSelector selects all pods in the namespace."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster, reported to the checker; not run by the checker. With podSelector {} and policyTypes [Ingress] and no rules, nobody reached db."
+  - id: c10
+    where: steps.all.body.2
+    claim: "With no rules in the list, nobody may come in; it is a default deny for ingress."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "a NetworkPolicy that selects all pods but does not allow any ingress traffic to those pods"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster, reported to the checker; not run by the checker. With podSelector {} and policyTypes [Ingress] and no rules, nobody reached db. Condition: the pod's own node can still reach the Pod, and a Pod can always reach itself."
+  - id: c11
+    where: steps.out.body.1
+    claim: "A policy with type Egress closes the way out."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "A pod is isolated for egress if there is any NetworkPolicy that both selects the pod and has \"Egress\" in its policyTypes"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c12
+    where: steps.out.body.2
+    claim: "A policy that closes the way out also blocks DNS, so the Pod cannot ask for names."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "A default deny all egress policy also blocks DNS traffic."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster, reported to the checker; not run by the checker. With an Egress policy for api and no rules, api could not reach db by name."
+  - id: c13
+    where: steps.out.body.2
+    claim: "Opening port 53 lets the Pod ask CoreDNS for names."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "If your workloads need DNS resolution, you must add a separate NetworkPolicy that allows egress to your cluster's DNS service."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster, reported to the checker; not run by the checker. After opening port 53 (UDP and TCP) the name resolved. The Network Policies page never names port 53; only the measurement supports it. The call to db still failed after that: the Pod also needs an egress rule to db itself. So 'open port 53 first' is right, but port 53 alone does not make the calls work."
+  - id: c15
+    where: steps.plugin.body.1
+    claim: "The network plugin closes the ways; Kubernetes only keeps the policy."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "Network policies are implemented by the network plugin."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c16
+    where: steps.plugin.body.2
+    claim: "With a plugin that does not support policies, the policy does nothing."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "Creating a NetworkPolicy resource without a controller that implements it will have no effect."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The Declare page lists plugins with support: Antrea, Calico, Cilium, Kube-router."
+  - id: c17
+    where: steps.plugin.body.2
+    claim: "A policy can be made on a cluster whose plugin does not support it."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "Creating a NetworkPolicy resource without a controller that implements it will have no effect."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c18
+    where: steps.recap.body.1
+    claim: "Without a policy, all is open."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "By default, a pod is non-isolated for ingress; all inbound connections are allowed."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster, reported to the checker; not run by the checker. With no policy, web, api and monitor all reached db on 5432."
+  - id: c19
+    where: steps.recap.body.2
+    claim: "A policy closes the Pods it chooses, and lists who may come in."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "A pod is isolated for ingress if there is any NetworkPolicy that both selects the pod and has \"Ingress\" in its policyTypes"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster, reported to the checker; not run by the checker. With the lesson's policy only api reached db."
+  - id: c20
+    where: steps.recap.body.3
+    claim: "Policies only add."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "Network policies do not conflict; they are additive."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "Same condition as the step 'more': per direction."
+  - id: c21
+    where: steps.recap.check.question
+    claim: "With the way out closed except to db, the Pod cannot find db by its name."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "A default deny all egress policy also blocks DNS traffic."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "An egress rule for db alone does not open the way to CoreDNS."
+  - id: c22
+    where: steps.recap.check.answer
+    claim: "CoreDNS answers on port 53, UDP and TCP."
+    source: dns-debug
+    url: https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/
+    passage: "53/UDP,53/TCP"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "From the page's list of the Service kube-dns."
+  - id: c23
+    where: code
+    claim: "The manifest is a valid NetworkPolicy: podSelector app: db, policyTypes [Ingress], and one ingress rule with a from podSelector app: api and port TCP 5432."
+    source: declare
+    url: https://kubernetes.io/docs/tasks/administer-cluster/declare-network-policy/
+    passage: "podSelector:"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-25
+    note: "Measured on a throwaway kind cluster, reported to the checker; not run by the checker. With the lesson's policy only api reached db on 5432. In the lesson's file, ports is at the same level as from, so the rule is 'from api AND port 5432'."
+  - id: c24
+    where: codeComments.7
+    claim: "podSelector with matchLabels chooses the Pods the policy protects."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "A pod is isolated for ingress if there is any NetworkPolicy that both selects the pod and has \"Ingress\" in its policyTypes"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c25
+    where: codeComments.8
+    claim: "policyTypes Ingress means the way in."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "If no policyTypes are specified on a NetworkPolicy then by default Ingress will always be set"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c26
+    where: codeComments.12
+    claim: "The from podSelector says who may call."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "This policy contains a single from element"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page's examples use podSelector, namespaceSelector and ipBlock in from. The words 'who may call' are the lesson's."
+  - id: c27
+    where: codeComments.14
+    claim: "ports gives the port that may be called."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "If you want to control traffic flow at the IP address or port level for TCP, UDP, and SCTP protocols"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c28
+    where: examDetails.1.answer
+    claim: "In one from item with both a namespaceSelector and a podSelector, a Pod must match both; as two items, one of them is enough."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "A single to/from entry that specifies both namespaceSelector and podSelector selects particular Pods within particular namespaces."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page's two-item case: 'It contains two elements in the from array'. Both selectors in one item means one namespaceSelector together with one podSelector, not two selectors of one kind."
+  - id: c29
+    where: examDetails.2.answer
+    claim: "ipBlock with cidr allows addresses outside the cluster, and except takes a part out again."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "These should be cluster-external IPs, since Pod IPs are ephemeral and unpredictable."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The page shows except only in an example: all of 172.17.0.0/16 except 172.17.1.0/24."
+  - id: c30
+    where: examDetails.3.answer
+    claim: "namespaceSelector with the label kubernetes.io/metadata.name chooses a namespace by name; every namespace has it."
+    source: netpol
+    url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+    passage: "The Kubernetes control plane sets an immutable label kubernetes.io/metadata.name on all namespaces"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+  - id: c31
+    where: exam
+    claim: "CKA domain Services and Networking has a weight of 20%."
+    source: cka-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum.pdf
+    passage: "20% - Servicing and Networking"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25
+    note: "The PDF spells the domain 'Servicing and Networking'; the lesson uses 'Services and Networking'. The PDF names no version."
+  - id: c32
+    where: exam
+    claim: "The CKA curriculum lists defining and enforcing Network Policies."
+    source: cka-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKA_Curriculum.pdf
+    passage: "Define and enforce Network Policies"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-25

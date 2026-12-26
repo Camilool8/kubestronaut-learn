@@ -1,0 +1,145 @@
+title: NetworkPolicy
+summary: >-
+  Every Pod can call your database, also the ones that should not. How do you close the way?
+
+factsTitle: Calls to db
+
+facts:
+  callers:
+    short: "Pod can call db|Pods can call db"
+    label: Pods that can call db
+
+sceneLabels:
+  web: "Pod web"
+  api: "Pod api"
+  db: "Pod db"
+  dns: "CoreDNS"
+  monitor: "Pod monitor"
+  policy: "NetworkPolicy"
+  policySub: "to db: only api"
+  second: "A second policy"
+  secondSub: "to db: monitor too"
+  deny: "NetworkPolicy"
+  denySub: "all Pods, no way in"
+  out: "NetworkPolicy"
+  outSub: "from api: no way out"
+  plugin: "Network plugin"
+  shut: "all closed"
+  noAnswer: "no answer"
+  noName: "no names"
+
+codeComments:
+  "7": the Pods it protects
+  "8": Ingress is the way in
+  "12": who may call them
+  "14": on this port
+
+steps:
+  open:
+    short: All open
+    label: "At first, all is open"
+    kind: Concept
+    body:
+      - >-
+        Every Pod can call every Pod. So <code>api</code> can call the database, but <b><code>web</code> can too</b>.
+      - >-
+        If somebody breaks into <code>web</code>, they can go <b>straight to the data</b>.
+    cmd: "kubectl exec web -- nc -zv -w 2 db 5432"
+    sceneAlt: >-
+      The Pods web and api both have an arrow to the Pod db.
+
+  closed:
+    short: One way in
+    label: "A policy closes the way in"
+    kind: Process
+    body:
+      - >-
+        A <b>NetworkPolicy</b> chooses Pods by their label, here <code>db</code>. Now the way in to them is closed.
+      - >-
+        Then it lists <b>who may come in</b>: only <code>api</code>, on port 5432. A call from <code>web</code> gets no answer.
+    note:
+      title: "And the answers?"
+      text: "They always come back. You allow the call, and its answer is allowed too."
+    cmd: "kubectl apply -f db-policy.yaml"
+    sceneAlt: >-
+      A line goes around the Pod db. The arrow from api goes in. The arrow from web stops before the line, and a stamp says no answer.
+
+  more:
+    short: One more
+    label: "Policies only add"
+    kind: Rule
+    body:
+      - >-
+        Now <code>monitor</code> has to reach the database too. You write <b>a second policy</b>, and leave the first as it is.
+      - >-
+        Policies add up. A policy can open a way in, but it <b>never closes</b> one that another policy opened.
+    cmd: "kubectl get networkpolicies"
+    sceneAlt: >-
+      A second policy lies next to the first. The Pods api and monitor both have an arrow to db.
+
+  all:
+    short: All closed
+    label: "Close all, then open"
+    kind: Action
+    body:
+      - >-
+        A policy with <b>an empty selector</b>, <code>podSelector: {}</code>, chooses all the Pods of its namespace.
+      - >-
+        Without a list, nobody may come in. <b>Start with this one</b>, and then open each way that you need.
+    cmd: "kubectl describe networkpolicy"
+    sceneAlt: >-
+      The three Pods are in one namespace, and no arrow is left. A stamp says all closed.
+
+  out:
+    short: The way out
+    label: "Do not forget DNS"
+    kind: Rule
+    body:
+      - >-
+        A policy can also close <b>the way out</b>, with the type <code>Egress</code>.
+      - >-
+        But then the Pod cannot even ask CoreDNS for names. So <b>open port 53</b> first, and then each way that it needs.
+    sceneAlt: >-
+      A line goes around the Pod api. Its arrow to CoreDNS stops at the line, and a stamp says no names.
+
+  plugin:
+    short: Who does it
+    label: "The network plugin does the work"
+    kind: Rule
+    body:
+      - >-
+        Kubernetes only keeps the policy. The <b>network plugin</b> closes the ways.
+      - >-
+        Not all plugins can do this. With one that cannot, you can still make a policy, but it <b>does nothing</b>.
+    cmd: "kubectl get pods -n kube-system"
+    sceneAlt: >-
+      The network plugin reads the policy, and puts the line around the Pod db.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        Without a policy, <b>all is open</b>.
+      - >-
+        A policy <b>closes</b> the Pods it chooses, and lists who may come in.
+      - >-
+        Policies <b>only add</b>.
+    leadsTo: "Only api can call the database now. But can somebody read what they say?"
+    check:
+      question: "You close the way out of a Pod, but leave the way to db open. It still cannot find db. What did you forget?"
+      answer: "DNS. The Pod needs a way to CoreDNS, on port 53, UDP and TCP."
+    sceneAlt: >-
+      A line goes around the Pod db. Only the arrow from the Pod api goes in, and the arrow from web stops.
+
+examDetails:
+  - question: "Two selectors under <code>from</code>: when does a Pod need both?"
+    answer: "In one list item, with one dash, a Pod must match both. With two dashes, one of them is enough."
+    source: { title: "Network Policies", url: "https://kubernetes.io/docs/concepts/services-networking/network-policies/" }
+  - question: "How do you allow addresses outside the cluster?"
+    answer: "With <code>ipBlock</code> and a <code>cidr</code>. With <code>except</code> you take a part out again."
+    source: { title: "Network Policies", url: "https://kubernetes.io/docs/concepts/services-networking/network-policies/" }
+  - question: "How do you choose a namespace by its name?"
+    answer: "With a <code>namespaceSelector</code> and the label <code>kubernetes.io/metadata.name</code>, which each namespace has."
+    source: { title: "Network Policies", url: "https://kubernetes.io/docs/concepts/services-networking/network-policies/" }

@@ -1,0 +1,29 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: ckad-mock-01, question: q37, title: "Terminate TLS at the Ingress", domain: Services and Networking }
+  reason: "The question asks for a TLS Secret that an Ingress uses. It does not use cert-manager."
+ownCluster:
+  kubeadm: |
+    # Install cert-manager first (the lesson was checked with v1.21.3).
+    # Let's Encrypt does not sign example.com for you, so here an Issuer signs by itself.
+    printf 'apiVersion: cert-manager.io/v1\nkind: Issuer\nmetadata: { name: lab }\nspec: { selfSigned: {} }\n' | kubectl apply -f -
+    # Save the manifest from the lesson as shop-cert.yaml. This takes the Certificate from it, with the new Issuer.
+    sed -e '1,/^---/d' -e 's/lets-encrypt/lab/' shop-cert.yaml | kubectl apply -f -
+    kubectl get issuer,certificate
+    kubectl get secret shop-tls -o jsonpath='{.data.tls\.crt}' | base64 -d | openssl x509 -noout -dates
+    kubectl delete certificate shop
+    kubectl delete issuer lab
+    kubectl delete secret shop-tls
+  k3s: |
+    # Install cert-manager first (the lesson was checked with v1.21.3).
+    # Let's Encrypt does not sign example.com for you, so here an Issuer signs by itself.
+    printf 'apiVersion: cert-manager.io/v1\nkind: Issuer\nmetadata: { name: lab }\nspec: { selfSigned: {} }\n' | kubectl apply -f -
+    # Save the manifest from the lesson as shop-cert.yaml. This takes the Certificate from it, with the new Issuer.
+    sed -e '1,/^---/d' -e 's/lets-encrypt/lab/' shop-cert.yaml | kubectl apply -f -
+    kubectl get issuer,certificate
+    kubectl get secret shop-tls -o jsonpath='{.data.tls\.crt}' | base64 -d | openssl x509 -noout -dates
+    kubectl delete certificate shop
+    kubectl delete issuer lab
+    kubectl delete secret shop-tls
+  differences: "Neither kubeadm nor k3s installs cert-manager, so install it on both first."
