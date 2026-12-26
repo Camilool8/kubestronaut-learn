@@ -58,7 +58,7 @@ export function stageCard(ctx: LessonCtx, { facts, code, captions }: { facts: Fa
 
   /**
    * Before the scene exists the facts and code follow the request directly; after, the runner's events do.
-   * Text first: where the text stands beside the picture (900px and up), a played step waits READ_FIRST_MS.
+   * Text first: a played step waits READ_FIRST_MS.
    * Then camera first: it frames what stays and what comes (wide), holds still for CAMERA_SETTLE_MS, plays,
    * then frames the target alone, which moves only if something left. A jump frames the target in one move, then
    * renders it. Under reduced motion the camera cuts and nothing waits.
@@ -108,8 +108,8 @@ export function stageCard(ctx: LessonCtx, { facts, code, captions }: { facts: Fa
         await moveCamera(frame([to]));
         return;
       }
-      // Text first: beside the picture, the new title shows before anything in the picture moves.
-      if (ctx.layout.rail() && !ctx.reduceMotion() && !(await still(READ_FIRST_MS))) return;
+      // Text first: the new title shows before anything in the picture moves.
+      if (!ctx.reduceMotion() && !(await still(READ_FIRST_MS))) return;
       // What the play moves (a move's path and arc, a hop, a shake) is framed with both states; not under reduced
       // motion, where nothing travels.
       const moved = await moveCamera(frame([from, to], ctx.reduceMotion() ? null : (labels?.motionOf(from, to) ?? null)));

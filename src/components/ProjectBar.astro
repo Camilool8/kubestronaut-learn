@@ -5,8 +5,10 @@ import ThemeControl from "./ThemeControl.astro";
 
 interface Props {
   current?: PlaceId;
+  /** The lesson's name: below 900px it takes the word mark's place, so a phone spends one row on both. */
+  title?: string;
 }
-const { current } = Astro.props;
+const { current, title } = Astro.props;
 const base = import.meta.env.BASE_URL;
 import BrandMark from "./BrandMark.astro";
 ---
@@ -17,7 +19,7 @@ import BrandMark from "./BrandMark.astro";
   sit here from 900px; below that they move into the drawer's foot. Without JavaScript the menu is a link to the
   course home (which lists every chapter); src/client/nav.ts swaps in the button.
 */}
-<header class="project-bar">
+<header class:list={["project-bar", title && "has-title"]}>
   <div class="bar-inner">
     <a class="menu-button" data-menu-link href={base}>
       <svg class="menu-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" /></svg>
@@ -31,6 +33,8 @@ import BrandMark from "./BrandMark.astro";
       <BrandMark class="brand-mark" size={24} />
       <span class="word-mark" data-word-mark>kubestronaut<span class="word-mark-tail">-learn</span></span>
     </a>
+    {/* For the eye: the page's h1 stays in the lesson (lesson.css hides its row where this shows). */}
+    {title && <p class="bar-title" aria-hidden="true">{title}</p>}
     <nav class="bar-places" aria-label={t("bar.label")}>
       <ul class="places">
         {
@@ -123,6 +127,25 @@ import BrandMark from "./BrandMark.astro";
     inline-size: var(--icon-l);
     block-size: var(--icon-l);
   }
+  .bar-title {
+    display: none;
+    min-inline-size: 0;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: var(--font-card-title);
+    letter-spacing: var(--ls-card-title);
+    color: var(--text);
+  }
+  @media (max-width: 899.98px) {
+    :global(.ks-js) .has-title .word-mark {
+      display: none;
+    }
+    :global(.ks-js) .bar-title {
+      display: block;
+    }
+  }
   .bar-places {
     display: none;
     align-items: center;
@@ -190,6 +213,12 @@ import BrandMark from "./BrandMark.astro";
     (pointer: coarse) and (max-height: 520px) and (orientation: landscape) {
     .bar-inner {
       padding-block: 0;
+    }
+    :global(.ks-js) .has-title .word-mark {
+      display: none;
+    }
+    :global(.ks-js) .bar-title {
+      display: block;
     }
     /* The theme pill's own padding would make it 50px tall round 44px buttons: without it the pill fits the bar. */
     .bar-places :global(.theme-control) {

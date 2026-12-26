@@ -83,7 +83,10 @@ export function trackerCard(ctx: LessonCtx): Card {
   const trackerSized = untilEnd(
     signal,
     new ResizeObserver(() => {
-      trackerMax = trackerScroll.scrollWidth - trackerScroll.clientWidth;
+      // The paging buttons take room from the row: steps that fit without them do not overflow, or a row that was
+      // narrow once (a phone turned on its side and back) would keep its buttons.
+      const fits = trackerScroll.scrollWidth <= trackerScroll.parentElement!.clientWidth;
+      trackerMax = fits ? 0 : trackerScroll.scrollWidth - trackerScroll.clientWidth;
       trackerEdges();
       revealDot(at, true);
     }),

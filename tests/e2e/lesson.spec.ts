@@ -450,7 +450,7 @@ test.describe("narrow screens", () => {
       // On the last step, as after the walk this test once was: scrolled down to the code, the pinned stage stays.
       await page.locator("[data-code]").scrollIntoViewIfNeeded();
       expect(await inView(), "scrolled to the code").toEqual({ scene: true, next: true });
-      const stage = await page.locator("[data-stage]").evaluate((el) => ({
+      const stage = await page.locator('[data-region="stage"]').evaluate((el) => ({
         position: getComputedStyle(el).position,
         height: el.getBoundingClientRect().height,
       }));
@@ -795,7 +795,7 @@ test.describe("step card, tracker and Next", () => {
     const hits = await page.evaluate(() =>
       [20, 384, 748].map((x) => {
         const el = document.elementFromPoint(x, 3);
-        return el ? !!el.closest("[data-stage]") || el === document.body || el === document.documentElement || !!el.closest("header, .project-bar") : true;
+        return el ? !!el.closest('[data-region="stage"]') || el === document.body || el === document.documentElement || !!el.closest("header, .project-bar") : true;
       }),
     );
     expect(hits).toEqual([true, true, true]);
