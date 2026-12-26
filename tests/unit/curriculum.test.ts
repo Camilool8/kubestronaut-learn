@@ -52,6 +52,9 @@ test("ready status comes from the hand-edited READY list, and every entry is a c
   expect([...ready].sort()).toEqual([...READY].sort());
 });
 
+/** Time for a test that loads every lesson, on a busy machine too. */
+const ALL = 30_000;
+
 test("exam curriculum links use the current file names, which carry no version", async () => {
   for (const load of Object.values(registry)) {
     const { def } = await load();
@@ -59,9 +62,9 @@ test("exam curriculum links use the current file names, which carry no version",
       expect(s.url, `${def.id} ${s.id}`).toMatch(/\/blob\/main\/[A-Z]+_Curriculum\.pdf$/);
     }
   }
-});
+}, ALL);
 
 // The list, the "Next lesson" button and the page itself name the same lesson.
 test("a lesson has one title, in the list and on its page", async () => {
   for (const id of READY) expect((await loadLesson(id)).text.title, id).toBe(c(`lessons.${id}.title`));
-});
+}, ALL);

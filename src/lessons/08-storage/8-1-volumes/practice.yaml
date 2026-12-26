@@ -1,0 +1,37 @@
+simulator:
+  testable: false
+  reason: "No bank question tests this lesson alone. KCNA q43 needs only the fact that an emptyDir goes with its Pod."
+ownCluster:
+  kubeadm: |
+    # Save the manifest from the lesson as db.yaml, then apply it.
+    kubectl apply -f db.yaml
+    kubectl wait --for=condition=Ready pod/db
+    # One file in the container, and one in the volume.
+    kubectl exec db -- sh -c 'echo order-1 > /tmp/orders; echo order-1 > /data/orders'
+    # Stop the container. Kubernetes starts a new one.
+    kubectl exec db -- kill 1
+    sleep 5
+    kubectl get pod db
+    # The file in the container is gone, the one in the volume is there.
+    kubectl exec db -- ls /tmp /data
+    # The files of the image, only to read.
+    kubectl exec db -- ls /files
+    # Clean up.
+    kubectl delete pod db
+  k3s: |
+    # Save the manifest from the lesson as db.yaml, then apply it.
+    kubectl apply -f db.yaml
+    kubectl wait --for=condition=Ready pod/db
+    # One file in the container, and one in the volume.
+    kubectl exec db -- sh -c 'echo order-1 > /tmp/orders; echo order-1 > /data/orders'
+    # Stop the container. Kubernetes starts a new one.
+    kubectl exec db -- kill 1
+    sleep 5
+    kubectl get pod db
+    # The file in the container is gone, the one in the volume is there.
+    kubectl exec db -- ls /tmp /data
+    # The files of the image, only to read.
+    kubectl exec db -- ls /files
+    # Clean up.
+    kubectl delete pod db
+  differences: "None. The container runtime must support image volumes. The ones of both test clusters do."

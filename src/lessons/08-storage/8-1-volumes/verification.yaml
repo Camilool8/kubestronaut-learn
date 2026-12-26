@@ -1,0 +1,464 @@
+lesson: "8.1"
+claims:
+  - id: c1
+    where: summary
+    claim: "A container that crashes starts again with a clean state, so what it wrote inside is lost."
+    source: volumes
+    url: https://kubernetes.io/docs/concepts/storage/volumes/
+    passage: "After a crash, kubelet restarts the container with a clean state."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c2
+    where: steps.lost.body.1
+    claim: "Files that a container wrote in its own file system are lost when it crashes."
+    source: volumes
+    url: https://kubernetes.io/docs/concepts/storage/volumes/
+    passage: "all of the files that were created or modified during the lifetime of the container are lost"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c3
+    where: steps.lost.body.2
+    claim: "Kubernetes starts a new container from the image, with a clean state, so the file is gone."
+    source: volumes
+    url: https://kubernetes.io/docs/concepts/storage/volumes/
+    passage: "After a crash, kubelet restarts the container with a clean state."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c4
+    where: steps.lost.body.2
+    claim: "A file in the container's own files was gone after kill 1 made the container start again."
+    source: volumes
+    url: https://kubernetes.io/docs/concepts/storage/volumes/
+    passage: "After a crash, kubelet restarts the container with a clean state."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker."
+  - id: c5
+    where: steps.emptydir.body.1
+    claim: "A volume is a folder the Pod gives to its containers; an emptyDir starts empty."
+    source: ephemeral
+    url: https://kubernetes.io/docs/concepts/storage/ephemeral-volumes/
+    passage: "empty at Pod startup, with storage coming locally from the kubelet base directory (usually the root disk) or RAM."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c6
+    where: steps.emptydir.body.2
+    claim: "volumes makes the volume and volumeMounts says where the container sees it."
+    source: volumes
+    url: https://kubernetes.io/docs/concepts/storage/volumes/
+    passage: "specify the volumes to provide for the Pod in .spec.volumes and declare where to mount those volumes into containers"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c7
+    where: steps.emptydir.body.2
+    claim: "After a crash the files in the emptyDir are still there."
+    source: volume-types
+    url: https://kubernetes.io/docs/reference/storage/volume-types/
+    passage: "The data in an emptyDir volume is safe across container crashes."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c8
+    where: steps.emptydir.body.2
+    claim: "The file in the emptyDir was still there after kill 1 made the container start again."
+    source: volume-types
+    url: https://kubernetes.io/docs/reference/storage/volume-types/
+    passage: "The data in an emptyDir volume is safe across container crashes."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker."
+  - id: c9
+    where: steps.emptydir.cmd
+    claim: "kubectl exec db -- ls /data lists the file that was written to the emptyDir before the container stopped."
+    source: volume-types
+    url: https://kubernetes.io/docs/reference/storage/volume-types/
+    passage: "The data in an emptyDir volume is safe across container crashes."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker."
+  - id: c10
+    where: steps.image.body.1
+    claim: "A ConfigMap can be mounted as a volume, so a volume can come with files."
+    source: volume-types
+    url: https://kubernetes.io/docs/reference/storage/volume-types/
+    passage: "A ConfigMap provides a way to inject configuration data into Pods."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c11
+    where: steps.image.body.1
+    claim: "An image volume brings the files of an image into the Pod."
+    source: volume-types
+    url: https://kubernetes.io/docs/reference/storage/volume-types/
+    passage: "An image volume source represents an OCI object (a container image or artifact) which is available on the kubelet's host machine."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c12
+    where: steps.image.body.1
+    claim: "The image volume mounted and showed the files of nginx:1.27."
+    source: image-task
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/image-volumes/
+    passage: "This allows you to mount content from OCI registries inside containers."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker."
+  - id: c13
+    where: steps.image.body.2
+    claim: "The files of an image volume come from an image of their own, apart from the image of the program."
+    source: image-task
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/image-volumes/
+    passage: "mount content from OCI registries inside containers"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c14
+    where: steps.image.body.2
+    claim: "The container can only read the files of an image volume."
+    source: volume-types
+    url: https://kubernetes.io/docs/reference/storage/volume-types/
+    passage: "and will be mounted read-only."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c15
+    where: steps.image.note.text
+    claim: "Image volumes are stable since Kubernetes 1.36."
+    source: image-task
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/image-volumes/
+    passage: "Feature state: Stable since Kubernetes v1.36; enabled by default"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c16
+    where: steps.image.note.text
+    claim: "The container runtime must support image volumes."
+    source: image-task
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/image-volumes/
+    passage: "The container runtime needs to support the image volumes feature"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c17
+    where: steps.image.note.text
+    claim: "Not every container runtime can mount image volumes."
+    source: image-task
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/image-volumes/
+    passage: "The container runtime needs to support the image volumes feature."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c18
+    where: steps.image.cmd
+    claim: "kubectl exec db -- ls /files shows the files of the nginx:1.27 image."
+    source: image-task
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/image-volumes/
+    passage: "This allows you to mount content from OCI registries inside containers."
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker."
+  - id: c19
+    where: steps.hostpath.body.1
+    claim: "A hostPath gives the Pod a file or folder of the node."
+    source: volume-types
+    url: https://kubernetes.io/docs/reference/storage/volume-types/
+    passage: "A hostPath volume mounts a file or directory from the host node's filesystem into your Pod."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c20
+    where: steps.hostpath.body.1
+    claim: "The files of a hostPath stay when the Pod goes."
+    source: volume-types
+    url: https://kubernetes.io/docs/reference/storage/volume-types/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "A Pod wrote a file in a hostPath folder and was deleted. The file was still on the node. Seen on a throwaway kind cluster, Kubernetes v1.37."
+  - id: c21
+    where: steps.hostpath.body.2
+    claim: "On another node a hostPath folder has other files."
+    source: volume-types
+    url: https://kubernetes.io/docs/reference/storage/volume-types/
+    passage: "Pods with identical configuration (such as created from a PodTemplate) may behave differently on different nodes due to different files on the nodes."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c22
+    where: steps.hostpath.body.2
+    claim: "Avoid hostPath: it is a security risk."
+    source: volume-types
+    url: https://kubernetes.io/docs/reference/storage/volume-types/
+    passage: "Using the hostPath volume type presents many security risks. If you can avoid using a hostPath volume, you should."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c23
+    where: steps.hostpath.body.2
+    claim: "A Pod that writes in a hostPath can harm the node."
+    source: volume-types
+    url: https://kubernetes.io/docs/reference/storage/volume-types/
+    passage: "the containers in that Pod may be able to subvert the read-write host mount."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c24
+    where: steps.gone.body.1
+    claim: "When the Pod is deleted the emptyDir goes with it."
+    source: volume-types
+    url: https://kubernetes.io/docs/reference/storage/volume-types/
+    passage: "When a Pod is removed from a node for any reason, the data in the emptyDir is deleted permanently."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c25
+    where: steps.gone.body.2
+    claim: "An emptyDir is fine for a cache and not for data that must stay."
+    source: ephemeral
+    url: https://kubernetes.io/docs/concepts/storage/ephemeral-volumes/
+    passage: "Some applications need additional storage but don't care whether that data is stored persistently across restarts."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c26
+    where: steps.recap.body.1
+    claim: "A volume is a folder the Pod gives to its containers."
+    source: volumes
+    url: https://kubernetes.io/docs/concepts/storage/volumes/
+    passage: "specify the volumes to provide for the Pod in .spec.volumes and declare where to mount those volumes into containers"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c27
+    where: steps.recap.body.2
+    claim: "An emptyDir outlives the container."
+    source: volume-types
+    url: https://kubernetes.io/docs/reference/storage/volume-types/
+    passage: "The data in an emptyDir volume is safe across container crashes."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c28
+    where: steps.recap.body.2
+    claim: "An emptyDir does not outlive the Pod."
+    source: volume-types
+    url: https://kubernetes.io/docs/reference/storage/volume-types/
+    passage: "When a Pod is removed from a node for any reason, the data in the emptyDir is deleted permanently."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c29
+    where: steps.recap.body.3
+    claim: "hostPath is a folder of the node and should be avoided."
+    source: volume-types
+    url: https://kubernetes.io/docs/reference/storage/volume-types/
+    passage: "If you can avoid using a hostPath volume, you should."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c30
+    where: steps.recap.leadsTo
+    claim: "Persistent volumes are not destroyed when the Pod ceases to exist."
+    source: volumes
+    url: https://kubernetes.io/docs/concepts/storage/volumes/
+    passage: "Kubernetes destroys ephemeral volumes; however, Kubernetes does not destroy persistent volumes."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c31
+    where: steps.recap.check.question
+    claim: "Containers in one Pod that need the same files share a volume."
+    source: volume-types
+    url: https://kubernetes.io/docs/reference/storage/volume-types/
+    passage: "All containers in the Pod can read and write the same files in the emptyDir volume."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c32
+    where: steps.recap.check.answer
+    claim: "Put one emptyDir in the Pod and mount it into both containers."
+    source: volume-types
+    url: https://kubernetes.io/docs/reference/storage/volume-types/
+    passage: "All containers in the Pod can read and write the same files in the emptyDir volume."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c33
+    where: codeComments.11
+    claim: "The container sees the volume orders at /data."
+    source: volumes
+    url: https://kubernetes.io/docs/concepts/storage/volumes/
+    passage: "declare where to mount those volumes into containers in .spec.containers[*].volumeMounts"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c34
+    where: codeComments.15
+    claim: "An emptyDir starts empty and lives as long as the Pod."
+    source: ephemeral
+    url: https://kubernetes.io/docs/concepts/storage/ephemeral-volumes/
+    passage: "Because volumes follow the Pod's lifetime and get created and deleted along with the Pod"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c35
+    where: codeComments.17
+    claim: "The files of the image volume are only to read."
+    source: volume-types
+    url: https://kubernetes.io/docs/reference/storage/volume-types/
+    passage: "and will be mounted read-only."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c36
+    where: code
+    claim: "The manifest (emptyDir orders at /data, image volume nginx:1.27 at /files) is valid and runs."
+    source: image-task
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/image-volumes/
+    passage: "image: reference: quay.io/crio/artifact:v2 pullPolicy: IfNotPresent"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "The image volume field is spec.volumes[].image.reference, as in the page's example. Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker."
+  - id: c37
+    where: maturity.image volume (Pod spec.volumes[].image)
+    claim: "The image volume is stable since 1.36."
+    source: image-task
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/image-volumes/
+    passage: "Feature state: Stable since Kubernetes v1.36; enabled by default"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c38
+    where: exam
+    claim: "CKAD domain Application Design and Build has a weight of 20%."
+    source: ckad-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKAD_Curriculum.pdf
+    passage: "20% - Application Design and Build"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The curriculum file is a PDF, read as page images; the quoted heading is on page 2."
+  - id: c39
+    where: exam
+    claim: "The CKAD curriculum lists persistent and ephemeral volumes under that domain."
+    source: ckad-curriculum
+    url: https://github.com/cncf/curriculum/blob/main/CKAD_Curriculum.pdf
+    passage: "Utilize persistent and ephemeral volumes"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c40
+    where: examDetails.1.answer
+    claim: "With medium: Memory an emptyDir is kept in memory (tmpfs)."
+    source: volume-types
+    url: https://kubernetes.io/docs/reference/storage/volume-types/
+    passage: "If you set the emptyDir.medium field to \"Memory\", Kubernetes mounts a tmpfs (RAM-backed filesystem) for you instead."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The lesson cites the Volumes page, which does not say this. The Volume Types page does."
+  - id: c41
+    where: examDetails.1.answer
+    claim: "The files of a memory-backed emptyDir count as memory of the container that writes them."
+    source: volume-types
+    url: https://kubernetes.io/docs/reference/storage/volume-types/
+    passage: "files you write count against the memory limit of the container that wrote them."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "Cited page in the lesson (Volumes) does not say it; Volume Types does."
+  - id: c42
+    where: examDetails.2.answer
+    claim: "subPath in volumeMounts mounts one path of a volume instead of its root."
+    source: volumes
+    url: https://kubernetes.io/docs/concepts/storage/volumes/
+    passage: "The volumeMounts[*].subPath property specifies a sub-path inside the referenced volume instead of its root."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c43
+    where: examDetails.2.answer
+    claim: "A ConfigMap file mounted with subPath does not get later changes of the ConfigMap."
+    source: volume-types
+    url: https://kubernetes.io/docs/reference/storage/volume-types/
+    passage: "A container using a ConfigMap as a subPath volume mount will not receive updates when the ConfigMap changes."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The lesson cites the Volumes page for this; the statement is on the Volume Types page."
+  - id: c44
+    where: examDetails.3.answer
+    claim: "readOnly: true in volumeMounts makes a mount that can only be read."
+    source: volumes
+    url: https://kubernetes.io/docs/concepts/storage/volumes/
+    passage: "A mount can be made read-only by setting the .spec.containers[*].volumeMounts[*].readOnly field to true."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page adds: this does not make the volume itself read-only; only that container cannot write."
+  - id: c45
+    where: practice.differences
+    claim: "The container runtimes of both test clusters support image volumes."
+    source: image-task
+    url: https://kubernetes.io/docs/tasks/configure-pod-container/image-volumes/
+    passage: "The container runtime needs to support the image volumes feature"
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Measured on a throwaway kind and k3s cluster, Kubernetes v1.37, by running practice.yaml as written; reported to the checker, not run again by the checker."
