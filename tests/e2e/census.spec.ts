@@ -49,9 +49,9 @@ for (const vp of VIEWPORTS) {
         test("every text size, weight and face is a role", async ({ page }) => {
           const roles = await roleSet(page);
           const nodes = await textNodes(page);
-          // code-inline is 0.9em of its parent, so Mono 400 at 0.9 x (body, small-body or lead size) passes.
+          // code-inline is 0.9em of its parent, so Mono 400 at 0.9 x (body, small-body, lead or reading size) passes.
           const inlineBases = await page.evaluate(() =>
-            ["body", "small-body", "lead"].map((role) => {
+            ["body", "small-body", "lead", "reading"].map((role) => {
               const probe = document.createElement("span");
               probe.style.font = `var(--font-${role})`;
               document.body.append(probe);
@@ -62,6 +62,8 @@ for (const vp of VIEWPORTS) {
           );
           const bad = nodes.filter((t) => {
             if (roles.has(`${t.size}/${t.weight}/${t.face}`)) return false;
+            // A key word in the step's text is the reading role in bold.
+            if (t.selector.startsWith("b ") || t.selector === "b") return !(t.weight === 600 && roles.has(`${t.size}/400/${t.face}`));
             return !(t.weight === 400 && t.face === "ibm plex mono" && inlineBases.some((b) => Math.abs(b * 0.9 - t.size) < 0.01));
           });
           expect(bad.map((t) => `${t.selector} ${t.size}/${t.weight}/${t.face} "${t.text}"`)).toEqual([]);
@@ -191,14 +193,14 @@ for (const vp of VIEWPORTS) {
       expect(t.h).toBeGreaterThanOrEqual(40);
     });
 
-    test("step text reads at 17/1.5 at every width", async ({ page }) => {
+    test("step text reads at 18/1.5 in the reading column, 17/1.5 below 900px", async ({ page }) => {
       await open(page, `${LESSON}#step-2`, true);
       const p = page.locator(".steps > li:not([hidden]) .step-face > p:not(.step-meta)").first();
       const [size, lh] = await p.evaluate((el) => {
         const cs = getComputedStyle(el);
         return [cs.fontSize, cs.lineHeight];
       });
-      expect([size, lh]).toEqual(["17px", "25.5px"]);
+      expect([size, lh]).toEqual(page.viewportSize()!.width >= 900 ? ["18px", "27px"] : ["17px", "25.5px"]);
     });
 
     test("counters use tabular numerals", async ({ page }) => {

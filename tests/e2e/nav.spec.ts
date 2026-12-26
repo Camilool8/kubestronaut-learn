@@ -558,8 +558,8 @@ test.describe("1440: a lesson folds the sidebar away", () => {
     await expect(nav(page)).toBeVisible();
     await expect(menu(page)).toHaveAttribute("aria-expanded", "true");
     await expect(nav(page).locator('[data-nav-tree] a[aria-current="page"]')).toBeFocused();
-    // The column eases open (320ms): the stage ends that much narrower, and the easing mark is cleared after it.
-    await expect.poll(() => page.locator("[data-stage]").evaluate((el) => el.getBoundingClientRect().width)).toBeLessThan(stageFolded - 200);
+    // The column eases open (320ms): the reading and the stage share the width it takes, and the easing mark is cleared after it.
+    await expect.poll(() => page.locator("[data-stage]").evaluate((el) => el.getBoundingClientRect().width)).toBeLessThan(stageFolded - 140);
     await expect(page.locator("html")).not.toHaveAttribute("data-nav-anim", /.*/);
     // Not a dialog: the page behind stays usable.
     await expect(nav(page)).not.toHaveAttribute("role", "dialog");
