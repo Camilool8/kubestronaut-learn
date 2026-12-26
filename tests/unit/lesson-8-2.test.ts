@@ -36,3 +36,9 @@ test("the claim fits the disk of the manifest", async () => {
 test("the recap shows the Pod with its claim", () => {
   expect(STATES.recap).toEqual(STATES.mount);
 });
+
+test("the claim is there from its own step on, until somebody deletes it", () => {
+  expect(shown("outside")).not.toContain("claim");
+  for (const id of ["claim", "mount", "again"] as const) expect(shown(id), id).toContain("claim");
+  expect(shown("released")).not.toContain("claim");
+});
