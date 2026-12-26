@@ -30,6 +30,18 @@ The site is a static Astro build: every page is HTML with its CSS inlined, and J
 5. **The scene.** The director moves the camera first, then asks the scene to play from the old state to the new one. The scene's `plan` gives the timeline; one `requestAnimationFrame` loop (`src/engine/tween.ts`) writes each moving actor's `transform` and `opacity`.
 6. **Counts and code follow the scene.** Facts, the counts line on the stage, code line text and captions are painted on the scene's clock, so a count changes when its Pod arrives, not when the button is pressed.
 
+## Where things go on a lesson page
+
+The page has one job: the reader looks at the picture and reads one short text about it. Everything else stands back. `tests/e2e/layout.spec.ts`, `focus-order.spec.ts` and `lesson.spec.ts` hold these rules.
+
+1. **The picture, the step's title and all of its text are on one screen.** On a phone (402x714, browser bars showing) the text ends above the bar (353 of 357 steps when this was written; the other four run over by 11px or less). Words and the picture they explain work best close together ([spatial contiguity](https://www.cambridge.org/core/books/abs/multimedia-learning/spatial-contiguity-principle/B9B79EDC777C375C7ED410B82EF80247)).
+2. **The step's title is the main heading.** The lesson's name and its chapter are one small row above the picture.
+3. **One order at every width:** title, text, note, command, sources, file, formulas, the closed row, then Back and Next. The page's order, the tab order and what the eye meets are the same.
+4. **Next is where the reading ends.** It is the foot of the reading column from 900px, and a bar at the bottom of the window below that. It names the next step with that step's own title, so a step never has two names on the button and the heading.
+5. **Nothing is said twice.** The counts are on the picture; the facts card is drawn only when it adds a formula or a fact the picture leaves out. Progress is numbered, named dots where they fit, and one segment per step where they do not.
+6. **Text has no frame.** A frame marks what is set apart from the reading: a command, a file, a note, a question. Lines stay under about 70 characters ([line length](https://baymard.com/blog/line-length-readability)).
+7. **What is for checking comes last and closed.** Each step names its sources on one quiet line that links straight to the documents. The full list with publishers, the version checked, the summary and the licences are one closed row ([progressive disclosure](https://www.nngroup.com/articles/progressive-disclosure/)). Nothing a reader needs in order to go on may be put there ([accordions](https://www.nngroup.com/articles/accordions-on-desktop/)).
+
 ## The home page's hero
 
 The cluster on the home page is a canvas with its own small renderer, `src/client/home-hero.ts`. It shares nothing with the scene engine. It takes its colours from the same palette as the lessons through the class `.k8s-palette`, paints its backdrop once, and draws only while it is on screen and the tab is visible.
@@ -86,13 +98,13 @@ The requirement and mode lines restate the simulator's own docs (its README "Qui
 - **Spacing.** Value-named: `--sp-N` is N pixels, for N in 2, 4, 6, 8, 12, 16, 20, 24, 32, 40, 48 and 64. Padding, margin, gap, inset, `top`/`right`/`bottom`/`left` and scroll margins take these and nothing else (`0` and negative offsets written as `calc(-1 * ...)` are fine).
 - **Type roles.** Every text size is a named role in `learn.css`: display, page-title, section-title, step-title, card-title, lead, body, body-strong, small-body, label, row, caption, caption-strong, eyebrow, code, code-inline, code-meta, counter, stat and brand.
   - Each has `--fs-`, `--fw-`, `--lh-`, `--ls-` tokens and a `--font-<role>` shorthand, in rem so browser text settings scale them; phones (under 640px) switch values in one block.
-  - Reading text is 15px/1.55 on desktop and 16px on phones; no visible text is under 12px.
+  - A lesson's text is the `lead` role, 17px/1.5 at every width, under a step title of 24px (22px on phones). Other reading text is 15px/1.55 on desktop and 16px on phones; no visible text is under 12px.
   - Use `font: var(--font-<role>)`, plus `letter-spacing: var(--ls-<role>)` where the role has tracking.
 - **Durations and curves.** `--dur-1` 150ms (press, fade), `--dur-2` 220ms (state changes), `--dur-3` 320ms (movement), `--dur-4` 400ms (progress), `--delay-1` 60ms, `--delay-swap` 110ms, `--ease-settle` and `--ease-pop`. The step change (the text fades in place) is `--delay-swap` plus `--dur-3`, which is `SWAP_MS` (430) in `src/client/lesson/cards/steps.ts`; change them together.
 - **Type roles carry a face.** Each role is Sans or Mono through its `--font-<role>` shorthand; do not set `font-family` on its own (Mono at a Sans role's size is no role).
   - The `brand` role is the bar's word mark (Plex Sans 600, 15px, 16px on phones).
   - Plex Mono loads at 400 and 600 only, so Mono is never set at any other weight.
-- **Controls.** `--control-h` is 40px on a fine pointer and 44px on touch (buttons, the bar's links and menu, the theme control, the Sources and About toggles, the code panel's header, the skip link, the toast); the phone's Back/Next bar and the drawer's close button are always `--control-h-touch` (44px, growing with the root text size).
+- **Controls.** `--control-h` is 40px on a fine pointer and 44px on touch (buttons, the bar's links and menu, the theme control, the sources row on a lesson page, the code panel's header, the skip link, the toast); the Back/Next bar at the bottom of phones and tablets and the drawer's close button are always `--control-h-touch` (44px, growing with the root text size).
   - Sidebar rows are `--row-h` 40px for chapters and `--row-h-nested` 36px for lessons (44px on touch), the one documented exception.
   - Every link fragment is at least `--target-min` (24px) tall: prose links get block padding from the scale.
 - **Frames and strokes.** Borders `--border-w` (1px), `--border-w-strong` (2px) and `--border-w-mark` (3px); one focus ring, `--focus-w` 3px at `--focus-offset` (2px outside, or `--focus-offset-inset` inside where a scroll box would clip it); radii by role (`--r-chip`, `--r-ctl`, `--r-card`, `--r-pill`); the cartoon hard shadows `--ink-shadow-*` and the soft `--ink-halo` and `--ink-drop`; scene and icon strokes `--stroke-*` and `--icon-stroke*`. `docs/visual-vocabulary.md` says which stroke goes where.

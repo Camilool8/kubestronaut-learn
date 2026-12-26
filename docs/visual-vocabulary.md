@@ -277,7 +277,7 @@ from it that every scene inherits:
 
 - **The counts sit on the stage.** One line under the scene carries the few counts that prove the step (in 4.4:
   running against its limit, available against its floor, terminating). A fact appears there when its text gives it a
-  `short` name; every fact, with its formula, is in the facts card. A count the scene just changed is tinted in place.
+  `short` name; the facts card adds the formulas, in the lessons that have them. A count the scene just changed is tinted in place.
 - **Labels grow on small stages.** Stickers scale by 780px (`CAMERA.labelRef`) divided by the stage width, or by one and
   a half times its height when that is less, at least 1x and at most 2.9x (`CAMERA.maxLabelScale`), through `--label-scale` in `src/styles/scene.css`. The geometry
   shrinks with the stage; the sticker text does not. A sticker that would leave the frame slides back inside it.

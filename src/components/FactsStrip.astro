@@ -8,6 +8,9 @@ interface Props {
   text: LessonText;
 }
 const { facts, text } = Astro.props;
+/** The picture already carries every count that has a `short` name (FactsSummary.astro). The card is drawn only where it
+    says more, a formula or a fact the picture leaves out; elsewhere it stays for assistive technology alone. */
+const quiet = facts.every((f) => text.facts[f.id]!.short && !text.facts[f.id]!.formula);
 const bounds = { limit: template("lesson.limit", "n"), floor: template("lesson.floor", "n") };
 ---
 
@@ -15,7 +18,7 @@ const bounds = { limit: template("lesson.limit", "n"), floor: template("lesson.f
   The facts card: every fact with its label, value and formula, after the code panel. The facts card (src/client/lesson/cards/facts.ts) marks a
   fact whose value just changed with [data-changed] for one short pop of the number (none under reduced motion).
 */}
-<section class="facts" data-facts aria-labelledby="facts-title">
+<section class="facts" data-quiet={quiet || undefined} data-facts aria-labelledby="facts-title">
   <h2 id="facts-title">{text.factsTitle ?? t("lesson.factsTitle")}</h2>
   <ul class="fact-list">
     {
@@ -47,6 +50,15 @@ const bounds = { limit: template("lesson.limit", "n"), floor: template("lesson.f
     border: var(--border-w) solid var(--border);
     border-radius: var(--r-card);
     background: var(--surface);
+  }
+  :global(.ks-js) .facts[data-quiet] {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   h2 {
     margin: 0 0 var(--sp-4);

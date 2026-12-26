@@ -18,7 +18,7 @@ const settled = async (page: Page) => {
   await page.locator("[data-busy]").waitFor({ state: "detached" });
 };
 const steps = (page: Page) => page.locator("[data-steps] > li[data-step-id]").count();
-const next = (page: Page) => page.locator('[data-go="next"]').first().click();
+const next = (page: Page) => page.locator('[data-controls] [data-go="next"]').click();
 
 /** Pairs of labels on screen that cover each other by more than a hair, and labels that cover the middle of an icon. */
 const covered = (page: Page) =>
@@ -102,7 +102,7 @@ for (const { id, path } of PICTURES) {
         if (w.on) requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
-      const go = document.querySelector<HTMLElement>('[data-go="next"]')!;
+      const go = document.querySelector<HTMLElement>('[data-controls] [data-go="next"]')!;
       go.click();
       setTimeout(() => go.click(), 60);
       setTimeout(() => go.click(), 120);

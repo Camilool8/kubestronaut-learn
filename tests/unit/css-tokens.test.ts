@@ -87,14 +87,14 @@ const ALLOW: { file: string; selector: string; prop: string; value: string; why:
     file: "src/styles/lesson.css",
     prop: "inline-size",
     value: "0.5rem",
-    selector: ":is(.lesson-about > summary, .sources-toggle:not(:disabled))::after",
+    selector: ".lesson-about > summary::after",
     why: "disclosure chevron box, component geometry",
   },
   {
     file: "src/styles/lesson.css",
     prop: "block-size",
     value: "0.5rem",
-    selector: ":is(.lesson-about > summary, .sources-toggle:not(:disabled))::after",
+    selector: ".lesson-about > summary::after",
     why: "disclosure chevron box, component geometry",
   },
   {
@@ -145,13 +145,6 @@ const ALLOW: { file: string; selector: string; prop: string; value: string; why:
     prop: "font-family",
     value: "var(--font-mono)",
     why: "the marker's numeral is SVG text in scene units (scene.css's own type), outside the HTML roles",
-  },
-  {
-    file: "src/components/Sources.astro",
-    selector: "li::marker",
-    prop: "font-family",
-    value: "var(--font-mono)",
-    why: "the list's entry numbers, a ::marker in the entry's own size; markers carry no text node for the census",
   },
 ];
 
@@ -431,7 +424,7 @@ describe("css source guard", () => {
     const table: [string, number, number, number, string, number][] = [
       ["page-title", 30, 600, 1.15, "-0.02em", 24],
       ["section-title", 22, 600, 1.25, "-0.012em", 20],
-      ["step-title", 20, 600, 1.2, "-0.012em", 20],
+      ["step-title", 24, 600, 1.2, "-0.012em", 22],
       ["card-title", 17, 600, 1.3, "-0.005em", 17],
       ["lead", 17, 400, 1.5, "0", 17],
       ["body", 15, 400, 1.55, "0", 16],

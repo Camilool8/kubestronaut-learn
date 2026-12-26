@@ -292,8 +292,8 @@ test.describe("automatic camera", () => {
     }
   });
 
-  test("a step whose frame changes by under 1.5% writes no viewBox change (1280x800 service -> new-template: 0.8%)", async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
+  test("a step whose frame changes by under 1.5% writes no viewBox change (1024x768 service -> new-template: 1%)", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
     // The two steps' own frames (fresh loads) differ, but by less than CAMERA.minChange.
     const frameAt = async (n: number) => {
       await page.goto(`${URL}#step-${n}`);
