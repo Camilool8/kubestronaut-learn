@@ -1,0 +1,25 @@
+simulator:
+  testable: false
+  reason: "No question of the simulator is only about authentication."
+ownCluster:
+  kubeadm: |
+    # Who are you for the API server?
+    kubectl auth whoami
+    # What may a caller without a proof do? Ask with its name. The answer is Forbidden.
+    kubectl get pods --as=system:anonymous
+    # A ServiceAccount: the name has its namespace in it.
+    kubectl create serviceaccount shop
+    kubectl auth whoami --as=system:serviceaccount:${NS:-default}:shop
+    # Clean up.
+    kubectl delete serviceaccount shop
+  k3s: |
+    # Who are you for the API server?
+    kubectl auth whoami
+    # What may a caller without a proof do? Ask with its name. The answer is Forbidden.
+    kubectl get pods --as=system:anonymous
+    # A ServiceAccount: the name has its namespace in it.
+    kubectl create serviceaccount shop
+    kubectl auth whoami --as=system:serviceaccount:${NS:-default}:shop
+    # Clean up.
+    kubectl delete serviceaccount shop
+  differences: "On kubeadm, kubectl auth whoami shows kubernetes-admin. On k3s it shows system:admin."

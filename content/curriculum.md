@@ -187,9 +187,9 @@ Checkpoint: **CKA**-AR, **CKAD**-ENV, **KCNA**-CO
 
 | Lesson | What it teaches |
 |---|---|
-| 12.1 | **The 4Cs and the Kubernetes threat model.** Where attackers stand. |
+| 12.1 | **The 4Cs of security.** Where attackers stand. |
 | 12.2 | **Authentication.** Who is calling the API. |
-| 12.3 | **Authorization and RBAC.** What each identity may do. |
+| 12.3 | **Authorization with RBAC.** What each identity may do. |
 | 12.4 | **Admission control and policy as code.** Rules applied before anything is stored. |
 | 12.5 | **Pod Security Standards and Admission.** Privileged, Baseline, Restricted. |
 | 12.6 | **Hardening the Pod: securityContext, capabilities, seccomp, AppArmor, SELinux, user namespaces.** Least privilege inside the container. |
