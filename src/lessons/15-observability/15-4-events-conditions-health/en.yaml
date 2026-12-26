@@ -1,0 +1,126 @@
+title: Events and conditions
+summary: >-
+  Kubernetes always says why a Pod is not well. Where does it write that?
+
+facts: {}
+
+sceneLabels:
+  pod: "Pod web"
+  e1: "Scheduled"
+  e4: "Started"
+  warn: "Warning"
+  warnSub: "Unhealthy"
+  hour: "1 hour"
+  hourSub: "then they are gone"
+  c1: "PodScheduled"
+  c4: "Ready"
+  c4Sub: "True"
+  no: "Ready"
+  noSub: "False"
+  run: "Pod web"
+  runSub: "Running, but 0/1"
+  dep: "Deployment web"
+  avail: "Available"
+  availSub: "True"
+  ev: "Events"
+  evSub: "what happened"
+  co: "Conditions"
+  coSub: "how it is now"
+
+codeComments: {}
+
+steps:
+  events:
+    short: Events
+    label: "A line for each thing that happens"
+    kind: Concept
+    body:
+      - >-
+        The scheduler found a node. The kubelet pulled the image. For things like these, the part that did it writes <b>an event</b>.
+      - >-
+        An event is an object too: it has <b>a reason</b>, a message, and the object it is about.
+    cmd: "kubectl events --for pod/web"
+    sceneAlt: >-
+      The Pod web has four events. The first is Scheduled, and the last is Started.
+
+  warnings:
+    short: Warnings
+    label: "Look at the warnings first"
+    kind: Process
+    body:
+      - >-
+        There are two types: Normal and <b>Warning</b>. In a big cluster, ask only for the warnings.
+      - >-
+        The same thing again and again gives <b>one event with a counter</b>: <code>x10 over 19s</code>.
+    cmd: "kubectl events -A --types=Warning"
+    sceneAlt: >-
+      A fifth event is a Warning, with the reason Unhealthy.
+
+  hour:
+    short: One hour
+    label: "They do not stay long"
+    kind: Rule
+    body:
+      - >-
+        By default, the API server deletes an event after <b>one hour</b>. In the morning, nothing is left from the night.
+      - >-
+        So send them to <b>your log store</b> too, if you need them later.
+    sceneAlt: >-
+      All five events are gone after 1 hour.
+
+  conditions:
+    short: Conditions
+    label: "How it is right now"
+    kind: Concept
+    body:
+      - >-
+        An event is the past. <b>A condition</b> is the present: a question with the answer True, False or Unknown.
+      - >-
+        Every Pod has them in its status. For traffic, only one counts: <b>Ready</b>.
+    cmd: "kubectl describe pod web"
+    sceneAlt: >-
+      The Pod web has four lamps for its conditions, from PodScheduled to Ready. All are on.
+
+  ready:
+    short: Not ready
+    label: "Running is not the same as well"
+    kind: Rule
+    body:
+      - >-
+        This Pod says <code>Running</code>. But its condition Ready is <b>False</b>: the readiness probe fails, and no traffic comes.
+      - >-
+        So do not trust <code>Running</code>. Look at <b>Ready</b>, and at the message next to it.
+    cmd: "kubectl get pod web -o yaml"
+    sceneAlt: >-
+      The Pod web is Running, but 0/1. The lamp Ready is off: False.
+
+  others:
+    short: Others
+    label: "Not only Pods have them"
+    kind: Process
+    body:
+      - >-
+        Nodes, Deployments and many other objects have conditions too. A Deployment says <b>Available</b>.
+      - >-
+        So a script does not need to guess, or to sleep. It can <b>wait for a condition</b>.
+    cmd: "kubectl wait deployment/web --for=condition=Available --timeout=60s"
+    sceneAlt: >-
+      The Deployment web has two lamps. One of them is Available: True.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Events</b>: what happened, for one hour.
+      - >-
+        <b>Conditions</b>: how it is now.
+      - >-
+        Trust <b>Ready</b>, not Running.
+    leadsTo: "All these signals are there. But nobody looks at a screen at night. Who wakes you up, and when?"
+    check:
+      question: "A Pod crashed last night. This morning it has no events. Did nothing happen?"
+      answer: "Something did. Events are deleted after one hour. If it is the same Pod, the restart count and the last state are still there."
+    sceneAlt: >-
+      The Pod web with its events above, what happened, and its conditions below, how it is now.

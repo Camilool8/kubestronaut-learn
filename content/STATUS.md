@@ -199,9 +199,9 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 |---|---|---|---|---|---|---|
 | 15.1 | Logs | yes | 54/54 | 13/13 | ckad-mock-01 q05, cka-mock-01 q19 |  |
 | 15.2 | Metrics | yes | 48/48 | 6/6 | kcna-mock q55, kcna-mock q54 |  |
-| 15.3 | Traces and OpenTelemetry | yes | 32/32 | none | kcna-mock q54 |  |
-| 15.4 | Events, conditions and health | yes | 44/44 | 9/9 | ckad-mock-01 q43, ckad-mock-01 q41 |  |
-| 15.5 | Alerts, SLOs and platform KPIs | yes | 42/42 | 0/2 | kcna-mock q56 |  |
+| 15.3 | Traces | yes | 32/32 | none | kcna-mock q54 |  |
+| 15.4 | Events and conditions | yes | 44/44 | 9/9 | ckad-mock-01 q43, ckad-mock-01 q41 |  |
+| 15.5 | Alerts and SLOs | yes | 42/42 | 0/2 | kcna-mock q56 |  |
 
 ## 16 Delivery and platform engineering
 
