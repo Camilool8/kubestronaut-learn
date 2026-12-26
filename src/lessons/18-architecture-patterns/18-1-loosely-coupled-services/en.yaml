@@ -1,0 +1,139 @@
+title: Loosely coupled services
+summary: >-
+  Your shop is one program. When is it a good idea to cut it into parts?
+
+facts: {}
+
+sceneLabels:
+  old: "One program"
+  oldSub: "shop, orders, payments"
+  line: "One line"
+  lineSub: "in payments"
+  shop: "Shop"
+  orders: "Orders"
+  pay: "Payments"
+  svc: "orders"
+  svcSub: "the name stays"
+  new: "New Pod"
+  newSub: "new address"
+  test: "Test"
+  testSub: "its own config"
+  prod: "Production"
+  prodSub: "its own config"
+  same: "Same image"
+  cart: "Three copies"
+  cartSub: "keep nothing"
+  db: "Database"
+  dbSub: "keeps the data"
+  nope: "no answer"
+  asks: "Shop"
+  asksSub: "waits 2 seconds"
+  ins: "Inside a program"
+  insSub: "very fast"
+  net: "Over the network"
+  netSub: "slower, can fail"
+
+codeComments: {}
+
+steps:
+  one:
+    short: One
+    label: "One line, and all of it moves"
+    kind: Concept
+    body:
+      - >-
+        The shop, the orders and the payments are <b>one program</b>. You change one line in payments.
+      - >-
+        Now you must build, test and deploy <b>all of it</b> again. And a fault in payments can stop the shop too: all runs in one process.
+    sceneAlt: >-
+      One line in payments changes, and it goes into one big program: shop, orders, payments.
+
+  split:
+    short: Parts
+    label: "Now only one part moves"
+    kind: Concept
+    body:
+      - >-
+        Here each part is its own program, with its own Pods. You deploy payments, and most of the time <b>nothing else changes</b>.
+      - >-
+        You can also give the shop ten copies, and payments two. These parts are often called <b>microservices</b>.
+    sceneAlt: >-
+      Three Pods: shop, orders and payments. Only payments gets a new version, in purple.
+
+  name:
+    short: A name
+    label: "Know the name, not the address"
+    kind: Rule
+    body:
+      - >-
+        In its namespace, the shop calls <code>http://orders</code>. It does not know <b>how many Pods</b> there are, or where.
+      - >-
+        Pods go and come, and get new addresses. The <b>Service</b> keeps the name, so the shop sees nothing of it.
+    sceneAlt: >-
+      The shop asks the Service orders. The name stays, while a new Pod has a new address.
+
+  config:
+    short: Config
+    label: "The same image in each place"
+    kind: Rule
+    body:
+      - >-
+        Test and production use different databases. Do not write <b>the address</b> into the code.
+      - >-
+        Give it from outside, with a ConfigMap or a Secret. So <b>the same image</b> runs in both places.
+    sceneAlt: >-
+      Test and production run the same image. Each has its own config and its own database.
+
+  state:
+    short: Data
+    label: "Keep the data outside"
+    kind: Rule
+    body:
+      - >-
+        Somebody puts a book into the cart. The next request can go to <b>another copy</b>.
+      - >-
+        So a copy keeps nothing for itself. The data is in <b>a database</b>, and you can lose a Pod or add ten.
+    sceneAlt: >-
+      Three copies keep nothing, and one of them is gone. The database keeps the data.
+
+  wait:
+    short: Waiting
+    label: "Do not wait forever"
+    kind: Rule
+    body:
+      - >-
+        Payments does not answer. If the shop waits, its visitors wait too, and soon <b>the shop is down</b> as well.
+      - >-
+        Set <b>a time limit</b> for each call. After it, show what still works: the books, without the button to pay.
+    sceneAlt: >-
+      The shop waits 2 seconds for payments and gets no answer.
+
+  price:
+    short: The price
+    label: "It is not free"
+    kind: Concept
+    body:
+      - >-
+        A call inside a program is fast. A call over the network is <b>slower, and can fail</b>.
+      - >-
+        You also have more to deploy and to watch. So a new app often <b>starts as one program</b>, and you cut it later.
+    sceneAlt: >-
+      On the left, one program: calls inside are very fast. On the right, three Pods: calls over the network are slower and can fail.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        Call <b>a name</b>, and not an address.
+      - >-
+        <b>Config and data</b> stay outside.
+      - >-
+        A <b>time limit</b> for each call.
+    leadsTo: "Some helpers belong so close to an app that they share its Pod. Which ones?"
+    check:
+      question: "You split your program into five. Now you must always deploy all five together. What went wrong?"
+      answer: "They are still tightly coupled. You pay the price of the network, and get nothing for it."
+    sceneAlt: >-
+      Three Pods: shop, orders and payments. Only payments gets a new version, in purple.

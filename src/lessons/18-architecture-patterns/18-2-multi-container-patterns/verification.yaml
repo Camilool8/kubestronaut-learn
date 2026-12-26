@@ -1,0 +1,242 @@
+lesson: "18.2"
+claims:
+  - id: c1
+    where: steps.why.body.2
+    claim: "A Pod has room for a helper container, and there are three well known jobs for it."
+    source: patterns
+    url: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
+    passage: "there are naturally some general patterns of modular application development that re-occur multiple times."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The post names three patterns that it sees commonly: sidecar, ambassador and adapter. It says more may follow, so three is not a complete list."
+  - id: c2
+    where: steps.sidecar.body.1
+    claim: "A sidecar fetches new pages from Git and writes them into a folder shared with nginx."
+    source: patterns
+    url: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
+    passage: "Add a different container that syncs the file system with a git repository, share the file system between the containers"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c3
+    where: steps.sidecar.body.2
+    claim: "A sidecar adds something to the main container, so nginx does not need to know about Git."
+    source: patterns
+    url: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
+    passage: "they take existing containers and make them better."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The post says the git synchronizer can be built by a different team and reused across many web servers."
+  - id: c4
+    where: steps.adapter.body.1
+    claim: "Prometheus reads lines like report_rows 42, and does not understand a line like rows: 42."
+    source: prometheus-format
+    url: https://prometheus.io/docs/instrumenting/exposition_formats/
+    passage: "Prometheus' text-based format is line oriented."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page gives the line form metric_name value. A line like report_rows 42 fits it. The text rows: 42 does not."
+  - id: c5
+    where: steps.adapter.body.2
+    claim: "An adapter reads one form and writes the other, so all apps look the same from outside."
+    source: patterns
+    url: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
+    passage: "you can transform the heterogeneous monitoring data from different systems into a single unified representation"
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c6
+    where: steps.adapter.cmd
+    claim: "The command prints report_rows 42 from the adapter container."
+    source: patterns
+    url: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "Applied the Pod of the lesson (report.yaml) to a throwaway namespace on a kind cluster and on a k3s cluster, Kubernetes v1.37. The app wrote rows: 42 and the adapter printed report_rows 42 on both. Reported to the checker, not run again by the checker."
+  - id: c7
+    where: steps.ambassador.body.1
+    claim: "The app knows one address, localhost, and the ambassador listens there."
+    source: patterns
+    url: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
+    passage: "As far as your main application is concerned, it is simply connecting to a Redis server on localhost."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c8
+    where: steps.ambassador.body.2
+    claim: "The ambassador chooses the right database and passes the call on."
+    source: patterns
+    url: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
+    passage: "The ambassador is a proxy is responsible for splitting reads and writes and sending them on to the appropriate servers."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page example is a Redis cluster with read replicas and one write master. The sentence has a typo on the page."
+  - id: c9
+    where: steps.together.body.1
+    claim: "The containers of a Pod are always on one node."
+    source: pods
+    url: https://kubernetes.io/docs/concepts/workloads/pods/
+    passage: "A Pod's contents are always co-located and co-scheduled, and run in a shared context."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c10
+    where: steps.together.body.1
+    claim: "The containers of a Pod are on one node (measured)."
+    source: pods
+    url: https://kubernetes.io/docs/concepts/workloads/pods/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "On kind and on k3s, v1.37, the Pod spec has one nodeName, and both containers ran there. Reported to the checker, not run again by the checker."
+  - id: c11
+    where: steps.together.body.1
+    claim: "The containers of a Pod have one address, so they reach each other at localhost."
+    source: pods
+    url: https://kubernetes.io/docs/concepts/workloads/pods/
+    passage: "Inside a Pod (and only then), the containers that belong to the Pod can communicate with one another using localhost."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says every container in a Pod shares the network namespace, including the IP address and network ports."
+  - id: c12
+    where: steps.together.body.1
+    claim: "Two containers of one Pod have the same IP and reach each other on localhost (measured)."
+    source: pods
+    url: https://kubernetes.io/docs/concepts/workloads/pods/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "On kind and on k3s, v1.37: hostname -i gave the same address in both containers (the Pod IP), and wget http://localhost:8080/ in the second container got the answer of a web server in the first. Reported to the checker, not run again by the checker."
+  - id: c13
+    where: steps.together.body.2
+    claim: "The containers of a Pod can share a volume, and that is how a helper gets the files of the app."
+    source: pods
+    url: https://kubernetes.io/docs/concepts/workloads/pods/
+    passage: "All containers in the Pod can access the shared volumes, allowing those containers to share data."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The Pod spec must list the volume and mount it in each container."
+  - id: c14
+    where: steps.together.body.2
+    claim: "Two containers of one Pod share an emptyDir volume (measured)."
+    source: pods
+    url: https://kubernetes.io/docs/concepts/workloads/pods/
+    check: cluster
+    status: confirmed
+    verifiedBy: cluster verifier
+    date: 2026-12-26
+    note: "On kind and on k3s, v1.37, a file written by the adapter container at /work was read by the app container. The same Pod passes the report_rows 42 test. Reported to the checker, not run again by the checker."
+  - id: c15
+    where: steps.apart.body.1
+    claim: "If a web server and its database are in one Pod, two web servers means two databases."
+    source: pods
+    url: https://kubernetes.io/docs/concepts/workloads/pods/
+    passage: "you should use multiple Pods, one for each instance."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The page says each Pod runs a single instance of an application and you scale with more Pods. The result of two databases with different data follows from that."
+  - id: c16
+    where: steps.apart.body.2
+    claim: "If you want to scale two parts apart, use two Pods."
+    source: pods
+    url: https://kubernetes.io/docs/concepts/workloads/pods/
+    passage: "You should use this pattern only in specific instances in which your containers are tightly coupled."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c17
+    where: steps.recap.body.1
+    claim: "A sidecar adds something."
+    source: patterns
+    url: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
+    passage: "they take existing containers and make them better."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The Kubernetes sidecar page uses the same word for any helper container in the Pod, such as for logging or monitoring."
+  - id: c18
+    where: steps.recap.body.2
+    claim: "An adapter translates what comes out."
+    source: patterns
+    url: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
+    passage: "Adapter containers standardize and normalize output."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c19
+    where: steps.recap.body.3
+    claim: "An ambassador knows the way out."
+    source: patterns
+    url: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
+    passage: "Ambassador containers proxy a local connection to the world."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c20
+    where: steps.recap.check.answer
+    claim: "A helper that reads the logs of an app and writes them as JSON is an adapter."
+    source: patterns
+    url: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
+    passage: "Adapter containers standardize and normalize output."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "The post gives monitoring data as the adapter example, not logs. The Kubernetes sidecar page lists logging as a sidecar job. A log converter fits the adapter idea of normalizing output, but the page does not name it."
+  - id: c21
+    where: codeComments.9
+    claim: "restartPolicy: Always on an init container makes it a sidecar."
+    source: sidecar
+    url: https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/
+    passage: "the sidecar container is intentionally defined under initContainers with restartPolicy: Always."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+    note: "This is the Kubernetes sidecar container. In the lesson, the adapter is one, and the word sidecar also names the pattern in step 2."
+  - id: c22
+    where: sceneLabels.nodeSub
+    claim: "The containers of a Pod are always together on one node."
+    source: pods
+    url: https://kubernetes.io/docs/concepts/workloads/pods/
+    passage: "The containers in a Pod are automatically co-located and co-scheduled on the same physical or virtual machine in the cluster."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
+  - id: c23
+    where: sceneLabels.bothSub
+    claim: "Two containers of a Pod have one address."
+    source: pods
+    url: https://kubernetes.io/docs/concepts/workloads/pods/
+    passage: "Within a Pod, containers share an IP address and port space, and can find each other via localhost."
+    check: docs
+    status: confirmed
+    verifiedBy: docs verifier
+    date: 2026-12-26
