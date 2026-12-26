@@ -13,7 +13,7 @@ import type { ActorView } from "../../src/engine/scene";
 import { spread } from "../../src/client/lesson/stage/markers";
 import { separate } from "../../src/client/lesson/stage/slides";
 import { container, pod } from "../../src/engine/builders";
-import { cloud, loopGlyph, note, slotsGlyph, splitGlyph } from "../../src/engine/outlines";
+import { cloud, loopGlyph, note, slotsGlyph, splitGlyph, switchGlyph, tickGlyph } from "../../src/engine/outlines";
 import { declarations } from "./helpers/css-source";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -129,8 +129,9 @@ test("a container has ribbed sides, and a Pod that differs has a band: neither i
 
 test("every sign and outline is a closed shape inside its own size", () => {
   const inside = (ring: [number, number][], w: number, d: number, slack = 0.12) => ring.every(([x, y]) => x >= -slack * w && y >= -slack * d && x <= w * (1 + slack) && y <= d * (1 + slack));
-  for (const ring of [...slotsGlyph(1), ...loopGlyph(1), ...splitGlyph(1)]) expect(ring.length > 3 && inside(ring, 1, 1)).toBe(true);
+  for (const ring of [...slotsGlyph(1), ...loopGlyph(1), ...splitGlyph(1), ...tickGlyph(1), ...switchGlyph(1, true), ...switchGlyph(1, false)]) expect(ring.length > 3 && inside(ring, 1, 1)).toBe(true);
   expect(slotsGlyph(1)).toHaveLength(7); // four places, three of them hollow
+  expect(switchGlyph(1, true)).not.toEqual(switchGlyph(1, false));
   const sky = cloud(3);
   expect(inside(sky.ring, sky.w, sky.d, 0.25)).toBe(true);
   const paper = note(2);

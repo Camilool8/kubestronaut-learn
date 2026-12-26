@@ -1,0 +1,138 @@
+title: The request path
+summary: >-
+  You press Enter, and a Pod is created. What checks did your request pass on the way?
+
+factsTitle: The way through the API server
+
+facts:
+  passed:
+    short: check passed|checks passed
+    label: Checks passed
+    formula: there are four
+
+sceneLabels:
+  kubectl: kubectl
+  sends: sends web.yaml
+  api: API server
+  etcd: etcd
+  authn: authentication
+  authnAsks: who are you?
+  authz: authorization
+  authzAsks: may you do this?
+  admission: admission
+  admissionAsks: changes or refuses
+  validation: validation
+  validationAsks: are the fields right?
+  stored: Pod web
+  storedSays: stored
+
+codeComments:
+  "2": what you want to create
+  "5": admission sets the service account here
+
+steps:
+  request:
+    short: A request
+    label: "Every command is a request"
+    kind: Concept
+    body:
+      - >-
+        <code>kubectl</code> sends your file to the API server as a <b>request</b>. It asks: create this Pod.
+      - >-
+        Nothing is stored yet. The request must pass <b>four checks</b> first.
+    cmd: kubectl apply -f web.yaml
+    sceneAlt: >-
+      On the left, kubectl sends a sheet, web.yaml. Four empty stations stand in a row on the API server, and etcd is at the end.
+
+  authentication:
+    short: Who
+    label: "Who are you?"
+    kind: Rule
+    body:
+      - >-
+        The first check is <b>authentication</b>. Your request carries a proof, such as a certificate or a token.
+      - >-
+        The API server reads your name from it. If the proof is wrong, the answer is <b>error 401</b>.
+    cmd: kubectl auth whoami
+    sceneAlt: >-
+      The sheet stands on the first station, authentication. Its label asks who you are.
+
+  authorization:
+    short: May you
+    label: "May you do this?"
+    kind: Rule
+    body:
+      - >-
+        Next comes <b>authorization</b>. It looks at who you are, the verb, and the object.
+      - >-
+        Some rule must allow it. If none does, the answer is <b>error 403</b>, Forbidden.
+    cmd: kubectl auth can-i create pods
+    sceneAlt: >-
+      The first station has a tick. The sheet stands on the second one, authorization, which asks if you may do this.
+
+  admission:
+    short: Admission
+    label: "Admission can change your request"
+    kind: Process
+    body:
+      - >-
+        <b>Admission controllers</b> look at what you send. First, some may <b>change it</b>. Here, one sets the service account to <code>default</code>.
+      - >-
+        Then others can only say yes or no. One no is enough to stop the request.
+    cmd: kubectl apply --dry-run=server -f web.yaml -o yaml
+    sceneAlt: >-
+      Two stations have a tick. The sheet stands on the third one, admission, which changes or refuses.
+
+  validation:
+    short: Fields
+    label: "Are the fields right?"
+    kind: Rule
+    body:
+      - >-
+        Then comes <b>validation</b>. The API server looks at the fields of the object, one by one.
+      - >-
+        A Pod with no containers, or with a wrong name, <b>stops here</b>.
+    sceneAlt: >-
+      Three stations have a tick. The sheet stands on the fourth one, validation, which asks if the fields are right.
+
+  stored:
+    short: Stored
+    label: "Now it is stored"
+    kind: Process
+    body:
+      - >-
+        All four said yes. The API server writes the object to etcd, and <b>only then</b> answers: created.
+      - >-
+        Now the scheduler can see the Pod, and picks a node. Then the kubelet there <b>starts it</b>.
+    cmd: kubectl get pod web
+    sceneAlt: >-
+      All four stations have a tick. The sheet is on etcd, and its label says Pod web, stored.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>Authentication</b>: who are you? <b>Authorization</b>: may you do this?
+      - >-
+        <b>Admission</b>: change it, or refuse it. Validation: are the fields right?
+      - >-
+        Only then is it stored in etcd.
+    leadsTo: "Some parts of the API are new, and may still change. How can you tell which?"
+    check:
+      question: "The answer to your request is error 403, Forbidden. Does the API server know who you are?"
+      answer: "Yes. The first check passed. But no rule lets you do this, so authorization said no."
+    sceneAlt: >-
+      The four stations with their names and a tick on each, between kubectl and etcd.
+
+examDetails:
+  - question: "Does <code>kubectl get</code> also pass admission?"
+    answer: "No. Requests that only read, such as get, list and watch, do not pass admission."
+    source: { title: "Admission Control in Kubernetes", url: "https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/" }
+  - question: "How do you try a request against all the checks, without storing anything?"
+    answer: "With <code>--dry-run=server</code>. The request goes through every stage, except the last one, storage."
+    source: { title: "Kubernetes API Concepts", url: "https://kubernetes.io/docs/reference/using-api/api-concepts/" }
+  - question: "Which name does a request get when it carries no proof at all, and that is allowed?"
+    answer: "<code>system:anonymous</code>."
+    source: { title: "Authenticating", url: "https://kubernetes.io/docs/reference/access-authn-authz/authentication/" }

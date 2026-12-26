@@ -13,7 +13,7 @@ export default defineLesson<State>({
   sources: [
     { id: "objects", title: "Objects In Kubernetes", url: "https://kubernetes.io/docs/concepts/overview/working-with-objects/", publisher: "Kubernetes Documentation" },
     { id: "deployment", title: "Deployments", url: "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/", publisher: "Kubernetes Documentation" },
-    { id: "deployment-api", title: "Deployment (API reference)", url: "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/deployment-v1/", publisher: "Kubernetes Documentation" },
+    { id: "deployment-api", title: "Deployment (API reference)", url: "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/", publisher: "Kubernetes Documentation" },
     { id: "api-conventions", title: "API Conventions", url: "https://github.com/kubernetes/community/blob/master/contributors/devel/sig-architecture/api-conventions.md", publisher: "Kubernetes" },
     { id: "kcna-curriculum", title: "Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/master/KCNA_Curriculum.pdf", publisher: "CNCF" },
   ],

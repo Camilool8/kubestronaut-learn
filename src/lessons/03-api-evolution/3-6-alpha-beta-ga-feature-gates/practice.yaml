@@ -1,0 +1,19 @@
+simulator:
+  testable: false
+  reason: No bank question asks about stages or gates.
+ownCluster:
+  kubeadm: |
+    # List the API versions the cluster serves. Look for names with alpha or beta.
+    kubectl api-versions
+    # Read the feature gates the API server reports as a metric.
+    kubectl get --raw /metrics | grep kubernetes_feature_enabled | head -5
+  k3s: |
+    # List the API versions the cluster serves. Look for names with alpha or beta.
+    kubectl api-versions
+    # Read the feature gates the API server reports as a metric.
+    kubectl get --raw /metrics | grep kubernetes_feature_enabled | head -5
+  differences: >-
+    kubectl api-versions prints 23 lines on kubeadm, none with alpha or beta in the name, and 30 lines on k3s, where
+    gateway.networking.k8s.io/v1beta1, hub.traefik.io/v1alpha1, metrics.k8s.io/v1beta1 and traefik.io/v1alpha1
+    appear; they come from add-ons (Gateway API, Traefik, metrics-server). The metric prints 256 lines on both
+    clusters, with the same first five lines and the same counts per stage and value.

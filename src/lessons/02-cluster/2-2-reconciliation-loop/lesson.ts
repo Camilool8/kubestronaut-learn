@@ -15,7 +15,7 @@ export default defineLesson<State>({
     { id: "controllers", title: "Controllers", url: "https://kubernetes.io/docs/concepts/architecture/controller/", publisher: "Kubernetes Documentation" },
     { id: "objects", title: "Objects In Kubernetes", url: "https://kubernetes.io/docs/concepts/overview/working-with-objects/", publisher: "Kubernetes Documentation" },
     { id: "nodes", title: "Nodes", url: "https://kubernetes.io/docs/concepts/architecture/nodes/", publisher: "Kubernetes Documentation" },
-    { id: "deployment", title: "Deployment", url: "https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/deployment-v1/", publisher: "Kubernetes Documentation" },
+    { id: "deployment", title: "Deployment", url: "https://kubernetes.io/docs/reference/kubernetes-api/apps/deployment-v1/", publisher: "Kubernetes Documentation" },
     { id: "kube-controller-manager", title: "kube-controller-manager", url: "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/", publisher: "Kubernetes Documentation" },
     { id: "kubectl-get", title: "kubectl get", url: "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/", publisher: "Kubernetes Documentation" },
     { id: "kcna-curriculum", title: "Kubernetes and Cloud Native Associate (KCNA) Exam Curriculum", url: "https://github.com/cncf/curriculum/blob/master/KCNA_Curriculum.pdf", publisher: "Cloud Native Computing Foundation" },

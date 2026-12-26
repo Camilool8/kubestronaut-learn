@@ -1,0 +1,132 @@
+title: Deprecation policy and API migrations
+summary: >-
+  An old API version goes away, and your file stops working. How do you see it coming, and what do you change?
+
+factsTitle: CronJob in this cluster
+
+facts:
+  served:
+    short: version of CronJob|versions of CronJob
+    label: Versions that the cluster knows
+
+sceneLabels:
+  file: legacy.yaml
+  old: batch/v1beta1
+  new: batch/v1
+  api: API server
+  r24: Kubernetes 1.24
+  r25: Kubernetes 1.25
+  both: "knows v1beta1, v1"
+  one: knows v1
+  report: CronJob report
+  asV1: read as batch/v1
+  warning: warning
+  refused: no match
+
+codeComments:
+  "1": the version that went away
+  "2": the kind, which stays the same
+
+steps:
+  deprecated:
+    short: Deprecated
+    label: "First, a version is deprecated"
+    kind: Concept
+    body:
+      - >-
+        <b>Deprecated</b> means: it still works, but you should move to something newer. A beta version will go away.
+      - >-
+        In Kubernetes 1.24, a CronJob had two versions: the old <code>v1beta1</code>, and the stable <code>v1</code>.
+    sceneAlt: >-
+      The sheet legacy.yaml, with batch/v1beta1, has an arrow to the API server of Kubernetes 1.24, which knows v1beta1 and v1.
+      CronJob report stands on it.
+
+  warning:
+    short: A warning
+    label: "The cluster warns you"
+    kind: Process
+    body:
+      - >-
+        Each time you use a deprecated version, <code>kubectl</code> shows a <b>warning</b>.
+      - >-
+        It names the release where the version goes away, and <b>what to use</b> in its place.
+    cmd: kubectl apply -f legacy.yaml
+    sceneAlt: >-
+      The same picture, with the stamp warning beside the arrow.
+
+  policy:
+    short: How long
+    label: "How long do you have?"
+    kind: Rule
+    body:
+      - >-
+        A deprecated <b>beta</b> version still works for 9 months or 3 releases, whichever is longer.
+      - >-
+        A <b>stable</b> version stays as long as Kubernetes is version 1. An alpha one can go in any release.
+    sceneAlt: >-
+      The API server of Kubernetes 1.24 still knows both versions, and CronJob report stands on it.
+
+  removed:
+    short: Removed
+    label: "Then, it is gone"
+    kind: Process
+    body:
+      - >-
+        Kubernetes 1.25 no longer knows <code>batch/v1beta1</code>. Your old file <b>stops working</b>.
+      - >-
+        The error says that there is no match for this kind in this version.
+    cmd: kubectl apply -f legacy.yaml
+    sceneAlt: >-
+      The API server is now Kubernetes 1.25 and knows only v1. The sheet still says batch/v1beta1, and the stamp says no match.
+
+  objects:
+    short: Your objects
+    label: "Your objects are still there"
+    kind: Concept
+    body:
+      - >-
+        The file fails, but the CronJob in the cluster is <b>not lost</b>. You read it as <code>batch/v1</code>.
+      - >-
+        So what must change is <b>on your side</b>: files, scripts and tools.
+    cmd: kubectl get cronjobs
+    sceneAlt: >-
+      CronJob report stands on the API server of Kubernetes 1.25. Its label says that it is read as batch/v1.
+
+  fix:
+    short: Line 1
+    label: "Change line 1"
+    kind: Action
+    body:
+      - >-
+        Write <code>batch/v1</code> on line 1, and apply again. For a CronJob, there are <b>no other notable changes</b>.
+      - >-
+        Other kinds may need more. The <b>migration guide</b> lists each one, with its changes.
+    cmd: kubectl apply -f legacy.yaml
+    sceneAlt: >-
+      The sheet now says batch/v1. Its arrow reaches the API server, with CronJob report on it.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>Deprecated</b>: it still works, but move on. <b>Removed</b>: your file fails.
+      - >-
+        Your objects stay. Your files must change.
+      - >-
+        Read the migration guide <b>before you upgrade</b>.
+    leadsTo: "You delete a Deployment, and its Pods go too. How does the cluster know what belongs together?"
+    check:
+      question: "You upgrade a cluster, and an old manifest fails with no matches for kind. What do you do?"
+      answer: "Find the version that the cluster knows, with kubectl api-resources. Then change the apiVersion, and check the guide for renamed fields."
+    sceneAlt: >-
+      The sheet, with batch/v1, has an arrow to the API server of Kubernetes 1.25, which knows v1. CronJob report stands on it.
+
+examDetails:
+  - question: "Which command rewrites a manifest to a newer version for you?"
+    answer: "<code>kubectl convert -f FILE --output-version GROUP/VERSION</code>. You install this plugin yourself. Check the result: its default values may not suit you."
+    source: { title: "Deprecated API Migration Guide", url: "https://kubernetes.io/docs/reference/using-api/deprecation-guide/" }
+  - question: "Which metric shows that something still uses a deprecated version?"
+    answer: "<code>apiserver_requested_deprecated_apis</code>, on the API server."
+    source: { title: "Deprecated API Migration Guide", url: "https://kubernetes.io/docs/reference/using-api/deprecation-guide/" }
