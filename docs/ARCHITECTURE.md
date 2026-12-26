@@ -144,7 +144,7 @@ Spacing, type, colour and stroke rules are enforced by `tests/unit/css-tokens.te
 
 ## Known limitations
 
-- One lesson (4.4) is written. Most browser tests are written against it; a new lesson needs its own.
+- Many browser tests are written against lesson 4.4 only. The tests for labels, motion and steps run on every published lesson.
 - The deploy workflow does not run the browser tests.
 - The animation frame rate is verified in Chromium and in iOS Safari on a simulator, not on a range of physical phones.
 - GitHub Pages sets the cache lifetime; the repository cannot change it.

@@ -1,7 +1,7 @@
 # Lesson notes
 
-Planning notes for lessons that are not built yet: the teaching move each scene should make, what to avoid, and the
-pages to cite. They come from comparing the official
+Early planning notes for eight lessons, all built since: the teaching move each scene should make, what to avoid, and
+the pages to cite. The lessons themselves are the current state; these notes are kept for reference. They come from comparing the official
 [Kubernetes Basics tutorial](https://kubernetes.io/docs/tutorials/kubernetes-basics/) diagrams with our format
 (2026-11-25). Shapes and colours follow `docs/visual-vocabulary.md`. Every claim still needs its source checked
 when the lesson is written; the links below are starting points, not citations.
