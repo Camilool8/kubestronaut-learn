@@ -5,8 +5,8 @@ export default defineLesson<BudgetState>({
   id: "9.4",
   chapter: "09",
   slug: "pod-level-resources",
-  verifiedAgainst: "1.37",
-  maturity: [{ api: "Pod spec.resources (Pod-level resources)", stage: "Beta", since: "1.34", source: "pod-level-blog" }],
+  verifiedAgainst: "1.38",
+  maturity: [{ api: "Pod spec.resources (Pod-level resources)", stage: "GA", since: "1.38", source: "pod-level" }],
   exam: { cert: "CKAD", bank: "ckad-mock-01", domain: "Application Environment, Configuration and Security", weight: 25, source: "ckad-curriculum" },
   sources: [
     { id: "pod-level", title: "Assign Pod-level CPU and memory resources", url: "https://kubernetes.io/docs/tasks/configure-pod-container/assign-pod-level-resources/", publisher: "Kubernetes Documentation" },

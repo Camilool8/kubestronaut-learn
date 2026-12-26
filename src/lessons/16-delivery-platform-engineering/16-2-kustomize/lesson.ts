@@ -5,7 +5,7 @@ export default defineLesson<KustomizeState>({
   id: "16.2",
   chapter: "16",
   slug: "kustomize",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "CKA", bank: "cka-mock-01", domain: "Cluster Architecture, Installation and Configuration", weight: 25, source: "cka-curriculum" },
   sources: [

@@ -5,7 +5,7 @@ export default defineLesson<RequestState>({
   id: "9.1",
   chapter: "09",
   slug: "requests-limits-qos-classes",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "CKAD", bank: "ckad-mock-01", domain: "Application Environment, Configuration and Security", weight: 25, source: "ckad-curriculum" },
   sources: [

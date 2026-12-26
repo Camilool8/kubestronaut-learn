@@ -6,7 +6,7 @@ The site has no environment file and no runtime configuration. Course-wide value
 
 | Key | Type | Value | Notes |
 |-----|------|-------|-------|
-| `kubernetes` | string | `"1.37"` | The Kubernetes minor the course targets. A ready lesson verified against an older minor fails the freshness gate. `tests/unit/config.test.ts` pins the value. |
+| `kubernetes` | string | `"1.38"` | The Kubernetes minor the course targets. A ready lesson verified against an older minor fails the freshness gate. `tests/unit/config.test.ts` pins the value. |
 | `site` | string | `"https://camilool8.github.io"` | The site's origin. |
 | `base` | string | `"/kubestronaut-learn/"` | The path the site is served under. |
 | `landing` | string | `"https://camilool8.github.io/kubestronaut-sim/"` | The simulator's site, linked from checkpoints. |

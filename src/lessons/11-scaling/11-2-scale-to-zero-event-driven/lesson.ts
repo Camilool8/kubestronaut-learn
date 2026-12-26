@@ -5,7 +5,7 @@ export default defineLesson<QueueState>({
   id: "11.2",
   chapter: "11",
   slug: "scale-to-zero-event-driven",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [{ api: "HorizontalPodAutoscaler minReplicas: 0 (HPAScaleToZero)", stage: "Beta", since: "1.37", source: "hpa" }],
   exam: { cert: "KCNA", bank: "kcna-mock", domain: "Cloud Native Architecture", weight: 12, source: "kcna-curriculum" },
   sources: [

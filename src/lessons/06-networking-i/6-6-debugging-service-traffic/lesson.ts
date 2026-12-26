@@ -5,7 +5,7 @@ export default defineLesson<FixState>({
   id: "6.6",
   chapter: "06",
   slug: "debugging-service-traffic",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "CKA", bank: "cka-mock-01", domain: "Troubleshooting", weight: 30, source: "cka-curriculum" },
   sources: [

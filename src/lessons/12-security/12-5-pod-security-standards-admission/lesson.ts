@@ -5,7 +5,7 @@ export default defineLesson<LevelState>({
   id: "12.5",
   chapter: "12",
   slug: "pod-security-standards-admission",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [{ api: "Pod Security Admission", stage: "GA", since: "1.25", source: "psa" }],
   exam: { cert: "KCNA", bank: "kcna-mock", domain: "Container Orchestration", weight: 28, source: "kcna-curriculum" },
   sources: [

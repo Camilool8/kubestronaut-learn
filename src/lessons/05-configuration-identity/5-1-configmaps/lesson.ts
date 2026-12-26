@@ -5,7 +5,7 @@ export default defineLesson<ConfigState>({
   id: "5.1",
   chapter: "05",
   slug: "configmaps",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [{ api: "Immutable ConfigMaps", stage: "GA", since: "1.21", source: "configmap" }],
   exam: { cert: "CKAD", bank: "ckad-mock-01", domain: "Application Environment, Configuration and Security", weight: 25, source: "ckad-curriculum" },
   sources: [

@@ -34,7 +34,7 @@ Exactly the shape `docs/LESSONS.md` describes and lesson 4.4 uses: `title`, `sum
 | Field | Maps to `defineLesson` |
 |---|---|
 | `id`, `chapter`, `slug` | the same |
-| `verifiedAgainst` or `checkedOn` + `maxAgeDays` | the freshness clock: the Kubernetes minor for lessons that follow Kubernetes, a date for lessons tied to a calendar (exam curricula, CNCF project status, surveys) |
+| `verifiedAgainst` or `checkedOn` + `maxAgeDays` | the freshness clock: the Kubernetes minor for lessons that follow Kubernetes, a date for lessons tied to a calendar (exam curricula, CNCF project status, surveys). A published lesson moves on to each new minor; its draft keeps the one it was written against |
 | `maturity` | `[{ api, stage, since, source }]` |
 | `exam` | `{ cert, bank, domain, weight, source }` or `null` |
 | `sources` | `[{ id, title, url, publisher }]` |

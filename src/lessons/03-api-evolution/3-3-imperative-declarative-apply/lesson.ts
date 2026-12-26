@@ -7,7 +7,7 @@ export default defineLesson<State>({
   id: "3.3",
   chapter: "03",
   slug: "imperative-declarative-apply",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [{ api: "Server-Side Apply", stage: "GA", since: "1.22", source: "ssa" }],
   exam: { cert: "KCNA", bank: "kcna-mock", domain: "Kubernetes Fundamentals", weight: 44, source: "kcna-curriculum" },
   sources: [

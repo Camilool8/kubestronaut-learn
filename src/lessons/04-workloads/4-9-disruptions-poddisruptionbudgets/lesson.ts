@@ -5,7 +5,7 @@ export default defineLesson<DrainState>({
   id: "4.9",
   chapter: "04",
   slug: "disruptions-poddisruptionbudgets",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: null,
   sources: [

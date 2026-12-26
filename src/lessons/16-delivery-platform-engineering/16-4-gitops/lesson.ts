@@ -5,7 +5,7 @@ export default defineLesson<GitopsState>({
   id: "16.4",
   chapter: "16",
   slug: "gitops",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "KCNA", bank: "kcna-mock", domain: "Cloud Native Application Delivery", weight: 16, source: "kcna-curriculum" },
   sources: [

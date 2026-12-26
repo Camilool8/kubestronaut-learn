@@ -5,7 +5,7 @@ export default defineLesson<CoupledState>({
   id: "18.1",
   chapter: "18",
   slug: "loosely-coupled-services",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "KCNA", bank: "kcna-mock", domain: "Cloud Native Architecture", weight: 12, source: "kcna-curriculum" },
   sources: [

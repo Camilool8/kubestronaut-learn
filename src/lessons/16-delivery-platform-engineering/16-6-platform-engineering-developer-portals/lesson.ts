@@ -5,7 +5,7 @@ export default defineLesson<PlatformState>({
   id: "16.6",
   chapter: "16",
   slug: "platform-engineering-developer-portals",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "KCNA", bank: "kcna-mock", domain: "Cloud Native Application Delivery", weight: 16, source: "kcna-curriculum" },
   sources: [

@@ -5,7 +5,7 @@ export default defineLesson<SetState>({
   id: "4.6",
   chapter: "04",
   slug: "statefulsets",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [{ api: "persistentVolumeClaimRetentionPolicy", stage: "GA", since: "1.32", source: "sts" }],
   exam: { cert: "CKAD", bank: "ckad-mock-01", domain: "Application Design and Build", weight: 20, source: "ckad-curriculum" },
   sources: [

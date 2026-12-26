@@ -5,7 +5,7 @@ export default defineLesson<DeviceState>({
   id: "9.7",
   chapter: "09",
   slug: "dynamic-resource-allocation",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [{ api: "Dynamic Resource Allocation (resource.k8s.io/v1)", stage: "GA", since: "1.34", source: "feature-gates" }],
   exam: null,
   sources: [

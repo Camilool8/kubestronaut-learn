@@ -5,7 +5,7 @@ export default defineLesson<LocalityState>({
   id: "6.4",
   chapter: "06",
   slug: "traffic-locality",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [{ api: "PreferSameZone and PreferSameNode", stage: "GA", since: "1.35", source: "release-1-35" }],
   exam: null,
   sources: [

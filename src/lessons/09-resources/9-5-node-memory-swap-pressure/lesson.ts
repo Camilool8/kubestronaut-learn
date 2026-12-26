@@ -5,7 +5,7 @@ export default defineLesson<MemoryState>({
   id: "9.5",
   chapter: "09",
   slug: "node-memory-swap-pressure",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [{ api: "NodeSwap feature gate (swap on Linux nodes)", stage: "GA", since: "1.34", source: "feature-gates" }],
   exam: { cert: "CKA", bank: "cka-mock-01", domain: "Troubleshooting", weight: 30, source: "cka-curriculum" },
   sources: [

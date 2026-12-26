@@ -8,7 +8,7 @@ export default defineLesson<State>({
   id: "4.2",
   chapter: "04",
   slug: "multi-container-pods-init-sidecar",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [{ api: "Sidecar containers (restartPolicy: Always on an init container)", stage: "GA", since: "1.33", source: "sidecar" }],
   exam: { cert: "CKAD", bank: "ckad-mock-01", domain: "Application Design and Build", weight: 20, source: "ckad-curriculum" },
   sources: [

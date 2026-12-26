@@ -7,7 +7,7 @@ export default defineLesson<State>({
   id: "3.8",
   chapter: "03",
   slug: "finalizers-owner-references",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "KCNA", bank: "kcna-mock", domain: "Kubernetes Fundamentals", weight: 44, source: "kcna-curriculum" },
   sources: [

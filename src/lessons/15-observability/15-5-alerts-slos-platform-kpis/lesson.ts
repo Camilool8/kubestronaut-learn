@@ -5,7 +5,7 @@ export default defineLesson<AlertState>({
   id: "15.5",
   chapter: "15",
   slug: "alerts-slos-platform-kpis",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "KCNA", bank: "kcna-mock", domain: "Cloud Native Architecture", weight: 12, source: "kcna-curriculum" },
   sources: [

@@ -5,7 +5,7 @@ export default defineLesson<RbacState>({
   id: "12.3",
   chapter: "12",
   slug: "authorization-rbac",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "CKA", bank: "cka-mock-01", domain: "Cluster Architecture, Installation and Configuration", weight: 25, source: "cka-curriculum" },
   sources: [

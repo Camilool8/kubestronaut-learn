@@ -13,7 +13,7 @@ export default defineLesson<PullState>({
   id: "1.4",
   chapter: "01",
   slug: "registries-distribution",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [],
   exam: { cert: "KCNA", bank: "kcna-mock", domain: "Kubernetes Fundamentals", weight: 44, source: "kcna-curriculum" },
   sources: [

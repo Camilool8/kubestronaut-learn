@@ -5,7 +5,7 @@ export default defineLesson<CsiState>({
   id: "8.4",
   chapter: "08",
   slug: "csi-in-tree-migration",
-  verifiedAgainst: "1.37",
+  verifiedAgainst: "1.38",
   maturity: [{ api: "Container Storage Interface (CSI)", stage: "GA", since: "1.13", source: "ga" }],
   exam: { cert: "CKA", bank: "cka-mock-01", domain: "Cluster Architecture, Installation and Configuration", weight: 25, source: "cka-curriculum" },
   sources: [
