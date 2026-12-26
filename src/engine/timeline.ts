@@ -31,6 +31,11 @@ export interface Phase {
   path?: Pt3[];
   arc?: number;
   /**
+   * The opacity a `show`, `enter`, `stamp`, `dim`, `undim` or `move` ends at, when it is not the action's own (motion.ts
+   * PRESETS). The runner fills it in for an actor that arrives dimmed.
+   */
+  o?: number;
+  /**
    * The state change this beat makes: fields of the lesson's state and their new values. A scene written as a
    * storyboard (storyboard.ts) reduces a phase by applying it; other scenes leave it out.
    */
