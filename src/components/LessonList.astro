@@ -4,11 +4,14 @@ import { t } from "../i18n/t";
 import { lessonPath } from "../curriculum/urls";
 import type { ChapterDef } from "../curriculum/chapters";
 import DoneMark from "./DoneMark.astro";
+import { loadLesson } from "../lessons/registry";
 
 interface Props {
   chapter: ChapterDef;
 }
 const { chapter } = Astro.props;
+/** Under a lesson's title, its own opening question; a lesson not written yet has only the outline's line. */
+const lines = new Map(await Promise.all(chapter.lessons.map(async (l) => [l.id, l.status === "ready" ? (await loadLesson(l.id)).text.summary : c(`lessons.${l.id}.purpose`)] as const)));
 ---
 
 <ol class="lessons">
@@ -24,7 +27,7 @@ const { chapter } = Astro.props;
           ) : (
             <span class="title">{c(`lessons.${l.id}.title`)}</span>
           )}
-          <span class="purpose">{c(`lessons.${l.id}.purpose`)}</span>
+          <span class="purpose">{lines.get(l.id)}</span>
         </span>
         {l.status === "soon" && <span class="status">{t("status.soon")}</span>}
         <DoneMark />
@@ -42,16 +45,21 @@ const { chapter } = Astro.props;
     gap: var(--sp-4);
   }
   li {
+    position: relative;
     display: grid;
     grid-template-columns: 2.75rem minmax(0, 1fr) auto;
     gap: var(--sp-12);
     align-items: baseline;
     padding: var(--sp-8) var(--sp-12);
+    border: var(--border-w) solid transparent;
     border-radius: var(--r-ctl);
   }
   li[data-status="ready"] {
-    background: var(--accent-soft);
-    border: var(--border-w) solid var(--accent);
+    border-color: var(--border);
+    background: var(--surface);
+    transition:
+      border-color var(--dur-1) ease-out,
+      background-color var(--dur-1) ease-out;
   }
   .num {
     font: var(--font-counter);
@@ -71,6 +79,17 @@ const { chapter } = Astro.props;
   a.title {
     padding-block: var(--sp-4);
     color: var(--accent-strong);
+  }
+  /* The whole row opens the lesson: a thumb does not have to find the title. */
+  a.title::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  li:has(a.title:hover) {
+    border-color: var(--accent);
+    background: var(--surface-hover);
   }
   .purpose {
     color: var(--text-secondary);

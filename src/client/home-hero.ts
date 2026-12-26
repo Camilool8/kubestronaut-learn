@@ -37,7 +37,7 @@ interface Miss {
 }
 
 /** Replicas the Deployment wants, of the twelve places the three nodes have. */
-const WANT = 8;
+export const WANT = 8;
 /* The beats are slow enough to follow one at a time: gone, noticed, ordered, landed, starting, ready. */
 const SIGNAL_MS = 800;
 const ENTER_MS = 620;

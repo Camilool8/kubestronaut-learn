@@ -301,3 +301,24 @@ for (const theme of ["light", "dark"] as const) {
     });
   }
 }
+
+for (const [who, done] of [
+  ["a new reader", null],
+  ["a returning reader", '["0.1","0.2"]'],
+] as const) {
+  test(`nothing on the home page moves while it loads, for ${who}`, async ({ page }) => {
+    await page.setViewportSize({ width: 412, height: 823 });
+    await page.addInitScript((d) => {
+      if (d) localStorage.setItem("ks-progress", d);
+      const w = window as unknown as { shift: number };
+      w.shift = 0;
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries()) w.shift += (e as unknown as { value: number }).value;
+      }).observe({ type: "layout-shift", buffered: true });
+    }, done);
+    await page.goto("./");
+    await expect(page.locator("[data-hero-count]")).toContainText("ready");
+    await page.waitForTimeout(600);
+    expect(await page.evaluate(() => (window as unknown as { shift: number }).shift)).toBeLessThan(0.01);
+  });
+}
