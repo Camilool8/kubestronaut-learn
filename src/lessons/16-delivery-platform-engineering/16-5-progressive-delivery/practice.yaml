@@ -1,0 +1,127 @@
+simulator:
+  testable: true
+  questions:
+    - { bank: kcna-mock, question: q51, title: "Five percent of traffic first", domain: Cloud Native Application Delivery }
+    - { bank: kcna-mock, question: q84, title: "A small share of live traffic first", domain: Cloud Native Application Delivery }
+    - { bank: kcna-mock, question: q52, title: "Switch everyone at once, and back", domain: Cloud Native Application Delivery }
+  reason: "Two questions describe a canary, and one describes blue/green."
+ownCluster:
+  kubeadm: |
+    # You need Argo Rollouts. This Rollout is the one from the lesson, with short pauses and a test that you control.
+    kubectl create -f - <<'EOF'
+    apiVersion: argoproj.io/v1alpha1
+    kind: AnalysisTemplate
+    metadata:
+      name: errors
+    spec:
+      metrics:
+      - name: errors
+        provider:
+          job:
+            spec:
+              backoffLimit: 0
+              template:
+                spec:
+                  restartPolicy: Never
+                  containers:
+                  - name: ask
+                    image: busybox:1.36
+                    command: [sh, -c, "exit 1"]
+    ---
+    apiVersion: argoproj.io/v1alpha1
+    kind: Rollout
+    metadata:
+      name: web
+    spec:
+      replicas: 5
+      selector:
+        matchLabels: { app: web }
+      strategy:
+        canary:
+          steps:
+          - setWeight: 20
+          - pause: { duration: 15s }
+          - analysis:
+              templates:
+              - templateName: errors
+          - setWeight: 60
+      template:
+        metadata:
+          labels: { app: web }
+        spec:
+          containers:
+          - { name: web, image: "nginx:1.27" }
+    EOF
+    sleep 20
+    kubectl get rollout web
+    # A new version: one Pod of five is new.
+    kubectl patch rollout web --type json -p '[{"op":"replace","path":"/spec/template/spec/containers/0/image","value":"nginx:1.28"}]'
+    sleep 8
+    kubectl get replicasets
+    # The analysis fails, so all five Pods are old again.
+    sleep 40
+    kubectl get replicasets
+    kubectl get rollout web -o jsonpath='{.status.message}{"\n"}'
+    # Clean up.
+    kubectl delete rollout web
+    kubectl delete analysistemplate errors
+  k3s: |
+    # You need Argo Rollouts. This Rollout is the one from the lesson, with short pauses and a test that you control.
+    kubectl create -f - <<'EOF'
+    apiVersion: argoproj.io/v1alpha1
+    kind: AnalysisTemplate
+    metadata:
+      name: errors
+    spec:
+      metrics:
+      - name: errors
+        provider:
+          job:
+            spec:
+              backoffLimit: 0
+              template:
+                spec:
+                  restartPolicy: Never
+                  containers:
+                  - name: ask
+                    image: busybox:1.36
+                    command: [sh, -c, "exit 1"]
+    ---
+    apiVersion: argoproj.io/v1alpha1
+    kind: Rollout
+    metadata:
+      name: web
+    spec:
+      replicas: 5
+      selector:
+        matchLabels: { app: web }
+      strategy:
+        canary:
+          steps:
+          - setWeight: 20
+          - pause: { duration: 15s }
+          - analysis:
+              templates:
+              - templateName: errors
+          - setWeight: 60
+      template:
+        metadata:
+          labels: { app: web }
+        spec:
+          containers:
+          - { name: web, image: "nginx:1.27" }
+    EOF
+    sleep 20
+    kubectl get rollout web
+    # A new version: one Pod of five is new.
+    kubectl patch rollout web --type json -p '[{"op":"replace","path":"/spec/template/spec/containers/0/image","value":"nginx:1.28"}]'
+    sleep 8
+    kubectl get replicasets
+    # The analysis fails, so all five Pods are old again.
+    sleep 40
+    kubectl get replicasets
+    kubectl get rollout web -o jsonpath='{.status.message}{"\n"}'
+    # Clean up.
+    kubectl delete rollout web
+    kubectl delete analysistemplate errors
+  differences: "The commands are the same. We ran them on kubeadm only, because our k3s test cluster has no Argo Rollouts."

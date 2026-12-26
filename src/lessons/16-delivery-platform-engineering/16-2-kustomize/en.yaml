@@ -1,0 +1,140 @@
+title: Kustomize
+summary: >-
+  Can you change a file for production, and never touch the file?
+
+facts: {}
+
+sceneLabels:
+  base: "base"
+  baseSub: "plain files"
+  prod: "overlay prod"
+  prodSub: "only the differences"
+  stag: "overlay staging"
+  out: "Result"
+  outSub: "base with changes"
+  patch: "memory.yaml"
+  patchSub: "a patch"
+  ns: "Namespace shop-prod"
+  web: "prod-web"
+  webSub: "3 replicas"
+  old: "settings-747d"
+  oldSub: "before"
+  new: "settings-g5mh"
+  newSub: "now"
+
+codeComments:
+  "2": start with the files of the base
+  "3": for all objects
+  "4": in front of every name
+  "7": only here three
+  "10": and this image
+  "12": a small piece of the Deployment
+  "14": the name gets a hash
+
+steps:
+  base:
+    short: Base
+    label: "Start with plain files"
+    kind: Concept
+    body:
+      - >-
+        The files of your app stay <b>plain YAML</b>, without blanks. The folder with them is <b>the base</b>.
+      - >-
+        In it is one more file, <code>kustomization.yaml</code>. It lists the others.
+    sceneAlt: >-
+      The folder base has plain files.
+
+  overlay:
+    short: Overlay
+    label: "Write down only what is different"
+    kind: Concept
+    body:
+      - >-
+        For each place, make a small folder: <b>an overlay</b>. It points at the base and says only what is different.
+      - >-
+        The base does not change, and it knows nothing about its overlays. So <b>no copies</b>.
+    sceneAlt: >-
+      Two small folders, overlay prod and overlay staging, point at the base.
+
+  build:
+    short: Build
+    label: "See the result first"
+    kind: Process
+    body:
+      - >-
+        <b>Kustomize</b> puts the overlay on the base and prints the result. Nothing goes to the cluster yet.
+      - >-
+        You need no new tool. It is <b>part of kubectl</b>.
+    cmd: "kubectl kustomize overlays/prod"
+    sceneAlt: >-
+      The overlay prod gives a result: two files, the base with changes.
+
+  change:
+    short: Change
+    label: "The usual changes have a line each"
+    kind: Process
+    body:
+      - >-
+        A namespace, <b>a prefix</b> for all names, the number of replicas, the image tag: each is a line or two.
+      - >-
+        Kustomize also corrects <b>the references</b>. When a name changes, the objects that use it get the new name.
+    sceneAlt: >-
+      The result has the Deployment prod-web with 3 replicas.
+
+  patch:
+    short: Patch
+    label: "For everything else, a patch"
+    kind: Process
+    body:
+      - >-
+        Do you need a memory limit only in production? Write <b>a patch</b>: a small piece of the same object.
+      - >-
+        It has the name of the Deployment and <b>only the lines</b> that you want to change.
+    note:
+      title: "It must find its object"
+      text: "A patch uses the name from the base, web, and not the new name prod-web."
+    sceneAlt: >-
+      The overlay has a second file: memory.yaml, a patch.
+
+  apply:
+    short: Apply
+    label: "One letter more: -k"
+    kind: Process
+    body:
+      - >-
+        <code>-k</code> builds the overlay and <b>applies the result</b>. With <code>kubectl diff -k</code> you see the changes before.
+      - >-
+        Create the <b>namespace</b> first. The line in the file does not create it.
+    cmd: "kubectl apply -k overlays/prod"
+    sceneAlt: >-
+      The Deployment prod-web and its three Pods are in the namespace shop-prod.
+
+  hash:
+    short: Hash
+    label: "New content, new name"
+    kind: Process
+    body:
+      - >-
+        Kustomize can make the ConfigMap too. It adds <b>a hash</b> of the content to the name.
+      - >-
+        So new content is a new name. The Deployment gets the new name, and it <b>starts new Pods</b> by itself.
+    sceneAlt: >-
+      The ConfigMap settings-747d was before. Now the Deployment uses settings-g5mh.
+
+  recap:
+    short: Recap
+    label: "Recap"
+    kind: Recap
+    body:
+      - >-
+        <b>Base</b>: plain files for all.
+      - >-
+        <b>Overlay</b>: only the differences.
+      - >-
+        Helm for apps you <b>give to others</b>.
+    leadsTo: "The files are ready. But who runs the commands, and what if they forget one?"
+    check:
+      question: "Production needs one more replica than staging. Which file do you change?"
+      answer: "The kustomization.yaml in the overlay of production. The base stays the same for all."
+    sceneAlt: >-
+      The overlays prod and staging point at the base. The result of prod runs in the namespace shop-prod.
