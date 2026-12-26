@@ -1,0 +1,156 @@
+title: ConfigMaps
+summary: >-
+  Your app needs other settings for testing than for real users. Must you build a new image for each?
+
+factsTitle: After the change
+
+facts:
+  fresh:
+    short: of 2 places have the new value
+    label: Places with the new value
+
+sceneLabels:
+  test: ConfigMap for testing
+  prod: ConfigMap for users
+  debug: "LOG_LEVEL: debug"
+  info: "LOG_LEVEL: info"
+  sameImage: nginx:1.27
+  cm: ConfigMap web-config
+  levelInfo: "LOG_LEVEL: info"
+  levelDebug: "LOG_LEVEL: debug"
+  blue: "colour: blue"
+  green: "colour: green"
+  pod: Pod web
+  nginx: nginx
+  varInfo: LOG_LEVEL=info
+  varDebug: LOG_LEVEL=debug
+  volume: Volume
+  noCm: ConfigMap web-config
+  notFound: not found
+  waits: waiting
+
+codeComments:
+  "6": a key, and its value
+  "18": the name of the variable in the container
+  "22": the key to read
+  "25": the folder in the container
+  "29": each key becomes a file
+
+steps:
+  same:
+    short: Settings
+    label: "One image, other settings"
+    kind: Concept
+    body:
+      - >-
+        You test your app, and then you give it to your users. The image is the same. Only the <b>settings</b> are different.
+      - >-
+        So keep them out of the image, in a <b>ConfigMap</b>. It holds keys and values.
+    cmd: kubectl get configmaps
+    sceneAlt: >-
+      Two Pods use the same image, nginx:1.27. Each gets its settings from its own ConfigMap. One says LOG_LEVEL debug, and the
+      other says LOG_LEVEL info.
+
+  variable:
+    short: A variable
+    label: "Way one: a variable"
+    kind: Concept
+    body:
+      - >-
+        Here is the Pod seen open again. Its container needs the setting <code>LOG_LEVEL</code>.
+      - >-
+        The Pod names the ConfigMap and the key. The container then has the value as an <b>environment variable</b>, which the app reads.
+    cmd: kubectl exec web -- printenv LOG_LEVEL
+    sceneAlt: >-
+      The Pod web, seen open, a wide tray with the container nginx in it. An arrow goes from the ConfigMap web-config to the
+      container, which now has LOG_LEVEL=info.
+
+  file:
+    short: A file
+    label: "Way two: a file"
+    kind: Concept
+    body:
+      - >-
+        Many apps read their settings from a file. For that, the ConfigMap becomes a <b>volume</b> in the Pod.
+      - >-
+        <b>Each key is a file</b>. The key <code>colour</code> is now the file <code>/etc/web/colour</code>, with the word blue in it.
+    cmd: kubectl exec web -- cat /etc/web/colour
+    sceneAlt: >-
+      A second arrow goes from the ConfigMap to a volume in the Pod, which has the file with colour blue. A line joins the volume
+      to the container.
+
+  change:
+    short: A change
+    label: "Change it, and only the file follows"
+    kind: Process
+    body:
+      - >-
+        You change both values in the ConfigMap. After a short time, <b>the file is new</b>.
+      - >-
+        The variable is <b>still the old one</b>. A container gets its variables when it starts, and never again.
+    cmd: kubectl apply -f web.yaml
+    sceneAlt: >-
+      The ConfigMap now says LOG_LEVEL debug and colour green. The file in the volume is green too. The container still has
+      LOG_LEVEL=info.
+
+  restart:
+    short: A new Pod
+    label: "A new Pod has it all"
+    kind: Action
+    body:
+      - >-
+        To change the variable, you need <b>a new Pod</b>. Its container starts with the values of today.
+      - >-
+        Some apps read a file only once, when they start. For those, <b>it helps too</b>.
+    cmd: kubectl delete pod web && kubectl apply -f web.yaml
+    note:
+      title: "Do you have a Deployment?"
+      text: "Then one command makes all its Pods new, a few at a time: <code>kubectl rollout restart deployment web</code>."
+    sceneAlt: >-
+      A new Pod web. Its container has LOG_LEVEL=debug, and the file in its volume says colour green.
+
+  missing:
+    short: Missing
+    label: "No ConfigMap, no start"
+    kind: Rule
+    body:
+      - >-
+        The Pod names a ConfigMap that is not there. Then its container <b>does not start</b>.
+      - >-
+        The Pod waits. <b>Make the ConfigMap</b>, and the container starts by itself. So first look at the name, letter by letter.
+    cmd: kubectl describe pod web
+    sceneAlt: >-
+      Where the ConfigMap was, there is a dashed outline that says not found. The open Pod has no container, and a stamp says
+      waiting.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>ConfigMap</b>: keeps settings out of the image.
+      - >-
+        The container gets them as <b>variables</b> or as files.
+      - >-
+        A file follows a change. A variable needs <b>a new Pod</b>.
+    leadsTo: "Where do you put a password? Everybody who can read a ConfigMap would see it."
+    check:
+      question: "You change a ConfigMap, and your app still uses the old value. What do you look at first?"
+      answer: "Look at how the Pod reads it. A variable keeps its old value until you have a new Pod."
+    sceneAlt: >-
+      The ConfigMap web-config with an arrow to the container of the Pod web and one to its volume. Both have the new values.
+
+examDetails:
+  - question: "How do you make a ConfigMap without a manifest?"
+    answer: "<code>kubectl create configmap web-config --from-literal=colour=blue</code>. With <code>--from-file</code>, a whole file becomes one value."
+    source: { title: "Configure a Pod to Use a ConfigMap", url: "https://kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/" }
+  - question: "How do you take all keys as variables at once?"
+    answer: "Use <code>envFrom</code> with a <code>configMapRef</code>. Each key becomes a variable with the same name."
+    source: { title: "Configure a Pod to Use a ConfigMap", url: "https://kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/" }
+  - question: "How do you stop changes to a ConfigMap?"
+    answer: "Set <code>immutable: true</code>. You cannot undo it. You can only delete the ConfigMap and make it again."
+    source: { title: "ConfigMaps", url: "https://kubernetes.io/docs/concepts/configuration/configmap/" }
+  - question: "How big can a ConfigMap be?"
+    answer: "Its data can be 1 MiB at most. For more, use a volume or a database."
+    source: { title: "ConfigMaps", url: "https://kubernetes.io/docs/concepts/configuration/configmap/" }

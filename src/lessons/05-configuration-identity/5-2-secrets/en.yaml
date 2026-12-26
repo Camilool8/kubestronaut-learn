@@ -1,0 +1,137 @@
+title: Secrets
+summary: >-
+  Your app needs a password for its database. Where do you keep it, and who can read it there?
+
+factsTitle: In this picture
+
+facts:
+  ways:
+    short: "way to read the password|ways to read the password"
+    label: Ways to read the password
+
+sceneLabels:
+  pod: Pod web
+  secret: Secret db
+  nginx: nginx
+  variable: DB_PASSWORD
+  volume: Volume
+  file: /etc/db/password
+  encoded: "password: czNjcjN0"
+  decoded: The same password
+  plain: "password: s3cr3t"
+  reader: Person 1
+  mayRead: may read Secrets
+  maker: Person 2
+  mayMake: may make Pods
+  api: API server
+  etcd: etcd
+  hidden: encrypted
+  key: Key
+
+codeComments:
+  "5": any data you like
+  "7": the password in base64
+  "18": the name of the variable in the container
+  "25": the folder in the container
+
+steps:
+  use:
+    short: A Secret
+    label: "Like a ConfigMap, for passwords"
+    kind: Concept
+    body:
+      - >-
+        A <b>Secret</b> is for a password, a key or a token. A Pod reads it in the same two ways as a ConfigMap.
+      - >-
+        Why not use a ConfigMap? Kubernetes <b>treats Secrets with more care</b>, and you can say who may read them.
+    cmd: kubectl create secret generic db --from-literal=password=s3cr3t
+    sceneAlt: >-
+      The open Pod web. Two arrows go to it from the Secret db. One goes to the container, for the variable DB_PASSWORD. The other
+      goes to a volume, for the file /etc/db/password.
+
+  encoded:
+    short: Base64
+    label: "It looks hidden, but it is not"
+    kind: Rule
+    body:
+      - >-
+        The value looks like <code>czNjcjN0</code>. That is <b>base64</b>, another way to write the same text.
+      - >-
+        It is <b>not encryption</b>, because there is no key. This command gives you the password back.
+    cmd: "kubectl get secret db -o jsonpath='{.data.password}' | base64 -d"
+    note:
+      title: "Do you keep your manifests in Git?"
+      text: "Then do not put this one there. Everybody who can read the repository can read the password."
+    sceneAlt: >-
+      The Secret db holds the password as czNjcjN0. An arrow goes from it to a sheet with the same password as plain text, s3cr3t.
+
+  who:
+    short: Who
+    label: "Two ways to get to it"
+    kind: Rule
+    body:
+      - >-
+        Who <b>may read Secrets</b> can see the password. So give that right to few people.
+      - >-
+        There is a second way. Who <b>may make a Pod</b> in this namespace can let it read the Secret, and then look inside.
+    cmd: kubectl auth can-i get secrets
+    sceneAlt: >-
+      Two people. An arrow goes from the first one straight to the Secret db. The second one makes a Pod, and the Secret gives its
+      password to that Pod.
+
+  etcd:
+    short: In etcd
+    label: "In etcd, it is plain text"
+    kind: Rule
+    body:
+      - >-
+        The API server keeps every object in etcd, and Secrets too. By default, they are <b>not encrypted</b> there.
+      - >-
+        So a copy of etcd, such as <b>a backup</b>, holds all your passwords.
+    sceneAlt: >-
+      An arrow goes from the API server to etcd. The label of etcd shows the password as plain text, s3cr3t.
+
+  encrypted:
+    short: Encrypt
+    label: "Give the API server a key"
+    kind: Action
+    body:
+      - >-
+        The API server can <b>encrypt</b> Secrets before it writes them. For that, it needs a key, often in a file.
+      - >-
+        Now a copy of etcd is <b>of no use</b> without the key. So never keep the key next to the backup.
+    cmd: kubectl get secrets -A -o json | kubectl replace -f -
+    note:
+      title: "What does this command do?"
+      text: "Secrets that were there before are still plain text. This writes each one again, and now it is encrypted."
+    sceneAlt: >-
+      A key lies next to the API server. The label of etcd now says encrypted.
+
+  recap:
+    short: Recap
+    label: Recap
+    kind: Recap
+    body:
+      - >-
+        <b>Secret</b>: like a ConfigMap, for passwords, keys and tokens.
+      - >-
+        Base64 <b>hides nothing</b>.
+      - >-
+        Let few people read Secrets, and <b>encrypt them</b> in etcd.
+    leadsTo: "Can an app find out its own name, or the node it runs on?"
+    check:
+      question: "A person may not read Secrets, but may make Pods in the namespace. Is your password safe?"
+      answer: "No. Their Pod can use the Secret, and they can read the password there."
+    sceneAlt: >-
+      The Secret db with an arrow to the container of the open Pod web, and one to its volume.
+
+examDetails:
+  - question: "How do you write a password in a manifest without base64?"
+    answer: "Put it under <code>stringData</code> as plain text. When you read the Secret back, it is in base64."
+    source: { title: "Secrets", url: "https://kubernetes.io/docs/concepts/configuration/secret/" }
+  - question: "Which types of Secret should you know?"
+    answer: "<code>Opaque</code> is for any data. <code>kubernetes.io/tls</code> is for a certificate and its key, and <code>kubernetes.io/dockerconfigjson</code> for a registry login."
+    source: { title: "Secrets", url: "https://kubernetes.io/docs/concepts/configuration/secret/" }
+  - question: "Where does the node keep a Secret that is a volume?"
+    answer: "In a <code>tmpfs</code>, which is in memory, not on its disk. The kubelet deletes its copy when the Pod is gone."
+    source: { title: "Secrets", url: "https://kubernetes.io/docs/concepts/configuration/secret/" }
