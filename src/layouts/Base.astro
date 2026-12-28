@@ -8,6 +8,9 @@ import { COVER, coverPath } from "../curriculum/covers";
 import { t } from "../i18n/t";
 import ProjectBar from "../components/ProjectBar.astro";
 import CourseNav from "../components/CourseNav.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import SiteSearch from "../components/SiteSearch.astro";
+import type { PlaceId } from "../components/places";
 
 interface Props {
   title: string;
@@ -21,10 +24,14 @@ interface Props {
   shareTitle?: string;
   /** False for a page nobody should find or share (the gallery, "page not found"): no cover, no canonical address. */
   listed?: boolean;
+  /** The site page the bar marks as this one. */
+  place?: PlaceId;
+  /** False for a lesson: it fills the window, and carries its own credits. */
+  footer?: boolean;
   /** What the page is, for search engines (schema.org). */
   data?: Record<string, unknown>[];
 }
-const { title, description, sidebar = false, shareTitle = title, listed = true, data = [] } = Astro.props;
+const { title, description, sidebar = false, shareTitle = title, listed = true, place = "course", footer = true, data = [] } = Astro.props;
 const base = import.meta.env.BASE_URL;
 const address = new URL(Astro.url.pathname, Astro.site).href;
 const coverUrl = new URL(`${base}${coverPath(Astro.url.pathname.slice(base.length))}`, Astro.site).href;
@@ -75,7 +82,7 @@ const hasSidebar = sidebar && Astro.slots.has("sidebar");
   </head>
   <body>
     <a class="skip-link" href="#main">{t("site.skip")}</a>
-    <slot name="bar"><ProjectBar current="learn" /></slot>
+    <slot name="bar"><ProjectBar current={place} /></slot>
     <div class="shell" data-shell>
       {
         /* A plain wrapper, not <aside>: the course nav inside is its own named navigation landmark, and below 1260px
@@ -95,5 +102,7 @@ const hasSidebar = sidebar && Astro.slots.has("sidebar");
         </div>
       )
     }
+    {footer && <SiteFooter />}
+    <SiteSearch />
   </body>
 </html>

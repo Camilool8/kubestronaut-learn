@@ -4,17 +4,17 @@ import { c } from "../curriculum/text";
 import { chapters } from "../curriculum/chapters";
 import { groupChaptersByTrack } from "../curriculum/tracks";
 import { chapterPath, lessonPath } from "../curriculum/urls";
-import { places } from "./places";
+import { places, type PlaceId } from "./places";
 import DoneMark from "./DoneMark.astro";
 import ThemeControl from "./ThemeControl.astro";
 
 interface Props {
   /** The page's place in the course: its chapter id, and its lesson id on a lesson page. */
   current?: { chapter: string; lesson?: string };
-  /** The page is the simulator guide. */
-  practice?: boolean;
+  /** The site page this is, when it is not in the course itself. */
+  place?: PlaceId;
 }
-const { current, practice = false } = Astro.props;
+const { current, place = "course" } = Astro.props;
 const base = import.meta.env.BASE_URL;
 const total = chapters.reduce((n, ch) => n + ch.lessons.length, 0);
 const parts = groupChaptersByTrack(chapters);
@@ -24,7 +24,7 @@ const parts = groupChaptersByTrack(chapters);
   The whole course, one component: at 1260px and up the sidebar (Base.astro's sidebar
   slot), below it the drawer #course-drawer opened by the bar's menu button. Without JavaScript it is a plain list:
   chapter rows are links to the chapter pages and only the current chapter shows its lessons. src/client/nav.ts
-  swaps the chapter links for toggles, runs the drawer and the search, and paints progress (src/client/progress.ts).
+  swaps the chapter links for toggles, runs the drawer, and paints progress (src/client/progress.ts).
 */}
 <div class="nav-scrim" data-nav-scrim></div>
 <nav
@@ -42,12 +42,18 @@ const parts = groupChaptersByTrack(chapters);
       <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" /></svg>
       <span class="visually-hidden">{t("nav.close")}</span>
     </button>
-    {/* Shown once nav.ts runs. The words are looked for in lesson names, their numbers and chapter names. */}
-    <div class="nav-find" data-nav-find hidden>
-      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5" /><path d="M13 13l4 4" /></svg>
-      <input type="search" data-nav-search aria-label={t("nav.find")} placeholder={t("nav.find")} autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" />
-    </div>
-    <p class="nav-found" role="status" data-nav-found data-one={template("nav.found.one", "count")} data-other={template("nav.found.other", "count")} data-none={t("nav.foundNone")}></p>
+    {/* Below 900px the bar has no room for the site's pages: they are the first thing in the menu. */}
+    <ul class="nav-places" data-nav-places>
+      {
+        places.map((p) => (
+          <li>
+            <a href={p.href} aria-current={p.id === place ? "page" : undefined}>
+              {t(`bar.places.${p.id}`)}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
   </div>
 
   <div class="nav-tree" data-nav-tree>
@@ -134,10 +140,6 @@ const parts = groupChaptersByTrack(chapters);
     </ol>
     </section>
     ))}
-    <a class="nav-practice" data-nav-practice href={`${base}practice/`} aria-current={practice ? "page" : undefined}>
-      <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2" /><path d="M5.5 7.5l2.5 2.5-2.5 2.5M10.5 12.5h4" /></svg>
-      {t("nav.practice")}
-    </a>
   </div>
 
   <div class="nav-progress">
@@ -148,17 +150,6 @@ const parts = groupChaptersByTrack(chapters);
   </div>
 
   <div class="nav-foot" data-nav-foot>
-    <ul class="foot-places">
-      {
-        places.map((p) => (
-          <li>
-            <a href={p.href} aria-current={p.id === "learn" ? "page" : undefined}>
-              {t(`bar.places.${p.id}`)}
-            </a>
-          </li>
-        ))
-      }
-    </ul>
     <ThemeControl words />
   </div>
 </nav>
@@ -240,62 +231,52 @@ const parts = groupChaptersByTrack(chapters);
     stroke-linecap: round;
   }
 
-  /* The search: a field across the head, and under it how many lessons it found. */
-  .nav-find {
+  .nav-places {
     grid-column: 1 / -1;
-    position: relative;
-    margin-block-start: var(--sp-8);
-    margin-inline-start: calc(-1 * var(--sp-4));
+    list-style: none;
+    margin: var(--sp-8) 0 0 calc(-1 * var(--sp-4));
+    padding: 0;
+    display: flex;
+    gap: var(--sp-4);
   }
-  .nav-find[hidden] {
-    display: none;
+  .nav-places li {
+    flex: 1;
   }
-  .nav-find svg {
-    position: absolute;
-    inset-block: 0;
-    inset-inline-start: var(--sp-12);
-    margin-block: auto;
-    inline-size: var(--icon-s);
-    block-size: var(--icon-s);
-    fill: none;
-    stroke: var(--text-secondary);
-    stroke-width: var(--icon-stroke);
-    stroke-linecap: round;
-    pointer-events: none;
-  }
-  .nav-find input {
-    inline-size: 100%;
+  .nav-places a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
     min-block-size: var(--control-h);
-    padding: 0 var(--sp-8) 0 var(--sp-40);
-    border: var(--border-w) solid var(--border-strong);
+    padding-inline: var(--sp-8);
+    border: var(--border-w) solid var(--border);
     border-radius: var(--r-ctl);
-    background: var(--bg);
     color: var(--text);
-    font: var(--font-body);
+    text-decoration: none;
+    font: var(--font-label);
+    transition:
+      background-color var(--dur-1) ease-out,
+      color var(--dur-1) ease-out;
   }
-  /* Safari on a touch screen zooms the page into a field with text under 16px. */
-  @media (pointer: coarse) {
-    .nav-find input {
-      font: var(--font-lead);
+  .nav-places a:hover {
+    background: var(--surface-hover);
+  }
+  .nav-places a:active {
+    background: var(--raised-hover);
+  }
+  .nav-places a[aria-current="page"] {
+    border-color: transparent;
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+  }
+  @media (min-width: 900px) {
+    .nav-places {
+      display: none;
     }
-  }
-  .nav-find input::placeholder {
-    color: var(--text-secondary);
-    opacity: 1;
-  }
-  .nav-found {
-    grid-column: 1 / -1;
-    margin: 0;
-    font: var(--font-caption);
-    color: var(--text-secondary);
-  }
-  .nav-found:not(:empty) {
-    padding-block-start: var(--sp-8);
   }
 
   /* ------------------------------------------------------------ tree */
 
-  .part:not([data-off]) ~ .part {
+  .part + .part {
     margin-block-start: var(--sp-12);
   }
   .part-title {
@@ -304,41 +285,6 @@ const parts = groupChaptersByTrack(chapters);
     font: var(--font-caption-strong);
     color: var(--accent-strong);
   }
-  /* While a search runs: what does not match is away, and a chapter with a match is open. */
-  .course-nav [data-off] {
-    display: none;
-  }
-  .nav-practice {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-8);
-    min-block-size: var(--row-h);
-    margin-block-start: var(--sp-12);
-    padding: var(--sp-4) var(--sp-8);
-    border-radius: var(--r-ctl);
-    color: var(--text);
-    font: var(--font-label);
-    text-decoration: none;
-    transition: background-color var(--dur-1) ease-out;
-  }
-  .nav-practice:hover {
-    background: var(--surface-hover);
-  }
-  .nav-practice[aria-current="page"] {
-    background: var(--accent-soft);
-    color: var(--accent-strong);
-  }
-  .nav-practice svg {
-    flex: none;
-    inline-size: var(--icon-m);
-    block-size: var(--icon-m);
-    fill: none;
-    stroke: currentColor;
-    stroke-width: var(--icon-stroke);
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
   /* Positioned, like each lesson list: the visually hidden labels inside stay in (and clipped by) the tree. */
   .nav-tree {
     position: relative;
@@ -558,38 +504,6 @@ const parts = groupChaptersByTrack(chapters);
   .nav-foot > :global(.theme-control) {
     justify-self: start;
   }
-  .foot-places {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--sp-4);
-  }
-  .foot-places a {
-    display: flex;
-    align-items: center;
-    min-block-size: var(--control-h);
-    padding-inline: var(--sp-12);
-    border-radius: var(--r-chip);
-    color: var(--text);
-    text-decoration: none;
-    font: var(--font-label);
-    transition:
-      background-color var(--dur-1) ease-out,
-      color var(--dur-1) ease-out;
-  }
-  .foot-places a:hover {
-    background: var(--surface-hover);
-    text-decoration: underline;
-  }
-  .foot-places a:active {
-    background: var(--raised-hover);
-  }
-  .foot-places a[aria-current="page"] {
-    background: var(--accent-soft);
-    color: var(--accent-strong);
-  }
   @media (min-width: 900px) {
     .nav-foot {
       display: none;
@@ -713,7 +627,7 @@ const parts = groupChaptersByTrack(chapters);
     .nav-close,
     .ch-row,
     a.lesson-row,
-    .foot-places a {
+    .nav-places a {
       transition: none;
     }
   }

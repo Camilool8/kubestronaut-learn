@@ -1,11 +1,12 @@
 import { course } from "../../course.config";
 
-/** The Kubestronaut sites, in the order the bar (900px and up) and the drawer's foot (below 900px) list them. */
+/** The site's own pages, in the order the bar (900px and up) and the top of the course menu (below 900px) list them. */
 export const places = [
-  { id: "learn", href: import.meta.env.BASE_URL },
-  { id: "simulator", href: course.landing },
-  { id: "docs", href: course.docs },
-  { id: "github", href: course.repo },
+  { id: "course", href: import.meta.env.BASE_URL },
+  { id: "simulator", href: `${import.meta.env.BASE_URL}practice/` },
 ] as const;
 
 export type PlaceId = (typeof places)[number]["id"];
+
+/** Where a reader reports a mistake: a new issue on the course's repository, its title filled in when the page is known. */
+export const reportLink = (title?: string) => `${course.source}/issues/new${title ? `?title=${encodeURIComponent(title)}` : ""}`;

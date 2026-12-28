@@ -51,6 +51,11 @@ const OTHER: { file: string; query: string; why: string }[] = [
     query: "(max-width: 1259.98px) and (max-height: 520px)",
     why: "the drawer on a short screen scrolls as a whole, at every width the drawer exists",
   },
+  {
+    file: "src/components/SiteSearch.astro",
+    query: `(max-width: 639.98px), ${LANDSCAPE_LAYOUT}`,
+    why: "the search fills the screen on a phone, held either way",
+  },
 ];
 
 describe("layout queries: one source", () => {
@@ -68,7 +73,7 @@ describe("layout queries: one source", () => {
   test("each layout is where the stylesheets need it", () => {
     const files = (q: string) => [...new Set(media.filter((m) => norm(m.query) === norm(q)).map((m) => m.file))].sort();
     expect(files(RAIL_LAYOUT)).toEqual(["src/styles/lesson.css"]);
-    expect(files(LANDSCAPE_LAYOUT)).toEqual(["src/components/ProjectBar.astro", "src/styles/global.css", "src/styles/lesson.css"]);
+    expect(files(LANDSCAPE_LAYOUT)).toEqual(["src/components/ProjectBar.astro", "src/components/SearchButton.astro", "src/styles/global.css", "src/styles/lesson.css"]);
     expect(files(TABLET_LAYOUT)).toEqual(["src/styles/lesson.css"]);
     expect(files(PHONE_LAYOUT)).toEqual(["src/styles/lesson.css"]);
     // The rail's two blocks (the card cap, then the grid) both use it.

@@ -309,7 +309,8 @@ for (const size of [
       };
     });
     expect(m.y).toBe(0);
-    expect(m.name, "one line for the lesson's name").toBeLessThan(1.5);
+    // Two lines for a long name, whole beside the search button; the bar is no taller for it (m.stage).
+    expect(m.name, "two lines at most for the lesson's name").toBeLessThan(2.1);
     expect(m.title, "the title is above the picture").toBeLessThanOrEqual(m.stage);
     expect(m.stage, JSON.stringify(m)).toBeLessThanOrEqual(140);
     expect(m.card, JSON.stringify(m)).toBeLessThanOrEqual(520);

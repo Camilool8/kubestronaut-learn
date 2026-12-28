@@ -79,10 +79,16 @@ Every page shares the bar and the course navigation (`src/layouts/Base.astro`, `
   - A lesson page opens with the sidebar folded away, so the scene and the step have the page: the bar's menu button eases it open and closed, and the choice is kept in `localStorage` under `ks-nav`.
   - If the nav module never loads, the sidebar comes back on its own after three seconds.
   - Below 1260px the same nav is a drawer opened by the bar's menu button: while it is open the page behind is inert and does not scroll, and Escape, the scrim, the close button or choosing a link closes it.
-  - Below 900px the site links and the theme control move from the bar into the drawer's foot.
-  - Chapters sit under the same four parts as on the home page. The search field over them keeps the lessons whose number, title or chapter has the words; Escape clears it first and closes the drawer only when it is empty.
+  - Below 900px the site's pages (`src/components/places.ts`) move from the bar to the head of the drawer, always in view, and the theme control to its foot.
+  - Chapters sit under the same four parts as on the home page.
   - The home page has no sidebar because it lists the course itself.
   - Without JavaScript the menu button is a link to the home page and the nav is a plain list.
+- **Search.** One search for the whole site, a button in the bar of every page (`src/components/SiteSearch.astro`, `src/client/search.ts`). `/` and Ctrl/Cmd+K open it too.
+  - It finds lessons, chapters, the site's pages, and exam questions by the words of the question or its answer. The words are in `search.json`, written at build time (`src/pages/search.json.ts`) and fetched the first time a reader reaches for the search.
+  - A question has its own address on its chapter's page (`src/curriculum/questions.ts`), and opens when the address names it.
+  - It needs JavaScript; without it the button is not shown.
+- **Footer.** Every page but a lesson ends with the site's pages, where to report a mistake, the two projects and the licences (`src/components/SiteFooter.astro`). A lesson fills the window: it has its own credits, and its own "Report a mistake" link above its sources.
+- **Nothing important is hidden.** What a reader needs has a link on the first screen of the page above it, not only at the end of a scroll or inside a menu. A new kind of page joins `places.ts`; a new section of a chapter joins the links under the chapter's name (`src/pages/[chapter]/index.astro`).
 - **Progress.** A lesson counts as done when the reader reaches its last step.
   - The done lesson ids are kept in `localStorage` under `ks-progress` as a JSON array (`src/client/progress.ts`), and the sidebar, the home page and the chapter pages mark them.
   - Another tab's changes repaint the marks.
@@ -103,9 +109,9 @@ Every page shares the bar and the course navigation (`src/layouts/Base.astro`, `
 
 ## Practice hand-off
 
-A chapter page ends with practice: its exam details, then the hand-off to the simulator. The install commands live in only one place, the setup page.
+A chapter page ends with practice: its exam questions, then the hand-off to the simulator. The install commands live in only one place, the setup page.
 
-- **Exam details** (`src/components/ExamDetails.astro`, before the checkpoint): the `examDetails` of the chapter's ready lessons, one closed question each. A chapter without any shows no section.
+- **Exam questions** (`src/components/ExamDetails.astro`, before the checkpoint; each lesson's last step links to its own): the `examDetails` of the chapter's ready lessons, one closed question each. A chapter without any shows no section.
 - **Chapter checkpoint** (`src/components/Checkpoint.astro`, at the foot of each chapter page).
   - Per exam the chapter covers (`checkpoint` in `src/curriculum/chapters.ts`, stored as domain codes), it shows a requirement line (`practice.req.<cert>` in `src/i18n/en.yaml`) and one "Rehearse <domain> in Training mode" link per domain, built with `course.drill(course.banks[cert], domainName)`.
   - On a narrow touch-first screen (`pointer: coarse` and under 900px) CSS swaps the drill links for "Open this page on the computer where the simulator runs" and a link to the setup page, because a phone cannot reach a simulator on another machine's localhost.
