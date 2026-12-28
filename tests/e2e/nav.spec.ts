@@ -290,8 +290,8 @@ test.describe("390: the bar and the drawer", () => {
     await openLesson(page);
     await menu(page).click();
     const links = page.locator("#course-drawer [data-nav-places] a");
-    await expect(links).toHaveText(["Course", "Simulator"]);
-    expect(await links.evaluateAll((els) => els.map((e) => e.getAttribute("href")))).toEqual([BASE, `${BASE}practice/`]);
+    await expect(links).toHaveText(["Course", "Exams", "Simulator"]);
+    expect(await links.evaluateAll((els) => els.map((e) => e.getAttribute("href")))).toEqual([BASE, `${BASE}exams/`, `${BASE}practice/`]);
     for (const link of await links.all()) await expect(link).toBeInViewport({ ratio: 1 });
     const foot = page.locator("#course-drawer [data-nav-foot]");
     await expect(foot).toBeVisible();
@@ -351,7 +351,7 @@ test("900-1259px: the site links and theme sit in the bar; the drawer holds only
   await page.setViewportSize({ width: 1000, height: 800 });
   await openLesson(page);
   const bar = page.locator("header.project-bar");
-  await expect(bar.locator("[data-place]:visible")).toHaveCount(2);
+  await expect(bar.locator("[data-place]:visible")).toHaveCount(3);
   await expect(bar.getByRole("button", { name: "Dark" })).toBeVisible();
   await expect(menu(page)).toBeVisible();
   await menu(page).click();

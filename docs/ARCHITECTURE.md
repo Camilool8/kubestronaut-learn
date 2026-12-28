@@ -57,7 +57,7 @@ The cluster on the home page is a canvas with its own small renderer, `src/clien
 
 ## Covers and search
 
-A shared link shows a cover: a picture of 1200 by 630 with the page's title and one step of a lesson, without words. `src/engine/cover.ts` draws it at build time, and `src/pages/cover/[...file].jpg.ts` writes one for the home page, the simulator guide, every chapter and every published lesson.
+A shared link shows a cover: a picture of 1200 by 630 with the page's title and one step of a lesson, without words. `src/engine/cover.ts` draws it at build time, and `src/pages/cover/[...file].jpg.ts` writes one for the home page, the exam page, the simulator guide, every chapter and every published lesson.
 
 - The step is chosen for you: many objects, drawn large. Where another step says more, name it in `COVER_STEP` (`src/curriculum/covers.ts`).
 - The words are drawn as outlines from the course's own font files, because the machine that builds the site does not have them installed. The build fails when a title or summary does not fit.
@@ -111,6 +111,7 @@ Every page shares the bar and the course navigation (`src/layouts/Base.astro`, `
 
 A chapter page ends with practice: its exam questions, then the hand-off to the simulator. The install commands live in only one place, the setup page.
 
+- **The exam page** (`src/pages/exams.astro`, `src/curriculum/exams.ts`): for each exam, its domains with their weight, the chapters whose checkpoint names each domain, their exam questions, and the simulator's tasks. It is built from the checkpoints and the lessons, so it needs no upkeep of its own. `#cka` in the address opens it on that exam.
 - **Exam questions** (`src/components/ExamDetails.astro`, before the checkpoint; each lesson's last step links to its own): the `examDetails` of the chapter's ready lessons, one closed question each. A chapter without any shows no section.
 - **Chapter checkpoint** (`src/components/Checkpoint.astro`, at the foot of each chapter page).
   - Per exam the chapter covers (`checkpoint` in `src/curriculum/chapters.ts`, stored as domain codes), it shows a requirement line (`practice.req.<cert>` in `src/i18n/en.yaml`) and one "Rehearse <domain> in Training mode" link per domain, built with `course.drill(course.banks[cert], domainName)`.

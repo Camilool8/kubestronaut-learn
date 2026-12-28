@@ -61,7 +61,7 @@ describe("search engines", () => {
     const xml = await (await sitemap({} as never)).text();
     const urls = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]!);
     expect(new Set(urls).size).toBe(urls.length);
-    expect(urls).toHaveLength(2 + chapters.length + ready.length);
+    expect(urls).toHaveLength(3 + chapters.length + ready.length);
     for (const url of urls) expect(url).toMatch(/^https:\/\/camilool8\.github\.io\/kubestronaut-learn\/([\w-]+\/){0,2}$/);
   });
 

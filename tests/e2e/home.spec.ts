@@ -169,7 +169,7 @@ test("home: three places to start, each with one link", async ({ page }) => {
   await expect(links).toHaveCount(3);
   await expect(links.nth(0)).toHaveAttribute("href", hrefOf(FIRST.lesson.id));
   await expect(links.nth(1)).toHaveAttribute("href", "/kubestronaut-learn/02-cluster/");
-  await expect(links.nth(2)).toHaveAttribute("href", "/kubestronaut-learn/practice/");
+  await expect(links.nth(2)).toHaveAttribute("href", "/kubestronaut-learn/exams/");
 });
 
 test("home shows the whole course: 4 parts, 21 chapters, each with its picture", async ({ page, request }) => {
