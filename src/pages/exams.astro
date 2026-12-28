@@ -1,0 +1,293 @@
+---
+import Base from "../layouts/Base.astro";
+import CourseNav from "../components/CourseNav.astro";
+import SimPreflight from "../components/SimPreflight.astro";
+import { CERTS, examPlan } from "../curriculum/exams";
+import { c } from "../curriculum/text";
+import { chapterPath } from "../curriculum/urls";
+import { t, tn } from "../i18n/t";
+import { course } from "../../course.config";
+
+/*
+ * One exam at a time: its domains, heaviest first, and for each the chapters that teach it, their exam questions and
+ * the simulator's tasks. The switch is radio buttons and CSS, so it works without JavaScript; an address with the
+ * exam's name (#cka) opens on that exam.
+ */
+const base = import.meta.env.BASE_URL;
+const plan = await examPlan();
+const minutes = { KCNA: 90, CKA: 120, CKAD: 120 } as const;
+const kind = { KCNA: t("home.simChoice"), CKA: t("home.simHandsOn"), CKAD: t("home.simHandsOn") } as const;
+---
+
+<Base title={`${t("exams.title")} | ${t("site.name")}`} shareTitle={t("exams.title")} description={t("exams.description")} place="exams" sidebar>
+  <CourseNav slot="sidebar" place="exams" />
+  <div class="page" data-exams>
+    <h1>{t("exams.title")}</h1>
+    <p class="lead">{t("exams.lead")}</p>
+
+    <fieldset class="switch">
+      <legend class="visually-hidden">{t("exams.choose")}</legend>
+      {CERTS.map((cert, i) => (
+        <label>
+          <input type="radio" name="exam" value={cert.toLowerCase()} checked={i === 0} />
+          <span>{cert}</span>
+        </label>
+      ))}
+    </fieldset>
+    {/* Before the first paint, so the page never changes under the reader. */}
+    <script is:inline>{const r=document.querySelector('input[name="exam"][value="'+CSS.escape(location.hash.slice(1))+'"]');if(r)r.checked=true}</script>
+
+    {CERTS.map((cert) => (
+      <section class="exam" data-exam={cert.toLowerCase()} aria-labelledby={`exam-${cert}`}>
+        <h2 id={`exam-${cert}`}>{t(`exams.names.${cert}`)}</h2>
+        <p class="facts">{t("exams.facts", { kind: kind[cert], minutes: minutes[cert] })}</p>
+        <ol class="domains">
+          {plan[cert].map((d) => (
+            <li>
+              <div class="domain-head">
+                <h3>{d.name}</h3>
+                <p class="weight">{t("exams.weight", { n: d.weight })}</p>
+              </div>
+              <span class="bar" aria-hidden="true" style={`--w:${d.weight}`}></span>
+              <ul class="chapters">
+                {d.chapters.map(({ chapter, questions }) => (
+                  <li>
+                    <a href={`${base}${chapterPath(chapter)}`}>{t("lesson.chapterCrumb", { number: Number(chapter.id), title: c(`chapters.${chapter.id}.title`) })}</a>
+                    {questions > 0 && (
+                      <a class="questions" href={`${base}${chapterPath(chapter)}#exam-details`} aria-label={t("exams.questionsOf", { questions: tn("exams.questions", questions), number: Number(chapter.id) })}>
+                        {tn("exams.questions", questions)}
+                      </a>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              <p class="rehearse" data-desktop-only>
+                <a href={course.drill(course.banks[cert], d.name)} data-drill-link data-bank={course.banks[cert]}>{t("practice.rehearse", { domain: d.name })}</a>
+              </p>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))}
+
+    <section class="sim" aria-labelledby="exams-sim">
+      <h2 id="exams-sim">{t("exams.simHeading")}</h2>
+      <p data-desktop-only>{t("exams.simBody")}</p>
+      <p data-touch-note>{t("practice.touchNote")}</p>
+      <p><a class="cta" href={`${base}practice/`}>{t("practice.setupLink")}</a></p>
+    </section>
+
+    <section aria-labelledby="exams-ckne">
+      <h2 id="exams-ckne">{t("exams.ckneHeading")}</h2>
+      <p>{t("exams.ckneBody")}</p>
+      <p class="also">
+        {["06", "07"].map((id) => {
+          const ch = plan.CKA.flatMap((d) => d.chapters).find((x) => x.chapter.id === id)!.chapter;
+          return <a href={`${base}${chapterPath(ch)}`}>{t("lesson.chapterCrumb", { number: Number(id), title: c(`chapters.${id}.title`) })}</a>;
+        })}
+      </p>
+    </section>
+    <SimPreflight />
+  </div>
+</Base>
+
+<script>
+  import { startExams } from "../client/exams";
+  startExams();
+</script>
+
+<style>
+  section {
+    margin-block-start: var(--sp-32);
+  }
+  h2 {
+    margin: 0 0 var(--sp-4);
+    font: var(--font-section-title);
+    letter-spacing: var(--ls-section-title);
+    color: var(--text);
+  }
+  h3 {
+    margin: 0;
+    font: var(--font-card-title);
+    letter-spacing: var(--ls-card-title);
+    color: var(--text);
+  }
+  p {
+    margin: 0 0 var(--sp-12);
+    max-inline-size: 65ch;
+  }
+  .facts {
+    color: var(--text-secondary);
+  }
+
+  /* The switch: as the simulator guide's. */
+  .switch {
+    display: flex;
+    flex-wrap: wrap;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    margin: var(--sp-24) 0 0;
+    padding: var(--sp-4);
+    border: var(--border-w) solid var(--border-strong);
+    border-radius: var(--r-ctl);
+    background: var(--surface);
+  }
+  .switch label {
+    position: relative;
+    display: grid;
+    cursor: pointer;
+  }
+  .switch input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
+  .switch span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: var(--control-h);
+    padding-inline: var(--sp-24);
+    border-radius: var(--r-chip);
+    font: var(--font-label);
+    transition: background-color var(--dur-1) ease-out;
+  }
+  .switch label:hover span {
+    background: var(--surface-hover);
+  }
+  .switch input:checked + span {
+    background: var(--accent);
+    color: var(--accent-contrast);
+  }
+  .switch input:focus-visible + span {
+    outline: var(--focus-w) solid var(--focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+  [data-exams]:has(input[value="kcna"]:checked) .exam:not([data-exam="kcna"]),
+  [data-exams]:has(input[value="cka"]:checked) .exam:not([data-exam="cka"]),
+  [data-exams]:has(input[value="ckad"]:checked) .exam:not([data-exam="ckad"]) {
+    display: none;
+  }
+
+  ul,
+  ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .domains {
+    display: grid;
+    gap: var(--sp-16);
+    margin-block-start: var(--sp-16);
+  }
+  .domains > li {
+    padding: var(--sp-16);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--r-card);
+    background: var(--surface);
+  }
+  /* The base of the first item decides when large text puts the second one below it. */
+  .domain-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    column-gap: var(--sp-16);
+  }
+  .domain-head h3 {
+    --_base: 7rem;
+    flex: 1 1 var(--_base);
+    min-inline-size: 0;
+    overflow-wrap: break-word;
+  }
+  .weight {
+    flex: none;
+    margin: 0;
+    font: var(--font-label);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+  }
+  /* The weight as a length: how much of the exam this domain is. */
+  .bar {
+    display: block;
+    block-size: var(--sp-6);
+    margin-block: var(--sp-12) var(--sp-8);
+    border-radius: var(--r-pill);
+    background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 / calc(var(--w) * 1%) 100% var(--border);
+  }
+  .chapters li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: var(--sp-16);
+    border-block-end: var(--border-w) solid var(--border);
+  }
+  .chapters a,
+  .rehearse a,
+  .also a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--control-h);
+  }
+  .chapters a:first-child {
+    --_base: 9rem;
+    flex: 1 1 var(--_base);
+    min-inline-size: 0;
+    font: var(--font-label);
+  }
+  .chapters .questions {
+    flex: none;
+    font: var(--font-small-body);
+  }
+  .rehearse {
+    margin: var(--sp-8) 0 0;
+    font: var(--font-label);
+  }
+  .also {
+    display: grid;
+    margin: 0;
+    font: var(--font-label);
+  }
+  .page .cta {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--control-h);
+    padding: 0 var(--sp-16);
+    border: var(--border-w) solid var(--border-strong);
+    border-radius: var(--r-ctl);
+    background: var(--surface);
+    color: var(--text);
+    font: var(--font-label);
+    text-decoration: none;
+  }
+  .page .cta:hover {
+    background: var(--surface-hover);
+  }
+  [data-touch-note] {
+    display: none;
+  }
+  @media (pointer: coarse) and (max-width: 899.98px) {
+    [data-desktop-only] {
+      display: none;
+    }
+    [data-touch-note] {
+      display: block;
+    }
+  }
+  @media (max-width: 639.98px) {
+    .switch {
+      inline-size: 100%;
+    }
+    .switch label {
+      flex: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .switch span {
+      transition: none;
+    }
+  }
+</style>

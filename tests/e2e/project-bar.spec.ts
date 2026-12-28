@@ -5,13 +5,14 @@ const html = (page: import("@playwright/test").Page) => page.locator("html");
 test("places, order, links and current page", async ({ page }) => {
   await page.goto("./");
   const places = page.locator("header [data-place]");
-  await expect(places).toHaveCount(2);
+  await expect(places).toHaveCount(3);
   expect(await places.evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.place))).toEqual([
     "course",
+    "exams",
     "simulator",
   ]);
   const hrefs = await places.evaluateAll((els) => els.map((e) => e.getAttribute("href")));
-  expect(hrefs).toEqual(["/kubestronaut-learn/", "/kubestronaut-learn/practice/"]);
+  expect(hrefs).toEqual(["/kubestronaut-learn/", "/kubestronaut-learn/exams/", "/kubestronaut-learn/practice/"]);
   await expect(page.locator('[data-place="course"]')).toHaveAttribute("aria-current", "page");
   await page.goto("./practice/");
   await expect(page.locator('[data-place="simulator"]')).toHaveAttribute("aria-current", "page");
@@ -71,7 +72,7 @@ test("narrow screens: the bar holds the brand and the course menu; places and th
   await expect(drawer).toBeHidden();
   await button.click();
   await expect(drawer).toBeVisible();
-  await expect(drawer.locator("[data-nav-places] a:visible")).toHaveCount(2);
+  await expect(drawer.locator("[data-nav-places] a:visible")).toHaveCount(3);
   await expect(drawer.getByRole("button", { name: "Dark" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.keyboard.press("Escape");

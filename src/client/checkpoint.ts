@@ -16,9 +16,7 @@ async function isSimulatorReachable(): Promise<boolean> {
 }
 
 export function initCheckpoint(navigate: (url: string) => void = (url) => window.location.assign(url)): void {
-  const root = document.querySelector<HTMLElement>("section[data-checkpoint]");
-  if (!root) return;
-  const dialog = root.querySelector<HTMLDialogElement>("dialog[data-sim-preflight]");
+  const dialog = document.querySelector<HTMLDialogElement>("dialog[data-sim-preflight]");
   const cmdEl = dialog?.querySelector<HTMLElement>("[data-preflight-cmd]");
   const anywayEl = dialog?.querySelector<HTMLAnchorElement>("[data-preflight-anyway]");
   const copyBtn = dialog?.querySelector<HTMLButtonElement>("[data-preflight-copy]");
@@ -36,7 +34,7 @@ export function initCheckpoint(navigate: (url: string) => void = (url) => window
     statusEl.textContent = "";
   };
 
-  for (const link of root.querySelectorAll<HTMLAnchorElement>("a[data-drill-link]")) {
+  for (const link of document.querySelectorAll<HTMLAnchorElement>("a[data-drill-link]")) {
     link.addEventListener("click", async (e) => {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.defaultPrevented) return;
       const href = link.href;

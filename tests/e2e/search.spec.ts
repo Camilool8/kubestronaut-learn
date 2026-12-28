@@ -10,7 +10,7 @@ const button = (page: Page) => page.getByRole("button", { name: "Search the cour
 for (const [width, height] of [[1440, 900], [390, 844], [320, 640], [844, 390]] as const) {
   test(`${width}x${height}: every kind of page has the search in its bar`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    for (const path of ["./", "./04-workloads/", LESSON, "./practice/", "./404.html"]) {
+    for (const path of ["./", "./04-workloads/", LESSON, "./exams/", "./practice/", "./404.html"]) {
       await page.goto(path);
       await expect(button(page), path).toBeInViewport({ ratio: 1 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(width);
@@ -18,7 +18,7 @@ for (const [width, height] of [[1440, 900], [390, 844], [320, 640], [844, 390]] 
     await button(page).click();
     await expect(box(page)).toBeFocused();
     // Before the reader types: the site's pages.
-    await expect(dialog(page).getByRole("link")).toHaveCount(2);
+    await expect(dialog(page).getByRole("link")).toHaveCount(3);
     await box(page).fill("coredns");
     await expect(dialog(page).getByRole("link", { name: /^6\.5 / })).toBeVisible();
     await expect(dialog(page).getByRole("status")).toHaveText(/^\d+ results?$/);

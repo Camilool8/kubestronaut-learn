@@ -3,6 +3,7 @@ import { course } from "../../course.config";
 /** The site's own pages, in the order the bar (900px and up) and the top of the course menu (below 900px) list them. */
 export const places = [
   { id: "course", href: import.meta.env.BASE_URL },
+  { id: "exams", href: `${import.meta.env.BASE_URL}exams/` },
   { id: "simulator", href: `${import.meta.env.BASE_URL}practice/` },
 ] as const;
 
