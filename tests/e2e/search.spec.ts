@@ -87,6 +87,8 @@ for (const width of [320, 390, 900, 1000, 1260, 1440]) {
       await page.goto(path);
       await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
       await expect(button(page), path).toBeInViewport({ ratio: 1 });
+      const skip = (await page.locator(".skip-link").boundingBox())!;
+      expect(skip.y + skip.height, `${path}: the skip link stays out of sight`).toBeLessThanOrEqual(0);
       const over = await page.locator(".bar-inner").evaluate((el) => el.scrollWidth - el.clientWidth);
       expect(over, path).toBeLessThanOrEqual(0);
     }
