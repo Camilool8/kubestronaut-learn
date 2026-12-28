@@ -37,6 +37,11 @@ describe("search.json", async () => {
   it("finds the terms a lesson teaches, and kubectl's short names", () => {
     for (const q of ["kube-apiserver", "pvc", "CrashLoopBackOff", "netpol"]) expect(search(entries, q).filter((x) => x.kind === "lesson"), q).not.toEqual([]);
   });
+  it.each([["svc", "6.2"], ["sa", "5.4"], ["sc", "8.3"], ["po", "4.1"], ["netpol", ""], ["pvc", ""], ["ns", ""]])("%s finds what it is short for first", (q, id) => {
+    const [first] = search(entries, q).filter((x) => x.kind === "lesson");
+    expect(first).toBeDefined();
+    if (id) expect(first!.name).toMatch(new RegExp(`^${id.replace(".", "\\.")} `));
+  });
   it("is plain words", () => {
     for (const x of entries) expect(`${x.name} ${x.about} ${x.more ?? ""}`).not.toMatch(/<\/?(b|code)>|&(lt|gt|amp);/);
   });

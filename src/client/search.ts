@@ -26,13 +26,19 @@ const SHORT: Record<string, string> = {
   rs: "replicaset", sa: "serviceaccount", sc: "storageclass", sts: "statefulset", svc: "service",
 };
 
+/** Whether `word` is the short name `q` itself, or what it stands for, one or many: svc is a Service, not a ServiceAccount. */
+const isShort = (word: string, q: string): boolean => {
+  const full = SHORT[q]!;
+  return [q, full, `${full}s`, `${full}es`, full.replace(/y$/, "ies")].includes(word);
+};
+
 /** Whether every word of `query` starts a word of `text`, or sits inside a long one (4 letters and more). */
 export function matches(text: string, query: string): boolean {
   const words = plain(text).split(/\s+/);
   return plain(query)
     .split(/\s+/)
     .filter(Boolean)
-    .every((q) => words.some((w) => w.startsWith(q) || (q.length >= 4 && w.includes(q)) || (Object.hasOwn(SHORT, q) && w.startsWith(SHORT[q]!))));
+    .every((q) => words.some((w) => (Object.hasOwn(SHORT, q) ? isShort(w, q) : w.startsWith(q) || (q.length >= 4 && w.includes(q)))));
 }
 
 /** The entries that have the words: in the name first, then with the line under it, then anywhere. */
