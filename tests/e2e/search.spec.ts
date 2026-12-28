@@ -61,6 +61,38 @@ test("a question found in the search opens with its answer, also on the page it 
   await expect(target.locator("summary")).toBeInViewport({ ratio: 1 });
 });
 
+test("a question asked for again opens again; a result opened in a new tab keeps the search", async ({ page, context }) => {
+  await page.goto("./04-workloads/");
+  const first = dialog(page).locator('[data-search-group="question"] a').first();
+  for (let i = 0; i < 2; i++) {
+    await button(page).click();
+    await box(page).fill("revisionHistoryLimit");
+    await first.click();
+    await expect(page.locator("details:target")).toHaveAttribute("open", "");
+    await page.locator("details:target summary").click();
+    await expect(page.locator("details:target")).not.toHaveAttribute("open", "");
+  }
+  await button(page).click();
+  await box(page).fill("revisionHistoryLimit");
+  const tab = context.waitForEvent("page");
+  await first.click({ modifiers: ["ControlOrMeta"] });
+  await tab;
+  await expect(dialog(page)).toBeVisible();
+});
+
+for (const width of [320, 390, 900, 1000, 1260, 1440]) {
+  test(`${width}: with text at twice the size, the search stays on screen`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    for (const path of ["./", "./04-workloads/", LESSON]) {
+      await page.goto(path);
+      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await expect(button(page), path).toBeInViewport({ ratio: 1 });
+      const over = await page.locator(".bar-inner").evaluate((el) => el.scrollWidth - el.clientWidth);
+      expect(over, path).toBeLessThanOrEqual(0);
+    }
+  });
+}
+
 test("no match, and words that did not load, are said", async ({ page }) => {
   await page.route("**/search.json", (r) => r.abort());
   await page.goto("./");

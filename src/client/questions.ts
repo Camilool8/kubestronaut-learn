@@ -9,4 +9,9 @@ export function initQuestions(): void {
   };
   open();
   addEventListener("hashchange", open);
+  // The same question asked for again: the address does not change, so there is no hashchange.
+  document.addEventListener("click", (e) => {
+    const link = (e.target as Element).closest?.<HTMLAnchorElement>("a[href]");
+    if (link && link.hash && link.href === location.href) open();
+  });
 }

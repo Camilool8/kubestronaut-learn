@@ -7,7 +7,7 @@ import { GET } from "../../src/pages/search.json";
 
 describe("matches (the site's search)", () => {
   const text = "4.4 ReplicaSets and Deployments Workloads";
-  it.each(["4.4", "replica", "DEPLOY", "deployments replica", "sets"])("finds %s", (q) => expect(matches(text, q)).toBe(true));
+  it.each(["4.4", "replica", "DEPLOY", "deployments replica", "sets", "deployments.", "rs", "réplica"])("finds %s", (q) => expect(matches(text, q)).toBe(true));
   it.each(["4.5", "service", "replica service", "ets"])("does not find %s", (q) => expect(matches(text, q)).toBe(false));
 });
 
@@ -33,6 +33,9 @@ describe("search.json", async () => {
     expect(of("chapter")).toHaveLength(chapters.length);
     expect(of("question")).toHaveLength(texts.reduce((n, l) => n + (l.text.examDetails?.length ?? 0), 0));
     expect(new Set(entries.map((x) => x.path)).size).toBe(entries.length);
+  });
+  it("finds the terms a lesson teaches, and kubectl's short names", () => {
+    for (const q of ["kube-apiserver", "pvc", "CrashLoopBackOff", "netpol"]) expect(search(entries, q).filter((x) => x.kind === "lesson"), q).not.toEqual([]);
   });
   it("is plain words", () => {
     for (const x of entries) expect(`${x.name} ${x.about} ${x.more ?? ""}`).not.toMatch(/<\/?(b|code)>|&(lt|gt|amp);/);

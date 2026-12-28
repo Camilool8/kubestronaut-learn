@@ -15,8 +15,16 @@ export interface Entry {
   more?: string;
 }
 
-/** Lower case, no accents or punctuation: "ReplicaSets & Deployments" is found by "replicaset", 4.4 by "4.4". */
-const plain = (text: string) => text.normalize("NFKD").toLowerCase().replace(/[^a-z0-9. ]+/g, " ");
+/** Lower case, no accents or punctuation, but a number keeps its dot: 4.4 is found by "4.4", probe by "probe.". */
+const plain = (text: string) =>
+  text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9. ]+/g, " ").replace(/\.(?!\d)/g, " ");
+
+/** kubectl's short names (`kubectl api-resources`), which readers type and the lessons spell out. */
+const SHORT: Record<string, string> = {
+  cj: "cronjob", cm: "configmap", crd: "customresourcedefinition", ds: "daemonset", ep: "endpoints", hpa: "horizontalpodautoscaler",
+  netpol: "networkpolicy", ns: "namespace", pdb: "poddisruptionbudget", po: "pod", pv: "persistentvolume", pvc: "persistentvolumeclaim",
+  rs: "replicaset", sa: "serviceaccount", sc: "storageclass", sts: "statefulset", svc: "service",
+};
 
 /** Whether every word of `query` starts a word of `text`, or sits inside a long one (4 letters and more). */
 export function matches(text: string, query: string): boolean {
@@ -24,7 +32,7 @@ export function matches(text: string, query: string): boolean {
   return plain(query)
     .split(/\s+/)
     .filter(Boolean)
-    .every((q) => words.some((w) => w.startsWith(q) || (q.length >= 4 && w.includes(q))));
+    .every((q) => words.some((w) => w.startsWith(q) || (q.length >= 4 && w.includes(q)) || (Object.hasOwn(SHORT, q) && w.startsWith(SHORT[q]!))));
 }
 
 /** The entries that have the words: in the name first, then with the line under it, then anywhere. */
@@ -74,7 +82,10 @@ export function initSearch(): void {
 
   async function show(): Promise<void> {
     const query = input.value.trim();
-    if (query && !entries) await load();
+    if (query && !entries) {
+      status.textContent = dialog!.dataset.tLoading!;
+      await load();
+    }
     if (query !== input.value.trim()) return; // the reader typed on while the words were on their way
     const found = query && entries ? search(entries, query) : [];
     start.hidden = query !== "";
@@ -91,10 +102,14 @@ export function initSearch(): void {
   function open(): void {
     if (dialog!.open) return;
     void load();
+    dialog!.style.removeProperty("--_room");
     dialog!.showModal();
     input.focus();
     input.select();
   }
+
+  // Safari lays the on-screen keyboard over the page without making it shorter: the results end where it begins.
+  visualViewport?.addEventListener("resize", () => dialog.open && dialog.style.setProperty("--_room", `${visualViewport!.height}px`));
 
   button.addEventListener("click", open);
   button.addEventListener("pointerenter", () => void load(), { once: true });
@@ -119,13 +134,16 @@ export function initSearch(): void {
       (e.key === "ArrowDown" ? links[Math.min(at + 1, links.length - 1)] : (links[at - 1] ?? input))?.focus();
     } else if (e.key === "Enter" && e.target === input && input.value.trim()) {
       e.preventDefault();
-      void show().then(() => box.querySelector<HTMLAnchorElement>("[data-search-group]:not([hidden]) a")?.click());
+      const query = input.value;
+      void show().then(() => input.value === query && box.querySelector<HTMLAnchorElement>("[data-search-group]:not([hidden]) a")?.click());
     }
     // The lesson's own keys (← and → step it) stay out of the search.
     e.stopPropagation();
   });
   // A result may be on this very page, and Back must not return to an open search.
   box.addEventListener("click", (e) => {
+    // Opened in a new tab, the results stay for the next one.
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
     if ((e.target as Element).closest("a")) dialog.close();
   });
   // Where closedby="any" is not supported: a press outside the panel closes it.
