@@ -29,6 +29,8 @@ const SHORT: Record<string, string> = {
 /** Whether `word` is the short name `q` itself, or what it stands for, one or many: svc is a Service, not a ServiceAccount. */
 const isShort = (word: string, q: string): boolean => {
   const full = SHORT[q]!;
+  // The lessons call a PersistentVolumeClaim a claim, as the Kubernetes docs do.
+  if (q === "pvc" && /^claims?$/.test(word)) return true;
   return [q, full, `${full}s`, `${full}es`, full.replace(/y$/, "ies")].includes(word);
 };
 
