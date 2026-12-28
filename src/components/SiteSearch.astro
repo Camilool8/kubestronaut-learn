@@ -1,0 +1,206 @@
+---
+/*
+ * The site's one search, a dialog on every page: lessons, chapters, pages, and the exam questions with their answers.
+ * The words come from search.json (src/pages/search.json.ts), fetched when the search is first opened. Before the
+ * reader types, it offers the site's pages. src/client/search.ts runs it.
+ */
+import { t, template } from "../i18n/t";
+import { places } from "./places";
+---
+
+<dialog
+  class="site-search"
+  data-search
+  data-index={`${import.meta.env.BASE_URL}search.json`}
+  data-t-one={template("search.found.one", "count")}
+  data-t-other={template("search.found.other", "count")}
+  data-t-none={t("search.none")}
+  data-t-loading={t("search.loading")}
+  data-t-failed={t("search.failed")}
+  closedby="any"
+  aria-label={t("search.open")}
+>
+  <div class="panel" data-search-panel>
+    <div class="field">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5" /><path d="M13 13l4 4" /></svg>
+      <input type="search" data-search-input aria-label={t("search.open")} placeholder={t("search.placeholder")} autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" />
+      <button type="button" data-search-close>{t("search.close")}</button>
+    </div>
+    <p class="status" role="status" data-search-status></p>
+    <div class="results" data-search-results>
+      <section data-search-start>
+        <h2>{t("search.groups.page")}</h2>
+        <ul>
+          {places.map((p) => <li><a href={p.href}><span class="name">{t(`bar.places.${p.id}`)}</span><span class="about">{t(`search.pages.${p.id}`)}</span></a></li>)}
+        </ul>
+      </section>
+      {(["lesson", "chapter", "page", "question"] as const).map((kind) => (
+        <section data-search-group={kind} hidden>
+          <h2>{t(`search.groups.${kind}`)}</h2>
+          <ul></ul>
+        </section>
+      ))}
+    </div>
+  </div>
+</dialog>
+
+<script>
+  import { initSearch } from "../client/search";
+  initSearch();
+</script>
+
+<style>
+  .site-search {
+    --_width: 42rem;
+    --_height: 40rem;
+    inline-size: min(100vw - 2 * var(--sp-16), var(--_width));
+    max-inline-size: none;
+    block-size: auto;
+    max-block-size: min(var(--_height), 100dvh - 2 * var(--sp-48));
+    margin: var(--sp-48) auto auto;
+    padding: 0;
+    border: var(--border-w) solid var(--border-strong);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    color: var(--text-body);
+    box-shadow: var(--shadow-3);
+  }
+  .site-search[open] {
+    display: flex;
+    overflow: hidden;
+  }
+  .site-search::backdrop {
+    background: var(--overlay);
+  }
+  .panel {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-inline-size: 0;
+    min-block-size: 0;
+  }
+  .field {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--sp-8);
+    padding: var(--sp-12);
+    border-block-end: var(--border-w) solid var(--border);
+  }
+  .field svg {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: var(--sp-24);
+    margin-block: auto;
+    inline-size: var(--icon-s);
+    block-size: var(--icon-s);
+    fill: none;
+    stroke: var(--text-secondary);
+    stroke-width: var(--icon-stroke);
+    stroke-linecap: round;
+    pointer-events: none;
+  }
+  input {
+    flex: 1;
+    min-inline-size: 0;
+    min-block-size: var(--control-h-touch);
+    padding: 0 var(--sp-8) 0 var(--sp-40);
+    border: var(--border-w) solid var(--border-strong);
+    border-radius: var(--r-ctl);
+    background: var(--bg);
+    color: var(--text);
+    /* 16px and more: Safari on a phone zooms the page into a smaller field. */
+    font: var(--font-lead);
+  }
+  input::placeholder {
+    color: var(--text-secondary);
+    opacity: 1;
+  }
+  input::-webkit-search-cancel-button {
+    display: none;
+  }
+  .field button {
+    flex: none;
+    min-block-size: var(--control-h-touch);
+    padding: 0 var(--sp-12);
+    border: 0;
+    border-radius: var(--r-ctl);
+    background: transparent;
+    color: var(--accent-strong);
+    font: var(--font-label);
+    cursor: pointer;
+  }
+  .field button:hover {
+    background: var(--surface-hover);
+  }
+  .status {
+    flex: none;
+    margin: 0;
+    padding-inline: var(--sp-16);
+    font: var(--font-small-body);
+    color: var(--text-secondary);
+  }
+  .status:not(:empty) {
+    padding-block-start: var(--sp-12);
+  }
+  .results {
+    flex: 1;
+    min-block-size: 0;
+    padding: var(--sp-8) var(--sp-8) var(--sp-12);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  h2 {
+    margin: 0;
+    padding: var(--sp-8);
+    font: var(--font-caption-strong);
+    color: var(--accent-strong);
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  /* :global: the rows of a search are made by the script. */
+  .results :global(a) {
+    display: grid;
+    gap: var(--sp-2);
+    align-content: center;
+    min-block-size: var(--control-h-touch);
+    padding: var(--sp-8);
+    border-radius: var(--r-ctl);
+    color: var(--text);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  .results :global(a:hover) {
+    background: var(--surface-hover);
+  }
+  .results :global(a:focus-visible) {
+    background: var(--accent-soft);
+    outline-offset: var(--focus-offset-inset);
+  }
+  .results :global(.name) {
+    font: var(--font-label);
+  }
+  .results :global(.about) {
+    font: var(--font-small-body);
+    color: var(--text-secondary);
+  }
+  /* A phone: the search is the whole screen, so the keyboard leaves room for results. */
+  @media (max-width: 639.98px), (max-width: 899.98px) and (max-height: 520px) and (orientation: landscape),
+    (pointer: coarse) and (max-height: 520px) and (orientation: landscape) {
+    .site-search {
+      inline-size: 100%;
+      /* --_room: what the on-screen keyboard leaves (src/client/search.ts). */
+      block-size: var(--_room, 100dvh);
+      max-block-size: none;
+      margin: 0;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      border: 0;
+      border-radius: 0;
+    }
+  }
+</style>

@@ -96,7 +96,7 @@ for (const vp of VIEWPORTS) {
       // with its 2px padding is the 40px control. They are measured apart below.
       const CONTROLS = [
         ".btn", ".places a", ".menu-button", ".lesson-about > summary",
-        ".code-head", ".foot-places a", ".skip-link",
+        ".code-head", ".nav-places a", ".search-button", ".site-footer li a", ".on-page a", ".skip-link",
       ].join(", ");
       for (const p of PAGES) {
         await open(page, p.url, p.lesson);

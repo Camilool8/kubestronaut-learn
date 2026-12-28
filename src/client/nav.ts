@@ -3,19 +3,16 @@
  *
  * - Chapters: the build-time chapter links become toggles; one chapter is open at a time, with closed chapters inert.
  * - Drawer (below 1260px): the menu button opens #course-drawer with role="dialog" and aria-modal="true". While open
- *   the page behind (bar, skip link, main) is inert and the document does not scroll, and Tab stays in the drawer.
+ *   the page behind (bar, skip link, main, footer) is inert and the document does not scroll, and Tab stays in the drawer.
  *   It closes on Escape, the scrim, the close button, swiping left > 60px, choosing a link, and crossing to 1260px.
  * - Fold (1260px and up, lesson pages only): the same button folds the sidebar away and brings it back; a lesson
  *   opens with it folded ([lesson].astro sets data-nav-fold before the first paint) and the choice is stored.
- * - Search: the field over the list keeps the lessons whose name, number or chapter has the words; Escape clears it
- *   first, and closes the drawer only when it is empty.
  * - Progress: paints the done marks from storage (progress.ts).
  *
  * Without this module the bar shows a link to the course home instead of the button, and the nav stays a plain
  * list (the CSS shows only the current chapter's lessons).
  */
 import { paintDone, readDone, safeStore } from "./progress";
-import { fill } from "./steps";
 import { SIDEBAR_LAYOUT as WIDE } from "./layout-queries";
 import { writeJSON } from "../lib/store";
 
@@ -29,18 +26,6 @@ const FOLD_MS = 520;
 /** The drawer has slid away by then (--dur-2, CourseNav.astro), with room to spare. */
 const CLOSE_MS = 400;
 const SWIPE_LOCK_PX = 8;
-
-/** Lower case, no accents or punctuation: "ReplicaSets & Deployments" is found by "replicaset", 4.4 by "4.4". */
-const plain = (text: string) => text.normalize("NFKD").toLowerCase().replace(/[^a-z0-9. ]+/g, " ");
-
-/** Whether every word of `query` starts a word of `text`, or sits inside a long one (4 letters and more). */
-export function matches(text: string, query: string): boolean {
-  const words = plain(text).split(/\s+/);
-  return plain(query)
-    .split(/\s+/)
-    .filter(Boolean)
-    .every((q) => words.some((w) => w.startsWith(q) || (q.length >= 4 && w.includes(q))));
-}
 
 export function initNav(): void {
   const nav = document.querySelector<HTMLElement>("[data-course-nav]");
@@ -82,57 +67,6 @@ export function initNav(): void {
     });
   }
 
-  /* ------------------------------------------------------------ search */
-
-  const search = nav.querySelector<HTMLInputElement>("[data-nav-search]");
-  const found = nav.querySelector<HTMLElement>("[data-nav-found]");
-  const lessons = chapters.flatMap((ch) => {
-    const name = ch.querySelector(".ch-title")!.textContent!;
-    return all<HTMLElement>(ch, "[data-progress-id]").map((row) => ({ ch, row, text: `${row.dataset.progressId} ${row.querySelector(".lesson-title")!.textContent} ${name}` }));
-  });
-  /** The chapters that were open before the search, to go back to. */
-  let before: HTMLElement[] | null = null;
-  function find(): void {
-    const query = search!.value.trim();
-    nav!.setAttribute("data-instant", "");
-    requestAnimationFrame(() => nav!.removeAttribute("data-instant"));
-    if (query && !before) before = chapters.filter((ch) => ch.classList.contains("is-open"));
-    const hits = new Set(query ? lessons.filter((l) => matches(l.text, query)).map((l) => l.row) : []);
-    for (const { row } of lessons) row.toggleAttribute("data-off", query !== "" && !hits.has(row));
-    for (const ch of chapters) {
-      const has = lessons.some((l) => l.ch === ch && hits.has(l.row));
-      ch.toggleAttribute("data-off", query !== "" && !has);
-      setOpen(ch, query ? has : (before ?? []).includes(ch));
-    }
-    for (const part of all<HTMLElement>(nav!, "[data-nav-part]")) part.toggleAttribute("data-off", query !== "" && !part.querySelector("[data-nav-chapter]:not([data-off])"));
-    for (const row of all<HTMLElement>(nav!, "[data-nav-practice], .overview")) row.toggleAttribute("data-off", query !== "");
-    if (!query) before = null;
-    if (found) found.textContent = !query ? "" : hits.size === 0 ? found.dataset.none! : fill(hits.size === 1 ? found.dataset.one! : found.dataset.other!, { count: hits.size });
-    if (query) nav!.querySelector("[data-nav-tree]")!.scrollTop = 0;
-  }
-  function clearSearch(): boolean {
-    if (!search?.value) return false;
-    search.value = "";
-    find();
-    return true;
-  }
-  if (search) {
-    nav.querySelector<HTMLElement>("[data-nav-find]")!.hidden = false;
-    search.addEventListener("input", find);
-    search.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && clearSearch()) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-      // Enter opens the only lesson, or goes to the first.
-      if (e.key !== "Enter" || !search.value.trim()) return;
-      const [first, second] = all<HTMLAnchorElement>(nav, "[data-progress-id]:not([data-off]) a");
-      e.preventDefault();
-      if (first && !second) first.click();
-      else first?.focus();
-    });
-  }
-
   /* ------------------------------------------------------------ drawer */
 
   const button = document.querySelector<HTMLButtonElement>("button[data-menu]");
@@ -144,7 +78,7 @@ export function initNav(): void {
   const wide = matchMedia(WIDE);
   const root = document.documentElement;
   const behind = () =>
-    [document.querySelector(".skip-link"), document.querySelector(".project-bar"), document.querySelector("main")].filter(
+    [document.querySelector(".skip-link"), document.querySelector(".project-bar"), document.querySelector("main"), document.querySelector(".site-footer")].filter(
       (el): el is HTMLElement => el instanceof HTMLElement && !el.contains(nav),
     );
   let isOpen = false;
@@ -203,7 +137,6 @@ export function initNav(): void {
   function closeDrawer(restore: boolean): void {
     if (!isOpen) return;
     isOpen = false;
-    clearSearch();
     nav!.removeAttribute("data-open");
     nav!.removeAttribute("role");
     nav!.removeAttribute("aria-modal");
@@ -306,7 +239,7 @@ export function initNav(): void {
 
   /** Keep Tab and Shift+Tab wrapping at the drawer boundaries while siblings and closed chapters are inert. */
   function wrapFocus(e: KeyboardEvent): void {
-    const candidates = all<HTMLElement>(nav!, "a[href]:not([hidden]), button:not([hidden]):not(:disabled), input").filter(
+    const candidates = all<HTMLElement>(nav!, "a[href]:not([hidden]), button:not([hidden]):not(:disabled)").filter(
       (el) => !el.closest("[inert]") && el.checkVisibility(),
     );
     if (!candidates.length) return;

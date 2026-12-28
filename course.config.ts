@@ -3,6 +3,8 @@ export const course = {
   kubernetes: "1.38",
   site: "https://camilool8.github.io",
   base: "/kubestronaut-learn/",
+  /** The course's own repository: its code, and where a reader reports a mistake. */
+  source: "https://github.com/Camilool8/kubestronaut-learn",
   landing: "https://camilool8.github.io/kubestronaut-sim/",
   repo: "https://github.com/Camilool8/kubestronaut-sim",
   docs: "https://github.com/Camilool8/kubestronaut-sim/blob/main/docs/README.md",

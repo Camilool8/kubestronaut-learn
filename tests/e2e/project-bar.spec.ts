@@ -1,23 +1,21 @@
 import { test, expect } from "@playwright/test";
-import { course } from "../../course.config";
 
 const html = (page: import("@playwright/test").Page) => page.locator("html");
 
 test("places, order, links and current page", async ({ page }) => {
   await page.goto("./");
   const places = page.locator("header [data-place]");
-  await expect(places).toHaveCount(4);
+  await expect(places).toHaveCount(2);
   expect(await places.evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.place))).toEqual([
-    "learn",
+    "course",
     "simulator",
-    "docs",
-    "github",
   ]);
   const hrefs = await places.evaluateAll((els) => els.map((e) => e.getAttribute("href")));
-  expect(hrefs[0]).toBe("/kubestronaut-learn/");
-  expect(hrefs.slice(1)).toEqual([course.landing, course.docs, course.repo]);
-  await expect(page.locator('[data-place="learn"]')).toHaveAttribute("aria-current", "page");
-  await expect(page.locator('[data-place="docs"]')).not.toHaveAttribute("aria-current");
+  expect(hrefs).toEqual(["/kubestronaut-learn/", "/kubestronaut-learn/practice/"]);
+  await expect(page.locator('[data-place="course"]')).toHaveAttribute("aria-current", "page");
+  await page.goto("./practice/");
+  await expect(page.locator('[data-place="simulator"]')).toHaveAttribute("aria-current", "page");
+  await expect(page.locator('[data-place="course"]')).not.toHaveAttribute("aria-current");
 });
 
 test("theme choice persists, system clears it", async ({ page }) => {
@@ -73,7 +71,7 @@ test("narrow screens: the bar holds the brand and the course menu; places and th
   await expect(drawer).toBeHidden();
   await button.click();
   await expect(drawer).toBeVisible();
-  await expect(drawer.locator("[data-nav-foot] a")).toHaveCount(4);
+  await expect(drawer.locator("[data-nav-places] a:visible")).toHaveCount(2);
   await expect(drawer.getByRole("button", { name: "Dark" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.keyboard.press("Escape");
@@ -85,7 +83,7 @@ test("wide screens show the places inline without the menu button", async ({ pag
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("./");
   await expect(page.getByRole("button", { name: "Course menu" })).toBeHidden();
-  await expect(page.locator('[data-place="github"]')).toBeVisible();
+  await expect(page.locator('[data-place="simulator"]')).toBeVisible();
 });
 
 const themeColor = (page: import("@playwright/test").Page) =>

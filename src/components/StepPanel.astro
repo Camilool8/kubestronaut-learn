@@ -1,5 +1,6 @@
 ---
-import { t } from "../i18n/t";
+import { t, tn } from "../i18n/t";
+import { questionsId } from "../curriculum/questions";
 import { chapterPath } from "../curriculum/urls";
 import type { ChapterDef } from "../curriculum/chapters";
 import type { LessonDef, LessonText } from "../lessons/define";
@@ -17,6 +18,7 @@ interface Props {
 }
 const { def, text, next, end, chapter } = Astro.props;
 const checkpoint = `${import.meta.env.BASE_URL}${chapterPath(chapter)}#checkpoint`;
+const questions = { count: text.examDetails?.length ?? 0, href: `${import.meta.env.BASE_URL}${chapterPath(chapter)}#${questionsId(def.id)}` };
 const total = def.steps.length;
 const sourceOf = Object.fromEntries(def.sources.map((s) => [s.id, s]));
 ---
@@ -97,6 +99,11 @@ const sourceOf = Object.fromEntries(def.sources.map((s) => [s.id, s]));
                   <p class="step-end-practise" data-practise>
                     <span>{t("lesson.practise.tested", { cert: def.exam.cert, domain: def.exam.domain, weight: def.exam.weight })}</span>{" "}
                     <a href={checkpoint}>{t("lesson.practise.link", { n: Number(chapter.id) })}</a>
+                  </p>
+                )}
+                {questions.count > 0 && (
+                  <p class="step-end-practise" data-questions>
+                    <a href={questions.href}>{tn("lesson.questions", questions.count)}</a>
                   </p>
                 )}
               </div>

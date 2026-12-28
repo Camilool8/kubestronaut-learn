@@ -76,7 +76,7 @@ Reading a summary feels like learning, and does little. Answering a question doe
 
 ## Exam details
 
-Some facts are worth knowing for an exam and still do not belong in a step: a list of values, a default, a rounding rule. They go in `examDetails`, and the chapter page shows them before its checkpoint, as questions with closed answers.
+Some facts are worth knowing for an exam and still do not belong in a step: a list of values, a default, a rounding rule. They go in `examDetails`, and the chapter page shows them, under the name "Exam questions", before its checkpoint, as questions with closed answers.
 
 - 3 to 6 for a lesson an exam covers. None for a lesson no exam covers.
 - One fact each. The question has 20 words at most, and the answer 40.

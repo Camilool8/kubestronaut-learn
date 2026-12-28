@@ -1,6 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { course } from "../../course.config";
 import { chapters } from "../../src/curriculum/chapters";
 import { readyLessons } from "../../src/curriculum/progress";
 import { lessonPath } from "../../src/curriculum/urls";
@@ -189,7 +188,7 @@ test.describe("390: the bar and the drawer", () => {
     await expect(menu(page)).toHaveAccessibleName("Course menu");
     await expect(menu(page)).toHaveAttribute("aria-controls", "course-drawer");
     await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
-    // Below 900px the site links and the theme live in the drawer's foot, not the bar.
+    // Below 900px the site links and the theme live in the drawer, not the bar.
     await expect(bar.locator("[data-place]:visible")).toHaveCount(0);
     await page.setViewportSize({ width: 379, height: 844 });
     await expect(word).toBeHidden();
@@ -287,19 +286,15 @@ test.describe("390: the bar and the drawer", () => {
     await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
   });
 
-  test("the drawer foot holds Learn, Simulator, Docs, GitHub and the theme control", async ({ page }) => {
-    await page.goto("./");
+  test("the drawer opens with the site's pages in view, and its foot holds the theme control", async ({ page }) => {
+    await openLesson(page);
     await menu(page).click();
+    const links = page.locator("#course-drawer [data-nav-places] a");
+    await expect(links).toHaveText(["Course", "Simulator"]);
+    expect(await links.evaluateAll((els) => els.map((e) => e.getAttribute("href")))).toEqual([BASE, `${BASE}practice/`]);
+    for (const link of await links.all()) await expect(link).toBeInViewport({ ratio: 1 });
     const foot = page.locator("#course-drawer [data-nav-foot]");
     await expect(foot).toBeVisible();
-    const links = foot.getByRole("link");
-    await expect(links).toHaveText(["Learn", "Simulator", "Docs", "GitHub"]);
-    expect(await links.evaluateAll((els) => els.map((e) => e.getAttribute("href")))).toEqual([
-      BASE,
-      course.landing,
-      course.docs,
-      course.repo,
-    ]);
     await foot.getByRole("button", { name: "Dark" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await expect(foot.getByRole("button", { name: "Dark" })).toHaveAttribute("aria-pressed", "true");
@@ -356,11 +351,12 @@ test("900-1259px: the site links and theme sit in the bar; the drawer holds only
   await page.setViewportSize({ width: 1000, height: 800 });
   await openLesson(page);
   const bar = page.locator("header.project-bar");
-  await expect(bar.locator("[data-place]:visible")).toHaveCount(4);
+  await expect(bar.locator("[data-place]:visible")).toHaveCount(2);
   await expect(bar.getByRole("button", { name: "Dark" })).toBeVisible();
   await expect(menu(page)).toBeVisible();
   await menu(page).click();
   await expect(page.locator("#course-drawer [data-nav-foot]")).toBeHidden();
+  await expect(page.locator("#course-drawer [data-nav-places]")).toBeHidden();
 });
 
 test("Review Focus 3: the drawer open at 1000px closes on resize to 1300px and the sidebar shows", async ({ page }) => {
@@ -586,62 +582,3 @@ test.describe("1440: a lesson folds the sidebar away", () => {
     await expect(nav(page)).toBeVisible({ timeout: 6000 });
   });
 });
-
-for (const [width, height] of [[1440, 900], [390, 844]] as const) {
-  test(`${width}: the search keeps the lessons with the words, and Escape brings the list back`, async ({ page }) => {
-    await sidebarOpen(page);
-    await page.setViewportSize({ width, height });
-    await openLesson(page);
-    if (width < 1260) await menu(page).click();
-    const box = nav(page).getByRole("searchbox", { name: "Find a lesson" });
-    const rows = nav(page).locator("[data-progress-id]:visible");
-    await box.fill("coredns");
-    await expect(rows).toHaveCount(1);
-    await expect(rows).toContainText("6.5");
-    await expect(nav(page).locator("[data-nav-found]")).toHaveText("1 lesson found");
-    await box.fill("zzz");
-    await expect(rows).toHaveCount(0);
-    await expect(nav(page).locator("[data-nav-found]")).toContainText("No lesson has these words");
-    // Escape clears the field; the drawer stays open, with the chapter that was open before.
-    await box.press("Escape");
-    await expect(box).toHaveValue("");
-    await expect(nav(page)).toBeVisible();
-    await expect(rows).toHaveCount(9);
-    if (width < 1260) {
-      await box.press("Escape");
-      await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
-    }
-  });
-}
-
-test("Enter in the search opens the only lesson found", async ({ page }) => {
-  await sidebarOpen(page);
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await openLesson(page);
-  const box = nav(page).getByRole("searchbox", { name: "Find a lesson" });
-  await box.fill("coredns");
-  await box.press("Enter");
-  await expect(page).toHaveURL(/\/6-5-/);
-});
-
-test("the nav links to the simulator guide, and marks it there", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("practice/");
-  const link = nav(page).locator("[data-nav-practice] a, a[data-nav-practice]");
-  await expect(link).toHaveAttribute("href", `${BASE}practice/`);
-  await expect(link).toHaveAttribute("aria-current", "page");
-});
-
-for (const theme of ["light", "dark"] as const) {
-  test(`axe: the drawer with a search has no serious violations (${theme})`, async ({ page }) => {
-    await page.addInitScript((v) => localStorage.setItem("ks-theme", v), theme);
-    await page.setViewportSize({ width: 390, height: 844 });
-    await openLesson(page);
-    await menu(page).click();
-    await nav(page).getByRole("searchbox").fill("service");
-    await page.waitForTimeout(400); // the drawer has slid in
-    const { violations } = await new AxeBuilder({ page }).include("#course-drawer").analyze();
-    const bad = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-    expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
-  });
-}

@@ -7,6 +7,7 @@
 import { t } from "../i18n/t";
 import { c } from "../curriculum/text";
 import type { ChapterDef } from "../curriculum/chapters";
+import { questionId, questionsId } from "../curriculum/questions";
 import { loadLesson } from "../lessons/registry";
 
 interface Props {
@@ -25,12 +26,12 @@ const groups = (
       <h2 id="exam-details-title">{t("chapter.examDetails")}</h2>
       <p class="lead">{t("chapter.examDetailsLead")}</p>
       {groups.map((g) => (
-        <div class="group" data-lesson-details={g.id}>
+        <div class="group" id={questionsId(g.id)} data-lesson-details={g.id}>
           <h3>
             <span class="num">{g.id}</span> {c(`lessons.${g.id}.title`)}
           </h3>
-          {g.details.map((d) => (
-            <details>
+          {g.details.map((d, i) => (
+            <details id={questionId(g.id, i)}>
               <summary>
                 <span set:html={d.question} />
                 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4l6 6-6 6" /></svg>
@@ -46,6 +47,15 @@ const groups = (
         </div>
       ))}
     </section>
+  )
+}
+
+{
+  groups.length > 0 && (
+    <script>
+      import { initQuestions } from "../client/questions";
+      initQuestions();
+    </script>
   )
 }
 
@@ -77,6 +87,9 @@ const groups = (
     margin-inline-end: var(--sp-8);
     font: var(--font-counter);
     color: var(--text-secondary);
+  }
+  details:target > summary {
+    background: var(--accent-soft);
   }
   details {
     border-block-start: var(--border-w) solid var(--border);

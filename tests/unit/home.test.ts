@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { nextUp } from "../../src/client/continue";
-import { matches } from "../../src/client/nav";
 import { systemOf } from "../../src/client/practice";
 import { CHAPTER_ART } from "../../src/curriculum/art";
 import { chapters } from "../../src/curriculum/chapters";
@@ -24,12 +23,6 @@ describe("nextUp (the home page's Continue)", () => {
   it("ignores lessons that no longer exist", () => {
     expect(up(["9.9"], { "8.8": { step: 1, at: 1 } })).toBeNull();
   });
-});
-
-describe("matches (the course search)", () => {
-  const text = "4.4 ReplicaSets and Deployments Workloads";
-  it.each(["4.4", "replica", "DEPLOY", "deployments replica", "sets"])("finds %s", (q) => expect(matches(text, q)).toBe(true));
-  it.each(["4.5", "service", "replica service", "ets"])("does not find %s", (q) => expect(matches(text, q)).toBe(false));
 });
 
 describe("systemOf (the simulator guide)", () => {

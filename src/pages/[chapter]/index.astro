@@ -10,6 +10,7 @@ import { c } from "../../curriculum/text";
 import { chapters, type ChapterDef } from "../../curriculum/chapters";
 import { trackForChapter } from "../../curriculum/tracks";
 import { chapterPath } from "../../curriculum/urls";
+import { loadLesson } from "../../lessons/registry";
 
 export function getStaticPaths() {
   return chapters.map((chapter) => ({
@@ -24,6 +25,17 @@ interface Props {
 const { chapter } = Astro.props;
 const title = c(`chapters.${chapter.id}.title`);
 const track = trackForChapter(chapter.id);
+const at = chapters.indexOf(chapter);
+const before = chapters[at - 1];
+const after = chapters[at + 1];
+const texts = await Promise.all(chapter.lessons.filter((l) => l.status === "ready").map((l) => loadLesson(l.id)));
+const questions = texts.reduce((n, l) => n + (l.text.examDetails?.length ?? 0), 0);
+/** What the page holds below the first screen, so nothing in it has to be found by scrolling. */
+const sections = [
+  { id: "lessons", name: t("chapter.lessons"), count: chapter.lessons.length },
+  ...(questions ? [{ id: "exam-details", name: t("chapter.examDetails"), count: questions }] : []),
+  ...(chapter.checkpoint.length ? [{ id: "checkpoint", name: t("chapter.checkpoint"), count: 0 }] : []),
+];
 ---
 
 <Base title={t("chapter.titleSuffix", { title, number: Number(chapter.id), site: t("site.name") })} shareTitle={title} description={c(`chapters.${chapter.id}.purpose`)} data={[trail(chapter)]} sidebar>
@@ -42,6 +54,12 @@ const track = trackForChapter(chapter.id);
     </p>
     <p class="lead">{c(`chapters.${chapter.id}.purpose`)}</p>
 
+    <nav class="on-page" aria-label={t("chapter.onPage")}>
+      <ul>
+        {sections.map((s) => <li><a href={`#${s.id}`}>{s.name} {s.count > 0 && <span class="n">{s.count}</span>}</a></li>)}
+      </ul>
+    </nav>
+
     <section aria-labelledby="lessons">
       <h2 id="lessons">{t("chapter.lessons")}</h2>
       <LessonList chapter={chapter} />
@@ -50,6 +68,15 @@ const track = trackForChapter(chapter.id);
     <ExamDetails chapter={chapter} />
 
     <Checkpoint chapter={chapter} />
+
+    <nav class="around" aria-label={t("chapter.around")}>
+      {[["previous", before], ["next", after]].map(([way, ch]) => ch && (
+        <a href={`${import.meta.env.BASE_URL}${chapterPath(ch as ChapterDef)}`} data-way={way}>
+          <span class="way">{t(`chapter.${way}`, { number: Number((ch as ChapterDef).id) })}</span>
+          <span class="name">{c(`chapters.${(ch as ChapterDef).id}.title`)}</span>
+        </a>
+      ))}
+    </nav>
   </div>
 </Base>
 
@@ -70,6 +97,62 @@ const track = trackForChapter(chapter.id);
     margin: 0 0 var(--sp-8);
     font: var(--font-small-body);
     color: var(--text-secondary);
+  }
+  .on-page ul {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-8);
+    margin: var(--sp-16) 0 0;
+    padding: 0;
+  }
+  .on-page a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-8);
+    min-block-size: var(--control-h);
+    padding: 0 var(--sp-12);
+    border: var(--border-w) solid var(--border-strong);
+    border-radius: var(--r-ctl);
+    background: var(--surface);
+    color: var(--text);
+    font: var(--font-label);
+    text-decoration: none;
+  }
+  .on-page a:hover,
+  .around a:hover {
+    border-color: var(--accent);
+    background: var(--surface-hover);
+  }
+  .n {
+    font: var(--font-counter);
+    color: var(--text-secondary);
+  }
+  .around {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: var(--sp-12);
+    margin-block-start: var(--sp-32);
+  }
+  .around a {
+    display: grid;
+    gap: var(--sp-2);
+    padding: var(--sp-12) var(--sp-16);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    text-decoration: none;
+  }
+  .around [data-way="next"] {
+    text-align: end;
+  }
+  .way {
+    font: var(--font-small-body);
+    color: var(--text-secondary);
+  }
+  .name {
+    font: var(--font-card-title);
+    color: var(--accent-strong);
   }
   section {
     margin-block-start: var(--sp-32);
