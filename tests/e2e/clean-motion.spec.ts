@@ -23,6 +23,30 @@ const settled = async (page: Page) => {
 const steps = (page: Page) => page.locator("[data-steps] > li[data-step-id]").count();
 const next = (page: Page) => page.locator('[data-controls] [data-go="next"]').click();
 
+/** From the next click on "next" until nothing plays, in ms. The page keeps the time: a stopwatch out here would add the delays of a busy test machine. */
+const clock = (page: Page) =>
+  page.evaluate(() => {
+    const root = document.querySelector("[data-lesson]")!;
+    const w = window as unknown as { took: Promise<number> };
+    w.took = new Promise((done) => {
+      document.querySelector('[data-controls] [data-go="next"]')!.addEventListener("click", (e) => {
+        // When the click was made, not when the page got to it: a learner waits for both.
+        const from = e.timeStamp;
+        let played = false;
+        // A click that plays nothing fails here, with the step's name.
+        setTimeout(() => done(Infinity), 10_000);
+        new MutationObserver((_, watch) => {
+          if (root.hasAttribute("data-busy")) played = true;
+          else if (played) {
+            watch.disconnect();
+            done(performance.now() - from);
+          }
+        }).observe(root, { attributeFilter: ["data-busy"] });
+      }, { capture: true, once: true });
+    });
+  });
+const took = (page: Page) => page.evaluate(() => (window as unknown as { took: Promise<number> }).took);
+
 /** The most of an icon or a stamp that labels may hide, all together. */
 const MOST_HIDDEN = 0.15;
 
@@ -87,11 +111,11 @@ for (const { id, path } of PICTURES) {
     const first = await view();
     const n = await steps(page);
     for (let s = 1; s < n; s++) {
-      const t = Date.now();
+      await clock(page);
       await next(page);
       await expect(page).toHaveURL(new RegExp(`#step-${s + 1}$`));
       await settled(page);
-      expect(Date.now() - t, `step ${s} to ${s + 1}`).toBeLessThan(1500);
+      expect(await took(page), `step ${s} to ${s + 1}`).toBeLessThan(1500);
       expect(await view(), `step ${s + 1}`).toBe(first);
     }
   });
