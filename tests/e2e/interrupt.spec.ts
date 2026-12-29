@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./helpers/test";
 import { chapters } from "../../src/curriculum/chapters";
 import { lessonPath } from "../../src/curriculum/urls";
 import lesson from "../../src/lessons/04-workloads/4-4-replicasets-deployments/lesson";
@@ -164,7 +164,7 @@ const SIZES = [
 // The geometry here was tuned with the course sidebar showing (helpers/sidebar.ts).
 test.beforeEach(async ({ page }) => sidebarOpen(page));
 
-test.describe("Review Focus 1: an interrupt carries on from what is on screen", () => {
+test.describe("Review Focus 1: an interrupt carries on from what is on screen", { tag: "@quiet" }, () => {
   for (const size of SIZES) {
     test(`${size.width}x${size.height}: Next on 2 -> 3 just after ReplicaSet b's link starts to show; 3 -> 4 pulses it at once`, async ({ page }) => {
       // The phase on the link (a pulse, which names only its scale) starts while the link is still easing from the

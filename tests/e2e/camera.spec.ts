@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./helpers/test";
 import { chapters } from "../../src/curriculum/chapters";
 import { lessonPath } from "../../src/curriculum/urls";
 import { CAMERA, CAMERA_SETTLE_MS } from "../../src/engine/camera";

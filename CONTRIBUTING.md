@@ -27,7 +27,7 @@ pnpm vitest run tests/unit/lesson-4-4.test.ts    # one unit test file
 pnpm e2e tests/e2e/home.spec.ts                  # one browser test file
 ```
 
-`pnpm check` must pass before a pull request is merged. On a pull request, GitHub runs `astro check`, the unit tests and the build (`.github/workflows/checks.yml`), so the browser tests are yours to run. The [Developer guide](docs/DEVELOPER-GUIDE.md#validating-a-change) says what each gate holds.
+`pnpm check` must pass before a pull request is merged. On a pull request, GitHub runs all of it and the build (`.github/workflows/checks.yml`), with the browser tests split over eight runners. The [Developer guide](docs/DEVELOPER-GUIDE.md#validating-a-change) says what each gate holds.
 
 There is no separate lint or format command. `astro check` type-checks, and the unit tests enforce the style rules.
 

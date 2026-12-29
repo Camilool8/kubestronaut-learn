@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./helpers/test";
 
 /* The exam page (src/pages/exams.astro): one exam at a time, its domains, and the ways on from each. */
 const exam = (page: Page, id: string) => page.locator(`[data-exam="${id}"]`);

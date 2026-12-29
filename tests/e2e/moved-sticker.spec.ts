@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./helpers/test";
 
 /*
  * A played `move` of an actor that carries a sticker, end to end in a real browser: the scene runner and tween loop

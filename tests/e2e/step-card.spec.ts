@@ -1,4 +1,4 @@
-import { test, expect, type Browser, type Page } from "@playwright/test";
+import { test, expect, type Browser, type Page } from "./helpers/test";
 import { chapters } from "../../src/curriculum/chapters";
 import { readyLessons } from "../../src/curriculum/progress";
 import lesson from "../../src/lessons/04-workloads/4-4-replicasets-deployments/lesson";
