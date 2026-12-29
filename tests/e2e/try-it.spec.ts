@@ -31,18 +31,20 @@ for (const id of WITH) {
 test("a lesson without an exercise has no section and no link to one", async ({ page }) => {
   await open(page, "8.6", 7);
   await expect(section(page)).toHaveCount(0);
-  await expect(page.locator('a[href="#try-it"]')).toHaveCount(0);
+  await expect(page.locator("[data-try-link]")).toHaveCount(0);
 });
 
 test("the last step links to the exercise, and the lesson stays on its last step", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, "8.2", 7);
-  await page.locator('[data-step-end] a[href="#try-it"]').click();
+  await page.locator("[data-step-end] [data-try-link]").click();
   await expect(section(page).getByRole("heading", { name: "Try it" })).toBeInViewport();
   // The address still names the step, so a reload or a shared link opens here again.
   await expect(page).toHaveURL(/#step-7$/);
   await page.reload();
   await expect(section(page)).toBeVisible();
+  // So does the link itself, for a new tab or a copied address.
+  await expect(page.locator("[data-step-end] [data-try-link]")).toHaveAttribute("href", "#step-7");
 });
 
 test("the arrow keys belong to the exercise while the focus is in it, and to its dialog", async ({ page }) => {
@@ -92,7 +94,7 @@ test("a file and a group of commands copy as they are typed, without the prompt"
   expect(file).toMatch(/^apiVersion: v1\nkind: PersistentVolume\n/);
   expect(file).toContain("\n  capacity: { storage: 5Gi }\n");
   await first.locator('[data-cmd][data-kind="shell"] [data-copy]').click();
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("kubectl apply -f orders.yaml\nkubectl get pv,pvc");
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("kubectl apply -f orders.yaml\nkubectl wait --for=jsonpath='{.status.phase}'=Bound pvc/orders\nkubectl get pv,pvc");
 });
 
 test("on a phone the text beside Copy keeps its lines while the button says Copied", async ({ page, context }) => {
