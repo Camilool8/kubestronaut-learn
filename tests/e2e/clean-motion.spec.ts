@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./helpers/test";
 import { chapters } from "../../src/curriculum/chapters";
 import { readyLessons } from "../../src/curriculum/progress";
 import { lessonPath } from "../../src/curriculum/urls";

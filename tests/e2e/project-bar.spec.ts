@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./helpers/test";
 
 const html = (page: import("@playwright/test").Page) => page.locator("html");
 

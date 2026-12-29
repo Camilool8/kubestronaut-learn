@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./helpers/test";
 
 /* The site's search (SiteSearch.astro, src/client/search.ts), and the parts of a page that a link can reach. */
 const LESSON = "./04-workloads/4-4-replicasets-deployments/";
