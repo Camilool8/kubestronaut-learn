@@ -109,7 +109,7 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   };
   chart("errors", 4.6, 0.4, [0.3, 0.3, 1.6]);
   text("name-err", "err", ["errSub"], point(4.6 + STEP * 2, 1), [-20, 60]);
-  text("name-ana", "ana", ["anaSub"], point(4.6 + STEP * 2, 1), [-20, 60]);
+  text("name-ana", "ana", ["anaSub"], point(4.6 + STEP * 2, 1), [20, 100]);
   seal("stamp-stop", "stop", point(0.2, NEW + 0.2));
 
   // The way of the users.
