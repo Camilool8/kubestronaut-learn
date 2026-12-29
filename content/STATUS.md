@@ -161,7 +161,7 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 | 12.2 | Authentication | yes | 42/42 | 18/18 | own cluster |  |
 | 12.3 | Authorization with RBAC | yes | 47/47 | 7/7 | cka-mock-01 q08, ckad-mock-01 q30, kcna-mock q26 |  |
 | 12.4 | Admission control | yes | 42/42 | 7/7 | own cluster |  |
-| 12.5 | Pod Security Standards | yes | 45/45 | 11/11 | own cluster |  |
+| 12.5 | Pod Security Standards | yes | 45/45 | 11/11 | ckad-mock-01 q46 |  |
 | 12.6 | Hardening a Pod | yes | 52/52 | 11/11 | ckad-mock-01 q07, ckad-mock-01 q24, kcna-mock q36, kcna-mock q65 |  |
 | 12.7 | Secrets done right | yes | 46/46 | 4/4 | kcna-mock q18 |  |
 | 12.8 | Multi-tenancy | yes | 43/43 | 5/5 | own cluster |  |
@@ -184,7 +184,7 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
 | 14.1 | Preparing nodes | yes | 46/46 | 16/16 | own cluster |  |
-| 14.2 | Building a cluster with kubeadm | yes | 47/47 | 7/9 | cka-mock-01 q12 |  |
+| 14.2 | Building a cluster with kubeadm | yes | 47/47 | 7/9 | cka-mock-01 q12, cka-mock-01 q29 |  |
 | 14.3 | etcd backup and restore | yes | 47/47 | 9/9 | cka-mock-01 q26, kcna-mock q96 |  |
 | 14.4 | Upgrading a cluster | yes | 40/40 | 4/5 | cka-mock-01 q13, cka-mock-01 q06 |  |
 | 14.5 | Cluster certificates | yes | 49/49 | 11/12 | own cluster |  |
@@ -198,7 +198,7 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
 | 15.1 | Logs | yes | 54/54 | 13/13 | ckad-mock-01 q05, cka-mock-01 q19 |  |
-| 15.2 | Metrics | yes | 48/48 | 6/6 | kcna-mock q55, kcna-mock q54 |  |
+| 15.2 | Metrics | yes | 48/48 | 6/6 | cka-mock-01 q30, kcna-mock q55, kcna-mock q54 |  |
 | 15.3 | Traces | yes | 32/32 | none | kcna-mock q54 |  |
 | 15.4 | Events and conditions | yes | 44/44 | 9/9 | ckad-mock-01 q43, ckad-mock-01 q41 |  |
 | 15.5 | Alerts and SLOs | yes | 42/42 | 0/2 | kcna-mock q56 |  |
