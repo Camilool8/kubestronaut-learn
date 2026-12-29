@@ -3,7 +3,7 @@
  * Four things the first scenes needed: a block that stays lit, a sticker whose text changes between steps, a link with
  * several bends, and markers that do not sit on top of each other on a small stage.
  */
-import { link, lit, resource } from "../../src/engine/builders";
+import { caption, link, lit, resource, stamp } from "../../src/engine/builders";
 import { geometryOf, stickerLayoutWidth } from "../../src/engine/bounds";
 import { iso } from "../../src/engine/iso";
 import { stickerText } from "../../src/engine/shapes";
@@ -11,7 +11,7 @@ import { rewind } from "../../src/engine/storyboard";
 import { currentStickerFonts } from "../../src/engine/text";
 import type { ActorView } from "../../src/engine/scene";
 import { spread } from "../../src/client/lesson/stage/markers";
-import { separate } from "../../src/client/lesson/stage/slides";
+import { createSlides, separate } from "../../src/client/lesson/stage/slides";
 import { container, pod } from "../../src/engine/builders";
 import { cloud, loopGlyph, note, shieldGlyph, slotsGlyph, splitGlyph, switchGlyph, tickGlyph } from "../../src/engine/outlines";
 import { declarations } from "./helpers/css-source";
@@ -241,4 +241,34 @@ test("a call ends in an arrowhead at the receiver", () => {
   expect(Math.min(...head.map((p) => Math.hypot(p[0]! - x, p[1]! - y)))).toBeLessThan(1);
   const end = g.querySelector(".call-link")!.getAttribute("d")!.split("L").at(-1)!.split(" ").map(Number);
   expect(Math.hypot(end[0]! - x, end[1]! - y)).toBeCloseTo(8, 1);
+});
+
+test("a label keeps off a stamp at the size a small stage draws it", () => {
+  // The label starts just right of the stamp: free of it at its own size, on it once the stamp has grown to the right.
+  const place = (boost: number) => {
+    const root = group();
+    const seal = stamp(root, { at: [0, 0, 0], text: "Pending" });
+    const o = geometryOf(seal).object!;
+    const label = caption(root, { title: "node-2", anchor: [6, -6, 0], offset: [0, 40] });
+    const face = label.querySelector(".sticker-face")!;
+    const dot = label.querySelector(".sticker-dot")!;
+    // Drawn where the test needs it, whatever the text measures here.
+    face.setAttribute("x", String(o.x + o.w + 4));
+    face.setAttribute("y", String(o.y));
+    face.setAttribute("width", "60");
+    face.setAttribute("height", String(o.h));
+    dot.setAttribute("cx", String(o.x + o.w + 90));
+    dot.setAttribute("cy", String(o.y + 60));
+    label.setAttribute("data-actor", "label");
+    const objects = new Map([["seal", seal], ["label", label]]);
+    createSlides([label.querySelector<SVGGElement>(".sticker") ?? label], [["seal", "label"]], objects, () => boost).all({ x: -400, y: -400, w: 800, h: 800 }, 1, 1);
+    const [dx, dy] = /translate\((\S+) (\S+)\)/.exec(face.getAttribute("transform") ?? "")?.slice(1).map(Number) ?? [0, 0];
+    const at = { x: o.x + o.w + 4 + dx!, y: o.y + dy!, w: 60, h: o.h };
+    const drawn = { x: o.x, y: o.y + (o.h * (1 - boost)) / 2, w: o.w * boost, h: o.h * boost };
+    const w = Math.min(at.x + at.w, drawn.x + drawn.w) - Math.max(at.x, drawn.x);
+    const h = Math.min(at.y + at.h, drawn.y + drawn.h) - Math.max(at.y, drawn.y);
+    return { moved: Math.hypot(dx!, dy!), hides: w > 0 && h > 0 ? (w * h) / (drawn.w * drawn.h) : 0 };
+  };
+  expect(place(1).moved).toBe(0);
+  expect(place(2).hides).toBe(0);
 });

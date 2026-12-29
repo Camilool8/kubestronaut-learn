@@ -139,7 +139,7 @@ export function createLabels(
   }
 
   const shownAt = (state: unknown) => Object.entries(def.scene.view(state)).flatMap(([id, v]) => (v.o > 0 ? [id] : []));
-  const slides = createSlides(all<SVGGElement>(actors, ".sticker"), def.scene.still ? def.steps.map((s) => shownAt(s.state)) : undefined, byId);
+  const slides = createSlides(all<SVGGElement>(actors, ".sticker"), def.scene.still ? def.steps.map((s) => shownAt(s.state)) : undefined, byId, stamp.boostAt);
   /** The stage's label mode, as labelsFor last decided it. */
   let small = false;
   let labelFrame: Rect | null = null;
