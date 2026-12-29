@@ -17,11 +17,11 @@ import type { Rect } from "../../../engine/camera";
 const EDGE_FADE_FROM = 0.18;
 
 /**
- * Adds the floor's fade to `svg`; returns the update to run on every camera change (writes only). `scale` is screen px
+ * Adds the floor's fade to `svg`; returns the update to run on every camera change (writes only). `scaleAt` is screen px
  * per scene unit: the lines are drawn one px wide in scene units, because WebKit places the gradient of a
  * `non-scaling-stroke` in screen px, which left the grid in the picture's corner on every iPhone.
  */
-export function edgeFade(svg: SVGSVGElement, actors: SVGGElement): (r: Rect, scale?: number) => void {
+export function edgeFade(svg: SVGSVGElement, actors: SVGGElement, scaleAt: (r: Rect) => number): (r: Rect) => void {
   const ground = actors.querySelector<SVGGElement>(":scope > .ground");
   if (!ground) return () => {};
   // Tagged so the start-up fallback can drop it with the live actors (the build-time copy has no floor fade).
@@ -64,7 +64,8 @@ export function edgeFade(svg: SVGSVGElement, actors: SVGGElement): (r: Rect, sca
     planeAttrs[k] = v;
     plane.setAttribute(k, v);
   };
-  return (r, scale = 0) => {
+  return (r) => {
+    const scale = scaleAt(r);
     const want = scale > 0 ? 1 / scale : width;
     if (grid && Math.abs(want - width) >= 0.005) {
       width = want;

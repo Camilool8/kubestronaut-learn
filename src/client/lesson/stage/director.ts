@@ -186,14 +186,14 @@ export function stageCard(ctx: LessonCtx, { facts, code, captions }: { facts: Fa
     labels = lb;
     const startState = def.steps[n - 1]!.state;
     captions.attach(startState);
-    const fade = edgeFade(svg, actors);
+    const fade = edgeFade(svg, actors, lb.scaleAt);
     const full = lb.full();
-    if (full) fade(full, lb.scaleAt(full)); // until the camera's first frame
+    if (full) fade(full); // until the camera's first frame
     const cam = createCamera(svg, {
       reducedMotion: ctx.reduceMotion,
       // A camera frame: no layout reads.
       onChange: (r) => {
-        fade(r, lb.scaleAt(r));
+        fade(r);
         lb.markersAt(r);
       },
     });
@@ -220,14 +220,8 @@ export function stageCard(ctx: LessonCtx, { facts, code, captions }: { facts: Fa
     paint(startState); // the captions follow the live scene only once it is the page's (paint skips them before)
     captions.hold();
     svg.querySelector("[data-static]")?.remove();
-    // A resize refits at once (no animation), to whatever the camera is framing now (framing.ts refit).
-    const resized = () => {
-      lb.refit();
-      // The same frame on a stage of another size: the camera did not move, but the floor's lines need a new width.
-      const r = cam.current();
-      fade(r, lb.scaleAt(r));
-    };
-    untilEnd(signal, new ResizeObserver(resized)).observe(svg);
+    // A resize refits at once (framing.ts refit). The floor's lines follow the scale even when the frame stays the same.
+    untilEnd(signal, new ResizeObserver(() => (lb.refit(), fade(cam.current())))).observe(svg);
     let stageIntersecting = true;
     syncPause = () => handle.loop.setPaused(document.hidden || (!stageIntersecting && playing === null));
     document.addEventListener("visibilitychange", syncPause, { signal });
