@@ -152,7 +152,7 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   call("gets", point(-3.4, 0), point(-1, 0));
   call("shows", point(1, 0), point(3.2, 0));
   seal("stamp-hour", "hour", point(0, 2));
-  text("name-sa-4", "sa", ["saSub"], below(seen(-4.8, 0, RULE)), [0, 60]);
+  text("name-sa-4", "sa", ["saSub"], below(seen(-4.8, 0, RULE)), [-30, 100]);
   text("name-token", "token", ["tokenSub"], above(seen(0, 0, KEY)), [-10, -70]);
 
   // Fewer tools, and the wall behind them.

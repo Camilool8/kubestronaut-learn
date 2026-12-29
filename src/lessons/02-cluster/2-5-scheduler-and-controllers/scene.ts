@@ -75,8 +75,8 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   scheduler("scheduler", SCHED);
   actors.set("name-scheduler", caption(root, { title: label("scheduler"), anchor: leftOf(SCHED), offset: [-40, -46] }));
 
-  const front = (b: Box): Pt3 => [b.x + b.w * 0.5, b.y + b.d, 0.3];
-  const under: Offset = [-10, 66];
+  const front = (b: Box): Pt3 => [b.x + b.w * 0.8, b.y + b.d, 0.3];
+  const under: Offset = [-10, 110];
   NODES.forEach((b, i) => {
     actors.set(`node-${i}`, resource(root, { kind: "node", at: b, size: b, icon: { id: "node", at: { x: 1.95, y: 1.95 }, size: 0.7 } }));
     const name = label((["node1", "node2", "node3"] as const)[i]!);

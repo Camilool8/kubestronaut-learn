@@ -72,7 +72,7 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
     actors.set(k, caption(root, { title: label("file"), sub: [label(k)], anchor: [FILE_AT.x + 0.2, FILE_AT.y + 0.5, 0.1], offset: [-20, -76] }));
   }
 
-  const api = resource(root, { kind: "control-plane", at: API, size: API, sticker: { title: label("api"), offset: [-20, 84], anchor: [API.x + API.w * 0.7, API.y + API.d, 0.2] } });
+  const api = resource(root, { kind: "control-plane", at: API, size: API, sticker: { title: label("api"), offset: [24, 104], anchor: [API.x + API.w * 0.7, API.y + API.d, 0.2] } });
   door(api, { at: API, d: API.d, x: API.w * 0.33, w: API.w * 0.36, h: API.h * 0.66 });
   actors.set("api", api);
   actors.set("card", resource(root, { kind: "controller", cls: "controller card", at: CARD, size: CARD, icon: "deploy" }));

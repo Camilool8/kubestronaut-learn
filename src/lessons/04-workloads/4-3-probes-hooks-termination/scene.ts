@@ -122,7 +122,7 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   actors.set("pod", p);
   // The Pod's label is an actor of its own, so a terminating Pod fades without it: its words stay readable.
   const words = svgEl(root, "g", { class: "pod-label" });
-  listSticker(words, { anchor: leftOf(POD), offset: [-56, -64], title: label("pod"), lines: LINES, widest: label("startedOff"), cls: "sticker--pod" });
+  listSticker(words, { anchor: leftOf(POD), offset: [-56, -110], title: label("pod"), lines: LINES, widest: label("startedOff"), cls: "sticker--pod" });
   actors.set("pod-label", words);
 
   actors.set("nginx-gone", resource(root, { kind: "ghost", cls: "ghost", at: NGINX, size: NGINX }));
