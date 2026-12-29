@@ -9,10 +9,15 @@ const url = `http://localhost:${port}/kubestronaut-learn/`;
 
 export default defineConfig({
   testDir: "tests/e2e",
-  use: { baseURL: url },
+  use: {
+    baseURL: url,
+    // Scrollbars lie over the page, as on phones and on macOS. On Linux they would take 15px of a phone's width.
+    launchOptions: { args: ["--enable-features=OverlayScrollbar"] },
+  },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] }, grepInvert: /@quiet/ },
-    // Timing tests that a loaded machine can fail on its own (frame-cost's 4x CPU long-task check, tagged @quiet).
+    // Timing tests that a loaded machine can fail on its own (frame-cost's 4x CPU long-task check, and the frame by
+    // frame checks of an interrupted step), tagged @quiet.
     // `pnpm e2e` and `pnpm check` run this project on its own after the chromium project, so nothing else competes
     // for the CPU; a bare `playwright test` runs both projects together.
     { name: "quiet", use: { ...devices["Desktop Chrome"] }, grep: /@quiet/ },
