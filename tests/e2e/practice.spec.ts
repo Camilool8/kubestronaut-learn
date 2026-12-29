@@ -34,8 +34,8 @@ test.describe("chapter checkpoint (desktop)", () => {
       "href",
       "http://localhost:8080/#/exams/kcna-mock/mode?domain=Kubernetes%20Fundamentals",
     );
-    await expect(cert(page, "CKAD").locator("[data-req]")).toContainText("9GB");
-    await expect(cert(page, "CKA").locator("[data-req]")).toContainText("12GB");
+    await expect(cert(page, "CKAD").locator("[data-req]")).toContainText("4GB");
+    await expect(cert(page, "CKA").locator("[data-req]")).toContainText("8GB");
     await expect(cert(page, "KCNA").locator("[data-req]")).toContainText("no cluster");
     await expect(cp.getByRole("link", { name: "Set up the simulator" })).toHaveAttribute("href", SETUP);
     await expect(cp.getByRole("link", { name: "About the mock exams" })).toHaveAttribute(
@@ -156,14 +156,14 @@ test.describe("setup page", () => {
   test("shows the requirements, modes and links", async ({ page }) => {
     await page.goto(SETUP);
     await expect(page.getByRole("heading", { level: 1, name: "Set up the simulator" })).toBeVisible();
-    await expect(page.locator('[data-req-cert="CKAD"]')).toContainText("9GB");
-    await expect(page.locator('[data-req-cert="CKA"]')).toContainText("12GB");
+    await expect(page.locator('[data-req-cert="CKAD"]')).toContainText("4GB");
+    await expect(page.locator('[data-req-cert="CKA"]')).toContainText("8GB");
     await expect(page.locator('[data-req-cert="KCNA"]')).toContainText("No cluster");
     await expect(page.locator("main")).toContainText("http://localhost:8080");
     await expect(page.locator("[data-mode]")).toHaveCount(3);
     await expect(page.locator("[data-mode] .best")).toHaveCount(1);
     await expect(page.locator('[data-mode="training"] .best')).toBeVisible();
-    await expect(page.getByRole("link", { name: "The full install guide" })).toHaveAttribute("href", /docs\/install\.md$/);
+    await expect(page.getByRole("link", { name: "The full install guide" })).toHaveAttribute("href", course.install);
     await expect(page.getByRole("link", { name: "How the simulator checks your work" })).toHaveAttribute(
       "href",
       `${course.landing}${course.landingAnchors.grading}`,
@@ -186,6 +186,7 @@ test.describe("setup page", () => {
     expect(win.filter((l) => l.startsWith("./sim"))).toEqual([]);
     // The part about stopping follows the switch too.
     await expect(page.locator('[data-later="stop"] [data-command]:visible')).toHaveText(".\\sim.ps1 down");
+    await expect(page.locator('[data-later="update"] [data-command]:visible')).toHaveText(".\\sim.ps1 update");
   });
 
   for (const [agent, os] of [
