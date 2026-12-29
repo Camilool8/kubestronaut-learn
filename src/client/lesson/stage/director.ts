@@ -188,12 +188,12 @@ export function stageCard(ctx: LessonCtx, { facts, code, captions }: { facts: Fa
     captions.attach(startState);
     const fade = edgeFade(svg, actors);
     const full = lb.full();
-    if (full) fade(full); // until the camera's first frame
+    if (full) fade(full, lb.scaleAt(full)); // until the camera's first frame
     const cam = createCamera(svg, {
       reducedMotion: ctx.reduceMotion,
       // A camera frame: no layout reads.
       onChange: (r) => {
-        fade(r);
+        fade(r, lb.scaleAt(r));
         lb.markersAt(r);
       },
     });
