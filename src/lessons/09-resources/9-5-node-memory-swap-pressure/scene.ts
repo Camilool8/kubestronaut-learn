@@ -99,8 +99,8 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
 
   // Who acts: the kubelet, or the kernel when the kubelet is too late.
   actors.set("kubelet", resource(root, { kind: "node", at: KUBELET, size: KUBELET, icon: "kubelet" }));
-  text("name-watches", "kubelet", ["watches"], above(KUBELET), [-20, -40]);
-  text("name-acts", "kubelet", ["acts"], above(KUBELET), [-20, -40]);
+  text("name-watches", "kubelet", ["watches"], above(KUBELET), [-20, -80]);
+  text("name-acts", "kubelet", ["acts"], above(KUBELET), [-20, -80]);
   actors.set("kernel", layer(root, { at: KERNEL, size: KERNEL }));
   text("name-kernel", "kernel", ["kernelSub"], above(KERNEL), [-20, -50]);
   call("looks", point(2.9, -3), point(1.5, 0.2, LONG.h));

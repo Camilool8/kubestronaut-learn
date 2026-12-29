@@ -93,9 +93,9 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   actors.set("metrics", app(root, { at: METRICS, size: HELP }));
   call("passes", point(1.4, -1.8), point(2.6, -3.4));
   const up = above(METRICS);
-  text("name-metrics", "ms", ["msSub"], up, [10, -40]);
-  text("name-metrics-down", "msDown", ["down"], up, [10, -40]);
-  text("name-one", "one", [], up, [10, -40]);
+  text("name-metrics", "ms", ["msSub"], up, [10, -90]);
+  text("name-metrics-down", "msDown", ["down"], up, [10, -90]);
+  text("name-one", "one", [], up, [10, -90]);
   gone("no-metrics", METRICS);
   seal("stamp-failed", "failed", point(-2.8, 3));
   actors.set("ns", region(root, { at: NS, size: NS }));

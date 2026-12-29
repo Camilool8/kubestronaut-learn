@@ -108,7 +108,7 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   actors.set("key", chip(root, { look: "token", at: { x: near[0], y: near[1], z: 0 } }));
   text("name-key-here", "key", ["keyHere"], [near[0] + 0.1, near[1] + 0.1, 0.1], [-40, -50]);
   actors.set("service", app(root, { at: SERVICE, size: SERVICE }));
-  text("name-service", "service", ["serviceSub"], above(SERVICE), [-50, -20]);
+  text("name-service", "service", ["serviceSub"], above(SERVICE), [-50, -70]);
   actors.set("asks-key", link(root, point(0, -3.4), point(0, -4.4), { style: "call", cls: "link" }));
   const far = point(2, -6);
   actors.set("key-out", chip(root, { look: "token", at: { x: far[0], y: far[1], z: 0 } }));

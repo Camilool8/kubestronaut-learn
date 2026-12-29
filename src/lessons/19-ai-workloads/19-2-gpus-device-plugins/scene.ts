@@ -118,7 +118,7 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   call("to-1", point(-1, -2.2), point(-3, 0));
   call("to-2", point(1, -2.2), point(3, 0));
   seal("stamp-which", "which", point(0, 1.6));
-  text("name-infer-w", "infer", ["inferSub"], above(WANTS), [10, -36]);
+  text("name-infer-w", "infer", ["inferSub"], above(WANTS), [10, -80]);
   text("name-small", "small", [], below(PAIR[0]), [-20, 30]);
   text("name-big", "big", [], below(PAIR[1]), [-10, 30]);
   return actors;

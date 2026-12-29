@@ -71,7 +71,7 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   const make = (id: string, b: Box) => actors.set(`pod-${id}`, pod(root, { kind: "pod", at: b, size: b, id }));
   const seal = (id: string, text: LabelKey, at: Pt3) => actors.set(id, stamp(root, { at, text: label(text) }));
   NODES.forEach((b, i) => actors.set(`node-${i + 1}`, resource(root, { kind: "node", at: b, size: b, icon: { id: "node", at: { x: 0.1, y: 1.7 }, size: 0.6 } })));
-  const under = (id: string, n: number, title: LabelKey, sub: LabelKey[] = []) => text(id, title, sub, below(NODES[n]!), [[-30, 0, 30][n]!, 60]);
+  const under = (id: string, n: number, title: LabelKey, sub: LabelKey[] = []) => text(id, title, sub, below(NODES[n]!), [[-30, 0, 30][n]!, 100]);
 
   under("name-1", 0, "n1");
   under("name-2", 1, "n2");
@@ -107,8 +107,8 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   make("on", place(2));
   text("name-on", "web", [], above(place(2)), [20, -90]);
   make("big", BIG);
-  text("name-big", "big", [], above(BIG), [-20, -50]);
-  seal("stamp-pending", "pending", point(3.6, -4.6));
+  text("name-big", "big", [], above(BIG), [20, -50]);
+  seal("stamp-pending", "pending", point(-3.9, -5));
   return actors;
 }
 

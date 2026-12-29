@@ -3,7 +3,7 @@
  * Four things the first scenes needed: a block that stays lit, a sticker whose text changes between steps, a link with
  * several bends, and markers that do not sit on top of each other on a small stage.
  */
-import { link, lit, resource } from "../../src/engine/builders";
+import { caption, link, lit, resource, stamp } from "../../src/engine/builders";
 import { geometryOf, stickerLayoutWidth } from "../../src/engine/bounds";
 import { iso } from "../../src/engine/iso";
 import { stickerText } from "../../src/engine/shapes";
@@ -11,7 +11,7 @@ import { rewind } from "../../src/engine/storyboard";
 import { currentStickerFonts } from "../../src/engine/text";
 import type { ActorView } from "../../src/engine/scene";
 import { spread } from "../../src/client/lesson/stage/markers";
-import { separate } from "../../src/client/lesson/stage/slides";
+import { createSlides, separate } from "../../src/client/lesson/stage/slides";
 import { container, pod } from "../../src/engine/builders";
 import { cloud, loopGlyph, note, shieldGlyph, slotsGlyph, splitGlyph, switchGlyph, tickGlyph } from "../../src/engine/outlines";
 import { declarations } from "./helpers/css-source";
@@ -119,6 +119,101 @@ describe("separate: the stickers of one picture keep apart", () => {
     const [d] = separate(boxes, [], dots, area, 6, [[0, block]]);
     expect(apart(move(boxes[0]!, d!), block)).toBe(true);
   });
+
+  /** The largest share of a block that a box hides. */
+  const hides = (b: { x: number; y: number; w: number; h: number }, blocks: readonly (typeof b)[]) =>
+    Math.max(...blocks.map((r) => (Math.max(0, Math.min(b.x + b.w, r.x + r.w) - Math.max(b.x, r.x)) * Math.max(0, Math.min(b.y + b.h, r.y + r.h) - Math.max(b.y, r.y))) / (r.w * r.h)));
+
+  test("a box pushed out of one block onto the next goes round them, and stays near its anchor", () => {
+    const boxes = [{ x: 160, y: 150, w: 120, h: 40 }, { x: 260, y: 60, w: 120, h: 40 }];
+    const blocks = [{ x: 160, y: 90, w: 50, h: 50 }, { x: 220, y: 170, w: 50, h: 50 }, { x: 80, y: 40, w: 50, h: 50 }];
+    const out = separate(boxes, [[0, 1]], [[185, 90], [245, 220]], area, 6, blocks.map((b) => [0, b] as const)).map((d, i) => move(boxes[i]!, d));
+    expect(hides(out[0]!, blocks)).toBe(0);
+    expect(apart(out[0]!, out[1]!)).toBe(true);
+    expect(out[0]!.x).toBeLessThan(185); // right above its anchor at 185, 90
+    expect(out[0]!.y + out[0]!.h).toBeGreaterThan(70);
+  });
+
+  test("two labels among three blocks never end on a block or on each other, wherever they start", () => {
+    let seed = 7;
+    const upTo = (n: number) => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return Math.floor(((seed / 2147483648) * n) / 10) * 10;
+    };
+    for (let k = 0; k < 1500; k++) {
+      const boxes = [0, 1].map(() => ({ x: upTo(280), y: upTo(250), w: 120, h: 40 }));
+      const blocks = [0, 1, 2].map(() => ({ x: upTo(350), y: upTo(250), w: 50, h: 50 }));
+      const dots: [number, number][] = [[blocks[0]!.x + 25, blocks[0]!.y], [blocks[1]!.x + 25, blocks[1]!.y + 50]];
+      const out = separate(boxes, [[0, 1]], dots, area, 6, [0, 1].flatMap((i) => blocks.map((b) => [i, b] as const))).map((d, i) => move(boxes[i]!, d));
+      const picture = JSON.stringify({ boxes, blocks });
+      expect(apart(out[0]!, out[1]!), picture).toBe(true);
+      for (const b of out) {
+        expect(hides(b, blocks), picture).toBeLessThanOrEqual(0.25);
+        expect(b.x >= 0 && b.y >= 0 && b.x + b.w <= 400 && b.y + b.h <= 300, picture).toBe(true);
+      }
+    }
+  });
+
+  /** Two labels of 150 by 50, each about one of two blocks of 60 (its dot is the middle of the top edge). */
+  const two = (at: [number, number][], corners: [number, number][]) => {
+    const boxes = at.map(([x, y]) => ({ x, y, w: 150, h: 50 }));
+    const blocks = corners.map(([x, y]) => ({ x, y, w: 60, h: 60 }));
+    const dots = blocks.map((b): [number, number] => [b.x + 30, b.y]);
+    const pairs = boxes.flatMap((_, i) => blocks.map((b) => [i, b] as const));
+    return { blocks, dots, placed: separate(boxes, [[0, 1]], dots, area, 9, pairs).map((d, i) => move(boxes[i]!, d)) };
+  };
+
+  test("a place that is only free with less air is better than a part of an object", () => {
+    const { blocks, placed } = two([[70, 130], [170, 0]], [[240, 30], [120, 30]]);
+    for (const b of placed) expect(hides(b, blocks)).toBe(0);
+  });
+
+  test("a stuck box does not go where its line would run under another label", () => {
+    const { dots, placed } = two([[60, 60], [80, 20]], [[180, 190], [110, 70]]);
+    // The first label's line goes down from its right end; the second label stays clear of it.
+    const from = placed[0]!.x + placed[0]!.w;
+    const lowest = Math.max(from, dots[0]![0]);
+    expect(placed[1]!.x).toBeGreaterThan(lowest);
+  });
+
+  test("when it must hide a part of an object, it leaves the top, where the icon is", () => {
+    const block = { x: 0, y: 0, w: 100, h: 100 };
+    const boxes = [{ x: 0, y: 10, w: 100, h: 60 }];
+    const [d] = separate(boxes, [], [[50, 100]], block, 6, [[0, block]]);
+    expect(d![1]).toBeCloseTo(30);
+  });
+
+  test("a box that only touches the corner of a block stays with its anchor", () => {
+    const boxes = [{ x: 60, y: 185, w: 90, h: 40 }, { x: 100, y: 0, w: 200, h: 60 }];
+    const plate = { x: 100, y: 100, w: 120, h: 100 };
+    const out = separate(boxes, [[0, 1]], [[160, 200], [160, 100]], { ...area, h: 226 }, 6, [[0, plate], [0, { x: 0, y: 100, w: 94, h: 80 }], [0, { x: 226, y: 100, w: 174, h: 126 }]]).map((d, i) => move(boxes[i]!, d));
+    expect(Math.hypot(out[0]!.x - boxes[0]!.x, out[0]!.y - boxes[0]!.y)).toBeLessThan(30);
+  });
+
+  test("a stuck box prefers the open floor to a plate, which it may lie on", () => {
+    const boxes = [{ x: 160, y: 150, w: 120, h: 40 }];
+    const blocks = [{ x: 160, y: 90, w: 50, h: 50 }, { x: 220, y: 170, w: 50, h: 50 }];
+    const place = (plates: { x: number; y: number; w: number; h: number }[]) => move(boxes[0]!, separate(boxes, [], [[185, 90]], area, 6, blocks.map((b) => [0, b] as const), plates.map((p) => [0, p] as const))[0]!);
+    const plate = { x: 100, y: 0, w: 200, h: 88 };
+    expect(hides(place([]), [plate])).toBeGreaterThan(0.2);
+    expect(hides(place([plate]), [plate])).toBeLessThan(0.05);
+    expect(hides(place([plate]), blocks)).toBeLessThanOrEqual(0.25);
+  });
+
+  test("a box stays on a corner of its object rather than draw its line through the object", () => {
+    // At the top edge, with a neighbour on its left: the only free floor is under the object.
+    const object = { x: 160, y: 40, w: 70, h: 60 };
+    const boxes = [{ x: 205, y: 0, w: 190, h: 60 }, { x: 0, y: 0, w: 150, h: 60 }];
+    const out = separate(boxes, [[0, 1]], [[195, 40], [40, 100]], area, 6, [[0, object]]).map((d, i) => move(boxes[i]!, d));
+    expect(out[0]!.y).toBeLessThan(40);
+  });
+
+  test("with no free place it covers as little as it can, and stays inside the frame", () => {
+    const tight = { x: 0, y: 0, w: 100, h: 60 };
+    const [d] = separate([{ x: 10, y: 15, w: 80, h: 30 }], [], [[50, 30]], tight, 6, [[0, { x: 5, y: 5, w: 90, h: 50 }]]);
+    const out = move({ x: 10, y: 15, w: 80, h: 30 }, d!);
+    expect(out.x >= 0 && out.y >= 0 && out.x + out.w <= 100 && out.y + out.h <= 60).toBe(true);
+  });
 });
 
 test("a container has ribbed sides, and a Pod that differs has a band: neither is told apart by hue alone", () => {
@@ -146,4 +241,34 @@ test("a call ends in an arrowhead at the receiver", () => {
   expect(Math.min(...head.map((p) => Math.hypot(p[0]! - x, p[1]! - y)))).toBeLessThan(1);
   const end = g.querySelector(".call-link")!.getAttribute("d")!.split("L").at(-1)!.split(" ").map(Number);
   expect(Math.hypot(end[0]! - x, end[1]! - y)).toBeCloseTo(8, 1);
+});
+
+test("a label keeps off a stamp at the size a small stage draws it", () => {
+  // The label starts just right of the stamp: free of it at its own size, on it once the stamp has grown to the right.
+  const place = (boost: number) => {
+    const root = group();
+    const seal = stamp(root, { at: [0, 0, 0], text: "Pending" });
+    const o = geometryOf(seal).object!;
+    const label = caption(root, { title: "node-2", anchor: [6, -6, 0], offset: [0, 40] });
+    const face = label.querySelector(".sticker-face")!;
+    const dot = label.querySelector(".sticker-dot")!;
+    // Drawn where the test needs it, whatever the text measures here.
+    face.setAttribute("x", String(o.x + o.w + 4));
+    face.setAttribute("y", String(o.y));
+    face.setAttribute("width", "60");
+    face.setAttribute("height", String(o.h));
+    dot.setAttribute("cx", String(o.x + o.w + 90));
+    dot.setAttribute("cy", String(o.y + 60));
+    label.setAttribute("data-actor", "label");
+    const objects = new Map([["seal", seal], ["label", label]]);
+    createSlides([label.querySelector<SVGGElement>(".sticker") ?? label], [["seal", "label"]], objects, () => boost).all({ x: -400, y: -400, w: 800, h: 800 }, 1, 1);
+    const [dx, dy] = /translate\((\S+) (\S+)\)/.exec(face.getAttribute("transform") ?? "")?.slice(1).map(Number) ?? [0, 0];
+    const at = { x: o.x + o.w + 4 + dx!, y: o.y + dy!, w: 60, h: o.h };
+    const drawn = { x: o.x, y: o.y + (o.h * (1 - boost)) / 2, w: o.w * boost, h: o.h * boost };
+    const w = Math.min(at.x + at.w, drawn.x + drawn.w) - Math.max(at.x, drawn.x);
+    const h = Math.min(at.y + at.h, drawn.y + drawn.h) - Math.max(at.y, drawn.y);
+    return { moved: Math.hypot(dx!, dy!), hides: w > 0 && h > 0 ? (w * h) / (drawn.w * drawn.h) : 0 };
+  };
+  expect(place(1).moved).toBe(0);
+  expect(place(2).hides).toBe(0);
 });

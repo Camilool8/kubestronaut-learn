@@ -23,9 +23,12 @@ const settled = async (page: Page) => {
 const steps = (page: Page) => page.locator("[data-steps] > li[data-step-id]").count();
 const next = (page: Page) => page.locator('[data-controls] [data-go="next"]').click();
 
-/** Pairs of labels on screen that cover each other by more than a hair, and labels that cover the middle of an icon or of a glyph (the window of a program, the loop of a controller). */
+/** The most of an icon or a stamp that labels may hide, all together. */
+const MOST_HIDDEN = 0.15;
+
+/** Pairs of labels on screen that cover each other by more than a hair, and labels that hide a part of an icon, of a glyph (the window of a program, the loop of a controller) or of a stamp. */
 const covered = (page: Page) =>
-  page.evaluate(() => {
+  page.evaluate((most) => {
     const onStage = (selector: string) => [...document.querySelectorAll<SVGGElement>(`svg[data-scene] > .scene-actors ${selector}`)].filter((s) => {
       for (let a = s.closest("[data-actor]"); a; a = a.parentElement?.closest("[data-actor]") ?? null) if (a.hasAttribute("data-hidden")) return false;
       return s.getClientRects().length > 0 && getComputedStyle(s).visibility !== "hidden" && getComputedStyle(s).display !== "none";
@@ -39,13 +42,22 @@ const covered = (page: Page) =>
         if (w > 1 && h > 1) out.push(`${a.name} / ${b.name}`);
       }),
     );
-    for (const icon of onStage(".decal, .mark--ink")) {
-      const r = icon.getBoundingClientRect();
-      const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
-      for (const b of boxes) if (x > b.r.left && x < b.r.right && y > b.r.top && y < b.r.bottom) out.push(`${b.name} / the icon of ${icon.closest("[data-actor]")?.getAttribute("data-actor")}`);
+    // What tells an object apart is its icon, and a stamp is there to be read: a label may touch their edge, no more.
+    for (const [kind, selector] of [["icon", ".decal, .mark--ink"], ["stamp", ".stamp-face"]] as const) {
+      for (const el of onStage(selector)) {
+        const r = el.getBoundingClientRect();
+        const on = boxes.map((b) => {
+          const w = Math.min(b.r.right, r.right) - Math.max(b.r.left, r.left);
+          const h = Math.min(b.r.bottom, r.bottom) - Math.max(b.r.top, r.top);
+          return { name: b.name, share: w > 0 && h > 0 ? (w * h) / (r.width * r.height) : 0 };
+        }).filter((b) => b.share > 0);
+        // Labels never cover each other, so what they hide adds up.
+        const share = on.reduce((sum, b) => sum + b.share, 0);
+        if (share > most) out.push(`${on.map((b) => b.name).join(" and ")} hides ${Math.round(share * 100)}% of the ${kind} of ${el.closest("[data-actor]")?.getAttribute("data-actor")}`);
+      }
     }
     return out;
-  });
+  }, MOST_HIDDEN);
 
 // 390x664 is what a phone's browser leaves of 390x844 while its own bars show; 874x330 and 874x293 are what Safari
 // leaves an iPhone 18 Pro in landscape, without and with its tab strip.

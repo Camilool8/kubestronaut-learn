@@ -70,8 +70,8 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   const top: Pt3 = [CARD.x + 0.1, CARD.y + 0.1, CARD.z + CARD.h];
   actors.set("name-card", caption(root, { title: label("report"), anchor: top, offset: [20, -80] }));
   actors.set("read-card", caption(root, { title: label("report"), sub: [label("asV1")], anchor: top, offset: [20, -80] }));
-  actors.set("warning", stamp(root, { at: point(-2.2, 2.5), text: label("warning") }));
-  actors.set("refused", stamp(root, { at: point(-2.2, 2.5), text: label("refused") }));
+  actors.set("warning", stamp(root, { at: point(-3.4, 2.9), text: label("warning") }));
+  actors.set("refused", stamp(root, { at: point(-3.4, 2.9), text: label("refused") }));
   return actors;
 }
 

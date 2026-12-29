@@ -98,7 +98,7 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   text("name-right", "right", ["rightSub"], [CLUSTER.x + 0.1, CLUSTER.y + 0.1, 0], [10, -40]);
   text("name-wait", "wait", ["waitSub"], above(PIPE), [-10, -50]);
   seal("stamp-ok", "ok", point(-2.7, 2.2));
-  seal("stamp-gate", "gate", point(2, 2.4));
+  seal("stamp-gate", "gate", point(0.6, 2.8));
 
   // The file that says which image runs.
   actors.set("file", solid(root, { kind: "chip", cls: "chip", at: MANIFEST, h: MANIFEST.h, shape: FILE, marks: FILE.marks }));
