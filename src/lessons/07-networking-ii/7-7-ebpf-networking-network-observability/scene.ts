@@ -126,7 +126,7 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   call("to-policy", point(0.8, 0), point(3.2, 0));
   TWINS.forEach((b, i) => {
     make(`w${i + 1}`, b);
-    text(`name-w${i + 1}`, "web", ["label"], i ? below(b) : above(b), [-10, i ? 56 : -56]);
+    text(`name-w${i + 1}`, "web", ["label"], i ? below(b) : above(b), [-10, i ? 56 : -110]);
   });
   actors.set("tag-1", chip(root, { look: "tag", at: TAG }));
   text("name-tag", "number", [], [TAG.x + 0.2, TAG.y + 0.2, TAG.h], [10, -60]);
@@ -144,7 +144,7 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   text("name-h-db", "db", [], below(H_DB), [10, 56]);
   actors.set("stamp-db", stamp(root, { at: point(0.2, 2.6, 0.2), text: label("dropped") }));
   paper("list", LIST);
-  text("name-list", "hubble", ["flow1", "flow2"], [LIST.x + 0.2, LIST.y + LIST.d - 0.2, LIST.h], [-40, 10]);
+  text("name-list", "hubble", ["flow1", "flow2"], [LIST.x + 0.2, LIST.y + LIST.d - 0.2, LIST.h], [-60, 130]);
   return actors;
 }
 

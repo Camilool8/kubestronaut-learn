@@ -87,7 +87,7 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
 
   // The Pod that comes next, and the gap between the two counts.
   make("new", NEW);
-  text("name-next", "next", ["must"], above(NEW), [-20, -50]);
+  text("name-next", "next", ["must"], above(NEW), [-20, -100]);
   text("name-sixth", "sixth", [], above(NEW), [-20, -50]);
   call("to-b", point(1, -3.7), point(3.2, -1.3, 0.5));
   seal("stamp-pending", "pending", point(3.4, -4.8));

@@ -91,16 +91,16 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
 
   // The Pod that waits, its number, and who is behind it.
   make("co", WAIT);
-  text("name-co", "co", [], above(WAIT), [-20, -50]);
-  text("name-co-waits", "co", ["waits"], above(WAIT), [-20, -50]);
-  text("name-co-num", "co", ["num"], above(WAIT), [30, -50]);
-  text("name-co-first", "co", ["first"], above(WAIT), [-20, -50]);
+  text("name-co", "co", [], above(WAIT), [-20, -95]);
+  text("name-co-waits", "co", ["waits"], above(WAIT), [-20, -95]);
+  text("name-co-num", "co", ["num"], above(WAIT), [30, -95]);
+  text("name-co-first", "co", ["first"], above(WAIT), [-20, -95]);
   seal("stamp-pending", "pending", point(3.6, -4.6));
   paper("class", CLASS);
   text("name-class", "pc", ["pcSub"], above(CLASS), [-10, -60]);
   call("gives", point(-3.2, -4.3), point(-1.3, -4.4));
   make("other", NEXT);
-  text("name-other", "other", ["second"], above(NEXT), [30, -50]);
+  text("name-other", "other", ["second"], above(NEXT), [30, -95]);
 
   // Three ways to remove a Pod.
   const brain = resource(root, { kind: "control-plane", at: WAYS[0]!, size: WAYS[0]! });
