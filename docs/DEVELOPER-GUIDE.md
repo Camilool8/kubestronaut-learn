@@ -87,9 +87,9 @@ Pushing to `main` runs `.github/workflows/pages.yml`, which:
 2. Runs `pnpm types` and `pnpm test`. The unit tests include the lesson contract and the freshness gate.
 3. Runs `pnpm build` and publishes `dist/` to GitHub Pages.
 
-A pull request runs the same checks before it is merged, side by side: types, the unit tests in two halves, and the build (`.github/workflows/checks.yml`).
+A pull request runs the same checks before it is merged, side by side: types, the unit tests in two halves, the build, and the browser tests in eight parts (`.github/workflows/checks.yml`).
 
-Neither workflow runs the browser tests. Run `pnpm check` locally before you merge.
+The deploy does not run the browser tests, so merge only when they pass on the pull request.
 
 ## Checklist before a pull request
 
