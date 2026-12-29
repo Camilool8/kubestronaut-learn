@@ -83,6 +83,18 @@ Some facts are worth knowing for an exam and still do not belong in a step: a li
 - The answer names its source, a page of the documentation.
 - Never repeat what a step already says, and never put here what a step needs to be understood.
 
+## The exercise
+
+"Try it" (`tryIt`) lets the reader see the lesson happen on a cluster of their own.
+
+- `lead` says what the reader will do and find out, in one sentence.
+- 5 steps at most, each with one sentence that says what to do and up to 4 commands. A sentence has 20 words at most.
+- `see` says what the screen shows when all is well.
+- Files are shown as files. No `printf` or `cat <<EOF`: the reader saves the file and sees what is in it.
+- The last step removes what the exercise made, and says what stays on the node.
+- Run every command on a throwaway cluster before you publish it, one right after the other: a reader pastes a whole box. Wait for a state with `kubectl wait`, never with "after a few seconds". If the exercise needs more than a plain test cluster, say so in `needs`.
+- No exercise is better than one that most readers cannot run. Leave `tryIt` out when the lesson needs several gigabytes or a paid service.
+
 ## Titles, labels and summary
 
 - A step's `label` says the point: "Most of each server sits unused", not "Idle machines".

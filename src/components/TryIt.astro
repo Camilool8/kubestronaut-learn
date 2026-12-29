@@ -1,0 +1,191 @@
+---
+/*
+ * The exercise after a lesson's last step (`tryIt` in en.yaml): what to do on a cluster of your own, with files and
+ * commands to copy, and the simulator's tasks on the subject. It is the last thing in the reading column and shows with
+ * the last step only (lesson.css), so nothing above it moves when it comes.
+ */
+import Command from "./Command.astro";
+import SimPreflight from "./SimPreflight.astro";
+import { t } from "../i18n/t";
+import { course } from "../../course.config";
+import type { LessonDef, TryIt } from "../lessons/define";
+import { keepCodeWhole } from "../lessons/markup";
+import { simTopics } from "../lessons/practice";
+
+interface Props {
+  def: LessonDef<unknown>;
+  tryIt: TryIt;
+}
+const { def, tryIt } = Astro.props;
+const topics = await simTopics(def.id);
+const linesOf = (file: NonNullable<TryIt["steps"][number]["file"]>) => ("text" in file ? file.text.replace(/\n+$/, "").split("\n") : def.code!.lines);
+---
+
+<section id="try-it" class="try-it" tabindex="-1" data-try-it data-practice aria-labelledby="try-it-title">
+  <h2 id="try-it-title">{t("lesson.try.title")}</h2>
+  <p class="lead" set:html={keepCodeWhole(tryIt.lead)} />
+
+  <h3>{t("lesson.try.cluster")}</h3>
+  <p>{t("lesson.try.clusterLead")} <a href="https://kubernetes.io/docs/tasks/tools/">{t("lesson.try.clusterLink")}</a></p>
+  {tryIt.needs && <p set:html={keepCodeWhole(tryIt.needs)} />}
+  <ol>
+    {
+      tryIt.steps.map((step, i) => (
+        <li data-try-step>
+          <p class="do" set:html={keepCodeWhole(step.do)} />
+          {step.file && <Command kind="file" name={step.file.name} lines={linesOf(step.file)} fold={"text" in step.file ? "open" : "closed"} />}
+          <Command name={t("lesson.try.commands", { n: i + 1 })} lines={step.run} />
+          {step.see && <p class="see" set:html={keepCodeWhole(step.see)} />}
+        </li>
+      ))
+    }
+  </ol>
+
+  {
+    topics.length > 0 && (
+      <div class="sim" data-try-sim>
+        <h3>{t("lesson.try.sim")}</h3>
+        <p>{t("lesson.try.simLead")} <span data-desktop-only>{t("lesson.try.simLinks")}</span></p>
+        <ul>
+          {topics.map((x) => (
+            <li>
+              <p class="topic">{t("lesson.try.topic", { cert: x.cert, domain: x.domain })}</p>
+              <ul class="titles">
+                {x.titles.map((title) => (
+                  <li>{title}</li>
+                ))}
+              </ul>
+              <a class="rehearse" data-desktop-only data-drill-link data-bank={x.bank} href={course.drill(x.bank, x.domain)}>
+                {t("practice.rehearse", { domain: x.domain })}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p data-touch-note>{t("practice.touchNote")}</p>
+        <SimPreflight />
+      </div>
+    )
+  }
+  <p class="visually-hidden" role="status" data-copy-status data-copied={t("practice.announceCopied")} data-failed={t("practice.announceFailed")}></p>
+</section>
+
+<script>
+  import { startPractice } from "../client/practice";
+  startPractice();
+
+  // The link in "Lesson complete" scrolls without changing the address: it keeps naming the step (#step-N), so a reload,
+  // a new tab or a shared link opens on the last step again.
+  const exercise = document.querySelector<HTMLElement>("[data-try-it]");
+  const last = document.querySelectorAll("[data-steps] > li").length;
+  for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-try-link]")) {
+    link.setAttribute("href", `#step-${last}`);
+    link.addEventListener("click", (e) => {
+      if (!exercise || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      exercise.scrollIntoView({ block: "start" });
+      exercise.focus({ preventScroll: true });
+    });
+  }
+</script>
+
+<style>
+  .try-it {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-12);
+    min-inline-size: 0;
+    padding-block-start: var(--sp-24);
+    border-block-start: var(--border-w) solid var(--border);
+    color: var(--text-body);
+  }
+  /* Focused only by the link that leads here, to go on from this place by keyboard. */
+  .try-it:focus {
+    outline: none;
+  }
+  h2,
+  h3,
+  p,
+  ol,
+  ul {
+    margin: 0;
+  }
+  h2 {
+    font: var(--font-section-title);
+    letter-spacing: var(--ls-section-title);
+    color: var(--text);
+  }
+  h3 {
+    margin-block-start: var(--sp-12);
+    font: var(--font-card-title);
+    letter-spacing: var(--ls-card-title);
+    color: var(--text);
+  }
+  a {
+    color: var(--accent-strong);
+  }
+  ol,
+  ul {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-24);
+    padding: 0;
+    list-style: none;
+  }
+  ol {
+    margin-block-start: var(--sp-8);
+    counter-reset: try;
+  }
+  ol > li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-8);
+    counter-increment: try;
+  }
+  /* The number stands before the sentence; files and commands keep the column's full width. */
+  .do {
+    position: relative;
+    padding-inline-start: var(--sp-24);
+    color: var(--text);
+  }
+  .do::before {
+    content: counter(try) ".";
+    position: absolute;
+    inset-inline-start: 0;
+    font-weight: var(--fw-body-strong);
+    font-variant-numeric: tabular-nums;
+  }
+  .sim {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-12);
+  }
+  .sim > ul {
+    gap: var(--sp-16);
+  }
+  .topic {
+    font-weight: var(--fw-body-strong);
+    color: var(--text);
+  }
+  .titles {
+    gap: var(--sp-4);
+    padding-inline-start: var(--sp-20);
+    list-style: disc;
+  }
+  .rehearse {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--control-h);
+    font-weight: var(--fw-body-strong);
+  }
+  [data-touch-note] {
+    display: none;
+  }
+  @media (pointer: coarse) and (max-width: 899.98px) {
+    [data-desktop-only] {
+      display: none;
+    }
+    [data-touch-note] {
+      display: block;
+    }
+  }
+</style>

@@ -124,3 +124,28 @@ examDetails:
   - question: "How do you make a mount that can only be read?"
     answer: "Set <code>readOnly: true</code> in <code>volumeMounts</code>."
     source: { title: "Volumes", url: "https://kubernetes.io/docs/concepts/storage/volumes/" }
+
+tryIt:
+  lead: "Stop a container, and see which file is still there."
+  steps:
+    - do: "Save this file as <code>db.yaml</code> and start the Pod."
+      file: { name: db.yaml, lesson: true }
+      run:
+        - kubectl apply -f db.yaml
+        - kubectl wait --for=condition=Ready pod/db --timeout=2m
+    - do: "Write one file in the container and one in the volume."
+      run:
+        - kubectl exec db -- sh -c "echo order-1 > /tmp/orders; echo order-1 > /data/orders"
+    - do: "Stop the container. Kubernetes starts a new one."
+      run:
+        - kubectl exec db -- kill 1
+        - kubectl wait --for=jsonpath='{.status.containerStatuses[0].restartCount}'=1 pod/db
+        - kubectl get pod db
+      see: "<code>RESTARTS</code> says 1."
+    - do: "Look for the two files."
+      run:
+        - kubectl exec db -- ls /tmp /data
+      see: "<code>/tmp</code> is empty. <code>/data</code> still has <code>orders</code>."
+    - do: "Clean up. The volume goes with the Pod."
+      run:
+        - kubectl delete pod db

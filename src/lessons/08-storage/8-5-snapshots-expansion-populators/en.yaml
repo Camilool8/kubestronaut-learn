@@ -118,3 +118,83 @@ steps:
       answer: "Make a new claim from the snapshot, mount it, and copy the file."
     sceneAlt: >-
       The claim orders has wrong prices. From the snapshot orders-monday comes a new claim, which is full from the start.
+
+tryIt:
+  lead: "Make a mistake in a file, and get the good one back from a snapshot."
+  needs: "You need a CSI driver that can make snapshots. kind and k3s do not come with one."
+  steps:
+    - do: "Find the names of your two classes."
+      run:
+        - kubectl get volumesnapshotclass
+        - kubectl get storageclass
+      see: "If the first command shows an error or no names, your cluster cannot make snapshots yet."
+    - do: "Save a claim and a Pod as <code>db.yaml</code>. Put your storage class in place of <code>my-class</code>."
+      file:
+        name: db.yaml
+        text: |
+          apiVersion: v1
+          kind: PersistentVolumeClaim
+          metadata:
+            name: orders
+          spec:
+            storageClassName: my-class
+            accessModes: [ReadWriteOnce]
+            resources:
+              requests: { storage: 1Gi }
+          ---
+          apiVersion: v1
+          kind: Pod
+          metadata:
+            name: db
+          spec:
+            containers:
+            - name: db
+              image: busybox:1.36
+              command: ["sleep", "infinity"]
+              volumeMounts:
+              - name: data
+                mountPath: /data
+            volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: orders
+      run:
+        - kubectl apply -f db.yaml
+        - kubectl wait --for=condition=Ready pod/db --timeout=2m
+        - kubectl exec db -- sh -c "echo good > /data/prices; sync"
+    - do: "Save this file as <code>snap.yaml</code>, with the names of your two classes."
+      file: { name: snap.yaml, lesson: true }
+      run:
+        - kubectl apply -f snap.yaml
+        - kubectl wait --for=jsonpath='{.status.readyToUse}'=true volumesnapshot/orders-monday --timeout=2m
+    - do: "Make a mistake in the first disk. Then open the restored one with <code>look.yaml</code>."
+      file:
+        name: look.yaml
+        text: |
+          apiVersion: v1
+          kind: Pod
+          metadata:
+            name: look
+          spec:
+            containers:
+            - name: look
+              image: busybox:1.36
+              command: ["sleep", "infinity"]
+              volumeMounts:
+              - name: data
+                mountPath: /data
+            volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: orders-restored
+      run:
+        - kubectl exec db -- sh -c "echo wrong > /data/prices; sync"
+        - kubectl apply -f look.yaml
+        - kubectl wait --for=condition=Ready pod/look --timeout=2m
+        - kubectl exec look -- cat /data/prices
+      see: "<code>good</code>: the restored disk has the old file."
+    - do: "Clean up."
+      run:
+        - kubectl delete pod db look --now
+        - kubectl delete pvc orders orders-restored
+        - kubectl delete volumesnapshot orders-monday

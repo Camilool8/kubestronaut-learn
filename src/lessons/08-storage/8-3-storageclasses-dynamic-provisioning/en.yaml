@@ -146,3 +146,53 @@ examDetails:
   - question: "How do you keep a disk that a class made with Delete?"
     answer: "Change <code>persistentVolumeReclaimPolicy</code> of its PersistentVolume to <code>Retain</code>."
     source: { title: "Change the Reclaim Policy of a PersistentVolume", url: "https://kubernetes.io/docs/tasks/administer-cluster/change-pv-reclaim-policy/" }
+
+tryIt:
+  lead: "Let a class make a disk, and see what happens to it when the claim goes."
+  steps:
+    - do: "Find out which program makes disks in your cluster."
+      run:
+        - kubectl get storageclass
+      see: "If <code>PROVISIONER</code> is not <code>rancher.io/local-path</code>, copy the name you see to line 5 of the next file."
+    - do: "Save this file as <code>keep.yaml</code>. It makes a class and a claim."
+      file: { name: keep.yaml, lesson: true }
+      run:
+        - kubectl apply -f keep.yaml
+        - kubectl get pvc orders
+      see: "The claim is <code>Pending</code>: no Pod uses it yet."
+    - do: "Save a Pod that names the claim as <code>db.yaml</code>."
+      file:
+        name: db.yaml
+        text: |
+          apiVersion: v1
+          kind: Pod
+          metadata:
+            name: db
+          spec:
+            containers:
+            - name: db
+              image: busybox:1.36
+              command: ["sleep", "infinity"]
+              volumeMounts:
+              - name: data
+                mountPath: /data
+            volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: orders
+      run:
+        - kubectl apply -f db.yaml
+        - kubectl wait --for=condition=Ready pod/db --timeout=2m
+        - kubectl get pvc,pv
+      see: "Now there is a disk, and the claim is <code>Bound</code>."
+    - do: "Delete the Pod and the claim."
+      run:
+        - kubectl delete pod db --now
+        - kubectl delete pvc orders
+        - kubectl get pv
+      see: "The disk stays, because the class says <code>Retain</code>."
+    - do: "Clean up. Put the name of your disk in place of <code>PV-NAME</code>."
+      run:
+        - kubectl delete pv PV-NAME
+        - kubectl delete storageclass keep
+      see: "The files stay on the node, because of <code>Retain</code>, until you delete the cluster."
