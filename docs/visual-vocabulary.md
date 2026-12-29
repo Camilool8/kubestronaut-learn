@@ -26,8 +26,8 @@ had ever shown on stage (13 labels, 24 objects) and made the reader wait up to 5
 6. **Quick clicks go straight to the end.** The pictures between are never shown.
 7. **Labels keep out of the way.** They never cover each other, and together hide at most 15% of an icon or a stamp of
    their picture, at every screen size the browser test knows. A leader starts at a block's corner, never on its icon.
-   In a still scene the engine moves a label that hides more than a quarter of an object (`separate` in
-   `src/client/lesson/stage/slides.ts`). That is a help, not a promise: the browser test decides. When it fails, give
+   In a still scene the engine pushes labels off objects, and looks for a free place when one still hides much of one
+   (`separate` in `src/client/lesson/stage/slides.ts`). That is a help, not a promise: the browser test decides. When it fails, give
    the scene more room: a longer offset away from the object. It widens the frame for every step, so the objects get
    smaller on a phone; use the shortest offset that works.
 
