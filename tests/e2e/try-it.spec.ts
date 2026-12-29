@@ -163,3 +163,27 @@ test("on a phone the simulator's links give way to a note, as at the checkpoint"
   await expect(section(page).locator("[data-touch-note]")).toBeVisible();
   await context.close();
 });
+
+for (const width of [1440, 390, 320]) {
+  test(`${width} px: a command that wraps keeps each --flag in one piece`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page, "8.2", 7);
+    // "--" at the end of one line and "for=" on the next reads like two words.
+    const cut = await section(page).locator('[data-kind="shell"] [data-command]').evaluateAll((lines) =>
+      lines.flatMap((line) => {
+        const walk = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+        const nodes: Text[] = [];
+        while (walk.nextNode()) nodes.push(walk.currentNode as Text);
+        return nodes.flatMap((node) =>
+          [...node.data.matchAll(/--[a-z-]+/g)].filter((m) => {
+            const range = document.createRange();
+            range.setStart(node, m.index);
+            range.setEnd(node, m.index + m[0].length);
+            return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1;
+          }),
+        ).map((m) => `${m[0]} in ${line.textContent!.trim()}`);
+      }),
+    );
+    expect(cut).toEqual([]);
+  });
+}
