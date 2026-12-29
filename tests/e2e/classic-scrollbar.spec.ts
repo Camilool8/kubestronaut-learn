@@ -34,8 +34,8 @@ for (const path of PAGES) {
       expect(await stripOf(page), "the page has a classic scrollbar").toBe(15);
       expect(await overflowOf(page), `${width}px: overflow`).toBeLessThanOrEqual(0);
     }
-    // As wide as the window is too wide.
-    await page.addStyleTag({ content: "main { min-inline-size: 100vw !important; }" });
+    // With the reserved strip, 100vw is the page's own width: 4px more is too wide.
+    await page.addStyleTag({ content: "main { min-inline-size: calc(100vw + 4px) !important; }" });
     expect(await overflowOf(page), "the check sees an overflow").toBeGreaterThan(0);
   });
 }
