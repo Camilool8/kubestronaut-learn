@@ -31,6 +31,8 @@ export interface Labels {
   full(): Rect | null;
   /** Re-reads the stage's size (start-up and resizes only). */
   measureStage(): void;
+  /** Screen px per scene unit when the camera shows `r`, on the stage as last measured; 0 while it has no size. */
+  scaleAt(r: Rect): number;
   /** What a state leaves shown, from the declared geometry; null if it cannot tell. */
   contentOf(state: unknown): Content | null;
   /** What the play from `from` to `to` moves (bounds.ts motionBounds of the scene's plan), or null. */
@@ -76,7 +78,7 @@ export function createLabels(
     const h = box.height > 0 ? Math.min(svg.clientHeight, box.height) : svg.clientHeight;
     stage = Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0 ? { w, h } : null;
   }
-  /** Screen px per scene unit when the camera shows `r` (the svg's default xMidYMid meet). */
+  /** The svg's default xMidYMid meet. */
   const scaleAt = (r: Rect): number => (stage ? Math.min(stage.w / r.w, stage.h / r.h) : 0);
   /** Stickers grow on small stages (camera.ts labelScale); kept for the slides and the label mode. */
   let labels = 1;
@@ -244,5 +246,5 @@ export function createLabels(
   });
 
   const api = { measureStage, motionOf: whole.motionOf, frame, moveCamera, setCamera, markersAt, slideChanged, refit };
-  return { ...api, full: () => full, contentOf: (state) => contentOf(state) };
+  return { ...api, scaleAt, full: () => full, contentOf: (state) => contentOf(state) };
 }

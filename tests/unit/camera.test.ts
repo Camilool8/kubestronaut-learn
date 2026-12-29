@@ -178,7 +178,7 @@ describe("camera frame rendering optimizations", () => {
     const svg = makeSvg("0 0 400 200");
     const actors = svg.appendChild(document.createElementNS(NS, "g")) as SVGGElement;
     floor(actors, { x0: 0, y0: 0, x1: 4, y1: 4 });
-    const fade = edgeFade(svg, actors);
+    const fade = edgeFade(svg, actors, () => 1);
     const grad = svg.querySelector("#ks-fade")!;
     const spy = vi.spyOn(grad, "setAttribute");
 
@@ -194,6 +194,26 @@ describe("camera frame rendering optimizations", () => {
     // A >= 0.25 unit shift writes again.
     fade({ x: 2, y: 0, w: 400, h: 200 });
     expect(spy).toHaveBeenCalledWith("cx", "202");
+  });
+
+  test("edgeFade keeps the floor's lines one pixel wide on screen, in scene units, at every scale", () => {
+    // WebKit places the gradient of a non-scaling stroke in screen pixels, so the floor's lines must scale (scene.css).
+    const svg = makeSvg("0 0 400 200");
+    const actors = svg.appendChild(document.createElementNS(NS, "g")) as SVGGElement;
+    floor(actors, { x0: 0, y0: 0, x1: 4, y1: 4 });
+    let scale = 0.5;
+    const fade = edgeFade(svg, actors, () => scale);
+    const grid = svg.querySelector<SVGPathElement>(".ground-grid")!;
+    fade({ x: 0, y: 0, w: 400, h: 200 });
+    expect(grid.style.strokeWidth).toBe("2px");
+    // The same frame on a larger stage.
+    scale = 2;
+    fade({ x: 0, y: 0, w: 400, h: 200 });
+    expect(grid.style.strokeWidth).toBe("0.5px");
+    // No usable stage yet: the width stays.
+    scale = 0;
+    fade({ x: 0, y: 0, w: 400, h: 200 });
+    expect(grid.style.strokeWidth).toBe("0.5px");
   });
 
   test("sizeMarkers sets --marker-scale once on svg (skipping changes < 0.005) instead of mutating circle r or text font-size", () => {
