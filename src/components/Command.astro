@@ -17,12 +17,14 @@ interface Props {
 }
 const { lines, name, kind = "shell", fold } = Astro.props;
 const Box = fold ? "details" : "div";
+/** A line cut before and after each flag, which must not wrap: "--" and "for=" on two lines read like two words. */
+const parts = (line: string) => (kind === "file" ? [line] : line.split(/((?<=\s)--?[A-Za-z][\w-]*)/));
 ---
 
 <div class="command" data-cmd data-kind={kind}>
   <Box class="text" open={fold === "open" ? true : undefined}>
     {fold && <summary>{name}</summary>}
-    <pre tabindex="0" role="region" aria-label={name}><code data-copy-text>{lines.map((line, i) => <span class="line" data-command>{line}{i < lines.length - 1 ? "\n" : ""}</span>)}</code></pre>
+    <pre tabindex="0" role="region" aria-label={name}><code data-copy-text>{lines.map((line, i) => <span class="line" data-command>{parts(line).map((part, n) => (n % 2 ? <span class="flag">{part}</span> : part))}{i < lines.length - 1 ? "\n" : ""}</span>)}</code></pre>
   </Box>
   <button type="button" data-copy hidden data-copied={t("practice.copied")} data-failed={t("practice.copyFailed")} data-copy-word={t("practice.copy")}>
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -107,6 +109,9 @@ const Box = fold ? "details" : "div";
     overflow-wrap: break-word;
     padding-inline-start: 2ch;
     text-indent: -2ch;
+  }
+  .flag {
+    white-space: nowrap;
   }
   .line::before {
     content: "$ " / "";
