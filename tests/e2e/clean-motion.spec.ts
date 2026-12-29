@@ -29,9 +29,12 @@ const clock = (page: Page) =>
     const root = document.querySelector("[data-lesson]")!;
     const w = window as unknown as { took: Promise<number> };
     w.took = new Promise((done) => {
-      document.querySelector('[data-controls] [data-go="next"]')!.addEventListener("click", () => {
-        const from = performance.now();
+      document.querySelector('[data-controls] [data-go="next"]')!.addEventListener("click", (e) => {
+        // When the click was made, not when the page got to it: a learner waits for both.
+        const from = e.timeStamp;
         let played = false;
+        // A click that plays nothing fails here, with the step's name.
+        setTimeout(() => done(Infinity), 10_000);
         new MutationObserver((_, watch) => {
           if (root.hasAttribute("data-busy")) played = true;
           else if (played) {
