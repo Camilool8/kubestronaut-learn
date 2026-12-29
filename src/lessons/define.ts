@@ -57,6 +57,23 @@ export interface StepText {
   sceneAlt: string;
 }
 
+/** The exercise after the last step. `do`, `see`, `lead` and `needs` carry <b> and <code> like a step's body. */
+export interface TryIt {
+  /** What the reader will do and find out. */
+  lead: string;
+  /** What the cluster must have, when any test cluster is not enough. */
+  needs?: string;
+  steps: {
+    do: string;
+    /** A file to save first: its text, or `lesson: true` for the file in the code panel. */
+    file?: { name: string; text: string } | { name: string; lesson: true };
+    /** One command per line. */
+    run: string[];
+    /** What the commands show when all is well. */
+    see?: string;
+  }[];
+}
+
 export interface LessonText {
   title: string;
   summary: string;
@@ -73,6 +90,7 @@ export interface LessonText {
   codeComments?: Record<string, string>;
   /** Details an exam asks for that the steps leave out: questions with closed answers on the chapter page. */
   examDetails?: ExamDetail[];
+  tryIt?: TryIt;
 }
 
 export interface ExamDetail {
@@ -261,6 +279,17 @@ export function validateLessonText(def: LessonDef<unknown>, text: LessonText): v
     problems.push(...markupProblems(`answer of exam detail ${i + 1}`, d.answer));
   });
 
+  if (text.tryIt) {
+    const { lead, needs, steps } = text.tryIt;
+    problems.push(...markupProblems("lead of tryIt", lead), ...markupProblems("needs of tryIt", needs ?? ""));
+    steps.forEach((s, i) => {
+      problems.push(...markupProblems(`do of tryIt step ${i + 1}`, s.do), ...markupProblems(`see of tryIt step ${i + 1}`, s.see ?? ""));
+      if (s.file && "lesson" in s.file && s.file.name !== def.code?.file) {
+        problems.push(`tryIt step ${i + 1} saves the lesson's file as "${s.file.name}", but the lesson ${def.code ? `calls it "${def.code.file}"` : "has no file"}`);
+      }
+    });
+  }
+
   const last = def.steps[def.steps.length - 1];
   const lastText = last && text.steps[last.id];
   if (last && lastText && lastText.kind !== "Recap") {
@@ -305,6 +334,24 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object
 
 const isExamDetail = (v: unknown): v is ExamDetail =>
   isObj(v) && isNonEmpty(v.question) && isNonEmpty(v.answer) && isObj(v.source) && isNonEmpty(v.source.title) && isStr(v.source.url) && v.source.url.startsWith("https://");
+
+function tryItProblems(v: unknown): string[] {
+  if (!isObj(v) || !isNonEmpty(v.lead) || !Array.isArray(v.steps) || v.steps.length === 0) return ["tryIt needs a lead and a list of steps"];
+  const problems: string[] = [];
+  if (v.needs !== undefined && !isNonEmpty(v.needs)) problems.push("tryIt needs must be a non-empty string");
+  v.steps.forEach((s: unknown, i) => {
+    const step = `tryIt step ${i + 1}`;
+    if (!isObj(s) || !isNonEmpty(s.do) || !Array.isArray(s.run) || s.run.length === 0 || !s.run.every((c) => isNonEmpty(c) && !c.includes("\n"))) {
+      problems.push(`${step} needs do, and run with one command per line`);
+      return;
+    }
+    if (s.see !== undefined && !isNonEmpty(s.see)) problems.push(`${step} see must be a non-empty string`);
+    if (s.file !== undefined && !(isObj(s.file) && isNonEmpty(s.file.name) && isNonEmpty(s.file.text) !== (s.file.lesson === true))) {
+      problems.push(`${step} file needs a name, and either text or lesson: true`);
+    }
+  });
+  return problems;
+}
 
 /** Checks the shape of parsed en.yaml before it is trusted as LessonText; throws one LessonError listing every problem. */
 export function parseLessonText(lessonId: string, raw: unknown): LessonText {
@@ -358,6 +405,7 @@ export function parseLessonText(lessonId: string, raw: unknown): LessonText {
   if (raw.examDetails !== undefined && !(Array.isArray(raw.examDetails) && raw.examDetails.length > 0 && raw.examDetails.every(isExamDetail))) {
     problems.push("examDetails must be a list of question, answer and source (title and https url)");
   }
+  if (raw.tryIt !== undefined) problems.push(...tryItProblems(raw.tryIt));
   if (problems.length) throw new LessonError(`lesson ${lessonId} text is invalid`, problems);
   return raw as unknown as LessonText;
 }

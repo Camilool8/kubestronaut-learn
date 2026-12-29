@@ -2,7 +2,7 @@
 import { t } from "../i18n/t";
 
 /*
- * One command box of the simulator guide: what to type, and its own copy button. The button appears once
+ * One command box of the simulator guide and of a lesson's exercise: what to type, and its own copy button. The button appears once
  * src/client/practice.ts runs; without it the text is there to select.
  */
 interface Props {
@@ -12,12 +12,18 @@ interface Props {
   name: string;
   /** "file" is the text of a file: no prompt in front of the lines. */
   kind?: "shell" | "powershell" | "file";
+  /** Puts the text in a row that opens and closes, under `name`: a file is copied more often than read. */
+  fold?: "open" | "closed";
 }
-const { lines, name, kind = "shell" } = Astro.props;
+const { lines, name, kind = "shell", fold } = Astro.props;
+const Box = fold ? "details" : "div";
 ---
 
 <div class="command" data-cmd data-kind={kind}>
-  <pre tabindex="0" role="region" aria-label={name}><code data-copy-text>{lines.map((line, i) => <span class="line" data-command>{line}{i < lines.length - 1 ? "\n" : ""}</span>)}</code></pre>
+  <Box class="text" open={fold === "open" ? true : undefined}>
+    {fold && <summary>{name}</summary>}
+    <pre tabindex="0" role="region" aria-label={name}><code data-copy-text>{lines.map((line, i) => <span class="line" data-command>{line}{i < lines.length - 1 ? "\n" : ""}</span>)}</code></pre>
+  </Box>
   <button type="button" data-copy hidden data-copied={t("practice.copied")} data-failed={t("practice.copyFailed")} data-copy-word={t("practice.copy")}>
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <g class="icon-copy"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M4 16V6a2 2 0 0 1 2-2h10"></path></g>
@@ -38,6 +44,42 @@ const { lines, name, kind = "shell" } = Astro.props;
     border: var(--border-w) solid var(--border);
     border-radius: var(--r-ctl);
     background: var(--surface-raised);
+  }
+  .text {
+    min-inline-size: 0;
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-8);
+    min-block-size: var(--control-h);
+    color: var(--text);
+    font: var(--font-code);
+    font-weight: var(--fw-body-strong);
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary::before {
+    content: "";
+    flex: none;
+    inline-size: var(--sp-6);
+    block-size: var(--sp-6);
+    margin-inline: var(--sp-2);
+    border-inline-end: var(--border-w-strong) solid var(--text-secondary);
+    border-block-end: var(--border-w-strong) solid var(--text-secondary);
+    rotate: -45deg;
+  }
+  [open] > summary::before {
+    rotate: 45deg;
+  }
+  summary:focus-visible {
+    border-radius: var(--r-chip);
+    outline: var(--focus-w) solid var(--focus-ring);
+    outline-offset: var(--focus-offset);
   }
   pre {
     display: grid;

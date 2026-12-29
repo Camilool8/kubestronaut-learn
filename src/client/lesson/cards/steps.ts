@@ -127,6 +127,7 @@ export function stepsCard(ctx: LessonCtx): StepsCard {
 
   const pinnedAbove = [root.querySelector<HTMLElement>('[data-region="stage"]'), root.querySelector<HTMLElement>('[data-region="bar"]')];
   const rail = root.querySelector<HTMLElement>('[data-region="rail"]');
+  const exercise = root.querySelector<HTMLElement>("[data-try-it]");
   function readTo(li: HTMLElement): number {
     let bottom = -Infinity;
     for (const c of li.children) if (c.getClientRects().length) bottom = Math.max(bottom, c.getBoundingClientRect().bottom);
@@ -142,6 +143,7 @@ export function stepsCard(ctx: LessonCtx): StepsCard {
    * The reader's place before a step change. `past`: scroll by the height change and snap it. `jump`: below 900px,
    * put the card CARD_UNDER_STAGE px under the pinned edge. The landscape bar is sticky at the top of the reading
    * column and is not that edge (the stage is the other column); a tablet bar counts only together with the stage.
+   * A reader in the exercise jumps to the card in every layout: the exercise goes away with the last step.
    */
   function judge(out: HTMLElement, card: DOMRect): { past: boolean; jump: number } {
     let edge = railLayout ? (rail?.getBoundingClientRect().top ?? 0) : 0;
@@ -153,6 +155,9 @@ export function stepsCard(ctx: LessonCtx): StepsCard {
         if (el !== stage && !stageOverlaps) continue;
         edge = Math.max(edge, el.getBoundingClientRect().bottom);
       }
+    }
+    if (exercise?.getClientRects().length && card.top < edge && exercise.getBoundingClientRect().top < innerHeight / 2) {
+      return { past: false, jump: card.top - edge - CARD_UNDER_STAGE };
     }
     const read = railLayout ? card.bottom : readTo(out);
     if (readerPast(card.top, read, edge)) return { past: true, jump: 0 };

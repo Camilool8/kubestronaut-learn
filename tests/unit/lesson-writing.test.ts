@@ -3,7 +3,7 @@ import { READY } from "../../src/curriculum/ready";
 import type { StepText } from "../../src/lessons/define";
 import { loadLesson } from "../../src/lessons/registry";
 
-const MAX = { body: 45, sentence: 20, paragraphs: 3, bold: 2, recapBold: 3, boldWords: 5, note: 35, answer: 30, detail: 40 };
+const MAX = { body: 45, sentence: 20, paragraphs: 3, bold: 2, recapBold: 3, boldWords: 5, note: 35, answer: 30, detail: 40, trySteps: 5, tryCommands: 4 };
 const LESSON = { min: 170, max: 400 };
 
 const plain = (s: string) => s.replace(/<[^>]+>/g, "");
@@ -47,6 +47,16 @@ for (const id of READY) {
         for (const s of sentences(d.answer)) expect(count(s), s).toBeLessThanOrEqual(MAX.sentence);
         expect(`${d.question} ${d.answer}`.match(BANNED)?.[0], d.question).toBeUndefined();
       }
+    });
+    test("the exercise is short, and every sentence of it", () => {
+      if (!text.tryIt) return;
+      const { lead, needs, steps: todo } = text.tryIt;
+      expect(todo.length).toBeLessThanOrEqual(MAX.trySteps);
+      for (const p of [lead, needs ?? "", ...todo.flatMap((s) => [s.do, s.see ?? ""])].filter(Boolean)) {
+        for (const s of sentences(p)) expect(count(s), s).toBeLessThanOrEqual(MAX.sentence);
+        expect(p.match(BANNED)?.[0], p).toBeUndefined();
+      }
+      for (const s of todo) expect(s.run.length, s.do).toBeLessThanOrEqual(MAX.tryCommands);
     });
     test("the lesson is one to two minutes of reading", () => {
       const total = steps.flatMap(([, t]) => prose(t)).reduce((n, p) => n + count(p), 0);
