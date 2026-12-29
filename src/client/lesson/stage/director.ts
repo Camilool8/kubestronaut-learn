@@ -221,7 +221,13 @@ export function stageCard(ctx: LessonCtx, { facts, code, captions }: { facts: Fa
     captions.hold();
     svg.querySelector("[data-static]")?.remove();
     // A resize refits at once (no animation), to whatever the camera is framing now (framing.ts refit).
-    untilEnd(signal, new ResizeObserver(() => lb.refit())).observe(svg);
+    const resized = () => {
+      lb.refit();
+      // The same frame on a stage of another size: the camera did not move, but the floor's lines need a new width.
+      const r = cam.current();
+      fade(r, lb.scaleAt(r));
+    };
+    untilEnd(signal, new ResizeObserver(resized)).observe(svg);
     let stageIntersecting = true;
     syncPause = () => handle.loop.setPaused(document.hidden || (!stageIntersecting && playing === null));
     document.addEventListener("visibilitychange", syncPause, { signal });

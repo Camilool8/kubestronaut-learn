@@ -65,3 +65,23 @@ for (const size of [
     });
   });
 }
+
+test("the floor's lines stay one pixel wide when the stage grows and shrinks in the same proportions", async ({ page }) => {
+  // 8.2: its frame does not depend on the stage's size at these sizes, so the camera has nothing to move.
+  const storage = chapters.find((c) => c.id === "08")!;
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${lessonPath(storage, storage.lessons.find((l) => l.id === "8.2")!)}#step-1`);
+  await settled(page, 1);
+  for (const [w, h] of [[800, 600], [400, 300], [1600, 1200]] as const) {
+    await page.locator("svg[data-scene]").evaluate(
+      (svg, [w, h]) => {
+        for (const [k, v] of [["position", "fixed"], ["inset", "0 auto auto 0"], ["width", `${w}px`], ["height", `${h}px`], ["min-width", "0"], ["min-height", "0"], ["max-width", "none"], ["max-height", "none"]] as const)
+          (svg as SVGSVGElement).style.setProperty(k, v, "important");
+      },
+      [w, h] as const,
+    );
+    await expect
+      .poll(() => page.locator(".ground-grid").evaluate((g) => parseFloat(getComputedStyle(g).strokeWidth) * (g as SVGPathElement).getScreenCTM()!.a), { message: `${w}x${h}` })
+      .toBeCloseTo(1, 1);
+  }
+});
