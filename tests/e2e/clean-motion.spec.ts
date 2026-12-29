@@ -8,6 +8,9 @@ import { lessonPath } from "../../src/curriculum/urls";
  * label covers another at any step, the camera holds still, a click is over quickly, quick clicks go straight to the
  * last step, and traffic stops by itself.
  */
+// Every test opens its own page and most of them wait for motion to end, so they run side by side.
+test.describe.configure({ mode: "parallel" });
+
 const READY = readyLessons(chapters).map((r) => ({ id: r.lesson.id, path: lessonPath(r.chapter, r.lesson) }));
 /** Lessons told as pictures; 4.4 plays a controller's work and has its own tests. */
 const PICTURES = READY.filter((l) => l.id !== "4.4");
