@@ -5,7 +5,7 @@
  * the label scale, the sticker's text (its size) and its actor's place: each sticker remembers what it last slid for,
  * so a phase slides again only the ones whose text or place changed. WeakMap and attribute reads, no layout.
  */
-import { geometryOf } from "../../../engine/bounds";
+import { fromLeft, geometryOf } from "../../../engine/bounds";
 import { slideSticker, stickerSub } from "../../../engine/shapes";
 import { iso } from "../../../engine/iso";
 import { restingOf } from "../../../engine/scene";
@@ -164,8 +164,9 @@ export interface Slides {
 /**
  * `together` lists, for every step, the actors it shows. When given (a still scene, whose stickers keep one place for
  * the whole lesson), stickers that show in the same step are kept apart, once per frame, for all steps at once.
+ * `boostAt` is how much larger than declared a frame draws its stamps.
  */
-export function createSlides(stickers: readonly SVGGElement[], together?: readonly (readonly string[])[], objects?: ReadonlyMap<string, SVGGElement>): Slides {
+export function createSlides(stickers: readonly SVGGElement[], together?: readonly (readonly string[])[], objects?: ReadonlyMap<string, SVGGElement>, boostAt: (frame: Rect) => number = () => 1): Slides {
   const owner = stickers.map((st) => st.closest("[data-actor]")?.getAttribute("data-actor") ?? "");
   const pairs: [number, number][] = [];
   if (together) {
@@ -180,9 +181,12 @@ export function createSlides(stickers: readonly SVGGElement[], together?: readon
   function objectsIn(frame: Rect): { blocks: [number, Rect][]; plates: [number, Rect][] } {
     const small = new Map<string, Rect>();
     const large = new Map<string, Rect>();
+    const boost = boostAt(frame);
     for (const [id, el] of objects ?? []) {
-      const o = geometryOf(el).object;
-      if (!o || !(el.classList.contains("stamp") || el.querySelector(":scope > .box"))) continue;
+      const declared = geometryOf(el).object;
+      const seal = el.classList.contains("stamp");
+      if (!declared || !(seal || el.querySelector(":scope > .box"))) continue;
+      const o = seal ? fromLeft(declared, boost) : declared;
       const [dx, dy] = placeOf(el);
       // The rectangle round an isometric block has empty corners: a tenth of its width comes off each side.
       (o.w * o.h > SMALL_SHARE * frame.w * frame.h ? large : small).set(id, { x: o.x + dx + o.w * 0.1, y: o.y + dy, w: o.w * 0.8, h: o.h });
