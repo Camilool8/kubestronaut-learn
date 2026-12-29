@@ -114,7 +114,7 @@ run `UPDATE_STATUS=1 pnpm vitest run tests/unit/content-drafts.test.ts`.
 | Lesson | Title | Drafted | Docs | Cluster | Simulator | Open |
 |---|---|---|---|---|---|---|
 | 8.1 | Volumes | yes | 53/53 | 9/9 | own cluster |  |
-| 8.2 | PersistentVolumes and claims | yes | 44/44 | 8/8 | cka-mock-01 q24, ckad-mock-01 q10, kcna-mock q19, kcna-mock q63 |  |
+| 8.2 | PersistentVolumes and claims | yes | 44/44 | 8/8 | cka-mock-01 q24, cka-mock-01 q31, ckad-mock-01 q10, kcna-mock q19, kcna-mock q63 |  |
 | 8.3 | StorageClasses | yes | 41/41 | 9/9 | cka-mock-01 q25, kcna-mock q20, kcna-mock q63 |  |
 | 8.4 | CSI drivers | yes | 53/53 | 12/12 | kcna-mock q60 |  |
 | 8.5 | Snapshots and bigger disks | yes | 37/37 | 16/17 | own cluster |  |
