@@ -90,7 +90,7 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   call("to-proxy-1", point(-0.7, -4.2), point(-1.6, -2.6));
   call("to-proxy-2", point(0.7, -4.2), point(1.6, -2.6));
   actors.set("control", app(root, { at: CONTROL, size: CONTROL }));
-  text("name-control", "mesh", ["meshSub"], above(CONTROL), [10, -50]);
+  text("name-control", "mesh", ["meshSub"], above(CONTROL), [10, -90]);
 
   const make = (id: string, b: Box) => actors.set(`pod-${id}`, pod(root, { kind: "pod", at: b, size: b, id }));
   make("api", API);

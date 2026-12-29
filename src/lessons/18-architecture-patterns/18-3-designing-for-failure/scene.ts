@@ -109,7 +109,7 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   block("svc", SVC, "svc", "network");
   call("s-1", point(-1.2, -3.2), point(-3.9, 0));
   call("s-2", point(0, -2.3), point(0, -0.7));
-  text("name-svc", "svc", ["svcSub"], above(SVC), [10, -30]);
+  text("name-svc", "svc", ["svcSub"], above(SVC), [10, -80]);
   text("name-nr", "nr", ["nrSub"], below(NODES[2]!), [-20, 40]);
 
   // Work on a node, with a rule for how many must stay.
@@ -117,7 +117,7 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   glyph(pdb, shieldGlyph(RULE.w * 0.76), { x: RULE.x + RULE.w * 0.12, y: RULE.y + RULE.d * 0.12, z: RULE.h });
   actors.set("pdb", pdb);
   text("name-fix", "fix", [], below(NODES[2]!), [-20, 40]);
-  text("name-pdb", "pdb", ["pdbSub"], above(RULE), [10, -30]);
+  text("name-pdb", "pdb", ["pdbSub"], above(RULE), [10, -80]);
 
   // A new version that does not start.
   make("new", NEW, "pod-alt");

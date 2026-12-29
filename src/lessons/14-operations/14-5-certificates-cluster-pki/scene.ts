@@ -103,7 +103,7 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   authority("ca", ROOT);
   call("signs-k", point(-0.8, -3.6), point(-1.7, -0.6));
   call("signs-a", point(0.8, -3.6), point(1.6, -2.2));
-  text("name-ca", "ca", ["caSub"], above(ROOT), [40, -30]);
+  text("name-ca", "ca", ["caSub"], above(ROOT), [30, -70]);
   text("name-ca-plain", "ca", [], above(ROOT), [40, -10]);
   paper("ca-key", KEY);
   call("opens", point(0, 0.4), point(0, -3.2));
@@ -123,8 +123,8 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
     call(`gives-${i + 1}`, point(x, 0.9), point(x, 2.9));
     call(`makes-${i + 1}`, point(x * 0.35, 0.2), point(x * 0.8, 2.8));
   });
-  text("name-year", "year", ["yearSub"], below(CARDS[1]), [10, 50]);
-  text("name-fresh", "fresh", ["freshSub"], below(CARDS[1]), [10, 50]);
+  text("name-year", "year", ["yearSub"], below(CARDS[1]), [10, 90]);
+  text("name-fresh", "fresh", ["freshSub"], below(CARDS[1]), [10, 90]);
   actors.set("kubeadm", app(root, { at: TOOL, size: TOOL }));
   text("name-renew", "renew", ["renewSub"], above(TOOL), [30, -50]);
   return actors;

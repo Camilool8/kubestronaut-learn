@@ -177,7 +177,7 @@ function build(root: SVGGElement, labels: Record<string, string>): Map<string, S
   call("r-1", point(-4.7, 0), point(-3.9, 0));
   call("r-2", point(-0.9, 0), point(1, 0));
   seal("stamp-ref", "ref", point(0.2, 1.8));
-  text("name-note", "note", ["noteSub"], below(at(-6, 0)), [0, 60]);
+  text("name-note", "note", ["noteSub"], below(at(-6, 0)), [-10, 100]);
   text("name-agent-2", "agent", ["bel"], above(seen(-2.4, 0, APP)), [-10, -60]);
   text("name-api-3", "api", [], above(seen(2.6, 0, API)), [10, -60]);
   text("name-web", "web", ["webSub"], below(seen(6, 0, DEP)), [-30, 60]);
