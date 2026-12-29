@@ -175,13 +175,13 @@ tryIt:
                 claimName: orders
       run:
         - kubectl apply -f db.yaml
-        - kubectl wait --for=condition=Ready pod/db
+        - kubectl wait --for=condition=Ready pod/db --timeout=2m
         - kubectl exec db -- sh -c "echo order-1 > /data/orders"
     - do: "Delete the Pod, make it again, and read the order."
       run:
         - kubectl delete pod db --now
         - kubectl apply -f db.yaml
-        - kubectl wait --for=condition=Ready pod/db
+        - kubectl wait --for=condition=Ready pod/db --timeout=2m
         - kubectl exec db -- cat /data/orders
       see: "<code>order-1</code> is still there."
     - do: "Delete the Pod and the claim."
@@ -193,3 +193,4 @@ tryIt:
     - do: "Clean up."
       run:
         - kubectl delete pv disk-1
+      see: "The files stay in the folder <code>/mnt/disk-1</code> of the node, until you delete the cluster."

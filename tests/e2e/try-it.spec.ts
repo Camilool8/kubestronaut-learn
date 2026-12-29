@@ -39,22 +39,46 @@ test("the last step links to the exercise, and the lesson stays on its last step
   await open(page, "8.2", 7);
   await page.locator('[data-step-end] a[href="#try-it"]').click();
   await expect(section(page).getByRole("heading", { name: "Try it" })).toBeInViewport();
-  await expect(page.locator("[data-steps] > li[data-step-id]").last()).toBeVisible();
+  // The address still names the step, so a reload or a shared link opens here again.
+  await expect(page).toHaveURL(/#step-7$/);
+  await page.reload();
+  await expect(section(page)).toBeVisible();
 });
 
-for (const [width, height] of [[1440, 900], [390, 844]] as const) {
+test("the arrow keys belong to the exercise while the focus is in it, and to its dialog", async ({ page }) => {
+  await page.route("http://localhost:8080/**", (route) => route.abort("connectionrefused"));
+  await open(page, "8.2", 7);
+  await section(page).locator("[data-copy]").first().focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page).toHaveURL(/#step-7$/);
+  await section(page).locator("a[data-drill-link]").first().click();
+  await expect(page.locator("dialog.sim-preflight")).toBeVisible();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.locator("dialog.sim-preflight")).toBeVisible();
+  await expect(page).toHaveURL(/#step-7$/);
+});
+
+// 8.5 on a small screen: the step before the last is taller than what the page keeps once the exercise is gone.
+for (const [width, height] of [[1440, 900], [390, 844], [320, 640], [844, 390]] as const) {
   test(`${width}x${height}: Back from deep in the exercise lands on the step before it`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await open(page, "8.2", 7);
+    await open(page, "8.5", 6);
     await section(page).locator("[data-try-step]").last().scrollIntoViewIfNeeded();
     await page.locator('[data-controls] [data-go="back"]').click();
     await page.locator("[data-busy]").waitFor({ state: "detached" });
     await expect(section(page)).toBeHidden();
-    const card = page.locator("[data-steps] > li[data-step-id]").nth(5);
-    await expect(card.locator("p:not(.step-meta)").first()).toBeInViewport();
-    // Clear of the pinned picture on a phone.
-    const [text, picture] = await Promise.all([card.locator("p:not(.step-meta)").first().boundingBox(), page.locator("[data-stage]").boundingBox()]);
-    if (width < 900) expect(text!.y).toBeGreaterThanOrEqual(picture!.y + picture!.height);
+    const text = page.locator("[data-steps] > li[data-step-id]").nth(4).locator("p:not(.step-meta)").first();
+    await expect(text).toBeVisible();
+    // On the screen, and not under the pinned picture: its first line is what is drawn there.
+    await expect
+      .poll(() =>
+        text.evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          const at = document.elementFromPoint(r.left + 20, r.top + 8);
+          return !!at && el.contains(at);
+        }),
+      )
+      .toBe(true);
   });
 }
 
@@ -69,6 +93,17 @@ test("a file and a group of commands copy as they are typed, without the prompt"
   expect(file).toContain("\n  capacity: { storage: 5Gi }\n");
   await first.locator('[data-cmd][data-kind="shell"] [data-copy]').click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("kubectl apply -f orders.yaml\nkubectl get pv,pvc");
+});
+
+test("on a phone the text beside Copy keeps its lines while the button says Copied", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "8.2", 7);
+  const box = section(page).locator("[data-cmd]").nth(2);
+  const before = await box.evaluate((el) => el.getBoundingClientRect().height);
+  await box.locator("[data-copy]").click();
+  await expect(box.locator('[data-copy][data-state="copied"]')).toBeVisible();
+  expect(await box.evaluate((el) => el.getBoundingClientRect().height)).toBe(before);
 });
 
 test("the simulator's tasks are named, with one link per exam topic", async ({ page }) => {

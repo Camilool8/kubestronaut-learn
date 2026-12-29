@@ -21,7 +21,7 @@ const topics = await simTopics(def.id);
 const linesOf = (file: NonNullable<TryIt["steps"][number]["file"]>) => ("text" in file ? file.text.replace(/\n+$/, "").split("\n") : def.code!.lines);
 ---
 
-<section id="try-it" class="try-it" data-try-it data-practice aria-labelledby="try-it-title">
+<section id="try-it" class="try-it" tabindex="-1" data-try-it data-practice aria-labelledby="try-it-title">
   <h2 id="try-it-title">{t("lesson.try.title")}</h2>
   <p class="lead" set:html={keepCodeWhole(tryIt.lead)} />
 
@@ -72,6 +72,18 @@ const linesOf = (file: NonNullable<TryIt["steps"][number]["file"]>) => ("text" i
 <script>
   import { startPractice } from "../client/practice";
   startPractice();
+
+  // The link in "Lesson complete" scrolls without changing the address: it keeps naming the step (#step-N), so a reload
+  // or a shared link opens on the last step again.
+  const exercise = document.querySelector<HTMLElement>("[data-try-it]");
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href="#try-it"]')) {
+    link.addEventListener("click", (e) => {
+      if (!exercise || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      exercise.scrollIntoView({ block: "start" });
+      exercise.focus({ preventScroll: true });
+    });
+  }
 </script>
 
 <style>
@@ -83,6 +95,10 @@ const linesOf = (file: NonNullable<TryIt["steps"][number]["file"]>) => ("text" i
     padding-block-start: var(--sp-24);
     border-block-start: var(--border-w) solid var(--border);
     color: var(--text-body);
+  }
+  /* Focused only by the link that leads here, to go on from this place by keyboard. */
+  .try-it:focus {
+    outline: none;
   }
   h2,
   h3,

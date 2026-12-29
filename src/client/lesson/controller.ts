@@ -103,7 +103,7 @@ export function createController(ctx: LessonCtx, cards: Card[], o: { onChange?(n
       if (document.documentElement.hasAttribute("data-nav-open")) return;
       const active = document.activeElement;
       const inLesson = !active || active === document.body || active === document.documentElement || root.contains(active);
-      if (!inLesson || active?.closest("[data-code], input, textarea, select, [contenteditable]")) return;
+      if (!inLesson || active?.closest("[data-code], [data-try-it], input, textarea, select, [contenteditable]")) return;
       e.preventDefault();
       go(cur + (e.key === "ArrowRight" ? 1 : -1));
     },

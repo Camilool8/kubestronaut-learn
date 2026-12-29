@@ -132,15 +132,16 @@ tryIt:
       file: { name: db.yaml, lesson: true }
       run:
         - kubectl apply -f db.yaml
-        - kubectl wait --for=condition=Ready pod/db
+        - kubectl wait --for=condition=Ready pod/db --timeout=2m
     - do: "Write one file in the container and one in the volume."
       run:
         - kubectl exec db -- sh -c "echo order-1 > /tmp/orders; echo order-1 > /data/orders"
     - do: "Stop the container. Kubernetes starts a new one."
       run:
         - kubectl exec db -- kill 1
+        - kubectl wait --for=jsonpath='{.status.containerStatuses[0].restartCount}'=1 pod/db
         - kubectl get pod db
-      see: "After a few seconds, <code>RESTARTS</code> says 1."
+      see: "<code>RESTARTS</code> says 1."
     - do: "Look for the two files."
       run:
         - kubectl exec db -- ls /tmp /data
