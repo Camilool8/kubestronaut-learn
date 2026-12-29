@@ -1,5 +1,5 @@
 # The checks a pull request must pass before it is merged: the same ones the deploy runs on main (pages.yml), side by
-# side. The browser tests take about half an hour and stay local (`pnpm e2e`).
+# side, and the browser tests, split over several runners.
 name: Checks
 
 on:
@@ -39,3 +39,28 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: ${{ matrix.run }}
+
+  browser:
+    name: Browser tests (${{ matrix.shard }}/8)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    env:
+      KS_E2E_PREBUILT: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm playwright install --with-deps --only-shell chromium
+      - run: pnpm build
+      - run: pnpm playwright test --project=chromium --shard=${{ matrix.shard }}/8 --workers=4
+      # The timing tests want a machine to themselves, so one runner does them last.
+      - if: matrix.shard == 1
+        run: pnpm playwright test --project=quiet --workers=1
