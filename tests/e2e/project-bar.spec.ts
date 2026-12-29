@@ -29,7 +29,7 @@ test("theme choice persists, system clears it", async ({ page }) => {
   await expect(html(page)).toHaveAttribute("data-theme", "dark");
   await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute("content", "dark");
   await expect(page.getByRole("button", { name: "Dark" })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "System" }).click();
+  await page.getByRole("button", { name: "Auto" }).click();
   expect(await page.evaluate(() => localStorage.getItem("ks-theme"))).toBeNull();
   await expect(html(page)).not.toHaveAttribute("data-theme");
   await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute("content", "light dark");
@@ -102,7 +102,7 @@ test("theme-color follows the resolved theme", async ({ page }) => {
   expect(await themeColor(page)).toBe(DARK);
   await page.getByRole("button", { name: "Light" }).click();
   await expect.poll(() => themeColor(page)).toBe(LIGHT);
-  await page.getByRole("button", { name: "System" }).click();
+  await page.getByRole("button", { name: "Auto" }).click();
   await expect.poll(() => themeColor(page)).toBe(LIGHT);
   await page.emulateMedia({ colorScheme: "dark" });
   await expect.poll(() => themeColor(page)).toBe(DARK);
@@ -177,7 +177,7 @@ test("another tab's storage writes: only a theme change re-themes this page", as
   const calls = () => a.evaluate(() => (window as unknown as { vt: number }).vt);
   // Lesson progress (and any other key) is not a theme change.
   await b.evaluate(() => localStorage.setItem("ks-progress", '{"4.4":1}'));
-  // clear() (storage event with key null) while the theme is System changes nothing: no view transition, still following the OS.
+  // clear() (storage event with key null) while the theme is Auto changes nothing: no view transition, still following the OS.
   await b.evaluate(() => localStorage.clear());
   await a.waitForTimeout(300);
   expect(await calls()).toBe(0);
