@@ -34,6 +34,8 @@ test("a lesson with simulator tasks and no exercise shows the tasks alone", asyn
   await page.locator("[data-step-end]").getByRole("link", { name: "Try it yourself in the simulator" }).click();
   await expect(section(page).getByRole("heading")).toHaveText(["Try it", "In the simulator"]);
   await expect(section(page).getByText("kubeadm upgrade on the aux cluster")).toBeVisible();
+  // A reader who meets the simulator here for the first time finds the way to set it up.
+  await expect(section(page).getByRole("link", { name: "Set up the simulator" })).toHaveAttribute("href", /\/practice\/$/);
   await expect(section(page).locator("[data-try-step]")).toHaveCount(0);
 });
 

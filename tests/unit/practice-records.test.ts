@@ -15,7 +15,8 @@ const records: string[] = folders(ROOT).flatMap(folders).map((lesson) => `${less
 
 describe.each(records)("%s", (path: string) => {
   test("is valid, and every task names its bank, number, title and exam topic", () => {
-    const questions: Record<string, unknown>[] = parse(readFileSync(path, "utf8")).simulator?.questions ?? [];
+    const { testable, questions = [] } = parse(readFileSync(path, "utf8")).simulator as { testable: boolean; questions?: Record<string, unknown>[] };
+    expect(questions.length > 0, "testable says whether the record names tasks").toBe(testable);
     for (const q of questions) {
       expect(q, JSON.stringify(q)).toMatchObject({ question: expect.stringMatching(/^q\d+$/), title: expect.stringMatching(/\S/) });
       // The topic is part of the link that starts the simulator: a name it does not know opens an error page.
