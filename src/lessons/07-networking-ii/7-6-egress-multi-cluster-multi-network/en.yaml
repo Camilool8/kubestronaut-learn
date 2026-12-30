@@ -139,7 +139,7 @@ steps:
 
 tryIt:
   lead: "Close the way out of a Pod, and see what still works."
-  needs: "The cluster must reach the internet. kind works. For minikube, start the cluster with <code>--cni=calico</code>."
+  needs: "Internet access, and kind 0.24 or newer. Or a new minikube cluster made with <code>--cni=calico</code>."
   steps:
     - do: "Start the Pod <code>api</code>, and call an outside site."
       run:
@@ -147,10 +147,11 @@ tryIt:
         - kubectl wait --for=condition=Ready pod/api --timeout=2m
         - kubectl exec api -- nc -zv -w 3 example.com 443
       see: "<code>open</code>: the Pod can call the internet."
-    - do: "Save this file as <code>api-out.yaml</code> and apply it."
+    - do: "Save this file as <code>api-out.yaml</code> and apply it. It does not allow <code>example.com</code>."
       file: { name: api-out.yaml, lesson: true }
       run:
         - kubectl apply -f api-out.yaml
+        - sleep 3
     - do: "Call the same site again, then ask for its name."
       run:
         - kubectl exec api -- nc -zv -w 3 example.com 443

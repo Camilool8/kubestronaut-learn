@@ -158,7 +158,7 @@ tryIt:
       run:
         - kubectl apply -f report.yaml
         - kubectl wait --for=condition=Ready pod/report --timeout=2m
-    - do: "Save a second Pod that wants the same port as <code>second.yaml</code>."
+    - do: "Only one Pod on a node can have that port. Save a second Pod that wants it as <code>second.yaml</code>."
       file:
         name: second.yaml
         text: |
@@ -200,10 +200,10 @@ tryIt:
         - kubectl wait --for=delete pod/report --timeout=2m
         - kubectl get pods
       see: "<code>report</code> is gone. <code>checkout</code> runs, and <code>second</code> still waits."
-    - do: "Find out who removed <code>report</code>."
+    - do: "Read why <code>report</code> was removed."
       run:
         - kubectl get events --field-selector reason=Preempted
-      see: "The event for <code>pod/report</code> says <code>Preempted by</code> another Pod."
+      see: "<code>pod/report</code> says <code>Preempted by pod</code> and an ID. The scheduler made room."
     - do: "Clean up."
       run:
         - kubectl delete pod report checkout second --ignore-not-found

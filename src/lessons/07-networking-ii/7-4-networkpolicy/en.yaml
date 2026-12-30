@@ -145,24 +145,24 @@ examDetails:
     source: { title: "Network Policies", url: "https://kubernetes.io/docs/concepts/services-networking/network-policies/" }
 
 tryIt:
-  lead: "Close the database to <code>web</code>, then see that another policy does not close it to <code>api</code>."
-  needs: "A kind cluster works. For minikube, start the cluster with <code>--cni=calico</code>."
+  lead: "Close the database to <code>web</code>. Then see that a second policy changes nothing for <code>api</code>."
+  needs: "kind 0.24 or newer, or a new minikube cluster made with <code>--cni=calico</code>."
   steps:
     - do: "Start three Pods. <code>db</code> listens on port 5432, like a database."
       run:
-        - kubectl run db --image=busybox:1.36 -l app=db -- httpd -f -p 5432
+        - kubectl run db --image=busybox:1.36 -l app=db --port=5432 --expose -- httpd -f -p 5432
         - kubectl run api --image=busybox:1.36 -l app=api -- sleep infinity
         - kubectl run web --image=busybox:1.36 -l app=web -- sleep infinity
-        - kubectl expose pod db --port=5432
+        - kubectl wait --for=condition=Ready pod/db pod/api pod/web --timeout=2m
     - do: "Call the database from <code>web</code>."
       run:
-        - kubectl wait --for=condition=Ready pod/db pod/api pod/web --timeout=2m
         - kubectl exec web -- nc -zv -w 2 db 5432
       see: "<code>open</code>: every Pod can call the database."
     - do: "Save this file as <code>db-policy.yaml</code>, apply it, and call from both."
       file: { name: db-policy.yaml, lesson: true }
       run:
         - kubectl apply -f db-policy.yaml
+        - sleep 3
         - kubectl exec web -- nc -zv -w 2 db 5432
         - kubectl exec api -- nc -zv -w 2 db 5432
       see: "<code>web</code> gets <code>Connection timed out</code>. <code>api</code> still gets <code>open</code>."
@@ -179,6 +179,7 @@ tryIt:
             policyTypes: [Ingress]
       run:
         - kubectl apply -f deny.yaml
+        - sleep 3
         - kubectl exec api -- nc -zv -w 2 db 5432
       see: "<code>api</code> still gets <code>open</code>. Policies only add, so this one takes nothing away."
     - do: "Clean up."
