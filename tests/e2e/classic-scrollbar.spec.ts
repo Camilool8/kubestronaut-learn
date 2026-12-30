@@ -10,7 +10,7 @@ import { lessonPath } from "../../src/curriculum/urls";
  * on Linux. Each test ends by breaking the page on purpose, so a check that no longer sees anything fails.
  */
 const LESSONS = readyLessons(chapters).filter((r) => ["0.1", "2.5", "4.4"].includes(r.lesson.id)).map((r) => lessonPath(r.chapter, r.lesson));
-const PAGES = ["", "practice/", "exams/", "04-workloads/", ...LESSONS];
+const PAGES = ["", "practice/", "cluster/", "exams/", "04-workloads/", ...LESSONS];
 /** Short enough that every page scrolls: a lesson fits a taller window and has no scrollbar there. */
 const height = 560;
 

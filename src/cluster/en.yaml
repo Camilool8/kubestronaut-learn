@@ -1,0 +1,1073 @@
+# The guide "Your own cluster" (src/pages/cluster.astro): its words, commands and results, in the order the reader meets them.
+# Three ways (ways), each with steps. A part with `os` or `distro` shows only for those readers. The commands were run on real
+# machines: tests/unit/fixtures/cluster-commands.txt says which ones, and a new or changed one must run before it goes there.
+# A step's parts: p, list, numbered; run (commands, `at` says where); see (what came back); shot (a picture from `pictures`);
+# windows (two drawn terminal windows: {1|text} is a numbered box, ~~ is a hidden secret); help (what to do when it fails).
+ways:
+  - id: clicks
+    title: Make a cluster with clicks
+    lead:
+      - p: Free for learning. You make the cluster with a few clicks.
+    steps:
+      - title: Install Docker Desktop
+        os: mac
+        blocks:
+          - p: It is one app, and it brings everything you need.
+          - numbered:
+              - <a href="https://www.docker.com/products/docker-desktop/">Download Docker Desktop for Mac</a>. Choose <b>Apple silicon</b> for an M chip, or <b>Intel chip</b> for an older Mac. The Apple menu, <b>About This Mac</b>, shows which one you have.
+              - Open <b>Docker.dmg</b> in your <b>Downloads</b> folder. Drag the <b>Docker</b> icon onto the <b>Applications</b> folder.
+              - Open <b>Docker</b> from your <b>Applications</b> folder. Your Mac asks whether you are sure.
+          - shot: mac-open-question
+          - p: The small text names the app that downloaded it. Yours can say <b>Safari</b> or <b>Chrome</b>.
+          - p: Docker shows its terms. Read them, and click <b>Accept</b>.
+      - title: Install Docker Desktop
+        os: win
+        blocks:
+          - p: It is one app, and it brings everything you need.
+          - help:
+              - p: <b>Do you already have Docker Desktop?</b> Update it first. An old one can make a cluster that can't download your apps. The version is at the bottom right, and <b>4.103.0</b> or newer is good.
+          - numbered:
+              - <a href="https://www.docker.com/products/docker-desktop/">Download Docker Desktop for Windows</a>. The file has about 600 MB.
+              - Open <b>Docker Desktop Installer.exe</b> in your <b>Downloads</b> folder.
+          - p: Keep what is already chosen.
+          - shot: win-installer
+          - p: After about a minute, it says <b>Installation succeeded</b>. Click <b>Close</b>. Then open <b>Docker Desktop</b> from the <b>Start</b> menu. It shows its terms. Read them first.
+          - shot: win-terms
+          - help:
+              - p: <b>Does Docker say that it needs WSL?</b> Open <b>PowerShell</b> as administrator, run <code>wsl --install</code>, and restart the computer.
+      - title: Skip the account
+        os: win
+        blocks:
+          - p: Docker asks for an e-mail address. You don't need an account.
+          - shot: skip
+          - p: Wait until the bottom left corner says <b>Engine running</b>. The first start takes about a minute.
+      - title: Open a terminal
+        os: linux
+        blocks:
+          - p: On Linux, you install Docker Desktop with a few commands. After that, you only click. Open the app <b>Terminal</b>. On many computers, <b>Ctrl + Alt + T</b> opens it.
+          - list:
+              - Copy a command with the button beside it. Paste it with <b>Ctrl + Shift + V</b>. Then press <b>Enter</b>.
+              - The sign at the start, <code>$</code>, shows where you type. The button leaves it out.
+              - Wait until the sign comes back. Then the command is finished.
+              - If it asks for your password, type it and press <b>Enter</b>. The screen shows nothing while you type.
+          - help:
+              - p: <b>Does a command say <code>is not in the sudoers file</code>?</b> Then your user is not an administrator yet. Run this, type the password of <b>root</b>, and restart the computer.
+              - run:
+                  - su -c "/usr/sbin/usermod -aG sudo $USER"
+                at: host
+            distro: debian
+          - p: "Docker Desktop needs a computer with an Intel or AMD processor. This must say <code>x86_64</code>:"
+          - run:
+              - uname -m
+            at: host
+          - p: Does it say <code>aarch64</code>? Choose <b>With commands</b> above.
+          - p: "It also needs <b>virtualization</b>, a feature of your processor. Check that it is on:"
+          - run:
+              - ls /dev/kvm
+            at: host
+          - see: /dev/kvm
+          - p: Does it say <code>No such file or directory</code>? Restart the computer, open its <b>BIOS</b> or <b>UEFI</b> settings, and switch on <b>Intel VT-x</b>, <b>AMD-V</b> or <b>SVM</b>.
+      - title: Update Arch first
+        os: linux
+        distro: arch
+        blocks:
+          - p: An update can replace the kernel, and then nothing new starts until you restart. So do this first.
+          - run:
+              - sudo pacman -Syu --noconfirm
+            at: host
+          - p: <b>Restart the computer.</b> Then open the terminal again.
+      - title: Install Docker Desktop
+        os: linux
+        blocks:
+          - p: The download is between 400 and 700 MB. Copy the whole block, paste it, and press <b>Enter</b>.
+          - run:
+              - sudo apt-get update && sudo apt-get install -y curl
+              - curl -fsSL https://get.docker.com -o get-docker.sh
+              - sudo sh get-docker.sh --setup-repo
+              - curl -LO https://desktop.docker.com/linux/main/amd64/docker-desktop-amd64.deb
+              - sudo apt-get install -y ./docker-desktop-amd64.deb gnome-terminal libxkbcommon-x11-0
+              - sudo usermod -aG kvm "$USER"
+            at: host
+            distro: ubuntu
+          - run:
+              - sudo apt-get update && sudo apt-get install -y curl
+              - curl -fsSL https://get.docker.com -o get-docker.sh
+              - sudo sh get-docker.sh --setup-repo
+              - curl -LO https://desktop.docker.com/linux/main/amd64/docker-desktop-amd64.deb
+              - sudo apt-get install -y ./docker-desktop-amd64.deb gnome-terminal libxkbcommon-x11-0
+              - sudo usermod -aG kvm "$USER"
+            at: host
+            distro: debian
+          - run:
+              - sudo dnf install -y curl
+              - curl -fsSL https://get.docker.com -o get-docker.sh
+              - sudo sh get-docker.sh --setup-repo
+              - curl -LO https://desktop.docker.com/linux/main/amd64/docker-desktop-x86_64.rpm
+              - sudo dnf install -y ./docker-desktop-x86_64.rpm gnome-terminal libxkbcommon-x11
+              - sudo usermod -aG kvm "$USER"
+              - sudo ln -sf /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem /etc/ssl/certs/ca-bundle.crt
+            at: host
+            distro: fedora
+          - run:
+              - sudo pacman -S --needed --noconfirm docker curl gnome-terminal libxkbcommon-x11 nss alsa-lib
+              - curl -LO https://desktop.docker.com/linux/main/amd64/docker-desktop-x86_64.pkg.tar.zst
+              - sudo pacman -U --noconfirm ./docker-desktop-x86_64.pkg.tar.zst
+              - sudo usermod -aG kvm "$USER"
+            at: host
+            distro: arch
+          - p: Add <b>kubectl</b>, the tool that talks to your cluster. On Linux, Docker Desktop comes without it.
+          - run:
+              - curl -LO https://dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl
+              - sudo install kubectl /usr/local/bin/
+            at: host
+          - p: The last line of the first block makes a link to the certificates of your computer. Docker Desktop can't find them on Fedora 44 without it.
+            distro: fedora
+          - p: Docker calls its Arch package experimental. If it gives you trouble, choose <b>With commands</b> above.
+            distro: arch
+          - p: <b>Restart the computer.</b> Then open the terminal again.
+          - p: Open <b>Docker Desktop</b> from your apps. It shows its terms. Read them first.
+          - shot: linux-terms
+      - title: Skip the account
+        os: mac linux
+        blocks:
+          - p: Docker asks for an e-mail address. You don't need an account.
+          - shot: skip
+            os: mac
+          - shot: linux-skip
+            os: linux
+          - p: Wait until the bottom left corner says <b>Engine running</b>. The first start can take a few minutes.
+          - p: Do you see a blue bar with <b>Try the new UI</b>? Close it with the <b>×</b>. The pictures here show the look without it.
+      - title: Open the Kubernetes screen
+        blocks:
+          - help:
+              - p: <b>Do you also use OrbStack or another Docker app?</b> First do the part <b>Do you also use another Docker app?</b> at the end of this page.
+            os: mac linux
+          - p: Click <b>Kubernetes</b> in the menu on the left, then <b>Create cluster</b>.
+          - shot: kubernetes-screen
+            os: mac linux
+          - shot: win-kubernetes-screen
+            os: win
+      - title: Make the cluster
+        blocks:
+          - p: <b>kind</b> and <b>1 node</b> are already chosen. Change nothing, and click <b>Create</b>.
+          - shot: create-cluster
+            os: mac linux
+          - shot: win-create-cluster
+            os: win
+          - p: Docker asks once more. Click <b>Install</b>.
+          - shot: install-question
+            os: mac linux
+          - shot: win-install-question
+            os: win
+      - title: Wait for the green message
+        blocks:
+          - p: The first time, it took about a minute. Your cluster is ready when you see <b>Active</b>.
+          - shot: cluster-active
+            os: mac linux
+          - shot: win-cluster-active
+            os: win
+      - title: Get an Ubuntu window
+        os: win
+        blocks:
+          - p: The exercises are written for a <b>Linux terminal</b>, a window where you type commands. In the terminal of Windows, 28 of the 77 give an error. <b>WSL</b> runs Linux inside Windows, and this adds it, with <b>Ubuntu</b>.
+          - help:
+              - p: <b>Is Ubuntu already in your Start menu?</b> Then open it, and go to the next step.
+          - p: Open the <b>Start</b> menu and type <b>PowerShell</b>. Right-click it, and choose <b>Run as administrator</b>. Copy this line, paste it with a right-click, and press <b>Enter</b>.
+          - run:
+              - wsl --install -d Ubuntu
+            at: admin
+          - p: Does Windows ask for a restart? Restart the computer, and open <b>Ubuntu</b> from the <b>Start</b> menu. If it doesn't ask, Ubuntu starts in the same window.
+          - p: "Ubuntu asks for two things:"
+          - shot: win-ubuntu-user
+          - p: "Then it asks whether it may collect data about your computer:"
+          - shot: win-ubuntu-data
+          - p: When a line that ends with <code>$</code> appears, Ubuntu is ready. Close the window, and open <b>Ubuntu</b> from the <b>Start</b> menu. This is your <b>Ubuntu</b> window.
+      - title: Connect Ubuntu to your cluster
+        os: win
+        blocks:
+          - p: Ubuntu can't see Docker yet. Go to <b>Docker Desktop</b>.
+          - shot: win-wsl-integration
+          - p: "Now it looks like this:"
+          - shot: win-ubuntu-chosen
+      - title: Ask your cluster if it is ready
+        os: win
+        blocks:
+          - p: Go to the <b>Ubuntu</b> window. Copy this line, paste it with a right-click, and press <b>Enter</b>.
+          - run:
+              - kubectl get nodes
+            at: ubuntu
+          - see: |-
+              NAME                    STATUS   ROLES           AGE     VERSION
+              desktop-control-plane   Ready    control-plane   7m43s   v1.36.1
+          - p: <b>Ready</b> means that you can start with the exercises. Do them all in this window.
+      - title: Run your first app
+        os: win
+        blocks:
+          - p: Paste this line in the same window, and press <b>Enter</b>.
+          - run:
+              - kubectl create deployment my-app --image=nginx
+            at: ubuntu
+          - p: Look at the Kubernetes screen of Docker Desktop. Your app is there, and the screen changes by itself.
+          - shot: app-running
+          - p: "Remove it again:"
+          - run:
+              - kubectl delete deployment my-app
+            at: ubuntu
+      - title: Ask your cluster if it is ready
+        os: mac linux
+        blocks:
+          - p: The exercises use a <b>terminal</b>, a window where you type commands. Docker Desktop has one. Click <b>&gt;_</b> at the bottom right, then <b>Enable</b>.
+          - shot: docker-terminal
+          - p: Click inside the panel. Copy this line, paste it, and press <b>Enter</b>.
+          - p: On a Mac, paste with <b>Command + V</b>.
+            os: mac
+          - p: On Linux, paste with <b>Ctrl + Shift + V</b>.
+            os: linux
+          - run:
+              - kubectl get nodes
+            at: dd
+          - see: |-
+              NAME                    STATUS   ROLES           AGE   VERSION
+              desktop-control-plane   Ready    control-plane   27s   v1.36.1
+          - p: <b>Ready</b> means that you can start with the exercises.
+      - title: Run your first app
+        os: mac linux
+        blocks:
+          - p: Paste this line in the same place, and press <b>Enter</b>.
+          - run:
+              - kubectl create deployment my-app --image=nginx
+            at: dd
+          - p: Look at the Kubernetes screen again. Your app is there, and the screen changes by itself.
+          - shot: app-running
+          - p: "Remove it again:"
+          - run:
+              - kubectl delete deployment my-app
+            at: dd
+    after:
+      - title: Use it every day
+        rows:
+          - title: Stop and start
+            blocks:
+              - p: Quit Docker Desktop to stop the cluster. Open it again, and the cluster comes back with your apps.
+              - p: To quit, click the whale at the top of the screen, then <b>Quit Docker Desktop</b>.
+                os: mac
+              - p: To quit, right-click the whale near the clock, then click <b>Quit Docker Desktop</b>.
+                os: win
+              - p: To quit, click the three dots at the bottom left, then <b>Quit Docker Desktop</b>.
+                os: linux
+          - title: Make a new cluster
+            blocks:
+              - p: If something breaks, click <b>Stop</b> in the Kubernetes screen, then <b>Yes, stop cluster</b>. This deletes the cluster and your apps. Then click <b>Create cluster</b> to make a new one.
+              - shot: stop-question
+          - title: Do you also use a cluster at work?
+            blocks:
+              - p: Docker Desktop points <code>kubectl</code> at your new cluster when it starts. Before an exercise, check that this says <code>docker-desktop</code>.
+              - run:
+                  - kubectl config current-context
+                at: host
+          - title: Do you also use another Docker app?
+            os: mac linux
+            blocks:
+              - p: Run this before you make the cluster. If not, Docker Desktop makes the cluster in the other app and can't start it.
+              - run:
+                  - docker context use desktop-linux
+                at: host
+              - p: Docker Desktop may ask for your password when it starts. It wants to remove a link that your other app uses. Click <b>Cancel</b> to keep the link. Docker Desktop still works.
+                os: mac
+              - p: "To go back to the other app, choose it again. For OrbStack:"
+                os: mac
+              - run:
+                  - docker context use orbstack
+                at: host
+                os: mac
+  - id: commands
+    title: Make a cluster with one command
+    steps:
+      - title: Open a terminal
+        os: mac
+        blocks:
+          - p: A <b>terminal</b> is a window where you type commands. Press <b>Command + Space</b>, type <b>Terminal</b>, and press <b>Enter</b>.
+          - list:
+              - Copy a command with the button beside it. Paste it with <b>Command + V</b>. Then press <b>Enter</b>.
+              - The sign at the start, <code>$</code>, shows where you type. The button leaves it out.
+              - Wait until the sign comes back. Then the command is finished.
+              - If it asks for your password, type it and press <b>Enter</b>. The screen shows nothing while you type.
+      - title: Open a terminal
+        os: win
+        blocks:
+          - p: A <b>terminal</b> is a window where you type commands. Open the <b>Start</b> menu and type <b>PowerShell</b>. Right-click it, and choose <b>Run as administrator</b>.
+          - list:
+              - Copy a command with the button beside it. Paste it with <b>a right-click in the window</b>. Then press <b>Enter</b>.
+              - The sign at the start, <code>$</code> or <code>&gt;</code>, shows where you type. The button leaves it out.
+              - Wait until the sign comes back. Then the command is finished.
+              - If it asks for your password, type it and press <b>Enter</b>. The screen shows nothing while you type.
+      - title: Open a terminal
+        os: linux
+        blocks:
+          - p: A <b>terminal</b> is a window where you type commands. Open the app <b>Terminal</b>. On many computers, <b>Ctrl + Alt + T</b> opens it.
+          - list:
+              - Copy a command with the button beside it. Paste it with <b>Ctrl + Shift + V</b>. Then press <b>Enter</b>.
+              - The sign at the start, <code>$</code>, shows where you type. The button leaves it out.
+              - Wait until the sign comes back. Then the command is finished.
+              - If it asks for your password, type it and press <b>Enter</b>. The screen shows nothing while you type.
+          - help:
+              - p: <b>Does a command say <code>is not in the sudoers file</code>?</b> Then your user is not an administrator yet. Run this, type the password of <b>root</b>, and restart the computer.
+              - run:
+                  - su -c "/usr/sbin/usermod -aG sudo $USER"
+                at: host
+            distro: debian
+      - title: Install Docker
+        os: mac
+        blocks:
+          - p: A <b>kind</b> cluster runs inside Docker. This line installs Docker Desktop with <b>Homebrew</b>, an app that installs other apps.
+          - run:
+              - brew install --cask docker-desktop
+            at: host
+          - p: 'Does it say <code>command not found: brew</code>? Install <a href="https://brew.sh">Homebrew</a> first. Its page has one line to copy. At the end, it shows <b>Next steps</b>: run those lines too. Then run the line above again.'
+          - p: Then open <b>Docker</b> from your <b>Applications</b> folder. It shows its terms. Read them, and click <b>Accept</b>.
+          - p: Docker asks for an e-mail address. You don't need an account.
+          - shot: skip
+          - p: Wait until the bottom left corner says <b>Engine running</b>. Keep Docker open.
+      - title: Get a Linux terminal
+        os: win
+        blocks:
+          - p: <b>WSL</b> runs Linux inside Windows. This adds it, with <b>Ubuntu</b>.
+          - help:
+              - p: <b>Is Ubuntu already in your Start menu?</b> Then open it, and go to the next step.
+          - run:
+              - wsl --install -d Ubuntu
+            at: admin
+          - p: Does Windows ask for a restart? Restart the computer, and open <b>Ubuntu</b> from the <b>Start</b> menu. If it doesn't ask, Ubuntu starts in the same window.
+          - p: "Ubuntu asks for two things:"
+          - shot: win-ubuntu-user
+          - p: "Then it asks whether it may collect data about your computer:"
+          - shot: win-ubuntu-data
+          - p: When a line that ends with <code>$</code> appears, Ubuntu is ready. Close the window, and open <b>Ubuntu</b> from the <b>Start</b> menu. This is your <b>Ubuntu</b> window.
+      - title: Install Docker Desktop
+        os: win
+        blocks:
+          - p: A <b>kind</b> cluster runs inside Docker.
+          - help:
+              - p: <b>Do you already have Docker Desktop?</b> Update it first. An old one can make a cluster that can't download your apps. The version is at the bottom right, and <b>4.103.0</b> or newer is good.
+          - numbered:
+              - <a href="https://www.docker.com/products/docker-desktop/">Download Docker Desktop for Windows</a>. The file has about 600 MB.
+              - Open <b>Docker Desktop Installer.exe</b> in your <b>Downloads</b> folder.
+          - p: Keep what is already chosen.
+          - shot: win-installer
+          - p: After about a minute, it says <b>Installation succeeded</b>. Click <b>Close</b>. Then open <b>Docker Desktop</b> from the <b>Start</b> menu. It shows its terms. Read them first.
+          - shot: win-terms
+          - help:
+              - p: <b>Does Docker say that it needs WSL?</b> Open <b>PowerShell</b> as administrator, run <code>wsl --install</code>, and restart the computer.
+          - p: Docker asks for an e-mail address. You don't need an account.
+          - shot: skip
+          - p: Wait until the bottom left corner says <b>Engine running</b>. The first start takes about a minute.
+      - title: Connect Ubuntu to Docker
+        os: win
+        blocks:
+          - p: Ubuntu can't see Docker yet. Go to <b>Docker Desktop</b>.
+          - shot: win-wsl-integration
+          - p: "Now it looks like this:"
+          - shot: win-ubuntu-chosen
+      - title: Update Arch first
+        os: linux
+        distro: arch
+        blocks:
+          - p: An update can replace the kernel, and then nothing new starts until you restart. So do this first.
+          - run:
+              - sudo pacman -Syu --noconfirm
+            at: host
+          - p: <b>Restart the computer.</b> Then open the terminal again.
+      - title: Install Docker
+        os: linux
+        blocks:
+          - p: A <b>kind</b> cluster runs inside Docker. The last line lets you use Docker without <code>sudo</code>.
+          - run:
+              - sudo apt-get update && sudo apt-get install -y curl
+              - curl -fsSL https://get.docker.com -o get-docker.sh
+              - sudo sh get-docker.sh
+              - sudo systemctl enable --now docker
+              - sudo usermod -aG docker "$USER"
+            at: host
+            distro: ubuntu
+          - run:
+              - sudo apt-get update && sudo apt-get install -y curl
+              - curl -fsSL https://get.docker.com -o get-docker.sh
+              - sudo sh get-docker.sh
+              - sudo systemctl enable --now docker
+              - sudo usermod -aG docker "$USER"
+            at: host
+            distro: debian
+          - run:
+              - sudo dnf install -y curl
+              - curl -fsSL https://get.docker.com -o get-docker.sh
+              - sudo sh get-docker.sh
+              - sudo systemctl enable --now docker
+              - sudo usermod -aG docker "$USER"
+            at: host
+            distro: fedora
+          - run:
+              - sudo pacman -S --needed --noconfirm docker curl
+              - sudo systemctl enable --now docker
+              - sudo usermod -aG docker "$USER"
+            at: host
+            distro: arch
+          - p: <b>Restart the computer.</b> Then open the terminal again.
+          - p: "Check that Docker works:"
+          - run:
+              - docker run --rm hello-world
+            at: host
+          - see: |-
+              Hello from Docker!
+              This message shows that your installation appears to be working correctly.
+      - title: Install kind and kubectl
+        os: mac
+        blocks:
+          - p: <b>kind</b> makes the cluster. <b>kubectl</b> talks to it.
+          - run:
+              - brew install kind kubectl
+            at: host
+      - title: Install kind and kubectl
+        os: win
+        blocks:
+          - p: <b>kind</b> makes the cluster. <b>kubectl</b> talks to it. From here on, type every command in the <b>Ubuntu</b> window. The exercises are written for it.
+          - run:
+              - ARCH=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
+              - curl -LO "https://dl.k8s.io/release/$(curl -Ls https://dl.k8s.io/release/stable.txt)/bin/linux/$ARCH/kubectl"
+              - curl -Lo kind "https://kind.sigs.k8s.io/dl/v0.33.0/kind-linux-$ARCH"
+              - sudo install kubectl kind /usr/local/bin/
+            at: host
+      - title: Install kind and kubectl
+        os: linux
+        blocks:
+          - p: <b>kind</b> makes the cluster. <b>kubectl</b> talks to it. These lines are the same on every Linux.
+          - run:
+              - ARCH=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
+              - curl -LO "https://dl.k8s.io/release/$(curl -Ls https://dl.k8s.io/release/stable.txt)/bin/linux/$ARCH/kubectl"
+              - curl -Lo kind "https://kind.sigs.k8s.io/dl/v0.33.0/kind-linux-$ARCH"
+              - sudo install kubectl kind /usr/local/bin/
+            at: host
+      - title: Make the cluster
+        blocks:
+          - p: The first time, this downloads about 400 MB.
+          - run:
+              - kind create cluster --name learn
+            at: host
+          - see: |-
+              Creating cluster "learn" ...
+               ✓ Ensuring node image (kindest/node:v1.37.0) 🖼️
+               ✓ Preparing nodes 📦
+               ✓ Writing configuration 📜
+               ✓ Starting control-plane 🕹️
+               ✓ Installing CNI 🔌
+               ✓ Installing StorageClass 💾
+              Set kubectl context to "kind-learn"
+      - title: Check that it is ready
+        blocks:
+          - run:
+              - kubectl wait --for=condition=Ready node --all --timeout=2m
+              - kubectl get nodes
+            at: host
+          - see: |-
+              node/learn-control-plane condition met
+              NAME                  STATUS   ROLES           AGE   VERSION
+              learn-control-plane   Ready    control-plane   20s   v1.37.0
+          - p: <b>Ready</b> means that you can start with the exercises.
+      - title: Run your first app
+        blocks:
+          - run:
+              - kubectl create deployment hello --image=nginx:1.29
+              - kubectl rollout status deployment/hello --timeout=2m
+              - kubectl get pods
+            at: host
+          - see: |-
+              deployment.apps/hello created
+              Waiting for deployment "hello" rollout to finish: 0 of 1 updated replicas are available...
+              deployment "hello" successfully rolled out
+              NAME                     READY   STATUS    RESTARTS   AGE
+              hello-6c444d6966-pgl8g   1/1     Running   0          5s
+          - p: To see it in your browser, run this. It keeps running, and that is right.
+          - run:
+              - kubectl port-forward deployment/hello 8088:80
+            at: host
+          - p: Open <a href="http://localhost:8088">localhost:8088</a>. You see <b>Welcome to nginx!</b> To stop, go back to the terminal and press <b>Ctrl + C</b>.
+          - p: "Remove the app again:"
+          - run:
+              - kubectl delete deployment hello
+            at: host
+    after:
+      - title: Use it every day
+        rows:
+          - title: Stop and start
+            os: mac win
+            blocks:
+              - p: Quit Docker Desktop to stop the cluster. Open it again, and the cluster comes back with your apps.
+              - p: To quit, click the whale at the top of the screen, then <b>Quit Docker Desktop</b>.
+                os: mac
+              - p: To quit, right-click the whale near the clock, then click <b>Quit Docker Desktop</b>.
+                os: win
+          - title: Stop and start
+            os: linux
+            blocks:
+              - p: "The cluster starts together with your computer, and your apps come back. To stop it earlier, stop Docker:"
+              - run:
+                  - sudo systemctl stop docker.socket docker
+                at: host
+              - p: "Start it again:"
+              - run:
+                  - sudo systemctl start docker
+                at: host
+          - title: Make a new cluster
+            blocks:
+              - p: If something breaks, delete the cluster and make a new one.
+              - run:
+                  - kind delete cluster --name learn
+                  - kind create cluster --name learn
+                at: host
+          - title: Do you also use a cluster at work?
+            blocks:
+              - p: <b>kind</b> points <code>kubectl</code> at your new cluster. Before an exercise, check that this says <code>kind-learn</code>.
+              - run:
+                  - kubectl config current-context
+                at: host
+      - title: A cluster with three nodes
+        blocks:
+          - p: See how Kubernetes spreads Pods over nodes. Keep the cluster with one node for the exercises.
+          - p: First, make a small file that asks for three nodes. Copy the whole block, paste it, and press <b>Enter</b>.
+          - run:
+              - |-
+                cat > three.yaml <<'EOF'
+                kind: Cluster
+                apiVersion: kind.x-k8s.io/v1alpha4
+                nodes:
+                - role: control-plane
+                - role: worker
+                - role: worker
+                EOF
+            at: host
+          - p: Then make the cluster from it.
+          - run:
+              - kind create cluster --name learn3 --config three.yaml
+              - kubectl wait --for=condition=Ready node --all --timeout=2m
+              - kubectl get nodes
+            at: host
+          - see: |-
+              node/learn3-control-plane condition met
+              node/learn3-worker condition met
+              node/learn3-worker2 condition met
+              NAME                   STATUS   ROLES           AGE   VERSION
+              learn3-control-plane   Ready    control-plane   26s   v1.37.0
+              learn3-worker          Ready    <none>          12s   v1.37.0
+              learn3-worker2         Ready    <none>          12s   v1.37.0
+          - p: <b>Before the next exercise</b>, delete this cluster. The second line goes back to your first one.
+          - run:
+              - kind delete cluster --name learn3
+              - kubectl config use-context kind-learn
+            at: host
+  - id: build
+    title: Build it yourself
+    lead:
+      - p: "You do what the lessons in chapters 2 and 14 explain. For the exercises, use one of the other two ways: 8 of them need a cluster with one node."
+    steps:
+      - title: Open a terminal
+        os: mac
+        blocks:
+          - p: You do everything on this page in a <b>terminal</b>, a window where you type commands. Press <b>Command + Space</b>, type <b>Terminal</b>, and press <b>Enter</b>.
+          - list:
+              - Copy a command with the button beside it. Paste it with <b>Command + V</b>. Then press <b>Enter</b>.
+              - The sign at the start, <code>$</code>, shows where you type. The button leaves it out.
+              - Wait until the sign comes back. Then the command is finished.
+              - If it asks for your password, type it and press <b>Enter</b>. The screen shows nothing while you type.
+      - title: Open a terminal
+        os: win
+        blocks:
+          - p: You do everything on this page in a <b>terminal</b>, a window where you type commands. Open the <b>Start</b> menu, type <b>PowerShell</b>, and press <b>Enter</b>.
+          - list:
+              - Copy a command with the button beside it. Paste it with <b>a right-click in the window</b>. Then press <b>Enter</b>.
+              - The sign at the start, <code>$</code> or <code>&gt;</code>, shows where you type. The button leaves it out.
+              - Wait until the sign comes back. Then the command is finished.
+              - If it asks for your password, type it and press <b>Enter</b>. The screen shows nothing while you type.
+      - title: Open a terminal
+        os: linux
+        blocks:
+          - p: You do everything on this page in a <b>terminal</b>, a window where you type commands. Open the app <b>Terminal</b>. On many computers, <b>Ctrl + Alt + T</b> opens it.
+          - list:
+              - Copy a command with the button beside it. Paste it with <b>Ctrl + Shift + V</b>. Then press <b>Enter</b>.
+              - The sign at the start, <code>$</code>, shows where you type. The button leaves it out.
+              - Wait until the sign comes back. Then the command is finished.
+              - If it asks for your password, type it and press <b>Enter</b>. The screen shows nothing while you type.
+          - help:
+              - p: <b>Does a command say <code>is not in the sudoers file</code>?</b> Then your user is not an administrator yet. Run this, type the password of <b>root</b>, and restart the computer.
+              - run:
+                  - su -c "/usr/sbin/usermod -aG sudo $USER"
+                at: host
+            distro: debian
+      - title: Install Multipass
+        os: mac
+        blocks:
+          - p: <b>Multipass</b> makes small Ubuntu machines on your computer. It is free and open source.
+          - run:
+              - brew install --cask multipass
+            at: host
+          - p: 'Does it say <code>command not found: brew</code>? <a href="https://canonical.com/multipass/install">Download Multipass</a> instead, and open the file.'
+      - title: Install Multipass
+        os: win
+        blocks:
+          - p: <b>Multipass</b> makes small Ubuntu machines on your computer. It works on Windows Home too.
+          - run:
+              - winget install Canonical.Multipass
+            at: ps
+          - p: Does it say that the <code>Multipass Service</code> <code>failed to start</code>? Restart the computer, and run the line again.
+          - p: Close PowerShell and open it again, so that it finds the new command.
+      - title: Update Arch first
+        os: linux
+        distro: arch
+        blocks:
+          - p: An update can replace the kernel, and then nothing new starts until you restart. So do this first.
+          - run:
+              - sudo pacman -Syu --noconfirm
+            at: host
+          - p: <b>Restart the computer.</b> Then open the terminal again.
+      - title: Get snap
+        os: linux
+        distro: debian fedora arch
+        blocks:
+          - p: <b>Multipass</b> comes as a <b>snap</b>, a kind of app package. Your Linux can't open one yet. This adds it.
+          - run:
+              - sudo apt-get update
+              - sudo apt-get install -y snapd dbus-user-session
+            at: host
+            distro: debian
+          - run:
+              - sudo dnf install -y snapd
+              - sudo systemctl enable --now snapd.socket
+              - sudo ln -sfn /var/lib/snapd/snap /snap
+            at: host
+            distro: fedora
+          - run:
+              - sudo pacman -S --needed --noconfirm base-devel git
+              - git clone https://aur.archlinux.org/snapd.git
+              - cd snapd
+              - makepkg -si --noconfirm
+              - cd ..
+              - sudo systemctl enable --now snapd.socket
+              - sudo ln -sfn /var/lib/snapd/snap /snap
+            at: host
+            distro: arch
+          - p: This builds <code>snapd</code> from the <b>AUR</b>, packages made by the Arch community.
+            distro: arch
+          - p: <b>Restart the computer.</b> Then open the terminal again.
+      - title: Check your computer
+        os: linux
+        blocks:
+          - p: "The small machines need <b>virtualization</b>, a feature of your processor. Check that it is on:"
+          - run:
+              - ls /dev/kvm
+            at: host
+          - see: /dev/kvm
+          - p: Does it say <code>No such file or directory</code>? Restart the computer, open its <b>BIOS</b> or <b>UEFI</b> settings, and switch on <b>Intel VT-x</b>, <b>AMD-V</b> or <b>SVM</b>.
+      - title: Install Multipass
+        os: linux
+        blocks:
+          - p: <b>Multipass</b> makes small Ubuntu machines on your computer. It works on every Linux, not only on Ubuntu.
+          - run:
+              - sudo snap wait system seed.loaded
+              - sudo snap install multipass
+            at: host
+          - p: "Check that it answers:"
+          - run:
+              - multipass version
+            at: host
+          - see: |-
+              multipass   1.17.2
+              multipassd  1.17.2
+          - p: Do you see an error or only one line? Wait ten seconds, and try again. It is still starting.
+      - title: Let the machines through the firewall
+        os: linux
+        distro: fedora
+        blocks:
+          - p: Fedora has a <b>firewall</b> that is on from the start. It stops the new machines from getting an address, and then they never start. These lines put the network of Multipass in <code>nm-shared</code>, a group that is made for this. Your other networks stay as they are.
+          - run:
+              - sudo firewall-cmd --permanent --zone=nm-shared --add-interface=mpqemubrzone1
+              - sudo firewall-cmd --permanent --zone=nm-shared --add-interface=mpqemubrzone2
+              - sudo firewall-cmd --permanent --zone=nm-shared --add-interface=mpqemubrzone3
+              - sudo firewall-cmd --reload
+            at: host
+          - p: Each line answers <code>success</code>.
+      - title: Make two machines
+        blocks:
+          - p: <code>cp</code> becomes the <b>control plane</b>, which manages the cluster. <code>worker</code> runs your apps. The first one downloads Ubuntu. Each line takes up to two minutes.
+          - run:
+              - multipass launch 24.04 --name cp --cpus 2 --memory 2G --disk 15G
+              - multipass launch 24.04 --name worker --cpus 2 --memory 2G --disk 15G
+            at: host
+          - see: |-
+              Launched: cp in zone1
+              Launched: worker in zone1
+      - title: Give each machine a fixed address
+        os: win
+        blocks:
+          - p: On Windows, the address of a machine changes at every start. A cluster can't find its control plane after that. So give each machine a second address that stays the same.
+          - run:
+              - multipass exec cp -- sudo netplan set --origin-hint 60-fixed ethernets.eth0.addresses=[192.168.77.10/24]
+              - multipass exec worker -- sudo netplan set --origin-hint 60-fixed ethernets.eth0.addresses=[192.168.77.11/24]
+            at: ps
+          - p: Stop and start both machines. After that, they use it.
+          - run:
+              - multipass stop cp worker
+              - multipass start cp worker
+            at: ps
+          - p: Check it. Each machine shows two addresses, and one starts with <code>192.168.77</code>.
+          - run:
+              - multipass exec cp -- hostname -I
+              - multipass exec worker -- hostname -I
+            at: ps
+      - title: Open one window for each machine
+        blocks:
+          - p: In your terminal, go into the first machine.
+          - run:
+              - multipass shell cp
+            at: host
+          - p: Open a <b>second terminal window</b>, and go into the other machine.
+          - run:
+              - multipass shell worker
+            at: host
+          - p: Put the two windows side by side. Both stay open until the end.
+          - windows:
+              - name: cp
+                text: "ubuntu@{1|cp}:~$ "
+              - name: worker
+                text: "ubuntu@{2|worker}:~$ "
+            legend:
+              - This window is inside <b>cp</b>. The name after the <b>@</b> tells you.
+              - This window is inside <b>worker</b>.
+          - p: From here on, a label above every command says which window it belongs in. If you close a window, run the same <code>multipass shell</code> line again.
+      - title: Add a container runtime, on both machines
+        blocks:
+          - p: <b>containerd</b> runs the containers. The first two lines let the machine pass on network traffic.
+          - p: Copy the whole block, paste it in the <b>cp</b> window, and press <b>Enter</b>. Then do the same in the <b>worker</b> window.
+          - run:
+              - echo 'net.ipv4.ip_forward = 1' | sudo tee /etc/sysctl.d/k8s.conf
+              - sudo sysctl --system
+              - sudo apt-get update
+              - sudo apt-get install -y containerd curl gpg
+              - sudo mkdir -p /etc/containerd /etc/apt/keyrings
+              - containerd config default | sed 's/SystemdCgroup = false/SystemdCgroup = true/' | sudo tee /etc/containerd/config.toml
+              - sudo systemctl restart containerd
+            at: both
+          - help:
+              - p: <b>Does it say <code>is not valid yet</code>?</b> The clock of a new machine can be wrong at first. Wait a minute, and run the block again.
+            os: win
+          - p: "A lot of text passes by. When the line that ends with <code>$</code> comes back, check it:"
+          - run:
+              - systemctl is-active containerd
+            at: both
+          - see: active
+      - title: Add the Kubernetes tools, on both machines
+        blocks:
+          - p: The <b>kubelet</b> runs on every node. <b>kubeadm</b> builds the cluster. Again, paste the block in <b>cp</b>, then in <b>worker</b>.
+          - run:
+              - curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.37/deb/Release.key | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+              - echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.37/deb/ /' | sudo tee /etc/apt/sources.list.d/kubernetes.list
+              - sudo apt-get update
+              - sudo apt-get install -y kubelet kubeadm kubectl
+              - sudo apt-mark hold kubelet kubeadm kubectl
+            at: both
+          - p: "Check that it is there:"
+          - run:
+              - kubeadm version -o short
+            at: both
+          - see: v1.37.4
+      - title: Start the control plane
+        blocks:
+          - p: Only in the <b>cp</b> window. The first line takes about half a minute.
+          - run:
+              - sudo kubeadm init --pod-network-cidr=10.244.0.0/16
+            at: cp
+            os: mac linux
+          - run:
+              - sudo kubeadm init --pod-network-cidr=10.244.0.0/16 --apiserver-advertise-address=192.168.77.10
+            at: cp
+            os: win
+          - p: The last part tells the cluster to use the fixed address.
+            os: win
+          - see: Your Kubernetes control-plane has initialized successfully!
+          - p: "Below it, you see a line that starts with <code>kubeadm join</code>. You don't need it now. Next, let <code>kubectl</code> use the cluster:"
+          - run:
+              - mkdir -p ~/.kube
+              - sudo cp /etc/kubernetes/admin.conf ~/.kube/config
+              - sudo chown $(id -u):$(id -g) ~/.kube/config
+              - kubectl get nodes
+            at: cp
+          - see: |-
+              NAME   STATUS     ROLES           AGE   VERSION
+              cp     NotReady   control-plane   3s    v1.37.4
+          - p: <b>NotReady</b> is right. Your Pods have no network yet.
+      - title: Add the network
+        blocks:
+          - p: <b>Calico</b> gives every Pod an address. The second line waits until the node is ready.
+          - run:
+              - kubectl apply -f https://raw.githubusercontent.com/projectcalico/calico/v3.33.1/manifests/calico.yaml
+              - kubectl wait --for=condition=Ready node --all --timeout=3m
+            at: cp
+          - see: node/cp condition met
+      - title: Get the join command
+        blocks:
+          - p: A new node needs a <b>token</b>, a password for joining the cluster. Ask <b>cp</b> for a command that has it inside.
+          - run:
+              - kubeadm token create --print-join-command
+            at: cp
+          - p: "It prints one long line, like this:"
+          - windows:
+              - name: cp
+                text: |-
+                  ubuntu@cp:~$ kubeadm token create --print-join-command
+                  {1|kubeadm join 192.168.252.4:6443 --token ~~ --discovery-token-ca-cert-hash sha256:~~}
+            legend:
+              - <b>Copy this whole line</b> from your own window, from <code>kubeadm</code> to the end. The dots hide our token and hash. Yours shows letters and numbers there.
+          - p: Keep the token to yourself. It works for 24 hours.
+      - title: Add the worker
+        blocks:
+          - p: Now go to the <b>worker</b> window. Type <code>sudo</code> and a space, and paste your line after it. <b>sudo</b> runs a command as the administrator, and joining needs that.
+          - windows:
+              - name: worker
+                text: ubuntu@worker:~$ {1|sudo} {2|kubeadm join 192.168.252.4:6443 --token ~~ --discovery-token-ca-cert-hash sha256:~~}
+            legend:
+              - Type <code>sudo</code> and a space.
+              - Paste the line that you copied from <b>cp</b>. Press <b>Enter</b>.
+          - p: Use the line from your own <b>cp</b> window. Ours doesn't work for you.
+          - see: |-
+              This node has joined the cluster:
+              * Certificate signing request was sent to apiserver and a response was received.
+              * The Kubelet was informed of the new secure connection details.
+          - help:
+              - p: <b>Do you see this?</b> Then <code>sudo</code> is missing. Run the line again, with <code>sudo</code> in front.
+              - see: "[ERROR IsPrivilegedUser]: user is not running as root"
+      - title: Check both nodes
+        blocks:
+          - p: Go back to the <b>cp</b> window. <code>kubectl</code> works only there.
+          - run:
+              - kubectl wait --for=condition=Ready node --all --timeout=3m
+              - kubectl get nodes
+            at: cp
+          - see: |-
+              node/cp condition met
+              node/worker condition met
+              NAME     STATUS   ROLES           AGE     VERSION
+              cp       Ready    control-plane   4m3s    v1.37.4
+              worker   Ready    <none>          3m21s   v1.37.4
+          - p: The worker can say <b>NotReady</b> for a minute or two. It is still downloading its network. The first line waits for it. Does it say <code>timed out</code>? Run it again.
+      - title: Add disks
+        blocks:
+          - p: A cluster you build has nothing that makes disks for your apps. Add it.
+          - run:
+              - kubectl apply -f https://raw.githubusercontent.com/rancher/local-path-provisioner/v0.0.39/deploy/local-path-storage.yaml
+              - kubectl annotate storageclass local-path storageclass.kubernetes.io/is-default-class=true
+              - kubectl get storageclass
+            at: cp
+          - see: |-
+              NAME                   PROVISIONER             RECLAIMPOLICY   VOLUMEBINDINGMODE
+              local-path (default)   rancher.io/local-path   Delete          WaitForFirstConsumer
+          - p: Your cluster is finished. To leave a machine, type <code>exit</code>.
+    after:
+      - title: Afterwards
+        rows:
+          - title: Stop and start
+            blocks:
+              - p: Type these on your computer, not inside a machine. The cluster comes back with your apps, about a minute after the start.
+              - run:
+                  - multipass stop cp worker
+                  - multipass start cp worker
+                at: host
+          - title: Remove everything
+            blocks:
+              - p: This deletes both machines for good.
+              - run:
+                  - multipass delete --purge cp worker
+                at: host
+pictures:
+  mac-open-question:
+    alt: "The Mac asks whether you are sure you want to open Docker, an app from the Internet"
+    width: 340
+    marks:
+      - box: [ 268, 460, 488, 516 ]
+        from: [ 470, 402 ]
+        text: Click <b>Open</b>.
+  win-installer:
+    alt: The installer of Docker Desktop, with Per-user installation and WSL 2 chosen
+    width: 520
+    marks:
+      - box: [ 650, 633, 785, 681 ]
+        from: [ 566, 596 ]
+        text: Click <b>OK</b>.
+  win-terms:
+    alt: The window Docker Subscription Service Agreement, with the buttons Accept and Close
+    width: 760
+    marks:
+      - box: [ 886, 665, 1020, 726 ]
+        from: [ 738, 696 ]
+        text: Click <b>Accept</b> if you agree.
+  skip:
+    alt: The window Welcome to Docker, with an e-mail field and the link Skip at the top right
+    width: 560
+    marks:
+      - box: [ 733, 40, 778, 72 ]
+        from: [ 550, 56 ]
+        text: Click <b>Skip</b>.
+  linux-terms:
+    alt: The window Docker Subscription Service Agreement, with the buttons Accept and Close
+    width: 760
+    marks:
+      - box: [ 593, 445, 680, 483 ]
+        from: [ 480, 464 ]
+        text: Click <b>Accept</b> if you agree.
+  linux-skip:
+    alt: The window Welcome to Docker, with an e-mail field and the link Skip at the top right
+    width: 520
+    marks:
+      - box: [ 486, 34, 530, 62 ]
+        from: [ 360, 48 ]
+        text: Click <b>Skip</b>.
+  kubernetes-screen:
+    alt: Docker Desktop with Kubernetes chosen in the menu, and the button Create cluster
+    width: 1100
+    marks:
+      - box: [ 32, 480, 480, 544 ]
+        from: [ 720, 420 ]
+        text: Click <b>Kubernetes</b>.
+      - box: [ 1390, 817, 1646, 890 ]
+        from: [ 1920, 853 ]
+        text: Click <b>Create cluster</b>.
+  win-kubernetes-screen:
+    alt: Docker Desktop with Kubernetes chosen in the menu, and the button Create cluster
+    width: 1100
+    marks:
+      - box: [ 23, 264, 359, 312 ]
+        from: [ 640, 204 ]
+        text: Click <b>Kubernetes</b>.
+      - box: [ 1041, 517, 1234, 572 ]
+        from: [ 1450, 544 ]
+        text: Click <b>Create cluster</b>.
+  create-cluster:
+    alt: The window Create Kubernetes Cluster, with kind and one node chosen
+    width: 760
+    marks:
+      - box: [ 46, 258, 1176, 528 ]
+        from: [ 870, 116 ]
+        text: <b>kind</b> is chosen, with <b>1</b> node. Leave it like this.
+      - box: [ 1044, 1199, 1190, 1272 ]
+        from: [ 970, 1036 ]
+        text: Click <b>Create</b>.
+  win-create-cluster:
+    alt: The window Create Kubernetes Cluster, with kind and one node chosen
+    width: 760
+    marks:
+      - box: [ 33, 192, 878, 392 ]
+        from: [ 678, 102 ]
+        text: <b>kind</b> is chosen, with <b>1</b> node. Leave it like this. The empty box below it is fine.
+      - box: [ 783, 899, 893, 954 ]
+        from: [ 728, 822 ]
+        text: Click <b>Create</b>.
+  install-question:
+    alt: The question Install Kubernetes cluster, with the button Install
+    width: 760
+    marks:
+      - box: [ 833, 241, 973, 314 ]
+        from: [ 903, 429 ]
+        text: Click <b>Install</b>.
+  win-install-question:
+    alt: The question Install Kubernetes cluster, with the button Install
+    width: 740
+    marks:
+      - box: [ 608, 167, 716, 222 ]
+        from: [ 419, 143 ]
+        text: Click <b>Install</b>.
+  cluster-active:
+    alt: "The Kubernetes screen: the cluster is Active, with one node, and a message says that it started"
+    width: 1100
+    marks:
+      - box: [ 66, 200, 234, 302 ]
+        from: [ 454, 116 ]
+        text: The cluster is <b>Active</b>.
+      - box: [ 1224, 840, 1936, 976 ]
+        from: [ 944, 908 ]
+        text: This message appears for a moment.
+  win-cluster-active:
+    alt: "The Kubernetes screen: the cluster is Active, with one node, and a message says that it started"
+    width: 1100
+    marks:
+      - box: [ 82, 345, 178, 409 ]
+        from: [ 376, 304 ]
+        text: The cluster is <b>Active</b>.
+      - box: [ 950, 826, 1484, 924 ]
+        from: [ 746, 864 ]
+        text: This message appears for a moment.
+  win-ubuntu-user:
+    alt: Ubuntu asks for a user name, and for a new password twice
+    width: 900
+    marks:
+      - box: [ 515, 83, 613, 109 ]
+        from: [ 860, 95 ]
+        text: Your <b>user name</b>. The one from Windows is already there. Press <b>Enter</b> to keep it.
+      - box: [ 10, 112, 290, 164 ]
+        from: [ 560, 152 ]
+        text: "A new <b>password</b>, two times. The screen shows nothing while you type. Keep it: you need it when a line starts with <code>sudo</code>."
+  win-ubuntu-data:
+    alt: The question whether Ubuntu may collect data, with the answers Y, n and e
+    width: 900
+    marks:
+      - box: [ 10, 198, 152, 226 ]
+        from: [ 420, 214 ]
+        text: Type <b>n</b> for no or <b>y</b> for yes, and press <b>Enter</b>.
+  win-wsl-integration:
+    alt: The settings of Docker Desktop, with WSL integration open and no Ubuntu chosen
+    width: 1100
+    marks:
+      - box: [ 23, 529, 359, 577 ]
+        from: [ 600, 644 ]
+        text: Click <b>Settings</b>.
+      - box: [ 1550, 402, 1817, 445 ]
+        from: [ 1700, 254 ]
+        text: Click <b>WSL integration</b>.
+      - box: [ 467, 361, 1511, 416 ]
+        from: [ 1150, 554 ]
+        text: Click the box, and choose <b>Ubuntu</b>.
+      - box: [ 1680, 866, 1781, 921 ]
+        from: [ 1450, 809 ]
+        text: Click <b>Apply</b>.
+  win-ubuntu-chosen:
+    alt: WSL integration with Ubuntu chosen
+    width: 760
+    marks:
+      - box: [ 58, 240, 144, 278 ]
+        from: [ 370, 259 ]
+        text: <b>Ubuntu</b> is chosen.
+  app-running:
+    alt: The Kubernetes screen shows the deployment my-app and its Pod, which is running
+    width: 1100
+    marks:
+      - box: [ 70, 274, 878, 360 ]
+        from: [ 474, 530 ]
+        text: Your app, <code>my-app</code>.
+      - box: [ 1038, 274, 1846, 360 ]
+        from: [ 1442, 530 ]
+        text: Its <b>Pod</b>. <b>Running</b> means that it works.
+  docker-terminal:
+    alt: The terminal panel in Docker Desktop, with the button Enable
+    width: 1100
+    marks:
+      - box: [ 1806, 530, 1850, 574 ]
+        from: [ 1608, 552 ]
+        text: Click <b>&gt;_</b>. This panel opens.
+      - box: [ 940, 438, 1088, 511 ]
+        from: [ 718, 474 ]
+        text: Click <b>Enable</b>.
+  stop-question:
+    alt: The question Stop Kubernetes cluster, with the button Yes, stop cluster
+    width: 1100
+    marks:
+      - box: [ 1481, 58, 1609, 131 ]
+        from: [ 1304, 46 ]
+        text: Click <b>Stop</b>.
+      - box: [ 869, 393, 1140, 466 ]
+        from: [ 1344, 516 ]
+        text: Click <b>Yes, stop cluster</b>.

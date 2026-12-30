@@ -1,5 +1,7 @@
 ---
+import "../styles/guide.css";
 import Base from "../layouts/Base.astro";
+import Choice from "../components/Choice.astro";
 import Command from "../components/Command.astro";
 import CourseNav from "../components/CourseNav.astro";
 import { systemOf } from "../client/practice";
@@ -33,7 +35,7 @@ const later = [
 
 <Base title={`${t("practice.title")} | ${t("site.name")}`} shareTitle={t("practice.title")} description={t("practice.description")} place="simulator" sidebar>
   <CourseNav slot="sidebar" place="simulator" />
-  <div class="page" data-practice>
+  <div class="page guide" data-practice>
     <h1>{t("practice.title")}</h1>
     <p class="lead">{t("practice.lead")}</p>
 
@@ -65,17 +67,7 @@ const later = [
 
     <section class="install" aria-labelledby="install">
       <h2 id="install">{t("practice.osHeading")}</h2>
-      <fieldset class="systems">
-        <legend class="visually-hidden">{t("practice.osLegend")}</legend>
-        {
-          systems.map((os, i) => (
-            <label>
-              <input type="radio" name="os" value={os} checked={i === 0} />
-              <span>{t(`practice.os.${os}`)}</span>
-            </label>
-          ))
-        }
-      </fieldset>
+      <Choice name="os" label={t("practice.osLegend")} options={systems.map((os) => ({ value: os, name: t(`practice.os.${os}`) }))} />
       {/* Before the first paint, so the steps never change under the reader. */}
       <script is:inline set:html={`{const os=(${systemOf})(navigator.userAgent),r=os&&document.querySelector('input[name="os"][value="'+os+'"]');if(r)r.checked=true}`} />
 
@@ -275,101 +267,8 @@ const later = [
     color: var(--text);
   }
 
-  /* ------------------------------------------------------------ the system switch */
+  /* ------------------------------------------------------------ inside a step */
 
-  .systems {
-    display: inline-flex;
-    max-inline-size: 100%;
-    margin: 0 0 var(--sp-24);
-    padding: var(--sp-4);
-    border: var(--border-w) solid var(--border-strong);
-    border-radius: var(--r-ctl);
-    background: var(--surface);
-  }
-  .systems label {
-    position: relative;
-    display: grid;
-    cursor: pointer;
-  }
-  .systems input {
-    position: absolute;
-    inset: 0;
-    margin: 0;
-    opacity: 0;
-    cursor: inherit;
-  }
-  .systems span {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-block-size: var(--control-h);
-    padding-inline: var(--sp-20);
-    border-radius: var(--r-chip);
-    color: var(--text-body);
-    font: var(--font-label);
-    transition: background-color var(--dur-1) ease-out;
-  }
-  .systems label:hover span {
-    background: var(--surface-hover);
-  }
-  .systems input:checked + span {
-    background: var(--accent);
-    color: var(--accent-contrast);
-  }
-  .systems input:focus-visible + span {
-    outline: var(--focus-w) solid var(--focus-ring);
-    outline-offset: var(--focus-offset);
-  }
-  [data-practice]:has(input[value="mac"]:checked) [data-os]:not([data-os~="mac"]),
-  [data-practice]:has(input[value="win"]:checked) [data-os]:not([data-os~="win"]),
-  [data-practice]:has(input[value="linux"]:checked) [data-os]:not([data-os~="linux"]) {
-    display: none;
-  }
-
-  /* ------------------------------------------------------------ the steps */
-
-  .steps {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    counter-reset: step;
-  }
-  .steps > li {
-    position: relative;
-    counter-increment: step;
-    padding: 0 0 var(--sp-32) var(--sp-48);
-  }
-  .steps > li:last-child {
-    padding-block-end: 0;
-  }
-  .steps > li::before {
-    content: counter(step);
-    position: absolute;
-    inset-block-start: calc((1lh - var(--sp-32)) / 2);
-    inset-inline-start: 0;
-    display: grid;
-    place-items: center;
-    inline-size: var(--sp-32);
-    block-size: var(--sp-32);
-    border-radius: var(--r-pill);
-    background: var(--accent-soft);
-    color: var(--accent-strong);
-    font: var(--font-label);
-  }
-  /* The line that joins the steps. */
-  .steps > li:not(:last-child)::after {
-    content: "";
-    position: absolute;
-    inset-block: var(--sp-40) var(--sp-8);
-    inset-inline-start: var(--sp-16);
-    border-inline-start: var(--border-w) solid var(--border);
-  }
-  .steps h3 {
-    margin-block-end: var(--sp-8);
-  }
-  .steps :global([data-cmd]) {
-    margin-block-end: var(--sp-12);
-  }
   .out a {
     display: inline-flex;
     align-items: center;

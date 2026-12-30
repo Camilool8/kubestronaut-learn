@@ -1,0 +1,328 @@
+---
+import "../styles/guide.css";
+import Base from "../layouts/Base.astro";
+import Choice from "../components/Choice.astro";
+import ClusterBlocks from "../components/ClusterBlocks.astro";
+import CourseNav from "../components/CourseNav.astro";
+import { systemOf } from "../client/practice";
+import { DISTROS, guide, SYSTEMS, type Step, type Way } from "../cluster/guide";
+import { t } from "../i18n/t";
+
+/*
+ * "Your own cluster": three ways to make a free cluster for the exercises, on a Mac, Windows or Linux. The words, commands
+ * and pictures are data (src/cluster/en.yaml). Every choice is a radio button and CSS, so the page works without JavaScript.
+ */
+const best = "clicks";
+/** The systems whose last step this is: there the line that joins the steps ends. */
+const lastFor = (w: Way, s: Step) => SYSTEMS.filter((os) => w.steps.findLast((x) => !x.os || x.os.split(" ").includes(os)) === s).join(" ") || undefined;
+---
+
+<Base title={`${t("cluster.title")} | ${t("site.name")}`} shareTitle={t("cluster.title")} description={t("cluster.description")} place="cluster" sidebar>
+  <CourseNav slot="sidebar" place="cluster" />
+  <div class="page guide" data-practice data-cluster>
+    <h1>{t("cluster.title")}</h1>
+    <p class="lead" set:html={t("cluster.lead")} />
+
+    <fieldset class="ways" data-choice="way">
+      <legend>{t("cluster.wayLegend")}</legend>
+      {
+        guide.ways.map((w) => (
+          <label>
+            <input type="radio" name="way" value={w.id} checked={w.id === best} />
+            <span class="name">
+              {t(`cluster.ways.${w.id}.name`)}
+              {w.id === best && <span class="best">{t("cluster.recommended")}</span>}
+            </span>
+            <span class="about">{t(`cluster.ways.${w.id}.about`)}</span>
+          </label>
+        ))
+      }
+    </fieldset>
+    <Choice name="os" label={t("cluster.osLegend")} labelled options={SYSTEMS.map((os) => ({ value: os, name: t(`cluster.os.${os}`) }))} />
+    <div data-os="linux">
+      <Choice name="distro" label={t("cluster.distroLegend")} labelled options={DISTROS.map((d) => ({ value: d, name: t(`cluster.distros.${d}`) }))} />
+      <p class="aside" set:html={t("cluster.distroOther")} />
+    </div>
+    {/* Before the first paint, so the steps never change under the reader: what they chose before, or the system they use. */}
+    <script
+      is:inline
+      set:html={`{let c={};try{c={...JSON.parse(localStorage.getItem("ks-cluster"))}}catch{}if(!${JSON.stringify(SYSTEMS)}.includes(c.os))c.os=(${systemOf})(navigator.userAgent);for(const r of document.querySelectorAll("[data-cluster] input"))if(c[r.name]===r.value)r.checked=true}`}
+    />
+
+    {
+      guide.ways.map((w) => (
+        <section data-way={w.id} aria-labelledby={`way-${w.id}`}>
+          <h2 id={`way-${w.id}`}>{w.title}</h2>
+          {w.lead && <ClusterBlocks blocks={w.lead} way={w.id} title={w.title} />}
+          <ol class="steps">
+            {w.steps.map((s) => (
+              <li data-os={s.os} data-distro={s.distro} data-last={lastFor(w, s)}>
+                <h3>{s.title}</h3>
+                <ClusterBlocks blocks={s.blocks} way={w.id} title={s.title} os={s.os} />
+              </li>
+            ))}
+          </ol>
+          {w.after.map((a) => (
+            <div class="after">
+              <h2>{a.title}</h2>
+              {a.blocks && <ClusterBlocks blocks={a.blocks} way={w.id} title={a.title} />}
+              {a.rows?.map((r) => (
+                <div class="task" data-os={r.os} data-distro={r.distro}>
+                  <h3>{r.title}</h3>
+                  <ClusterBlocks blocks={r.blocks} way={w.id} title={r.title} os={r.os} />
+                </div>
+              ))}
+            </div>
+          ))}
+        </section>
+      ))
+    }
+    <p class="visually-hidden" role="status" data-copy-status data-copied={t("practice.announceCopied")} data-failed={t("practice.announceFailed")}></p>
+  </div>
+</Base>
+
+<script>
+  import { startCluster } from "../client/cluster";
+  import { startPractice } from "../client/practice";
+  startPractice();
+  startCluster();
+</script>
+
+<style is:global>
+  /* The page's own parts and its components' share these: a scoped rule would stop at a component's edge. */
+  [data-cluster]:has(input[value="clicks"]:checked) [data-way]:not([data-way="clicks"]),
+  [data-cluster]:has(input[value="commands"]:checked) [data-way]:not([data-way="commands"]),
+  [data-cluster]:has(input[value="build"]:checked) [data-way]:not([data-way="build"]),
+  [data-cluster]:has(input[value="ubuntu"]:checked) [data-distro]:not([data-distro~="ubuntu"]),
+  [data-cluster]:has(input[value="debian"]:checked) [data-distro]:not([data-distro~="debian"]),
+  [data-cluster]:has(input[value="fedora"]:checked) [data-distro]:not([data-distro~="fedora"]),
+  [data-cluster]:has(input[value="arch"]:checked) [data-distro]:not([data-distro~="arch"]) {
+    display: none;
+  }
+
+  [data-cluster]:has(input[value="mac"]:checked) .steps > [data-last~="mac"]::after,
+  [data-cluster]:has(input[value="win"]:checked) .steps > [data-last~="win"]::after,
+  [data-cluster]:has(input[value="linux"]:checked) .steps > [data-last~="linux"]::after {
+    content: none;
+  }
+
+  [data-cluster] {
+    & h2 {
+      margin: var(--sp-48) 0 var(--sp-12);
+      font: var(--font-section-title);
+      letter-spacing: var(--ls-section-title);
+      color: var(--text);
+    }
+    & h3 {
+      margin-block: 0 var(--sp-8);
+      font: var(--font-card-title);
+      letter-spacing: var(--ls-card-title);
+      color: var(--text);
+    }
+    & :is(p, ul, .numbered) {
+      margin: 0 0 var(--sp-12);
+      max-inline-size: 65ch;
+      text-wrap: pretty;
+    }
+    & :is(ul, .numbered) {
+      padding-inline-start: var(--sp-24);
+    }
+    & :is(ul, .numbered) > li + li {
+      margin-block-start: var(--sp-6);
+    }
+    & :is(p, li, .legend) code {
+      padding: var(--sp-2) var(--sp-4);
+      border-radius: var(--r-chip);
+      background: var(--surface-raised);
+      font: var(--font-code-inline);
+      line-height: inherit;
+      color: var(--text);
+      /* A command in a sentence stays whole. The unit test keeps them short enough for a narrow phone. */
+      white-space: nowrap;
+    }
+    & b {
+      font-weight: var(--fw-body-strong);
+      color: var(--text);
+    }
+    & figure {
+      margin: 0 0 var(--sp-16);
+    }
+    & .lead,
+    & .aside {
+      color: var(--text-secondary);
+    }
+    & .aside {
+      font: var(--font-small-body);
+    }
+
+    & .steps {
+      margin-block-start: var(--sp-24);
+    }
+    & .windows .where {
+      margin: 0;
+      max-inline-size: none;
+    }
+
+    /* Where a command goes: a small label on top of its box. */
+    & .run {
+      margin-block-end: var(--sp-16);
+    }
+    & .run > .where {
+      margin-block-end: var(--sp-4);
+      font: var(--font-caption);
+      color: var(--text-secondary);
+    }
+    & .run > [data-cmd] {
+      margin: 0;
+    }
+
+    /* What came back. */
+    & .see {
+      border: var(--border-w) solid var(--machine-border);
+      border-radius: var(--r-card);
+      background: var(--machine-bg);
+      overflow: hidden;
+    }
+    & .see figcaption {
+      padding: var(--sp-8) var(--sp-16);
+      border-block-end: var(--border-w) solid var(--machine-border);
+      font: var(--font-caption);
+      color: var(--machine-green-soft);
+    }
+    & .see pre {
+      margin: 0;
+      padding: var(--sp-12) var(--sp-16);
+      overflow-x: auto;
+      font: var(--font-code);
+      color: var(--machine-text);
+    }
+    & .see .text {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    & .see pre:focus-visible {
+      outline: var(--focus-w) solid var(--focus-ring);
+      outline-offset: calc(-1 * var(--focus-w));
+    }
+
+    & .help {
+      margin-block-end: var(--sp-16);
+      padding: var(--sp-12) var(--sp-16);
+      border: var(--border-w) solid var(--warn-border);
+      border-radius: var(--r-card);
+      background: var(--warn-soft);
+    }
+    & .help > .block:last-child > :last-child {
+      margin-block-end: 0;
+    }
+
+    & .legend {
+      display: grid;
+      gap: var(--sp-8);
+      margin: var(--sp-12) 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    & .legend li {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: baseline;
+      gap: var(--sp-8);
+    }
+    & .number {
+      display: inline-grid;
+      place-items: center;
+      inline-size: var(--sp-24);
+      block-size: var(--sp-24);
+      border-radius: var(--r-pill);
+      background: var(--machine-amber);
+      color: var(--machine-bg);
+      font: var(--font-caption-strong);
+      user-select: none;
+    }
+
+    & .task {
+      padding-block: var(--sp-16) var(--sp-4);
+      border-block-start: var(--border-w) solid var(--border);
+    }
+  }
+
+  /* A phone gives the whole width to the pictures and commands: a step's number stands before its title. */
+  @media (max-width: 639.98px) {
+    [data-cluster] .steps > li {
+      padding-inline-start: 0;
+    }
+    [data-cluster] .steps > li:not(:last-child)::after {
+      content: none;
+    }
+    [data-cluster] .steps > li > h3 {
+      min-block-size: var(--sp-32);
+      padding-inline-start: var(--sp-40);
+    }
+  }
+</style>
+
+<style>
+  .ways {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: var(--sp-12);
+    min-inline-size: 0;
+    margin: var(--sp-32) 0 var(--sp-24);
+    padding: 0;
+    border: 0;
+  }
+  .ways legend {
+    margin-block-end: var(--sp-8);
+    padding: 0;
+    font: var(--font-label);
+    color: var(--text);
+  }
+  .ways label {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: var(--sp-4);
+    padding: var(--sp-16);
+    border: var(--border-w) solid var(--border-strong);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    cursor: pointer;
+    transition: background-color var(--dur-1) ease-out;
+  }
+  .ways label:hover {
+    background: var(--surface-hover);
+  }
+  .ways label:has(:checked) {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    box-shadow: inset 0 0 0 var(--border-w) var(--accent);
+  }
+  .ways label:has(:focus-visible) {
+    outline: var(--focus-w) solid var(--focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+  .ways input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
+  .name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--sp-4) var(--sp-8);
+    font: var(--font-body-strong);
+    color: var(--text);
+  }
+  .best {
+    font: var(--font-caption-strong);
+    color: var(--accent-strong);
+  }
+  .about {
+    font: var(--font-small-body);
+    color: var(--text-secondary);
+  }
+</style>

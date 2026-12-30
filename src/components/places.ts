@@ -4,6 +4,7 @@ import { course } from "../../course.config";
 export const places = [
   { id: "course", href: import.meta.env.BASE_URL },
   { id: "exams", href: `${import.meta.env.BASE_URL}exams/` },
+  { id: "cluster", href: `${import.meta.env.BASE_URL}cluster/` },
   { id: "simulator", href: `${import.meta.env.BASE_URL}practice/` },
 ] as const;
 
