@@ -12,7 +12,14 @@ describe("the guide's data", () => {
     expect(guide.ways.map((w) => w.id)).toEqual(["clicks", "commands", "build"]);
     for (const w of guide.ways) for (const s of w.steps) expect([s.title.length > 0, s.blocks.length > 0], s.title).toEqual([true, true]);
   });
-  test("every system and every Linux gets steps in every way", () => {
+  test("every Linux installs with its own commands, and never sees another one's", () => {
+    const own = { ubuntu: "apt-get", debian: "apt-get", fedora: "dnf", arch: "pacman" };
+    for (const w of guide.ways) for (const d of DISTROS) {
+      const runs = [...blocksOf({ ways: [{ ...w, after: [] }] })].filter((b) => (b.block.at ?? "host") === "host" && (!b.os || b.os.includes("linux")) && (!b.distro || b.distro.split(" ").includes(d))).flatMap((b) => b.block.run ?? []);
+      for (const tool of new Set(Object.values(own))) expect(runs.some((c) => c.includes(tool)), `${w.id} ${d} ${tool}`).toBe(tool === own[d] && !(w.id === "build" && d === "ubuntu")); // Ubuntu has snap already.
+    }
+  });
+  test("every system gets steps in every way", () => {
     for (const w of guide.ways) {
       for (const os of SYSTEMS) expect(w.steps.filter((s) => !s.os || s.os.split(" ").includes(os)).length, `${w.id} ${os}`).toBeGreaterThan(4);
     }
@@ -31,13 +38,16 @@ describe("the guide's data", () => {
       for (const w of words(block)) expect(w.replace(/<\/?(b|code)>|<a href="(https:\/\/[^"]+|http:\/\/localhost:8088)">|<\/a>/g, ""), w).not.toMatch(/[<>]/);
     }
   });
+  test("a sentence has 20 words at most", () => {
+    for (const { block } of all) for (const w of words(block)) for (const x of w.replace(/<[^>]+>/g, "").split(/[.?!:] /)) expect(x.split(" ").length, x).toBeLessThanOrEqual(20);
+  });
   test("the words are plain", () => {
     for (const { block } of all) for (const w of words(block)) expect(w).not.toMatch(/\b(just|simply|easy|easily|obviously|utili[sz]e)\b/i);
   });
   test("a command inside a sentence fits on one line of a narrow phone", () => {
     for (const { block } of all) for (const w of words(block)) for (const [, code] of w.matchAll(/<code>(.*?)<\/code>/g)) expect(code!.length, code).toBeLessThanOrEqual(30);
   });
-  test("nothing private: no person, no token, no path of a home folder", () => {
+  test("no token, no hash, no path of a home folder", () => {
     const text = JSON.stringify(guide);
     expect(text).not.toMatch(/\/Users\/|\/home\/|[a-z0-9]{6}\.[a-z0-9]{16}\b|sha256:[0-9a-f]{8}/);
   });
@@ -46,7 +56,7 @@ describe("the guide's data", () => {
 describe("the commands", () => {
   const listed = tried.split("\n").filter((l) => /^[+-] /.test(l)).map((l) => l.slice(2).replace(/\\n/g, "\n"));
   const used = [...new Set(all.flatMap(({ block }) => block.run ?? []))];
-  test("each one is on the list of commands that were tried", () => expect(used.filter((c) => !listed.includes(c))).toEqual([]));
+  test("each one is on the list that says whether it ran", () => expect(used.filter((c) => !listed.includes(c))).toEqual([]));
   test("the list has nothing the page no longer uses", () => expect(listed.filter((c) => !used.includes(c))).toEqual([]));
   test("every one says where to type it", () => {
     for (const { block } of all) if (block.run) expect(["host", "cp", "worker", "both", "dd", "ps", "admin", "ubuntu"], block.run[0]).toContain(block.at);
@@ -54,6 +64,13 @@ describe("the commands", () => {
 });
 
 describe("the pictures", () => {
+  test("their words are plain and short, with only the markup the page draws", () => {
+    for (const [, pic] of pictures) for (const w of [pic.alt, ...pic.marks.map((m) => m.text)]) {
+      expect(w).not.toMatch(/\b(just|simply|easy|easily|obviously|utili[sz]e)\b/i);
+      expect(w.replace(/<\/?(b|code)>/g, "")).not.toMatch(/[<>]/);
+      for (const sentence of w.split(/[.?!] /)) expect(sentence.split(" ").length, sentence).toBeLessThanOrEqual(20);
+    }
+  });
   test("each file has an entry that is used, and each entry a file", () => {
     const files = Object.keys(import.meta.glob("../../src/assets/cluster/*.webp")).map((f) => f.replace(/^.*\/|\.webp$/g, "")).sort();
     expect(pictures.map(([n]) => n).sort()).toEqual(files);

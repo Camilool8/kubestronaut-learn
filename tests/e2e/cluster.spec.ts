@@ -43,7 +43,7 @@ test.describe("the choices", () => {
     expect(await commands(page)).toContain("winget install Canonical.Multipass");
   });
 
-  test("a command says which window it goes in, in that system's words and with its sign", async ({ page }) => {
+  test("a command says which window it goes in, in that system's words", async ({ page }) => {
     await page.goto(CLUSTER);
     const launch = page.locator(".run:visible", { hasText: "multipass launch 24.04 --name cp" });
     await choose(page, { way: "build", os: "win" });
@@ -61,17 +61,21 @@ test.describe("the choices", () => {
     expect(await chosen(page)).toEqual(["commands", "linux", "arch"]);
   });
 
+  test.describe("a stored choice that means nothing", () => {
+  test.use({ userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" });
   for (const stored of ["not json", "null", "[]", "7", '{"way":"gone","os":5}']) {
-    test(`a stored choice that means nothing is left out: ${stored}`, async ({ page }) => {
+    test(`is left out, and the reader's system is found: ${stored}`, async ({ page }) => {
       const errors: Error[] = [];
       page.on("pageerror", (e) => errors.push(e));
       await page.addInitScript((v) => localStorage.setItem("ks-cluster", v), stored);
       await page.goto(CLUSTER);
       expect((await chosen(page))[0]).toBe("clicks");
+      await expect(page.locator('input[name="os"][value="win"]')).toBeChecked();
       await expect(steps(page).first()).toBeVisible();
       expect(errors).toEqual([]);
     });
   }
+  });
 
   for (const [agent, os] of [
     ["Mozilla/5.0 (Windows NT 10.0; Win64; x64)", "win"],
@@ -140,6 +144,7 @@ for (const width of [320, 390, 768, 1440]) {
         }),
       );
       expect(off, name).toEqual([]);
+      if (c.way === "clicks") expect(await page.locator(".frame:visible").count(), name).toBeGreaterThan(5);
     }
   });
 }
