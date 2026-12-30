@@ -15,8 +15,10 @@ interface Props {
   end: { label: string; href: string };
   /** The lesson's chapter: the last step ends by pointing at its checkpoint, when the lesson has an exam. */
   chapter: ChapterDef;
+  /** Where "Try it" after the last step takes the reader; without it there is no link to it. */
+  tryOn?: "cluster" | "simulator";
 }
-const { def, text, next, end, chapter } = Astro.props;
+const { def, text, next, end, chapter, tryOn } = Astro.props;
 const checkpoint = `${import.meta.env.BASE_URL}${chapterPath(chapter)}#checkpoint`;
 const questions = { count: text.examDetails?.length ?? 0, href: `${import.meta.env.BASE_URL}${chapterPath(chapter)}#${questionsId(def.id)}` };
 const total = def.steps.length;
@@ -95,9 +97,9 @@ const sourceOf = Object.fromEntries(def.sources.map((s) => [s.id, s]));
                   <span>{t("lesson.endTitle")}</span>
                 </p>
                 {s.leadsTo && <p class="step-end-next">{t("lesson.leadsTo", { question: s.leadsTo })}</p>}
-                {text.tryIt && (
+                {tryOn && (
                   <p class="step-end-practise">
-                    <a href="#try-it" data-try-link>{t("lesson.try.link")}</a>
+                    <a href="#try-it" data-try-link>{t(tryOn === "cluster" ? "lesson.try.link" : "lesson.try.linkSim")}</a>
                   </p>
                 )}
                 {def.exam && (

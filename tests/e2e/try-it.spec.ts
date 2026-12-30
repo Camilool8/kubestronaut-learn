@@ -6,7 +6,7 @@ import { lessonPath } from "../../src/curriculum/urls";
 
 /* "Try it", after a lesson's last step: what to do on a cluster of your own, and the simulator's tasks on the subject. */
 const PATHS = Object.fromEntries(readyLessons(chapters).map((r) => [r.lesson.id, lessonPath(r.chapter, r.lesson)]));
-const WITH = ["8.1", "8.2", "8.3", "8.4", "8.5"];
+const WITH = ["8.1", "8.2", "8.3", "8.4", "8.5", "14.4"];
 const section = (page: Page) => page.locator("[data-try-it]");
 const open = async (page: Page, id: string, step?: number) => {
   await page.goto(`${PATHS[id]}${step ? `#step-${step}` : ""}`);
@@ -28,7 +28,16 @@ for (const id of WITH) {
   });
 }
 
-test("a lesson without an exercise has no section and no link to one", async ({ page }) => {
+test("a lesson with simulator tasks and no exercise shows the tasks alone", async ({ page }) => {
+  await open(page, "14.4", 1);
+  await open(page, "14.4", await last(page));
+  await page.locator("[data-step-end]").getByRole("link", { name: "Try it yourself in the simulator" }).click();
+  await expect(section(page).getByRole("heading")).toHaveText(["Try it", "In the simulator"]);
+  await expect(section(page).getByText("kubeadm upgrade on the aux cluster")).toBeVisible();
+  await expect(section(page).locator("[data-try-step]")).toHaveCount(0);
+});
+
+test("a lesson with neither has no section and no link to one", async ({ page }) => {
   await open(page, "8.6", 7);
   await expect(section(page)).toHaveCount(0);
   await expect(page.locator("[data-try-link]")).toHaveCount(0);
