@@ -161,7 +161,7 @@ tryIt:
         - kubectl apply -f job.yaml
         - kubectl wait --for=condition=Complete job/resize --timeout=2m
         - kubectl get pods -l batch.kubernetes.io/job-name=resize
-      see: "Four Pods, all <code>Completed</code>. They stay, so you can read their logs."
+      see: "Four Pods, all <code>Completed</code>. They stay for ten minutes, so you can read their logs."
     - do: "Run a Job that always fails, with one retry."
       file:
         name: broken.yaml
@@ -194,6 +194,5 @@ tryIt:
     - do: "Clean up."
       run:
         - kubectl delete cronjob report
-        - kubectl delete job resize broken
-        - kubectl delete job report-now --ignore-not-found
-        - kubectl wait --for=delete pod -l batch.kubernetes.io/job-name --timeout=2m
+        - kubectl delete job resize broken report-now --ignore-not-found
+        - kubectl wait --for=delete pod -l 'batch.kubernetes.io/job-name in (resize,broken,report-now)' --timeout=2m
