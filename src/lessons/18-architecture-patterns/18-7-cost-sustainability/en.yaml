@@ -140,3 +140,40 @@ steps:
       answer: "You still have the same nodes. You save only when the Pods move together, and nodes go away."
     sceneAlt: >-
       Smaller requests: four Pods fit on one node. The other node is gone, and now you save.
+
+tryIt:
+  lead: "Start a Pod that asks for much and does nothing, and compare the two numbers."
+  steps:
+    - do: "See what the Pods on your node ask for now."
+      run:
+        - kubectl describe nodes | grep -A 6 "Allocated resources"
+      see: "Under <code>Requests</code>, the line <code>cpu</code> is the sum of all requests."
+    - do: "Save a Pod that only sleeps as <code>idle.yaml</code>. It asks for half a CPU."
+      file:
+        name: idle.yaml
+        text: |
+          apiVersion: v1
+          kind: Pod
+          metadata:
+            name: idle
+          spec:
+            containers:
+            - name: app
+              image: busybox:1.36
+              command: ["sleep", "infinity"]
+              resources:
+                requests:
+                  cpu: 500m
+                  memory: 256Mi
+      run:
+        - kubectl apply -f idle.yaml
+        - kubectl wait --for=condition=Ready pod/idle --timeout=2m
+        - kubectl describe nodes | grep -A 6 "Allocated resources"
+      see: "<code>cpu</code> is <code>500m</code> higher. That much is now taken on the node."
+    - do: "Read how much CPU time the Pod used."
+      run:
+        - kubectl exec idle -- cat /sys/fs/cgroup/cpu.stat
+      see: "<code>usage_usec</code> counts millionths of a second. Half a CPU is 500000 each second. This Pod used less than one second in all."
+    - do: "Clean up."
+      run:
+        - kubectl delete pod idle --now

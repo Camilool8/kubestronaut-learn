@@ -128,3 +128,27 @@ steps:
       answer: "An adapter. It reads the logs of the app and writes them as JSON."
     sceneAlt: >-
       The app calls localhost. The ambassador knows the way to two databases.
+
+tryIt:
+  lead: "Change a number in the app, and see the adapter translate it."
+  steps:
+    - do: "Save this file as <code>report.yaml</code> and start the Pod."
+      file: { name: report.yaml, lesson: true }
+      run:
+        - kubectl apply -f report.yaml
+        - kubectl wait --for=condition=Ready pod/report --timeout=2m
+    - do: "Read what the app wrote, and what the adapter made of it."
+      run:
+        - sleep 3
+        - kubectl exec report -c app -- cat /work/out.txt
+        - kubectl exec report -c adapter -- cat /work/metrics.txt
+      see: "<code>rows: 42</code>, and then <code>report_rows 42</code>."
+    - do: "Let the app write a new number, in its own form."
+      run:
+        - 'kubectl exec report -c app -- sh -c "echo ''rows: 99'' > /work/out.txt"'
+        - sleep 3
+        - kubectl exec report -c adapter -- cat /work/metrics.txt
+      see: "<code>report_rows 99</code>. The app knows nothing about this form."
+    - do: "Clean up."
+      run:
+        - kubectl delete pod report --now

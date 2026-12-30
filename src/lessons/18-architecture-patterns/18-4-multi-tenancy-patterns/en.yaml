@@ -120,3 +120,92 @@ steps:
       answer: "Mostly not. The operator has CRDs, and those are for the whole cluster. They need two clusters, or virtual ones."
     sceneAlt: >-
       Your teams share one cluster. A customer has its own.
+
+tryIt:
+  lead: "Let two teams bring their own version of one CRD, and see who wins."
+  steps:
+    - do: "Make two namespaces. Save the CRD of team a as <code>crd-a.yaml</code>."
+      file:
+        name: crd-a.yaml
+        text: |
+          apiVersion: apiextensions.k8s.io/v1
+          kind: CustomResourceDefinition
+          metadata:
+            name: reports.demo.example.com
+          spec:
+            group: demo.example.com
+            scope: Namespaced
+            names:
+              kind: Report
+              plural: reports
+            versions:
+            - name: v1
+              served: true
+              storage: true
+              schema:
+                openAPIV3Schema:
+                  type: object
+                  properties:
+                    spec:
+                      type: object
+                      properties:
+                        rows:
+                          type: integer
+      run:
+        - kubectl create namespace team-a
+        - kubectl create namespace team-b
+        - kubectl apply -n team-a -f crd-a.yaml
+        - kubectl wait --for=condition=Established crd/reports.demo.example.com --timeout=2m
+    - do: "Save a report of team a as <code>report.yaml</code>. Its rows are a number."
+      file:
+        name: report.yaml
+        text: |
+          apiVersion: demo.example.com/v1
+          kind: Report
+          metadata:
+            name: monthly
+            namespace: team-a
+          spec:
+            rows: 42
+      run:
+        - sleep 3
+        - kubectl apply -f report.yaml
+    - do: "Team b wants text for the rows. Save its CRD as <code>crd-b.yaml</code>."
+      file:
+        name: crd-b.yaml
+        text: |
+          apiVersion: apiextensions.k8s.io/v1
+          kind: CustomResourceDefinition
+          metadata:
+            name: reports.demo.example.com
+          spec:
+            group: demo.example.com
+            scope: Namespaced
+            names:
+              kind: Report
+              plural: reports
+            versions:
+            - name: v1
+              served: true
+              storage: true
+              schema:
+                openAPIV3Schema:
+                  type: object
+                  properties:
+                    spec:
+                      type: object
+                      properties:
+                        rows:
+                          type: string
+      run:
+        - kubectl apply -n team-b -f crd-b.yaml
+      see: "<code>configured</code>, not <code>created</code>. There is one CRD for all namespaces."
+    - do: "Now team a changes its number."
+      run:
+        - sleep 3
+        - kubectl patch report monthly -n team-a --type=merge -p '{"spec":{"rows":43}}'
+      see: "Refused: <code>rows</code> must be of type <code>string</code>. Team b changed the rules for team a."
+    - do: "Clean up. The report goes with the CRD."
+      run:
+        - kubectl delete crd reports.demo.example.com
+        - kubectl delete namespace team-a team-b
