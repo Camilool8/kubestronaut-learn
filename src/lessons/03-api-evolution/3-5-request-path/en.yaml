@@ -136,3 +136,41 @@ examDetails:
   - question: "Which name does a request get when it carries no proof at all, and that is allowed?"
     answer: "<code>system:anonymous</code>."
     source: { title: "Authenticating", url: "https://kubernetes.io/docs/reference/access-authn-authz/authentication/" }
+
+tryIt:
+  lead: "Send requests that are stopped on the way, and see that nothing is stored."
+  steps:
+    - do: "Save this file as <code>web.yaml</code>. Send it for a test that stores nothing."
+      file: { name: web.yaml, lesson: true }
+      run:
+        - kubectl apply --dry-run=server -f web.yaml -o yaml | grep serviceAccountName
+        - kubectl get pod web
+      see: "Admission added <code>serviceAccountName</code>. The Pod is <code>NotFound</code>."
+    - do: "Send it as a user that has no rights."
+      run:
+        - kubectl apply -f web.yaml --as=nobody
+      see: "<code>Forbidden</code>: authorization says that <code>nobody</code> may not do this."
+    - do: "Save a Pod with no containers as <code>empty.yaml</code>, and send it."
+      file:
+        name: empty.yaml
+        text: |
+          apiVersion: v1
+          kind: Pod
+          metadata:
+            name: empty
+          spec:
+            containers: []
+      run:
+        - kubectl apply -f empty.yaml
+      see: "Validation refuses it: <code>spec.containers: Required value</code>."
+    - do: "Make a namespace with strict security rules, and send your first file there."
+      run:
+        - kubectl create namespace strict
+        - kubectl label namespace strict pod-security.kubernetes.io/enforce=restricted
+        - kubectl wait --for=create serviceaccount/default -n strict --timeout=2m
+        - kubectl apply -f web.yaml -n strict
+      see: "Admission refuses it: <code>violates PodSecurity</code>."
+    - do: "Clean up. No Pod was ever stored."
+      run:
+        - kubectl get pods -n strict
+        - kubectl delete namespace strict

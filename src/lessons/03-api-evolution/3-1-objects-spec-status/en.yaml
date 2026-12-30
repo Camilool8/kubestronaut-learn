@@ -141,3 +141,30 @@ examDetails:
   - question: "Which field changes each time that an object changes, even if only its status does?"
     answer: "<code>resourceVersion</code>. The <code>generation</code> is only about the state you want."
     source: { title: "API Conventions", url: "https://github.com/kubernetes/community/blob/master/contributors/devel/sig-architecture/api-conventions.md" }
+
+tryIt:
+  lead: "Write a status yourself, then change the spec, and see who writes what."
+  steps:
+    - do: "Save this file as <code>web.yaml</code> and apply it. This can take a minute."
+      file: { name: web.yaml, lesson: true }
+      run:
+        - kubectl apply -f web.yaml
+        - kubectl rollout status deployment/web --timeout=2m
+    - do: "Read two fields that you did not write."
+      run:
+        - kubectl get deployment web -o jsonpath='{.metadata.uid} {.spec.strategy.type}{"\n"}'
+      see: "A UID, and <code>RollingUpdate</code>: a default that the cluster filled in."
+    - do: "Try to write the status yourself: say that 10 Pods are ready."
+      run:
+        - kubectl patch deployment web --type=merge -p '{"status":{"readyReplicas":10}}'
+        - kubectl get deployment web
+      see: "The patch says <code>no change</code>, and <code>READY</code> still says <code>3/3</code>."
+    - do: "Now change the spec, and compare the two generation numbers."
+      run:
+        - kubectl scale deployment web --replicas=5
+        - kubectl rollout status deployment/web --timeout=2m
+        - kubectl get deployment web -o jsonpath='{.metadata.generation} {.status.observedGeneration} {.status.readyReplicas}{"\n"}'
+      see: "<code>2 2 5</code>: the second change to the spec was seen, and 5 Pods are ready."
+    - do: "Clean up."
+      run:
+        - kubectl delete -f web.yaml

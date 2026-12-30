@@ -150,3 +150,37 @@ examDetails:
   - question: "What is the path of an object that is in no namespace, such as a node?"
     answer: "The same, but without the namespace part: <code>/api/v1/nodes/NAME</code>."
     source: { title: "Kubernetes API Concepts", url: "https://kubernetes.io/docs/reference/using-api/api-concepts/" }
+
+tryIt:
+  lead: "Ask the cluster for a group and a version, and read one object in two versions."
+  steps:
+    - do: "Ask which group and version a CronJob and an autoscaler have."
+      run:
+        - kubectl explain cronjob
+        - kubectl api-resources --api-group=autoscaling
+      see: "A CronJob is in <code>batch</code>, version <code>v1</code>. The autoscaler shows <code>autoscaling/v2</code>."
+    - do: "Save this file as <code>scaler.yaml</code>. It uses the older version, <code>v1</code>."
+      file:
+        name: scaler.yaml
+        text: |
+          apiVersion: autoscaling/v1
+          kind: HorizontalPodAutoscaler
+          metadata:
+            name: web
+          spec:
+            scaleTargetRef:
+              apiVersion: apps/v1
+              kind: Deployment
+              name: web
+            maxReplicas: 3
+            targetCPUUtilizationPercentage: 80
+      run:
+        - kubectl apply -f scaler.yaml
+    - do: "Read the same object in each version."
+      run:
+        - kubectl get horizontalpodautoscalers.v1.autoscaling web -o jsonpath='{.metadata.uid} {.spec}{"\n"}'
+        - kubectl get horizontalpodautoscalers.v2.autoscaling web -o jsonpath='{.metadata.uid} {.spec}{"\n"}'
+      see: "The <code>uid</code> is the same. <code>v1</code> says <code>targetCPUUtilizationPercentage</code>, and <code>v2</code> says <code>metrics</code>."
+    - do: "Clean up."
+      run:
+        - kubectl delete -f scaler.yaml

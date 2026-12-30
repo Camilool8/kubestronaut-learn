@@ -127,3 +127,33 @@ examDetails:
   - question: "How do you give one pull secret to many Pods, without a change in each?"
     answer: "Add it to the <code>imagePullSecrets</code> of their <b>ServiceAccount</b>. New Pods that use it get the secret."
     source: { title: "Configure Service Accounts for Pods", url: "https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/" }
+
+tryIt:
+  lead: "Ask for an image from a registry that does not exist, read why it fails, and fix it."
+  steps:
+    - do: "Save this file as <code>api.yaml</code> and create the Pod."
+      file: { name: api.yaml, lesson: true }
+      run:
+        - kubectl apply -f api.yaml
+        - kubectl wait --for=jsonpath='{.status.containerStatuses[0].state.waiting.reason}'=ImagePullBackOff pod/api --timeout=2m
+        - kubectl get pod api
+      see: "<code>STATUS</code> says <code>ImagePullBackOff</code>."
+    - do: "Read why."
+      run:
+        - kubectl describe pod api
+      see: "Under <code>Events</code>, <code>Failed to pull image</code> and the name <code>registry.example.com</code>."
+    - do: "Give the same Pod an image that exists."
+      run:
+        - kubectl set image pod/api api=nginx:1.27
+        - kubectl wait --for=condition=Ready pod/api --timeout=2m
+        - kubectl get pod api
+      see: "The same Pod is now <code>Running</code>."
+    - do: "Start a second Pod that is never allowed to pull."
+      run:
+        - kubectl run copy --image=nginx:1.27 --image-pull-policy=Never
+        - kubectl wait --for=condition=Ready pod/copy --timeout=2m
+        - kubectl describe pod copy
+      see: "It runs. Under <code>Events</code>, the image is <code>already present on machine</code>."
+    - do: "Clean up. The image stays on the node."
+      run:
+        - kubectl delete pod api copy

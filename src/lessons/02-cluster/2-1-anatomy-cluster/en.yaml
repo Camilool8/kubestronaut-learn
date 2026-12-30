@@ -161,3 +161,28 @@ examDetails:
   - question: "Which DNS server can you install for the Pods in a cluster?"
     answer: "<b>CoreDNS</b>. It is an add-on, not part of the control plane."
     source: { title: "Installing Addons", url: "https://kubernetes.io/docs/concepts/cluster-administration/addons/" }
+
+tryIt:
+  lead: "Find the parts of the control plane, and see which parts handle a new Pod."
+  needs: "A cluster that runs the control plane as Pods, such as kind or minikube."
+  steps:
+    - do: "List the Pods of the control plane."
+      run:
+        - kubectl get pods -n kube-system -l tier=control-plane
+      see: "Names that start with <code>etcd</code>, <code>kube-apiserver</code>, <code>kube-controller-manager</code> and <code>kube-scheduler</code>."
+    - do: "Create a Pod, and read who did what."
+      run:
+        - kubectl run web --image=nginx:1.27
+        - kubectl wait --for=condition=Ready pod/web --timeout=2m
+        - kubectl describe pod web
+      see: "Under <code>Events</code>, <code>default-scheduler</code> picked the node. The <code>kubelet</code> did the rest."
+    - do: "Delete the Pod of the scheduler. This can take a minute."
+      run:
+        - kubectl delete pod -n kube-system -l component=kube-scheduler
+        - kubectl wait --for=create pod -n kube-system -l component=kube-scheduler --timeout=2m
+        - kubectl wait --for=condition=Ready pod -n kube-system -l component=kube-scheduler --timeout=2m
+        - kubectl get pods -n kube-system -l component=kube-scheduler
+      see: "It is back. The kubelet runs it from a file on the node."
+    - do: "Clean up."
+      run:
+        - kubectl delete pod web

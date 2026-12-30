@@ -119,3 +119,43 @@ examDetails:
   - question: "How does Kata Containers keep containers apart?"
     answer: "It runs them in <b>lightweight virtual machines</b>."
     source: { title: "Kata Containers", url: "https://katacontainers.io/" }
+
+tryIt:
+  lead: "Ask for a runtime that the node does not have, and see what happens to the Pod."
+  needs: "A cluster that uses containerd and has no extra runtime set up, such as a new kind cluster."
+  steps:
+    - do: "Save this file as <code>sandboxed.yaml</code>. It asks for <code>runsc</code>."
+      file: { name: sandboxed.yaml, lesson: true }
+      run:
+        - kubectl apply -f sandboxed.yaml
+    - do: "Save this file as <code>usual.yaml</code>. It asks for <code>runc</code>, which the node has."
+      file:
+        name: usual.yaml
+        text: |
+          apiVersion: node.k8s.io/v1
+          kind: RuntimeClass
+          metadata:
+            name: usual
+          handler: runc
+          ---
+          apiVersion: v1
+          kind: Pod
+          metadata:
+            name: trusted
+          spec:
+            runtimeClassName: usual
+            containers:
+            - name: app
+              image: nginx:1.27
+      run:
+        - kubectl apply -f usual.yaml
+        - kubectl wait --for=condition=Ready pod/trusted --timeout=2m
+        - kubectl get pod trusted untrusted
+      see: "<code>trusted</code> is <code>Running</code>. <code>untrusted</code> is still <code>ContainerCreating</code>."
+    - do: "Read why the second one waits."
+      run:
+        - kubectl describe pod untrusted
+      see: "Under <code>Events</code>, <code>FailedCreatePodSandBox</code> says that no runtime for <code>runsc</code> is configured."
+    - do: "Clean up."
+      run:
+        - kubectl delete -f sandboxed.yaml -f usual.yaml --now

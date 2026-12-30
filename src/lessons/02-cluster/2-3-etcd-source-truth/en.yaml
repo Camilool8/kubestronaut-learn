@@ -129,3 +129,25 @@ examDetails:
   - question: "Why should only the API server reach etcd?"
     answer: "Access to etcd is the same as <b>root access</b> to the whole cluster."
     source: { title: "Operating etcd clusters for Kubernetes", url: "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/" }
+
+tryIt:
+  lead: "Create an object, and find it inside etcd."
+  needs: "A cluster made with kind. Other clusters can keep the etcd certificates in another place."
+  steps:
+    - do: "Create a ConfigMap, a small object that holds text. Then list the keys in etcd."
+      run:
+        - kubectl create configmap note --from-literal=text=remember-me
+        - >-
+          kubectl exec -n kube-system "$(kubectl get pod -n kube-system -l component=etcd -o name)" -- etcdctl --cacert=/etc/kubernetes/pki/etcd/ca.crt --cert=/etc/kubernetes/pki/etcd/server.crt --key=/etc/kubernetes/pki/etcd/server.key get /registry/configmaps/default/ --prefix --keys-only
+      see: "One line says <code>/registry/configmaps/default/note</code>."
+    - do: "Read what etcd stores under that key."
+      run:
+        - >-
+          kubectl exec -n kube-system "$(kubectl get pod -n kube-system -l component=etcd -o name)" -- etcdctl --cacert=/etc/kubernetes/pki/etcd/ca.crt --cert=/etc/kubernetes/pki/etcd/server.crt --key=/etc/kubernetes/pki/etcd/server.key get /registry/configmaps/default/note -w fields
+      see: "The <code>Value</code> line has your text, <code>remember-me</code>, among other bytes."
+    - do: "Delete the ConfigMap, and list the keys again."
+      run:
+        - kubectl delete configmap note
+        - >-
+          kubectl exec -n kube-system "$(kubectl get pod -n kube-system -l component=etcd -o name)" -- etcdctl --cacert=/etc/kubernetes/pki/etcd/ca.crt --cert=/etc/kubernetes/pki/etcd/server.crt --key=/etc/kubernetes/pki/etcd/server.key get /registry/configmaps/default/ --prefix --keys-only
+      see: "The key of <code>note</code> is gone."

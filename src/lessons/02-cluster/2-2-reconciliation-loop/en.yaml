@@ -153,3 +153,30 @@ examDetails:
   - question: "What happens if a built-in controller fails?"
     answer: "Another part of the control plane takes over its work, when the control plane is set up to survive failures."
     source: { title: "Controllers", url: "https://kubernetes.io/docs/concepts/architecture/controller/" }
+
+tryIt:
+  lead: "Delete Pods and change the number you want, and see the controller close the gap."
+  steps:
+    - do: "Save this file as <code>web.yaml</code> and create the Deployment."
+      file: { name: web.yaml, lesson: true }
+      run:
+        - kubectl apply -f web.yaml
+        - kubectl rollout status deploy/web --timeout=2m
+        - kubectl get pods -l app=web
+      see: "Three Pods are <code>Running</code>. Look at their names."
+    - do: "Delete all three."
+      run:
+        - kubectl delete pod -l app=web
+        - kubectl wait --for=condition=Ready pod -l app=web --timeout=2m
+        - kubectl get pods -l app=web
+      see: "Three Pods are there again, all with new names."
+    - do: "Ask for five."
+      run:
+        - kubectl scale deploy/web --replicas=5
+        - kubectl rollout status deploy/web --timeout=2m
+        - kubectl get pods -l app=web
+        - kubectl get deploy web -o jsonpath='{.spec.replicas} {.status.readyReplicas}{"\n"}'
+      see: "Three names are the same as before, and two are new. The last line says <code>5 5</code>."
+    - do: "Clean up."
+      run:
+        - kubectl delete -f web.yaml

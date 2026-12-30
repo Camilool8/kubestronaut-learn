@@ -130,3 +130,64 @@ examDetails:
   - question: "Can an object in one namespace have an owner in another namespace?"
     answer: "No. An owner is in the same namespace, or it is in no namespace at all."
     source: { title: "Owners and Dependents", url: "https://kubernetes.io/docs/concepts/overview/working-with-objects/owners-dependents/" }
+
+tryIt:
+  lead: "Delete an owner and keep its Pods, then delete a claim that has to wait."
+  needs: "A cluster with a default StorageClass, as kind and minikube have."
+  steps:
+    - do: "Make a Deployment with two Pods, and delete only the Deployment. This can take a minute."
+      run:
+        - kubectl create deployment web --image=nginx:1.27 --replicas=2
+        - kubectl rollout status deployment/web --timeout=2m
+        - kubectl delete deployment web --cascade=orphan
+        - kubectl get deployments,replicasets,pods
+      see: "The Deployment is gone. The ReplicaSet and both Pods are still there."
+    - do: "Delete the ReplicaSet, and see that its Pods follow."
+      run:
+        - kubectl delete replicaset -l app=web
+        - kubectl wait --for=delete pod -l app=web --timeout=2m
+    - do: "Save a claim and a Pod that uses it as <code>writer.yaml</code>."
+      file:
+        name: writer.yaml
+        text: |
+          apiVersion: v1
+          kind: PersistentVolumeClaim
+          metadata:
+            name: data
+          spec:
+            accessModes: ["ReadWriteOnce"]
+            resources:
+              requests:
+                storage: 1Gi
+          ---
+          apiVersion: v1
+          kind: Pod
+          metadata:
+            name: writer
+          spec:
+            containers:
+            - name: writer
+              image: busybox:1.36
+              command: ["sleep", "infinity"]
+              volumeMounts:
+              - name: data
+                mountPath: /data
+            volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: data
+      run:
+        - kubectl apply -f writer.yaml
+        - kubectl wait --for=condition=Ready pod/writer --timeout=2m
+    - do: "Delete the claim, and do not wait for it."
+      run:
+        - kubectl delete pvc data --wait=false
+        - kubectl get pvc data
+        - kubectl get pvc data -o jsonpath='{.metadata.finalizers}{"\n"}'
+      see: "It is <code>Terminating</code>, and it stays: its finalizer is <code>kubernetes.io/pvc-protection</code>."
+    - do: "Delete the Pod. The claim can now go."
+      run:
+        - kubectl delete pod writer --now
+        - kubectl wait --for=delete pvc/data --timeout=2m
+        - kubectl get pvc
+      see: "<code>No resources found</code>: you did not delete the claim again. Its disk is removed a moment later."
