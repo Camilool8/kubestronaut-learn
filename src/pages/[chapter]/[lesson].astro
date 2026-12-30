@@ -9,6 +9,7 @@ import StepPanel from "../../components/StepPanel.astro";
 import CodePanel from "../../components/CodePanel.astro";
 import Sources from "../../components/Sources.astro";
 import TryIt from "../../components/TryIt.astro";
+import { simTopics } from "../../lessons/practice";
 import FirstPaint from "../../components/FirstPaint.astro";
 import CourseNav from "../../components/CourseNav.astro";
 import ProjectBar from "../../components/ProjectBar.astro";
@@ -53,6 +54,7 @@ const { def, text } = lesson;
 const ref = chapter.lessons.find((l) => l.id === def.id)!;
 const total = def.steps.length;
 const base = import.meta.env.BASE_URL;
+const topics = await simTopics(def.id);
 const chapterTitle = t("lesson.chapterCrumb", { number: Number(chapter.id), title: c(`chapters.${chapter.id}.title`) });
 
 // Without JavaScript the page lists every step and the scene, facts and code show the last one.
@@ -191,7 +193,7 @@ const sceneLabels = JSON.stringify(text.sceneLabels).replace(/</g, "\\u003c");
     </div>
 
     <div class="lesson-rail" data-region="rail">
-      <StepPanel def={def} text={text} next={nextLabels[0]!} end={endLink} chapter={chapter} />
+      <StepPanel def={def} text={text} next={nextLabels[0]!} end={endLink} chapter={chapter} tryOn={text.tryIt ? "cluster" : topics.length > 0 ? "simulator" : undefined} />
       {def.code && <CodePanel file={def.code.file} language={def.code.language} lines={codeLines} highlight={last.lines} comments={text.codeComments ?? {}} />}
       <FactsStrip facts={lastFacts} text={text} />
       <FirstPaint def={def} text={text} tpl={tpl} next={nextLabels} />
@@ -204,7 +206,7 @@ const sceneLabels = JSON.stringify(text.sceneLabels).replace(/</g, "\\u003c");
         <LessonBadges def={def} />
         <Sources sources={def.sources} />
       </details>
-      {text.tryIt && <TryIt def={def} tryIt={text.tryIt} />}
+      {(text.tryIt || topics.length > 0) && <TryIt def={def} tryIt={text.tryIt} topics={topics} />}
     </div>
 
     {/* After the reading, in the page and on the screen: the foot of the reading column from 900px, a bar at the bottom
