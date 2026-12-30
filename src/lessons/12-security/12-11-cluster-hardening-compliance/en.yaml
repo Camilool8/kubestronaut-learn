@@ -125,6 +125,7 @@ steps:
 
 tryIt:
   lead: "Call the API server and a kubelet with no proof, as a stranger would."
+  needs: "A kind or kubeadm cluster. K3s lets in no caller without a proof."
   steps:
     - do: "Save this file as <code>stranger.yaml</code>. Its Pod gets no token."
       file:
@@ -148,7 +149,7 @@ tryIt:
       run:
         - kubectl apply -f stranger.yaml
         - kubectl wait --for=condition=Ready pod/stranger --timeout=2m
-    - do: "Call the API server. Ask for its version, and then for the Pods."
+    - do: "Ask the API server for its version, then for the Pods. <code>--no-check-certificate</code> is only for this test."
       run:
         - kubectl exec stranger -- wget -qO- --no-check-certificate https://kubernetes.default.svc/version
         - kubectl exec stranger -- wget -qO- --no-check-certificate https://kubernetes.default.svc/api/v1/pods
