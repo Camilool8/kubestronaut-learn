@@ -48,6 +48,11 @@ for (const id of READY) {
         expect(`${d.question} ${d.answer}`.match(BANNED)?.[0], d.question).toBeUndefined();
       }
     });
+    test("the exercise never opens a secure address with busybox 1.36", () => {
+      // Its Intel and AMD build fails on every https address: "TLS error from peer (alert code 47)".
+      const all = (text.tryIt?.steps ?? []).flatMap((s) => [s.file && "text" in s.file ? s.file.text : "", ...s.run]).join("\n");
+      expect(all.includes("busybox:1.36") && /wget[^\n]*https:/.test(all)).toBe(false);
+    });
     test("the exercise is short, and every sentence of it", () => {
       if (!text.tryIt) return;
       const { lead, needs, steps: todo } = text.tryIt;
