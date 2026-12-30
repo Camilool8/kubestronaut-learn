@@ -144,3 +144,40 @@ steps:
       answer: "No Pod may go, so the node never gets empty. Use 2, or add a copy."
     sceneAlt: >-
       One Pod on each node. One node is lost, and two copies are left.
+
+tryIt:
+  lead: "Release a broken version and delete a Pod, and see that visitors still get answers."
+  steps:
+    - do: "Save this file as <code>web.yaml</code> and start three copies."
+      file: { name: web.yaml, lesson: true }
+      run:
+        - kubectl apply -f web.yaml
+        - kubectl expose deployment web --port=80
+        - kubectl rollout status deployment/web --timeout=2m
+        - kubectl run test --image=busybox:1.36 -- sleep infinity
+      see: "All three copies are rolled out. The Pod <code>test</code> plays the visitor."
+    - do: "Call the app from the test Pod."
+      run:
+        - kubectl wait --for=condition=Ready pod/test --timeout=2m
+        - sleep 3
+        - kubectl exec test -- wget -S -O /dev/null http://web
+      see: "<code>HTTP/1.1 200 OK</code>."
+    - do: "Release an image that does not exist. This takes 30 seconds."
+      run:
+        - kubectl set image deployment/web web=nginx:no-such-tag
+        - kubectl rollout status deployment/web --timeout=30s
+        - kubectl get pods -l app=web
+        - kubectl exec test -- wget -S -O /dev/null http://web
+      see: "The rollout times out, and one new Pod is stuck. The call still says <code>200 OK</code>."
+    - do: "Undo, then delete one Pod and call at once."
+      run:
+        - kubectl rollout undo deployment/web
+        - kubectl rollout status deployment/web --timeout=2m
+        - kubectl delete $(kubectl get pods -l app=web --field-selector status.phase=Running -o name | head -n 1)
+        - kubectl exec test -- wget -S -O /dev/null http://web
+      see: "<code>200 OK</code> again. The other copies answer."
+    - do: "Clean up."
+      run:
+        - kubectl delete pod test --now
+        - kubectl delete service web
+        - kubectl delete -f web.yaml

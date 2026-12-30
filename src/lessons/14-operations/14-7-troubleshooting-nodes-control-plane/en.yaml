@@ -127,3 +127,44 @@ steps:
       answer: "Most likely, the scheduler does not run. If it did, it would write an event."
     sceneAlt: >-
       kubectl asks for the nodes. The control plane is complete, and node-1 is Ready.
+
+tryIt:
+  lead: "Make a Pod that no scheduler looks at, and see how silent that is."
+  steps:
+    - do: "Save this Pod as <code>late.yaml</code>. It asks for a scheduler that does not run."
+      file:
+        name: late.yaml
+        text: |
+          apiVersion: v1
+          kind: Pod
+          metadata:
+            name: late
+          spec:
+            schedulerName: stopped-scheduler
+            containers:
+            - name: web
+              image: nginx:1.29
+      run:
+        - kubectl apply -f late.yaml
+        - sleep 5
+        - kubectl get pod late
+      see: "<code>Pending</code>, as when the scheduler of a cluster is down."
+    - do: "Ask why it waits."
+      run:
+        - kubectl events --for pod/late
+      see: "<code>No events found</code>. Nobody tried to place the Pod, so nobody wrote a reason."
+    - do: "Look for the scheduler that the Pod asks for."
+      run:
+        - kubectl get pod late -o jsonpath='{.spec.schedulerName}{"\n"}'
+        - kubectl get pods -n kube-system
+      see: "No Pod is <code>stopped-scheduler</code>. <code>kube-scheduler</code> runs, but this Pod is not its job."
+    - do: "Make the Pod again, for the normal scheduler."
+      run:
+        - kubectl delete pod late --now
+        - kubectl run late --image=nginx:1.29
+        - kubectl wait --for=condition=Ready pod/late --timeout=2m
+        - kubectl events --for pod/late
+      see: "Now there is a <code>Scheduled</code> event, and the Pod runs."
+    - do: "Clean up."
+      run:
+        - kubectl delete pod late --now

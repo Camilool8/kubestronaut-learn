@@ -124,3 +124,46 @@ steps:
       answer: "Something did. Events are deleted after one hour. If it is the same Pod, the restart count and the last state are still there."
     sceneAlt: >-
       The Pod web with its events above, what happened, and its conditions below, how it is now.
+
+tryIt:
+  lead: "Repair a Pod that is not ready, and see what its events still say."
+  steps:
+    - do: "Save this Pod as <code>slow.yaml</code>. It is ready only when a file exists."
+      file:
+        name: slow.yaml
+        text: |
+          apiVersion: v1
+          kind: Pod
+          metadata:
+            name: slow
+          spec:
+            containers:
+            - name: app
+              image: busybox:1.36
+              command: ["sleep", "infinity"]
+              readinessProbe:
+                exec:
+                  command: ["cat", "/tmp/ready"]
+                periodSeconds: 2
+      run:
+        - kubectl apply -f slow.yaml
+        - kubectl wait --for=jsonpath='{.status.phase}'=Running pod/slow --timeout=2m
+        - sleep 5
+        - kubectl get pod slow
+      see: "<code>Running</code>, but <code>0/1</code> is ready."
+    - do: "Read what happened, and how it is now."
+      run:
+        - kubectl events --for pod/slow
+        - kubectl get pod slow -o jsonpath='{range .status.conditions[*]}{.type}={.status}{"\n"}{end}'
+      see: "A <code>Warning</code> with <code>Unhealthy</code>, and the condition <code>Ready=False</code>."
+    - do: "Make the file, and read both again."
+      run:
+        - kubectl exec slow -- touch /tmp/ready
+        - kubectl wait --for=condition=Ready pod/slow --timeout=2m
+        - kubectl get pod slow -o jsonpath='{range .status.conditions[*]}{.type}={.status}{"\n"}{end}'
+        - kubectl events --for pod/slow
+      see: "<code>Ready=True</code>, but the <code>Warning</code> is still there. It tells the past."
+    - do: "Clean up."
+      run:
+        - kubectl delete pod slow --now
+      see: "The events stay for about an hour, and then they are gone."

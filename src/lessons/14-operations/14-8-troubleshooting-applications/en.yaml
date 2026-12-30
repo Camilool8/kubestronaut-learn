@@ -137,3 +137,56 @@ steps:
       answer: "kubectl logs with --previous, and describe: it shows the exit code and the reason."
     sceneAlt: >-
       The way of a Pod: a node, an image, a running container, and traffic.
+
+tryIt:
+  lead: "Find out why an app crashes, with three commands, and repair it."
+  steps:
+    - do: "Save this Pod as <code>crash.yaml</code> and start it."
+      file:
+        name: crash.yaml
+        text: |
+          apiVersion: v1
+          kind: Pod
+          metadata:
+            name: crash
+          spec:
+            containers:
+            - name: app
+              image: busybox:1.36
+              command: ["sh", "-c"]
+              args:
+              - |
+                if [ -z "$DB_HOST" ]; then echo "DB_HOST is not set"; exit 1; fi
+                echo "connected to $DB_HOST"
+                sleep infinity
+              envFrom:
+              - configMapRef:
+                  name: crash-config
+                  optional: true
+      run:
+        - kubectl apply -f crash.yaml
+        - kubectl wait --for=jsonpath='{.status.containerStatuses[0].state.waiting.reason}'=CrashLoopBackOff pod/crash --timeout=2m
+        - kubectl get pod crash
+      see: "<code>CrashLoopBackOff</code>: it starts, ends, and starts again."
+    - do: "Read the details and the events."
+      run:
+        - kubectl describe pod crash
+      see: "<code>Exit Code: 1</code>. The program ended with an error, but the reason is not here."
+    - do: "Read the log of the container that ended."
+      run:
+        - kubectl logs crash --previous
+      see: "<code>DB_HOST is not set</code>. The program says what it needs."
+    - do: "Give it the setting, and make the Pod again."
+      run:
+        - kubectl create configmap crash-config --from-literal=DB_HOST=db
+        - kubectl delete pod crash --now
+        - kubectl apply -f crash.yaml
+        - kubectl wait --for=condition=Ready pod/crash --timeout=2m
+      see: "The Pod is ready."
+    - do: "Read the new log, then clean up."
+      run:
+        - sleep 3
+        - kubectl logs crash
+        - kubectl delete pod crash --now
+        - kubectl delete configmap crash-config
+      see: "<code>connected to db</code>."

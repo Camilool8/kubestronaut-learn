@@ -120,3 +120,28 @@ steps:
       answer: "Nothing in the new cluster makes load balancers. You must add something that does."
     sceneAlt: >-
       Three ways: kubeadm, k3s and managed.
+
+tryIt:
+  lead: "Ask for a load balancer, and see that your cluster has nobody to make one."
+  needs: "A kind or minikube cluster, without <code>cloud-provider-kind</code> or <code>minikube tunnel</code> running."
+  steps:
+    - do: "Start an app, and ask for a load balancer in front of it."
+      run:
+        - kubectl create deployment lb --image=nginx:1.29
+        - kubectl expose deployment lb --port=80 --type=LoadBalancer
+        - kubectl rollout status deployment/lb --timeout=2m
+        - kubectl get service lb
+      see: "<code>EXTERNAL-IP</code> says <code>&lt;pending&gt;</code>. Nothing here makes load balancers."
+    - do: "Call the Service from inside the cluster."
+      run:
+        - sleep 3
+        - kubectl exec deploy/lb -- curl -sI http://lb
+      see: "<code>HTTP/1.1 200 OK</code>. The Service works inside, only the outside address is missing."
+    - do: "Look at what your cluster brought for disks."
+      run:
+        - kubectl get storageclass
+      see: "<code>PROVISIONER</code> names the program that makes disks here. Each kind of cluster brings its own."
+    - do: "Clean up."
+      run:
+        - kubectl delete service lb
+        - kubectl delete deployment lb

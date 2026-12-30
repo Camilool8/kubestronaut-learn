@@ -119,3 +119,23 @@ steps:
       answer: "Alone, it says little. Use rate to see how many requests come per second."
     sceneAlt: >-
       Prometheus asks the Pods again and again, and keeps the history.
+
+tryIt:
+  lead: "Read a counter of the API server, make it go up, and add a new series."
+  steps:
+    - do: "Ask for the LimitRanges, then read how often the API server was asked."
+      run:
+        - kubectl get limitranges
+        - kubectl get --raw /metrics | grep 'apiserver_request_total.*resource="limitranges".*scope="namespace".*verb="LIST"'
+      see: "One line. The number at its end counts these requests since the API server started."
+    - do: "Ask two more times, and read the counter again."
+      run:
+        - kubectl get limitranges
+        - kubectl get limitranges
+        - kubectl get --raw /metrics | grep 'apiserver_request_total.*resource="limitranges".*scope="namespace".*verb="LIST"'
+      see: "The number is 2 higher. A counter only goes up."
+    - do: "Ask for one that does not exist, and read all lines about LimitRanges."
+      run:
+        - kubectl get limitrange nope
+        - kubectl get --raw /metrics | grep 'apiserver_request_total.*resource="limitranges"'
+      see: "A line with <code>code=\"404\"</code>. Each new value of a label is a new series. You made no objects."
