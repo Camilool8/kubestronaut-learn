@@ -131,3 +131,33 @@ examDetails:
   - question: "How do you remove a taint?"
     answer: "With the same command and a minus at the end: <code>kubectl taint nodes node-2 workload=batch:NoSchedule-</code>."
     source: { title: "Taints and Tolerations", url: "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/" }
+
+tryIt:
+  lead: "Close your node with a taint, and see which Pod can still get in."
+  needs: "A test cluster with one node, with nothing important on it."
+  steps:
+    - do: "Put a taint on the node, and start a normal Pod."
+      run:
+        - kubectl taint nodes -l kubernetes.io/os=linux workload=batch:NoSchedule
+        - kubectl run web --image=nginx:1.27
+        - kubectl wait --for=condition=PodScheduled=false pod/web --timeout=2m
+        - kubectl describe pod web
+      see: "<code>web</code> is <code>Pending</code>. The event names an <code>untolerated taint</code>."
+    - do: "Save this file as <code>batch.yaml</code>. Its Pod tolerates the taint."
+      file: { name: batch.yaml, lesson: true }
+      run:
+        - kubectl apply -f batch.yaml
+        - kubectl wait --for=condition=PodScheduled=false pod/batch --timeout=2m
+        - kubectl get pods web batch
+      see: "<code>batch</code> waits too. It also asks for a node with a label."
+    - do: "Give the node that label."
+      run:
+        - kubectl label nodes -l kubernetes.io/os=linux workload=batch
+        - kubectl wait --for=condition=Ready pod/batch --timeout=2m
+        - kubectl get pods web batch
+      see: "<code>batch</code> is <code>Running</code>, and <code>web</code> is still <code>Pending</code>."
+    - do: "Clean up. Take the taint and the label off the node."
+      run:
+        - kubectl delete pod web batch --now
+        - kubectl taint nodes -l kubernetes.io/os=linux workload=batch:NoSchedule-
+        - kubectl label nodes -l kubernetes.io/os=linux workload-

@@ -119,3 +119,31 @@ examDetails:
   - question: "What can you resize?"
     answer: "Only CPU and memory: of one container, or of the whole Pod."
     source: { title: "Resize CPU and Memory Resources assigned to Containers", url: "https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/" }
+
+tryIt:
+  lead: "Give a running Pod more CPU and memory, and see when its container restarts."
+  needs: "Kubernetes 1.35 or newer."
+  steps:
+    - do: "Save this file as <code>api.yaml</code> and start the Pod."
+      file: { name: api.yaml, lesson: true }
+      run:
+        - kubectl apply -f api.yaml
+        - kubectl wait --for=condition=Ready pod/api --timeout=2m
+        - kubectl exec api -- cat /sys/fs/cgroup/cpu.max
+      see: "<code>25000 100000</code>: a quarter of a CPU."
+    - do: "Give it more CPU while it runs."
+      run:
+        - kubectl patch pod api --subresource resize -p '{"spec":{"containers":[{"name":"api","resources":{"requests":{"cpu":"500m"},"limits":{"cpu":"500m"}}}]}}'
+        - kubectl wait --for=jsonpath='{.status.containerStatuses[0].resources.limits.cpu}'=500m pod/api --timeout=2m
+        - kubectl exec api -- cat /sys/fs/cgroup/cpu.max
+        - kubectl get pod api
+      see: "Now it says <code>50000 100000</code>, and <code>RESTARTS</code> is still 0."
+    - do: "Give it more memory."
+      run:
+        - kubectl patch pod api --subresource resize -p '{"spec":{"containers":[{"name":"api","resources":{"requests":{"memory":"128Mi"},"limits":{"memory":"128Mi"}}}]}}'
+        - kubectl wait --for=jsonpath='{.status.containerStatuses[0].restartCount}'=1 pod/api --timeout=2m
+        - kubectl get pod api
+      see: "<code>RESTARTS</code> says 1, because the file asks for a restart when memory changes."
+    - do: "Clean up."
+      run:
+        - kubectl delete pod api
