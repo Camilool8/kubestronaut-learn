@@ -15,6 +15,8 @@ async function pin(page: Page, theme: "light" | "dark") {
 async function settled(page: Page) {
   await expect(page.locator("[data-lesson][data-ready]")).toBeAttached();
   await expect(page.locator("[data-lesson][data-busy]")).toHaveCount(0, { timeout: 8000 });
+  // The exercise fades in with the last step. Half way its text is still pale, and axe would report that contrast.
+  await page.locator("[data-try-it]").evaluateAll((els) => Promise.all(els.flatMap((el) => el.getAnimations()).map((a) => a.finished)));
 }
 
 for (const theme of ["light", "dark"] as const) {
