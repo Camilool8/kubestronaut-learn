@@ -109,3 +109,40 @@ examDetails:
   - question: "Two nodes have the same score. Which one wins?"
     answer: "The scheduler picks one of them at random."
     source: { title: "Kubernetes Scheduler", url: "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/" }
+
+tryIt:
+  lead: "Watch the scheduler place one Pod, and read why it cannot place another."
+  steps:
+    - do: "Save this file as <code>web.yaml</code> and start the Pod."
+      file: { name: web.yaml, lesson: true }
+      run:
+        - kubectl apply -f web.yaml
+        - kubectl wait --for=condition=Ready pod/web --timeout=2m
+    - do: "Find the node it got, and who chose it."
+      run:
+        - kubectl get pod web -o wide
+        - kubectl describe pod web
+      see: "Under <code>Events</code>, <code>default-scheduler</code> says <code>Successfully assigned</code>."
+    - do: "Save a Pod that asks for 500 CPUs as <code>web-big.yaml</code>."
+      file:
+        name: web-big.yaml
+        text: |
+          apiVersion: v1
+          kind: Pod
+          metadata:
+            name: web-big
+          spec:
+            containers:
+            - name: web
+              image: nginx:1.27
+              resources:
+                requests:
+                  cpu: "500"
+      run:
+        - kubectl apply -f web-big.yaml
+        - kubectl wait --for=condition=PodScheduled=false pod/web-big --timeout=2m
+        - kubectl describe pod web-big
+      see: "The Pod is <code>Pending</code>. The event says <code>Insufficient cpu</code>."
+    - do: "Clean up."
+      run:
+        - kubectl delete pod web web-big

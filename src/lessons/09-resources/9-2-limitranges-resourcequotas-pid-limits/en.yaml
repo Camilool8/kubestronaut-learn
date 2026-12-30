@@ -138,3 +138,44 @@ examDetails:
   - question: "You make a LimitRange. What happens to the Pods that already run?"
     answer: "Nothing. It checks only new Pods."
     source: { title: "Limit Ranges", url: "https://kubernetes.io/docs/concepts/policy/limit-range/" }
+
+tryIt:
+  lead: "See a Pod be refused, and then accepted with numbers that you did not write."
+  steps:
+    - do: "Save a budget for a team as <code>budget.yaml</code>, in a new Namespace."
+      file:
+        name: budget.yaml
+        text: |
+          apiVersion: v1
+          kind: ResourceQuota
+          metadata:
+            name: team-budget
+          spec:
+            hard:
+              requests.cpu: "1"
+              requests.memory: 1Gi
+              pods: "5"
+      run:
+        - kubectl create namespace team-a
+        - kubectl wait --for=create serviceaccount/default -n team-a --timeout=2m
+        - kubectl apply -n team-a -f budget.yaml
+        - kubectl wait --for=jsonpath='{.status.used.pods}'=0 resourcequota/team-budget -n team-a --timeout=2m
+    - do: "Start a Pod with no numbers."
+      run:
+        - kubectl run plain -n team-a --image=nginx:1.27
+      see: "It is refused: <code>must specify requests.cpu</code> and <code>requests.memory</code>."
+    - do: "Save this file as <code>guard.yaml</code>. It adds a LimitRange. Then try again."
+      file: { name: guard.yaml, lesson: true }
+      run:
+        - kubectl apply -n team-a -f guard.yaml
+        - kubectl run plain -n team-a --image=nginx:1.27
+        - kubectl get pod plain -n team-a -o jsonpath='{.spec.containers[0].resources}'
+      see: "The Pod is made. It has requests and limits that you did not write."
+    - do: "Ask for too much, first for one container and then for the whole team."
+      run:
+        - kubectl run greedy -n team-a --image=nginx:1.27 --overrides='{"spec":{"containers":[{"name":"greedy","image":"nginx:1.27","resources":{"limits":{"cpu":"2"}}}]}}'
+        - kubectl run big -n team-a --image=nginx:1.27 --overrides='{"spec":{"containers":[{"name":"big","image":"nginx:1.27","resources":{"requests":{"cpu":"1"},"limits":{"cpu":"1"}}}]}}'
+      see: "<code>greedy</code> breaks the <code>maximum cpu usage</code>. <code>big</code> gets <code>exceeded quota</code>."
+    - do: "Clean up. The Namespace takes everything with it."
+      run:
+        - kubectl delete namespace team-a

@@ -133,3 +133,34 @@ examDetails:
   - question: "How do you make an Ingress without a file?"
     answer: "<code>kubectl create ingress shop --class=traefik --rule=\"shop.example.com/*=web:80\"</code>. The <code>*</code> makes the path a prefix."
     source: { title: "kubectl create ingress", url: "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_ingress/" }
+
+tryIt:
+  lead: "Apply an Ingress on a cluster with no controller, and see that nothing happens."
+  needs: "Use a cluster with no Ingress controller. A new kind or minikube cluster has none."
+  steps:
+    - do: "Start <code>web</code> and <code>api</code>, each with a Service."
+      run:
+        - kubectl create deployment web --image=nginx:1.29
+        - kubectl create deployment api --image=nginx:1.29
+        - kubectl expose deployment web --port=80
+        - kubectl expose deployment api --port=80
+    - do: "Save this file as <code>shop-ingress.yaml</code> and apply it."
+      file: { name: shop-ingress.yaml, lesson: true }
+      run:
+        - kubectl wait --for=condition=Available deployment/web deployment/api --timeout=2m
+        - kubectl apply -f shop-ingress.yaml
+        - kubectl get ingress shop
+      see: "Kubernetes accepts it, but <code>ADDRESS</code> is empty."
+    - do: "Look for a controller that reads the class <code>traefik</code>."
+      run:
+        - kubectl get ingressclass
+      see: "<code>No resources found</code>. No controller has a class here."
+    - do: "Ask what happened to the rules."
+      run:
+        - kubectl describe ingress shop
+      see: "The two paths are listed, and <code>Events</code> says <code>&lt;none&gt;</code>. Nobody has read them."
+    - do: "Clean up."
+      run:
+        - kubectl delete ingress shop
+        - kubectl delete service web api
+        - kubectl delete deployment web api

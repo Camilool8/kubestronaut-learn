@@ -143,3 +143,67 @@ examDetails:
   - question: "Can a Pod move to another QoS class?"
     answer: "No. A resize that would change its class is refused."
     source: { title: "Resize CPU and Memory Resources assigned to Containers", url: "https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/" }
+
+tryIt:
+  lead: "See three Pods get three QoS classes, and a container get killed for its memory."
+  steps:
+    - do: "Save this file as <code>web.yaml</code> and start the Pod."
+      file: { name: web.yaml, lesson: true }
+      run:
+        - kubectl apply -f web.yaml
+        - kubectl wait --for=condition=Ready pod/web --timeout=2m
+    - do: "Save two more Pods as <code>two.yaml</code>. One has no numbers, one has only limits."
+      file:
+        name: two.yaml
+        text: |
+          apiVersion: v1
+          kind: Pod
+          metadata:
+            name: none
+          spec:
+            containers:
+            - name: app
+              image: busybox:1.36
+              command: ["sleep", "infinity"]
+          ---
+          apiVersion: v1
+          kind: Pod
+          metadata:
+            name: firm
+          spec:
+            containers:
+            - name: app
+              image: busybox:1.36
+              command: ["sleep", "infinity"]
+              resources:
+                limits:
+                  cpu: 100m
+                  memory: 32Mi
+      run:
+        - kubectl apply -f two.yaml
+        - kubectl get pod web none firm -o custom-columns=NAME:.metadata.name,CLASS:.status.qosClass
+      see: "<code>web</code> is <code>Burstable</code>, <code>none</code> is <code>BestEffort</code>, and <code>firm</code> is <code>Guaranteed</code>."
+    - do: "Save a Pod that keeps taking memory as <code>hog.yaml</code>. Its limit is <code>50Mi</code>."
+      file:
+        name: hog.yaml
+        text: |
+          apiVersion: v1
+          kind: Pod
+          metadata:
+            name: hog
+          spec:
+            containers:
+            - name: app
+              image: busybox:1.36
+              command: ["tail", "/dev/zero"]
+              resources:
+                limits:
+                  memory: 50Mi
+      run:
+        - kubectl apply -f hog.yaml
+        - kubectl wait --for=jsonpath='{.status.containerStatuses[0].lastState.terminated.reason}'=OOMKilled pod/hog --timeout=2m
+        - kubectl describe pod hog
+      see: "<code>Last State</code> has the reason <code>OOMKilled</code>. <code>Restart Count</code> is 1 or more."
+    - do: "Clean up."
+      run:
+        - kubectl delete pod web none firm hog --now

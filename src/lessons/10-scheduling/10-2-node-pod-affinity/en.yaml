@@ -130,3 +130,30 @@ examDetails:
   - question: "What does nodeName do?"
     answer: "It names the node, and the scheduler does not look at the Pod at all. It is only for special cases."
     source: { title: "Assigning Pods to Nodes", url: "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/" }
+
+tryIt:
+  lead: "Let a waiting Pod start with a node label, then take the label away."
+  needs: "A test cluster with one node."
+  steps:
+    - do: "Save this file as <code>cache.yaml</code>. It wants nodes with a fast disk."
+      file: { name: cache.yaml, lesson: true }
+      run:
+        - kubectl apply -f cache.yaml
+        - kubectl wait --for=jsonpath='{.status.replicas}'=2 deploy/cache --timeout=2m
+        - kubectl get pods -l app=cache
+      see: "Both Pods are <code>Pending</code>: no node has the label."
+    - do: "Say that your node has a fast disk. The image download can take a minute."
+      run:
+        - kubectl label nodes -l kubernetes.io/os=linux disk=ssd
+        - kubectl wait --for=jsonpath='{.status.readyReplicas}'=1 deploy/cache --timeout=2m
+        - kubectl get pods -l app=cache
+      see: "One Pod is <code>Running</code>. The other stays <code>Pending</code>: two may not share a node."
+    - do: "Take the label away again."
+      run:
+        - kubectl label nodes -l kubernetes.io/os=linux disk-
+        - kubectl get pods -l app=cache
+      see: "The Pod that runs stays <code>Running</code>. The rule counts only when a Pod is placed."
+    - do: "Clean up."
+      run:
+        - kubectl delete deployment cache
+        - kubectl label nodes -l kubernetes.io/os=linux disk-

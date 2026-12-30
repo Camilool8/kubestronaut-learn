@@ -134,3 +134,42 @@ examDetails:
   - question: "How do you make it remove Pods sooner?"
     answer: "Set spec.behavior.scaleDown.stabilizationWindowSeconds, for example to 60. The default is 300 seconds."
     source: { title: "Horizontal Pod Autoscaling", url: "https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/" }
+
+tryIt:
+  lead: "Give an HPA no number to read, and see which limits it still keeps."
+  needs: "Any test cluster. With or without metrics-server, this HPA gets no number."
+  steps:
+    - do: "Save this file as <code>hpa.yaml</code>. Start one Pod, then add the HPA."
+      file: { name: hpa.yaml, lesson: true }
+      run:
+        - kubectl create deployment web --image=nginx:1.29
+        - kubectl apply -f hpa.yaml
+        - kubectl wait --for=jsonpath='{.spec.replicas}'=2 deploy/web --timeout=2m
+        - kubectl rollout status deploy/web --timeout=2m
+      see: "The Deployment goes to two Pods. You asked for one, but the HPA's lowest number is two."
+    - do: "Ask the HPA how busy the Pods are."
+      run:
+        - kubectl wait --for=condition=ScalingActive=False hpa/web --timeout=2m
+        - kubectl get hpa web
+        - kubectl describe hpa web
+      see: "<code>TARGETS</code> says <code>&lt;unknown&gt;</code>. <code>ScalingActive</code> is <code>False</code>, with <code>FailedGetResourceMetric</code>: it has no number."
+    - do: "Go down to one Pod by hand, and wait for the HPA."
+      run:
+        - kubectl scale deploy web --replicas=1
+        - kubectl wait --for=jsonpath='{.spec.replicas}'=2 deploy/web --timeout=2m
+        - kubectl rollout status deploy/web --timeout=2m
+        - kubectl get deploy web
+      see: "<code>READY</code> says <code>2/2</code>. The HPA put your second Pod back."
+    - do: "Now ask for eight Pods."
+      run:
+        - kubectl scale deploy web --replicas=8
+        - kubectl wait --for=jsonpath='{.spec.replicas}'=6 deploy/web --timeout=2m
+        - kubectl rollout status deploy/web --timeout=2m
+        - kubectl get deploy web
+      see: "<code>READY</code> says <code>6/6</code>. Six is the highest number in your file."
+    - do: "Remove the HPA and look once more. Then remove the Deployment."
+      run:
+        - kubectl delete hpa web
+        - kubectl get deploy web
+        - kubectl delete deploy web
+      see: "The six Pods stay when the HPA goes. They leave with the Deployment."

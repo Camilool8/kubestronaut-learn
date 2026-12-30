@@ -136,3 +136,35 @@ steps:
       answer: "An egress gateway. Without one, the bank can see ten addresses, one for each node."
     sceneAlt: >-
       Pods on two nodes call through the egress gateway. The payment service sees its address.
+
+tryIt:
+  lead: "Close the way out of a Pod, and see what still works."
+  needs: "Internet access, and kind 0.24 or newer. Or a new minikube cluster made with <code>--cni=calico</code>."
+  steps:
+    - do: "Start the Pod <code>api</code>, and call an outside site."
+      run:
+        - kubectl run api --image=busybox:1.36 -l app=api -- sleep infinity
+        - kubectl wait --for=condition=Ready pod/api --timeout=2m
+        - kubectl exec api -- nc -zv -w 3 example.com 443
+      see: "<code>open</code>: the Pod can call the internet."
+    - do: "Save this file as <code>api-out.yaml</code> and apply it. It does not allow <code>example.com</code>."
+      file: { name: api-out.yaml, lesson: true }
+      run:
+        - kubectl apply -f api-out.yaml
+        - sleep 3
+    - do: "Call the same site again, then ask for its name."
+      run:
+        - kubectl exec api -- nc -zv -w 3 example.com 443
+        - kubectl exec api -- nslookup example.com
+      see: "The call says <code>Connection timed out</code>. The name still gets its addresses, through port 53."
+    - do: "Give the outside site the short name <code>pay</code>, and call it."
+      run:
+        - kubectl create service externalname pay --external-name example.com
+        - kubectl exec api -- nslookup -type=cname pay.default.svc.cluster.local
+        - kubectl exec api -- nc -zv -w 3 pay 443
+      see: "DNS says <code>canonical name = example.com</code>. The call is still stopped: <code>pay</code> is only a name."
+    - do: "Clean up."
+      run:
+        - kubectl delete service pay
+        - kubectl delete networkpolicy api-out
+        - kubectl delete pod api --now

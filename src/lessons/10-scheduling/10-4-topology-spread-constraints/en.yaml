@@ -121,3 +121,31 @@ steps:
       answer: "No. A node without the label is left out, so the Pods stay Pending."
     sceneAlt: >-
       The Pods are even: 2 in zone a and 2 in zone b.
+
+tryIt:
+  lead: "See Pods wait for a zone, and see running Pods stay where they are."
+  needs: "A test cluster with one node that has no zone label. Clusters on your own computer usually have none."
+  steps:
+    - do: "Save this file as <code>web.yaml</code>. It spreads four Pods over zones."
+      file: { name: web.yaml, lesson: true }
+      run:
+        - kubectl apply -f web.yaml
+        - kubectl wait --for=jsonpath='{.status.replicas}'=4 deploy/web --timeout=2m
+        - kubectl get pods -l app=web
+      see: "All four are <code>Pending</code>: your node is in no zone."
+    - do: "Put your node in zone <code>a</code>."
+      run:
+        - kubectl label nodes -l kubernetes.io/os=linux topology.kubernetes.io/zone=a
+        - kubectl rollout status deploy/web --timeout=2m
+      see: "All four Pods start."
+    - do: "Take the zone away, and ask for two more Pods."
+      run:
+        - kubectl label nodes -l kubernetes.io/os=linux topology.kubernetes.io/zone-
+        - kubectl scale deploy/web --replicas=6
+        - kubectl wait --for=jsonpath='{.status.replicas}'=6 deploy/web --timeout=2m
+        - kubectl get pods -l app=web
+      see: "Four stay <code>Running</code>. The two new ones are <code>Pending</code>."
+    - do: "Clean up."
+      run:
+        - kubectl delete deployment web
+        - kubectl label nodes -l kubernetes.io/os=linux topology.kubernetes.io/zone-
