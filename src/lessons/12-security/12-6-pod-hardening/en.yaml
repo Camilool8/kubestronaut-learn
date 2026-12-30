@@ -142,3 +142,36 @@ examDetails:
   - question: "What does <code>fsGroup</code> do?"
     answer: "Volumes that support it get this group, so a user who is not root can use the files."
     source: { title: "Configure a Security Context for a Pod or Container", url: "https://kubernetes.io/docs/tasks/configure-pod-container/security-context/" }
+
+tryIt:
+  lead: "Run commands as an attacker would, first in a plain Pod, then in a hardened one."
+  needs: "A node that supports user namespaces, for <code>hostUsers: false</code>. A current kind cluster does."
+  steps:
+    - do: "Start a plain Pod. See who you are in it, and save a file."
+      run:
+        - kubectl run plain --image=busybox:1.36 -- sleep infinity
+        - kubectl wait --for=condition=Ready pod/plain --timeout=2m
+        - kubectl exec plain -- id
+        - kubectl exec plain -- touch /bin/tool
+      see: "<code>uid=0(root)</code>, and <code>touch</code> says nothing: the file is saved."
+    - do: "Save this file as <code>app.yaml</code> and start the hardened Pod."
+      file: { name: app.yaml, lesson: true }
+      run:
+        - kubectl apply -f app.yaml
+        - kubectl wait --for=condition=Ready pod/app --timeout=2m
+        - kubectl exec app -- id
+      see: "Now it says <code>uid=10001</code>."
+    - do: "Try to save files again, in two places."
+      run:
+        - kubectl exec app -- touch /bin/tool
+        - kubectl exec app -- touch /tmp/note
+        - kubectl exec app -- ls /tmp
+      see: "<code>/bin/tool</code> fails with <code>Read-only file system</code>. In <code>/tmp</code>, <code>note</code> is saved."
+    - do: "Compare the rights of the main process in each Pod."
+      run:
+        - kubectl exec plain -- grep CapEff /proc/1/status
+        - kubectl exec app -- grep CapEff /proc/1/status
+      see: "The plain Pod shows a number that is not zero. The hardened one shows only zeros."
+    - do: "Clean up."
+      run:
+        - kubectl delete pod plain app --now
