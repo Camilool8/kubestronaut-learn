@@ -130,6 +130,7 @@ steps:
 
 tryIt:
   lead: "Make a Pod that no scheduler looks at, and see how silent that is."
+  needs: "A kind or minikube cluster. There you can see the scheduler as a Pod."
   steps:
     - do: "Save this Pod as <code>late.yaml</code>. It asks for a scheduler that does not run."
       file:
@@ -152,12 +153,12 @@ tryIt:
     - do: "Ask why it waits."
       run:
         - kubectl events --for pod/late
-      see: "<code>No events found</code>. Nobody tried to place the Pod, so nobody wrote a reason."
+      see: "<code>No events found</code> on your first try. Nobody tried to place the Pod, so nobody wrote a reason."
     - do: "Look for the scheduler that the Pod asks for."
       run:
         - kubectl get pod late -o jsonpath='{.spec.schedulerName}{"\n"}'
         - kubectl get pods -n kube-system
-      see: "No Pod is <code>stopped-scheduler</code>. <code>kube-scheduler</code> runs, but this Pod is not its job."
+      see: "No Pod here is named <code>stopped-scheduler</code>. <code>kube-scheduler</code> runs, but this Pod is not its job."
     - do: "Make the Pod again, for the normal scheduler."
       run:
         - kubectl delete pod late --now
