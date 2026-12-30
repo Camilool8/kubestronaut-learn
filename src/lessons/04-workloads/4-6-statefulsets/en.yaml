@@ -141,3 +141,37 @@ examDetails:
   - question: "Can all Pods start at the same time?"
     answer: "Yes, with <code>podManagementPolicy: Parallel</code>. The default is <code>OrderedReady</code>."
     source: { title: "StatefulSets", url: "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/" }
+tryIt:
+  lead: "Delete a database Pod, and see that it comes back with its name and data."
+  steps:
+    - do: "Save this file as <code>db.yaml</code> and start three Pods."
+      file: { name: db.yaml, lesson: true }
+      run:
+        - kubectl apply -f db.yaml
+        - kubectl rollout status statefulset/db --timeout=2m
+        - kubectl get pods -l app=db
+        - kubectl get pvc -l app=db
+      see: "<code>db-0</code>, <code>db-1</code> and <code>db-2</code>, each with its own claim."
+    - do: "Write a file in <code>db-1</code>, then delete that Pod."
+      run:
+        - kubectl exec db-1 -- sh -c "echo order-1 > /usr/share/nginx/html/orders"
+        - kubectl delete pod db-1
+    - do: "Wait for the new <code>db-1</code>, and read the file."
+      run:
+        - kubectl wait --for=create pod/db-1 --timeout=2m
+        - kubectl wait --for=condition=Ready pod/db-1 --timeout=2m
+        - kubectl exec db-1 -- cat /usr/share/nginx/html/orders
+      see: "<code>order-1</code>. The new <code>db-1</code> has the same claim."
+    - do: "Ask for two Pods."
+      run:
+        - kubectl scale statefulset db --replicas=2
+        - kubectl wait --for=delete pod/db-2 --timeout=2m
+        - kubectl get pods -l app=db
+        - kubectl get pvc -l app=db
+      see: "<code>db-2</code> is gone, but the claim <code>data-db-2</code> stays."
+    - do: "Clean up. You delete the claims yourself."
+      run:
+        - kubectl delete -f db.yaml
+        - kubectl wait --for=delete pod -l app=db --timeout=2m
+        - kubectl delete pvc -l app=db
+      see: "The disks go too, because this class deletes a disk with its claim."

@@ -180,3 +180,29 @@ examDetails:
   - question: "How long does the kubelet wait between restarts?"
     answer: "10 seconds, then 20, then 40, up to 5 minutes. After 10 minutes without a problem, the wait starts over."
     source: { title: "Pod Lifecycle", url: "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/" }
+tryIt:
+  lead: "Stop a container, then delete its Pod, and see what comes back."
+  steps:
+    - do: "Save this file as <code>web.yaml</code> and start the Pod."
+      file: { name: web.yaml, lesson: true }
+      run:
+        - kubectl apply -f web.yaml
+        - kubectl wait --for=condition=Ready pod/web --timeout=2m
+        - kubectl get pod web
+      see: "<code>2/2</code> containers are ready."
+    - do: "Ask for the page from <code>writer</code>, on <code>localhost</code>."
+      run:
+        - kubectl exec web -c writer -- wget -qO- localhost:80
+      see: "You get a date. <code>writer</code> wrote it, and <code>nginx</code> served it."
+    - do: "Stop <code>nginx</code>. The kubelet starts it again."
+      run:
+        - kubectl exec web -c nginx -- nginx -s stop
+        - kubectl wait --for=jsonpath='{.status.containerStatuses[0].restartCount}'=1 pod/web --timeout=2m
+        - kubectl wait --for=condition=Ready pod/web --timeout=2m
+        - kubectl get pod web
+      see: "The same Pod, and <code>RESTARTS</code> says 1."
+    - do: "Now delete the Pod, and look for it."
+      run:
+        - kubectl delete pod web --now
+        - kubectl get pods -l app=web
+      see: "<code>No resources found</code>. Nothing replaces this Pod."

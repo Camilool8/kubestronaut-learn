@@ -145,3 +145,55 @@ examDetails:
   - question: "How do you use more than one kubeconfig file?"
     answer: "List them in the variable <code>KUBECONFIG</code>, and <code>kubectl</code> joins them. The option <code>--kubeconfig</code> takes one file only."
     source: { title: "Organizing Cluster Access Using kubeconfig Files", url: "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/" }
+
+tryIt:
+  lead: "Switch contexts in a practice file, and see where the same command goes."
+  needs: "Only <code>kubectl</code>. Your own kubeconfig is not changed."
+  steps:
+    - do: "Save this file as <code>practice-config</code>. Nothing listens at its two addresses."
+      file:
+        name: practice-config
+        text: |
+          apiVersion: v1
+          kind: Config
+          clusters:
+          - name: dev
+            cluster:
+              server: http://localhost:6001
+          - name: prod
+            cluster:
+              server: http://localhost:6002
+          users:
+          - name: ana
+            user: {}
+          contexts:
+          - name: dev
+            context:
+              cluster: dev
+              user: ana
+              namespace: shop
+          - name: prod
+            context:
+              cluster: prod
+              user: ana
+          current-context: dev
+      run:
+        - kubectl --kubeconfig=practice-config config get-contexts
+      see: "The <code>*</code> is at <code>dev</code>."
+    - do: "Ask for Pods. The error shows where <code>kubectl</code> went."
+      run:
+        - kubectl --kubeconfig=practice-config get pods
+      see: "The last line names <code>localhost:6001</code>, the address of <code>dev</code>."
+    - do: "Switch the context, and type the same command."
+      run:
+        - kubectl --kubeconfig=practice-config config use-context prod
+        - kubectl --kubeconfig=practice-config get pods
+      see: "Now the last line names <code>localhost:6002</code>, the address of <code>prod</code>."
+    - do: "Send one command to <code>dev</code>, and then look at the context."
+      run:
+        - kubectl --kubeconfig=practice-config --context=dev get pods
+        - kubectl --kubeconfig=practice-config config current-context
+      see: "The error names <code>localhost:6001</code>, but the context in use is still <code>prod</code>."
+    - do: "Clean up."
+      run:
+        - rm practice-config

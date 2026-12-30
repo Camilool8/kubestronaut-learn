@@ -126,3 +126,32 @@ examDetails:
   - question: "Which fields can only be a variable, and not a file?"
     answer: "The node name, the Pod's IP address and the name of its ServiceAccount are some of them."
     source: { title: "Downward API", url: "https://kubernetes.io/docs/concepts/workloads/pods/downward-api/" }
+
+tryIt:
+  lead: "Let a Pod tell you its name, then change its label and read again."
+  steps:
+    - do: "Save this file as <code>web.yaml</code> and start the Pod."
+      file: { name: web.yaml, lesson: true }
+      run:
+        - kubectl apply -f web.yaml
+        - kubectl wait --for=condition=Ready pod/web --timeout=2m
+    - do: "Ask the container for its Pod's name and labels."
+      run:
+        - kubectl exec web -- printenv POD_NAME
+        - kubectl exec web -- cat /etc/podinfo/labels
+      see: "The name is <code>web</code>. The file has <code>app=\"shop\"</code>."
+    - do: "Change the label, and wait until the file follows. This can take two minutes."
+      run:
+        - kubectl label pod web app=store --overwrite
+        - kubectl exec web -- timeout 180 sh -c 'until grep -q store /etc/podinfo/labels; do sleep 2; done'
+        - kubectl get pod web
+        - kubectl exec web -- cat /etc/podinfo/labels
+      see: "<code>RESTARTS</code> still says 0, and the file has <code>app=\"store\"</code>."
+    - do: "List the two folders of files that come from many sources."
+      run:
+        - kubectl exec web -- ls /etc/podinfo
+        - kubectl exec web -- ls /var/run/secrets/kubernetes.io/serviceaccount
+      see: "Your folder has <code>ca.crt</code> and <code>labels</code>. The built-in one has <code>ca.crt</code>, <code>namespace</code> and <code>token</code>."
+    - do: "Clean up."
+      run:
+        - kubectl delete -f web.yaml --now

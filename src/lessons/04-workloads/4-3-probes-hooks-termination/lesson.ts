@@ -40,7 +40,7 @@ export default defineLesson<State>({
       "      failureThreshold: 30",
       "    readinessProbe:",
       "      httpGet: { path: /, port: 80 }",
-      "      periodSeconds: 5",
+      "      periodSeconds: 2",
       "    livenessProbe:",
       "      httpGet: { path: /, port: 80 }",
       "      periodSeconds: 5",
