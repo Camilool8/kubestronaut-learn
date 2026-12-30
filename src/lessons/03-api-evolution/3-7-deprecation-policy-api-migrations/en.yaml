@@ -130,3 +130,42 @@ examDetails:
   - question: "Which metric shows that something still uses a deprecated version?"
     answer: "<code>apiserver_requested_deprecated_apis</code>, on the API server."
     source: { title: "Deprecated API Migration Guide", url: "https://kubernetes.io/docs/reference/using-api/deprecation-guide/" }
+
+tryIt:
+  lead: "Apply a manifest with a removed API version, and fix it."
+  steps:
+    - do: "Save this file as <code>legacy.yaml</code> and apply it."
+      file: { name: legacy.yaml, lesson: true }
+      run:
+        - kubectl apply -f legacy.yaml
+      see: "It fails with <code>no matches for kind \"CronJob\" in version \"batch/v1beta1\"</code>."
+    - do: "Ask the cluster which version of CronJob it knows."
+      run:
+        - kubectl api-resources --api-group=batch
+      see: "<code>cronjobs</code> shows <code>batch/v1</code>."
+    - do: "Change line 1 to <code>batch/v1</code>. Save the file and apply it."
+      file:
+        name: legacy.yaml
+        text: |
+          apiVersion: batch/v1
+          kind: CronJob
+          metadata:
+            name: report
+          spec:
+            schedule: "0 2 * * *"
+            jobTemplate:
+              spec:
+                template:
+                  spec:
+                    restartPolicy: OnFailure
+                    containers:
+                    - name: report
+                      image: busybox:1.36
+                      command: ["sh", "-c", "date"]
+      run:
+        - kubectl apply -f legacy.yaml
+        - kubectl get cronjobs
+      see: "<code>report</code> is in the list."
+    - do: "Clean up."
+      run:
+        - kubectl delete cronjob report

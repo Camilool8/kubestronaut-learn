@@ -147,3 +147,28 @@ examDetails:
   - question: "How can one image name work on two types of processor?"
     answer: "The name can lead to an <b>image index</b>. It points to a manifest for each type, so each machine can get the one that fits."
     source: { title: "Images", url: "https://kubernetes.io/docs/concepts/containers/images/" }
+
+tryIt:
+  lead: "Find the digest behind a tag, and start a Pod that asks for exactly that."
+  needs: "A cluster whose container runtime is containerd, such as kind."
+  steps:
+    - do: "Start a Pod from a tag."
+      run:
+        - kubectl run web --image=nginx:1.27
+        - kubectl wait --for=condition=Ready pod/web --timeout=2m
+    - do: "Ask which image the container really got."
+      run:
+        - kubectl get pod web -o jsonpath='{.status.containerStatuses[0].imageID}{"\n"}'
+      see: "A name that ends in <code>@sha256:</code> and a long code. That is the digest."
+    - do: "Start a second Pod that asks for that digest instead of the tag."
+      run:
+        - kubectl run pinned --image="$(kubectl get pod web -o jsonpath='{.status.containerStatuses[0].imageID}')"
+        - kubectl wait --for=condition=Ready pod/pinned --timeout=2m
+    - do: "Compare what each Pod asked for."
+      run:
+        - kubectl get pod web pinned -o custom-columns='NAME:.metadata.name,ASKED:.spec.containers[0].image'
+        - kubectl get pod web pinned -o custom-columns='NAME:.metadata.name,GOT:.status.containerStatuses[0].imageID'
+      see: "<code>ASKED</code> differs: a tag and a digest. <code>GOT</code> is the same image."
+    - do: "Clean up. The image stays on the node."
+      run:
+        - kubectl delete pod web pinned

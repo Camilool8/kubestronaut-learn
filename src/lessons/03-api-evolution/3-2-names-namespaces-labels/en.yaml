@@ -177,3 +177,29 @@ examDetails:
   - question: "How do you list Pods by phase instead of by label?"
     answer: "With a field selector: <code>kubectl get pods --field-selector status.phase=Running</code>."
     source: { title: "Field Selectors", url: "https://kubernetes.io/docs/concepts/overview/working-with-objects/field-selectors/" }
+
+tryIt:
+  lead: "Use one name twice, and then pick Pods by their labels."
+  needs: "A cluster with no namespace called <code>dev</code> or <code>prod</code>. The last step deletes both."
+  steps:
+    - do: "Make two namespaces."
+      run:
+        - kubectl create namespace dev
+        - kubectl create namespace prod
+    - do: "Save this file as <code>web.yaml</code>. It makes a Pod called <code>web</code> in <code>dev</code>."
+      file: { name: web.yaml, lesson: true }
+      run:
+        - kubectl apply -f web.yaml
+        - kubectl run web -n prod --image=nginx:1.27 --labels=app=web,tier=frontend
+    - do: "Try to make a second Pod called <code>web</code> in <code>dev</code>."
+      run:
+        - kubectl run web -n dev --image=nginx:1.27
+      see: "It is refused with <code>AlreadyExists</code>. In <code>prod</code>, the same name was fine."
+    - do: "Look for Pods by a label, then by the annotation in the file."
+      run:
+        - kubectl get pods -A -l app=web
+        - kubectl get pods -A -l example.com/commit=4f2a91c
+      see: "The label finds both Pods. The annotation finds <code>No resources</code>."
+    - do: "Clean up. The Pods go with their namespaces."
+      run:
+        - kubectl delete namespace dev prod

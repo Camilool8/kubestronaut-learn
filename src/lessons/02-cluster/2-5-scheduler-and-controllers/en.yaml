@@ -146,3 +146,41 @@ examDetails:
   - question: "Which three controllers are in the cloud controller manager?"
     answer: "The <b>node</b>, <b>route</b> and <b>service</b> controllers."
     source: { title: "Cloud Controller Manager", url: "https://kubernetes.io/docs/concepts/architecture/cloud-controller/" }
+
+tryIt:
+  lead: "Ask for more CPU than any node has, read why the Pod waits, then ask for less."
+  steps:
+    - do: "Save this file as <code>big.yaml</code> and create the Pod."
+      file: { name: big.yaml, lesson: true }
+      run:
+        - kubectl apply -f big.yaml
+        - kubectl wait --for=condition=PodScheduled=false pod/big --timeout=2m
+        - kubectl get pod big -o wide
+      see: "<code>STATUS</code> says <code>Pending</code>, and <code>NODE</code> says <code>&lt;none&gt;</code>."
+    - do: "Read why it waits."
+      run:
+        - kubectl describe pod big
+      see: "Under <code>Events</code>, <code>FailedScheduling</code> says <code>Insufficient cpu</code>."
+    - do: "Save the file again, now with a small request, and make the Pod again."
+      file:
+        name: big.yaml
+        text: |
+          apiVersion: v1
+          kind: Pod
+          metadata:
+            name: big
+          spec:
+            containers:
+            - name: app
+              image: nginx:1.27
+              resources:
+                requests:
+                  cpu: 100m
+      run:
+        - kubectl replace --force -f big.yaml
+        - kubectl wait --for=condition=Ready pod/big --timeout=2m
+        - kubectl get pod big -o wide
+      see: "It is <code>Running</code>, and <code>NODE</code> has a name. The scheduler wrote it there."
+    - do: "Clean up."
+      run:
+        - kubectl delete -f big.yaml

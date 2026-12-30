@@ -153,3 +153,50 @@ examDetails:
   - question: "In which field does the API server list the field managers?"
     answer: "<code>metadata.managedFields</code>."
     source: { title: "Server-Side Apply", url: "https://kubernetes.io/docs/reference/using-api/server-side-apply/" }
+
+tryIt:
+  lead: "Change a Deployment by hand, apply your file again, and see which number wins."
+  steps:
+    - do: "Save this file as <code>web.yaml</code> and apply it. This can take a minute."
+      file: { name: web.yaml, lesson: true }
+      run:
+        - kubectl apply -f web.yaml
+        - kubectl rollout status deployment/web --timeout=2m
+    - do: "Act as someone else and ask for 5 copies. Then apply your file again."
+      run:
+        - kubectl scale deployment web --replicas=5
+        - kubectl apply -f web.yaml
+        - kubectl get deployment web -o jsonpath='{.spec.replicas}{"\n"}'
+      see: "<code>3</code>. The 5 is gone, and the apply did not warn you."
+    - do: "Ask for 5 again, and apply on the server side."
+      run:
+        - kubectl scale deployment web --replicas=5
+        - kubectl apply --server-side -f web.yaml
+      see: "The apply is refused: a <code>conflict</code> on <code>.spec.replicas</code>."
+    - do: "Let the other person keep the number. Save this file, without the replicas line."
+      file:
+        name: web.yaml
+        text: |
+          apiVersion: apps/v1
+          kind: Deployment
+          metadata:
+            name: web
+          spec:
+            selector:
+              matchLabels:
+                app: web
+            template:
+              metadata:
+                labels:
+                  app: web
+              spec:
+                containers:
+                - name: nginx
+                  image: nginx:1.27
+      run:
+        - kubectl apply --server-side -f web.yaml
+        - kubectl get deployment web -o jsonpath='{.spec.replicas}{"\n"}'
+      see: "The apply works, and the number is still <code>5</code>."
+    - do: "Clean up."
+      run:
+        - kubectl delete deployment web

@@ -133,3 +133,26 @@ examDetails:
   - question: "Which code does the API server send when a version is too old for a watch?"
     answer: "<code>410 Gone</code>. The client then has to get the full list again."
     source: { title: "Kubernetes API Concepts", url: "https://kubernetes.io/docs/reference/using-api/api-concepts/" }
+
+tryIt:
+  lead: "Talk to the API server by hand, and catch up on a change that you missed."
+  steps:
+    - do: "Create a Pod, and see which request <code>kubectl</code> sends to read it."
+      run:
+        - kubectl run web --image=nginx:1.27
+        - kubectl wait --for=condition=Ready pod/web --timeout=2m
+        - kubectl get pod web -v=6 2>&1 | grep GET
+      see: "A <code>GET</code> request for <code>/api/v1/namespaces/default/pods/web</code>."
+    - do: "Send the same request yourself."
+      run:
+        - kubectl get --raw /api/v1/namespaces/default/pods/web | cut -c1-100
+      see: "The start of the answer, with <code>\"kind\":\"Pod\"</code>."
+    - do: "Note the version, change the Pod, then watch from the old version. The watch ends after five seconds."
+      run:
+        - seen=$(kubectl get pod web -o jsonpath='{.metadata.resourceVersion}')
+        - kubectl label pod web colour=blue
+        - kubectl get --raw "/api/v1/namespaces/default/pods?watch=1&resourceVersion=$seen&timeoutSeconds=5" | cut -c1-100
+      see: "A line with <code>MODIFIED</code>. You asked after the change, and the API server still sent it."
+    - do: "Clean up."
+      run:
+        - kubectl delete pod web
