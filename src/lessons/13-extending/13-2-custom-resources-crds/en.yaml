@@ -140,3 +140,44 @@ examDetails:
   - question: "How do you see which fields a custom resource has?"
     answer: "With kubectl explain, as for every kind. It reads the schema of the CRD."
     source: { title: "kubectl explain", url: "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_explain/" }
+
+tryIt:
+  lead: "Teach your cluster the kind Backup, then see what it does with one."
+  steps:
+    - do: "Save this file as <code>nightly.yaml</code> and send it. Your cluster does not know the kind yet."
+      file:
+        name: nightly.yaml
+        text: |
+          apiVersion: shop.example.com/v1
+          kind: Backup
+          metadata:
+            name: nightly
+          spec:
+            schedule: "0 2 * * *"
+            keep: 7
+      run:
+        - kubectl apply -f nightly.yaml
+      see: "An error. On a new cluster it says <code>no matches for kind \"Backup\"</code>."
+    - do: "Save the CRD as <code>backup-crd.yaml</code>. Add the kind, then send the same Backup again."
+      file: { name: backup-crd.yaml, lesson: true }
+      run:
+        - kubectl apply -f backup-crd.yaml
+        - kubectl wait --for=condition=Established crd/backups.shop.example.com --timeout=2m
+        - kubectl apply -f nightly.yaml
+        - kubectl get backups
+      see: "Now it works, and <code>nightly</code> is in the list."
+    - do: "Try to set <code>keep</code> to 0. Then look for work that the Backup started."
+      run:
+        - kubectl patch backup nightly --type=merge -p '{"spec":{"keep":0}}'
+        - kubectl get pods,jobs
+      see: "The API server refuses the 0, and names <code>spec.keep</code>. No Pod and no Job was made for the Backup."
+    - do: "Delete the CRD, create it again, and look for your Backup."
+      run:
+        - kubectl delete crd backups.shop.example.com
+        - kubectl apply -f backup-crd.yaml
+        - kubectl wait --for=condition=Established crd/backups.shop.example.com --timeout=2m
+        - kubectl get backups
+      see: "<code>No resources found</code>. The Backup was deleted with the CRD."
+    - do: "Clean up."
+      run:
+        - kubectl delete crd backups.shop.example.com

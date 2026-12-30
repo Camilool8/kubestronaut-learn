@@ -139,3 +139,33 @@ examDetails:
   - question: "How do you see all that a ServiceAccount may do?"
     answer: "<code>kubectl auth can-i --list -n dev --as=system:serviceaccount:dev:ci</code>"
     source: { title: "kubectl auth can-i", url: "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_auth/kubectl_auth_can-i/" }
+
+tryIt:
+  lead: "Give a build tool one right, and see where that right ends."
+  needs: "A cluster with no namespace called <code>dev</code> or <code>prod</code>. The last step deletes both."
+  steps:
+    - do: "Make two namespaces and a ServiceAccount, and ask what it may do."
+      run:
+        - kubectl create namespace dev
+        - kubectl create namespace prod
+        - kubectl create serviceaccount ci -n dev
+        - kubectl auth can-i list pods -n dev --as=system:serviceaccount:dev:ci
+      see: "The answer is <code>no</code>."
+    - do: "Save this file as <code>rbac.yaml</code>, apply it, and ask again."
+      file: { name: rbac.yaml, lesson: true }
+      run:
+        - kubectl apply -f rbac.yaml
+        - kubectl auth can-i list pods -n dev --as=system:serviceaccount:dev:ci
+        - kubectl auth can-i delete pods -n dev --as=system:serviceaccount:dev:ci
+        - kubectl auth can-i list pods -n prod --as=system:serviceaccount:dev:ci
+      see: "<code>yes</code> to list in <code>dev</code>. <code>no</code> to delete, and <code>no</code> in <code>prod</code>."
+    - do: "Give <code>ci</code> the ready ClusterRole <code>view</code>, in <code>prod</code> only."
+      run:
+        - kubectl create rolebinding ci-view -n prod --clusterrole=view --serviceaccount=dev:ci
+        - kubectl auth can-i list pods -n prod --as=system:serviceaccount:dev:ci
+        - kubectl auth can-i get secrets -n prod --as=system:serviceaccount:dev:ci
+        - kubectl auth can-i list pods -n default --as=system:serviceaccount:dev:ci
+      see: "<code>yes</code> for Pods in <code>prod</code>. Secrets and <code>default</code> still say <code>no</code>."
+    - do: "Clean up. The rights go with the namespaces, and <code>view</code> stays."
+      run:
+        - kubectl delete namespace dev prod

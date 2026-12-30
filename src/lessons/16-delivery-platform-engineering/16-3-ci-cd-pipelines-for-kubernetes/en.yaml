@@ -118,3 +118,23 @@ steps:
       answer: "It did not wait. kubectl rollout status waits for the Pods, and fails when they are not ready in time."
     sceneAlt: >-
       CI goes from your computer to the image. CD goes into the cluster.
+
+tryIt:
+  lead: "Release a broken image, and see which command notices it."
+  steps:
+    - do: "Start an app that works."
+      run:
+        - kubectl create deployment web --image=nginx:1.29
+        - kubectl rollout status deployment/web --timeout=2m
+    - do: "Change the image to one that does not exist, as a bad release would."
+      run:
+        - kubectl set image deployment/web nginx=nginx:no-such-tag
+      see: "<code>image updated</code>. Nothing says that something is wrong."
+    - do: "Now wait for the Pods, as a pipeline must. This takes 30 seconds."
+      run:
+        - kubectl rollout status deployment/web --timeout=30s
+        - kubectl get pods
+      see: "<code>error: timed out waiting for the condition</code>. The old Pod still runs, and the new one cannot get its image."
+    - do: "Clean up."
+      run:
+        - kubectl delete deployment web

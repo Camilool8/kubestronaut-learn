@@ -126,3 +126,38 @@ steps:
       answer: "The network plugin on this node. The runtime found no settings for it."
     sceneAlt: >-
       All parts are plugged in, and the Pod web runs.
+
+tryIt:
+  lead: "Find your runtime, then ask for hardware that no plugin offers."
+  steps:
+    - do: "Look which container runtime your node has."
+      run:
+        - kubectl get nodes -o wide
+      see: "The column <code>CONTAINER-RUNTIME</code> names it, for example <code>containerd</code>."
+    - do: "Save this file as <code>gpu.yaml</code>. This Pod asks for one GPU of a made-up kind."
+      file:
+        name: gpu.yaml
+        text: |
+          apiVersion: v1
+          kind: Pod
+          metadata:
+            name: gpu
+          spec:
+            containers:
+            - name: app
+              image: nginx:1.29
+              resources:
+                limits:
+                  example.com/gpu: 1
+      run:
+        - kubectl apply -f gpu.yaml
+        - kubectl wait --for=condition=PodScheduled=False pod/gpu --timeout=2m
+        - kubectl get pod gpu
+      see: "The Pod stays <code>Pending</code>."
+    - do: "Ask why."
+      run:
+        - kubectl describe pod gpu
+      see: "The events at the end say <code>Insufficient example.com/gpu</code>. No device plugin offers it."
+    - do: "Clean up."
+      run:
+        - kubectl delete pod gpu

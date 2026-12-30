@@ -130,3 +130,43 @@ steps:
       answer: "At the APIServices. If one is not available, Kubernetes cannot look into its group."
     sceneAlt: >-
       The API server and its three helpers: aggregation, admission, conversion.
+
+tryIt:
+  lead: "Point an API group at a server that is not there, then delete a namespace."
+  needs: "Use a test cluster that only you use. If you stop early, run the last step: until then, no namespace can be deleted."
+  steps:
+    - do: "Save this file as <code>demo-api.yaml</code>. It names a Service that does not exist."
+      file:
+        name: demo-api.yaml
+        text: |
+          apiVersion: apiregistration.k8s.io/v1
+          kind: APIService
+          metadata:
+            name: v1.demo.example.com
+          spec:
+            group: demo.example.com
+            version: v1
+            service:
+              name: nobody
+              namespace: default
+            groupPriorityMinimum: 100
+            versionPriority: 100
+      run:
+        - kubectl apply -f demo-api.yaml
+        - kubectl wait --for=condition=Available=False apiservice/v1.demo.example.com --timeout=2m
+        - kubectl get apiservice v1.demo.example.com
+        - kubectl get --raw /apis/demo.example.com/v1
+      see: "<code>AVAILABLE</code> says <code>False (ServiceNotFound)</code>. Asking the group gives <code>ServiceUnavailable</code>."
+    - do: "Make an empty namespace, and delete it."
+      run:
+        - kubectl create namespace old
+        - kubectl delete namespace old --wait=false
+        - kubectl wait --for=condition=NamespaceDeletionDiscoveryFailure=True namespace/old --timeout=2m
+        - kubectl get namespace old
+      see: "The namespace is empty, but it stays in <code>Terminating</code>."
+    - do: "Remove the APIService. The namespace can now go. This can take a minute."
+      run:
+        - kubectl delete -f demo-api.yaml
+        - kubectl wait --for=delete namespace/old --timeout=2m
+        - kubectl get namespace old
+      see: "<code>NotFound</code>: the namespace is gone."

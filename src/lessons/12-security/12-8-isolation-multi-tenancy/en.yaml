@@ -122,3 +122,44 @@ steps:
       answer: "The Pod does not start. Its events say why."
     sceneAlt: >-
       Two clusters, one for each team: they share nothing.
+
+tryIt:
+  lead: "Call one team's app from another team's namespace, and then close the way."
+  needs: "A network plugin that supports NetworkPolicy, as in a current kind cluster."
+  steps:
+    - do: "Give each team a namespace, with an app in one and a client in the other."
+      run:
+        - kubectl create namespace team-a
+        - kubectl create namespace team-b
+        - kubectl create deployment web -n team-b --image=nginx:1.27 --port=80
+        - kubectl expose deployment web -n team-b --port=80
+    - do: "Start the client, and wait for both."
+      run:
+        - kubectl run client -n team-a --image=busybox:1.36 -- sleep infinity
+        - kubectl wait --for=condition=Ready pod/client -n team-a --timeout=2m
+        - kubectl rollout status deployment/web -n team-b --timeout=2m
+    - do: "Call the app of the other team."
+      run:
+        - kubectl exec -n team-a client -- wget -qO- -T 2 http://web.team-b
+      see: "The page says <code>Welcome to nginx!</code> The namespaces did not stop the call."
+    - do: "Save this file as <code>deny.yaml</code>. It lets no call into <code>team-b</code>."
+      file:
+        name: deny.yaml
+        text: |
+          apiVersion: networking.k8s.io/v1
+          kind: NetworkPolicy
+          metadata:
+            name: deny-all
+            namespace: team-b
+          spec:
+            podSelector: {}
+            policyTypes: ["Ingress"]
+      run:
+        - kubectl apply -f deny.yaml
+        - sleep 3
+        - kubectl exec -n team-a client -- wget -qO- -T 2 http://web.team-b
+      see: "The same call now fails with <code>download timed out</code>."
+    - do: "Clean up."
+      run:
+        - kubectl delete pod client -n team-a --now
+        - kubectl delete namespace team-a team-b

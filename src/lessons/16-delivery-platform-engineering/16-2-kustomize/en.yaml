@@ -138,3 +138,61 @@ steps:
       answer: "The kustomization.yaml in the overlay of production. The base stays the same for all."
     sceneAlt: >-
       The overlays prod and staging point at the base. The result of prod runs in the namespace shop-prod.
+
+tryIt:
+  lead: "Build a production version of an app, without changing its plain files."
+  needs: "Open your terminal in a new, empty folder."
+  steps:
+    - do: "Save this patch as <code>memory.yaml</code>. Then make the folders, the Deployment file and the namespace."
+      file:
+        name: memory.yaml
+        text: |
+          apiVersion: apps/v1
+          kind: Deployment
+          metadata:
+            name: web
+          spec:
+            template:
+              spec:
+                containers:
+                - name: nginx
+                  envFrom:
+                  - configMapRef:
+                      name: settings
+                  resources:
+                    limits:
+                      memory: 128Mi
+      run:
+        - mkdir -p base overlays/prod
+        - mv memory.yaml overlays/prod/memory.yaml
+        - kubectl create deployment web --image=nginx:1.29 --dry-run=client -o yaml > base/deployment.yaml
+        - kubectl create namespace shop-prod
+    - do: "Save this file as <code>base/kustomization.yaml</code>. It lists the files of the base."
+      file:
+        name: base/kustomization.yaml
+        text: |
+          resources:
+          - deployment.yaml
+      run:
+        - kubectl kustomize base
+      see: "The plain Deployment <code>web</code>, with 1 replica."
+    - do: "Save the overlay as <code>overlays/prod/kustomization.yaml</code>. Look at the result, then apply it."
+      file: { name: overlays/prod/kustomization.yaml, lesson: true }
+      run:
+        - kubectl kustomize overlays/prod
+        - kubectl apply -k overlays/prod
+        - kubectl rollout status deployment/prod-web -n shop-prod --timeout=2m
+        - kubectl get configmaps -n shop-prod
+      see: "The result says <code>prod-web</code>, 3 replicas and <code>nginx:1.28</code>. The ConfigMap name ends in a hash."
+    - do: "Change the color in the overlay from green to blue, and apply again."
+      run:
+        - sed -i.bak 's/color=green/color=blue/' overlays/prod/kustomization.yaml
+        - kubectl apply -k overlays/prod
+        - kubectl rollout status deployment/prod-web -n shop-prod --timeout=2m
+        - kubectl get configmaps,replicasets -n shop-prod
+      see: "A second <code>prod-settings</code> ConfigMap with a new hash. A new ReplicaSet runs the 3 Pods."
+    - do: "Clean up."
+      run:
+        - kubectl delete namespace shop-prod
+        - rm base/deployment.yaml base/kustomization.yaml overlays/prod/memory.yaml overlays/prod/kustomization.yaml overlays/prod/kustomization.yaml.bak
+        - rmdir base overlays/prod overlays

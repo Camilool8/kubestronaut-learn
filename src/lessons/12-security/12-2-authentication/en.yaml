@@ -132,3 +132,25 @@ examDetails:
   - question: "Which group does every known caller have?"
     answer: "<code>system:authenticated</code>. Callers without a proof are in <code>system:unauthenticated</code>."
     source: { title: "Authenticating", url: "https://kubernetes.io/docs/reference/access-authn-authz/authentication/" }
+
+tryIt:
+  lead: "Ask the cluster who you are, and then look for its list of people."
+  steps:
+    - do: "Ask the API server who you are."
+      run:
+        - kubectl auth whoami
+      see: "<code>Username</code> and <code>Groups</code>. The API server read them from your proof."
+    - do: "Make a ServiceAccount for a program. Then look for the users."
+      run:
+        - kubectl create serviceaccount shop
+        - kubectl get serviceaccount shop
+        - kubectl get users
+      see: "The ServiceAccount is there. For users, the cluster has no resource type <code>users</code>."
+    - do: "Ask the API server to treat you as <code>ana</code>. Nobody ever made this user."
+      run:
+        - kubectl auth whoami --as=ana --as-group=dev
+        - kubectl get pods --as=ana --as-group=dev
+      see: "It accepts <code>ana</code>, because an administrator may act as others. <code>Forbidden</code>: <code>ana</code> may not list Pods."
+    - do: "Clean up."
+      run:
+        - kubectl delete serviceaccount shop

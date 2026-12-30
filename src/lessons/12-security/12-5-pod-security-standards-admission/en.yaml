@@ -134,3 +134,58 @@ examDetails:
   - question: "How do you test a stricter level before you use it?"
     answer: "<code>kubectl label --dry-run=server --overwrite ns shop pod-security.kubernetes.io/enforce=restricted</code> lists the Pods that break it."
     source: { title: "Enforce Pod Security Standards with Namespace Labels", url: "https://kubernetes.io/docs/tasks/configure-pod-container/enforce-standards-namespace-labels/" }
+
+tryIt:
+  lead: "Get a warning first, then make the level strict, and see which Pods get in."
+  steps:
+    - do: "Save this file as <code>shop.yaml</code>. Then try a privileged Pod and a plain one."
+      file: { name: shop.yaml, lesson: true }
+      run:
+        - kubectl apply -f shop.yaml
+        - kubectl run root -n shop --image=nginx:1.27 --privileged
+        - kubectl run web -n shop --image=nginx:1.27
+        - kubectl wait --for=condition=Ready pod/web -n shop --timeout=2m
+      see: "<code>root</code> is <code>Forbidden</code>. <code>web</code> gets a <code>Warning</code>, but it starts."
+    - do: "Try the strict level without a change, and then switch it on."
+      run:
+        - kubectl label --dry-run=server --overwrite ns shop pod-security.kubernetes.io/enforce=restricted
+        - kubectl label --overwrite ns shop pod-security.kubernetes.io/enforce=restricted
+        - kubectl get pod web -n shop
+      see: "The warnings name <code>web</code>. It is still <code>Running</code>, because only new Pods are checked."
+    - do: "Make a Deployment with the same plain image."
+      run:
+        - kubectl create deployment api -n shop --image=nginx:1.27
+        - kubectl wait --for=condition=ReplicaFailure deployment/api -n shop --timeout=2m
+        - kubectl get deployment api -n shop
+        - kubectl get events -n shop --field-selector=reason=FailedCreate
+      see: "The Deployment is accepted, but shows <code>0/1</code>. The events say why its Pod is refused."
+    - do: "Save a hardened Pod as <code>app.yaml</code>, and try it."
+      file:
+        name: app.yaml
+        text: |
+          apiVersion: v1
+          kind: Pod
+          metadata:
+            name: app
+          spec:
+            securityContext:
+              runAsNonRoot: true
+              runAsUser: 10001
+              seccompProfile:
+                type: RuntimeDefault
+            containers:
+            - name: app
+              image: busybox:1.36
+              command: ["sleep", "infinity"]
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+      run:
+        - kubectl apply -f app.yaml -n shop
+        - kubectl wait --for=condition=Ready pod/app -n shop --timeout=2m
+      see: "No warning, and the Pod starts."
+    - do: "Clean up."
+      run:
+        - kubectl delete pod app -n shop --now
+        - kubectl delete namespace shop

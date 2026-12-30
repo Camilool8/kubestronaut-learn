@@ -127,3 +127,21 @@ steps:
       answer: "No. Only what is written after that is locked. Write all Secrets again."
     sceneAlt: >-
       The real password is in the secrets manager, the main key is in the key service, and etcd is locked.
+
+tryIt:
+  lead: "Read a Secret straight from etcd, around the API server."
+  needs: "A kind or kubeadm cluster where you are the administrator, with no encryption at rest."
+  steps:
+    - do: "Make a Secret with a harmless word, and ask <code>kubectl</code> to describe it."
+      run:
+        - kubectl create secret generic db --from-literal=FLOWER=sunflower
+        - kubectl describe secret db
+      see: "It shows <code>9 bytes</code>, not the word."
+    - do: "Read the same Secret from etcd."
+      run:
+        - >-
+          kubectl exec -n kube-system $(kubectl get pod -n kube-system -l component=etcd -o name) -- etcdctl --cacert=/etc/kubernetes/pki/etcd/ca.crt --cert=/etc/kubernetes/pki/etcd/server.crt --key=/etc/kubernetes/pki/etcd/server.key get /registry/secrets/default/db | grep -a sunflower
+      see: "A line with <code>sunflower</code> in plain text. It is not even base64."
+    - do: "Clean up."
+      run:
+        - kubectl delete secret db

@@ -136,3 +136,29 @@ examDetails:
   - question: "How do you see which admission controllers are on?"
     answer: "Read the flags of the API server. <code>--enable-admission-plugins</code> adds to the default ones, <code>--disable-admission-plugins</code> takes away."
     source: { title: "Admission Control in Kubernetes", url: "https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/" }
+
+tryIt:
+  lead: "Write a rule of your own, see it refuse a Deployment, and then find its gap."
+  steps:
+    - do: "Save this file as <code>policy.yaml</code>. Label a new namespace, and apply the file."
+      file: { name: policy.yaml, lesson: true }
+      run:
+        - kubectl create namespace shop
+        - kubectl label namespace shop environment=test
+        - kubectl apply -f policy.yaml
+    - do: "Give the rule a moment to start. Then make a Deployment with 3 replicas, and one with 6."
+      run:
+        - sleep 3
+        - kubectl create deployment web -n shop --image=nginx:1.27 --replicas=3
+        - kubectl create deployment big -n shop --image=nginx:1.27 --replicas=6
+        - kubectl get deployments -n shop
+      see: "<code>big</code> is refused with <code>At most 5 replicas here.</code> Only <code>web</code> is in the list."
+    - do: "Now scale <code>web</code> to 8."
+      run:
+        - kubectl scale deployment web -n shop --replicas=8
+        - kubectl get deployment web -n shop -o jsonpath='{.spec.replicas}'
+      see: "It works, and prints <code>8</code>. The rule names <code>deployments</code>, not <code>deployments/scale</code>."
+    - do: "Clean up."
+      run:
+        - kubectl delete -f policy.yaml
+        - kubectl delete namespace shop
