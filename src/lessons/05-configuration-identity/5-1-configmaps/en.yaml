@@ -154,3 +154,33 @@ examDetails:
   - question: "How big can a ConfigMap be?"
     answer: "Its data can be 1 MiB at most. For more, use a volume or a database."
     source: { title: "ConfigMaps", url: "https://kubernetes.io/docs/concepts/configuration/configmap/" }
+
+tryIt:
+  lead: "Change a ConfigMap, and see which of two values in your Pod follows."
+  steps:
+    - do: "Save this file as <code>web.yaml</code> and start the Pod."
+      file: { name: web.yaml, lesson: true }
+      run:
+        - kubectl apply -f web.yaml
+        - kubectl wait --for=condition=Ready pod/web --timeout=2m
+    - do: "Read the variable, then the file."
+      run:
+        - kubectl exec web -- printenv LOG_LEVEL
+        - kubectl exec web -- cat /etc/web/colour
+      see: "The variable says <code>info</code>, and the file says <code>blue</code>."
+    - do: "Change both values in the ConfigMap, and wait for the new file. This can take two minutes."
+      run:
+        - kubectl patch configmap web-config -p '{"data":{"LOG_LEVEL":"debug","colour":"green"}}'
+        - kubectl exec web -- timeout 180 sh -c 'until grep -q green /etc/web/colour; do sleep 2; done'
+        - kubectl exec web -- printenv LOG_LEVEL
+        - kubectl exec web -- cat /etc/web/colour
+      see: "The file says <code>green</code>, but the variable still says <code>info</code>."
+    - do: "Make a new Pod. Its spec is the same."
+      run:
+        - kubectl get pod web -o yaml | kubectl replace --force --grace-period=1 -f -
+        - kubectl wait --for=condition=Ready pod/web --timeout=2m
+        - kubectl exec web -- printenv LOG_LEVEL
+      see: "Now the variable says <code>debug</code>."
+    - do: "Clean up."
+      run:
+        - kubectl delete -f web.yaml --now

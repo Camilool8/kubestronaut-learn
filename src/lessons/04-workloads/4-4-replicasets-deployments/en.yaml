@@ -220,3 +220,34 @@ examDetails:
   - question: "Where does Kubernetes list the addresses behind a Service?"
     answer: "In <b>EndpointSlices</b>. Each one also says whether an address is ready."
     source: { title: "EndpointSlices", url: "https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/" }
+tryIt:
+  lead: "Delete Pods, change the version and undo it, and watch the ReplicaSets."
+  steps:
+    - do: "Save this file as <code>web.yaml</code> and start three Pods."
+      file: { name: web.yaml, lesson: true }
+      run:
+        - kubectl apply -f web.yaml
+        - kubectl rollout status deploy/web --timeout=2m
+        - kubectl get pods -l app=web
+    - do: "Delete all three Pods."
+      run:
+        - kubectl delete pod -l app=web
+        - kubectl wait --for=condition=Ready pod -l app=web --timeout=2m
+        - kubectl get pods -l app=web
+      see: "Three Pods again, with new names. The ReplicaSet made them."
+    - do: "Ask for a new version."
+      run:
+        - kubectl set image deploy/web nginx=nginx:1.28
+        - kubectl rollout status deploy/web --timeout=2m
+        - kubectl get rs -l app=web
+      see: "Two ReplicaSets. The old one has 0 Pods, the new one has 3."
+    - do: "Undo the change."
+      run:
+        - kubectl rollout undo deploy/web
+        - kubectl rollout status deploy/web --timeout=2m
+        - kubectl get rs -l app=web -o wide
+      see: "The ReplicaSet with <code>nginx:1.27</code> has 3 Pods again."
+    - do: "Clean up."
+      run:
+        - kubectl delete -f web.yaml
+        - kubectl wait --for=delete pod -l app=web --timeout=2m

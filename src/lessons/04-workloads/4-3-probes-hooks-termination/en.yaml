@@ -86,7 +86,7 @@ steps:
       - >-
         The command deletes the web page, so <code>nginx</code> answers with an error and the readiness probe fails.
       - >-
-        The Service <b>stops sending traffic</b>. The container keeps running: a failed readiness probe never restarts it.
+        The Service <b>stops sending traffic</b>. The container is still running: a failed readiness probe never restarts it.
     cmd: kubectl exec web -- rm /usr/share/nginx/html/index.html
     sceneAlt: >-
       The Pod's label changes to ready: no and the link between the Service and the Pod is withdrawn. The nginx cube is
@@ -98,9 +98,9 @@ steps:
     kind: Process
     body:
       - >-
-        The <b>liveness probe</b> asks: are you still working? After three failures in a row, the kubelet <b>restarts the container</b>.
+        The <b>liveness probe</b> asks: are you still working? Here it asks for the same page and fails too. After three failures in a row, the kubelet <b>restarts the container</b>.
       - >-
-        Use it only for problems a restart can fix. If a database is down, restarting your app does not help.
+        Use it only for problems a restart can fix, not for a database that is down.
     sceneAlt: >-
       The label reads alive: no, the nginx cube dims and comes back, and the restarts count becomes 1. The Pod's label reads yes on all three
       lines and the link from the Service to the Pod is back.
@@ -169,3 +169,55 @@ examDetails:
   - question: "What if a container has no readiness probe?"
     answer: "The kubelet counts the check as passed. The container can get traffic as soon as it runs, even if the app is not ready."
     source: { title: "Liveness, Readiness, and Startup Probes", url: "https://kubernetes.io/docs/concepts/workloads/pods/probes/" }
+tryIt:
+  lead: "Make readiness fail, then liveness, and see what Kubernetes does each time."
+  steps:
+    - do: "Save this file as <code>probes.yaml</code>. Readiness asks for a page that does not exist."
+      file:
+        name: probes.yaml
+        text: |
+          apiVersion: v1
+          kind: Pod
+          metadata:
+            name: web
+            labels:
+              app: web
+          spec:
+            containers:
+            - name: nginx
+              image: nginx:1.27
+              readinessProbe:
+                httpGet: { path: /ready.html, port: 80 }
+                periodSeconds: 2
+              livenessProbe:
+                httpGet: { path: /, port: 80 }
+                periodSeconds: 5
+      run:
+        - kubectl apply -f probes.yaml
+        - kubectl expose pod web --port=80
+        - kubectl wait --for=jsonpath='{.status.phase}'=Running pod/web --timeout=2m
+        - kubectl get pod web
+      see: "The Pod is <code>Running</code>, but <code>0/1</code> is ready."
+    - do: "Make the page, and ask if the Service may send traffic."
+      run:
+        - kubectl exec web -- touch /usr/share/nginx/html/ready.html
+        - kubectl wait --for=condition=Ready pod/web --timeout=2m
+        - kubectl wait --for=jsonpath='{.endpoints[0].conditions.ready}'=true endpointslice -l kubernetes.io/service-name=web --timeout=2m
+        - kubectl get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{.items[0].endpoints[0].conditions.ready}{"\n"}'
+      see: "<code>true</code>: the Pod gets traffic."
+    - do: "Remove that page."
+      run:
+        - kubectl exec web -- rm /usr/share/nginx/html/ready.html
+        - kubectl wait --for=jsonpath='{.endpoints[0].conditions.ready}'=false endpointslice -l kubernetes.io/service-name=web --timeout=2m
+        - kubectl get pod web
+      see: "<code>0/1</code> again, and <code>RESTARTS</code> is 0. No traffic, and no restart."
+    - do: "Now remove the page that liveness asks for."
+      run:
+        - kubectl exec web -- rm /usr/share/nginx/html/index.html
+        - kubectl wait --for=jsonpath='{.status.containerStatuses[0].restartCount}'=1 pod/web --timeout=2m
+        - kubectl get pod web
+      see: "<code>RESTARTS</code> says 1. The new container has its first page again."
+    - do: "Clean up."
+      run:
+        - kubectl delete service web
+        - kubectl delete pod web --now

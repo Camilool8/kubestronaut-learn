@@ -134,3 +134,64 @@ examDetails:
   - question: "How do you start a Pod for a quick test?"
     answer: "<code>kubectl run -it --rm test --image=busybox:1.36 -- sh</code>. It is deleted when you leave it."
     source: { title: "Debug Services", url: "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/" }
+
+tryIt:
+  lead: "Make a Service with two mistakes, then find and fix each one."
+  steps:
+    - do: "Save this file as <code>web-svc.yaml</code>. It has two mistakes. Then start the app and apply it."
+      file: { name: web-svc.yaml, lesson: true }
+      run:
+        - kubectl run web --image=nginx:1.29 --labels=app=web
+        - kubectl run a --image=busybox:1.36 -- sleep infinity
+        - kubectl wait --for=condition=Ready pod/web pod/a --timeout=2m
+        - kubectl apply -f web-svc.yaml
+    - do: "Call the Service. Then look at its list, and compare the two labels."
+      run:
+        - kubectl exec a -- wget -qO- -T 3 web
+        - kubectl get endpointslices -l kubernetes.io/service-name=web
+        - kubectl get service web -o wide
+        - kubectl get pod web --show-labels
+      see: "The call fails with <code>Connection refused</code>, and the list is <code>&lt;unset&gt;</code>. The Service looks for <code>app=wbe</code>, not <code>app=web</code>."
+    - do: "Save <code>web-svc.yaml</code> again with line 7 fixed. Call the Service, then go past it to the Pod."
+      file:
+        name: web-svc.yaml
+        text: |
+          apiVersion: v1
+          kind: Service
+          metadata:
+            name: web
+          spec:
+            selector:
+              app: web
+            ports:
+            - port: 80
+              targetPort: 8080
+      run:
+        - kubectl apply -f web-svc.yaml
+        - kubectl exec a -- wget -qO- -T 3 web
+        - kubectl exec a -- ping -c 3 $(kubectl get pod web -o jsonpath='{.status.podIP}')
+        - kubectl exec a -- wget -qO- -T 3 $(kubectl get pod web -o jsonpath='{.status.podIP}') | grep title
+      see: "The Service still refuses. The Pod answers the ping, and serves its page on port 80."
+    - do: "Save it once more with line 10 fixed. Then call the Service."
+      file:
+        name: web-svc.yaml
+        text: |
+          apiVersion: v1
+          kind: Service
+          metadata:
+            name: web
+          spec:
+            selector:
+              app: web
+            ports:
+            - port: 80
+              targetPort: 80
+      run:
+        - kubectl apply -f web-svc.yaml
+        - sleep 3
+        - kubectl exec a -- wget -qO- -T 3 web | grep title
+      see: "<code>Welcome to nginx!</code> arrives."
+    - do: "Clean up."
+      run:
+        - kubectl delete -f web-svc.yaml
+        - kubectl delete pod web a --now

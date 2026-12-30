@@ -134,3 +134,33 @@ examDetails:
   - question: "Which Pods share the IP address of their node?"
     answer: "Pods with <code>hostNetwork: true</code>. They use the network of the node, so their calls come from its address."
     source: { title: "Pod v1", url: "https://kubernetes.io/docs/reference/kubernetes-api/core/pod-v1/" }
+
+tryIt:
+  lead: "Call one Pod from another by its address, and see which address arrives."
+  steps:
+    - do: "Start a web server Pod and a second Pod to call it from."
+      run:
+        - kubectl run web --image=nginx:1.29
+        - kubectl run a --image=busybox:1.36 -- sleep infinity
+        - kubectl wait --for=condition=Ready pod/web pod/a --timeout=2m
+        - kubectl get pods -o wide
+      see: "Each Pod has its own address in the <code>IP</code> column."
+    - do: "Call the web server from Pod <code>a</code>, using only the address of its Pod."
+      run:
+        - kubectl exec a -- wget -qO- -T 3 $(kubectl get pod web -o jsonpath='{.status.podIP}') | grep title
+      see: "<code>Welcome to nginx!</code> arrives. You opened no port and changed no setting."
+    - do: "Ask the web server who called."
+      run:
+        - kubectl logs web --tail=1
+        - kubectl get pod a -o wide
+      see: "The log line starts with the address of <code>a</code>. Nothing on the way changed it."
+    - do: "Delete the web Pod and start it again."
+      run:
+        - kubectl delete pod web
+        - kubectl run web --image=nginx:1.29
+        - kubectl wait --for=condition=Ready pod/web --timeout=2m
+        - kubectl get pod web -o wide
+      see: "The name is the same, but the address is new."
+    - do: "Clean up."
+      run:
+        - kubectl delete pod web a --now

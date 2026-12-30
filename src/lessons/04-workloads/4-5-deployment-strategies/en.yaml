@@ -137,3 +137,75 @@ examDetails:
   - question: "Which labels do the two Deployments of a canary need?"
     answer: "One label in common, which the Service selects, and one that is different, such as <code>version</code>."
     source: { title: "Managing Workloads", url: "https://kubernetes.io/docs/concepts/workloads/management/" }
+tryIt:
+  lead: "Move all users to a new version with one label, then share them between both."
+  steps:
+    - do: "Save this file as <code>versions.yaml</code>. It makes two versions, each with its own page."
+      file:
+        name: versions.yaml
+        text: |
+          apiVersion: apps/v1
+          kind: Deployment
+          metadata:
+            name: web-v1
+          spec:
+            replicas: 4
+            selector:
+              matchLabels: { app: web, version: v1 }
+            template:
+              metadata:
+                labels: { app: web, version: v1 }
+              spec:
+                containers:
+                - name: nginx
+                  image: nginx:1.27
+                  command: ["sh", "-c", "echo v1 > /usr/share/nginx/html/index.html; exec nginx -g 'daemon off;'"]
+                  readinessProbe:
+                    httpGet: { path: /, port: 80 }
+          ---
+          apiVersion: apps/v1
+          kind: Deployment
+          metadata:
+            name: web-v2
+          spec:
+            replicas: 1
+            selector:
+              matchLabels: { app: web, version: v2 }
+            template:
+              metadata:
+                labels: { app: web, version: v2 }
+              spec:
+                containers:
+                - name: nginx
+                  image: nginx:1.27
+                  command: ["sh", "-c", "echo v2 > /usr/share/nginx/html/index.html; exec nginx -g 'daemon off;'"]
+                  readinessProbe:
+                    httpGet: { path: /, port: 80 }
+      run:
+        - kubectl apply -f versions.yaml
+        - kubectl rollout status deploy/web-v1 --timeout=2m
+        - kubectl rollout status deploy/web-v2 --timeout=2m
+    - do: "Save this file as <code>service.yaml</code>, and ask the Service for its page."
+      file: { name: service.yaml, lesson: true }
+      run:
+        - kubectl apply -f service.yaml
+        - kubectl wait --for=jsonpath='{.endpoints[0].conditions.ready}'=true endpointslice -l kubernetes.io/service-name=web --timeout=2m
+        - kubectl exec deploy/web-v1 -- curl -s --retry 10 --retry-connrefused --retry-delay 1 http://web
+      see: "<code>v1</code>. The new version runs, but no user sees it."
+    - do: "Change the label that the Service selects. Wait a moment, and ask again."
+      run:
+        - kubectl patch service web -p '{"spec":{"selector":{"version":"v2"}}}'
+        - sleep 3
+        - kubectl exec deploy/web-v1 -- curl -s http://web
+      see: "<code>v2</code>. All new requests go to the new version."
+    - do: "Select both versions, and send 30 requests."
+      run:
+        - kubectl patch service web --type=json -p '[{"op":"remove","path":"/spec/selector/version"}]'
+        - sleep 3
+        - >-
+          kubectl exec deploy/web-v1 -- curl -s -H "Connection: close" "http://web/?[1-30]" | sort | uniq -c
+      see: "Both <code>v1</code> and <code>v2</code> answered. Most answers are <code>v1</code>, which has 4 of the 5 Pods."
+    - do: "Clean up."
+      run:
+        - kubectl delete -f versions.yaml -f service.yaml
+        - kubectl wait --for=delete pod -l app=web --timeout=2m

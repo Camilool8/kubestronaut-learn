@@ -138,3 +138,30 @@ examDetails:
   - question: "How do you know a mirror Pod by its name?"
     answer: "The name of the node is at the end, after a hyphen, such as <code>web-node-1</code>."
     source: { title: "Static Pods", url: "https://kubernetes.io/docs/concepts/workloads/pods/static-pods/" }
+tryIt:
+  lead: "Mark your node so that it refuses Pods, and see which Pod still gets in."
+  needs: "A test cluster with one node, and no taint on it, as <code>kind</code> and <code>minikube</code> make it."
+  steps:
+    - do: "Save this file as <code>agent.yaml</code> and start the DaemonSet."
+      file: { name: agent.yaml, lesson: true }
+      run:
+        - kubectl apply -f agent.yaml
+        - kubectl rollout status daemonset/node-agent --timeout=2m
+        - kubectl get pods -l app=node-agent -o wide
+      see: "One Pod for your one node. You did not ask for a number."
+    - do: "Put the control plane taint on the node."
+      run:
+        - kubectl taint nodes -l kubernetes.io/os=linux node-role.kubernetes.io/control-plane:NoSchedule
+    - do: "Delete the agent Pod, and start an ordinary Pod."
+      run:
+        - kubectl delete pod -l app=node-agent --now
+        - kubectl run other --image=busybox:1.36 -- sleep infinity
+        - kubectl wait --for=condition=Ready pod -l app=node-agent --timeout=2m
+        - kubectl get pods
+      see: "A new agent Pod is <code>Running</code>. <code>other</code> is <code>Pending</code>."
+    - do: "Clean up, and take the taint off. This can take a minute."
+      run:
+        - kubectl delete pod other --now
+        - kubectl delete -f agent.yaml
+        - kubectl taint nodes -l kubernetes.io/os=linux node-role.kubernetes.io/control-plane:NoSchedule-
+        - kubectl wait --for=delete pod -l app=node-agent --timeout=2m

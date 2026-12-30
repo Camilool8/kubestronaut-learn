@@ -91,7 +91,7 @@ steps:
         Does your app never call the API server? Then it does not need the token, and a token can <b>be stolen</b>.
       - >-
         Line 12 now <b>leaves it out</b>. The Pod still has its identity, but there is no token in it.
-    cmd: kubectl apply -f web.yaml
+    cmd: kubectl replace --force -f web.yaml
     sceneAlt: >-
       The Pod web still has a dashed line from the ServiceAccount shop. The volume and the key are gone.
 
@@ -123,3 +123,53 @@ examDetails:
   - question: "How do you change the ServiceAccount of a Deployment?"
     answer: "<code>kubectl set serviceaccount deployment web shop</code>. The Deployment then makes new Pods."
     source: { title: "kubectl set serviceaccount", url: "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_set/kubectl_set_serviceaccount/" }
+
+tryIt:
+  lead: "Call the API server with a Pod's token, and see what it may do."
+  steps:
+    - do: "Save this file as <code>web.yaml</code> and start the Pod."
+      file: { name: web.yaml, lesson: true }
+      run:
+        - kubectl apply -f web.yaml
+        - kubectl wait --for=condition=Ready pod/web --timeout=2m
+    - do: "Call the API server from the Pod, with its token."
+      run:
+        - >-
+          kubectl exec web -- sh -c 'cd /var/run/secrets/kubernetes.io/serviceaccount; curl -s --cacert ca.crt -H "Authorization: Bearer $(cat token)" https://kubernetes.default.svc/api/v1/namespaces/default/pods'
+      see: "The answer has code <code>403</code>. It names the caller, <code>system:serviceaccount:default:shop</code>."
+    - do: "Give <code>shop</code> the right to list Pods, and call again."
+      run:
+        - kubectl create role list-pods --verb=list --resource=pods
+        - kubectl create rolebinding list-pods --role=list-pods --serviceaccount=default:shop
+        - >-
+          kubectl exec web -- sh -c 'cd /var/run/secrets/kubernetes.io/serviceaccount; curl -s --cacert ca.crt -H "Authorization: Bearer $(cat token)" https://kubernetes.default.svc/api/v1/namespaces/default/pods' | head -n 3
+      see: "The answer is now a <code>PodList</code>. The token is the same."
+    - do: "Save the file again, without the <code>#</code> on line 12, and make a new Pod."
+      file:
+        name: web.yaml
+        text: |
+          apiVersion: v1
+          kind: ServiceAccount
+          metadata:
+            name: shop
+          ---
+          apiVersion: v1
+          kind: Pod
+          metadata:
+            name: web
+          spec:
+            serviceAccountName: shop
+            automountServiceAccountToken: false
+            containers:
+            - name: nginx
+              image: nginx:1.27
+      run:
+        - kubectl delete pod web --now
+        - kubectl apply -f web.yaml
+        - kubectl wait --for=condition=Ready pod/web --timeout=2m
+        - kubectl exec web -- ls /var/run/secrets/kubernetes.io/serviceaccount
+      see: "<code>No such file or directory</code>: this Pod has no token."
+    - do: "Clean up."
+      run:
+        - kubectl delete -f web.yaml --now
+        - kubectl delete rolebinding,role list-pods

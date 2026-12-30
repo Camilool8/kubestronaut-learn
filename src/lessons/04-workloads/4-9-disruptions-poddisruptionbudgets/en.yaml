@@ -130,3 +130,33 @@ examDetails:
   - question: "Why does <code>kubectl drain</code> often need <code>--ignore-daemonsets</code>?"
     answer: "The DaemonSet would put its Pod back at once. With this flag, drain leaves those Pods where they are."
     source: { title: "Safely Drain a Node", url: "https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/" }
+tryIt:
+  lead: "Drain your node, and see the budget refuse to let a second Pod go."
+  needs: "A test cluster of your own with one node. The drain here moves only the Pods of <code>web</code>."
+  steps:
+    - do: "Start three Pods."
+      run:
+        - kubectl create deployment web --image=nginx:1.27 --replicas=3
+        - kubectl rollout status deploy/web --timeout=2m
+    - do: "Save this file as <code>pdb.yaml</code> and make the budget."
+      file: { name: pdb.yaml, lesson: true }
+      run:
+        - kubectl apply -f pdb.yaml
+        - kubectl wait --for=jsonpath='{.status.disruptionsAllowed}'=1 pdb/web --timeout=2m
+        - kubectl get pdb web
+      see: "<code>ALLOWED DISRUPTIONS</code> says 1."
+    - do: "Drain the node. It gives up after 20 seconds."
+      run:
+        - kubectl drain -l kubernetes.io/os=linux --pod-selector=app=web --ignore-daemonsets --timeout=20s
+      see: "One Pod is evicted. The others get <code>would violate the pod's disruption budget</code>, so the drain ends with an error."
+    - do: "Count what is left."
+      run:
+        - kubectl get pods -l app=web
+        - kubectl get pdb web
+      see: "Two Pods run. The new one is <code>Pending</code>: the node takes no new Pods."
+    - do: "Open the node again, then clean up."
+      run:
+        - kubectl uncordon -l kubernetes.io/os=linux
+        - kubectl delete pdb web
+        - kubectl delete deployment web
+        - kubectl wait --for=delete pod -l app=web --timeout=2m
