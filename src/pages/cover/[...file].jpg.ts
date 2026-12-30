@@ -8,7 +8,7 @@ import { bestStep, cover, lessonArt, screenshotArt, type CoverWords } from "../.
 import { t, tn } from "../../i18n/t";
 import { loadLesson } from "../../lessons/registry";
 
-/** One cover per page a reader may share: home, the exams, the simulator guide, every chapter and every published lesson. */
+/** One cover per page a reader may share: home, the exams, the cluster guide, the simulator guide, every chapter and every published lesson. */
 interface Props {
   words: CoverWords;
   /** The lesson the picture comes from, and its step (chosen when left out). The simulator guide shows the simulator. */
@@ -19,6 +19,7 @@ export async function getStaticPaths() {
   const pages: { page: string; props: Props }[] = [
     { page: "", props: { words: { label: t("cover.home"), title: t("home.heading"), text: t("cover.homeText") }, art: CHAPTER_ART["02"]! } },
     { page: "exams/", props: { words: { label: t("cover.exams"), title: t("exams.title"), text: t("cover.examsText") }, art: { lesson: "17.6" } } },
+    { page: "cluster/", props: { words: { label: t("cover.cluster"), title: t("cluster.title"), text: t("cover.clusterText") }, art: { lesson: "2.1" } } },
     { page: "practice/", props: { words: { label: t("cover.practice"), title: t("practice.title"), text: t("cover.practiceText") }, art: "simulator" } },
   ];
   for (const chapter of chapters) {

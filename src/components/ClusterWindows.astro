@@ -1,0 +1,72 @@
+---
+/* The two terminal windows of "Build it yourself", drawn, with numbered boxes on what matters and the numbers explained below. */
+import { marked, type Part } from "../cluster/guide";
+import { t } from "../i18n/t";
+
+interface Props {
+  windows: { name: "cp" | "worker"; text: string }[];
+  legend: string[];
+}
+const { windows, legend } = Astro.props;
+const dots = "••••••••••";
+const flat = (parts: Part[]): string => parts.map((p) => ("text" in p ? p.text : dots)).join("");
+---
+
+<figure class="windows">
+  <div class="pair">
+    {
+      windows.map((w) => (
+        <div class="window">
+          <p class="where" set:html={t(`cluster.window.${w.name}`)} />
+          <pre>{marked(w.text).map((p) => ("n" in p ? <mark><span class="number" aria-hidden="true">{p.n}</span>{flat(p.parts)}</mark> : flat([p])))}</pre>
+        </div>
+      ))
+    }
+  </div>
+  <ol class="legend">
+    {legend.map((text, i) => <li><span class="number" aria-hidden="true">{i + 1}</span><span set:html={text} /></li>)}
+  </ol>
+</figure>
+
+<style>
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: var(--sp-12);
+  }
+  .window {
+    min-inline-size: 0;
+    border: var(--border-w) solid var(--machine-border);
+    border-radius: var(--r-card);
+    background: var(--machine-bg);
+    overflow: hidden;
+  }
+  .where {
+    margin: 0;
+    padding: var(--sp-8) var(--sp-16);
+    border-block-end: var(--border-w) solid var(--machine-border);
+    background: var(--machine-chrome);
+    color: var(--machine-text);
+    font: var(--font-caption);
+  }
+  pre {
+    margin: 0;
+    padding: var(--sp-12) var(--sp-16);
+    color: var(--machine-text);
+    font: var(--font-code);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  mark {
+    padding: 0 var(--sp-4);
+    border: var(--border-w-strong) solid var(--machine-amber);
+    border-radius: var(--r-chip);
+    background: transparent;
+    color: inherit;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  mark .number {
+    margin-inline-end: var(--sp-6);
+  }
+</style>

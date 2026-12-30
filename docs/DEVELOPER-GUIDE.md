@@ -26,6 +26,7 @@ The dev server serves the site under its base path at <http://localhost:4321/kub
 | Home | `/kubestronaut-learn/` |
 | A chapter | `/kubestronaut-learn/04-workloads/` |
 | The lesson | `/kubestronaut-learn/04-workloads/4-4-replicasets-deployments/` |
+| Your own cluster | `/kubestronaut-learn/cluster/` |
 | Simulator setup | `/kubestronaut-learn/practice/` |
 
 A lesson step is addressable: add `#step-5` to the lesson's URL to open it on step 5.

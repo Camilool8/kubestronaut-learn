@@ -16,6 +16,7 @@ const PAGES = [
   { name: "home", url: "", lesson: false },
   { name: "chapter 04", url: chapterPath(chapter), lesson: false },
   { name: "practice", url: "practice/", lesson: false },
+  { name: "cluster", url: "cluster/", lesson: false },
 ];
 const VIEWPORTS = [
   { name: "desktop", width: 1440, height: 900, phone: false },

@@ -1,0 +1,104 @@
+# The commands of the guide "Your own cluster" (src/cluster/en.yaml), one per line; "\n" stands for a new line.
+# "+" ran on a real machine on 29 or 30 December 2026: a Mac, Ubuntu 24.04, Debian 13, Fedora 44, Arch or Windows.
+# "-" did not run: it comes from the tool's own docs. Run a command before you give it a "+".
++ su -c "/usr/sbin/usermod -aG sudo $USER"
++ uname -m
++ sudo pacman -Syu --noconfirm
++ sudo apt-get update && sudo apt-get install -y curl
++ curl -fsSL https://get.docker.com -o get-docker.sh
++ sudo sh get-docker.sh --setup-repo
++ curl -LO https://desktop.docker.com/linux/main/amd64/docker-desktop-amd64.deb
++ sudo apt-get install -y ./docker-desktop-amd64.deb gnome-terminal libxkbcommon-x11-0
++ sudo usermod -aG kvm "$USER"
++ sudo dnf install -y curl
++ curl -LO https://desktop.docker.com/linux/main/amd64/docker-desktop-x86_64.rpm
++ sudo dnf install -y ./docker-desktop-x86_64.rpm gnome-terminal libxkbcommon-x11
++ sudo ln -sf /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem /etc/ssl/certs/ca-bundle.crt
++ sudo pacman -S --needed --noconfirm docker curl gnome-terminal libxkbcommon-x11 nss alsa-lib
++ curl -LO https://desktop.docker.com/linux/main/amd64/docker-desktop-x86_64.pkg.tar.zst
++ sudo pacman -U --noconfirm ./docker-desktop-x86_64.pkg.tar.zst
++ curl -LO https://dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl
++ sudo install kubectl /usr/local/bin/
++ wsl --install -d Ubuntu
++ kubectl get nodes
++ kubectl create deployment my-app --image=nginx
++ kubectl delete deployment my-app
++ kubectl config current-context
++ docker context use desktop-linux
++ docker context use orbstack
+- brew install --cask docker-desktop
++ sudo sh get-docker.sh
++ sudo systemctl enable --now docker
++ sudo usermod -aG docker "$USER"
++ sudo pacman -S --needed --noconfirm docker curl
++ docker run --rm hello-world
+- brew install kind kubectl
++ ARCH=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
++ curl -LO "https://dl.k8s.io/release/$(curl -Ls https://dl.k8s.io/release/stable.txt)/bin/linux/$ARCH/kubectl"
++ curl -Lo kind "https://kind.sigs.k8s.io/dl/v0.33.0/kind-linux-$ARCH"
++ sudo install kubectl kind /usr/local/bin/
++ kind create cluster --name learn
++ kubectl wait --for=condition=Ready node --all --timeout=2m
++ kubectl create deployment hello --image=nginx:1.29
++ kubectl rollout status deployment/hello --timeout=2m
++ kubectl get pods
++ kubectl port-forward deployment/hello 8088:80
++ sudo systemctl stop docker.socket docker
++ sudo systemctl start docker
++ kind delete cluster --name learn
++ cat > three.yaml <<'EOF'\nkind: Cluster\napiVersion: kind.x-k8s.io/v1alpha4\nnodes:\n- role: control-plane\n- role: worker\n- role: worker\nEOF
++ kind create cluster --name learn3 --config three.yaml
++ brew install --cask multipass
++ winget install Canonical.Multipass
++ sudo apt-get update
++ sudo apt-get install -y snapd dbus-user-session
++ sudo dnf install -y snapd
++ sudo systemctl enable --now snapd.socket
++ sudo ln -sfn /var/lib/snapd/snap /snap
++ sudo pacman -S --needed --noconfirm base-devel git
++ git clone https://aur.archlinux.org/snapd.git
++ cd snapd
++ makepkg -si --noconfirm
++ cd ..
++ ls /dev/kvm
++ sudo snap wait system seed.loaded
++ sudo snap install multipass
++ multipass version
++ sudo firewall-cmd --permanent --zone=nm-shared --add-interface=mpqemubrzone1
++ sudo firewall-cmd --permanent --zone=nm-shared --add-interface=mpqemubrzone2
++ sudo firewall-cmd --permanent --zone=nm-shared --add-interface=mpqemubrzone3
++ sudo firewall-cmd --reload
++ multipass launch 24.04 --name cp --cpus 2 --memory 2G --disk 15G
++ multipass launch 24.04 --name worker --cpus 2 --memory 2G --disk 15G
++ multipass exec cp -- sudo netplan set --origin-hint 60-fixed ethernets.eth0.addresses=[192.168.77.10/24]
++ multipass exec worker -- sudo netplan set --origin-hint 60-fixed ethernets.eth0.addresses=[192.168.77.11/24]
++ multipass stop cp worker
++ multipass start cp worker
++ multipass exec cp -- hostname -I
++ multipass exec worker -- hostname -I
++ multipass shell cp
++ multipass shell worker
++ echo 'net.ipv4.ip_forward = 1' | sudo tee /etc/sysctl.d/k8s.conf
++ sudo sysctl --system
++ sudo apt-get install -y containerd curl gpg
++ sudo mkdir -p /etc/containerd /etc/apt/keyrings
++ containerd config default | sed 's/SystemdCgroup = false/SystemdCgroup = true/' | sudo tee /etc/containerd/config.toml
++ sudo systemctl restart containerd
++ systemctl is-active containerd
++ curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.37/deb/Release.key | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
++ echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.37/deb/ /' | sudo tee /etc/apt/sources.list.d/kubernetes.list
++ sudo apt-get install -y kubelet kubeadm kubectl
++ sudo apt-mark hold kubelet kubeadm kubectl
++ kubeadm version -o short
++ sudo kubeadm init --pod-network-cidr=10.244.0.0/16
++ sudo kubeadm init --pod-network-cidr=10.244.0.0/16 --apiserver-advertise-address=192.168.77.10
++ mkdir -p ~/.kube
++ sudo cp /etc/kubernetes/admin.conf ~/.kube/config
++ sudo chown $(id -u):$(id -g) ~/.kube/config
++ kubectl apply -f https://raw.githubusercontent.com/projectcalico/calico/v3.33.1/manifests/calico.yaml
++ kubectl wait --for=condition=Ready node --all --timeout=3m
++ kubeadm token create --print-join-command
++ kubectl apply -f https://raw.githubusercontent.com/rancher/local-path-provisioner/v0.0.39/deploy/local-path-storage.yaml
++ kubectl annotate storageclass local-path storageclass.kubernetes.io/is-default-class=true
++ kubectl get storageclass
++ multipass delete --purge cp worker

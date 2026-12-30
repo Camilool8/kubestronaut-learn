@@ -1,0 +1,56 @@
+---
+/* The parts of one step of the cluster guide (src/cluster/en.yaml), in order. */
+import type { At, Block, Way } from "../cluster/guide";
+import { t } from "../i18n/t";
+import ClusterPicture from "./ClusterPicture.astro";
+import ClusterWindows from "./ClusterWindows.astro";
+import Command from "./Command.astro";
+
+interface Props {
+  blocks: Block[];
+  way: Way["id"];
+  /** The step's title: it names the copy buttons. */
+  title: string;
+  /** The systems the step is for; left out, all of them. */
+  os?: string;
+}
+const { blocks, way, title, os: stepOs } = Astro.props;
+
+/** The windows a command can go in. The reader's own terminal is another one on Windows: Ubuntu, or PowerShell when they build the cluster. */
+const placesOf = (at: At, os = "mac win linux"): { os?: string; at: At | "terminal" }[] => {
+  if (at !== "host") return [{ at }];
+  const own = [{ os: "mac linux", at: "terminal" as const }, { os: "win", at: way === "build" ? ("ps" as const) : ("ubuntu" as const) }];
+  const seen = own.filter((p) => p.os.split(" ").some((x) => os.split(" ").includes(x)));
+  return seen.length === 1 ? [{ at: seen[0]!.at }] : seen;
+};
+/** A result with columns keeps its lines, and scrolls where a narrow phone can't show them whole: then the keyboard must reach it. Other text wraps. */
+const columns = (text: string) => /\S {2,}\S/.test(text);
+const scrolls = (text: string) => columns(text) && text.split("\n").some((l) => l.length > 32);
+const runs = blocks.filter((b) => b.run);
+const nameOf = (b: Block) => (runs.length > 1 ? t("cluster.commands", { title, n: runs.indexOf(b) + 1 }) : title);
+---
+
+{
+  blocks.map((b) => (
+    <div class:list={["block", b.help && "help"]} data-os={b.os} data-distro={b.distro}>
+      {b.p && <p set:html={b.p} />}
+      {b.list && <ul>{b.list.map((x) => <li set:html={x} />)}</ul>}
+      {b.numbered && <ol class="numbered">{b.numbered.map((x) => <li set:html={x} />)}</ol>}
+      {b.run && placesOf(b.at!, b.os ?? stepOs).map((place) => (
+        <div class="run" data-os={place.os} data-at={place.at}>
+          <p class="where" set:html={t(`cluster.where.${place.at}`)} />
+          <Command name={nameOf(b)} lines={b.run!} kind={place.at === "ps" || place.at === "admin" ? "powershell" : "shell"} />
+        </div>
+      ))}
+      {b.see && (
+        <figure class="see">
+          <figcaption>{t("cluster.result")}</figcaption>
+          <pre class:list={[!columns(b.see) && "text"]} {...(scrolls(b.see) && { tabindex: 0, role: "group", "aria-label": t("cluster.resultOf", { title }) })}>{b.see}</pre>
+        </figure>
+      )}
+      {b.shot && <ClusterPicture name={b.shot} />}
+      {b.windows && <ClusterWindows windows={b.windows} legend={b.legend ?? []} />}
+      {b.help && <Astro.self blocks={b.help} way={way} title={t("cluster.helpOf", { title })} os={b.os ?? stepOs} />}
+    </div>
+  ))
+}
