@@ -214,3 +214,22 @@ test("a file and a command show their parts in colour, in both themes", async ({
     expect(new Set([plain, ...command]).size, `${theme}: a command's name, flag and plain text`).toBe(3);
   }
 });
+
+test("on a phone a file's long line goes on under itself, not at the left edge like a key of its own", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await open(page, "4.3", 8);
+  const lines = await section(page).locator('[data-kind="file"] [data-command]').evaluateAll((els) =>
+    els.map((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const indent = /^ */.exec(el.textContent!)![0].length;
+      const lefts = [...range.getClientRects()].filter((r) => r.width > 0);
+      const top = Math.min(...lefts.map((r) => r.top));
+      const next = lefts.filter((r) => r.top > top + 8).map((r) => r.left);
+      return { indent, wrapped: next.length > 0, hang: next.length ? Math.min(...next) - el.getBoundingClientRect().left : 0 };
+    }),
+  );
+  const wrapped = lines.filter((l) => l.wrapped);
+  expect(wrapped.length).toBeGreaterThan(0);
+  for (const l of wrapped) expect(l.hang).toBeGreaterThan(l.indent * 7);
+});

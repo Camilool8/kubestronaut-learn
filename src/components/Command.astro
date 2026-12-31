@@ -27,7 +27,7 @@ const tokens = tokensFor(kind === "file" ? file : "shell", lines);
 <div class="command" data-cmd data-kind={kind}>
   <Box class="text" open={fold === "open" ? true : undefined}>
     {fold && <summary>{name}</summary>}
-    <pre tabindex="0" role="region" aria-label={name}><code data-copy-text>{tokens.map((line, i) => <span class="line" data-command>{line.map(({ text, tok }) => (tok ? <span class={`tok-${tok}`}>{text}</span> : text))}{i < lines.length - 1 ? "\n" : ""}</span>)}</code></pre>
+    <pre tabindex="0" role="region" aria-label={name}><code data-copy-text>{tokens.map((line, i) => <span class="line" data-command style={kind === "file" ? `--indent: ${lines[i]!.search(/\S|$/)}ch` : undefined}>{line.map(({ text, tok }) => (tok ? <span class={`tok-${tok}`}>{text}</span> : text))}{i < lines.length - 1 ? "\n" : ""}</span>)}</code></pre>
   </Box>
   <button type="button" data-copy hidden data-copied={t("practice.copied")} data-failed={t("practice.copyFailed")} data-copy-word={t("practice.copy")}>
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -125,9 +125,10 @@ const tokens = tokensFor(kind === "file" ? file : "shell", lines);
   [data-kind="powershell"] .line::before {
     content: "> " / "";
   }
+  /* A long line goes on two characters past its own indent, as in the code panel. */
   [data-kind="file"] .line {
-    padding: 0;
-    text-indent: 0;
+    padding-inline-start: calc(var(--indent) + 2ch);
+    text-indent: calc(-1 * (var(--indent) + 2ch));
   }
   [data-kind="file"] .line::before {
     content: none;
