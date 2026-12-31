@@ -175,10 +175,10 @@ test("on a phone the simulator's links give way to a note, as at the checkpoint"
   await context.close();
 });
 
-for (const width of [1440, 390, 320]) {
-  test(`${width} px: a command that wraps keeps each --flag in one piece`, async ({ page }) => {
+for (const [id, step, width] of [["8.2", 7, 1440], ["8.2", 7, 390], ["8.2", 7, 320], ["5.4", 7, 390], ["5.4", 7, 320]] as const) {
+  test(`${id}, ${width} px: a command that wraps keeps each --flag in one piece`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
-    await open(page, "8.2", 7);
+    await open(page, id, step);
     // "--" at the end of one line and "for=" on the next reads like two words.
     const cut = await section(page).locator('[data-kind="shell"] [data-command]').evaluateAll((lines) =>
       lines.flatMap((line) => {
@@ -213,6 +213,19 @@ test("a file and a command show their parts in colour, in both themes", async ({
     expect(new Set([plain, ...file]).size, `${theme}: a file's key, value and plain text`).toBe(3);
     expect(new Set([plain, ...command]).size, `${theme}: a command's name, flag and plain text`).toBe(3);
   }
+});
+
+test("a step's command has the dark panel's colours in both themes", async ({ page }) => {
+  const seen: string[][] = [];
+  for (const colorScheme of ["dark", "light"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await open(page, "4.6", 1);
+    const colour = (el: Element) => getComputedStyle(el).color;
+    const cmd = page.locator(".cmd:visible").first();
+    seen.push([await cmd.locator(".tok-key").first().evaluate(colour), await cmd.locator(".tok-dash").first().evaluate(colour)]);
+  }
+  expect(seen[1]).toEqual(seen[0]);
+  expect(seen[0]![0]).toBe("rgb(121, 192, 255)");
 });
 
 test("on a phone a file's long line goes on under itself, not at the left edge like a key of its own", async ({ page }) => {

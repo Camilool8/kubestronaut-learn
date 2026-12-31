@@ -22,12 +22,14 @@ const Box = fold ? "details" : "div";
    spans are added, so the copy is the text. */
 const file = lines[0]?.startsWith("apiVersion:") ? "yaml" : languageOf(name);
 const tokens = tokensFor(kind === "file" ? file : "shell", lines);
+/** A command's quoted text, cut around its flags: "--" and "for=" on two lines read like two words. */
+const parts = (text: string) => (kind === "file" ? [text] : text.split(/((?<=\s)--?[A-Za-z][\w-]*)/));
 ---
 
 <div class="command" data-cmd data-kind={kind}>
   <Box class="text" open={fold === "open" ? true : undefined}>
     {fold && <summary>{name}</summary>}
-    <pre tabindex="0" role="region" aria-label={name}><code data-copy-text>{tokens.map((line, i) => <span class="line" data-command style={kind === "file" ? `--indent: ${lines[i]!.search(/\S|$/)}ch` : undefined}>{line.map(({ text, tok }) => (tok ? <span class={`tok-${tok}`}>{text}</span> : text))}{i < lines.length - 1 ? "\n" : ""}</span>)}</code></pre>
+    <pre tabindex="0" role="region" aria-label={name}><code data-copy-text>{tokens.map((line, i) => <span class="line" data-command style={kind === "file" ? `--indent: ${lines[i]!.search(/\S|$/)}ch` : undefined}>{line.map(({ text, tok }) => (tok ? <span class={`tok-${tok}`}>{tok === "string" ? parts(text).map((part, n) => (n % 2 ? <span class="flag">{part}</span> : part)) : text}</span> : text))}{i < lines.length - 1 ? "\n" : ""}</span>)}</code></pre>
   </Box>
   <button type="button" data-copy hidden data-copied={t("practice.copied")} data-failed={t("practice.copyFailed")} data-copy-word={t("practice.copy")}>
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -113,7 +115,7 @@ const tokens = tokensFor(kind === "file" ? file : "shell", lines);
     padding-inline-start: 2ch;
     text-indent: -2ch;
   }
-  /* "--" and "for=" on two lines read like two words. */
+  .flag,
   [data-kind]:not([data-kind="file"]) .tok-dash {
     white-space: nowrap;
   }

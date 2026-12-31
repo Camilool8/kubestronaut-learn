@@ -270,8 +270,8 @@ test.describe("setup page", () => {
 });
 
 test("the install commands live on the setup page only", async ({ request }) => {
-  /** The page's words: a command's parts are in tags of their own, which would hide it from a search of the markup. */
-  const words = (html: string) => html.replace(/<[^>]*>/g, "");
+  /** The markup, then the words alone: a command's parts are in tags of their own, which would hide it. */
+  const words = (html: string) => html + html.replace(/<[^>]*>/g, "");
   for (const path of ["./", CH4, LESSON_4_4]) {
     const res = await request.get(path);
     expect(res.ok()).toBe(true);

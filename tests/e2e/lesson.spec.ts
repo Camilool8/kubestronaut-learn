@@ -1242,6 +1242,7 @@ test.describe("code panel, facts, sources and practise", () => {
     await expect(practise).toContainText("Tested in CKAD · Application Deployment (20%).");
     const link = practise.getByRole("link", { name: "Rehearse it at the end of Chapter 4" });
     await expect(link).toHaveAttribute("href", "/kubestronaut-learn/04-workloads/#checkpoint");
+    expect(await page.content()).not.toContain("git clone");
     expect(await page.locator("body").textContent()).not.toContain("git clone");
     // The rail's order: the step (with the ending), code, facts, the closed row.
     const tops = await page.evaluate(() =>

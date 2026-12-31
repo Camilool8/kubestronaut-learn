@@ -62,7 +62,7 @@ research[]                                  { id, url, title, publisher, require
 blueprint                                   one text block, sections below
 ```
 
-Sections of the `blueprint` text, in this order: `FRESHNESS`, `MATURITY`, `EXAM`, `CODE` (the full file with line numbers and its language, one of those in `src/lessons/languages.ts`, or `null`), which steps have a `cmd`, `TEACHING MOVE`, `FACTS`, `STEPS`, `SCENE`, `PRACTICE`.
+Sections of the `blueprint` text, in this order: `FRESHNESS`, `MATURITY`, `EXAM`, `CODE` (the full file with line numbers and its language, one of those in `src/client/syntax.ts`, or `null`), which steps have a `cmd`, `TEACHING MOVE`, `FACTS`, `STEPS`, `SCENE`, `PRACTICE`.
 
 What makes a blueprint work:
 

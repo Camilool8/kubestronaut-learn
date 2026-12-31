@@ -249,7 +249,8 @@ test("shell: a file written in place has the colours of that file, up to its end
   expect(coloured[2]).toEqual([["dash", "-"], ["key", "role"], ["string", "worker"]]);
   expect(coloured[3]).toEqual([["doc", "EOF"]]);
   expect(coloured[4]).toEqual([["key", "kubectl"]]);
-  expect(at("shell", "kind: Pod", ["kubectl apply -f - <<EOF"])).toEqual([["key", "kind"], ["string", "Pod"]]);
+  const applied = tokensFor("shell", ["kubectl apply -f - <<EOF", "kind: Pod", "EOF"])[1]!;
+  expect(applied.filter((t) => t.tok).map((t) => [t.tok, t.text])).toEqual([["key", "kind"], ["string", "Pod"]]);
 });
 
 test("shell: PowerShell's own variables are one word", () => {
@@ -264,4 +265,37 @@ test("a file's name says its language", () => {
 test("shell: the braces around a function's lines are not commands", () => {
   expect(at("shell", "check() { kubectl get pods; }")).toEqual([["key", "check"], ["key", "kubectl"]]);
   expect(at("shell", "}")).toEqual([]);
+});
+
+test("shell: a quoted text over several lines is one string, and the command goes on after it", () => {
+  const lines = ["kubectl patch deploy web -p '{", '  "spec": {"replicas": 2}', "}' --type merge", "kubectl get deploy"];
+  const tokens = tokensFor("shell", lines).map((l) => l.filter((t) => t.tok).map((t) => [t.tok, t.text]));
+  expect(tokens[0]).toEqual([["key", "kubectl"], ["dash", "-p"], ["string", "'{"]]);
+  expect(tokens[1]).toEqual([["string", lines[1]]]);
+  expect(tokens[2]).toEqual([["string", "}'"], ["dash", "--type"]]);
+  expect(tokens[3]).toEqual([["key", "kubectl"]]);
+});
+
+test("shell: a quote that never closes ends with its line", () => {
+  expect(at("shell", "kubectl get po", ['Remove-Item "C:\\Docker\\"'])).toEqual([["key", "kubectl"]]);
+  expect(at("shell", "kubectl get po", ["echo it\\'s"])).toEqual([["key", "kubectl"]]);
+});
+
+test("shell: only a real << with its end mark starts a file", () => {
+  for (const before of ["cat <<<word", 'grep -q x <<<"yes"', "echo $((1<<2))", "# the <<EOF form", 'echo "use <<EOF"', "cat <<EOF"]) {
+    expect(at("shell", "kubectl get po", [before]), before).toEqual([["key", "kubectl"]]);
+  }
+  expect(tokensFor("shell", ['echo "use <<EOF"', "kubectl get po", "EOF"])[1]!.some((t) => t.tok === "key")).toBe(true);
+});
+
+test("shell: a command after &, xargs or env is a command, and a query's function is not", () => {
+  expect(at("shell", "sleep 1 & kubectl get po 2>&1")).toEqual([["key", "sleep"], ["key", "kubectl"]]);
+  expect(at("shell", "kubectl get po | xargs -n1 echo")).toEqual([["key", "kubectl"], ["key", "xargs"], ["dash", "-n1"], ["key", "echo"]]);
+  expect(at("shell", "rate(http_requests_total[5m])")).toEqual([]);
+});
+
+test("ini: a long line of spaces is read at once", () => {
+  const start = performance.now();
+  tokensFor("ini", ["a" + " ".repeat(50_000) + "b"]);
+  expect(performance.now() - start).toBeLessThan(200);
 });
