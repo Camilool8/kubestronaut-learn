@@ -198,3 +198,19 @@ for (const width of [1440, 390, 320]) {
     expect(cut).toEqual([]);
   });
 }
+
+test("a file and a command show their parts in colour, in both themes", async ({ page }) => {
+  for (const theme of ["dark", "light"] as const) {
+    await page.emulateMedia({ colorScheme: theme });
+    await open(page, "8.2", 7);
+    const box = (kind: string) => section(page).locator(`[data-cmd][data-kind="${kind}"]`).first();
+    const colour = (kind: string, part: string) => box(kind).locator(part).first().evaluate((el) => getComputedStyle(el).color);
+    await expect(box("file").locator(".tok-key").first()).toHaveText("apiVersion");
+    await expect(box("shell").locator(".tok-key").first()).toHaveText("kubectl");
+    const plain = await colour("shell", "[data-command]");
+    const file = [await colour("file", ".tok-key"), await colour("file", ".tok-string")];
+    const command = [await colour("shell", ".tok-key"), await colour("shell", ".tok-dash")];
+    expect(new Set([plain, ...file]).size, `${theme}: a file's key, value and plain text`).toBe(3);
+    expect(new Set([plain, ...command]).size, `${theme}: a command's name, flag and plain text`).toBe(3);
+  }
+});

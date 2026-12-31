@@ -1,8 +1,8 @@
 /*
- * The code panel's colours for every language a lesson may show (src/lessons/languages.ts). Like yaml.ts, these are
- * line tokenizers that colour what a reader tells apart; they do not parse. Every language uses the same seven colour
- * roles (yaml.ts YamlTok, learn.css --code-*), so a keyword in Go, an instruction in a Dockerfile and a key in YAML are
- * the same blue:
+ * The colours of every file and command on the site. Like yaml.ts, these are line tokenizers that colour what a reader
+ * tells apart; they do not parse. The simulator's screens use copies of both files, so code looks the same there: change
+ * them here, then copy them (docs/ARCHITECTURE.md). Every language uses the same seven colour roles (yaml.ts YamlTok), so
+ * a keyword in Go, an instruction in a Dockerfile and a key in YAML are the same blue:
  *
  *   key      what the line is about: a key, an instruction, a command, a keyword
  *   string   quoted text, and the value of an INI key
@@ -14,8 +14,11 @@
  *
  * The one invariant every tokenizer keeps: a line's tokens, joined, are the line (syntax.test.ts).
  */
-import type { CodeLanguage } from "../lessons/languages";
-import { yamlLines, type Token, type YamlTok } from "./yaml";
+import { yamlLines, type Token, type YamlTok } from "./yaml.ts";
+
+/** The languages a lesson's code panel can show (def.code.language). `text` is shown uncoloured. */
+export const CODE_LANGUAGES = ["yaml", "helm", "dockerfile", "shell", "json", "toml", "ini", "go", "text"] as const;
+export type CodeLanguage = (typeof CODE_LANGUAGES)[number];
 
 type Tok = YamlTok | null;
 /** A sticky pattern and the role of what it matches (or a function of the match and the rest of the line). */
@@ -48,7 +51,7 @@ function scan(s: string, i: number, rules: readonly Rule[], out: Token[]): void 
 const DQ = /"(?:[^"\\]|\\.)*"?/y;
 const SQ = /'[^']*'?/y;
 const HASH = /(?<![^\s])#.*/y; // a # at the line's start or after a space
-const VAR = /\$\{[^}]*\}?|\$[A-Za-z_]\w*|\$[0-9@#?$!*]/y;
+const VAR = /\$\{[^}]*\}?|\$env:\w+|\$[A-Za-z_]\w*|\$[0-9@#?$!*]/y;
 const FLAG = /(?<![^\s])--?[A-Za-z][\w-]*/y;
 const leading = (s: string) => /^\s*/.exec(s)![0].length;
 const continues = (s: string) => /\\\s*$/.test(s);
@@ -68,6 +71,7 @@ function shell(s: string, i: number, out: Token[], command: boolean): boolean {
     [SQ, "string"],
     [VAR, "anchor"],
     [/\|\||&&|\$\(|[|;(]/y, () => ((command = true), null)],
+    [/[{}](?=\s|;|$)/y, null], // around a function's lines
     [/\\\s*$/y, null], // the backslash that continues the line is not a command
     [FLAG, "dash"],
     [/[A-Za-z_]\w*=[^\s|;&"'$]*/y, null], // an assignment (VAR=value): not the command, and its value is not one either
@@ -84,10 +88,28 @@ function shell(s: string, i: number, out: Token[], command: boolean): boolean {
   return command;
 }
 
+/** `cat > pod.yaml <<'EOF'`: the lines below it, up to EOF, are the text of pod.yaml. */
+const HEREDOC = /<<-?\s*(['"]?)(\w+)\1/;
+
 function shellLines(lines: readonly string[]): Token[][] {
   let command = true; // false on a line that continues a command's arguments
-  return lines.map((s) => {
+  let file: { end: number; tokens: Token[][]; start: number } | undefined; // the file a command writes in place
+  return lines.map((s, n) => {
     const out: Token[] = [];
+    if (file && n < file.end) return file.tokens[n - file.start]!;
+    if (file) {
+      file = undefined;
+      push(out, s, "doc");
+      return out;
+    }
+    const mark = HEREDOC.exec(s)?.[2];
+    const end = mark ? lines.findIndex((l, i) => i > n && l.trim() === mark) : -1;
+    if (end > 0 || (mark && n + 1 < lines.length)) {
+      const name = />\s*([^\s<>|&]+)/.exec(s)?.[1];
+      const last = end > 0 ? end : lines.length;
+      const language = name ? languageOf(name) : /\s-f\s*-(\s|$)/.test(s) ? "yaml" : "text";
+      file = { start: n + 1, end: last, tokens: tokensFor(language, lines.slice(n + 1, last)) };
+    }
     const i = leading(s);
     push(out, s.slice(0, i), null);
     const after = shell(s, i, out, command);
@@ -263,6 +285,17 @@ const TOKENIZERS: Record<CodeLanguage, (lines: readonly string[]) => Token[][]> 
 export function tokensFor(language: string, lines: readonly string[]): Token[][] {
   const tokenize = (TOKENIZERS as Record<string, (typeof TOKENIZERS)[CodeLanguage] | undefined>)[language] ?? TOKENIZERS.text;
   return tokenize(lines).map((tokens, i) => (tokens.length ? tokens : [{ text: lines[i]!, tok: null }]));
+}
+
+const EXTENSIONS: Record<string, CodeLanguage> = {
+  yaml: "yaml", yml: "yaml", json: "json", toml: "toml", sh: "shell", go: "go",
+  ini: "ini", conf: "ini", service: "ini", wslconfig: "ini",
+};
+
+/** The language of a file, from its name. */
+export function languageOf(name: string): CodeLanguage {
+  if (/(^|\/)Dockerfile$/.test(name)) return "dockerfile";
+  return EXTENSIONS[/\.(\w+)$/.exec(name)?.[1]?.toLowerCase() ?? ""] ?? "text";
 }
 
 /** What starts a comment in the language: the mark the panel puts before a line's note (def text codeComments). */

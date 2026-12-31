@@ -65,6 +65,7 @@ test.describe("chapter checkpoint (desktop)", () => {
     await expect(modal).toHaveAttribute("open", "");
     await expect(modal.getByRole("heading", { name: "Start the local simulator first" })).toBeVisible();
     await expect(modal.locator("[data-preflight-cmd]")).toHaveText("./sim up ckad-mock-01");
+    await expect(modal.locator("[data-preflight-cmd] .tok-key")).toHaveText("./sim");
     await expect(modal.getByRole("link", { name: "Set up the simulator" })).toHaveAttribute("href", SETUP);
     await expect(modal.getByRole("link", { name: "Open localhost:8080 anyway →" })).toHaveAttribute("href", DRILL);
 
@@ -269,15 +270,17 @@ test.describe("setup page", () => {
 });
 
 test("the install commands live on the setup page only", async ({ request }) => {
+  /** The page's words: a command's parts are in tags of their own, which would hide it from a search of the markup. */
+  const words = (html: string) => html.replace(/<[^>]*>/g, "");
   for (const path of ["./", CH4, LESSON_4_4]) {
     const res = await request.get(path);
     expect(res.ok()).toBe(true);
-    const html = await res.text();
+    const html = words(await res.text());
     expect(html, path).not.toContain("git clone");
     expect(html, path).not.toContain("./sim doctor");
     expect(html, path).not.toContain("./sim up");
   }
-  const setup = await (await request.get(SETUP)).text();
+  const setup = words(await (await request.get(SETUP)).text());
   expect(setup).toContain("git clone");
   expect(setup).toContain("./sim up");
 });

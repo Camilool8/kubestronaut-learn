@@ -4,8 +4,7 @@
  * reader needs told apart.
  */
 import { expect, test } from "vitest";
-import { commentMark, tokensFor } from "../../src/client/syntax";
-import { CODE_LANGUAGES, type CodeLanguage } from "../../src/lessons/languages";
+import { CODE_LANGUAGES, commentMark, languageOf, tokensFor, type CodeLanguage } from "../../src/client/syntax";
 
 const SAMPLES: Record<CodeLanguage, string[]> = {
   yaml: ["apiVersion: v1", "kind: Pod", "spec:", "  containers:", "  - name: web # the app", '    image: "nginx:1.27"'],
@@ -239,4 +238,30 @@ test("an unknown language is shown as plain text, and the comment mark follows t
   expect(commentMark("go")).toBe("//");
   expect(commentMark("yaml")).toBe("#");
   expect(commentMark("dockerfile")).toBe("#");
+});
+
+test("shell: a file written in place has the colours of that file, up to its end mark", () => {
+  const lines = ["cat > three.yaml <<'EOF'", "kind: Cluster", "- role: worker", "EOF", "kubectl get nodes"];
+  const tokens = tokensFor("shell", lines);
+  expect(tokens.map((l) => l.map((t) => t.text).join(""))).toEqual(lines);
+  const coloured = tokens.map((l) => l.filter((t) => t.tok).map((t) => [t.tok, t.text]));
+  expect(coloured[1]).toEqual([["key", "kind"], ["string", "Cluster"]]);
+  expect(coloured[2]).toEqual([["dash", "-"], ["key", "role"], ["string", "worker"]]);
+  expect(coloured[3]).toEqual([["doc", "EOF"]]);
+  expect(coloured[4]).toEqual([["key", "kubectl"]]);
+  expect(at("shell", "kind: Pod", ["kubectl apply -f - <<EOF"])).toEqual([["key", "kind"], ["string", "Pod"]]);
+});
+
+test("shell: PowerShell's own variables are one word", () => {
+  expect(at("shell", "Remove-Item -Force $env:APPDATA")).toEqual([["key", "Remove-Item"], ["dash", "-Force"], ["anchor", "$env:APPDATA"]]);
+});
+
+test("a file's name says its language", () => {
+  const names = { "db.yaml": "yaml", "kind.yml": "yaml", Dockerfile: "dockerfile", "a.json": "json", "config.toml": "toml", ".wslconfig": "ini", "kubelet.service": "ini", "run.sh": "shell", "main.go": "go", "notes.txt": "text", LICENSE: "text" };
+  for (const [name, language] of Object.entries(names)) expect(languageOf(name), name).toBe(language);
+});
+
+test("shell: the braces around a function's lines are not commands", () => {
+  expect(at("shell", "check() { kubectl get pods; }")).toEqual([["key", "check"], ["key", "kubectl"]]);
+  expect(at("shell", "}")).toEqual([]);
 });
