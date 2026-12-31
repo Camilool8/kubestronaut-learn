@@ -59,7 +59,104 @@ describe("the commands", () => {
   test("each one is on the list that says whether it ran", () => expect(used.filter((c) => !listed.includes(c))).toEqual([]));
   test("the list has nothing the page no longer uses", () => expect(listed.filter((c) => !used.includes(c))).toEqual([]));
   test("every one says where to type it", () => {
-    for (const { block } of all) if (block.run) expect(["host", "cp", "worker", "both", "dd", "ps", "admin", "ubuntu"], block.run[0]).toContain(block.at);
+    for (const { block } of all) if (block.run) expect(["host", "cp", "worker", "both", "dd", "ps", "ubuntu"], block.run[0]).toContain(block.at);
+  });
+});
+
+describe("Windows without WSL", () => {
+  const seenOn = (way: string, os: string) => {
+    const w = guide.ways.find((x) => x.id === way)!;
+    return w.steps.filter((s) => !s.os || s.os.split(" ").includes(os));
+  };
+  const wsl = "wsl --install -d Ubuntu";
+  test.each(["clicks", "commands"])("%s: WSL comes before Docker Desktop, whose installer offers only what the computer has", (way) => {
+    const steps = seenOn(way, "win");
+    const at = (hit: (b: Block) => boolean) => steps.findIndex((s) => s.blocks.some(hit));
+    const [ubuntu, docker] = [at((b) => !!b.run?.includes(wsl)), at((b) => b.shot === "win-installer")];
+    expect([ubuntu >= 0, ubuntu < docker]).toEqual([true, true]);
+  });
+  test.each(["clicks", "commands"])("%s: after the restart, the line runs a second time: the first time, Ubuntu isn't installed yet", (way) => {
+    const blocks = seenOn(way, "win").find((s) => s.blocks.some((b) => b.run?.includes(wsl)))!.blocks;
+    const text = blocks.slice(blocks.findIndex((b) => b.run?.includes(wsl)) + 1).flatMap(words).join(" ");
+    expect(text).toMatch(/restart/i);
+    expect(text).toMatch(/run the same line again/i);
+  });
+  test("a normal PowerShell window is enough: Windows itself asks for the permission", () => {
+    for (const { block } of all) expect(block.at).not.toBe("admin");
+  });
+});
+
+describe("removing it all", () => {
+  const said = (bs: Block[]): string => bs.map((b) => [...words(b), said(b.help ?? [])].join(" ")).join(" ");
+  type Reader = { os: string; distro?: string };
+  const readers = SYSTEMS.flatMap((os): Reader[] => (os === "linux" ? DISTROS.map((distro) => ({ os, distro })) : [{ os }]));
+  const forReader = (x: { os?: string; distro?: string }, r: Reader) =>
+    (!x.os || x.os.split(" ").includes(r.os)) && (!x.distro || (!!r.distro && x.distro.split(" ").includes(r.distro)));
+  /** What an install line brings, and what the last part must then say to take it away. */
+  const pairs: [RegExp, RegExp][] = [
+    [/get-docker\.sh/, /rm -f .*get-docker\.sh/],
+    [/docker-desktop-(amd64|x86_64)\./, /(purge|remove|-Rns) .*docker-desktop/],
+    [/get-docker\.sh$|-S .*docker curl$/, /(purge|remove|-Rns) .*docker(-ce|-ce-cli)?( |$)/],
+    [/sh get-docker\.sh$/, /(purge|remove) .*docker-ce .*containerd\.io/],
+    [/sh get-docker\.sh/, /rm -f .*(docker\.list|docker-ce\.repo)/],
+    [/install (kubectl|kubectl kind) \/usr/, /rm -f .*\/usr\/local\/bin\/kubectl/],
+    [/install (kubectl kind) \/usr/, /rm -f .*\/usr\/local\/bin\/kind/],
+    [/brew install --cask docker-desktop/, /brew uninstall .*docker-desktop/],
+    [/brew install kind kubectl/, /brew uninstall kind kubectl/],
+    [/kind-darwin-amd64/, /^sudo rm -f \/usr\/local\/bin\/kind$/],
+    [/brew install --cask multipass/, /brew uninstall .*multipass/],
+    [/winget install Canonical\.Multipass/, /winget uninstall Canonical\.Multipass/],
+    [/snap install multipass/, /snap remove --purge multipass/],
+    [/apt-get install -y snapd|dnf install -y snapd|makepkg/, /(purge|remove|-Rns) .*snapd/],
+    [/--add-interface=/, /--remove-interface=/],
+    [/wsl --install -d Ubuntu/, /wsl --unregister Ubuntu/],
+    [/wsl --install -d Ubuntu/, /wsl --uninstall/],
+    [/get-docker\.sh$|-S .*docker curl$/, /rm -rf .*~\/\.docker/],
+    [/three\.yaml/, /rm -f .*three\.yaml/],
+  ];
+  const met = new Set<string>();
+  for (const w of guide.ways) for (const r of readers) {
+    test(`${w.id}, ${r.distro ?? r.os}: the last part takes away what the steps brought`, () => {
+      const last = w.after.at(-1)!;
+      expect(last.title).toBe("Remove everything");
+      const cmds = (x: Pick<typeof w, "steps" | "after">) => [...blocksOf({ ways: [{ ...w, lead: undefined, ...x }] })].filter((b) => forReader(b, r)).flatMap((b) => b.block.run ?? []);
+      const [installs, removes] = [cmds({ steps: w.steps, after: w.after.slice(0, -1) }), cmds({ steps: [], after: [last] })];
+      const rows = last.rows!.filter((x) => forReader(x, r));
+      expect(rows.length).toBeGreaterThan(1);
+      for (const [brings, takes] of pairs) if (installs.some((c) => brings.test(c))) {
+        met.add(String(brings));
+        expect(removes.some((c) => takes.test(c)), `${brings} needs ${takes}`).toBe(true);
+      }
+      if (r.os !== "linux" && w.id !== "build") expect(rows.some((x) => x.title === "Remove Docker Desktop")).toBe(true);
+    });
+  }
+  test("each install this checks is still on the page", () => expect(pairs.map(([b]) => String(b)).filter((b) => !met.has(b))).toEqual([]));
+
+  const removal = guide.ways.map((w) => w.after.at(-1)!);
+  test("the start says that nothing comes back, and to keep what was there before", () => {
+    for (const s of removal) {
+      const text = said(s.blocks!);
+      expect(text).toMatch(/can't get .* back/);
+      expect(text).toMatch(/before.*skip its part/i);
+    }
+  });
+  test("a part that removes an app says what else goes with it, or who must skip it, before its first command", () => {
+    for (const s of removal) for (const row of s.rows!) {
+      if (/^Delete|firewall/.test(row.title)) continue; // only what this page made
+      const first = row.blocks.findIndex((b) => b.run);
+      expect(said(row.blocks.slice(0, first)), row.title).toMatch(/skip this|leave out a tool/i);
+    }
+  });
+  test("a shared folder is never deleted in the same block as the app: a copy button copies the whole block", () => {
+    for (const s of removal) for (const row of s.rows!) for (const b of row.blocks) {
+      if (row.os === "mac" && b.run?.includes("rm -rf ~/.docker")) expect(b.run).toEqual(["rm -rf ~/.docker"]);
+    }
+  });
+  test("apt asks before it removes packages that this page didn't install", () => {
+    for (const { block } of all) for (const c of block.run ?? []) if (/autoremove/.test(c)) {
+      expect(c).not.toMatch(/ -y/);
+      expect(block.run, "the next line would be taken as the answer").toEqual([c]);
+    }
   });
 });
 
