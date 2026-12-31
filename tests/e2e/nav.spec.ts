@@ -300,6 +300,29 @@ test.describe("390: the bar and the drawer", () => {
     await expect(foot.getByRole("button", { name: "Dark" })).toHaveAttribute("aria-pressed", "true");
   });
 
+  for (const width of [320, 390, 768]) {
+    test(`${width}px: the site's pages are buttons of one size, each name on one line`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await openLesson(page);
+      await menu(page).click();
+      const links = page.locator("#course-drawer [data-nav-places] a");
+      await expect(links.first()).toBeInViewport({ ratio: 1 });
+      const boxes = await links.evaluateAll((els) =>
+        els.map((e) => {
+          const range = document.createRange();
+          range.selectNodeContents(e);
+          const { width: w, height: h } = e.getBoundingClientRect();
+          return { w, h, lines: new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size, cut: e.scrollWidth > e.clientWidth };
+        }),
+      );
+      expect(boxes).toHaveLength(4);
+      const spread = (xs: number[]) => Math.max(...xs) - Math.min(...xs);
+      expect(spread(boxes.map((b) => b.w)), JSON.stringify(boxes)).toBeLessThanOrEqual(1);
+      expect(spread(boxes.map((b) => b.h)), JSON.stringify(boxes)).toBeLessThanOrEqual(1);
+      expect(boxes.filter((b) => b.lines !== 1 || b.cut)).toEqual([]);
+    });
+  }
+
   test("a theme switch from the open drawer fades the page as one (no layer of its own for the bar)", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
     await openLesson(page);
