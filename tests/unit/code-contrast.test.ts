@@ -106,3 +106,24 @@ test("every .tok-* rule in the code panel sets only its colour, from a --code-* 
     expect(d.value, d.selector).toMatch(/^var\(--code-[a-z]+\)$/);
   }
 });
+
+/** tokens.css's own block for a theme: the first one is light, the next one is the dark theme a reader chooses. */
+const theme = (selector: string) => new Map(decls("src/styles/tokens.css").filter((d) => d.selector === selector).map((d) => [d.prop, d.value]));
+const SYNTAX = ["key", "string", "number", "comment", "flag", "variable"];
+
+describe.each([":root", ':root[data-theme="dark"]'])("code on the page, %s", (selector) => {
+  const tokens = theme(selector);
+  test.each(SYNTAX)("--syntax-%s reads at 4.5:1 in a command box, and is not the text's colour", (name) => {
+    const [c, box, plain] = [`--syntax-${name}`, "--surface-raised", "--text"].map((t) => rgb(tokens.get(t)!)) as [RGB, RGB, RGB];
+    expect(contrast(c, box)).toBeGreaterThanOrEqual(4.5);
+    expect(deltaE(c, plain)).toBeGreaterThanOrEqual(MIN_DELTA_E);
+  });
+});
+
+test("a manifest has the same colours in the code panel and, in the dark theme, in Try it", () => {
+  const dark = theme(':root[data-theme="dark"]');
+  const pairs = { key: "key", string: "string", literal: "number", comment: "comment", dash: "flag", doc: "flag", anchor: "variable" };
+  for (const [code, syntax] of Object.entries(pairs)) {
+    expect(hexToken("src/styles/learn.css", `--code-${code}`), code).toBe(dark.get(`--syntax-${syntax}`));
+  }
+});

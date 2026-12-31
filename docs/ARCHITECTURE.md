@@ -130,6 +130,10 @@ The requirement and mode lines restate the simulator's own docs (its README "Qui
 ## Styles and tokens
 
 - **Where tokens live.** `src/styles/tokens.css` is vendored from the simulator and is never edited here. Everything this site adds is in `src/styles/learn.css`, imported by `global.css` on the line after `tokens.css`.
+- **Code colours.** Every file and command is coloured by `src/client/syntax.ts` (`yaml.ts` for YAML): names and keys blue, values green, flags and list dashes pink, variables purple, comments teal. The text itself never changes, so a copy is what was typed.
+  - Code on the page uses `--syntax-*` (`tokens.css`), which follows the theme. The code panel and a step's command are dark in both themes and use `--code-*` (`learn.css`), the dark theme's values. `tests/unit/code-contrast.test.ts` holds both to 4.5:1.
+  - The simulator, its docs and its home page use copies of the two files, in its `ui/src/lib/`. After a change here, copy them there.
+  - A command's result stays plain, because it is neither.
 - **Spacing.** Value-named: `--sp-N` is N pixels, for N in 2, 4, 6, 8, 12, 16, 20, 24, 32, 40, 48 and 64. Padding, margin, gap, inset, `top`/`right`/`bottom`/`left` and scroll margins take these and nothing else (`0` and negative offsets written as `calc(-1 * ...)` are fine).
 - **Type roles.** Every text size is a named role in `learn.css`: display, page-title, section-title, step-title, card-title, lead, body, body-strong, small-body, label, row, caption, caption-strong, eyebrow, code, code-inline, code-meta, counter, stat and brand.
   - Each has `--fs-`, `--fw-`, `--lh-`, `--ls-` tokens and a `--font-<role>` shorthand, in rem so browser text settings scale them; phones (under 640px) switch values in one block.

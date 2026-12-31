@@ -1243,6 +1243,7 @@ test.describe("code panel, facts, sources and practise", () => {
     const link = practise.getByRole("link", { name: "Rehearse it at the end of Chapter 4" });
     await expect(link).toHaveAttribute("href", "/kubestronaut-learn/04-workloads/#checkpoint");
     expect(await page.content()).not.toContain("git clone");
+    expect(await page.locator("body").textContent()).not.toContain("git clone");
     // The rail's order: the step (with the ending), code, facts, the closed row.
     const tops = await page.evaluate(() =>
       ["[data-steps]", "[data-code]", "[data-facts]", "details[data-about]"].map((s) => document.querySelector(s)!.getBoundingClientRect().top),

@@ -36,7 +36,7 @@ function keyColon(s: string, i: number): number {
   const q = s[i] === "'" || s[i] === '"' ? quoted(s, i) : -1;
   const m = q > 0 && /^\s*:(?=\s|$)/.exec(s.slice(q));
   if (q > 0) return m ? q + m[0].length - 1 : -1;
-  if (i >= s.length || /[#&*!\[{|>]/.test(s[i]!)) return -1;
+  if (i >= s.length || /[#&*![{|>]/.test(s[i]!)) return -1;
   for (let j = i; j < s.length; j++) {
     if (comments(s, j)) return -1;
     if (s[j] === ":" && (j + 1 === s.length || /\s/.test(s[j + 1]!))) return j;

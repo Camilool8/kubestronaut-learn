@@ -175,10 +175,10 @@ test("on a phone the simulator's links give way to a note, as at the checkpoint"
   await context.close();
 });
 
-for (const width of [1440, 390, 320]) {
-  test(`${width} px: a command that wraps keeps each --flag in one piece`, async ({ page }) => {
+for (const [id, step, width] of [["8.2", 7, 1440], ["8.2", 7, 390], ["8.2", 7, 320], ["5.4", 7, 390], ["5.4", 7, 320]] as const) {
+  test(`${id}, ${width} px: a command that wraps keeps each --flag in one piece`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
-    await open(page, "8.2", 7);
+    await open(page, id, step);
     // "--" at the end of one line and "for=" on the next reads like two words.
     const cut = await section(page).locator('[data-kind="shell"] [data-command]').evaluateAll((lines) =>
       lines.flatMap((line) => {
@@ -198,3 +198,51 @@ for (const width of [1440, 390, 320]) {
     expect(cut).toEqual([]);
   });
 }
+
+test("a file and a command show their parts in colour, in both themes", async ({ page }) => {
+  for (const theme of ["dark", "light"] as const) {
+    await page.emulateMedia({ colorScheme: theme });
+    await open(page, "8.2", 7);
+    const box = (kind: string) => section(page).locator(`[data-cmd][data-kind="${kind}"]`).first();
+    const colour = (kind: string, part: string) => box(kind).locator(part).first().evaluate((el) => getComputedStyle(el).color);
+    await expect(box("file").locator(".tok-key").first()).toHaveText("apiVersion");
+    await expect(box("shell").locator(".tok-key").first()).toHaveText("kubectl");
+    const plain = await colour("shell", "[data-command]");
+    const file = [await colour("file", ".tok-key"), await colour("file", ".tok-string")];
+    const command = [await colour("shell", ".tok-key"), await colour("shell", ".tok-dash")];
+    expect(new Set([plain, ...file]).size, `${theme}: a file's key, value and plain text`).toBe(3);
+    expect(new Set([plain, ...command]).size, `${theme}: a command's name, flag and plain text`).toBe(3);
+  }
+});
+
+test("a step's command has the dark panel's colours in both themes", async ({ page }) => {
+  const seen: string[][] = [];
+  for (const colorScheme of ["dark", "light"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await open(page, "4.6", 1);
+    const colour = (el: Element) => getComputedStyle(el).color;
+    const cmd = page.locator(".cmd:visible").first();
+    seen.push([await cmd.locator(".tok-key").first().evaluate(colour), await cmd.locator(".tok-dash").first().evaluate(colour)]);
+  }
+  expect(seen[1]).toEqual(seen[0]);
+  expect(seen[0]![0]).toBe("rgb(121, 192, 255)");
+});
+
+test("on a phone a file's long line goes on under itself, not at the left edge like a key of its own", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await open(page, "4.3", 8);
+  const lines = await section(page).locator('[data-kind="file"] [data-command]').evaluateAll((els) =>
+    els.map((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const indent = /^ */.exec(el.textContent!)![0].length;
+      const lefts = [...range.getClientRects()].filter((r) => r.width > 0);
+      const top = Math.min(...lefts.map((r) => r.top));
+      const next = lefts.filter((r) => r.top > top + 8).map((r) => r.left);
+      return { indent, wrapped: next.length > 0, hang: next.length ? Math.min(...next) - el.getBoundingClientRect().left : 0 };
+    }),
+  );
+  const wrapped = lines.filter((l) => l.wrapped);
+  expect(wrapped.length).toBeGreaterThan(0);
+  for (const l of wrapped) expect(l.hang).toBeGreaterThan(l.indent * 7);
+});

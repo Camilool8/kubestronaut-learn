@@ -47,7 +47,8 @@ export function initCheckpoint(navigate: (url: string) => void = (url) => window
       }
 
       resetCopy();
-      cmdEl.textContent = bank ? `./sim up ${bank}` : "./sim up";
+      const program = Object.assign(document.createElement("span"), { className: "tok-key", textContent: "./sim" });
+      cmdEl.replaceChildren(program, bank ? ` up ${bank}` : " up");
       anywayEl.href = href;
       if (!dialog.open) dialog.showModal();
     });

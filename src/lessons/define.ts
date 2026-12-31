@@ -1,7 +1,7 @@
 import { course } from "../../course.config";
 import { chapters } from "../curriculum/chapters";
 import type { SceneScript } from "../engine/scene";
-import { CODE_LANGUAGES, type CodeLanguage } from "./languages";
+import { CODE_LANGUAGES, type CodeLanguage } from "../client/syntax";
 
 export interface FactValue {
   id: string;
