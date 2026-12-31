@@ -102,6 +102,30 @@ test.describe("the choices", () => {
   });
 });
 
+test("on Windows, Ubuntu comes first, and the installer's picture says to choose WSL 2", async ({ page }) => {
+  await page.goto(CLUSTER);
+  await choose(page, { way: "clicks", os: "win" });
+  await expect(steps(page).nth(0)).toHaveText("Get an Ubuntu window");
+  await expect(steps(page).nth(1)).toHaveText("Install Docker Desktop");
+  await expect(page.locator('[data-picture="win-installer"]:visible .legend')).toContainText("WSL 2 must be chosen");
+});
+
+test("every reader's page ends with how to remove it all, for their own system", async ({ page }) => {
+  await page.goto(CLUSTER);
+  const own = { mac: /brew uninstall|Docker\.app|com\.canonical\.multipass/, win: /wsl --uninstall|winget uninstall/, ubuntu: /apt-get purge|snap remove/, debian: /apt-get purge/, fedora: /dnf remove/, arch: /pacman -Rns/ };
+  for (const c of COMBOS) {
+    await choose(page, { way: c.way, os: c.os, ...(c.os === "linux" && { distro: c.distro }) });
+    const last = page.locator("[data-way]:visible .after").last();
+    const name = Object.values(c).join(" ");
+    await expect(last.getByRole("heading", { level: 2 }), name).toHaveText("Remove everything");
+    const lines = (await last.locator("[data-command]:visible").allTextContents()).join("\n");
+    for (const [who, re] of Object.entries(own)) {
+      if (who === (c.os === "linux" ? c.distro : c.os)) expect(lines, name).toMatch(re);
+      else if (!(["ubuntu", "debian"].includes(who) && c.os === "linux")) expect(lines, `${name} against ${who}`).not.toMatch(re);
+    }
+  }
+});
+
 test("a copy button copies its own block, without the sign", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto(CLUSTER);

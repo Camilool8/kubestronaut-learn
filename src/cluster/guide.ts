@@ -5,7 +5,7 @@ export const SYSTEMS = ["mac", "win", "linux"] as const;
 export const DISTROS = ["ubuntu", "debian", "fedora", "arch"] as const;
 
 /** Where a command is typed: the reader's own terminal, one of the two small machines, Docker Desktop, or a named window. */
-export type At = "host" | "cp" | "worker" | "both" | "dd" | "ps" | "admin" | "ubuntu";
+export type At = "host" | "cp" | "worker" | "both" | "dd" | "ps" | "ubuntu";
 
 /** Shown only for these systems, or these Linux distributions (names with spaces between them). */
 export interface For {
